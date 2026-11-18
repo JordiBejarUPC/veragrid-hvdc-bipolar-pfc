@@ -1490,7 +1490,7 @@ class RmsProblemDae(RmsProblemTemplate):
                     self._algebraic_eq_source_ids.append(None)
                     if elm.active:
                         if self.logger is not None:
-                            self.logger.add_error("Isolated active bus", device=elm.name, value=i)
+                            self.logger.add_warning("Isolated active bus", device=elm.name, value=i)
                         else:
                             pass
                     else:
@@ -1502,37 +1502,35 @@ class RmsProblemDae(RmsProblemTemplate):
                         else:
                             pass
                 else:
-                    if elm.active:
+                    # An isolated bus, active (de-energized by topology) or not, retains voltage
+                    # variables that need fixed-value residuals to keep the system square.
+                    boundary_equations: List[Expr] = build_isolated_bus_boundary_equations(
+                        bus=elm,
+                        init_guess=self.init_guess,
+                    )
+                    if len(boundary_equations) > 0:
+                        self._algebraic_eqs.extend(boundary_equations)
+                        self._algebraic_eq_source_ids.extend(
+                            None for equation in boundary_equations)
                         if self.logger is not None:
-                            self.logger.add_error("Isolated active bus", device=elm.name, value=i)
-                        else:
-                            pass
-                    else:
-                        # Inactive buses retain voltage variables that need fixed-value residuals.
-                        boundary_equations: List[Expr] = build_isolated_bus_boundary_equations(
-                            bus=elm,
-                            init_guess=self.init_guess,
-                        )
-                        if len(boundary_equations) > 0:
-                            self._algebraic_eqs.extend(boundary_equations)
-                            self._algebraic_eq_source_ids.extend(
-                                None for equation in boundary_equations)
-                            if self.logger is not None:
+                            if elm.active:
+                                self.logger.add_warning("Isolated active bus", device=elm.name, value=i)
+                            else:
                                 self.logger.add_info(
                                     "Inactive isolated bus fixed at its initial voltage",
                                     device=elm.name,
                                 )
-                            else:
-                                pass
                         else:
-                            if self.logger is not None:
-                                self.logger.add_error(
-                                    "Invalid RMS model for inactive isolated bus",
-                                    device=elm.name,
-                                    value=i,
-                                )
-                            else:
-                                pass
+                            pass
+                    else:
+                        if self.logger is not None:
+                            self.logger.add_error(
+                                "Invalid RMS model for isolated bus",
+                                device=elm.name,
+                                value=i,
+                            )
+                        else:
+                            pass
             else:
                 if elm.is_dc:
                     self._algebraic_eqs.append(
@@ -3007,14 +3005,22 @@ class RmsProblemDae(RmsProblemTemplate):
         for device in self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True):
             if not device.active:
                 continue
+            mapping = device.rms_model.external_mapping
+            # The template publishes forest membership by typed reference; it
+            # is distinct from conduction (u), which a redundant chord keeps at 1.
+            topology_parameter: Var | None = mapping.get(VarPowerFlowReferenceType.topology_constraint_status, None)
             topology_status: float | None = None
-            for child in device.rms_model.children:
-                for parameter, value in child.event_dict.items():
-                    if parameter.name == "c_topology" and isinstance(value, Const):
-                        topology_status = float(value.value)
+            if topology_parameter is not None:
+                for child in device.rms_model.get_all_blocks():
+                    for parameter, value in child.event_dict.items():
+                        if parameter.uid == topology_parameter.uid and isinstance(value, Const):
+                            topology_status = float(value.value)
+                        else:
+                            pass
+            else:
+                pass
             if topology_status != 1.0:
                 continue
-            mapping = device.rms_model.external_mapping
             pf = mapping.get(VarPowerFlowReferenceType.Pf)
             pt = mapping.get(VarPowerFlowReferenceType.Pt)
             qf = mapping.get(VarPowerFlowReferenceType.Qf)

@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import List, Union, Tuple
+from typing import List, Union, Tuple, TYPE_CHECKING
 from VeraGridEngine.enumerations import (SolverType, MIPSolvers, ZonalGrouping, TimeGrouping, AcOpfMode, DeviceType,
                                          SubObjectType, MIPFramework, OpfDispatchMode)
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
@@ -13,6 +13,9 @@ from VeraGridEngine.Devices.Aggregation.inter_aggregation_info import InterAggre
 from VeraGridEngine.Simulations.options_template import OptionsTemplate
 from VeraGridEngine.basic_structures import Vec, CxVec
 from VeraGridEngine.Devices.Parents.editable_device import GCProp
+
+if TYPE_CHECKING:
+    from VeraGridEngine.Simulations.Sddp.sddp_cut import SddpCut
 
 
 class OptimalPowerFlowOptions(OptionsTemplate):
@@ -55,6 +58,8 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         "acopf_v0",
         "acopf_S0",
         "acopf_pf_converged",
+        "sddp_cuts",
+        "sddp_discount_factor",
     )
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
@@ -123,7 +128,9 @@ class OptimalPowerFlowOptions(OptionsTemplate):
                  acopf_S0: CxVec | None = None,
                  acopf_pf_converged: bool = True,
                  robust: bool = False,
-                 mip_framework: MIPFramework = MIPFramework.PuLP):
+                 mip_framework: MIPFramework = MIPFramework.PuLP,
+                 sddp_cuts: List[SddpCut] | None = None,
+                 sddp_discount_factor: float = 1.0):
         """
         Optimal power flow options
         :param verbose:
@@ -220,3 +227,5 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         self.acopf_v0 = acopf_v0
         self.acopf_S0 = acopf_S0
         self.acopf_pf_converged = acopf_pf_converged
+        self.sddp_cuts: List[SddpCut] | None = sddp_cuts
+        self.sddp_discount_factor: float = float(sddp_discount_factor)

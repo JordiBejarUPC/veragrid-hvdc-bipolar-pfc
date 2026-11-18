@@ -735,6 +735,34 @@ li.checked::marker { content: &quot;\2612&quot;; }
         <source>{device_name} plot</source>
         <translation>{device_name} grafiği</translation>
     </message>
+    <message>
+        <source>Center view</source>
+        <translation>Merkez görünüm</translation>
+    </message>
+    <message>
+        <source>Consolidate coordinates</source>
+        <translation>Koordinatları birleştir</translation>
+    </message>
+    <message>
+        <source>Delete selected</source>
+        <translation>Seçileni sil</translation>
+    </message>
+    <message>
+        <source>Record video</source>
+        <translation>Video Kaydet</translation>
+    </message>
+    <message>
+        <source>Take picture</source>
+        <translation>Ekran Görüntüsü Al</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Yakınlaştır</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Uzaklaştır</translation>
+    </message>
 </context>
 <context>
     <name>BaseMainGui</name>
@@ -1132,51 +1160,114 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <name>CompiledArraysMain</name>
     <message>
         <source>Array plot</source>
-        <translation>Dizi Grafiği</translation>
+        <translation type="vanished">Dizi Grafiği</translation>
     </message>
     <message>
         <source>Array sparsity pattern</source>
-        <translation>Dizi Seyreklik Deseni</translation>
+        <translation type="vanished">Dizi Seyreklik Deseni</translation>
     </message>
     <message>
         <source>Array values</source>
-        <translation>Dizi Değerleri</translation>
+        <translation type="vanished">Dizi Değerleri</translation>
     </message>
     <message>
         <source>Column index</source>
-        <translation>Sütun İndisi</translation>
+        <translation type="vanished">Sütun İndisi</translation>
     </message>
     <message>
         <source>Complex array values</source>
-        <translation>Kompleks Dizi Değerleri</translation>
+        <translation type="vanished">Kompleks Dizi Değerleri</translation>
     </message>
     <message>
         <source>Imaginary</source>
-        <translation>Sanal</translation>
+        <translation type="vanished">Sanal</translation>
     </message>
     <message>
         <source>Nonzero entries</source>
-        <translation>Sıfır Olmayan Girdiler</translation>
+        <translation type="vanished">Sıfır Olmayan Girdiler</translation>
     </message>
     <message>
         <source>Position</source>
-        <translation>Konum</translation>
+        <translation type="vanished">Konum</translation>
     </message>
     <message>
         <source>Real</source>
-        <translation>Gerçel</translation>
+        <translation type="vanished">Gerçel</translation>
     </message>
     <message>
         <source>Row index</source>
-        <translation>Satır İndisi</translation>
+        <translation type="vanished">Satır İndisi</translation>
     </message>
     <message>
         <source>The selected array has no nonzero entries to plot.</source>
-        <translation>Seçilen dizinin çizilecek sıfır olmayan girdisi yok.</translation>
+        <translation type="vanished">Seçilen dizinin çizilecek sıfır olmayan girdisi yok.</translation>
     </message>
     <message>
         <source>Value</source>
-        <translation>Değer</translation>
+        <translation type="vanished">Değer</translation>
+    </message>
+</context>
+<context>
+    <name>CompiledArraysWindow</name>
+    <message>
+        <location filename="../CompiledArraysWindow/compiled_arrays_window.ui" line="14"/>
+        <source>Compiled arrays</source>
+        <translation>Derlenmiş Diziler</translation>
+    </message>
+    <message>
+        <location filename="../CompiledArraysWindow/compiled_arrays_window.ui" line="59"/>
+        <source>Export simulation data</source>
+        <translation>Simülasyon verisini dışa aktar</translation>
+    </message>
+    <message>
+        <location filename="../CompiledArraysWindow/compiled_arrays_window.ui" line="82"/>
+        <source>Update the islands dispayed</source>
+        <translation>Gösterilen adaları güncelle</translation>
+    </message>
+    <message>
+        <location filename="../CompiledArraysWindow/compiled_arrays_window.ui" line="101"/>
+        <source>Snapshot</source>
+        <translation>Kesit (Snapshot)</translation>
+    </message>
+    <message>
+        <location filename="../CompiledArraysWindow/compiled_arrays_window.ui" line="108"/>
+        <source>Time slider</source>
+        <translation>Zaman kaydırıcısı</translation>
+    </message>
+    <message>
+        <location filename="../CompiledArraysWindow/compiled_arrays_window.ui" line="146"/>
+        <source>Copy to data frame to clipboard in array format</source>
+        <translation>Veri çerçevesini dizi biçiminde panoya kopyala</translation>
+    </message>
+    <message>
+        <location filename="../CompiledArraysWindow/compiled_arrays_window.ui" line="166"/>
+        <source>Copy array to clipboard</source>
+        <translation>Diziyi panoya kopyala</translation>
+    </message>
+    <message>
+        <location filename="../CompiledArraysWindow/compiled_arrays_window.ui" line="189"/>
+        <source>Plot values</source>
+        <translation>Grafik değerleri</translation>
+    </message>
+    <message>
+        <source>Array plot</source>
+        <translation>Dizi grafiği</translation>
+    </message>
+    <message>
+        <source>Array values</source>
+        <translation>Dizi değerleri</translation>
+    </message>
+    <message>
+        <source>Done!</source>
+        <translation>Tamam!</translation>
+    </message>
+    <message>
+        <source>Excel file (*.xlsx)</source>
+        <translation>Excel dosyası (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Save file</source>
+        <translation>Dosyayı Kaydet</translation>
     </message>
 </context>
 <context>
@@ -2236,7 +2327,7 @@ Emin misiniz?</translation>
         <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="288"/>
         <location filename="../FileDialogues/ProfilesInput/profiles_from_data_gui.ui" line="396"/>
         <location filename="../FileDialogues/ProfilesInput/profiles_from_models_gui.ui" line="180"/>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="233"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="276"/>
         <source>Accept</source>
         <translation>Kabul Et</translation>
     </message>
@@ -2413,48 +2504,48 @@ Emin misiniz?</translation>
         <translation>Prosedürel Şebeke Genişlemesi</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="55"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="83"/>
         <source>Procedural grid method</source>
         <translation>Prosedürel Şebeke Yöntemi</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="65"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="97"/>
         <source>Substation to connect</source>
         <translation>Bağlanacak Trafo Merkezi</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="75"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="114"/>
         <source> Substations</source>
         <translation> Trafo merkezleri</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="91"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="130"/>
         <source>Compute the N closest candiate substations</source>
         <translation>En yakın N aday trafo merkezini hesapla</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="94"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="133"/>
         <source>Get candiates</source>
         <translation>Adayları Getir</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="101"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="140"/>
         <source>Connection substation candidates</source>
         <translation>Bağlanacak Aday Trafo Merkezleri</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="108"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="147"/>
         <source>List of subations that can be connected to the selected substations</source>
         <translation>Seçili trafo merkezlerine bağlanabilecek trafo merkezleri listesi</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="197"/>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="200"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="240"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="243"/>
         <source>Preview</source>
         <translation>Önizleme</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="230"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="273"/>
         <source>Create Grid</source>
         <translation>Şebeke Oluştur</translation>
     </message>
@@ -4198,6 +4289,22 @@ Yeni bağlantı hattı: {distance:.2f} km</translation>
         <source>{device_name} profiles plot</source>
         <translation>{device_name} profil grafiği</translation>
     </message>
+    <message>
+        <source>Color substations by...</source>
+        <translation>Trafo merkezlerini şuna göre renklendir...</translation>
+    </message>
+    <message>
+        <source>Map settings</source>
+        <translation>Harita Ayarları</translation>
+    </message>
+    <message>
+        <source>New schematic from selection</source>
+        <translation>Seçimden Yeni Şematik Oluştur</translation>
+    </message>
+    <message>
+        <source>Reset diagram coordinates to database values</source>
+        <translation>Diyagram koordinatlarını veritabanı değerlerine sıfırla</translation>
+    </message>
 </context>
 <context>
     <name>GridMergeDialogue</name>
@@ -4325,7 +4432,7 @@ Yeni bağlantı hattı: {distance:.2f} km</translation>
     </message>
     <message>
         <source>Done!</source>
-        <translation>Tamam!</translation>
+        <translation type="vanished">Tamam!</translation>
     </message>
     <message>
         <source>Driver load from disk</source>
@@ -7307,6 +7414,38 @@ Cancel it and close the window?</source>
         <source>Procedural grid preview</source>
         <translation>Prosedürel Şebeke Önizlemesi</translation>
     </message>
+    <message>
+        <source>CAPEX (M€)</source>
+        <translation>CAPEX (M€)</translation>
+    </message>
+    <message>
+        <source>Dominated</source>
+        <translation>Baskın</translation>
+    </message>
+    <message>
+        <source>Generate</source>
+        <translation>Oluştur</translation>
+    </message>
+    <message>
+        <source>Losses (MW)</source>
+        <translation>Kayıplar (MW)</translation>
+    </message>
+    <message>
+        <source>No alternative could be generated.</source>
+        <translation>Alternatif oluşturulamadı.</translation>
+    </message>
+    <message>
+        <source>Pareto front</source>
+        <translation>Pareto cephesi</translation>
+    </message>
+    <message>
+        <source>Pareto set</source>
+        <translation>Pareto kümesi</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Önizleme</translation>
+    </message>
 </context>
 <context>
     <name>ProfileInputGUI</name>
@@ -8200,6 +8339,74 @@ Teçhizat sayısını değiştirdiniz mi? Öyleyse simülasyonu yeniden çalış
     <message>
         <source>The circuit is not valid for simulation.</source>
         <translation>Devre simülasyon için geçerli değil.</translation>
+    </message>
+    <message>
+        <source>Automatic grid layout</source>
+        <translation>Otomatik şebeke düzeni</translation>
+    </message>
+    <message>
+        <source>Clear highlights</source>
+        <translation>Vurguları temizle</translation>
+    </message>
+    <message>
+        <source>Color buses by...</source>
+        <translation>Baraları şuna göre renklendir...</translation>
+    </message>
+    <message>
+        <source>Color lines by...</source>
+        <translation>Hatları şuna göre renklendir...</translation>
+    </message>
+    <message>
+        <source>Correct buses location</source>
+        <translation>Bara konumunu düzelt</translation>
+    </message>
+    <message>
+        <source>Disable all results tags</source>
+        <translation>Tüm sonuç etiketlerini devre dışı bırak</translation>
+    </message>
+    <message>
+        <source>Enable all results tags</source>
+        <translation>Tüm sonuç etiketlerini etkinleştir</translation>
+    </message>
+    <message>
+        <source>Expand</source>
+        <translation>Genişlet</translation>
+    </message>
+    <message>
+        <source>New schematic from selection</source>
+        <translation>Seçimden Yeni Şematik Oluştur</translation>
+    </message>
+    <message>
+        <source>Repair diagram</source>
+        <translation>Diyagramı onar</translation>
+    </message>
+    <message>
+        <source>Reticular</source>
+        <translation>Retiküler</translation>
+    </message>
+    <message>
+        <source>Rotate</source>
+        <translation>Döndür</translation>
+    </message>
+    <message>
+        <source>Schematic settings</source>
+        <translation>Şema Ayarları</translation>
+    </message>
+    <message>
+        <source>Select buses by...</source>
+        <translation>Baraları şuna göre seç...</translation>
+    </message>
+    <message>
+        <source>Set schematic (x,y) from (lat,lon)</source>
+        <translation>Şematik (x,y) konumunu (enlem, boylam)'dan ayarla</translation>
+    </message>
+    <message>
+        <source>Shrink</source>
+        <translation>Küçült</translation>
+    </message>
+    <message>
+        <source>Straight</source>
+        <translation>Düz</translation>
     </message>
 </context>
 <context>
@@ -9249,6 +9456,70 @@ Bu simülasyonu başlatmak için sonuçlar gerekiyor.</translation>
         <source>There are no OPF or NTC results, therefore this operation will not use optimization information.</source>
         <translation>OPF veya NTC sonucu bulunmadığı için bu işlem optimizasyon bilgisini kullanmayacaktır.</translation>
     </message>
+    <message>
+        <source>Another SDDP simulation is running already...</source>
+        <translation>Başka bir SDDP simülasyonu zaten çalışıyor...</translation>
+    </message>
+    <message>
+        <source>Compiling SDDP stages...</source>
+        <translation>SDDP aşamaları derleniyor...</translation>
+    </message>
+    <message>
+        <source>Export SDDP Benders Cuts</source>
+        <translation>SDDP Benders Kesitlerini Dışa Aktar</translation>
+    </message>
+    <message>
+        <source>Exported SDDP Benders cuts to JSON</source>
+        <translation>SDDP Benders kesitleri JSON'a dışa aktarıldı</translation>
+    </message>
+    <message>
+        <source>Import SDDP Benders Cuts</source>
+        <translation>SDDP Benders Kesitlerini İçe Aktar</translation>
+    </message>
+    <message>
+        <source>Imported SDDP Benders cuts from JSON</source>
+        <translation>SDDP Benders kesitleri JSON'dan içe aktarıldı</translation>
+    </message>
+    <message>
+        <source>JSON Files (*.json)</source>
+        <translation>JSON Dosyaları (*.json)</translation>
+    </message>
+    <message>
+        <source>No SDDP Benders cuts available to export</source>
+        <translation>Dışa aktarılacak SDDP Benders kesiti yok</translation>
+    </message>
+    <message>
+        <source>Running SDDP with only one time step in range</source>
+        <translation>Aralakta yalnızca tek bir zaman adımı ile SDDP çalışıyor</translation>
+    </message>
+    <message>
+        <source>SDDP completed :)</source>
+        <translation>SDDP tamamlandı :)</translation>
+    </message>
+    <message>
+        <source>SDDP converged :)</source>
+        <translation>SDDP yakınsadı :)</translation>
+    </message>
+    <message>
+        <source>SDDP failed to start</source>
+        <translation>SDDP başlatılamadı</translation>
+    </message>
+    <message>
+        <source>SDDP logs</source>
+        <translation>SDDP günlükleri</translation>
+    </message>
+    <message>
+        <source>Something went wrong, there are no SDDP results.</source>
+        <translation>Bir şeyler ters gitti, SDDP sonucu yok.</translation>
+    </message>
+    <message>
+        <source>The grid has no fluid nodes to generate inflow scenarios</source>
+        <translation>Şebekede akış senaryoları oluşturmak için akış düğümü yok</translation>
+    </message>
+    <message>
+        <source>The grid has no time series to fit PAR(p) scenarios</source>
+        <translation>Şebekede PAR(p) senaryolarına uyacak zaman serisi yok</translation>
+    </message>
 </context>
 <context>
     <name>SolarPvWizard</name>
@@ -9525,17 +9796,17 @@ Emin misiniz?</translation>
         <translation>Profiller</translation>
     </message>
     <message>
-        <location filename="../DeviceEditors/TemplateDeviceEditor/template_device_editor_gui.ui" line="208"/>
+        <location filename="../DeviceEditors/TemplateDeviceEditor/template_device_editor_gui.ui" line="218"/>
         <source>Associations</source>
         <translation>İlişkilendirmeler</translation>
     </message>
     <message>
-        <location filename="../DeviceEditors/TemplateDeviceEditor/template_device_editor_gui.ui" line="223"/>
+        <location filename="../DeviceEditors/TemplateDeviceEditor/template_device_editor_gui.ui" line="233"/>
         <source>Association</source>
         <translation>İlişkilendirme</translation>
     </message>
     <message>
-        <location filename="../DeviceEditors/TemplateDeviceEditor/template_device_editor_gui.ui" line="240"/>
+        <location filename="../DeviceEditors/TemplateDeviceEditor/template_device_editor_gui.ui" line="250"/>
         <source>Units</source>
         <translation>Birimler</translation>
     </message>
@@ -10007,6 +10278,49 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
     <message>
         <source>Update time series active status</source>
         <translation>Zaman Serisi Aktiflik Durumunu Güncelle</translation>
+    </message>
+</context>
+<context>
+    <name>TransformerNWImpedancesWidget</name>
+    <message>
+        <location filename="../DeviceEditors/TransformerNWEditor/transformer_nw_impedances_editor.ui" line="9"/>
+        <source>Each row defines the impedance between winding indices i and j in p.u.</source>
+        <translation>Her satır, p.u. cinsinden sarım indeksleri i ve j arasındaki empedansı tanımlar.</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TransformerNWEditor/transformer_nw_impedances_editor.ui" line="26"/>
+        <source>i</source>
+        <translation>i</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TransformerNWEditor/transformer_nw_impedances_editor.ui" line="31"/>
+        <source>j</source>
+        <translation>j</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TransformerNWEditor/transformer_nw_impedances_editor.ui" line="36"/>
+        <source>R (p.u.)</source>
+        <translation>R (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TransformerNWEditor/transformer_nw_impedances_editor.ui" line="41"/>
+        <source>X (p.u.)</source>
+        <translation>X (p.u.)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TransformerNWEditor/transformer_nw_impedances_editor.ui" line="51"/>
+        <source>Add row</source>
+        <translation>Satır ekle</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TransformerNWEditor/transformer_nw_impedances_editor.ui" line="58"/>
+        <source>Remove row</source>
+        <translation>Satır kaldır</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TransformerNWEditor/transformer_nw_impedances_editor.ui" line="78"/>
+        <source>Apply</source>
+        <translation>Uygula</translation>
     </message>
 </context>
 <context>
@@ -12563,6 +12877,50 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <source>VABC: Voltage module ABC</source>
         <translation>VABC: Gerilim modülü ABC</translation>
     </message>
+    <message>
+        <source>Battery energy value</source>
+        <translation>Batarya enerji değeri</translation>
+    </message>
+    <message>
+        <source>SDDP Benders cuts</source>
+        <translation>SDDP Benders kesitleri</translation>
+    </message>
+    <message>
+        <source>SDDP bid curves</source>
+        <translation>SDDP teklif eğrileri</translation>
+    </message>
+    <message>
+        <source>SDDP convergence</source>
+        <translation>SDDP yakınsama</translation>
+    </message>
+    <message>
+        <source>SDDP scenario battery energy fan (P10/P50/P90)</source>
+        <translation>SDDP senaryo batarya enerji fanı (P10/P50/P90)</translation>
+    </message>
+    <message>
+        <source>SDDP scenario fluid level fan (P10/P50/P90)</source>
+        <translation>SDDP senaryo akışkan seviyesi fanı (P10/P50/P90)</translation>
+    </message>
+    <message>
+        <source>SDDP scenario water value fan (P10/P50/P90)</source>
+        <translation>SDDP senaryo su değeri fanı (P10/P50/P90)</translation>
+    </message>
+    <message>
+        <source>SDDP stage battery value</source>
+        <translation>SDDP aşama batarya değeri</translation>
+    </message>
+    <message>
+        <source>SDDP stage water value</source>
+        <translation>SDDP aşama su değeri</translation>
+    </message>
+    <message>
+        <source>Sddp</source>
+        <translation>Sddp</translation>
+    </message>
+    <message>
+        <source>Stochastic Dual Dynamic Programming</source>
+        <translation>Stokastik Çift Dinamik Programlama</translation>
+    </message>
 </context>
 <context>
     <name>VerticalHeaderWidthResizer</name>
@@ -12670,7 +13028,7 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
     <name>VscDeviceEditor</name>
     <message>
         <source>VSC editor</source>
-        <translation>VSC Editörü</translation>
+        <translation type="vanished">VSC Editörü</translation>
     </message>
 </context>
 <context>
@@ -12784,28 +13142,28 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="86"/>
-        <location filename="../Main/MainWindow.ui" line="10579"/>
+        <location filename="../Main/MainWindow.ui" line="11321"/>
         <source>Model</source>
         <translation>Model</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="127"/>
-        <location filename="../Main/MainWindow.ui" line="257"/>
+        <location filename="../Main/MainWindow.ui" line="271"/>
         <source>Diagrams</source>
         <translation>Diyagramlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="260"/>
+        <location filename="../Main/MainWindow.ui" line="264"/>
         <source>Diagrams settings and control</source>
         <translation>Diyagram Ayarları Ve Kontrolü</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="308"/>
+        <location filename="../Main/MainWindow.ui" line="319"/>
         <source>Search diagram by name</source>
         <translation>Diyagramı Adına Göre Ara</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="332"/>
+        <location filename="../Main/MainWindow.ui" line="343"/>
         <source>Tree of available diagrams and categories</source>
         <translation>Mevcut şemalar ve kategoriler ağacı</translation>
     </message>
@@ -12932,8 +13290,8 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Nesnelerin Rengini Kullan</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3007"/>
-        <location filename="../Main/MainWindow.ui" line="5302"/>
+        <location filename="../Main/MainWindow.ui" line="2837"/>
+        <location filename="../Main/MainWindow.ui" line="5132"/>
         <source>General settings</source>
         <translation>Genel Ayarlar</translation>
     </message>
@@ -12970,2041 +13328,2305 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished"> FPS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="507"/>
+        <location filename="../Main/MainWindow.ui" line="534"/>
         <source>Available results</source>
         <translation>Mevcut sonuçlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="520"/>
+        <location filename="../Main/MainWindow.ui" line="547"/>
         <source>Color the grid with the selected study</source>
         <translation>Şebekeyi seçili çalışma ile renklendir</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="558"/>
-        <location filename="../Main/MainWindow.ui" line="888"/>
-        <location filename="../Main/MainWindow.ui" line="1591"/>
+        <location filename="../Main/MainWindow.ui" line="585"/>
+        <location filename="../Main/MainWindow.ui" line="915"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time slider&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Move this time slider to select the appropriate time slot to view.&lt;/p&gt;&lt;p&gt;The first position sets the snapshot values, the rest attend to the time series values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Zaman kaydırıcısı&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Görüntülenecek uygun zaman dilimini seçmek için bu zaman kaydırıcısını hareket ettirin.&lt;/p&gt;&lt;p&gt;İlk konum kesit değerlerini ayarlar, kalanları zaman serisi değerlerine karşılık gelir.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="545"/>
-        <location filename="../Main/MainWindow.ui" line="904"/>
-        <location filename="../Main/MainWindow.ui" line="1660"/>
+        <location filename="../Main/MainWindow.ui" line="572"/>
+        <location filename="../Main/MainWindow.ui" line="931"/>
         <source>Snapshot</source>
         <translation>Kesit (Snapshot)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="383"/>
+        <location filename="../Main/MainWindow.ui" line="405"/>
         <source>Scenarios</source>
         <translation>Senaryolar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="386"/>
+        <location filename="../Main/MainWindow.ui" line="398"/>
         <source>Scenarios selection and control</source>
         <translation>Senaryo Seçimi Ve Kontrolü</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="433"/>
-        <location filename="../Main/MainWindow.ui" line="1018"/>
-        <location filename="../Main/MainWindow.ui" line="2029"/>
-        <location filename="../Main/MainWindow.ui" line="10011"/>
-        <location filename="../Main/MainWindow.ui" line="10025"/>
-        <location filename="../Main/MainWindow.ui" line="10032"/>
-        <location filename="../Main/MainWindow.ui" line="10095"/>
-        <location filename="../Main/MainWindow.ui" line="10297"/>
+        <location filename="../Main/MainWindow.ui" line="452"/>
+        <location filename="../Main/MainWindow.ui" line="1045"/>
+        <location filename="../Main/MainWindow.ui" line="1845"/>
+        <location filename="../Main/MainWindow.ui" line="10753"/>
+        <location filename="../Main/MainWindow.ui" line="10767"/>
+        <location filename="../Main/MainWindow.ui" line="10774"/>
+        <location filename="../Main/MainWindow.ui" line="10837"/>
+        <location filename="../Main/MainWindow.ui" line="11039"/>
         <source>...</source>
         <translation>...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="448"/>
+        <location filename="../Main/MainWindow.ui" line="478"/>
         <source>Variations</source>
         <translation>Varyasyonlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="451"/>
+        <location filename="../Main/MainWindow.ui" line="471"/>
         <source>Results variations control</source>
         <translation>Sonuç değişimleri kontrolü</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="580"/>
+        <location filename="../Main/MainWindow.ui" line="607"/>
         <source>Database</source>
         <translation>Veritabanı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="647"/>
+        <location filename="../Main/MainWindow.ui" line="674"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Type anything to search the device. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Teçhizatta aramak için istediğinizi yazın.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="650"/>
+        <location filename="../Main/MainWindow.ui" line="677"/>
         <source>Search device type</source>
         <translation>Teçhizat Türünde Ara</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="715"/>
+        <location filename="../Main/MainWindow.ui" line="742"/>
         <source>Objects</source>
         <translation>Nesneler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="766"/>
+        <location filename="../Main/MainWindow.ui" line="793"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Type anything to search on the name property. &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;For more advanced searches you can compose a filter expression:&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Subjects:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj and idxobj allow accessing the objects that may be represented at the index or the columns. With these you can access their internal properties for filtering.&lt;/p&gt;&lt;p&gt;If none is specified idxobj is taken&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Operators:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&amp;gt;, &amp;lt;, &amp;gt;=, &amp;lt;=, !=, =, like, notlike, starts, ends&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Examples:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Filter all object names that are similar to &apos;alba&apos; and their Vnom property &amp;gt; 200&lt;/p&gt;&lt;p&gt;-&amp;gt; idx&lt;span style=&quot; font-style:italic;&quot;&gt;obj.name like alba and idxobj.Vnom &amp;gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Equivalently:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;-&amp;gt; name like alba and Vnom &amp;gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;[Enter] to search &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Ad özelliğinde aramak için istediğinizi yazın.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Daha gelişmiş aramalar için bir filtre ifadesi oluşturabilirsiniz:&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Özneler:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj ve idxobj, indiste ya da sütunlarda temsil edilen nesnelere erişmenizi sağlar. Bunlarla filtreleme için iç özelliklerine erişebilirsiniz.&lt;/p&gt;&lt;p&gt;Hiçbiri belirtilmezse idxobj alınır&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Operatörler:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&amp;gt;, &amp;lt;, &amp;gt;=, &amp;lt;=, !=, =, like, notlike, starts, ends&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Örnekler:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&apos;alba&apos;ya benzeyen tüm nesne adlarını ve Vnom özelliklerini filtrele &amp;gt; 200&lt;/p&gt;&lt;p&gt;-&amp;gt; idx&lt;span style=&quot; font-style:italic;&quot;&gt;obj.name like alba and idxobj.Vnom &amp;gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Eşdeğer olarak:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;-&amp;gt; name like alba and Vnom &amp;gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;[Enter] ile ara&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="769"/>
+        <location filename="../Main/MainWindow.ui" line="796"/>
         <source>Device smart search</source>
         <translation>Akıllı Teçhizat Arama</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="776"/>
+        <location filename="../Main/MainWindow.ui" line="803"/>
         <source>Smart filter</source>
         <translation>Akıllı filtre</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="806"/>
+        <location filename="../Main/MainWindow.ui" line="833"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Histogram&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the histogram analysis of the selected data structure&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Histogram&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Seçilen veri yapısının histogram analizini çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="853"/>
+        <location filename="../Main/MainWindow.ui" line="880"/>
         <source>Select the time series point to search</source>
         <translation>Aranacak zaman serisi noktasını seçin</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="860"/>
+        <location filename="../Main/MainWindow.ui" line="887"/>
         <source>Search and navigate to the selected time series point</source>
         <translation>Seçili zaman serisi noktasında ara ve ona git</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="874"/>
+        <location filename="../Main/MainWindow.ui" line="901"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Snapshot&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Assign the values of the selected time step into the snapshot&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kesit (Snapshot)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Seçilen zaman adımının değerlerini kesite ata&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="927"/>
+        <location filename="../Main/MainWindow.ui" line="954"/>
         <source>Add new object</source>
         <translation>Yeni nesne ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="941"/>
+        <location filename="../Main/MainWindow.ui" line="968"/>
         <source>Delete selection</source>
         <translation>Seçimi sil</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="963"/>
+        <location filename="../Main/MainWindow.ui" line="990"/>
         <source>Associations</source>
         <translation>İlişkilendirmeler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1073"/>
+        <location filename="../Main/MainWindow.ui" line="1100"/>
         <source>Time series</source>
         <translation>Zaman Serisi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1118"/>
+        <location filename="../Main/MainWindow.ui" line="1145"/>
         <source>Scenario selection</source>
         <translation>Senaryo seçimi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1131"/>
+        <location filename="../Main/MainWindow.ui" line="1158"/>
         <source>Magnitude with profile</source>
         <translation>Profil ile büyüklük</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1138"/>
+        <location filename="../Main/MainWindow.ui" line="1165"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Create profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This will create all the object&apos;s profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Profilleri oluştur&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Bu, tüm nesnenin profillerini oluşturur&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1152"/>
+        <location filename="../Main/MainWindow.ui" line="1179"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Delete profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This will delete all the profiles and leave the snapshot.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Profilleri sil&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Bu, tüm profilleri siler ve kesiti bırakır.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1166"/>
+        <location filename="../Main/MainWindow.ui" line="1193"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Import profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Import from data in CSV or Excel files&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Profilleri içe aktar&lt;/span&gt;&lt;/p&gt;&lt;p&gt;CSV ya da Excel dosyalarındaki verilerden içe aktar&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1183"/>
+        <location filename="../Main/MainWindow.ui" line="1210"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Import profiles from grid models. &lt;/span&gt;&lt;/p&gt;&lt;p&gt;This is, load many individual grids in any of the supported VeraGrid formats and take the operational data from them, aplying them to all the profiles.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Profilleri şebeke modellerinden içe aktar.&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Yani, desteklenen VeraGrid biçimlerinden çok sayıda bireysel şebeke yükleyin, işletme verilerini alıp tüm profillere uygulayın.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1200"/>
+        <location filename="../Main/MainWindow.ui" line="1227"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Time series  crop to the selected time interval&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Zaman serisi: seçilen zaman aralığına kırp&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1217"/>
+        <location filename="../Main/MainWindow.ui" line="1244"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Time series crop to the clusteres time indices.&lt;/p&gt;&lt;p&gt;For that you need cluster simulation in memory&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Zaman serisi: küme zaman indislerine kırp.&lt;/p&gt;&lt;p&gt;Bunun için bellekte küme simülasyonuna ihtiyacınız var&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1247"/>
+        <location filename="../Main/MainWindow.ui" line="1274"/>
         <source>Plot the selected object&apos;s profile</source>
         <translation>Seçili nesnenin profilini çiz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1298"/>
+        <location filename="../Main/MainWindow.ui" line="1325"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copy displayed profile&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Veriyi kopyala&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Görüntülenen profili kopyala&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1315"/>
+        <location filename="../Main/MainWindow.ui" line="1342"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Paste data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Paste clipboard into the displayed profile&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Veriyi yapıştır&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Panoyu görüntülenen profile yapıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1329"/>
+        <location filename="../Main/MainWindow.ui" line="1356"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy profile&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copy the current profile into the profile selected by the drop-down selector&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Profili kopyala&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Geçerli profili açılır listeden seçilen profile kopyala&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1349"/>
+        <location filename="../Main/MainWindow.ui" line="1376"/>
         <source>Profile where to copy the current profile</source>
         <translation>Geçerli profilin kopyalanacağı profil</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1369"/>
+        <location filename="../Main/MainWindow.ui" line="1396"/>
         <source>Add value to the profile</source>
         <translation>Profile değer ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1383"/>
+        <location filename="../Main/MainWindow.ui" line="1410"/>
         <source>Subtract value from the profile</source>
         <translation>Profilden değer çıkar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1397"/>
+        <location filename="../Main/MainWindow.ui" line="1424"/>
         <source>Multiply the profile by a value</source>
         <translation>Profile bir değerle çarp</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1411"/>
+        <location filename="../Main/MainWindow.ui" line="1438"/>
         <source>Divide the profile by a value</source>
         <translation>Profile bir değere böl</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1425"/>
+        <location filename="../Main/MainWindow.ui" line="1452"/>
         <source>Set the value to all or to the selection</source>
         <translation>Değeri tümüne ya da seçime ata</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1468"/>
+        <location filename="../Main/MainWindow.ui" line="11710"/>
         <source>Compiled arrays</source>
         <translation>Derlenmiş Diziler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1517"/>
         <source>Export simulation data</source>
-        <translation>Simülasyon verisini dışa aktar</translation>
+        <translation type="vanished">Simülasyon verisini dışa aktar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1537"/>
         <source>Update the islands dispayed</source>
-        <translation>Gösterilen adaları güncelle</translation>
+        <translation type="vanished">Gösterilen adaları güncelle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1577"/>
         <source>Copy to data frame to clipboard in array format</source>
-        <translation>Veri çerçevesini dizi biçiminde panoya kopyala</translation>
+        <translation type="vanished">Veri çerçevesini dizi biçiminde panoya kopyala</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1620"/>
         <source>Plot values</source>
-        <translation>Grafik değerleri</translation>
+        <translation type="vanished">Grafik değerleri</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1643"/>
         <source>Copy array to clipboard</source>
-        <translation>Diziyi panoya kopyala</translation>
+        <translation type="vanished">Diziyi panoya kopyala</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1679"/>
+        <location filename="../Main/MainWindow.ui" line="1495"/>
         <source>Comments</source>
         <translation>Yorumlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1685"/>
+        <location filename="../Main/MainWindow.ui" line="1501"/>
         <source>Write here some comments about the grid</source>
         <translation>Şebeke hakkında bazı yorumları buraya yazın</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1688"/>
+        <location filename="../Main/MainWindow.ui" line="1504"/>
         <source>Type here your comments about the model</source>
         <translation>Model hakkındaki yorumlarınızı buraya yazın</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1704"/>
-        <location filename="../Main/MainWindow.ui" line="1769"/>
-        <location filename="../Main/MainWindow.ui" line="12013"/>
+        <location filename="../Main/MainWindow.ui" line="1520"/>
+        <location filename="../Main/MainWindow.ui" line="1585"/>
+        <location filename="../Main/MainWindow.ui" line="12757"/>
         <source>Results</source>
         <translation>Sonuçlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1825"/>
+        <location filename="../Main/MainWindow.ui" line="1641"/>
         <source>Saved results in this file</source>
         <translation>Sonuçlar Bu Dosyaya Kaydedildi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1881"/>
+        <location filename="../Main/MainWindow.ui" line="1697"/>
         <source>Tables</source>
         <translation>Tablolar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1977"/>
+        <location filename="../Main/MainWindow.ui" line="1793"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Subjects:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj and idxobj allow accessing the objects that may be represented at the index or the columns. With these you can access their internal properties for filtering.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Operators:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&amp;gt;, &amp;lt;, &amp;gt;=, &amp;lt;=, !=, =, like, notlike, starts, ends&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Examples:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;The columns should not be column1 or column2, the values should be &amp;gt; 5 and the index be like ab of mn&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&amp;gt; &lt;span style=&quot; font-style:italic;&quot;&gt;col != [column1, column2] and val &amp;gt; 5 or idx like [ab, mn]&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Filter the table values that are between 0.5 and 20&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&amp;gt; &lt;span style=&quot; font-style:italic;&quot;&gt;val &amp;gt; 0.5 and val &amp;lt; 20.0&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Özneler:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj ve idxobj, indiste ya da sütunlarda temsil edilen nesnelere erişmenizi sağlar. Bunlarla filtreleme için iç özelliklerine erişebilirsiniz.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Operatörler:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&amp;gt;, &amp;lt;, &amp;gt;=, &amp;lt;=, !=, =, like, notlike, starts, ends&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Örnekler:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Sütunlar column1 ya da column2 olmamalı, değerler ise &amp;gt; 5&apos;ten büyük ve indis ab ya da mn gibi olmalı&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&amp;gt; &lt;span style=&quot; font-style:italic;&quot;&gt;col != [column1, column2] and val &amp;gt; 5 or idx like [ab, mn]&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;0.5 ile 20 arasında olan tablo değerlerini filtrele&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&amp;gt; &lt;span style=&quot; font-style:italic;&quot;&gt;val &amp;gt; 0.5 and val &amp;lt; 20.0&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1980"/>
+        <location filename="../Main/MainWindow.ui" line="1796"/>
         <source>Results smart query</source>
         <translation>Sonuçlar Akıllı Sorgu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1999"/>
-        <location filename="../Main/MainWindow.ui" line="2254"/>
+        <location filename="../Main/MainWindow.ui" line="1815"/>
+        <location filename="../Main/MainWindow.ui" line="2070"/>
         <source>Smart search</source>
         <translation>Akıllı arama</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2036"/>
+        <location filename="../Main/MainWindow.ui" line="1852"/>
         <source>Transpose the results</source>
         <translation>Sonuçları transpoze et</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2050"/>
+        <location filename="../Main/MainWindow.ui" line="1866"/>
         <source>Results as cummulative density functions</source>
         <translation>Sonuçlar kümülatif yoğunluk fonksiyonları olarak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2067"/>
+        <location filename="../Main/MainWindow.ui" line="1883"/>
         <source>Results as absolute values</source>
         <translation>Sonuçlar mutlak değerler olarak</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2084"/>
+        <location filename="../Main/MainWindow.ui" line="1900"/>
         <source>Stacked plot</source>
         <translation>Yığılmış grafik</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2101"/>
+        <location filename="../Main/MainWindow.ui" line="1917"/>
         <source>Copy to data frame to clipboard</source>
         <translation>Veri çerçevesini panoya kopyala</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2115"/>
+        <location filename="../Main/MainWindow.ui" line="1931"/>
         <source>Copy data in numpy format to clipboard</source>
         <translation>Veriyi numpy biçiminde panoya kopyala</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2129"/>
-        <location filename="../Main/MainWindow.ui" line="10471"/>
+        <location filename="../Main/MainWindow.ui" line="1945"/>
+        <location filename="../Main/MainWindow.ui" line="11213"/>
         <source>Export data</source>
         <translation>Veriyi dışa aktar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2143"/>
+        <location filename="../Main/MainWindow.ui" line="1959"/>
         <source>Plot the data in a separated window</source>
         <translation>Veriyi ayrı bir pencerede çiz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2181"/>
+        <location filename="../Main/MainWindow.ui" line="1997"/>
         <source>Dynamics</source>
         <translation>Dinamikler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2235"/>
+        <location filename="../Main/MainWindow.ui" line="2051"/>
         <source>Type the search term</source>
         <translation>Arama terimini yazın</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2284"/>
+        <location filename="../Main/MainWindow.ui" line="2100"/>
         <source>Add new plot</source>
         <translation>Yeni grafik ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2298"/>
+        <location filename="../Main/MainWindow.ui" line="2114"/>
         <source>Remove selected plot</source>
         <translation>Seçili grafiği kaldır</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2312"/>
+        <location filename="../Main/MainWindow.ui" line="2128"/>
         <source>Display selected plot</source>
         <translation>Seçili grafiği göster</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2357"/>
+        <location filename="../Main/MainWindow.ui" line="2173"/>
         <source>Drag and drop the Var to the desired plot. Double click to plot directly.</source>
         <translation>Değişkeni istenen grafiğe sürükleyip bırakın. Doğrudan çizmek için çift tıklayın.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2428"/>
+        <location filename="../Main/MainWindow.ui" line="2244"/>
         <source>Logs</source>
         <translation>Günlükler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2471"/>
+        <location filename="../Main/MainWindow.ui" line="2287"/>
         <source>Save the logs to a file</source>
         <translation>Günlükleri bir dosyaya kaydet</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2500"/>
+        <location filename="../Main/MainWindow.ui" line="2316"/>
         <source>Report</source>
         <translation>Rapor</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2525"/>
+        <location filename="../Main/MainWindow.ui" line="2341"/>
         <source>Scripting</source>
         <translation>Komut Çalıştır</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2610"/>
+        <location filename="../Main/MainWindow.ui" line="2426"/>
         <source>New script, will delete the existing code.</source>
         <translation>Yeni komut dosyası, mevcut kodu silecek.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2624"/>
+        <location filename="../Main/MainWindow.ui" line="2440"/>
         <source>Save the current source code</source>
         <translation>Geçerli kaynak kodunu kaydet</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2645"/>
+        <location filename="../Main/MainWindow.ui" line="2461"/>
         <source>Name of the source code file</source>
         <translation>Kaynak kodu dosyasının adı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2659"/>
+        <location filename="../Main/MainWindow.ui" line="2475"/>
         <source>Run the source code in the console</source>
         <translation>Kaynak kodunu konsolda çalıştır</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2725"/>
+        <location filename="../Main/MainWindow.ui" line="2541"/>
         <source>Python console</source>
         <translation>Python Konsolu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2798"/>
+        <location filename="../Main/MainWindow.ui" line="2628"/>
         <source>Clear the console</source>
         <translation>Konsolu temizle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2826"/>
+        <location filename="../Main/MainWindow.ui" line="2656"/>
         <source>Source code</source>
         <translation>Kaynak Kodu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2868"/>
+        <location filename="../Main/MainWindow.ui" line="2698"/>
         <source>Settings</source>
         <translation>Ayarlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3097"/>
+        <location filename="../Main/MainWindow.ui" line="2927"/>
         <source>Snapshot time</source>
         <translation>Kesit (Snapshot) Zamanı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3111"/>
+        <location filename="../Main/MainWindow.ui" line="2941"/>
         <source>Grid name</source>
         <translation>Şebeke Adı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3125"/>
+        <location filename="../Main/MainWindow.ui" line="2955"/>
         <source>Base power</source>
         <translation>Baz Güç</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3132"/>
+        <location filename="../Main/MainWindow.ui" line="2962"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Base power&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Despite all the bibliography, changing this number to anything other than 100 MVA, might change the meaning of what sensible per-unit voltage are.&lt;/p&gt;&lt;p&gt;So, don&apos;t touch it. To have power in kW, use the option at the loads, geneerators, etc.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Baz güç&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Tüm kaynaklara rağmen bu sayıyı 100 MVA dışında bir değere değiştirmek, mantıklı per-unit gerilimlerin anlamını değiştirebilir.&lt;/p&gt;&lt;p&gt;Bu nedenle dokunmayın. Gücü kW cinsinden almak için yükler, jeneratörler vb. seçeneğini kullanın.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3135"/>
+        <location filename="../Main/MainWindow.ui" line="2965"/>
         <source> MVA</source>
         <translation> MVA</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3154"/>
+        <location filename="../Main/MainWindow.ui" line="2984"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;System frequency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This only has an effect in the program when computing lines&apos; per-unit impedance from ohm values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sistem frekansı&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Bu, programda yalnızca hatların per-unit empedansını ohm değerlerinden hesaplarken etkilidir.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3157"/>
+        <location filename="../Main/MainWindow.ui" line="2987"/>
         <source> Hz</source>
         <translation> Hz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3176"/>
+        <location filename="../Main/MainWindow.ui" line="3006"/>
         <source>Engine</source>
         <translation>Hesaplama Motoru</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3183"/>
+        <location filename="../Main/MainWindow.ui" line="3013"/>
         <source>Dark mode</source>
         <translation>Karanlık Mod</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3190"/>
+        <location filename="../Main/MainWindow.ui" line="3020"/>
         <source>Name of the grid model</source>
         <translation>Şebeke modelinin adı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3193"/>
+        <location filename="../Main/MainWindow.ui" line="3023"/>
         <source>Name of the grid</source>
         <translation>Şebekenin Adı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3200"/>
+        <location filename="../Main/MainWindow.ui" line="3030"/>
         <source>Language</source>
         <translation>Dil</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3207"/>
+        <location filename="../Main/MainWindow.ui" line="3037"/>
         <source>Frequency</source>
         <translation>Frekans</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3241"/>
+        <location filename="../Main/MainWindow.ui" line="3071"/>
         <source>Engine to be used when available</source>
         <translation>Mevcut olduğunda kullanılacak motor</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3270"/>
+        <location filename="../Main/MainWindow.ui" line="3100"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Settings for state estimation.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Durum kestirimi ayarları.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3307"/>
-        <location filename="../Main/MainWindow.ui" line="3317"/>
+        <location filename="../Main/MainWindow.ui" line="3137"/>
+        <location filename="../Main/MainWindow.ui" line="3147"/>
         <source>Power flow settings</source>
         <translation>Yük akışı ayarları</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3314"/>
+        <location filename="../Main/MainWindow.ui" line="3144"/>
         <source>Pf</source>
         <translation>Yük Akışı (YA)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3390"/>
+        <location filename="../Main/MainWindow.ui" line="3220"/>
         <source>Power flow</source>
         <translation>Yük Akışı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3530"/>
+        <location filename="../Main/MainWindow.ui" line="3360"/>
         <source>PTDF / LODF</source>
         <translation>PTDF / LODF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3602"/>
+        <location filename="../Main/MainWindow.ui" line="3432"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Theoretically PTDF and LODF values should be in the range (-1, 1)&lt;br/&gt;However, this is not true in general for any grid due to the existence of antennas.&lt;br/&gt;With this option the values are truncated to the range (-1, 1)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Teorik olarak PTDF ve LODF değerleri (-1, 1) aralığında olmalıdır&lt;br/&gt;Ancak antenlerin varlığı nedeniyle bu her şebeke için genel olarak doğru değildir.&lt;br/&gt;Bu seçenekle değerler (-1, 1) aralığına kırpılır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3605"/>
+        <location filename="../Main/MainWindow.ui" line="3435"/>
         <source>Correct nonsense values</source>
         <translation>Geçersiz / Hatalı Değerleri Düzelt</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3615"/>
+        <location filename="../Main/MainWindow.ui" line="3445"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;With this option, the PTDF is computed such that the slack effects are distributed&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Bu seçenekle, referans etkileri dağıtılacak şekilde PTDF hesaplanır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3618"/>
-        <location filename="../Main/MainWindow.ui" line="3860"/>
+        <location filename="../Main/MainWindow.ui" line="3448"/>
+        <location filename="../Main/MainWindow.ui" line="3690"/>
         <source>Distributed slack</source>
         <translation>Dağıtılmış Salınım (Referans) Barası</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3628"/>
+        <location filename="../Main/MainWindow.ui" line="3458"/>
         <source>Threshold under which sensitivities are ignored when the PTDF is converted to sparse</source>
         <translation>PTDF seyrek hâle getirilirken hassasiyetlerin yok sayıldığı eşik</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3647"/>
+        <location filename="../Main/MainWindow.ui" line="3477"/>
         <source>LODF threshold</source>
         <translation>LODF (Hat Kesinti Dağıtım Faktörü) Eşiği</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3691"/>
+        <location filename="../Main/MainWindow.ui" line="3521"/>
         <source>Threshold under which sensitivities are ignored when the LODF is converted to sparse</source>
         <translation>LODF seyrek hâle getirilirken hassasiyetlerin yok sayıldığı eşik</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3710"/>
+        <location filename="../Main/MainWindow.ui" line="3540"/>
         <source>PTDF threshold</source>
         <translation>PTDF (Güç Transfer Dağıtım Faktörü) Eşiği</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3724"/>
+        <location filename="../Main/MainWindow.ui" line="3554"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, the PTDF will be computed using the Jacobian matricex instead of the Susceptance matrices, hence taking into account the initial voltage&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;İşaretlenirse, PTDF, Süseptans matrisleri yerine Jakobiyen matrisi kullanılarak hesaplanacak, böylece başlangıç gerilimi dikkate alınacaktır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3727"/>
+        <location filename="../Main/MainWindow.ui" line="3557"/>
         <source>Use Jacobian based PTDF</source>
         <translation>Jacobian Tabanlı PTDF Kullan</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3749"/>
+        <location filename="../Main/MainWindow.ui" line="3579"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Maximum numberof iterations to use.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Tipical values: &lt;/p&gt;&lt;p&gt;Newton Raphson: 5&lt;/p&gt;&lt;p&gt;Levenberg-Marquards: 20&lt;/p&gt;&lt;p&gt;Fast decoupled: 10&lt;/p&gt;&lt;p&gt;Others: 20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Kullanılacak maksimum iterasyon sayısı.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Tipik değerler:&lt;/p&gt;&lt;p&gt;Newton Raphson: 5&lt;/p&gt;&lt;p&gt;Levenberg-Marquardt: 20&lt;/p&gt;&lt;p&gt;Hızlı ayrık: 10&lt;/p&gt;&lt;p&gt;Diğerleri: 20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3752"/>
+        <location filename="../Main/MainWindow.ui" line="3582"/>
         <source> iterations</source>
         <translation> yineleme</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3774"/>
+        <location filename="../Main/MainWindow.ui" line="3604"/>
         <source>Find the tolerance that best represents the load values for power flow</source>
         <translation>Yük akışı için yük değerlerini en iyi temsil eden toleransı bul</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3801"/>
+        <location filename="../Main/MainWindow.ui" line="3631"/>
         <source>Max. iterations</source>
         <translation>Maksimum İterasyon Sayısı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3817"/>
+        <location filename="../Main/MainWindow.ui" line="3647"/>
         <source>General switch for generators remote voltage control</source>
         <translation>Jeneratörlerin uzak gerilim kontrolü için genel anahtar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3820"/>
+        <location filename="../Main/MainWindow.ui" line="3650"/>
         <source>Control remote voltage</source>
         <translation>Uzak Bara Gerilimini Kontrol Et</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3827"/>
+        <location filename="../Main/MainWindow.ui" line="3657"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If the selected method does not converge, try a list of methods that may help&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Seçilen yöntem yakınsamazsa, yardımcı olabilecek bir yöntem listesi deneyin&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3830"/>
+        <location filename="../Main/MainWindow.ui" line="3660"/>
         <source>Retry with other methods</source>
         <translation>Diğer Yöntemlerle Yeniden Dene</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3840"/>
+        <location filename="../Main/MainWindow.ui" line="3670"/>
         <source>General switch for branches tap module control</source>
         <translation>Hatların kademe modülü kontrolü için genel anahtar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3843"/>
+        <location filename="../Main/MainWindow.ui" line="3673"/>
         <source>Control tap module</source>
         <translation>Gerilim Kademesini (Tap) Kontrol Et</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3850"/>
+        <location filename="../Main/MainWindow.ui" line="3680"/>
         <source>Apply impedance tolerances</source>
         <translation>Empedans Toleranslarını Uygula</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3857"/>
+        <location filename="../Main/MainWindow.ui" line="3687"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If active, the slack power is distributed among the generators according to their installed power &amp;quot;Snom&amp;quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Etkinse, referans gücü jeneratörlerin kurulu güçlerine göre dağıtılır &amp;quot;Snom&amp;quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3867"/>
+        <location filename="../Main/MainWindow.ui" line="3697"/>
         <source>If checked, the power flow solution is initialized with a linear (so called DC) power flow first</source>
         <translation>İşaretliyse yük akışı çözümü önce doğrusal (yani DC) bir yük akışı ile başlatılır</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3870"/>
+        <location filename="../Main/MainWindow.ui" line="3700"/>
         <source>Initialize angles</source>
         <translation>Başlangıç Faz Açılarını Ata</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3877"/>
+        <location filename="../Main/MainWindow.ui" line="3707"/>
         <source>If active, the islands of a single node are ignored.</source>
         <translation>Etkinse tek düğümlü adalar yok sayılır.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3880"/>
+        <location filename="../Main/MainWindow.ui" line="3710"/>
         <source>Ignore single node islands</source>
         <translation>Tek Baralı Adaları (İzole Baraları) Yoksay</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3890"/>
+        <location filename="../Main/MainWindow.ui" line="3720"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If active, the Vm0 and Va0 properties of the bus objects are used to initialize the power flow simulation.&lt;/p&gt;&lt;p&gt;If you need this it is a sign of grid ill conditioning by something else like incorrect impedances of too much loading, specially reactive power that cannot be transported.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Etkinse, yük akışı simülasyonunu başlatmak için bara nesnelerinin Vm0 ve Va0 özellikleri kullanılır.&lt;/p&gt;&lt;p&gt;Buna ihtiyacınız varsa, bu şebekenin başka bir şey nedeniyle kötü koşullanmış olduğunun işaretidir; örneğin hatalı empedanslar ya da taşınamayan, özellikle reaktif güç nedeniyle aşırı yüklenme.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3893"/>
+        <location filename="../Main/MainWindow.ui" line="3723"/>
         <source>Use voltage guess</source>
         <translation>Başlangıç Gerilim Tahminini Kullan (Flat Start Yerine)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3900"/>
-        <location filename="../Main/MainWindow.ui" line="5386"/>
+        <location filename="../Main/MainWindow.ui" line="3730"/>
+        <location filename="../Main/MainWindow.ui" line="5216"/>
         <source>Add a results report in the logs</source>
         <translation>Günlüklere bir sonuç raporu ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3903"/>
-        <location filename="../Main/MainWindow.ui" line="5389"/>
+        <location filename="../Main/MainWindow.ui" line="3733"/>
+        <location filename="../Main/MainWindow.ui" line="5219"/>
         <source>Add report</source>
         <translation>Rapor Ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3910"/>
+        <location filename="../Main/MainWindow.ui" line="3740"/>
         <source>General switch for reactive power limits control</source>
         <translation>Reaktif güç limitleri kontrolü için genel anahtar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3913"/>
-        <location filename="../Main/MainWindow.ui" line="5286"/>
+        <location filename="../Main/MainWindow.ui" line="3743"/>
+        <location filename="../Main/MainWindow.ui" line="5116"/>
         <source>Control Q limits</source>
         <translation>Reaktif Güç (Q) Limitlerini Kontrol Et</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3920"/>
+        <location filename="../Main/MainWindow.ui" line="3750"/>
         <source>General switch for branches tap phase control</source>
         <translation>Hatların kademe fazı kontrolü için genel anahtar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3923"/>
+        <location filename="../Main/MainWindow.ui" line="3753"/>
         <source>Control tap phase</source>
         <translation>Trafonun Faz Açısını (Tap) Düzenle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3930"/>
+        <location filename="../Main/MainWindow.ui" line="3760"/>
         <source>If checked, the controls are adjusted to their closest tap</source>
         <translation>İşaretliyse kontroller en yakın kademeye ayarlanır</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3933"/>
+        <location filename="../Main/MainWindow.ui" line="3763"/>
         <source>Orthogonalize controls</source>
         <translation>Q Kontrol Çakışmalarını Önle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3940"/>
+        <location filename="../Main/MainWindow.ui" line="3770"/>
         <source>Correct the branches resistance using the temperature</source>
         <translation>Hatların direncini sıcaklık kullanarak düzelt</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3943"/>
+        <location filename="../Main/MainWindow.ui" line="3773"/>
         <source>Apply temperature correction</source>
         <translation>Sıcaklık Düzeltmesini Uygula (İletken Direnci İçin)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3953"/>
-        <location filename="../Main/MainWindow.ui" line="5245"/>
+        <location filename="../Main/MainWindow.ui" line="3783"/>
+        <location filename="../Main/MainWindow.ui" line="5075"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor that multiplies each increment solution. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Her artım çözümünü çarpan faktörü.&lt;/p&gt;&lt;p&gt;Uygulamada bu, sorunlu çözümleri yavaşlatmak için kullanılır.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3956"/>
-        <location filename="../Main/MainWindow.ui" line="4005"/>
-        <location filename="../Main/MainWindow.ui" line="4058"/>
+        <location filename="../Main/MainWindow.ui" line="3786"/>
+        <location filename="../Main/MainWindow.ui" line="3835"/>
+        <location filename="../Main/MainWindow.ui" line="3888"/>
         <source> p.u.</source>
         <translation> p.u.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3978"/>
+        <location filename="../Main/MainWindow.ui" line="3808"/>
         <source>Level of console information. 0: None, 1: some information, 2: all the information</source>
         <translation>Konsol bilgi düzeyi. 0: Yok, 1: bazı bilgiler, 2: tüm bilgiler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3988"/>
-        <location filename="../Main/MainWindow.ui" line="4530"/>
-        <location filename="../Main/MainWindow.ui" line="7994"/>
+        <location filename="../Main/MainWindow.ui" line="3818"/>
+        <location filename="../Main/MainWindow.ui" line="4360"/>
+        <location filename="../Main/MainWindow.ui" line="8736"/>
         <source>Solver</source>
         <translation>Çözüm Algoritması</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3995"/>
-        <location filename="../Main/MainWindow.ui" line="5270"/>
+        <location filename="../Main/MainWindow.ui" line="3825"/>
+        <location filename="../Main/MainWindow.ui" line="5100"/>
         <source>Trust radius</source>
         <translation>Güven Yarıçapı (Algoritma Adımı İçin)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4002"/>
-        <location filename="../Main/MainWindow.ui" line="4658"/>
-        <location filename="../Main/MainWindow.ui" line="5204"/>
-        <location filename="../Main/MainWindow.ui" line="7473"/>
-        <location filename="../Main/MainWindow.ui" line="7897"/>
+        <location filename="../Main/MainWindow.ui" line="3832"/>
+        <location filename="../Main/MainWindow.ui" line="4488"/>
+        <location filename="../Main/MainWindow.ui" line="5034"/>
+        <location filename="../Main/MainWindow.ui" line="8215"/>
+        <location filename="../Main/MainWindow.ui" line="8639"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Error tolerance of the method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Yöntemin hata toleransı&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4008"/>
-        <location filename="../Main/MainWindow.ui" line="4061"/>
-        <location filename="../Main/MainWindow.ui" line="4661"/>
-        <location filename="../Main/MainWindow.ui" line="5207"/>
-        <location filename="../Main/MainWindow.ui" line="7476"/>
-        <location filename="../Main/MainWindow.ui" line="7900"/>
-        <location filename="../Main/MainWindow.ui" line="9432"/>
-        <location filename="../Main/MainWindow.ui" line="9694"/>
+        <location filename="../Main/MainWindow.ui" line="3838"/>
+        <location filename="../Main/MainWindow.ui" line="3891"/>
+        <location filename="../Main/MainWindow.ui" line="4491"/>
+        <location filename="../Main/MainWindow.ui" line="5037"/>
+        <location filename="../Main/MainWindow.ui" line="5908"/>
+        <location filename="../Main/MainWindow.ui" line="8218"/>
+        <location filename="../Main/MainWindow.ui" line="8642"/>
+        <location filename="../Main/MainWindow.ui" line="10174"/>
+        <location filename="../Main/MainWindow.ui" line="10436"/>
         <source>1e-</source>
         <translation>1e-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4034"/>
+        <location filename="../Main/MainWindow.ui" line="3864"/>
         <source>Verbosity</source>
         <translation>Çıktı Ayrıntı Düzeyi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4041"/>
-        <location filename="../Main/MainWindow.ui" line="4638"/>
-        <location filename="../Main/MainWindow.ui" line="5191"/>
-        <location filename="../Main/MainWindow.ui" line="7553"/>
-        <location filename="../Main/MainWindow.ui" line="7936"/>
+        <location filename="../Main/MainWindow.ui" line="3871"/>
+        <location filename="../Main/MainWindow.ui" line="4468"/>
+        <location filename="../Main/MainWindow.ui" line="5021"/>
+        <location filename="../Main/MainWindow.ui" line="8295"/>
+        <location filename="../Main/MainWindow.ui" line="8678"/>
         <source>Tolerance</source>
         <translation>Tolerans (Yakınsama Kriteri)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4048"/>
+        <location filename="../Main/MainWindow.ui" line="3878"/>
         <source>Controls apply after</source>
         <translation>Kontrollerin Devreye Girme Eşiği</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4055"/>
+        <location filename="../Main/MainWindow.ui" line="3885"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;VeraGrid does not have an &amp;quot;outer loop&amp;quot;&lt;br/&gt;Instead, in iterative numerical methods (Newton-Raphson, Levenberg-Marquardt, Powell Dog Leg) the controls apply after a certain error threshold has been reached.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;VeraGrid&apos;in bir &amp;quot;dış döngüsü yoktur&amp;quot;&lt;br/&gt;Bunun yerine, yinelemeli sayısal yöntemlerde (Newton-Raphson, Levenberg-Marquardt, Powell Dog Leg) kontroller belirli bir hata eşiğine ulaşıldıktan sonra uygulanır.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4081"/>
+        <location filename="../Main/MainWindow.ui" line="3911"/>
         <source>Continuation power flow settings</source>
         <translation>Sürekli Yük Akışı (CPF) Ayarları</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4088"/>
+        <location filename="../Main/MainWindow.ui" line="3918"/>
         <source>Cpf</source>
         <translation>S. Yük Akışı (SYA)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4091"/>
+        <location filename="../Main/MainWindow.ui" line="3921"/>
         <source>Continuation power flow related settings</source>
         <translation>Sürekli Yük Akışı (CPF) ile İlgili Ayarlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4122"/>
+        <location filename="../Main/MainWindow.ui" line="3952"/>
         <source>Stop at</source>
         <translation>Durma Noktası</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4129"/>
+        <location filename="../Main/MainWindow.ui" line="3959"/>
         <source>Refer to the NTC areas (Linear tab)</source>
         <translation>NTC alanlarına bakın (Doğrusal sekme)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4209"/>
+        <location filename="../Main/MainWindow.ui" line="4039"/>
         <source>Now</source>
         <translation>Şimdi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4216"/>
+        <location filename="../Main/MainWindow.ui" line="4046"/>
         <source>Use departure and target points from time series</source>
         <translation>Zaman serisinden kalkış ve hedef noktalarını kullan</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4226"/>
+        <location filename="../Main/MainWindow.ui" line="4056"/>
         <source>Available transfer capacity</source>
         <translation>Kullanılabilir Transfer Kapasitesi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4240"/>
+        <location filename="../Main/MainWindow.ui" line="4070"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Lambda factor&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Lambda faktörü&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4247"/>
-        <location filename="../Main/MainWindow.ui" line="4443"/>
+        <location filename="../Main/MainWindow.ui" line="4077"/>
+        <location filename="../Main/MainWindow.ui" line="4273"/>
         <source>Max. Iterations</source>
         <translation>Maks. İterasyon</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4254"/>
+        <location filename="../Main/MainWindow.ui" line="4084"/>
         <source>Target</source>
         <translation>Hedef</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4356"/>
-        <location filename="../Main/MainWindow.ui" line="10804"/>
+        <location filename="../Main/MainWindow.ui" line="4186"/>
+        <location filename="../Main/MainWindow.ui" line="11548"/>
         <source>Continuation power flow</source>
         <translation>Sürekli Yük Akışı (CPF)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4374"/>
+        <location filename="../Main/MainWindow.ui" line="4204"/>
         <source>Simulation mode</source>
         <translation>Simülasyon Modu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4381"/>
+        <location filename="../Main/MainWindow.ui" line="4211"/>
         <source>Increase system loading</source>
         <translation>Sistem Yüklenmesini Artır</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4425"/>
+        <location filename="../Main/MainWindow.ui" line="4255"/>
         <source>SE</source>
         <translation>Durum Kestirimi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4453"/>
+        <location filename="../Main/MainWindow.ui" line="4283"/>
         <source>Observability analysis</source>
         <translation>Gözlenebilirlik Analizi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4523"/>
+        <location filename="../Main/MainWindow.ui" line="4353"/>
         <source>Fixed slack</source>
         <translation>Sabit Referans</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4625"/>
-        <location filename="../Main/MainWindow.ui" line="11869"/>
+        <location filename="../Main/MainWindow.ui" line="4455"/>
+        <location filename="../Main/MainWindow.ui" line="12613"/>
         <source>State estimation</source>
         <translation>Durum Kestirimi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4677"/>
+        <location filename="../Main/MainWindow.ui" line="4507"/>
         <source>Prefer correct</source>
         <translation>Doğru Olanı Tercih Et</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4684"/>
+        <location filename="../Main/MainWindow.ui" line="4514"/>
         <source>Add pseudo measurements</source>
         <translation>Sözde Ölçüm Ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4691"/>
+        <location filename="../Main/MainWindow.ui" line="4521"/>
         <source>Measurements profiling</source>
         <translation>Ölçüm Profilleme</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4715"/>
-        <location filename="../Main/MainWindow.ui" line="4725"/>
+        <location filename="../Main/MainWindow.ui" line="4545"/>
+        <location filename="../Main/MainWindow.ui" line="4555"/>
         <source>Optimal power flow settings</source>
         <translation>Optimum Yük Akışı (OPF) Ayarları</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4722"/>
+        <location filename="../Main/MainWindow.ui" line="4552"/>
         <source>Opf</source>
         <translation>O. Yük Akışı (OPF)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4737"/>
+        <location filename="../Main/MainWindow.ui" line="4567"/>
         <source>Linear settings</source>
         <translation>Doğrusal Ayarlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4749"/>
+        <location filename="../Main/MainWindow.ui" line="4579"/>
+        <location filename="../Main/MainWindow.ui" line="5608"/>
         <source>Zone grouping</source>
         <translation>Bölge Gruplama</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4762"/>
+        <location filename="../Main/MainWindow.ui" line="4592"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Select how the generation dispatch should behave&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Üretim tevzisinin nasıl davranacağını seçin&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4775"/>
+        <location filename="../Main/MainWindow.ui" line="4605"/>
+        <location filename="../Main/MainWindow.ui" line="5634"/>
         <source>Dispatch mode</source>
         <translation>Tevzi Modu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4788"/>
+        <location filename="../Main/MainWindow.ui" line="4618"/>
         <source>MIP framework</source>
         <translation>MIP Çerçevesi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4801"/>
+        <location filename="../Main/MainWindow.ui" line="4631"/>
         <source>Choose the external mixed integer programming solver</source>
         <translation>Dış karma tamsayı programlama çözücüsünü seçin</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4814"/>
+        <location filename="../Main/MainWindow.ui" line="4644"/>
+        <location filename="../Main/MainWindow.ui" line="5544"/>
         <source>Time grouping</source>
         <translation>Zaman Gruplama</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4834"/>
+        <location filename="../Main/MainWindow.ui" line="4664"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choose the zonal grouping.&lt;br/&gt;When All (Copper plate) is selected, the branch restrictions are ignored&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Bölgesel gruplamayı seçin.&lt;br/&gt;Tümü (Bakır plaka) seçildiğinde hat kısıtlamaları yok sayılır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4847"/>
+        <location filename="../Main/MainWindow.ui" line="4677"/>
         <source>Choose the external mixed integer framework</source>
         <translation>Dış karma tamsayı çerçevesini seçin</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4873"/>
+        <location filename="../Main/MainWindow.ui" line="4703"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choose the time grouping to possibly shorten the solution time.&lt;/p&gt;&lt;p&gt;This splits the time series by week, month, etc. and the subproblems are solved sequentially.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Çözüm süresini kısaltmak için zaman gruplamasını seçin.&lt;/p&gt;&lt;p&gt;Bu, zaman serisini hafta, ay vb. ile böler ve alt problemler sıralı olarak çözülür.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4907"/>
+        <location filename="../Main/MainWindow.ui" line="4737"/>
         <source>Consider per-area generation spinning reserve</source>
         <translation>Alan başına üretim sıcak rezervi dikkate al</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4910"/>
+        <location filename="../Main/MainWindow.ui" line="4740"/>
         <source>Spinning reserve</source>
         <translation>Sıcak Rezerv</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4923"/>
+        <location filename="../Main/MainWindow.ui" line="4753"/>
         <source>Consider generation minimum up/down time</source>
         <translation>Üretim için minimum açma/kapatma süresini dikkate al</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4926"/>
+        <location filename="../Main/MainWindow.ui" line="4756"/>
         <source>Consider min up/down time</source>
         <translation>Minimum açma/kapatma süresini dikkate al</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4939"/>
+        <location filename="../Main/MainWindow.ui" line="4769"/>
         <source>Consider the contingencies when dispatching</source>
         <translation>Tevzi Sırasında Kısıtları Dikkate Al</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4942"/>
+        <location filename="../Main/MainWindow.ui" line="4772"/>
         <source>Compute contingencies</source>
         <translation>Kısıtları Hesapla</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4955"/>
+        <location filename="../Main/MainWindow.ui" line="4785"/>
         <source>LODF matrix tolerance choosing contingencies</source>
         <translation>Kısıt seçiminde LODF matrisi toleransı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4977"/>
+        <location filename="../Main/MainWindow.ui" line="4807"/>
         <source>Consider generation ramps</source>
         <translation>Üretim rampalarını dikkate al</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4980"/>
+        <location filename="../Main/MainWindow.ui" line="4810"/>
         <source>Consider ramps</source>
         <translation>Rampaları Dikkate Al</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4993"/>
+        <location filename="../Main/MainWindow.ui" line="4823"/>
         <source>Contingency tolerance</source>
         <translation>Kısıt Toleransı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5006"/>
+        <location filename="../Main/MainWindow.ui" line="4836"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;When checked, the generation costs will use the quadratic coefficients cost, which will trigger a more complex formulation to approximate the quadratic thermal generation curve. Otherwise a linear model is used.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;İşaretliyse üretim maliyetleri kuadratik katsayı maliyetini kullanır ve bu, kuadratik termal üretim eğrisini yaklaşıklamak için daha karmaşık bir formülasyon tetikler. Aksi hâlde doğrusal bir model kullanılır.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5009"/>
+        <location filename="../Main/MainWindow.ui" line="4839"/>
         <source>Use quadratic costs</source>
         <translation>Kuadratik Maliyetler Kullan</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5022"/>
+        <location filename="../Main/MainWindow.ui" line="4852"/>
         <source>Instead of using the generation, loads cost for dispatching, use the GLSK (Generation, Load Shift Keys)</source>
         <translation>Tevzi için üretim ve yük maliyeti yerine GLSK (Generation, Load Shift Keys) kullanın</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5025"/>
+        <location filename="../Main/MainWindow.ui" line="4855"/>
         <source>Use GSLK as costs</source>
         <translation>Maliyet Olarak GLSK Kullan</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5038"/>
+        <location filename="../Main/MainWindow.ui" line="4868"/>
         <source>When checked, the branch losses will be aproximated by a factor r * rate / (V^2)</source>
         <translation>İşaretliyse hat kayıpları r * anma / (V^2) faktörüyle yaklaşık olarak hesaplanır</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5041"/>
+        <location filename="../Main/MainWindow.ui" line="4871"/>
         <source>Approximate losses</source>
         <translation>Kayıpları Yaklaştır</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5054"/>
+        <location filename="../Main/MainWindow.ui" line="4884"/>
         <source>Fix infeasible problems and rey with the relaxed problem. Applies to OPF and NTC</source>
         <translation>Ulaşılamaz problemleri düzelt ve gevşetilmiş problemle yeniden dene. OPF ve NTC için geçerlidir</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5057"/>
+        <location filename="../Main/MainWindow.ui" line="4887"/>
         <source>Fix infeasibilities and retry</source>
         <translation>Ulaşılamazlıkları Düzelt ve Yeniden Dene</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5070"/>
+        <location filename="../Main/MainWindow.ui" line="4900"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The program will save the MIP formulation and be displayed in the text tab of the results&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Program MIP formülasyonunu kaydedecek ve sonuçların metin sekmesinde gösterilecek&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5073"/>
+        <location filename="../Main/MainWindow.ui" line="4903"/>
         <source>Report MIP formulation</source>
         <translation>MIP Formülasyonunu Raporla</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5092"/>
+        <location filename="../Main/MainWindow.ui" line="4922"/>
         <source>Nonlinear settings</source>
         <translation>Doğrusal Olmayan Ayarlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5117"/>
+        <location filename="../Main/MainWindow.ui" line="4947"/>
         <source>Interior point solver maximum number of iterations</source>
         <translation>İç nokta çözücüsünün maksimum iterasyon sayısı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5120"/>
+        <location filename="../Main/MainWindow.ui" line="4950"/>
         <source>Iterations</source>
         <translation>İterasyonlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5133"/>
+        <location filename="../Main/MainWindow.ui" line="4963"/>
         <source>Initialize the interior point OPF with the power flow solution</source>
         <translation>İç nokta OPF&apos;sini yük akışı çözümüyle başlat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5136"/>
+        <location filename="../Main/MainWindow.ui" line="4966"/>
         <source>Initialize with power flow</source>
         <translation>Yük Akışı İle Başlat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5159"/>
+        <location filename="../Main/MainWindow.ui" line="4989"/>
         <source>Number of iterations of the method</source>
         <translation>Yöntemin iterasyon sayısı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5188"/>
+        <location filename="../Main/MainWindow.ui" line="5018"/>
         <source>Interior point solver tolerance</source>
         <translation>İç nokta çözücüsü toleransı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5229"/>
+        <location filename="../Main/MainWindow.ui" line="5059"/>
         <source>Interior point solver method</source>
         <translation>İç nokta çözücüsü yöntemi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5232"/>
+        <location filename="../Main/MainWindow.ui" line="5062"/>
         <source>IPS method</source>
         <translation>IPS Yöntemi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5267"/>
+        <location filename="../Main/MainWindow.ui" line="5097"/>
         <source>Interior point trust radius</source>
         <translation>İç nokta güven yarıçapı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5283"/>
+        <location filename="../Main/MainWindow.ui" line="5113"/>
         <source>General switch for reactive power limits control in the nonlinear optimal power flow</source>
         <translation>Doğrusal olmayan optimal yük akışında reaktif güç limitleri kontrolü için genel anahtar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5314"/>
+        <location filename="../Main/MainWindow.ui" line="5144"/>
         <source>Verbosity level</source>
         <translation>Ayrıntılılık düzeyi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5327"/>
-        <location filename="../Main/MainWindow.ui" line="5603"/>
+        <location filename="../Main/MainWindow.ui" line="5157"/>
+        <location filename="../Main/MainWindow.ui" line="6345"/>
         <source>Skip generation limits</source>
         <translation>Üretim Limitlerini Atla</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5340"/>
+        <location filename="../Main/MainWindow.ui" line="5170"/>
         <source>Verbose</source>
         <translation>Ayrıntılı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5360"/>
+        <location filename="../Main/MainWindow.ui" line="5190"/>
         <source>Choose the optimal power flow method</source>
         <translation>Optimum Yük Akışı (OPF) yöntemini seçin</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5373"/>
-        <location filename="../Main/MainWindow.ui" line="6260"/>
-        <location filename="../Main/MainWindow.ui" line="8485"/>
-        <location filename="../Main/MainWindow.ui" line="9390"/>
-        <location filename="../Main/MainWindow.ui" line="9455"/>
+        <location filename="../Main/MainWindow.ui" line="5203"/>
+        <location filename="../Main/MainWindow.ui" line="7002"/>
+        <location filename="../Main/MainWindow.ui" line="9227"/>
+        <location filename="../Main/MainWindow.ui" line="10132"/>
+        <location filename="../Main/MainWindow.ui" line="10197"/>
         <source>Method</source>
         <translation>Yöntem</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5542"/>
+        <location filename="../Main/MainWindow.ui" line="5372"/>
         <source>Optimal Power Flow</source>
         <translation>Optimum Yük Akışı (OPF)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5553"/>
+        <location filename="../Main/MainWindow.ui" line="5383"/>
+        <location filename="../Main/MainWindow.ui" line="5393"/>
+        <source>Stochastic Dual Dynamic Programming settings</source>
+        <translation>Stokastik Çift Dinamik Programlama ayarları</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5390"/>
+        <source>Sddp</source>
+        <translation>Sddp</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5466"/>
+        <location filename="../Main/MainWindow.ui" line="12994"/>
+        <source>Stochastic Dual Dynamic Programming (SDDP)</source>
+        <translation>Stokastik Çift Dinamik Programlama (SDDP)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5532"/>
+        <source>Stage and solver settings</source>
+        <translation>Aşama ve çözücü ayarları</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5557"/>
+        <source>Calendar stage grouping (Daily, Weekly, Monthly, Hourly, or NoGrouping)</source>
+        <translation>Takvim aşama gruplaması (Günlük, Haftalık, Aylık, Saatlik veya Gruplama Yok)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5570"/>
+        <source>Stage length (0=Auto)</source>
+        <translation>Aşama uzunluğu (0=Otomatik)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5583"/>
+        <source>Fixed number of time steps per stage (0 uses Time grouping above)</source>
+        <translation>Aşama başına sabit zaman adımı sayısı (0 yukarıdaki Zaman gruplamasını kullanır)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5586"/>
+        <source> steps</source>
+        <translation>adımlar</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5621"/>
+        <source>Network nodal/zonal representation for stage subproblems</source>
+        <translation>Aşama alt problemler için ağ düğüm/bölge temsili</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5647"/>
+        <source>Select how the generation dispatch should behave inside each SDDP stage</source>
+        <translation>Üretim dağıtımının her SDDP aşaması içinde nasıl davranması gerektiğini seçin</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5660"/>
+        <source>Inject learned SDDP Benders cuts into the terminal step of OPF Time Series runs</source>
+        <translation>Öğrenilen SDDP Benders kesitlerini OPF Zaman Serisi çalıştırmalarının terminal aşamasına enjekte et</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5663"/>
+        <source>Use SDDP cuts in OPF TS</source>
+        <translation>OPF TS'de SDDP kesitlerini kullan</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5676"/>
+        <source>OPF cut stage</source>
+        <translation>OPF kesit aşaması</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5689"/>
+        <source>Stage index whose learned Benders cuts are injected into OPF Time Series</source>
+        <translation>Öğrenilen Benders kesitlerinin OPF Zaman Serisine enjekte edildiği aşama indeksi</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5711"/>
+        <source>Export learned SDDP Benders cuts to a JSON file</source>
+        <translation>Öğrenilen SDDP Benders kesitlerini bir JSON dosyasına dışa aktar</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5714"/>
+        <source>Export cuts...</source>
+        <translation>Kesitleri dışa aktar...</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5727"/>
+        <source>Import SDDP Benders cuts from a JSON file for warm-starting SDDP or OPF TS</source>
+        <translation>SDDP veya OPF TS için sıcak başlatma amacıyla bir JSON dosyasından SDDP Benders kesitleri içe aktar</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5730"/>
+        <source>Import cuts...</source>
+        <translation>Kesitleri içe aktar...</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5743"/>
+        <source>PAR(p) scenarios</source>
+        <translation>PAR(p) senaryoları</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5756"/>
+        <source>Number of hydrological inflow regimes to generate with the PAR(p) generator</source>
+        <translation>PAR(p) üreteci ile oluşturulacak hidrolojik akış rejimi sayısı</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5778"/>
+        <source>Fit a Periodic Autoregressive PAR(p) model to reservoir inflows and generate stochastic scenarios</source>
+        <translation>Rezervuar akışlarına Periyodik Otoregresif PAR(p) modeli uydurun ve stokastik senaryolar oluşturun</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5781"/>
+        <source>Generate PAR(p) inflow scenarios</source>
+        <translation>PAR(p) akış senaryoları oluştur</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5810"/>
+        <source>Algorithm and convergence</source>
+        <translation>Algoritma ve yakınsama</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5822"/>
+        <source>Max iterations</source>
+        <translation>Maksimum yinelemeler</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5835"/>
+        <source>Maximum number of forward-backward SDDP iterations</source>
+        <translation>Maksimum ileri-geri SDDP yineleme sayısı</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5857"/>
+        <source>Forward samples</source>
+        <translation>İleri örnekler</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5870"/>
+        <source>Number of Monte Carlo scenario paths sampled per forward pass</source>
+        <translation>İleri geçiş başına örneklenen Monte Carlo senaryo yolu sayısı</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5892"/>
+        <source>Convergence tol.</source>
+        <translation>Yakınsama toleransı.</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5905"/>
+        <source>Relative convergence tolerance on lower bound stabilization</source>
+        <translation>Alt sınır stabilizasyonundaki göreli yakınsama toleransı</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5930"/>
+        <source>Discount factor (γ)</source>
+        <translation>İskonto faktörü (γ)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5943"/>
+        <source>Per-stage discount factor γ in (0, 1]</source>
+        <translation>Aşama başına iskonto faktörü γ (0, 1]</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5971"/>
+        <source>Random seed</source>
+        <translation>Rastgele tohum</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5984"/>
+        <source>Random number generator seed for reproducible Monte Carlo sampling</source>
+        <translation>Tekrarlanabilir Monte Carlo örneklemesi için rastgele sayı üreteci tohumu</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6022"/>
+        <source>Risk, boundary and cut pruning</source>
+        <translation>Risk, sınır ve kesit budaması</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6034"/>
+        <source>Risk aversion (λ)</source>
+        <translation>Riskten kaçınma (λ)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6047"/>
+        <source>Weight λ in [0, 1] blending Risk-Neutral expectation (0) and CVaR_α (1)</source>
+        <translation>[0, 1] aralığında Riskten Bağımsız beklenti (0) ve CVaR_α (1) karışım ağırlığı λ</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6075"/>
+        <source>CVaR quantile (α)</source>
+        <translation>CVaR kantili (α)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6088"/>
+        <source>Tail probability quantile α in (0, 1] for Conditional Value-at-Risk</source>
+        <translation>Koşullu Değer-Risk için (0, 1] aralığındaki kuyruk olasılığı kantili α</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6116"/>
+        <source>Terminal water value</source>
+        <translation>Terminal su değeri</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6129"/>
+        <source>Marginal terminal water value slope appended after the final stage</source>
+        <translation>Son aşamadan sonra eklenen marjinal terminal su değeri eğimi</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6132"/>
+        <source> LP/m3</source>
+        <translation>LP/m3</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6160"/>
+        <source>Terminal battery value</source>
+        <translation>Terminal batarya değeri</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6173"/>
+        <source>Marginal terminal battery energy value slope appended after the final stage</source>
+        <translation>Son aşamadan sonra eklenen marjinal terminal batarya enerji değeri eğimi</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6176"/>
+        <source> curr/MWh</source>
+        <translation>curr/MWh</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6204"/>
+        <source>Max cuts/stage (0=All)</source>
+        <translation>Aşama başına maksimum kesit (0=Tümü)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6217"/>
+        <source>Maximum number of Benders cuts retained per stage after pruning (0 keeps all non-dominated cuts)</source>
+        <translation>Budama sonrası aşama başına tutulan maksimum Benders kesiti sayısı (0 tüm baskın olmayan kesitleri tutar)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6239"/>
+        <source>Wrap Stage-0 storage subgradients around to the final stage to prevent end-of-horizon storage depletion</source>
+        <translation>Ufuk sonu depolama tükenmesini önlemek için Aşama-0 depolama alt gradyanlarını son aşamaya sarın</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6242"/>
+        <source>Cyclic horizon</source>
+        <translation>Döngüsel ufuk</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6255"/>
+        <source>Periodically prune dominated Benders cuts across visited trial states</source>
+        <translation>Ziyaret edilen deneme durumları boyunca baskın Benders kesitlerini periyodik olarak budayın</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6258"/>
+        <source>Prune dominated cuts</source>
+        <translation>Baskın kesitleri buda</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6295"/>
         <source>Net transfer capacity settings</source>
         <translation>Net transfer kapasitesi ayarları</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5560"/>
+        <location filename="../Main/MainWindow.ui" line="6302"/>
         <source>Ntc</source>
         <translation>NTC</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5563"/>
+        <location filename="../Main/MainWindow.ui" line="6305"/>
         <source>Network transfer capacity related settings</source>
         <translation>Ağ transfer kapasitesi ile ilgili ayarlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5574"/>
+        <location filename="../Main/MainWindow.ui" line="6316"/>
         <source>Optimization</source>
         <translation>Optimizasyon</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5585"/>
+        <location filename="../Main/MainWindow.ui" line="6327"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This criteria springs from the ACER (Agency for the Cooperation for Energy Regulators).&lt;/p&gt;&lt;p&gt;It determines that a branch is only relevant to be considered in a NTC calculation if the flow due to the exchange is over a percentage (70%) &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;A branch is monitored only if:&lt;/p&gt;&lt;p&gt;(branch_rate * 70%) / branch_alpha &amp;lt;= total exchange rating&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Bu kriter ACER&apos;den (Enerji Düzenleyicileri İşbirliği Ajansı) kaynaklanmaktadır.&lt;/p&gt;&lt;p&gt;Bir hatın NTC hesabında dikkate alınması için ancak değişimden kaynaklanan akışın bir yüzdeyi (70%) aşması durumunda anlamlı olduğunu belirler&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Bir hat yalnızca şu durumda izlenir:&lt;/p&gt;&lt;p&gt;(branch_rate * 70%) / branch_alpha &amp;lt;= toplam değişim değeri&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5588"/>
+        <location filename="../Main/MainWindow.ui" line="6330"/>
         <source>Branch rating contribution (ACER)</source>
         <translation>Hat Anma Değeri Katkısı (ACER)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5600"/>
+        <location filename="../Main/MainWindow.ui" line="6342"/>
         <source>If activated, the generation limits are not considered</source>
         <translation>Etkinleştirilirse üretim limitleri dikkate alınmaz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5618"/>
-        <location filename="../Main/MainWindow.ui" line="6958"/>
+        <location filename="../Main/MainWindow.ui" line="6360"/>
+        <location filename="../Main/MainWindow.ui" line="7700"/>
         <source> MW</source>
         <translation> MW</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5642"/>
+        <location filename="../Main/MainWindow.ui" line="6384"/>
         <source>If checked, the NTC optimization will use the system declared contingencies</source>
         <translation>İşaretliyse NTC optimizasyonu sistemde tanımlı kısıtları kullanır</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5645"/>
+        <location filename="../Main/MainWindow.ui" line="6387"/>
         <source>Consider constingencies</source>
         <translation>Kısıtları Dikkate Al</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5657"/>
+        <location filename="../Main/MainWindow.ui" line="6399"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;A branch is monitored solely based on its contribution to the inter-area excahge sensitivity. Therefore a branch is selected if it&apos;s alpha value is greater than the set alpha %&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Bir hat yalnızca aralar bölge değişim hassasiyetine katkısı temelinde izlenir. Bu nedenle bir hat, alfa değeri ayarlanan alfa % değerinden büyükse seçilir.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5660"/>
+        <location filename="../Main/MainWindow.ui" line="6402"/>
         <source>Branch exchange sensitivity (α)</source>
         <translation>Hat değişim hassasiyeti (α)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5675"/>
-        <location filename="../Main/MainWindow.ui" line="5825"/>
-        <location filename="../Main/MainWindow.ui" line="5924"/>
+        <location filename="../Main/MainWindow.ui" line="6417"/>
+        <location filename="../Main/MainWindow.ui" line="6567"/>
+        <location filename="../Main/MainWindow.ui" line="6666"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5758"/>
+        <location filename="../Main/MainWindow.ui" line="6500"/>
         <source>Determine the branches that enter the optimization</source>
         <translation>Optimizasyona giren hatları belirle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5761"/>
+        <location filename="../Main/MainWindow.ui" line="6503"/>
         <source>Branch monitoring selection criteria</source>
         <translation>Hat İzleme Seçim Kriterleri</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5810"/>
-        <location filename="../Main/MainWindow.ui" line="6879"/>
-        <location filename="../Main/MainWindow.ui" line="12004"/>
-        <location filename="../Main/MainWindow.ui" line="12031"/>
+        <location filename="../Main/MainWindow.ui" line="6552"/>
+        <location filename="../Main/MainWindow.ui" line="7621"/>
+        <location filename="../Main/MainWindow.ui" line="12748"/>
+        <location filename="../Main/MainWindow.ui" line="12775"/>
         <source>Contingencies</source>
         <translation>Kısıtlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5822"/>
+        <location filename="../Main/MainWindow.ui" line="6564"/>
         <source>Minimum exchange contribution (Alpha)</source>
         <translation>Minimum değişim katkısı (Alfa)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5843"/>
-        <location filename="../Main/MainWindow.ui" line="5846"/>
+        <location filename="../Main/MainWindow.ui" line="6585"/>
+        <location filename="../Main/MainWindow.ui" line="6588"/>
         <source>Transmission reliability margin (TRM)</source>
         <translation>İletim güvenilirlik payı (TRM)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5858"/>
+        <location filename="../Main/MainWindow.ui" line="6600"/>
         <source>More strict NTC Formulation: No slacks of any type and specific monitoring criteria</source>
         <translation>Daha katı NTC formülasyonu: Hiçbir türden açık yok ve belirli izleme kriterleri</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5861"/>
+        <location filename="../Main/MainWindow.ui" line="6603"/>
         <source>Strict formulation</source>
         <translation>Katı Formülasyon</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5876"/>
-        <location filename="../Main/MainWindow.ui" line="6210"/>
+        <location filename="../Main/MainWindow.ui" line="6618"/>
+        <location filename="../Main/MainWindow.ui" line="6952"/>
         <source>General</source>
         <translation>Genel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5900"/>
+        <location filename="../Main/MainWindow.ui" line="6642"/>
         <source>Loading threshold to report</source>
         <translation>Raporlanacak Yüklenme Eşiği</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5912"/>
+        <location filename="../Main/MainWindow.ui" line="6654"/>
         <source>Transfer method</source>
         <translation>Transfer Yöntemi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6042"/>
+        <location filename="../Main/MainWindow.ui" line="6784"/>
         <source>Linear</source>
         <translation>Doğrusal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6059"/>
+        <location filename="../Main/MainWindow.ui" line="6801"/>
         <source>Transfer sensitivity threshold</source>
         <translation>Transfer Hassasiyet Eşiği</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6071"/>
+        <location filename="../Main/MainWindow.ui" line="6813"/>
         <source>n-1 sensibility consideration</source>
         <translation>N-1 Duyarlılık Değerlendirmesi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6099"/>
+        <location filename="../Main/MainWindow.ui" line="6841"/>
         <source>Threshold used to discard insensitive branches</source>
         <translation>Hassasiyetsiz hatları atmak için kullanılan eşik</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6123"/>
+        <location filename="../Main/MainWindow.ui" line="6865"/>
         <source>Use existing power flow values for the contingency initialization in the net transfer capacity and contingency simulations</source>
         <translation>Net transfer kapasitesi ve kısıt simülasyonlarının kısıt başlangıcı için mevcut yük akışı değerlerini kullan</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6126"/>
+        <location filename="../Main/MainWindow.ui" line="6868"/>
         <source>Use power flow values for initialization</source>
         <translation>Başlangıç için yük akışı değerlerini kullan</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6178"/>
-        <location filename="../Main/MainWindow.ui" line="6422"/>
+        <location filename="../Main/MainWindow.ui" line="6920"/>
+        <location filename="../Main/MainWindow.ui" line="7164"/>
         <source>Select the solver in the OPF tab and the areas in the areas tab</source>
         <translation>OPF sekmesinde çözücüyü, alanlar sekmesinde alanları seçin</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6181"/>
+        <location filename="../Main/MainWindow.ui" line="6923"/>
         <source>Net transfer capacity</source>
         <translation>Net Transfer Kapasitesi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6189"/>
+        <location filename="../Main/MainWindow.ui" line="6931"/>
         <source>Nodal capacity hosting options</source>
         <translation>Düğüm Bağlantı Kapasitesi seçenekleri</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6196"/>
+        <location filename="../Main/MainWindow.ui" line="6938"/>
         <source>Nhc</source>
         <translation>Bağlantı Kapasitesi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6199"/>
+        <location filename="../Main/MainWindow.ui" line="6941"/>
         <source>Nodal hosting capacity related settings</source>
         <translation>Düğümsel Bağlantı Kapasitesi ile ilgili ayarlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6221"/>
-        <location filename="../Main/MainWindow.ui" line="6239"/>
+        <location filename="../Main/MainWindow.ui" line="6963"/>
+        <location filename="../Main/MainWindow.ui" line="6981"/>
         <source>If the sense is positive, the algorithm will assess the maximum generation capacity in the selected nodes. If it is negative it will asses the maximum loading capacity in the selected nodes.</source>
         <translation>Yön pozitifse algoritma seçili düğümlerdeki maksimum üretim kapasitesini değerlendirir. Negatifse seçili düğümlerdeki maksimum yüklenme kapasitesini değerlendirir.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6227"/>
+        <location filename="../Main/MainWindow.ui" line="6969"/>
         <source>Sense</source>
         <translation>Yön</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6272"/>
+        <location filename="../Main/MainWindow.ui" line="7014"/>
         <source>Optimization method to use</source>
         <translation>Kullanılacak optimizasyon yöntemi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6425"/>
+        <location filename="../Main/MainWindow.ui" line="7167"/>
         <source>Nodal hosting capacity</source>
         <translation>Düğümsel Bağlantı Kapasitesi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6446"/>
+        <location filename="../Main/MainWindow.ui" line="7188"/>
         <source>Area transfer settings</source>
         <translation>Alan transfer ayarları</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6453"/>
+        <location filename="../Main/MainWindow.ui" line="7195"/>
         <source>Txfr</source>
         <translation>Aktarım</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6456"/>
+        <location filename="../Main/MainWindow.ui" line="7198"/>
         <source>Area, Zone, etc related settings</source>
         <translation>Alan, bölge vb. ile ilgili ayarlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6563"/>
+        <location filename="../Main/MainWindow.ui" line="7305"/>
         <source>Transfer configuration</source>
         <translation>Transfer Yapılandırması</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6608"/>
+        <location filename="../Main/MainWindow.ui" line="7350"/>
         <source>From</source>
         <translation>Başlangıç</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6631"/>
+        <location filename="../Main/MainWindow.ui" line="7373"/>
         <source>To</source>
         <translation>Bitiş</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6652"/>
+        <location filename="../Main/MainWindow.ui" line="7394"/>
         <source>Contingencies settings</source>
         <translation>Kısıt ayarları</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6659"/>
+        <location filename="../Main/MainWindow.ui" line="7401"/>
         <source>Con</source>
         <translation>Kısıt</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6662"/>
+        <location filename="../Main/MainWindow.ui" line="7404"/>
         <source>Contingencies related settings</source>
         <translation>Kısıt ayarları</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6689"/>
+        <location filename="../Main/MainWindow.ui" line="7431"/>
         <source>Contingency filter</source>
         <translation>Kısıt Filtresi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6702"/>
+        <location filename="../Main/MainWindow.ui" line="7444"/>
         <source>Filter by</source>
         <translation>Filtrele</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6718"/>
+        <location filename="../Main/MainWindow.ui" line="7460"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Filter contingencies&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This option allows you to only consider the contingencies that fall in ceratain groupings such as Area, Zone or Country. The filtering is performed based on the information stored in the Buses.&lt;/p&gt;&lt;p&gt;This is highly discouraged. We trully advise you to not to filter the contingencies and select All Contingencies. Use this feature at your own risk.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kısıtları Filtrele&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Bu seçenek, yalnızca Alan, Bölge ya da Ülke gibi belirli gruplamalara düşen kısıtları dikkate almanıza izin verir. Filtreleme, Baralarda saklanan bilgilere göre yapılır.&lt;/p&gt;&lt;p&gt;Bu kesinlikle önerilmez. Kısıt senaryolarını filtrelememenizi ve Tüm Kısıtlar seçmenizi öneririz. Bu özelliği kendi riskinizle kullanın.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6901"/>
+        <location filename="../Main/MainWindow.ui" line="7643"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dead band over the SRAP rating.&lt;/p&gt;&lt;p&gt;If greater than zero, the SRAP is investigated for values over the branch protections rating until the specified value.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;SRAP anma değeri üzerindeki ölü bandı.&lt;/p&gt;&lt;p&gt;Sıfırdan büyükse, hat koruma anma değerini aşan değerler için belirtilen değere kadar SRAP incelenir.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6904"/>
+        <location filename="../Main/MainWindow.ui" line="7646"/>
         <source>SRAP dead band</source>
         <translation>SRAP Ölü Bandı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6918"/>
+        <location filename="../Main/MainWindow.ui" line="7660"/>
         <source>SRAP limit</source>
         <translation>SRAP Limiti</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6925"/>
+        <location filename="../Main/MainWindow.ui" line="7667"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked the SRAP objective solution is the branch nominal rate. Otherwise, the objective rating is the contingency rating.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;İşaretliyse SRAP amaç çözümü hatın anma değeridir. Aksi hâlde amaç değeri kısıt değeridir.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6928"/>
+        <location filename="../Main/MainWindow.ui" line="7670"/>
         <source>Revert to nominal rating</source>
         <translation>Anma Değerine Geri Dön</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6935"/>
+        <location filename="../Main/MainWindow.ui" line="7677"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Activate SRAP (Sistema de reducción automática de potencia)&lt;/p&gt;&lt;p&gt;It is a mechanism that helps avoiding considering a contingency if it would be eventually resolved by nearby generation shifting.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;SRAP&apos;yi (Sistema de reducción automática de potencia) etkinleştir&lt;/p&gt;&lt;p&gt;Yakındaki üretim kaymasıyla nihayetinde çözülecek bir kısıtlılık durumunun değerlendirilmesini önlemeye yardımcı olan bir mekanizmadır.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6938"/>
+        <location filename="../Main/MainWindow.ui" line="7680"/>
         <source>Use SRAP</source>
         <translation>SRAP Kullan</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6945"/>
+        <location filename="../Main/MainWindow.ui" line="7687"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, a massive posibly intractable report is generated.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;İşaretliyse, muhtemelen işlenemeyecek kadar büyük bir rapor üretilir.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6948"/>
+        <location filename="../Main/MainWindow.ui" line="7690"/>
         <source>Detailed report</source>
         <translation>Detaylı Rapor</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6955"/>
+        <location filename="../Main/MainWindow.ui" line="7697"/>
         <source>Maximum overload power that is solvable using the SRAP technique.</source>
         <translation>SRAP tekniği ile çözülebilen maksimum aşırı yük gücü.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6987"/>
-        <location filename="../Main/MainWindow.ui" line="7027"/>
-        <location filename="../Main/MainWindow.ui" line="8547"/>
+        <location filename="../Main/MainWindow.ui" line="7729"/>
+        <location filename="../Main/MainWindow.ui" line="7769"/>
+        <location filename="../Main/MainWindow.ui" line="9289"/>
         <source> %</source>
         <translation> %</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7000"/>
+        <location filename="../Main/MainWindow.ui" line="7742"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Amount of contingency loading with respect to the base situation loading that triggers the report of the contingency. This is specially useful when we want to avoig reporting contingencies that are not significant with respect to the base situation.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Bir kısıt senaryosunun raporlanmasını tetikleyen, baz durum yüklenmesine göre kısıt yüklenmesi miktarı. Baz duruma göre önemsiz olan kısıt senaryolarının raporlanmasını istemediğimizde özellikle kullanışlıdır.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7003"/>
+        <location filename="../Main/MainWindow.ui" line="7745"/>
         <source>Contingency dead band</source>
         <translation>Kısıt Ölü Bandı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7010"/>
+        <location filename="../Main/MainWindow.ui" line="7752"/>
         <source>Maximum number of generation nodes to participate in the SRAP</source>
         <translation>SRAP&apos;a katılacak maksimum üretim düğümü sayısı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7013"/>
+        <location filename="../Main/MainWindow.ui" line="7755"/>
         <source>SRAP top N</source>
         <translation>SRAP En İyi N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7020"/>
+        <location filename="../Main/MainWindow.ui" line="7762"/>
         <source>Contingency engine</source>
         <translation>Kısıt Motoru</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7070"/>
+        <location filename="../Main/MainWindow.ui" line="7812"/>
         <source>Dyn</source>
         <translation>Dinamik</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7073"/>
+        <location filename="../Main/MainWindow.ui" line="7815"/>
         <source>Rms simulation settings</source>
         <translation>RMS Simülasyon Ayarları</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7201"/>
+        <location filename="../Main/MainWindow.ui" line="7943"/>
         <source>RMS</source>
         <translation>RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7289"/>
-        <location filename="../Main/MainWindow.ui" line="7961"/>
+        <location filename="../Main/MainWindow.ui" line="8031"/>
+        <location filename="../Main/MainWindow.ui" line="8703"/>
         <source>implicit euler</source>
         <translation>Örtük Euler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7294"/>
-        <location filename="../Main/MainWindow.ui" line="7952"/>
-        <location filename="../Main/MainWindow.ui" line="7956"/>
+        <location filename="../Main/MainWindow.ui" line="8036"/>
+        <location filename="../Main/MainWindow.ui" line="8694"/>
+        <location filename="../Main/MainWindow.ui" line="8698"/>
         <source>trapezoid</source>
         <translation>trapez</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7299"/>
-        <location filename="../Main/MainWindow.ui" line="7966"/>
+        <location filename="../Main/MainWindow.ui" line="8041"/>
+        <location filename="../Main/MainWindow.ui" line="8708"/>
         <source>bdf2</source>
         <translation>bdf2</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7304"/>
+        <location filename="../Main/MainWindow.ui" line="8046"/>
         <source>euler</source>
         <translation>Örtük Euler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7312"/>
-        <location filename="../Main/MainWindow.ui" line="8243"/>
+        <location filename="../Main/MainWindow.ui" line="8054"/>
+        <location filename="../Main/MainWindow.ui" line="8985"/>
         <source>Initialization</source>
         <translation>Başlangıç</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7319"/>
-        <location filename="../Main/MainWindow.ui" line="7365"/>
-        <location filename="../Main/MainWindow.ui" line="7492"/>
-        <location filename="../Main/MainWindow.ui" line="7840"/>
-        <location filename="../Main/MainWindow.ui" line="7865"/>
-        <location filename="../Main/MainWindow.ui" line="8218"/>
+        <location filename="../Main/MainWindow.ui" line="8061"/>
+        <location filename="../Main/MainWindow.ui" line="8107"/>
+        <location filename="../Main/MainWindow.ui" line="8234"/>
+        <location filename="../Main/MainWindow.ui" line="8582"/>
+        <location filename="../Main/MainWindow.ui" line="8607"/>
+        <location filename="../Main/MainWindow.ui" line="8960"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initial time for the simulation. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Simülasyon için başlangıç süresi.&lt;/p&gt;&lt;p&gt;Uygulamada bu, sorunlu çözümleri yavaşlatmak için kullanılır.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7322"/>
+        <location filename="../Main/MainWindow.ui" line="8064"/>
         <source>s</source>
         <translation>s</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7344"/>
-        <location filename="../Main/MainWindow.ui" line="8001"/>
+        <location filename="../Main/MainWindow.ui" line="8086"/>
+        <location filename="../Main/MainWindow.ui" line="8743"/>
         <source>Integration</source>
         <translation>İntegrasyon</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7352"/>
-        <location filename="../Main/MainWindow.ui" line="8189"/>
+        <location filename="../Main/MainWindow.ui" line="8094"/>
+        <location filename="../Main/MainWindow.ui" line="8931"/>
         <source>standard</source>
         <translation>standart</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7357"/>
-        <location filename="../Main/MainWindow.ui" line="8194"/>
+        <location filename="../Main/MainWindow.ui" line="8099"/>
+        <location filename="../Main/MainWindow.ui" line="8936"/>
         <source>vectorized</source>
         <translation>vektörleştirilmiş</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7368"/>
-        <location filename="../Main/MainWindow.ui" line="7495"/>
-        <location filename="../Main/MainWindow.ui" line="7843"/>
-        <location filename="../Main/MainWindow.ui" line="7868"/>
-        <location filename="../Main/MainWindow.ui" line="8205"/>
-        <location filename="../Main/MainWindow.ui" line="8221"/>
+        <location filename="../Main/MainWindow.ui" line="8110"/>
+        <location filename="../Main/MainWindow.ui" line="8237"/>
+        <location filename="../Main/MainWindow.ui" line="8585"/>
+        <location filename="../Main/MainWindow.ui" line="8610"/>
+        <location filename="../Main/MainWindow.ui" line="8947"/>
+        <location filename="../Main/MainWindow.ui" line="8963"/>
         <source> s</source>
         <translation> s</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7390"/>
-        <location filename="../Main/MainWindow.ui" line="8098"/>
+        <location filename="../Main/MainWindow.ui" line="8132"/>
+        <location filename="../Main/MainWindow.ui" line="8840"/>
         <source>Modes</source>
         <translation>Modlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7466"/>
-        <location filename="../Main/MainWindow.ui" line="8065"/>
+        <location filename="../Main/MainWindow.ui" line="8208"/>
+        <location filename="../Main/MainWindow.ui" line="8807"/>
         <source>Assessment time</source>
         <translation>Değerlendirme Süresi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7520"/>
-        <location filename="../Main/MainWindow.ui" line="7977"/>
+        <location filename="../Main/MainWindow.ui" line="8262"/>
+        <location filename="../Main/MainWindow.ui" line="8719"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of modes.&lt;br/&gt;If zero, all modes are included and the calculation is done using dense matrices.&lt;br/&gt;If a number of modes greater than zero is given the calculation is sparse.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Mod sayısı.&lt;br/&gt;Sıfırsa tüm modlar dahil edilir ve hesaplama yoğun matrislerle yapılır.&lt;br/&gt;Sıfırdan büyük bir mod sayısı verilirse hesaplama seyrek olur.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7527"/>
-        <location filename="../Main/MainWindow.ui" line="8008"/>
+        <location filename="../Main/MainWindow.ui" line="8269"/>
+        <location filename="../Main/MainWindow.ui" line="8750"/>
         <source>Simulation time</source>
         <translation>Simülasyon Süresi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7573"/>
-        <location filename="../Main/MainWindow.ui" line="8072"/>
+        <location filename="../Main/MainWindow.ui" line="8315"/>
+        <location filename="../Main/MainWindow.ui" line="8814"/>
         <source>Time step</source>
         <translation>Zaman Adımı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7580"/>
-        <location filename="../Main/MainWindow.ui" line="7929"/>
+        <location filename="../Main/MainWindow.ui" line="8322"/>
+        <location filename="../Main/MainWindow.ui" line="8671"/>
         <source>Problem</source>
         <translation>Problem</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7629"/>
+        <location filename="../Main/MainWindow.ui" line="8371"/>
         <source>RMS Small-Signal</source>
         <translation>RMS Küçük Sinyal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7767"/>
+        <location filename="../Main/MainWindow.ui" line="8509"/>
         <source>EMT</source>
         <translation>EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7820"/>
+        <location filename="../Main/MainWindow.ui" line="8562"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Subspace build type. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Alt uzay oluşturma türü.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7823"/>
-        <location filename="../Main/MainWindow.ui" line="7827"/>
+        <location filename="../Main/MainWindow.ui" line="8565"/>
+        <location filename="../Main/MainWindow.ui" line="8569"/>
         <source>Arnoldi</source>
         <translation>Arnoldi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7832"/>
+        <location filename="../Main/MainWindow.ui" line="8574"/>
         <source>Hybrid Arnoldi</source>
         <translation>Hibrit Arnoldi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7890"/>
+        <location filename="../Main/MainWindow.ui" line="8632"/>
         <source>Build type</source>
         <translation>Derleme Türü</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7987"/>
+        <location filename="../Main/MainWindow.ui" line="8729"/>
         <source>Target period</source>
         <translation>Hedef Dönem</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8147"/>
+        <location filename="../Main/MainWindow.ui" line="8889"/>
         <source>EMT Small-Signal</source>
         <translation>EMT Küçük Sinyal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8202"/>
+        <location filename="../Main/MainWindow.ui" line="8944"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Period of the periodic orbit. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Periyodik yörüngenin periyodu.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8286"/>
+        <location filename="../Main/MainWindow.ui" line="9028"/>
         <source>Machine-learning related settings</source>
         <translation>Makine öğrenmesi ile ilgili ayarlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8293"/>
+        <location filename="../Main/MainWindow.ui" line="9035"/>
         <source>ML</source>
         <translation>ML</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8296"/>
+        <location filename="../Main/MainWindow.ui" line="9038"/>
         <source>Machine learning related settings</source>
         <translation>Makine öğrenmesi ile ilgili ayarlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8314"/>
+        <location filename="../Main/MainWindow.ui" line="9056"/>
         <source>Objective function</source>
         <translation>Amaç Fonksiyonu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8478"/>
+        <location filename="../Main/MainWindow.ui" line="9220"/>
         <source>Minimum form capacity</source>
         <translation>Minimum Sabit Kapasite</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8534"/>
+        <location filename="../Main/MainWindow.ui" line="9276"/>
         <source>Node grouping</source>
         <translation>Düğüm Gruplama</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8544"/>
+        <location filename="../Main/MainWindow.ui" line="9286"/>
         <source>In adequecy and simple dispatch indicated the minimum share of total firm capacity of the system to be in desirable, less is penalized</source>
         <translation>Yeterlilik ve basit tevzide, sistemin toplam güvenilir kapasitesinin istenen durumda olması gereken minimum payı belirtir, daha azı cezalandırılır</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8563"/>
+        <location filename="../Main/MainWindow.ui" line="9305"/>
         <source>Number of maximum evaluations for the optimization methods</source>
         <translation>Optimizasyon yöntemleri için maksimum değerlendirme sayısı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8566"/>
+        <location filename="../Main/MainWindow.ui" line="9308"/>
         <source> x number of investments</source>
         <translation> x sayıda yatırım</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8645"/>
-        <location filename="../Main/MainWindow.ui" line="11524"/>
+        <location filename="../Main/MainWindow.ui" line="9387"/>
+        <location filename="../Main/MainWindow.ui" line="12268"/>
         <source>Clustering</source>
         <translation>Kümeleme</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8658"/>
+        <location filename="../Main/MainWindow.ui" line="9400"/>
         <source>Nodal distances</source>
         <translation>Düğüm Mesafeleri</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8665"/>
+        <location filename="../Main/MainWindow.ui" line="9407"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of clusters, this affects all the simulations that deal with clustering&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Küme sayısı; kümeleme ile ilgilenen tüm simülasyonları etkiler&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8668"/>
+        <location filename="../Main/MainWindow.ui" line="9410"/>
         <source> Clusters</source>
         <translation> Clusters</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8684"/>
+        <location filename="../Main/MainWindow.ui" line="9426"/>
         <source>Maximum evaluations</source>
         <translation>Maksimum Değerlendirme</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8718"/>
+        <location filename="../Main/MainWindow.ui" line="9460"/>
         <source>Máximum standard deviation to determine the groups</source>
         <translation>Grupları belirlemek için maksimum standart sapma</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8721"/>
+        <location filename="../Main/MainWindow.ui" line="9463"/>
         <source> σ</source>
         <translation> σ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8737"/>
+        <location filename="../Main/MainWindow.ui" line="9479"/>
         <source>Min. group size</source>
         <translation>Min. grup boyutu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8744"/>
+        <location filename="../Main/MainWindow.ui" line="9486"/>
         <source>Select the investment evaluation method</source>
         <translation>Yatırım değerlendirme yöntemini seçin</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8751"/>
+        <location filename="../Main/MainWindow.ui" line="9493"/>
         <source>Minimum size of the group</source>
         <translation>Grubun minimum boyutu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8757"/>
+        <location filename="../Main/MainWindow.ui" line="9499"/>
         <source> elements</source>
         <translation> elements</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8815"/>
+        <location filename="../Main/MainWindow.ui" line="9557"/>
         <source>Investment evaluation</source>
         <translation>Yatırım Değerlendirmesi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8825"/>
+        <location filename="../Main/MainWindow.ui" line="9567"/>
         <source>Number of clusters</source>
         <translation>Küme Sayısı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8931"/>
+        <location filename="../Main/MainWindow.ui" line="9673"/>
         <source>Number of islands produced until the analysis stops</source>
         <translation>Analiz durana kadar üretilen ada sayısı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8972"/>
+        <location filename="../Main/MainWindow.ui" line="9714"/>
         <source>Reliability evaluation method</source>
         <translation>Güvenilirlik değerlendirme yöntemi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8979"/>
+        <location filename="../Main/MainWindow.ui" line="9721"/>
         <source>Maximum number of samples</source>
         <translation>Maksimum örnek sayısı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9037"/>
+        <location filename="../Main/MainWindow.ui" line="9779"/>
         <source>Reliability</source>
         <translation>Güvenilirlik</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9047"/>
-        <location filename="../Main/MainWindow.ui" line="9383"/>
+        <location filename="../Main/MainWindow.ui" line="9789"/>
+        <location filename="../Main/MainWindow.ui" line="10125"/>
         <source>Samples</source>
         <translation>Örnekler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9096"/>
+        <location filename="../Main/MainWindow.ui" line="9838"/>
         <source>Cascading</source>
         <translation>Basamaklı yayılım</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9293"/>
-        <location filename="../Main/MainWindow.ui" line="10789"/>
+        <location filename="../Main/MainWindow.ui" line="10035"/>
+        <location filename="../Main/MainWindow.ui" line="11533"/>
         <source>Stochastic power flow</source>
         <translation>Stokastik Yük Akışı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9303"/>
+        <location filename="../Main/MainWindow.ui" line="10045"/>
         <source>Maximum number of Monte Carlo samples</source>
         <translation>Maksimum Monte Carlo örnek sayısı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9319"/>
+        <location filename="../Main/MainWindow.ui" line="10061"/>
         <source>Aditional islands until stop</source>
         <translation>Durana kadar Ek Adalar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9326"/>
+        <location filename="../Main/MainWindow.ui" line="10068"/>
         <source>Voltage variance</source>
         <translation>Gerilim Varyansı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9397"/>
+        <location filename="../Main/MainWindow.ui" line="10139"/>
         <source>Stochastic power flow method</source>
         <translation>Stokastik yük akışı yöntemi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9429"/>
+        <location filename="../Main/MainWindow.ui" line="10171"/>
         <source>Monte Carlo variance until stop</source>
         <translation>Durana kadar Monte Carlo varyansı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9479"/>
+        <location filename="../Main/MainWindow.ui" line="10221"/>
         <source>Topology settings</source>
         <translation>Topoloji ayarları</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9486"/>
+        <location filename="../Main/MainWindow.ui" line="10228"/>
         <source>Tplgy</source>
         <translation>Topoloji</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9489"/>
+        <location filename="../Main/MainWindow.ui" line="10231"/>
         <source>Topology related settings</source>
         <translation>Topoloji ile ilgili ayarlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9608"/>
-        <location filename="../Main/MainWindow.ui" line="11788"/>
+        <location filename="../Main/MainWindow.ui" line="10350"/>
+        <location filename="../Main/MainWindow.ui" line="12532"/>
         <source>Grid reduction</source>
         <translation>Şebeke İndirgeme (Eşdeğer Model Çıkarma)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9671"/>
+        <location filename="../Main/MainWindow.ui" line="10413"/>
         <source>Select branch types to reduce</source>
         <translation>İndirilecek Hat Türlerini Seçin</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9681"/>
+        <location filename="../Main/MainWindow.ui" line="10423"/>
         <source>Filter by r+x under threshold</source>
         <translation>Eşik Altındaki R+x&apos;e göre Filtrele</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9691"/>
+        <location filename="../Main/MainWindow.ui" line="10433"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Exponent of the threshold to use.&lt;/p&gt;&lt;p&gt;threshold = 1x10^-factor&lt;/p&gt;&lt;p&gt;i.e.&lt;/p&gt;&lt;p&gt;factor=3&lt;/p&gt;&lt;p&gt;threshold = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Kullanılacak eşiğin üssü.&lt;/p&gt;&lt;p&gt;eşik = 1x10^-faktör&lt;/p&gt;&lt;p&gt;yani&lt;/p&gt;&lt;p&gt;faktör=3&lt;/p&gt;&lt;p&gt;eşik = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9820"/>
+        <location filename="../Main/MainWindow.ui" line="10562"/>
         <source>Branch rating</source>
         <translation>Hat Anma Değeri</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9892"/>
+        <location filename="../Main/MainWindow.ui" line="10634"/>
         <source>Branch rating factor</source>
         <translation>Hat Anma Değeri Katsayısı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9899"/>
+        <location filename="../Main/MainWindow.ui" line="10641"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor to aply to the branch calculated power to use as rating&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Anma değeri olarak kullanılacak hat hesaplanan gücüne uygulanacak faktör&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9918"/>
+        <location filename="../Main/MainWindow.ui" line="10660"/>
         <source>override values</source>
         <translation>Değerleri Geçersiz Kıl</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9945"/>
+        <location filename="../Main/MainWindow.ui" line="10687"/>
         <source>File settings</source>
         <translation>Dosya ayarları</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9952"/>
-        <location filename="../Main/MainWindow.ui" line="10446"/>
+        <location filename="../Main/MainWindow.ui" line="10694"/>
+        <location filename="../Main/MainWindow.ui" line="11188"/>
         <source>File</source>
         <translation>Dosya</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9955"/>
+        <location filename="../Main/MainWindow.ui" line="10697"/>
         <source>File related settings</source>
         <translation>Dosya ile ilgili ayarlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9976"/>
+        <location filename="../Main/MainWindow.ui" line="10718"/>
         <source>If checked, the results are stored inside the VeraGrid file in a compressed format.</source>
         <translation>İşaretliyse sonuçlar VeraGrid dosyasının içinde sıkıştırılmış biçimde saklanır.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9979"/>
+        <location filename="../Main/MainWindow.ui" line="10721"/>
         <source>Save results in .veragrid files</source>
         <translation>Sonuçları .veragrid dosyalarına kaydet</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10018"/>
+        <location filename="../Main/MainWindow.ui" line="10760"/>
         <source>File path</source>
         <translation>Dosya Yolu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10144"/>
+        <location filename="../Main/MainWindow.ui" line="10886"/>
         <source>File Information</source>
         <translation>Dosya Bilgisi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10192"/>
+        <location filename="../Main/MainWindow.ui" line="10934"/>
         <source>Server</source>
         <translation>Sunucu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10198"/>
+        <location filename="../Main/MainWindow.ui" line="10940"/>
         <source>Server jobs currently on cue</source>
         <translation>Şu anda kuyrukta olan sunucu işleri</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10226"/>
+        <location filename="../Main/MainWindow.ui" line="10968"/>
         <source>Url</source>
         <translation>URL</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10233"/>
+        <location filename="../Main/MainWindow.ui" line="10975"/>
         <source>Type here the VeraGrid server URL (ask your IT team)</source>
         <translation>VeraGrid sunucu URL&apos;sini buraya yazın (BT ekibinize sorun)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10240"/>
+        <location filename="../Main/MainWindow.ui" line="10982"/>
         <source>Port</source>
         <translation>Port</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10247"/>
+        <location filename="../Main/MainWindow.ui" line="10989"/>
         <source>Type here the VeraGrid server Port (ask your IT team)</source>
         <translation>VeraGrid sunucu Portunu buraya yazın (BT ekibinize sorun)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10260"/>
+        <location filename="../Main/MainWindow.ui" line="11002"/>
         <source>Password</source>
         <translation>Parola</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10267"/>
+        <location filename="../Main/MainWindow.ui" line="11009"/>
         <source>Type here the VeraGrid server password (ask your IT team)</source>
         <translation>VeraGrid sunucu parolasını buraya yazın (BT ekibinize sorun)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10277"/>
+        <location filename="../Main/MainWindow.ui" line="11019"/>
         <source>Secure</source>
         <translation>Güvenli</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10411"/>
+        <location filename="../Main/MainWindow.ui" line="11153"/>
         <source>Cancel process</source>
         <translation>İşlemi iptal et</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10450"/>
+        <location filename="../Main/MainWindow.ui" line="11192"/>
         <source>Export grid</source>
         <translation>Şebekeyi Dışa Aktar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10484"/>
+        <location filename="../Main/MainWindow.ui" line="11226"/>
         <source>Import data</source>
         <translation>Veriyi İçe Aktar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10510"/>
+        <location filename="../Main/MainWindow.ui" line="11252"/>
         <source>Help</source>
         <translation>Yardım</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10519"/>
+        <location filename="../Main/MainWindow.ui" line="11261"/>
         <source>Actions</source>
         <translation>İşlemler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10532"/>
+        <location filename="../Main/MainWindow.ui" line="11273"/>
         <source>Simulations</source>
         <translation>Simülasyonlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11074"/>
+        <location filename="../Main/MainWindow.ui" line="11713"/>
+        <source>Inspect compiled circuit arrays</source>
+        <translation>Derlenmiş devre dizilerini incele</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="11818"/>
         <source>Add circuit</source>
         <translation>Devre ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11674"/>
+        <location filename="../Main/MainWindow.ui" line="11944"/>
+        <source>Grid generator</source>
+        <translation>Şebeke jeneratörü</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="12418"/>
         <source>Scale wizard</source>
         <translation>Ölçek sihirbazı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12127"/>
+        <location filename="../Main/MainWindow.ui" line="12871"/>
         <source>AI Chat</source>
         <translation>Yapay Zeka Sohbeti</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12202"/>
+        <location filename="../Main/MainWindow.ui" line="12946"/>
         <source>Dynamic models editor</source>
         <translation>Dinamik modeller düzenleyici</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12235"/>
+        <location filename="../Main/MainWindow.ui" line="12979"/>
         <source>Operator View</source>
         <translation>Operatör Görünümü</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12238"/>
+        <location filename="../Main/MainWindow.ui" line="12982"/>
         <source>Window to see information in a way familiar for Grid Operators</source>
         <translation>Şebeke Operatörleri için tanıdık bir şekilde bilgi görmek üzere pencere</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="12997"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run multi-stage SDDP to compute water values, battery electricity values, and optimal hydrothermal-storage dispatch&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Stokastik Çift Dinamik Programlama (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Su değerlerini, batarya elektrik değerlerini ve optimal hidrotermal-depolama dağıtımını hesaplamak için çok aşamalı SDDP çalıştırın&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <source>Diagram</source>
@@ -15015,42 +15637,42 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Branşman Çizim Stili</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10605"/>
+        <location filename="../Main/MainWindow.ui" line="11344"/>
         <source>plugins</source>
         <translation>Eklentiler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10610"/>
+        <location filename="../Main/MainWindow.ui" line="11349"/>
         <source>Events</source>
         <translation>Olaylar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10622"/>
+        <location filename="../Main/MainWindow.ui" line="11361"/>
         <source>Utils</source>
         <translation>Utils</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10644"/>
+        <location filename="../Main/MainWindow.ui" line="11387"/>
         <source>toolBar</source>
         <translation>Araç Çubuğu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10705"/>
+        <location filename="../Main/MainWindow.ui" line="11449"/>
         <source>Open file</source>
         <translation>Dosya Aç</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10711"/>
+        <location filename="../Main/MainWindow.ui" line="11455"/>
         <source>Ctrl+O</source>
         <translation>Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10720"/>
+        <location filename="../Main/MainWindow.ui" line="11464"/>
         <source>Save</source>
         <translation>Kaydet</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10726"/>
+        <location filename="../Main/MainWindow.ui" line="11470"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
@@ -15059,42 +15681,42 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Ekran Görüntüsü Al</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10735"/>
+        <location filename="../Main/MainWindow.ui" line="11479"/>
         <source>New project</source>
         <translation>Yeni proje</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10741"/>
+        <location filename="../Main/MainWindow.ui" line="11485"/>
         <source>Ctrl+N</source>
         <translation>Ctrl+N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10750"/>
+        <location filename="../Main/MainWindow.ui" line="11494"/>
         <source>Power Flow</source>
         <translation>Yük Akışı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10753"/>
+        <location filename="../Main/MainWindow.ui" line="11497"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Yük Akışı&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Bir yük akışı analizi çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10759"/>
+        <location filename="../Main/MainWindow.ui" line="11503"/>
         <source>F5</source>
         <translation>F5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10771"/>
+        <location filename="../Main/MainWindow.ui" line="11515"/>
         <source>Power flow time series</source>
         <translation>Yük Akışı Zaman Serisi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10774"/>
+        <location filename="../Main/MainWindow.ui" line="11518"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the power flow study with time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Yük akışı&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Yük akışı çalışmasını zaman serisi verisiyle çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10780"/>
+        <location filename="../Main/MainWindow.ui" line="11524"/>
         <source>Ctrl+F5</source>
         <translation>Ctrl+F5</translation>
     </message>
@@ -15123,17 +15745,17 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Ctrl+Shift+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10792"/>
+        <location filename="../Main/MainWindow.ui" line="11536"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a stochastic power flow over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stokastik yük akışı&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Zaman serisi verisi üzerinde stokastik yük akışı gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10807"/>
+        <location filename="../Main/MainWindow.ui" line="11551"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Continuation power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a continuation power flow over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sürekli Yük Akışı (CPF)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Kesit veri üzerinde sürekli yük akışı (CPF) çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10819"/>
+        <location filename="../Main/MainWindow.ui" line="11563"/>
         <source>About</source>
         <translation>Hakkında</translation>
     </message>
@@ -15150,12 +15772,12 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Ctrl+E</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10831"/>
+        <location filename="../Main/MainWindow.ui" line="11575"/>
         <source>Short Circuit</source>
         <translation>Kısa Devre</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10834"/>
+        <location filename="../Main/MainWindow.ui" line="11578"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kısa Devre&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Kesit veri üzerinde bir kısa devre çalışması çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -15168,102 +15790,102 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Şebekenin otomatik yerleşimi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10849"/>
+        <location filename="../Main/MainWindow.ui" line="11593"/>
         <source>Blackout cascade</source>
         <translation>Kaskad Çökme (Kademeli Kesinti)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10852"/>
+        <location filename="../Main/MainWindow.ui" line="11596"/>
         <source>Run a simulation or step by step blackout cascade</source>
         <translation>Bir simülasyon çalıştır ya da kesinti yayılımını adım adım ilerlet</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10864"/>
+        <location filename="../Main/MainWindow.ui" line="11608"/>
         <source>Optimal power flow</source>
         <translation>Optimum Yük Akışı (OPF)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10867"/>
+        <location filename="../Main/MainWindow.ui" line="11611"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimum Yük Akışı (OPF)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Bu, bir optimal yük akışı çalıştırır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10873"/>
+        <location filename="../Main/MainWindow.ui" line="11617"/>
         <source>F6</source>
         <translation>F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10882"/>
+        <location filename="../Main/MainWindow.ui" line="11626"/>
         <source>Optimal power flow time series</source>
         <translation>Optimum Yük Akışı (OPF) Zaman Serisi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10885"/>
+        <location filename="../Main/MainWindow.ui" line="11629"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimum Yük Akışı (OPF)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Bu, zaman serisi verisi için bir optimal yük akışı çalıştırır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10891"/>
+        <location filename="../Main/MainWindow.ui" line="11635"/>
         <source>Ctrl+F6</source>
         <translation>Ctrl+F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10900"/>
+        <location filename="../Main/MainWindow.ui" line="11644"/>
         <source>Detect transformers</source>
         <translation>Transformatörleri Algıla</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10903"/>
+        <location filename="../Main/MainWindow.ui" line="11647"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Detect transformers.&lt;/p&gt;&lt;p&gt;Use the nodes nominal voltage to determine which branches should be a transformer.&lt;/p&gt;&lt;p&gt;If a branch joins two nodes with different voltage levels, the branch should be a transformer.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Transformatörleri tespit et.&lt;/p&gt;&lt;p&gt;Hangi hatların transformatör olması gerektiğini belirlemek için düğümlerin anma gerilimini kullan.&lt;/p&gt;&lt;p&gt;Bir hat farklı gerilim seviyelerine sahip iki düğümü bağlıyorsa, o hat transformatör olmalıdır.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10915"/>
+        <location filename="../Main/MainWindow.ui" line="11659"/>
         <source>Auto rate branches</source>
         <translation>Branşman (Hat/Trafo) Kapasitelerini Otomatik Ata</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10918"/>
+        <location filename="../Main/MainWindow.ui" line="11662"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Automatic rating of the branches.&lt;/p&gt;&lt;p&gt;Use the branches calculated power to establish a rate, if the branch rate is unknown. A factor is available in the settings.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Hatların otomatik anma değerlemesi.&lt;/p&gt;&lt;p&gt;Hat anma değeri bilinmiyorsa hatın hesaplanan gücünü kullanarak bir oran belirle. Ayarlarda bir katsayı bulunur.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10933"/>
+        <location filename="../Main/MainWindow.ui" line="11677"/>
         <source>Storage location suggestion</source>
         <translation>Depolama (BESS) Konum Önerisi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10936"/>
+        <location filename="../Main/MainWindow.ui" line="11680"/>
         <source>Suggest places where storage devices are useful</source>
         <translation>Depolama teçhizatlarının faydalı olacağı yerleri öner</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10948"/>
+        <location filename="../Main/MainWindow.ui" line="11692"/>
         <source>Launch data analysis tool</source>
         <translation>Veri Analiz Aracını Başlat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10951"/>
+        <location filename="../Main/MainWindow.ui" line="11695"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Data analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the data analysis tool that finds and tries to repair common grid modelling issues&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Veri analizi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Yaygın şebeke modelleme sorunlarını bulan ve onarmaya çalışan veri analizi aracını başlat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10957"/>
+        <location filename="../Main/MainWindow.ui" line="11701"/>
         <source>F12</source>
         <translation>F12</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10966"/>
+        <location filename="../Main/MainWindow.ui" line="11722"/>
         <source>Online documentation</source>
         <translation>Çevrimiçi belgeler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10972"/>
+        <location filename="../Main/MainWindow.ui" line="11728"/>
         <source>F1</source>
         <translation>F1</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10981"/>
+        <location filename="../Main/MainWindow.ui" line="11737"/>
         <source>Save as</source>
         <translation>Farklı kaydet</translation>
     </message>
@@ -15280,32 +15902,32 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Del</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10993"/>
+        <location filename="../Main/MainWindow.ui" line="11749"/>
         <source>Linear analysis</source>
         <translation>Doğrusal Analiz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10996"/>
+        <location filename="../Main/MainWindow.ui" line="11752"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform linear analysis with distribution factors (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Doğrusal analiz&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Dağılım faktörleriyle (PTDF, LODF) doğrusal analiz gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11002"/>
+        <location filename="../Main/MainWindow.ui" line="11758"/>
         <source>F7</source>
         <translation>F7</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11011"/>
+        <location filename="../Main/MainWindow.ui" line="2601"/>
         <source>Reset console</source>
         <translation>Konsolu sıfırla</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11026"/>
+        <location filename="../Main/MainWindow.ui" line="11770"/>
         <source>Set OPF results to power flow (non destructive)</source>
         <translation>OPF Sonuçlarını Yük Akışına Aktar (Geçici)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11029"/>
+        <location filename="../Main/MainWindow.ui" line="11773"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;OPF verisini kopyala&lt;/span&gt;&lt;/p&gt;&lt;p&gt;OPF sonuçlarını yük akışı ya da zaman serisi simülasyonlarına ata (yıkıcı değil)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -15318,27 +15940,27 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Seçili baraları komşularına yaklaştır</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11041"/>
+        <location filename="../Main/MainWindow.ui" line="11785"/>
         <source>Copy OPF generation to database (destructive)</source>
         <translation>OPF Üretim Değerlerini Veritabanına Kopyala (Üzerine Yazarak)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11044"/>
+        <location filename="../Main/MainWindow.ui" line="11788"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructive copy of the OPF generation results to the input profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;OPF verisini kopyala&lt;/span&gt;&lt;/p&gt;&lt;p&gt;OPF üretim sonuçlarını girdi profillerine yıkıcı olarak kopyala&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11056"/>
+        <location filename="../Main/MainWindow.ui" line="11800"/>
         <source>Linear analysis time series power flow</source>
         <translation>Doğrusal analiz zaman serisi yük akışı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11059"/>
+        <location filename="../Main/MainWindow.ui" line="11803"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF based time series power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Doğrusal analiz&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF tabanlı zaman serisi yük akışı&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11065"/>
+        <location filename="../Main/MainWindow.ui" line="11809"/>
         <source>Ctrl+F7</source>
         <translation>Ctrl+F7</translation>
     </message>
@@ -15347,183 +15969,182 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Devreyi içe aktar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11077"/>
+        <location filename="../Main/MainWindow.ui" line="11821"/>
         <source>Add circuit to the current circuit</source>
         <translation>Devreyi geçerli devreye ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11083"/>
+        <location filename="../Main/MainWindow.ui" line="11827"/>
         <source>Ctrl+N, Ctrl+O</source>
         <translation>Ctrl+N, Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11092"/>
+        <location filename="../Main/MainWindow.ui" line="11836"/>
         <source>FMU</source>
         <translation>FMU</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11095"/>
+        <location filename="../Main/MainWindow.ui" line="11839"/>
         <source>Import a manufacturer FMU as a reusable dynamic model</source>
         <translation>Yeniden kullanılabilir dinamik model olarak bir üretici FMU&apos;su içe aktarın</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11104"/>
+        <location filename="../Main/MainWindow.ui" line="11848"/>
         <source>Native library (IEEE/CIGRE or IEC ESE)...</source>
         <translation>Yerel kütüphane (IEEE/CIGRE veya IEC ESE)...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11107"/>
+        <location filename="../Main/MainWindow.ui" line="11851"/>
         <source>Import a manufacturer supplied native model library</source>
         <translation>Üretici tarafından sağlanan yerel model kütüphanesi içe aktarın</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11119"/>
+        <location filename="../Main/MainWindow.ui" line="11863"/>
         <source>Sync</source>
         <translation>Senkronize et</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11122"/>
+        <location filename="../Main/MainWindow.ui" line="11866"/>
         <source>Sync with the file for colaborative editing of the grid</source>
         <translation>Şebekenin ortak düzenlenmesi için dosyayla senkronize et</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11131"/>
+        <location filename="../Main/MainWindow.ui" line="11875"/>
         <source>Draw schematic</source>
         <translation>Şema çiz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11140"/>
+        <location filename="../Main/MainWindow.ui" line="11884"/>
         <source>Sigma analysis</source>
         <translation>Sigma Analizi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11143"/>
+        <location filename="../Main/MainWindow.ui" line="11887"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform HELM-Sigma analysis over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analizi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Kesit veri üzerinde HELM-Sigma analizi gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11155"/>
-        <location filename="../Main/MainWindow.ui" line="11158"/>
+        <location filename="../Main/MainWindow.ui" line="11899"/>
+        <location filename="../Main/MainWindow.ui" line="11902"/>
         <source>Stop &quot;stuff running right now&quot;</source>
         <translation>Şu anda çalışanları durdur</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11170"/>
+        <location filename="../Main/MainWindow.ui" line="11914"/>
         <source>Add default catalogue</source>
         <translation>Varsayılan Kataloğu Ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11185"/>
+        <location filename="../Main/MainWindow.ui" line="11929"/>
         <source>Find node groups</source>
         <translation>Bara (Düğüm) Gruplarını Bul</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11188"/>
+        <location filename="../Main/MainWindow.ui" line="11932"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Finds the electrically related nodes by using their electrical distance and the DBSCAN clustering method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Elektriksel mesafelerini ve DBSCAN kümeleme yöntemini kullanarak elektriksel olarak ilişkili düğümleri bulur&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11200"/>
         <source>Grid Generator</source>
-        <translation>Şebeke Oluşturucu</translation>
+        <translation type="vanished">Şebeke Oluşturucu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11206"/>
+        <location filename="../Main/MainWindow.ui" line="11950"/>
         <source>Ctrl+G</source>
         <translation>Ctrl+G</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11215"/>
+        <location filename="../Main/MainWindow.ui" line="11959"/>
         <source>Node load</source>
         <translation>Düğüm yükü</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11224"/>
+        <location filename="../Main/MainWindow.ui" line="11968"/>
         <source>Generator generation</source>
         <translation>Jeneratör üretimi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11233"/>
+        <location filename="../Main/MainWindow.ui" line="11977"/>
         <source>Contingency analysis time series</source>
         <translation>Kısıt Analizi Zaman Serisi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11236"/>
+        <location filename="../Main/MainWindow.ui" line="11980"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Per form a contingency analysis with the selected method over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kısıt analizi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Zaman serisi verisi üzerinde seçilen yöntemle bir kısıt analizi gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11242"/>
+        <location filename="../Main/MainWindow.ui" line="11986"/>
         <source>Ctrl+F8</source>
         <translation>Ctrl+F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11251"/>
+        <location filename="../Main/MainWindow.ui" line="11995"/>
         <source>Branch rates</source>
         <translation>Hat Anma Değerleri</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11260"/>
+        <location filename="../Main/MainWindow.ui" line="12004"/>
         <source>Set selected buses&apos; Area</source>
         <translation>Seçilen Baraların Bölgesini Belirle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11272"/>
+        <location filename="../Main/MainWindow.ui" line="12016"/>
         <source>Set selected buses&apos; Zone</source>
         <translation>Seçilen Baraların Alt Bölgesini (Zone) Belirle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11284"/>
+        <location filename="../Main/MainWindow.ui" line="12028"/>
         <source>Set seleted buses&apos; Country</source>
         <translation>Seçilen Baraların Ülkesini Belirle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11296"/>
+        <location filename="../Main/MainWindow.ui" line="12040"/>
         <source>Coordinates</source>
         <translation>Koordinatlar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11308"/>
+        <location filename="../Main/MainWindow.ui" line="12052"/>
         <source>Available Transfer Capacity</source>
         <translation>Kullanılabilir Transfer Kapasitesi (ATC)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11311"/>
+        <location filename="../Main/MainWindow.ui" line="12055"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Kapasitesi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Kesit veri için doğrusal bir net transfer kapasitesi değerlendirmesi gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11323"/>
+        <location filename="../Main/MainWindow.ui" line="12067"/>
         <source>Available Transfer Capacity Time Series</source>
         <translation>Kullanılabilir Transfer Kapasitesi Zaman Serisi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11326"/>
+        <location filename="../Main/MainWindow.ui" line="12070"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Kapasitesi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Zaman serisi verisi için doğrusal bir net transfer kapasitesi değerlendirmesi gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11338"/>
+        <location filename="../Main/MainWindow.ui" line="12082"/>
         <source>Contingency analysis</source>
         <translation>Kısıt Analizi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11341"/>
+        <location filename="../Main/MainWindow.ui" line="12085"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a contingency analysis with the selected method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kısıt analizi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Seçilen yöntemle bir kısıt analizi gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11347"/>
+        <location filename="../Main/MainWindow.ui" line="12091"/>
         <source>F8</source>
         <translation>F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11356"/>
+        <location filename="../Main/MainWindow.ui" line="12100"/>
         <source>Optimal net transfer capacity</source>
         <translation>Optimum Net Transfer Kapasitesi (NTC)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11359"/>
+        <location filename="../Main/MainWindow.ui" line="12103"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an optimal net transfer capacity optimization&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimum Net Transfer Kapasitesi (NTC)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Optimum Net Transfer Kapasitesi (NTC) optimizasyonu gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -15532,99 +16153,99 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">(Enlem, Boylam) Değerlerinden (x,y) Şematik Koordinatı Ayarla</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11371"/>
+        <location filename="../Main/MainWindow.ui" line="12115"/>
         <source>Inputs analysis</source>
         <translation>Girdi (Şebeke Veri) Analizi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11374"/>
+        <location filename="../Main/MainWindow.ui" line="12118"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inputs analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an analysis of the inputs for both the snapshot and time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Girdi (Şebeke Veri) Analizi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Hem kesit hem de zaman serisi verisi için girdilerin analizini gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11380"/>
+        <location filename="../Main/MainWindow.ui" line="12124"/>
         <source>F11</source>
         <translation>F11</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11389"/>
+        <location filename="../Main/MainWindow.ui" line="12133"/>
         <source>Fuse devices</source>
         <translation>Teçhizatları Birleştir</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11392"/>
+        <location filename="../Main/MainWindow.ui" line="12136"/>
         <source>Fuse devices into a single device of each category per node</source>
         <translation>Teçhizatları düğüm başına ve kategori başına tek teçhizatta birleştir</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11404"/>
-        <location filename="../Main/MainWindow.ui" line="11407"/>
+        <location filename="../Main/MainWindow.ui" line="12148"/>
+        <location filename="../Main/MainWindow.ui" line="12151"/>
         <source>Delete inconsistencies</source>
         <translation>Tutarsızlıkları Sil (Veritabanı Hatalarını Temizle)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11419"/>
+        <location filename="../Main/MainWindow.ui" line="12163"/>
         <source>Optimal NTC time series</source>
         <translation>Optimum NTC zaman serisi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11422"/>
+        <location filename="../Main/MainWindow.ui" line="12166"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a net transfer capacity optimization over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Kapasitesi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Zaman serisi verisi üzerinde net transfer kapasitesi optimizasyonu gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11434"/>
+        <location filename="../Main/MainWindow.ui" line="12178"/>
         <source>re-index time</source>
         <translation>Zamanı Yeniden İndeksle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11446"/>
+        <location filename="../Main/MainWindow.ui" line="12190"/>
         <source>Fix generators active based on the power</source>
         <translation>Jeneratör Aktif Güç Çıkışlarını Sabitle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11458"/>
-        <location filename="../Main/MainWindow.ui" line="11461"/>
+        <location filename="../Main/MainWindow.ui" line="12202"/>
+        <location filename="../Main/MainWindow.ui" line="12205"/>
         <source>Fix loads active based on the power</source>
         <translation>Yük Aktif Güç Çekişlerini Sabitle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11473"/>
+        <location filename="../Main/MainWindow.ui" line="12217"/>
         <source>Initialize contingencies</source>
         <translation>Kısıtları başlat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11476"/>
+        <location filename="../Main/MainWindow.ui" line="12220"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingencies wizard&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the contingencies wizard to automatically set up the contingency objects&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kısıt sihirbazı&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Kısıt nesnelerini otomatik olarak kurmak için kısıt sihirbazını başlat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11488"/>
+        <location filename="../Main/MainWindow.ui" line="12232"/>
         <source>Add selected as new contingency</source>
         <translation>Seçileni yeni kısıt olarak ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11491"/>
+        <location filename="../Main/MainWindow.ui" line="12235"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add contingency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new contingency from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kısıt ekle&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Şema seçiminden yeni bir kısıt durumu oluştur&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11497"/>
+        <location filename="../Main/MainWindow.ui" line="12241"/>
         <source>Ctrl+A, Ctrl+C</source>
         <translation>Ctrl+A, Ctrl+C</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11506"/>
+        <location filename="../Main/MainWindow.ui" line="12250"/>
         <source>Add selected as new investment</source>
         <translation>Seçileni Yeni Yatırım Olarak Ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11509"/>
+        <location filename="../Main/MainWindow.ui" line="12253"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create new investment with the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Yatırımlar&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Şema seçimiyle yeni yatırım oluştur&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11515"/>
+        <location filename="../Main/MainWindow.ui" line="12259"/>
         <source>Ctrl+A, Ctrl+I</source>
         <translation>Ctrl+A, Ctrl+I</translation>
     </message>
@@ -15645,32 +16266,32 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11527"/>
+        <location filename="../Main/MainWindow.ui" line="12271"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a clustering study of the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kümeleme&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Zaman serisi verisi üzerinde bir kümeleme çalışması gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11545"/>
+        <location filename="../Main/MainWindow.ui" line="12289"/>
         <source>Use clustering</source>
         <translation>Kümeleme kullan</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11548"/>
+        <location filename="../Main/MainWindow.ui" line="12292"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;If active, the available clustering results are used in all the simulations that handle time series data non-destructivelly&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Kümeleme&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Etkinse, mevcut kümeleme sonuçları zaman serisi verisini yıkıcı olmadan işleyen tüm simülasyonlarda kullanılır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11560"/>
+        <location filename="../Main/MainWindow.ui" line="12304"/>
         <source>Investments evaluation</source>
         <translation>Yatırım Planlama Analizi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11563"/>
+        <location filename="../Main/MainWindow.ui" line="12307"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform the investments evaluation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Yatırımlar&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Yatırım değerlendirmesini gerçekleştir&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11569"/>
+        <location filename="../Main/MainWindow.ui" line="12313"/>
         <source>Ctrl+I, Ctrl+E</source>
         <translation>Ctrl+I, Ctrl+E</translation>
     </message>
@@ -15687,57 +16308,57 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Yeni Harita (CBS Tabanlı Altyapı)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11578"/>
+        <location filename="../Main/MainWindow.ui" line="12322"/>
         <source>Remove selected diagram</source>
         <translation>Seçili diyagramı kaldır</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11587"/>
+        <location filename="../Main/MainWindow.ui" line="12331"/>
         <source>Report a bug or feature</source>
         <translation>Bir hata ya da özellik bildir</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11599"/>
+        <location filename="../Main/MainWindow.ui" line="12343"/>
         <source>Search</source>
         <translation>Ara</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11611"/>
+        <location filename="../Main/MainWindow.ui" line="12355"/>
         <source>Process topology</source>
         <translation>Topolojiyi işle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11623"/>
+        <location filename="../Main/MainWindow.ui" line="12367"/>
         <source>Edit simulation time limits</source>
         <translation>Simülasyon zaman sınırlarını düzenle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11626"/>
+        <location filename="../Main/MainWindow.ui" line="12370"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Edit simulation time limits&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Zaman serisi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Simülasyon zaman sınırlarını düzenle&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11641"/>
+        <location filename="../Main/MainWindow.ui" line="12385"/>
         <source>activate time series</source>
         <translation>zaman serisini etkinleştir</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11644"/>
+        <location filename="../Main/MainWindow.ui" line="12388"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series mode&lt;/span&gt;&lt;/p&gt;&lt;p&gt;When activated, the simulations run their time series version&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Zaman serisi modu&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Etkinleştirildiğinde simülasyonlar zaman serisi sürümünü çalıştırır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11650"/>
+        <location filename="../Main/MainWindow.ui" line="12394"/>
         <source>Ctrl+T</source>
         <translation>Ctrl+T</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11659"/>
+        <location filename="../Main/MainWindow.ui" line="12403"/>
         <source>Clean database</source>
         <translation>Veritabanını Temizle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11665"/>
+        <location filename="../Main/MainWindow.ui" line="12409"/>
         <source>Ctrl+C, Ctrl+D</source>
         <translation>Ctrl+C, Ctrl+D</translation>
     </message>
@@ -15746,7 +16367,7 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Ölçeklendir</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11677"/>
+        <location filename="../Main/MainWindow.ui" line="12421"/>
         <source>Scale the system load and or generation</source>
         <translation>Sistem yükünü ve/veya üretimini ölçekle</translation>
     </message>
@@ -15759,22 +16380,22 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Tüm Sonuç Etiketlerini Göster</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11689"/>
+        <location filename="../Main/MainWindow.ui" line="12433"/>
         <source>Detect substations</source>
         <translation>Trafo Merkezlerini (TM) Algıla</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11701"/>
+        <location filename="../Main/MainWindow.ui" line="12445"/>
         <source>Optimal hosting capacity</source>
         <translation>Optimum Bağlantı Kapasitesi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11704"/>
+        <location filename="../Main/MainWindow.ui" line="12448"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Nodal hosting capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the nodal hosting capacity calculation using the selected optimization method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Düğümsel Bağlantı Kapasitesi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Seçilen optimizasyon yöntemini kullanarak düğümsel bağlantı kapasitesi hesabını çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11719"/>
+        <location filename="../Main/MainWindow.ui" line="12463"/>
         <source>Enable server mode</source>
         <translation>Sunucu modunu etkinleştir</translation>
     </message>
@@ -15787,7 +16408,7 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Şemanın Videosunu Kaydet</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11731"/>
+        <location filename="../Main/MainWindow.ui" line="12475"/>
         <source>Save  differential</source>
         <translation>Farkı kaydet</translation>
     </message>
@@ -15796,22 +16417,22 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Koordinatları Birleştir ve Sabitle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11743"/>
+        <location filename="../Main/MainWindow.ui" line="12487"/>
         <source>Add selected as new remedial action</source>
         <translation>Seçileni Yeni Düzeltici İşlem Olarak Ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11746"/>
+        <location filename="../Main/MainWindow.ui" line="12490"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add remedial action&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new remedial action from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Düzeltici işlem ekle&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Şema seçiminden yeni bir düzeltici işlem oluştur&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11752"/>
+        <location filename="../Main/MainWindow.ui" line="12496"/>
         <source>Ctrl+A, Ctrl+R</source>
         <translation>Ctrl+A, Ctrl+R</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11761"/>
+        <location filename="../Main/MainWindow.ui" line="12505"/>
         <source>Detect facilities</source>
         <translation>Tesisleri Algıla</translation>
     </message>
@@ -15824,12 +16445,12 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Diyagram Koordinatlarını Veritabanı Değerlerine Sıfırla</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11770"/>
+        <location filename="../Main/MainWindow.ui" line="12514"/>
         <source>Reliability analysis</source>
         <translation>Güvenilirlik Analizi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11773"/>
+        <location filename="../Main/MainWindow.ui" line="12517"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Reliability study&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the reliability calculation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Güvenilirlik etüdü&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Güvenilirlik hesabını çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -15846,48 +16467,48 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Baraları Şuna Göre Seç...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11800"/>
+        <location filename="../Main/MainWindow.ui" line="12544"/>
         <source>Substation wizard</source>
         <translation>Trafo Merkezi (TM) Sihirbazı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11803"/>
+        <location filename="../Main/MainWindow.ui" line="12547"/>
         <source>Add substation with a wizard form</source>
         <translation>Sihirbaz formuyla trafo merkezi ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11806"/>
+        <location filename="../Main/MainWindow.ui" line="12550"/>
         <source>Ctrl+A, Ctrl+S</source>
         <translation>Ctrl+A, Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11818"/>
+        <location filename="../Main/MainWindow.ui" line="12562"/>
         <source>Dynamic RMS Simulation</source>
         <translation>Dinamik RMS Simülasyonu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11821"/>
+        <location filename="../Main/MainWindow.ui" line="12565"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic RMS simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simülasyonu&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Dinamik bir RMS simülasyonu çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11833"/>
-        <location filename="../Main/MainWindow.ui" line="11836"/>
+        <location filename="../Main/MainWindow.ui" line="12577"/>
+        <location filename="../Main/MainWindow.ui" line="12580"/>
         <source>Small-Signal RMS Simulation</source>
         <translation>Küçük Sinyal RMS Simülasyonu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11839"/>
+        <location filename="../Main/MainWindow.ui" line="12583"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an RMS Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Küçük Sinyal Simülasyonu (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Bir RMS Küçük Sinyal kararlılığı analizi simülasyonu çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11851"/>
+        <location filename="../Main/MainWindow.ui" line="12595"/>
         <source>Add RMS event</source>
         <translation>RMS olayı ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11854"/>
+        <location filename="../Main/MainWindow.ui" line="12598"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add RMS event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring RMS events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS olayı ekle&lt;/span&gt;&lt;/p&gt;&lt;p&gt;RMS olaylarını tercih ederek Dinamik olaylar editörünü aç&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -15896,129 +16517,129 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Vurguları Temizle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11872"/>
+        <location filename="../Main/MainWindow.ui" line="12616"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;State estimation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a state estimation analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Durum kestirimi&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Bir durum kestirimi analizi çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11884"/>
+        <location filename="../Main/MainWindow.ui" line="12628"/>
         <source>Add short circuit events</source>
         <translation>Kısa devre olayları ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11896"/>
+        <location filename="../Main/MainWindow.ui" line="12640"/>
         <source>PSS/e Raw / Rawx</source>
         <translation>PSS/e Raw / Rawx</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11905"/>
+        <location filename="../Main/MainWindow.ui" line="12649"/>
         <source>Power Factory DGS</source>
         <translation>PowerFactory DGS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11914"/>
+        <location filename="../Main/MainWindow.ui" line="12658"/>
         <source>Matpower</source>
         <translation>Matpower</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11923"/>
+        <location filename="../Main/MainWindow.ui" line="12667"/>
         <source>UCTE</source>
         <translation>UCTE</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11932"/>
+        <location filename="../Main/MainWindow.ui" line="12676"/>
         <source>CGMES</source>
         <translation>CGMES</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11941"/>
+        <location filename="../Main/MainWindow.ui" line="12685"/>
         <source>Power Grid Models</source>
         <translation>Güç Şebekesi Modelleri</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11950"/>
+        <location filename="../Main/MainWindow.ui" line="12694"/>
         <source>CIM</source>
         <translation>CIM</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11959"/>
+        <location filename="../Main/MainWindow.ui" line="12703"/>
         <source>H5</source>
         <translation>H5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11968"/>
+        <location filename="../Main/MainWindow.ui" line="12712"/>
         <source>JSON</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11977"/>
+        <location filename="../Main/MainWindow.ui" line="12721"/>
         <source>Microsoft Excel</source>
         <translation>Microsoft Excel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11986"/>
+        <location filename="../Main/MainWindow.ui" line="12730"/>
         <source>SQLite</source>
         <translation>SQLite</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11995"/>
+        <location filename="../Main/MainWindow.ui" line="12739"/>
         <source>Profiles</source>
         <translation>Profiller</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12022"/>
-        <location filename="../Main/MainWindow.ui" line="12040"/>
+        <location filename="../Main/MainWindow.ui" line="12766"/>
+        <location filename="../Main/MainWindow.ui" line="12784"/>
         <source>Catalogue</source>
         <translation>Katalog (Teçhizat Kütüphanesi)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12049"/>
+        <location filename="../Main/MainWindow.ui" line="12793"/>
         <source>Clean Room</source>
         <translation>Temiz Oda</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12052"/>
+        <location filename="../Main/MainWindow.ui" line="12796"/>
         <source>Cleam room utility to produce an machine learning statistical representation of the static time series</source>
         <translation>Statik zaman serisinin makine öğrenmesi istatistiksel temsilini üretmek için temiz oda aracı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12064"/>
+        <location filename="../Main/MainWindow.ui" line="12808"/>
         <source>Candidate investment generator</source>
         <translation>Aday Yatırım Senaryosu Üretici</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12067"/>
+        <location filename="../Main/MainWindow.ui" line="12811"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Aday Yatırım Senaryosu Üretici&lt;/span&gt;&lt;/p&gt;&lt;p&gt;LODF/PTDF elemesiyle N-1 ihlalleri için aday takviyeler (yeni hatlar ve yükseltmeler) üret&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12076"/>
+        <location filename="../Main/MainWindow.ui" line="12820"/>
         <source>Procedural grid expansion</source>
         <translation>Prosedürel Şebeke Genişlemesi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12085"/>
+        <location filename="../Main/MainWindow.ui" line="12829"/>
         <source>Catalogue element optimization</source>
         <translation>Katalog elemanı optimizasyonu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12094"/>
+        <location filename="../Main/MainWindow.ui" line="12838"/>
         <source>Dynamic EMT Simulation</source>
         <translation>Dinamik EMT Simülasyonu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12097"/>
+        <location filename="../Main/MainWindow.ui" line="12841"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic EMT simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simülasyonu&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Dinamik bir EMT simülasyonu çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12109"/>
-        <location filename="../Main/MainWindow.ui" line="12112"/>
+        <location filename="../Main/MainWindow.ui" line="12853"/>
+        <location filename="../Main/MainWindow.ui" line="12856"/>
         <source>Small-Signal EMT Simulation</source>
         <translation>Küçük Sinyal EMT Simülasyonu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12115"/>
+        <location filename="../Main/MainWindow.ui" line="12859"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an EMT Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Küçük Sinyal Simülasyonu (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Bir EMT Küçük Sinyal kararlılığı analizi simülasyonu çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -16035,42 +16656,42 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Yapay Zekâ Sohbeti</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12130"/>
+        <location filename="../Main/MainWindow.ui" line="12874"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid YZ&lt;/span&gt;&lt;/p&gt;&lt;p&gt;VeraGrid YZ sohbetini göster&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12142"/>
+        <location filename="../Main/MainWindow.ui" line="12886"/>
         <source>Power Flow 3-phase</source>
         <translation>3 Fazlı Yük Akışı</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12145"/>
+        <location filename="../Main/MainWindow.ui" line="12889"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow 3-phase&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an unbalanced 3-phase power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;3 Fazlı Yük Akışı&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Dengesiz bir 3 fazlı yük akışı analizi çalıştır&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12160"/>
+        <location filename="../Main/MainWindow.ui" line="12904"/>
         <source>Add EMT event</source>
         <translation>EMT olayı ekle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12163"/>
+        <location filename="../Main/MainWindow.ui" line="12907"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add EMT event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring EMT events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT olayı ekle&lt;/span&gt;&lt;/p&gt;&lt;p&gt;EMT olaylarını tercih ederek Dinamik olaylar editörünü aç&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12172"/>
+        <location filename="../Main/MainWindow.ui" line="12916"/>
         <source>Set model (x,y) based on (lat, lon)</source>
         <translation>(Enlem, Boylam) Bilgisiyle (x,y) Koordinatlarını Ata</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12181"/>
+        <location filename="../Main/MainWindow.ui" line="12925"/>
         <source>Restore investments</source>
         <translation>Yatırımları Geri Yükle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12193"/>
+        <location filename="../Main/MainWindow.ui" line="12937"/>
         <source>Veragrid Scenario</source>
         <translation>VeraGrid Senaryosu</translation>
     </message>
@@ -16083,12 +16704,12 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
         <translation type="vanished">Diyagramı Onar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12214"/>
+        <location filename="../Main/MainWindow.ui" line="12958"/>
         <source>Clear cache</source>
         <translation>Önbelleği temizle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12223"/>
+        <location filename="../Main/MainWindow.ui" line="12967"/>
         <source>Community chat</source>
         <translation>Topluluk sohbeti</translation>
     </message>
@@ -16110,6 +16731,40 @@ Bir şebeke yüklemeli ya da oluşturmalısınız!</translation>
     <message>
         <source>Warning</source>
         <translation>Uyarı</translation>
+    </message>
+</context>
+<context>
+    <name>TransformerNWDeviceEditor</name>
+    <message>
+        <source>Complete every impedance row before applying it.</source>
+        <translation>Uygulamadan önce her empedans satırını tamamlayın.</translation>
+    </message>
+    <message>
+        <source>Impedance rows require integer indices and numeric R and X values.</source>
+        <translation>Empedans satırları tam sayı indeksleri ve sayısal R ve X değerleri gerektirir.</translation>
+    </message>
+    <message>
+        <source>Internal impedances</source>
+        <translation>Dahili empedanslar</translation>
+    </message>
+    <message>
+        <source>Internal impedances applied.</source>
+        <translation>Dahili empedanslar uygulandı.</translation>
+    </message>
+    <message>
+        <source>Select an impedance row to remove.</source>
+        <translation>Kaldırılacak bir empedans satırı seçin.</translation>
+    </message>
+    <message>
+        <source>Transformer NW editor</source>
+        <translation>Transformatör NW düzenleyici</translation>
+    </message>
+</context>
+<context>
+    <name>VscDeviceEditorDialog</name>
+    <message>
+        <source>VSC editor</source>
+        <translation>VSC düzenleyici</translation>
     </message>
 </context>
 </TS>

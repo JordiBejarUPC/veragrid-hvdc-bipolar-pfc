@@ -875,6 +875,34 @@ li.checked :: marqueur { content: &quot;\2612&quot;; }
         <source>{device_name} plot</source>
         <translation>Tracé de {device_name}</translation>
     </message>
+    <message>
+        <source>Center view</source>
+        <translation>Vue centrale</translation>
+    </message>
+    <message>
+        <source>Consolidate coordinates</source>
+        <translation>Consolider les coordonnées</translation>
+    </message>
+    <message>
+        <source>Delete selected</source>
+        <translation>Supprimer la sélection</translation>
+    </message>
+    <message>
+        <source>Record video</source>
+        <translation>Enregistrer une vidéo</translation>
+    </message>
+    <message>
+        <source>Take picture</source>
+        <translation>Prendre une photo</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Zoomer</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Zoom arrière</translation>
+    </message>
 </context>
 <context>
     <name>BaseMainGui</name>
@@ -1303,51 +1331,114 @@ li.checked :: marqueur { content: &quot;\2612&quot;; }
     <name>CompiledArraysMain</name>
     <message>
         <source>Array plot</source>
-        <translation>Graphique de réseau</translation>
+        <translation type="vanished">Graphique de réseau</translation>
     </message>
     <message>
         <source>Array sparsity pattern</source>
-        <translation>Motif de sparsité du tableau</translation>
+        <translation type="vanished">Motif de sparsité du tableau</translation>
+    </message>
+    <message>
+        <source>Array values</source>
+        <translation type="vanished">Valeurs du tableau</translation>
+    </message>
+    <message>
+        <source>Column index</source>
+        <translation type="vanished">Index de colonne</translation>
+    </message>
+    <message>
+        <source>Complex array values</source>
+        <translation type="vanished">Valeurs de tableau complexes</translation>
+    </message>
+    <message>
+        <source>Imaginary</source>
+        <translation type="vanished">Imaginaire</translation>
+    </message>
+    <message>
+        <source>Nonzero entries</source>
+        <translation type="vanished">Entrées non nulles</translation>
+    </message>
+    <message>
+        <source>Position</source>
+        <translation type="vanished">Position</translation>
+    </message>
+    <message>
+        <source>Real</source>
+        <translation type="vanished">Réel</translation>
+    </message>
+    <message>
+        <source>Row index</source>
+        <translation type="vanished">Index de ligne</translation>
+    </message>
+    <message>
+        <source>The selected array has no nonzero entries to plot.</source>
+        <translation type="vanished">Le tableau sélectionné ne contient aucune entrée non nulle à tracer.</translation>
+    </message>
+    <message>
+        <source>Value</source>
+        <translation type="vanished">Valeur</translation>
+    </message>
+</context>
+<context>
+    <name>CompiledArraysWindow</name>
+    <message>
+        <location filename="../CompiledArraysWindow/compiled_arrays_window.ui" line="14"/>
+        <source>Compiled arrays</source>
+        <translation>Tableaux compilés</translation>
+    </message>
+    <message>
+        <location filename="../CompiledArraysWindow/compiled_arrays_window.ui" line="59"/>
+        <source>Export simulation data</source>
+        <translation>Exporter les données de simulation</translation>
+    </message>
+    <message>
+        <location filename="../CompiledArraysWindow/compiled_arrays_window.ui" line="82"/>
+        <source>Update the islands dispayed</source>
+        <translation>Mettre à jour les îles affichées</translation>
+    </message>
+    <message>
+        <location filename="../CompiledArraysWindow/compiled_arrays_window.ui" line="101"/>
+        <source>Snapshot</source>
+        <translation>Instantané</translation>
+    </message>
+    <message>
+        <location filename="../CompiledArraysWindow/compiled_arrays_window.ui" line="108"/>
+        <source>Time slider</source>
+        <translation>Curseur temporel</translation>
+    </message>
+    <message>
+        <location filename="../CompiledArraysWindow/compiled_arrays_window.ui" line="146"/>
+        <source>Copy to data frame to clipboard in array format</source>
+        <translation>Copier dans le bloc de données dans le presse-papiers au format tableau</translation>
+    </message>
+    <message>
+        <location filename="../CompiledArraysWindow/compiled_arrays_window.ui" line="166"/>
+        <source>Copy array to clipboard</source>
+        <translation>Copier le tableau dans le presse-papiers</translation>
+    </message>
+    <message>
+        <location filename="../CompiledArraysWindow/compiled_arrays_window.ui" line="189"/>
+        <source>Plot values</source>
+        <translation>Tracer les valeurs</translation>
+    </message>
+    <message>
+        <source>Array plot</source>
+        <translation>Graphique de tableau</translation>
     </message>
     <message>
         <source>Array values</source>
         <translation>Valeurs du tableau</translation>
     </message>
     <message>
-        <source>Column index</source>
-        <translation>Index de colonne</translation>
+        <source>Done!</source>
+        <translation>Terminé !</translation>
     </message>
     <message>
-        <source>Complex array values</source>
-        <translation>Valeurs de tableau complexes</translation>
+        <source>Excel file (*.xlsx)</source>
+        <translation>Fichier Excel (*.xlsx)</translation>
     </message>
     <message>
-        <source>Imaginary</source>
-        <translation>Imaginaire</translation>
-    </message>
-    <message>
-        <source>Nonzero entries</source>
-        <translation>Entrées non nulles</translation>
-    </message>
-    <message>
-        <source>Position</source>
-        <translation>Position</translation>
-    </message>
-    <message>
-        <source>Real</source>
-        <translation>Réel</translation>
-    </message>
-    <message>
-        <source>Row index</source>
-        <translation>Index de ligne</translation>
-    </message>
-    <message>
-        <source>The selected array has no nonzero entries to plot.</source>
-        <translation>Le tableau sélectionné ne contient aucune entrée non nulle à tracer.</translation>
-    </message>
-    <message>
-        <source>Value</source>
-        <translation>Valeur</translation>
+        <source>Save file</source>
+        <translation>Enregistrer le fichier</translation>
     </message>
 </context>
 <context>
@@ -2630,7 +2721,7 @@ Are you sure?</source>
     <message>
         <location filename="../Diagrams/DiagramSettings/diagram_settings.ui" line="2"/>
         <source>Expansion factor</source>
-        <translation>Facteur d'expansion</translation>
+        <translation>Facteur d&apos;expansion</translation>
     </message>
     <message>
         <location filename="../Diagrams/DiagramSettings/diagram_settings.ui" line="2"/>
@@ -2878,7 +2969,7 @@ Are you sure?</source>
     </message>
     <message>
         <source>There are no time series.</source>
-        <translation>Il n'y a pas de séries temporelles.</translation>
+        <translation>Il n&apos;y a pas de séries temporelles.</translation>
     </message>
     <message>
         <source>Voltage-level colouring is available for schematic diagrams.</source>
@@ -3023,7 +3114,7 @@ Are you sure?</source>
         <location filename="../FileDialogues/CoordinatesInput/coordinates_input_gui.ui" line="288"/>
         <location filename="../FileDialogues/ProfilesInput/profiles_from_data_gui.ui" line="396"/>
         <location filename="../FileDialogues/ProfilesInput/profiles_from_models_gui.ui" line="180"/>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="233"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="276"/>
         <source>Accept</source>
         <translation>Accepter</translation>
     </message>
@@ -3200,48 +3291,48 @@ Are you sure?</source>
         <translation>Extension de la grille procédurale</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="55"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="83"/>
         <source>Procedural grid method</source>
         <translation>Méthode de la grille procédurale</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="65"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="97"/>
         <source>Substation to connect</source>
         <translation>Sous-station à connecter</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="75"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="114"/>
         <source> Substations</source>
         <translation> Sous-stations</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="91"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="130"/>
         <source>Compute the N closest candiate substations</source>
         <translation>Calculer les N sous-stations candidates les plus proches</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="94"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="133"/>
         <source>Get candiates</source>
         <translation>Obtenez des candidats</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="101"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="140"/>
         <source>Connection substation candidates</source>
         <translation>Candidats aux postes de raccordement</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="108"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="147"/>
         <source>List of subations that can be connected to the selected substations</source>
         <translation>Liste des sous-stations pouvant être connectées aux sous-stations sélectionnées</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="197"/>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="200"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="240"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="243"/>
         <source>Preview</source>
         <translation>Aperçu</translation>
     </message>
     <message>
-        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="230"/>
+        <location filename="../ProceduralGrid/procedural_grid_ui.ui" line="273"/>
         <source>Create Grid</source>
         <translation>Créer une grille</translation>
     </message>
@@ -5710,6 +5801,22 @@ IMPORTANT : Cela tiendra compte de chaque déplacement des emplacements des sous
         <source>Voltage</source>
         <translation>Tension</translation>
     </message>
+    <message>
+        <source>Color substations by...</source>
+        <translation>Colorer les sous-stations par...</translation>
+    </message>
+    <message>
+        <source>Map settings</source>
+        <translation>Paramètres de la carte</translation>
+    </message>
+    <message>
+        <source>New schematic from selection</source>
+        <translation>Nouveau schéma issu de la sélection</translation>
+    </message>
+    <message>
+        <source>Reset diagram coordinates to database values</source>
+        <translation>Réinitialiser les coordonnées du diagramme aux valeurs de la base de données</translation>
+    </message>
 </context>
 <context>
     <name>GridMergeDialogue</name>
@@ -5988,7 +6095,7 @@ Annuler et réessayer&#xa0;?</translation>
     </message>
     <message>
         <source>Done!</source>
-        <translation>C&apos;est fait&#xa0;!</translation>
+        <translation type="vanished">C&apos;est fait&#xa0;!</translation>
     </message>
     <message>
         <source>Results parsing</source>
@@ -6212,7 +6319,7 @@ Annuler et réessayer&#xa0;?</translation>
     <message>
         <location filename="../Diagrams/LayoutSettings/layout_settings.ui" line="1"/>
         <source>Layout algorithm</source>
-        <translation>Algorithme d'agencement</translation>
+        <translation>Algorithme d&apos;agencement</translation>
     </message>
     <message>
         <location filename="../Diagrams/LayoutSettings/layout_settings.ui" line="1"/>
@@ -8618,7 +8725,7 @@ Voulez-vous l&apos;annuler et fermer la fenêtre ?</translation>
     <message>
         <location filename="../OperatorsView/operator_view.ui" line="108"/>
         <source>Operator diagrams</source>
-        <translation>Diagrammes de l'opérateur</translation>
+        <translation>Diagrammes de l&apos;opérateur</translation>
     </message>
     <message>
         <location filename="../OperatorsView/operator_view.ui" line="150"/>
@@ -8676,7 +8783,7 @@ Voulez-vous l&apos;annuler et fermer la fenêtre ?</translation>
     </message>
     <message>
         <source>Available simulation results to show on the operator diagram</source>
-        <translation>Résultats de simulation disponibles à afficher sur le diagramme de l'opérateur</translation>
+        <translation>Résultats de simulation disponibles à afficher sur le diagramme de l&apos;opérateur</translation>
     </message>
     <message>
         <source>Element</source>
@@ -8696,7 +8803,7 @@ Voulez-vous l&apos;annuler et fermer la fenêtre ?</translation>
     </message>
     <message>
         <source>Operator diagram: {0}</source>
-        <translation>Diagramme de l'opérateur : {0}</translation>
+        <translation>Diagramme de l&apos;opérateur : {0}</translation>
     </message>
     <message>
         <source>P</source>
@@ -8968,6 +9075,38 @@ Voulez-vous l&apos;annuler et fermer la fenêtre ?</translation>
     <message>
         <source>Procedural grid preview</source>
         <translation>Aperçu procédural du réseau</translation>
+    </message>
+    <message>
+        <source>CAPEX (M€)</source>
+        <translation>CAPEX (M€)</translation>
+    </message>
+    <message>
+        <source>Dominated</source>
+        <translation>Dominé</translation>
+    </message>
+    <message>
+        <source>Generate</source>
+        <translation>Générer</translation>
+    </message>
+    <message>
+        <source>Losses (MW)</source>
+        <translation>Pertes (MW)</translation>
+    </message>
+    <message>
+        <source>No alternative could be generated.</source>
+        <translation>Aucune alternative n'a pu être générée.</translation>
+    </message>
+    <message>
+        <source>Pareto front</source>
+        <translation>Front de Pareto</translation>
+    </message>
+    <message>
+        <source>Pareto set</source>
+        <translation>Ensemble de Pareto</translation>
+    </message>
+    <message>
+        <source>Preview</source>
+        <translation>Aperçu</translation>
     </message>
 </context>
 <context>
@@ -9987,7 +10126,75 @@ Avez-vous changé le nombre de dispositifs ? Si oui, relancez la simulation.</tr
     </message>
     <message>
         <source>The circuit is not valid for simulation.</source>
-        <translation>Le circuit n'est pas valide pour la simulation.</translation>
+        <translation>Le circuit n&apos;est pas valide pour la simulation.</translation>
+    </message>
+    <message>
+        <source>Automatic grid layout</source>
+        <translation>Disposition automatique du réseau</translation>
+    </message>
+    <message>
+        <source>Clear highlights</source>
+        <translation>Effacer les surlignages</translation>
+    </message>
+    <message>
+        <source>Color buses by...</source>
+        <translation>Colorer les bus par...</translation>
+    </message>
+    <message>
+        <source>Color lines by...</source>
+        <translation>Colorer les lignes par...</translation>
+    </message>
+    <message>
+        <source>Correct buses location</source>
+        <translation>Corriger l'emplacement des bus</translation>
+    </message>
+    <message>
+        <source>Disable all results tags</source>
+        <translation>Désactiver tous les tags de résultats</translation>
+    </message>
+    <message>
+        <source>Enable all results tags</source>
+        <translation>Activer tous les tags de résultats</translation>
+    </message>
+    <message>
+        <source>Expand</source>
+        <translation>Développer</translation>
+    </message>
+    <message>
+        <source>New schematic from selection</source>
+        <translation>Nouveau schéma issu de la sélection</translation>
+    </message>
+    <message>
+        <source>Repair diagram</source>
+        <translation>Réparer le diagramme</translation>
+    </message>
+    <message>
+        <source>Reticular</source>
+        <translation>Réticulaire</translation>
+    </message>
+    <message>
+        <source>Rotate</source>
+        <translation>Rotation</translation>
+    </message>
+    <message>
+        <source>Schematic settings</source>
+        <translation>Paramètres schématiques</translation>
+    </message>
+    <message>
+        <source>Select buses by...</source>
+        <translation>Sélectionner les bus par...</translation>
+    </message>
+    <message>
+        <source>Set schematic (x,y) from (lat,lon)</source>
+        <translation>Définir le schéma (x,y) à partir de (lat,lon)</translation>
+    </message>
+    <message>
+        <source>Shrink</source>
+        <translation>Réduire</translation>
+    </message>
+    <message>
+        <source>Straight</source>
+        <translation>Droit</translation>
     </message>
 </context>
 <context>
@@ -11506,6 +11713,70 @@ Modifiez le nombre de clusters dans les paramètres ML.</translation>
         <source>There are no OPF or NTC results, therefore this operation will not use optimization information.</source>
         <translation>Il n&apos;y a pas de résultats OPF ou NTC, cette opération n&apos;utilisera donc pas les informations d&apos;optimisation.</translation>
     </message>
+    <message>
+        <source>Another SDDP simulation is running already...</source>
+        <translation>Une autre simulation SDDP est déjà en cours...</translation>
+    </message>
+    <message>
+        <source>Compiling SDDP stages...</source>
+        <translation>Compilation des étapes SDDP...</translation>
+    </message>
+    <message>
+        <source>Export SDDP Benders Cuts</source>
+        <translation>Exporter les coupes de Benders SDDP</translation>
+    </message>
+    <message>
+        <source>Exported SDDP Benders cuts to JSON</source>
+        <translation>Coupes de Benders SDDP exportées en JSON</translation>
+    </message>
+    <message>
+        <source>Import SDDP Benders Cuts</source>
+        <translation>Importer les coupes de Benders SDDP</translation>
+    </message>
+    <message>
+        <source>Imported SDDP Benders cuts from JSON</source>
+        <translation>Coupes de Benders SDDP importées depuis JSON</translation>
+    </message>
+    <message>
+        <source>JSON Files (*.json)</source>
+        <translation>Fichiers JSON (*.json)</translation>
+    </message>
+    <message>
+        <source>No SDDP Benders cuts available to export</source>
+        <translation>Aucune coupe de Benders SDDP disponible à l'exportation</translation>
+    </message>
+    <message>
+        <source>Running SDDP with only one time step in range</source>
+        <translation>Exécution SDDP avec une seule étape temporelle dans la plage</translation>
+    </message>
+    <message>
+        <source>SDDP completed :)</source>
+        <translation>SDDP terminé :)</translation>
+    </message>
+    <message>
+        <source>SDDP converged :)</source>
+        <translation>SDDP convergé :)</translation>
+    </message>
+    <message>
+        <source>SDDP failed to start</source>
+        <translation>Échec du démarrage de SDDP</translation>
+    </message>
+    <message>
+        <source>SDDP logs</source>
+        <translation>Journaux SDDP</translation>
+    </message>
+    <message>
+        <source>Something went wrong, there are no SDDP results.</source>
+        <translation>Quelque chose s'est mal passé, il n'y a pas de résultats SDDP.</translation>
+    </message>
+    <message>
+        <source>The grid has no fluid nodes to generate inflow scenarios</source>
+        <translation>Le réseau ne dispose d'aucun nœud fluide pour générer des scénarios d'apport.</translation>
+    </message>
+    <message>
+        <source>The grid has no time series to fit PAR(p) scenarios</source>
+        <translation>Le réseau ne dispose d'aucune série temporelle pour ajuster les scénarios PAR(p)</translation>
+    </message>
 </context>
 <context>
     <name>SolarPvWizard</name>
@@ -11786,17 +12057,17 @@ Are you sure?</source>
         <translation>Profils</translation>
     </message>
     <message>
-        <location filename="../DeviceEditors/TemplateDeviceEditor/template_device_editor_gui.ui" line="208"/>
+        <location filename="../DeviceEditors/TemplateDeviceEditor/template_device_editor_gui.ui" line="218"/>
         <source>Associations</source>
         <translation>Associations</translation>
     </message>
     <message>
-        <location filename="../DeviceEditors/TemplateDeviceEditor/template_device_editor_gui.ui" line="223"/>
+        <location filename="../DeviceEditors/TemplateDeviceEditor/template_device_editor_gui.ui" line="233"/>
         <source>Association</source>
         <translation>Association</translation>
     </message>
     <message>
-        <location filename="../DeviceEditors/TemplateDeviceEditor/template_device_editor_gui.ui" line="240"/>
+        <location filename="../DeviceEditors/TemplateDeviceEditor/template_device_editor_gui.ui" line="250"/>
         <source>Units</source>
         <translation>Unités</translation>
     </message>
@@ -12268,6 +12539,49 @@ Vous devez charger ou créer un réseau !</translation>
     <message>
         <source>Update time series active status</source>
         <translation>Mettre à jour le statut actif de la série temporelle</translation>
+    </message>
+</context>
+<context>
+    <name>TransformerNWImpedancesWidget</name>
+    <message>
+        <location filename="../DeviceEditors/TransformerNWEditor/transformer_nw_impedances_editor.ui" line="9"/>
+        <source>Each row defines the impedance between winding indices i and j in p.u.</source>
+        <translation>Chaque ligne définit l'impédance entre les indices de bobinage i et j en u.</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TransformerNWEditor/transformer_nw_impedances_editor.ui" line="26"/>
+        <source>i</source>
+        <translation>i</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TransformerNWEditor/transformer_nw_impedances_editor.ui" line="31"/>
+        <source>j</source>
+        <translation>j</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TransformerNWEditor/transformer_nw_impedances_editor.ui" line="36"/>
+        <source>R (p.u.)</source>
+        <translation>R (u)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TransformerNWEditor/transformer_nw_impedances_editor.ui" line="41"/>
+        <source>X (p.u.)</source>
+        <translation>X (u)</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TransformerNWEditor/transformer_nw_impedances_editor.ui" line="51"/>
+        <source>Add row</source>
+        <translation>Ajouter une ligne</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TransformerNWEditor/transformer_nw_impedances_editor.ui" line="58"/>
+        <source>Remove row</source>
+        <translation>Supprimer une ligne</translation>
+    </message>
+    <message>
+        <location filename="../DeviceEditors/TransformerNWEditor/transformer_nw_impedances_editor.ui" line="78"/>
+        <source>Apply</source>
+        <translation>Appliquer</translation>
     </message>
 </context>
 <context>
@@ -14836,6 +15150,50 @@ Vous devez charger ou créer un réseau !</translation>
         <source>VABC: Voltage module ABC</source>
         <translation>VABC : Module de tension ABC</translation>
     </message>
+    <message>
+        <source>Battery energy value</source>
+        <translation>Valeur d'énergie de la batterie</translation>
+    </message>
+    <message>
+        <source>SDDP Benders cuts</source>
+        <translation>Coupes de Benders SDDP</translation>
+    </message>
+    <message>
+        <source>SDDP bid curves</source>
+        <translation>Courbes d'enchères SDDP</translation>
+    </message>
+    <message>
+        <source>SDDP convergence</source>
+        <translation>Convergence SDDP</translation>
+    </message>
+    <message>
+        <source>SDDP scenario battery energy fan (P10/P50/P90)</source>
+        <translation>Fan d'énergie de batterie de scénario SDDP (P10/P50/P90)</translation>
+    </message>
+    <message>
+        <source>SDDP scenario fluid level fan (P10/P50/P90)</source>
+        <translation>Fan de niveau de fluide de scénario SDDP (P10/P50/P90)</translation>
+    </message>
+    <message>
+        <source>SDDP scenario water value fan (P10/P50/P90)</source>
+        <translation>Fan de valeur de l'eau de scénario SDDP (P10/P50/P90)</translation>
+    </message>
+    <message>
+        <source>SDDP stage battery value</source>
+        <translation>Valeur de la batterie de l'étape SDDP</translation>
+    </message>
+    <message>
+        <source>SDDP stage water value</source>
+        <translation>Valeur de l'eau de l'étape SDDP</translation>
+    </message>
+    <message>
+        <source>Sddp</source>
+        <translation>Sddp</translation>
+    </message>
+    <message>
+        <source>Stochastic Dual Dynamic Programming</source>
+        <translation>Programmation Dynamique Stochastique Duale</translation>
+    </message>
 </context>
 <context>
     <name>VerticalHeaderWidthResizer</name>
@@ -14943,7 +15301,7 @@ Vous devez charger ou créer un réseau !</translation>
     <name>VscDeviceEditor</name>
     <message>
         <source>VSC editor</source>
-        <translation>Éditeur VSC</translation>
+        <translation type="vanished">Éditeur VSC</translation>
     </message>
 </context>
 <context>
@@ -15061,23 +15419,23 @@ Vous devez charger ou créer un réseau !</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="86"/>
-        <location filename="../Main/MainWindow.ui" line="10579"/>
+        <location filename="../Main/MainWindow.ui" line="11321"/>
         <source>Model</source>
         <translation>Modèle</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="127"/>
-        <location filename="../Main/MainWindow.ui" line="257"/>
+        <location filename="../Main/MainWindow.ui" line="271"/>
         <source>Diagrams</source>
         <translation>Diagrammes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="260"/>
+        <location filename="../Main/MainWindow.ui" line="264"/>
         <source>Diagrams settings and control</source>
         <translation>Paramètres et contrôle des diagrammes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="308"/>
+        <location filename="../Main/MainWindow.ui" line="319"/>
         <source>Search diagram by name</source>
         <translation>Rechercher un diagramme par nom</translation>
     </message>
@@ -15208,8 +15566,8 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Utiliser la couleur des objets</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3007"/>
-        <location filename="../Main/MainWindow.ui" line="5302"/>
+        <location filename="../Main/MainWindow.ui" line="2837"/>
+        <location filename="../Main/MainWindow.ui" line="5132"/>
         <source>General settings</source>
         <translation>Paramètres généraux</translation>
     </message>
@@ -15254,347 +15612,340 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Styles de tracé MatPlotlib parmi lesquels choisir</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="507"/>
+        <location filename="../Main/MainWindow.ui" line="534"/>
         <source>Available results</source>
         <translation>Résultats disponibles</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="520"/>
+        <location filename="../Main/MainWindow.ui" line="547"/>
         <source>Color the grid with the selected study</source>
         <translation>Colorie la grille avec l&apos;étude sélectionnée</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="558"/>
-        <location filename="../Main/MainWindow.ui" line="888"/>
-        <location filename="../Main/MainWindow.ui" line="1591"/>
+        <location filename="../Main/MainWindow.ui" line="585"/>
+        <location filename="../Main/MainWindow.ui" line="915"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time slider&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Move this time slider to select the appropriate time slot to view.&lt;/p&gt;&lt;p&gt;The first position sets the snapshot values, the rest attend to the time series values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Curseur temporel&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Déplacez ce curseur temporel pour sélectionner le créneau horaire approprié à afficher.&lt;/p&gt;&lt;p&gt;La première position définit les valeurs de l&apos;instantané, le reste s&apos;occupe des valeurs des séries chronologiques.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="545"/>
-        <location filename="../Main/MainWindow.ui" line="904"/>
-        <location filename="../Main/MainWindow.ui" line="1660"/>
+        <location filename="../Main/MainWindow.ui" line="572"/>
+        <location filename="../Main/MainWindow.ui" line="931"/>
         <source>Snapshot</source>
         <translation>Instantané</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="383"/>
+        <location filename="../Main/MainWindow.ui" line="405"/>
         <source>Scenarios</source>
         <translation>Scénarios</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="386"/>
+        <location filename="../Main/MainWindow.ui" line="398"/>
         <source>Scenarios selection and control</source>
         <translation>Sélection et contrôle des scénarios</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="433"/>
-        <location filename="../Main/MainWindow.ui" line="1018"/>
-        <location filename="../Main/MainWindow.ui" line="2029"/>
-        <location filename="../Main/MainWindow.ui" line="10011"/>
-        <location filename="../Main/MainWindow.ui" line="10025"/>
-        <location filename="../Main/MainWindow.ui" line="10032"/>
-        <location filename="../Main/MainWindow.ui" line="10095"/>
-        <location filename="../Main/MainWindow.ui" line="10297"/>
+        <location filename="../Main/MainWindow.ui" line="452"/>
+        <location filename="../Main/MainWindow.ui" line="1045"/>
+        <location filename="../Main/MainWindow.ui" line="1845"/>
+        <location filename="../Main/MainWindow.ui" line="10753"/>
+        <location filename="../Main/MainWindow.ui" line="10767"/>
+        <location filename="../Main/MainWindow.ui" line="10774"/>
+        <location filename="../Main/MainWindow.ui" line="10837"/>
+        <location filename="../Main/MainWindow.ui" line="11039"/>
         <source>...</source>
         <translation>...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="448"/>
+        <location filename="../Main/MainWindow.ui" line="478"/>
         <source>Variations</source>
         <translation>Variantes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="451"/>
+        <location filename="../Main/MainWindow.ui" line="471"/>
         <source>Results variations control</source>
         <translation>Contrôle des variations des résultats</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="580"/>
+        <location filename="../Main/MainWindow.ui" line="607"/>
         <source>Database</source>
         <translation>Base de données</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="647"/>
+        <location filename="../Main/MainWindow.ui" line="674"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Type anything to search the device. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Tapez n&apos;importe quoi pour rechercher l&apos;appareil. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="650"/>
+        <location filename="../Main/MainWindow.ui" line="677"/>
         <source>Search device type</source>
         <translation>Rechercher un type d&apos;appareil</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="715"/>
+        <location filename="../Main/MainWindow.ui" line="742"/>
         <source>Objects</source>
         <translation>Objets</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="766"/>
+        <location filename="../Main/MainWindow.ui" line="793"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Type anything to search on the name property. &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;For more advanced searches you can compose a filter expression:&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Subjects:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj and idxobj allow accessing the objects that may be represented at the index or the columns. With these you can access their internal properties for filtering.&lt;/p&gt;&lt;p&gt;If none is specified idxobj is taken&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Operators:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&amp;gt;, &amp;lt;, &amp;gt;=, &amp;lt;=, !=, =, like, notlike, starts, ends&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Examples:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Filter all object names that are similar to &apos;alba&apos; and their Vnom property &amp;gt; 200&lt;/p&gt;&lt;p&gt;-&amp;gt; idx&lt;span style=&quot; font-style:italic;&quot;&gt;obj.name like alba and idxobj.Vnom &amp;gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Equivalently:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;-&amp;gt; name like alba and Vnom &amp;gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;[Enter] to search &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Tapez n&apos;importe quoi à rechercher sur la propriété name.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Pour des recherches plus avancées, vous pouvez composer une expression de filtre&#xa0;:&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sujets :&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj et idxobj permettent d&apos;accéder aux objets qui peuvent être représentés à l&apos;index ou dans les colonnes. Avec ceux-ci, vous pouvez accéder à leurs propriétés internes pour le filtrage.&lt;/p&gt;&lt;p&gt;Si aucun n&apos;est spécifié, idxobj est pris&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Opérateurs&#xa0;:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&gt;, &lt;, &gt;=, &lt;=, !=, =, comme, pas comme, commence, se termine&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Exemples&#xa0;:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Filtrer tous les noms d&apos;objets similaires à &apos;alba&apos; et leur propriété Vnom &gt; 200&lt;/p&gt;&lt;p&gt;-&gt; idx&lt;span style=&quot; font-style:italic;&quot;&gt;obj.name comme alba et idxobj.Vnom &gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;De manière équivalente&#xa0;:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;-&gt; nom comme alba et Vnom &gt; 200&lt;/span&gt;&lt;/p&gt;&lt;p&gt;[Entrer] pour rechercher &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="769"/>
+        <location filename="../Main/MainWindow.ui" line="796"/>
         <source>Device smart search</source>
         <translation>Recherche intelligente d&apos;appareil</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="776"/>
+        <location filename="../Main/MainWindow.ui" line="803"/>
         <source>Smart filter</source>
         <translation>Filtre intelligent</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="806"/>
+        <location filename="../Main/MainWindow.ui" line="833"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Histogram&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the histogram analysis of the selected data structure&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Histogramme&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exécuter l&apos;analyse de l&apos;histogramme de la structure de données sélectionnée&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="853"/>
+        <location filename="../Main/MainWindow.ui" line="880"/>
         <source>Select the time series point to search</source>
         <translation>Sélectionnez le point de la série chronologique à rechercher</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="860"/>
+        <location filename="../Main/MainWindow.ui" line="887"/>
         <source>Search and navigate to the selected time series point</source>
         <translation>Recherchez et accédez au point de série chronologique sélectionné</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="874"/>
+        <location filename="../Main/MainWindow.ui" line="901"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Snapshot&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Assign the values of the selected time step into the snapshot&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Instantané&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Attribuer les valeurs du pas de temps sélectionné dans l&apos;instantané&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="927"/>
+        <location filename="../Main/MainWindow.ui" line="954"/>
         <source>Add new object</source>
         <translation>Ajouter un nouvel objet</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="941"/>
+        <location filename="../Main/MainWindow.ui" line="968"/>
         <source>Delete selection</source>
         <translation>Supprimer la sélection</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="963"/>
+        <location filename="../Main/MainWindow.ui" line="990"/>
         <source>Associations</source>
         <translation>Associations</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1073"/>
+        <location filename="../Main/MainWindow.ui" line="1100"/>
         <source>Time series</source>
         <translation>Séries chronologiques</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1131"/>
+        <location filename="../Main/MainWindow.ui" line="1158"/>
         <source>Magnitude with profile</source>
         <translation>Magnitude avec profil</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1138"/>
+        <location filename="../Main/MainWindow.ui" line="1165"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Create profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This will create all the object&apos;s profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Créer des profils&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Cela créera tous les profils de l&apos;objet&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1152"/>
+        <location filename="../Main/MainWindow.ui" line="1179"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Delete profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This will delete all the profiles and leave the snapshot.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Supprimer des profils&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Cela supprimera tous les profils et laissera l&apos;instantané.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1166"/>
+        <location filename="../Main/MainWindow.ui" line="1193"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Import profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Import from data in CSV or Excel files&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Importer des profils&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Importer à partir de données dans des fichiers CSV ou Excel&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1183"/>
+        <location filename="../Main/MainWindow.ui" line="1210"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Import profiles from grid models. &lt;/span&gt;&lt;/p&gt;&lt;p&gt;This is, load many individual grids in any of the supported VeraGrid formats and take the operational data from them, aplying them to all the profiles.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Importez des profils à partir de modèles de grille. &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Autrement dit, chargez de nombreuses grilles individuelles dans l&apos;un des formats VeraGrid pris en charge et extrayez-en les données opérationnelles, en les appliquant à tous les profils.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1200"/>
+        <location filename="../Main/MainWindow.ui" line="1227"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Time series  crop to the selected time interval&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Recadrage de la série chronologique selon l&apos;intervalle de temps sélectionné&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1217"/>
+        <location filename="../Main/MainWindow.ui" line="1244"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Time series crop to the clusteres time indices.&lt;/p&gt;&lt;p&gt;For that you need cluster simulation in memory&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Recadrage des séries chronologiques selon les indices temporels des clusters.&lt;/p&gt;&lt;p&gt;Pour cela, vous avez besoin d&apos;une simulation de cluster en mémoire&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1247"/>
+        <location filename="../Main/MainWindow.ui" line="1274"/>
         <source>Plot the selected object&apos;s profile</source>
         <translation>Tracer le profil de l&apos;objet sélectionné</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1298"/>
+        <location filename="../Main/MainWindow.ui" line="1325"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copy displayed profile&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copier les données&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copier le profil affiché&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1315"/>
+        <location filename="../Main/MainWindow.ui" line="1342"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Paste data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Paste clipboard into the displayed profile&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Coller les données&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Collez le presse-papiers dans le profil affiché&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1329"/>
+        <location filename="../Main/MainWindow.ui" line="1356"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy profile&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copy the current profile into the profile selected by the drop-down selector&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copier le profil&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copiez le profil actuel dans le profil sélectionné par le sélecteur déroulant&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1349"/>
+        <location filename="../Main/MainWindow.ui" line="1376"/>
         <source>Profile where to copy the current profile</source>
         <translation>Profil où copier le profil actuel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1369"/>
+        <location filename="../Main/MainWindow.ui" line="1396"/>
         <source>Add value to the profile</source>
         <translation>Ajouter de la valeur au profil</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1383"/>
+        <location filename="../Main/MainWindow.ui" line="1410"/>
         <source>Subtract value from the profile</source>
         <translation>Soustraire la valeur du profil</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1397"/>
+        <location filename="../Main/MainWindow.ui" line="1424"/>
         <source>Multiply the profile by a value</source>
         <translation>Multiplier le profil par une valeur</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1411"/>
+        <location filename="../Main/MainWindow.ui" line="1438"/>
         <source>Divide the profile by a value</source>
         <translation>Divisez le profil par une valeur</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1425"/>
+        <location filename="../Main/MainWindow.ui" line="1452"/>
         <source>Set the value to all or to the selection</source>
         <translation>Définir la valeur sur tout ou sur la sélection</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1468"/>
+        <location filename="../Main/MainWindow.ui" line="11710"/>
         <source>Compiled arrays</source>
         <translation>Tableaux compilés</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1517"/>
         <source>Export simulation data</source>
-        <translation>Exporter les données de simulation</translation>
+        <translation type="vanished">Exporter les données de simulation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1537"/>
         <source>Update the islands dispayed</source>
-        <translation>Mettre à jour les îles affichées</translation>
+        <translation type="vanished">Mettre à jour les îles affichées</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1577"/>
         <source>Copy to data frame to clipboard in array format</source>
-        <translation>Copier dans le bloc de données dans le presse-papiers au format tableau</translation>
+        <translation type="vanished">Copier dans le bloc de données dans le presse-papiers au format tableau</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1620"/>
         <source>Plot values</source>
-        <translation>Tracer les valeurs</translation>
+        <translation type="vanished">Tracer les valeurs</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1643"/>
         <source>Copy array to clipboard</source>
-        <translation>Copier le tableau dans le presse-papiers</translation>
+        <translation type="vanished">Copier le tableau dans le presse-papiers</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1679"/>
+        <location filename="../Main/MainWindow.ui" line="1495"/>
         <source>Comments</source>
         <translation>Commentaires</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1685"/>
+        <location filename="../Main/MainWindow.ui" line="1501"/>
         <source>Write here some comments about the grid</source>
         <translation>Écrivez ici quelques commentaires sur la grille</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1688"/>
+        <location filename="../Main/MainWindow.ui" line="1504"/>
         <source>Type here your comments about the model</source>
         <translation>Tapez ici vos commentaires sur le modèle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1704"/>
-        <location filename="../Main/MainWindow.ui" line="1769"/>
-        <location filename="../Main/MainWindow.ui" line="12013"/>
+        <location filename="../Main/MainWindow.ui" line="1520"/>
+        <location filename="../Main/MainWindow.ui" line="1585"/>
+        <location filename="../Main/MainWindow.ui" line="12757"/>
         <source>Results</source>
         <translation>Résultats</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1825"/>
+        <location filename="../Main/MainWindow.ui" line="1641"/>
         <source>Saved results in this file</source>
         <translation>Résultats enregistrés dans ce fichier</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1881"/>
+        <location filename="../Main/MainWindow.ui" line="1697"/>
         <source>Tables</source>
         <translation>Tableaux</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1977"/>
+        <location filename="../Main/MainWindow.ui" line="1793"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Subjects:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj and idxobj allow accessing the objects that may be represented at the index or the columns. With these you can access their internal properties for filtering.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Operators:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&amp;gt;, &amp;lt;, &amp;gt;=, &amp;lt;=, !=, =, like, notlike, starts, ends&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Examples:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;The columns should not be column1 or column2, the values should be &amp;gt; 5 and the index be like ab of mn&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&amp;gt; &lt;span style=&quot; font-style:italic;&quot;&gt;col != [column1, column2] and val &amp;gt; 5 or idx like [ab, mn]&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Filter the table values that are between 0.5 and 20&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&amp;gt; &lt;span style=&quot; font-style:italic;&quot;&gt;val &amp;gt; 0.5 and val &amp;lt; 20.0&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sujets :&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj et idxobj permettent d&apos;accéder aux objets qui peuvent être représentés à l&apos;index ou dans les colonnes. Avec ceux-ci, vous pouvez accéder à leurs propriétés internes pour le filtrage.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Opérateurs&#xa0;:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&gt;, &lt;, &gt;=, &lt;=, !=, =, comme, pas comme, commence, se termine&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Exemples&#xa0;:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Les colonnes ne doivent pas être colonne1 ou colonne2, les valeurs doivent être &gt; 5 et l&apos;index ressemble à ab de mn&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&gt; &lt;span style=&quot; font-style:italic;&quot;&gt;col != [colonne1, colonne2] et val &gt; 5 ou idx comme [ab, mn]&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Filtrer les valeurs du tableau comprises entre 0,5 et 20&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&gt; &lt;span style=&quot; font-style:italic;&quot;&gt;val &gt; 0,5 et val &lt; 20,0&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1980"/>
+        <location filename="../Main/MainWindow.ui" line="1796"/>
         <source>Results smart query</source>
         <translation>Résultats de la requête intelligente</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1999"/>
-        <location filename="../Main/MainWindow.ui" line="2254"/>
+        <location filename="../Main/MainWindow.ui" line="1815"/>
+        <location filename="../Main/MainWindow.ui" line="2070"/>
         <source>Smart search</source>
         <translation>Recherche intelligente</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2036"/>
+        <location filename="../Main/MainWindow.ui" line="1852"/>
         <source>Transpose the results</source>
         <translation>Transposer les résultats</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2050"/>
+        <location filename="../Main/MainWindow.ui" line="1866"/>
         <source>Results as cummulative density functions</source>
         <translation>Résultats sous forme de fonctions de densité cumulées</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2067"/>
+        <location filename="../Main/MainWindow.ui" line="1883"/>
         <source>Results as absolute values</source>
         <translation>Résultats en valeurs absolues</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2084"/>
+        <location filename="../Main/MainWindow.ui" line="1900"/>
         <source>Stacked plot</source>
         <translation>Terrain empilé</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2101"/>
+        <location filename="../Main/MainWindow.ui" line="1917"/>
         <source>Copy to data frame to clipboard</source>
         <translation>Copier dans le bloc de données dans le presse-papiers</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2115"/>
+        <location filename="../Main/MainWindow.ui" line="1931"/>
         <source>Copy data in numpy format to clipboard</source>
         <translation>Copier les données au format numpy dans le presse-papiers</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2129"/>
-        <location filename="../Main/MainWindow.ui" line="10471"/>
+        <location filename="../Main/MainWindow.ui" line="1945"/>
+        <location filename="../Main/MainWindow.ui" line="11213"/>
         <source>Export data</source>
         <translation>Exporter des données</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2143"/>
+        <location filename="../Main/MainWindow.ui" line="1959"/>
         <source>Plot the data in a separated window</source>
         <translation>Tracez les données dans une fenêtre séparée</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2181"/>
+        <location filename="../Main/MainWindow.ui" line="1997"/>
         <source>Dynamics</source>
         <translation>Dynamique</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2235"/>
+        <location filename="../Main/MainWindow.ui" line="2051"/>
         <source>Type the search term</source>
         <translation>Tapez le terme de recherche</translation>
     </message>
@@ -15603,7 +15954,7 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Ouvrez l&apos;éditeur de tracé dynamique de pré-simulation RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3193"/>
+        <location filename="../Main/MainWindow.ui" line="3023"/>
         <source>Name of the grid</source>
         <translation>Nom du réseau</translation>
     </message>
@@ -15612,47 +15963,47 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Déverrouiller l&apos;interface</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11851"/>
+        <location filename="../Main/MainWindow.ui" line="12595"/>
         <source>Add RMS event</source>
         <translation>Ajouter un événement RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11854"/>
+        <location filename="../Main/MainWindow.ui" line="12598"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add RMS event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring RMS events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ajouter un événement RMS&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ouvrir l&apos;éditeur d&apos;événements dynamiques en privilégiant les événements RMS&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12064"/>
+        <location filename="../Main/MainWindow.ui" line="12808"/>
         <source>Candidate investment generator</source>
         <translation>Générateur d&apos;investissement candidat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12067"/>
+        <location filename="../Main/MainWindow.ui" line="12811"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Générateur d&apos;investissement candidat&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Générer des renforcements candidats (nouvelles lignes et mises à niveau) pour les violations N-1 via le criblage LODF/PTDF&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12127"/>
+        <location filename="../Main/MainWindow.ui" line="12871"/>
         <source>AI Chat</source>
         <translation>Chat IA</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12160"/>
+        <location filename="../Main/MainWindow.ui" line="12904"/>
         <source>Add EMT event</source>
         <translation>Ajouter un événement EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12163"/>
+        <location filename="../Main/MainWindow.ui" line="12907"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add EMT event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring EMT events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ajouter un événement EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ouvrir l&apos;éditeur d&apos;événements dynamiques en privilégiant les événements EMT&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12202"/>
+        <location filename="../Main/MainWindow.ui" line="12946"/>
         <source>Dynamic models editor</source>
         <translation>Éditeur de modèles dynamiques</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12223"/>
+        <location filename="../Main/MainWindow.ui" line="12967"/>
         <source>Community chat</source>
         <translation>Chat communautaire</translation>
     </message>
@@ -15669,229 +16020,229 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Tracés EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2284"/>
+        <location filename="../Main/MainWindow.ui" line="2100"/>
         <source>Add new plot</source>
         <translation>Ajouter une nouvelle parcelle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2298"/>
+        <location filename="../Main/MainWindow.ui" line="2114"/>
         <source>Remove selected plot</source>
         <translation>Supprimer le tracé sélectionné</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2312"/>
+        <location filename="../Main/MainWindow.ui" line="2128"/>
         <source>Display selected plot</source>
         <translation>Afficher le tracé sélectionné</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2357"/>
+        <location filename="../Main/MainWindow.ui" line="2173"/>
         <source>Drag and drop the Var to the desired plot. Double click to plot directly.</source>
         <translation>Faites glisser et déposez le Var sur le tracé souhaité. Double-cliquez pour tracer directement.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2428"/>
+        <location filename="../Main/MainWindow.ui" line="2244"/>
         <source>Logs</source>
         <translation>Journaux</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2471"/>
+        <location filename="../Main/MainWindow.ui" line="2287"/>
         <source>Save the logs to a file</source>
         <translation>Enregistrez les journaux dans un fichier</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2500"/>
+        <location filename="../Main/MainWindow.ui" line="2316"/>
         <source>Report</source>
         <translation>Rapport</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2525"/>
+        <location filename="../Main/MainWindow.ui" line="2341"/>
         <source>Scripting</source>
         <translation>Script</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2610"/>
+        <location filename="../Main/MainWindow.ui" line="2426"/>
         <source>New script, will delete the existing code.</source>
         <translation>Nouveau script, supprimera le code existant.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2624"/>
+        <location filename="../Main/MainWindow.ui" line="2440"/>
         <source>Save the current source code</source>
         <translation>Enregistrer le code source actuel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2645"/>
+        <location filename="../Main/MainWindow.ui" line="2461"/>
         <source>Name of the source code file</source>
         <translation>Nom du fichier de code source</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2659"/>
+        <location filename="../Main/MainWindow.ui" line="2475"/>
         <source>Run the source code in the console</source>
         <translation>Exécutez le code source dans la console</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2725"/>
+        <location filename="../Main/MainWindow.ui" line="2541"/>
         <source>Python console</source>
         <translation>Console Python</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2798"/>
+        <location filename="../Main/MainWindow.ui" line="2628"/>
         <source>Clear the console</source>
         <translation>Effacer la console</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2826"/>
+        <location filename="../Main/MainWindow.ui" line="2656"/>
         <source>Source code</source>
         <translation>Code source</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2868"/>
+        <location filename="../Main/MainWindow.ui" line="2698"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3207"/>
+        <location filename="../Main/MainWindow.ui" line="3037"/>
         <source>Frequency</source>
         <translation>Fréquence</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3097"/>
+        <location filename="../Main/MainWindow.ui" line="2927"/>
         <source>Snapshot time</source>
         <translation>Heure de l&apos;instantané</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3154"/>
+        <location filename="../Main/MainWindow.ui" line="2984"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;System frequency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This only has an effect in the program when computing lines&apos; per-unit impedance from ohm values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Fréquence du système&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Cela n&apos;a d&apos;effet dans le programme que lors du calcul de l&apos;impédance unitaire des lignes à partir des valeurs en ohms.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3157"/>
+        <location filename="../Main/MainWindow.ui" line="2987"/>
         <source> Hz</source>
         <translation> Hz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3125"/>
+        <location filename="../Main/MainWindow.ui" line="2955"/>
         <source>Base power</source>
         <translation>Puissance de base</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3190"/>
+        <location filename="../Main/MainWindow.ui" line="3020"/>
         <source>Name of the grid model</source>
         <translation>Nom du modèle de grille</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3111"/>
+        <location filename="../Main/MainWindow.ui" line="2941"/>
         <source>Grid name</source>
         <translation>Nom de la grille</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3132"/>
+        <location filename="../Main/MainWindow.ui" line="2962"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Base power&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Despite all the bibliography, changing this number to anything other than 100 MVA, might change the meaning of what sensible per-unit voltage are.&lt;/p&gt;&lt;p&gt;So, don&apos;t touch it. To have power in kW, use the option at the loads, geneerators, etc.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Puissance de base&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Malgré toute la bibliographie, changer ce nombre par autre chose que 100 MVA pourrait changer la signification de ce qu&apos;est une tension par unité raisonnable.&lt;/p&gt;&lt;p&gt;Alors, n&apos;y touchez pas. Pour avoir de l&apos;alimentation en kW, utilisez l&apos;option au niveau des charges, générateurs, etc.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3135"/>
+        <location filename="../Main/MainWindow.ui" line="2965"/>
         <source> MVA</source>
         <translation> MVA</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3241"/>
+        <location filename="../Main/MainWindow.ui" line="3071"/>
         <source>Engine to be used when available</source>
         <translation>Moteur à utiliser lorsqu&apos;il est disponible</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3176"/>
+        <location filename="../Main/MainWindow.ui" line="3006"/>
         <source>Engine</source>
         <translation>Moteur</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3200"/>
+        <location filename="../Main/MainWindow.ui" line="3030"/>
         <source>Language</source>
         <translation>Langue</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3183"/>
+        <location filename="../Main/MainWindow.ui" line="3013"/>
         <source>Dark mode</source>
         <translation>Mode sombre</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3270"/>
+        <location filename="../Main/MainWindow.ui" line="3100"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Settings for state estimation.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Paramètres pour l’estimation de l’état.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3307"/>
-        <location filename="../Main/MainWindow.ui" line="3317"/>
+        <location filename="../Main/MainWindow.ui" line="3137"/>
+        <location filename="../Main/MainWindow.ui" line="3147"/>
         <source>Power flow settings</source>
         <translation>Paramètres de flux de puissance</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3314"/>
+        <location filename="../Main/MainWindow.ui" line="3144"/>
         <source>Pf</source>
         <translation>Pf</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3390"/>
+        <location filename="../Main/MainWindow.ui" line="3220"/>
         <source>Power flow</source>
         <translation>Flux de puissance</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3530"/>
+        <location filename="../Main/MainWindow.ui" line="3360"/>
         <source>PTDF / LODF</source>
         <translation>PTDF/LODF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3602"/>
+        <location filename="../Main/MainWindow.ui" line="3432"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Theoretically PTDF and LODF values should be in the range (-1, 1)&lt;br/&gt;However, this is not true in general for any grid due to the existence of antennas.&lt;br/&gt;With this option the values are truncated to the range (-1, 1)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Théoriquement, les valeurs PTDF et LODF doivent être comprises entre (-1, 1)&lt;br/&gt;Cependant, cela n’est généralement vrai pour aucun réseau en raison de l’existence d’antennes.&lt;br/&gt;Avec cette option, les valeurs sont tronquées à la plage (-1, 1)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3605"/>
+        <location filename="../Main/MainWindow.ui" line="3435"/>
         <source>Correct nonsense values</source>
         <translation>Corriger les valeurs absurdes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3615"/>
+        <location filename="../Main/MainWindow.ui" line="3445"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;With this option, the PTDF is computed such that the slack effects are distributed&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Avec cette option, le PTDF est calculé de telle sorte que les effets de jeu soient répartis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3618"/>
-        <location filename="../Main/MainWindow.ui" line="3860"/>
+        <location filename="../Main/MainWindow.ui" line="3448"/>
+        <location filename="../Main/MainWindow.ui" line="3690"/>
         <source>Distributed slack</source>
         <translation>Marge distribuée</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3628"/>
+        <location filename="../Main/MainWindow.ui" line="3458"/>
         <source>Threshold under which sensitivities are ignored when the PTDF is converted to sparse</source>
         <translation>Seuil en dessous duquel les sensibilités sont ignorées lorsque le PTDF est converti en clairsemé</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3647"/>
+        <location filename="../Main/MainWindow.ui" line="3477"/>
         <source>LODF threshold</source>
         <translation>Seuil LODF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3691"/>
+        <location filename="../Main/MainWindow.ui" line="3521"/>
         <source>Threshold under which sensitivities are ignored when the LODF is converted to sparse</source>
         <translation>Seuil en dessous duquel les sensibilités sont ignorées lorsque le LODF est converti en clairsemé</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3710"/>
+        <location filename="../Main/MainWindow.ui" line="3540"/>
         <source>PTDF threshold</source>
         <translation>Seuil PTDF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3749"/>
+        <location filename="../Main/MainWindow.ui" line="3579"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Maximum numberof iterations to use.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Tipical values: &lt;/p&gt;&lt;p&gt;Newton Raphson: 5&lt;/p&gt;&lt;p&gt;Levenberg-Marquards: 20&lt;/p&gt;&lt;p&gt;Fast decoupled: 10&lt;/p&gt;&lt;p&gt;Others: 20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Nombre maximum d&apos;itérations à utiliser.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Valeurs typiques&#xa0;: &lt;/p&gt;&lt;p&gt;Newton Raphson&#xa0;:&#xa0;5&lt;/p&gt;&lt;p&gt;Levenberg-Marquards : 20&lt;/p&gt;&lt;p&gt;Découplage rapide&#xa0;:&#xa0;10&lt;/p&gt;&lt;p&gt;Autres : 20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3752"/>
+        <location filename="../Main/MainWindow.ui" line="3582"/>
         <source> iterations</source>
         <translation> itérations</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3774"/>
+        <location filename="../Main/MainWindow.ui" line="3604"/>
         <source>Find the tolerance that best represents the load values for power flow</source>
         <translation>Trouvez la tolérance qui représente le mieux les valeurs de charge pour le flux de puissance</translation>
     </message>
@@ -15900,1117 +16251,1388 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Trouver</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3801"/>
+        <location filename="../Main/MainWindow.ui" line="3631"/>
         <source>Max. iterations</source>
         <translation>Max. itérations</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3817"/>
+        <location filename="../Main/MainWindow.ui" line="3647"/>
         <source>General switch for generators remote voltage control</source>
         <translation>Interrupteur général pour contrôle à distance de la tension des générateurs</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3820"/>
+        <location filename="../Main/MainWindow.ui" line="3650"/>
         <source>Control remote voltage</source>
         <translation>Contrôler la tension à distance</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3827"/>
+        <location filename="../Main/MainWindow.ui" line="3657"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If the selected method does not converge, try a list of methods that may help&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Si la méthode sélectionnée ne converge pas, essayez une liste de méthodes qui peuvent aider&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3830"/>
+        <location filename="../Main/MainWindow.ui" line="3660"/>
         <source>Retry with other methods</source>
         <translation>Réessayez avec d&apos;autres méthodes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3840"/>
+        <location filename="../Main/MainWindow.ui" line="3670"/>
         <source>General switch for branches tap module control</source>
         <translation>Interrupteur général pour commande du module de prise de dérivation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3843"/>
+        <location filename="../Main/MainWindow.ui" line="3673"/>
         <source>Control tap module</source>
         <translation>Module de prise de commande</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3850"/>
+        <location filename="../Main/MainWindow.ui" line="3680"/>
         <source>Apply impedance tolerances</source>
         <translation>Appliquer des tolérances d&apos;impédance</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3857"/>
+        <location filename="../Main/MainWindow.ui" line="3687"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If active, the slack power is distributed among the generators according to their installed power &amp;quot;Snom&amp;quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Si active, la puissance disponible est répartie entre les générateurs en fonction de leur puissance installée &quot;Snom&quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3867"/>
+        <location filename="../Main/MainWindow.ui" line="3697"/>
         <source>If checked, the power flow solution is initialized with a linear (so called DC) power flow first</source>
         <translation>Si cette case est cochée, la solution de flux de puissance est d&apos;abord initialisée avec un flux de puissance linéaire (appelé DC).</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3870"/>
+        <location filename="../Main/MainWindow.ui" line="3700"/>
         <source>Initialize angles</source>
         <translation>Initialiser les angles</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3877"/>
+        <location filename="../Main/MainWindow.ui" line="3707"/>
         <source>If active, the islands of a single node are ignored.</source>
         <translation>S&apos;ils sont actifs, les îlots d&apos;un seul nœud sont ignorés.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3880"/>
+        <location filename="../Main/MainWindow.ui" line="3710"/>
         <source>Ignore single node islands</source>
         <translation>Ignorer les îlots à nœud unique</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3890"/>
+        <location filename="../Main/MainWindow.ui" line="3720"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If active, the Vm0 and Va0 properties of the bus objects are used to initialize the power flow simulation.&lt;/p&gt;&lt;p&gt;If you need this it is a sign of grid ill conditioning by something else like incorrect impedances of too much loading, specially reactive power that cannot be transported.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Si elles sont actives, les propriétés Vm0 et Va0 des objets bus sont utilisées pour initialiser la simulation du flux de puissance.&lt;/p&gt;&lt;p&gt;Si vous en avez besoin, c&apos;est le signe d&apos;un mauvais conditionnement du réseau par autre chose comme des impédances incorrectes d&apos;une charge trop importante, en particulier une puissance réactive qui ne peut pas être transportée.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3893"/>
+        <location filename="../Main/MainWindow.ui" line="3723"/>
         <source>Use voltage guess</source>
         <translation>Utilisez une estimation de la tension</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3900"/>
-        <location filename="../Main/MainWindow.ui" line="5386"/>
+        <location filename="../Main/MainWindow.ui" line="3730"/>
+        <location filename="../Main/MainWindow.ui" line="5216"/>
         <source>Add a results report in the logs</source>
         <translation>Ajouter un rapport de résultats dans les logs</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3903"/>
-        <location filename="../Main/MainWindow.ui" line="5389"/>
+        <location filename="../Main/MainWindow.ui" line="3733"/>
+        <location filename="../Main/MainWindow.ui" line="5219"/>
         <source>Add report</source>
         <translation>Ajouter un rapport</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3910"/>
+        <location filename="../Main/MainWindow.ui" line="3740"/>
         <source>General switch for reactive power limits control</source>
         <translation>Interrupteur général pour le contrôle des limites de puissance réactive</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3913"/>
-        <location filename="../Main/MainWindow.ui" line="5286"/>
+        <location filename="../Main/MainWindow.ui" line="3743"/>
+        <location filename="../Main/MainWindow.ui" line="5116"/>
         <source>Control Q limits</source>
         <translation>Limites Q de contrôle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3920"/>
+        <location filename="../Main/MainWindow.ui" line="3750"/>
         <source>General switch for branches tap phase control</source>
         <translation>Interrupteur général pour contrôle de phase de prise de dérivation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3923"/>
+        <location filename="../Main/MainWindow.ui" line="3753"/>
         <source>Control tap phase</source>
         <translation>Phase de prise de contrôle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3930"/>
+        <location filename="../Main/MainWindow.ui" line="3760"/>
         <source>If checked, the controls are adjusted to their closest tap</source>
         <translation>Si cette case est cochée, les commandes sont ajustées à leur robinet le plus proche</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3933"/>
+        <location filename="../Main/MainWindow.ui" line="3763"/>
         <source>Orthogonalize controls</source>
         <translation>Orthogonaliser les contrôles</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3940"/>
+        <location filename="../Main/MainWindow.ui" line="3770"/>
         <source>Correct the branches resistance using the temperature</source>
         <translation>Corriger la résistance des branches en utilisant la température</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3943"/>
+        <location filename="../Main/MainWindow.ui" line="3773"/>
         <source>Apply temperature correction</source>
         <translation>Appliquer la correction de température</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3953"/>
-        <location filename="../Main/MainWindow.ui" line="5245"/>
+        <location filename="../Main/MainWindow.ui" line="3783"/>
+        <location filename="../Main/MainWindow.ui" line="5075"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor that multiplies each increment solution. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Facteur qui multiplie chaque solution d&apos;incrément. &lt;/p&gt;&lt;p&gt;En pratique, cela est utilisé pour ralentir les solutions problématiques.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3956"/>
-        <location filename="../Main/MainWindow.ui" line="4005"/>
-        <location filename="../Main/MainWindow.ui" line="4058"/>
+        <location filename="../Main/MainWindow.ui" line="3786"/>
+        <location filename="../Main/MainWindow.ui" line="3835"/>
+        <location filename="../Main/MainWindow.ui" line="3888"/>
         <source> p.u.</source>
         <translation> p.u.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3978"/>
+        <location filename="../Main/MainWindow.ui" line="3808"/>
         <source>Level of console information. 0: None, 1: some information, 2: all the information</source>
         <translation>Niveau d&apos;informations sur la console. 0 : Aucune, 1 : quelques informations, 2 : toutes les informations</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3988"/>
-        <location filename="../Main/MainWindow.ui" line="4530"/>
-        <location filename="../Main/MainWindow.ui" line="7994"/>
+        <location filename="../Main/MainWindow.ui" line="3818"/>
+        <location filename="../Main/MainWindow.ui" line="4360"/>
+        <location filename="../Main/MainWindow.ui" line="8736"/>
         <source>Solver</source>
         <translation>Solveur</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3995"/>
-        <location filename="../Main/MainWindow.ui" line="5270"/>
+        <location filename="../Main/MainWindow.ui" line="3825"/>
+        <location filename="../Main/MainWindow.ui" line="5100"/>
         <source>Trust radius</source>
         <translation>Rayon de confiance</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4002"/>
-        <location filename="../Main/MainWindow.ui" line="4658"/>
-        <location filename="../Main/MainWindow.ui" line="5204"/>
-        <location filename="../Main/MainWindow.ui" line="7473"/>
-        <location filename="../Main/MainWindow.ui" line="7897"/>
+        <location filename="../Main/MainWindow.ui" line="3832"/>
+        <location filename="../Main/MainWindow.ui" line="4488"/>
+        <location filename="../Main/MainWindow.ui" line="5034"/>
+        <location filename="../Main/MainWindow.ui" line="8215"/>
+        <location filename="../Main/MainWindow.ui" line="8639"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Error tolerance of the method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Tolérance d&apos;erreur de la méthode&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4008"/>
-        <location filename="../Main/MainWindow.ui" line="4061"/>
-        <location filename="../Main/MainWindow.ui" line="4661"/>
-        <location filename="../Main/MainWindow.ui" line="5207"/>
-        <location filename="../Main/MainWindow.ui" line="7476"/>
-        <location filename="../Main/MainWindow.ui" line="7900"/>
-        <location filename="../Main/MainWindow.ui" line="9432"/>
-        <location filename="../Main/MainWindow.ui" line="9694"/>
+        <location filename="../Main/MainWindow.ui" line="3838"/>
+        <location filename="../Main/MainWindow.ui" line="3891"/>
+        <location filename="../Main/MainWindow.ui" line="4491"/>
+        <location filename="../Main/MainWindow.ui" line="5037"/>
+        <location filename="../Main/MainWindow.ui" line="5908"/>
+        <location filename="../Main/MainWindow.ui" line="8218"/>
+        <location filename="../Main/MainWindow.ui" line="8642"/>
+        <location filename="../Main/MainWindow.ui" line="10174"/>
+        <location filename="../Main/MainWindow.ui" line="10436"/>
         <source>1e-</source>
         <translation>1e-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4034"/>
+        <location filename="../Main/MainWindow.ui" line="3864"/>
         <source>Verbosity</source>
         <translation>Verbosité</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4041"/>
-        <location filename="../Main/MainWindow.ui" line="4638"/>
-        <location filename="../Main/MainWindow.ui" line="5191"/>
-        <location filename="../Main/MainWindow.ui" line="7553"/>
-        <location filename="../Main/MainWindow.ui" line="7936"/>
+        <location filename="../Main/MainWindow.ui" line="3871"/>
+        <location filename="../Main/MainWindow.ui" line="4468"/>
+        <location filename="../Main/MainWindow.ui" line="5021"/>
+        <location filename="../Main/MainWindow.ui" line="8295"/>
+        <location filename="../Main/MainWindow.ui" line="8678"/>
         <source>Tolerance</source>
         <translation>Tolérance</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4048"/>
+        <location filename="../Main/MainWindow.ui" line="3878"/>
         <source>Controls apply after</source>
         <translation>Les contrôles s&apos;appliquent après</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4055"/>
+        <location filename="../Main/MainWindow.ui" line="3885"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;VeraGrid does not have an &amp;quot;outer loop&amp;quot;&lt;br/&gt;Instead, in iterative numerical methods (Newton-Raphson, Levenberg-Marquardt, Powell Dog Leg) the controls apply after a certain error threshold has been reached.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;VeraGrid n&apos;a pas de &quot;boucle externe&quot;&lt;br/&gt;Au lieu de cela, dans les méthodes numériques itératives (Newton-Raphson, Levenberg-Marquardt, Powell Dog Leg), les contrôles s&apos;appliquent après qu&apos;un certain seuil d&apos;erreur a été atteint.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4081"/>
+        <location filename="../Main/MainWindow.ui" line="3911"/>
         <source>Continuation power flow settings</source>
         <translation>Paramètres de flux de puissance continu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4088"/>
+        <location filename="../Main/MainWindow.ui" line="3918"/>
         <source>Cpf</source>
         <translation>Cpf</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4091"/>
+        <location filename="../Main/MainWindow.ui" line="3921"/>
         <source>Continuation power flow related settings</source>
         <translation>Paramètres liés au flux de puissance continu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4122"/>
+        <location filename="../Main/MainWindow.ui" line="3952"/>
         <source>Stop at</source>
         <translation>Arrêtez-vous à</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4129"/>
+        <location filename="../Main/MainWindow.ui" line="3959"/>
         <source>Refer to the NTC areas (Linear tab)</source>
         <translation>Se référer aux zones NTC (onglet Linéaire)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4209"/>
+        <location filename="../Main/MainWindow.ui" line="4039"/>
         <source>Now</source>
         <translation>Maintenant</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4216"/>
+        <location filename="../Main/MainWindow.ui" line="4046"/>
         <source>Use departure and target points from time series</source>
         <translation>Utiliser les points de départ et cibles des séries chronologiques</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4226"/>
+        <location filename="../Main/MainWindow.ui" line="4056"/>
         <source>Available transfer capacity</source>
         <translation>Capacité de transfert disponible</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4240"/>
+        <location filename="../Main/MainWindow.ui" line="4070"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Lambda factor&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Facteur lambda&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4247"/>
-        <location filename="../Main/MainWindow.ui" line="4443"/>
+        <location filename="../Main/MainWindow.ui" line="4077"/>
+        <location filename="../Main/MainWindow.ui" line="4273"/>
         <source>Max. Iterations</source>
         <translation>Max. Itérations</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4254"/>
+        <location filename="../Main/MainWindow.ui" line="4084"/>
         <source>Target</source>
         <translation>Cible</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4356"/>
-        <location filename="../Main/MainWindow.ui" line="10804"/>
+        <location filename="../Main/MainWindow.ui" line="4186"/>
+        <location filename="../Main/MainWindow.ui" line="11548"/>
         <source>Continuation power flow</source>
         <translation>Flux de puissance continu</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4374"/>
+        <location filename="../Main/MainWindow.ui" line="4204"/>
         <source>Simulation mode</source>
         <translation>Mode simulation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4381"/>
+        <location filename="../Main/MainWindow.ui" line="4211"/>
         <source>Increase system loading</source>
         <translation>Augmenter la charge du système</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4425"/>
+        <location filename="../Main/MainWindow.ui" line="4255"/>
         <source>SE</source>
         <translation>SE</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4453"/>
+        <location filename="../Main/MainWindow.ui" line="4283"/>
         <source>Observability analysis</source>
         <translation>Analyse d&apos;observabilité</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4523"/>
+        <location filename="../Main/MainWindow.ui" line="4353"/>
         <source>Fixed slack</source>
         <translation>Jeu fixe</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4625"/>
-        <location filename="../Main/MainWindow.ui" line="11869"/>
+        <location filename="../Main/MainWindow.ui" line="4455"/>
+        <location filename="../Main/MainWindow.ui" line="12613"/>
         <source>State estimation</source>
         <translation>Estimation de l&apos;état</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4677"/>
+        <location filename="../Main/MainWindow.ui" line="4507"/>
         <source>Prefer correct</source>
         <translation>Je préfère corriger</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4684"/>
+        <location filename="../Main/MainWindow.ui" line="4514"/>
         <source>Add pseudo measurements</source>
         <translation>Ajouter des pseudo-mesures</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4691"/>
+        <location filename="../Main/MainWindow.ui" line="4521"/>
         <source>Measurements profiling</source>
         <translation>Profilage des mesures</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4715"/>
-        <location filename="../Main/MainWindow.ui" line="4725"/>
+        <location filename="../Main/MainWindow.ui" line="4545"/>
+        <location filename="../Main/MainWindow.ui" line="4555"/>
         <source>Optimal power flow settings</source>
         <translation>Paramètres de flux de puissance optimaux</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4722"/>
+        <location filename="../Main/MainWindow.ui" line="4552"/>
         <source>Opf</source>
         <translation>Opf</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4737"/>
+        <location filename="../Main/MainWindow.ui" line="4567"/>
         <source>Linear settings</source>
         <translation>Paramètres linéaires</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4873"/>
+        <location filename="../Main/MainWindow.ui" line="4703"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choose the time grouping to possibly shorten the solution time.&lt;/p&gt;&lt;p&gt;This splits the time series by week, month, etc. and the subproblems are solved sequentially.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choisissez le regroupement temporel pour éventuellement raccourcir le temps de résolution.&lt;/p&gt;&lt;p&gt;Cela divise la série chronologique par semaine, mois, etc. et les sous-problèmes sont résolus séquentiellement.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4907"/>
+        <location filename="../Main/MainWindow.ui" line="4737"/>
         <source>Consider per-area generation spinning reserve</source>
         <translation>Considérez la réserve tournante de génération par zone</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4910"/>
+        <location filename="../Main/MainWindow.ui" line="4740"/>
         <source>Spinning reserve</source>
         <translation>Réserve tournante</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5022"/>
+        <location filename="../Main/MainWindow.ui" line="4852"/>
         <source>Instead of using the generation, loads cost for dispatching, use the GLSK (Generation, Load Shift Keys)</source>
         <translation>Au lieu d&apos;utiliser la génération, charge le coût de répartition, utilisez le GLSK (Generation, Load Shift Keys)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5025"/>
+        <location filename="../Main/MainWindow.ui" line="4855"/>
         <source>Use GSLK as costs</source>
         <translation>Utiliser GSLK comme coûts</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4788"/>
+        <location filename="../Main/MainWindow.ui" line="4618"/>
         <source>MIP framework</source>
         <translation>Cadre MIP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5006"/>
+        <location filename="../Main/MainWindow.ui" line="4836"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;When checked, the generation costs will use the quadratic coefficients cost, which will trigger a more complex formulation to approximate the quadratic thermal generation curve. Otherwise a linear model is used.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Si cette option est cochée, les coûts de production utiliseront les coefficients de coût quadratiques, ce qui activera une formulation plus complexe pour approximer la courbe quadratique de production thermique. Sinon, un modèle linéaire est utilisé.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5009"/>
+        <location filename="../Main/MainWindow.ui" line="4839"/>
         <source>Use quadratic costs</source>
         <translation>Utiliser les coûts quadratiques</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4834"/>
+        <location filename="../Main/MainWindow.ui" line="4664"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choose the zonal grouping.&lt;br/&gt;When All (Copper plate) is selected, the branch restrictions are ignored&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choisissez le regroupement zonal.&lt;br/&gt;Lorsque Tout (Plaque de cuivre) est sélectionné, les restrictions de branchement sont ignorées&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4847"/>
+        <location filename="../Main/MainWindow.ui" line="4677"/>
         <source>Choose the external mixed integer framework</source>
         <translation>Choisissez le cadre externe d&apos;entiers mixtes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4814"/>
+        <location filename="../Main/MainWindow.ui" line="4644"/>
+        <location filename="../Main/MainWindow.ui" line="5544"/>
         <source>Time grouping</source>
         <translation>Regroupement temporel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4923"/>
+        <location filename="../Main/MainWindow.ui" line="4753"/>
         <source>Consider generation minimum up/down time</source>
         <translation>Tenir compte du temps de montée/d&apos;arrêt minimum de génération</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4926"/>
+        <location filename="../Main/MainWindow.ui" line="4756"/>
         <source>Consider min up/down time</source>
         <translation>Considérez le temps de montée/d&apos;arrêt minimum</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5038"/>
+        <location filename="../Main/MainWindow.ui" line="4868"/>
         <source>When checked, the branch losses will be aproximated by a factor r * rate / (V^2)</source>
         <translation>Lorsqu&apos;elles sont cochées, les pertes de branche seront approximatives par un facteur r * taux / (V ^ 2)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5041"/>
+        <location filename="../Main/MainWindow.ui" line="4871"/>
         <source>Approximate losses</source>
         <translation>Pertes approximatives</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4762"/>
+        <location filename="../Main/MainWindow.ui" line="4592"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Select how the generation dispatch should behave&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Sélectionnez le comportement de la répartition de génération&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4993"/>
+        <location filename="../Main/MainWindow.ui" line="4823"/>
         <source>Contingency tolerance</source>
         <translation>Tolérance aux imprévus</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4955"/>
+        <location filename="../Main/MainWindow.ui" line="4785"/>
         <source>LODF matrix tolerance choosing contingencies</source>
         <translation>Tolérance de la matrice LODF choisissant les contingences</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4939"/>
+        <location filename="../Main/MainWindow.ui" line="4769"/>
         <source>Consider the contingencies when dispatching</source>
         <translation>Tenir compte des imprévus lors de l&apos;expédition</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4942"/>
+        <location filename="../Main/MainWindow.ui" line="4772"/>
         <source>Compute contingencies</source>
         <translation>Calculer les imprévus</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5070"/>
+        <location filename="../Main/MainWindow.ui" line="4900"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The program will save the MIP formulation and be displayed in the text tab of the results&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Le programme enregistrera la formulation MIP et sera affiché dans l&apos;onglet texte des résultats&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5073"/>
+        <location filename="../Main/MainWindow.ui" line="4903"/>
         <source>Report MIP formulation</source>
         <translation>Formulation du rapport MIP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5054"/>
+        <location filename="../Main/MainWindow.ui" line="4884"/>
         <source>Fix infeasible problems and rey with the relaxed problem. Applies to OPF and NTC</source>
         <translation>Résolvez les problèmes irréalisables et résolvez le problème détendu. S&apos;applique à OPF et NTC</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5057"/>
+        <location filename="../Main/MainWindow.ui" line="4887"/>
         <source>Fix infeasibilities and retry</source>
         <translation>Corrigez les problèmes d&apos;infaisabilité et réessayez</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4977"/>
+        <location filename="../Main/MainWindow.ui" line="4807"/>
         <source>Consider generation ramps</source>
         <translation>Envisagez les rampes de génération</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4980"/>
+        <location filename="../Main/MainWindow.ui" line="4810"/>
         <source>Consider ramps</source>
         <translation>Pensez aux rampes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4775"/>
+        <location filename="../Main/MainWindow.ui" line="4605"/>
+        <location filename="../Main/MainWindow.ui" line="5634"/>
         <source>Dispatch mode</source>
         <translation>Mode d&apos;expédition</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4801"/>
+        <location filename="../Main/MainWindow.ui" line="4631"/>
         <source>Choose the external mixed integer programming solver</source>
         <translation>Choisissez le solveur externe de programmation d&apos;entiers mixtes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4749"/>
+        <location filename="../Main/MainWindow.ui" line="4579"/>
+        <location filename="../Main/MainWindow.ui" line="5608"/>
         <source>Zone grouping</source>
         <translation>Regroupement de zones</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="332"/>
+        <location filename="../Main/MainWindow.ui" line="343"/>
         <source>Tree of available diagrams and categories</source>
         <translation>Arborescence des diagrammes et catégories disponibles</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1118"/>
+        <location filename="../Main/MainWindow.ui" line="1145"/>
         <source>Scenario selection</source>
         <translation>Sélection de scénario</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3724"/>
+        <location filename="../Main/MainWindow.ui" line="3554"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, the PTDF will be computed using the Jacobian matricex instead of the Susceptance matrices, hence taking into account the initial voltage&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Si coché, le PTDF sera calculé à l&apos;aide de la matrice Jacobienne au lieu des matrices de Susceptance, prenant ainsi en compte la tension initiale&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3727"/>
+        <location filename="../Main/MainWindow.ui" line="3557"/>
         <source>Use Jacobian based PTDF</source>
         <translation>Utiliser le PTDF basé sur la Jacobienne</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5092"/>
+        <location filename="../Main/MainWindow.ui" line="4922"/>
         <source>Nonlinear settings</source>
         <translation>Paramètres non linéaires</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5117"/>
+        <location filename="../Main/MainWindow.ui" line="4947"/>
         <source>Interior point solver maximum number of iterations</source>
         <translation>Nombre maximum d&apos;itérations du solveur de points intérieurs</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5120"/>
+        <location filename="../Main/MainWindow.ui" line="4950"/>
         <source>Iterations</source>
         <translation>Itérations</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5133"/>
+        <location filename="../Main/MainWindow.ui" line="4963"/>
         <source>Initialize the interior point OPF with the power flow solution</source>
         <translation>Initialisez le point intérieur OPF avec la solution Power Flow</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5136"/>
+        <location filename="../Main/MainWindow.ui" line="4966"/>
         <source>Initialize with power flow</source>
         <translation>Initialiser avec le flux de puissance</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5159"/>
+        <location filename="../Main/MainWindow.ui" line="4989"/>
         <source>Number of iterations of the method</source>
         <translation>Nombre d&apos;itérations de la méthode</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5188"/>
+        <location filename="../Main/MainWindow.ui" line="5018"/>
         <source>Interior point solver tolerance</source>
         <translation>Tolérance du solveur de point intérieur</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5229"/>
+        <location filename="../Main/MainWindow.ui" line="5059"/>
         <source>Interior point solver method</source>
         <translation>Méthode de résolution de points intérieurs</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5232"/>
+        <location filename="../Main/MainWindow.ui" line="5062"/>
         <source>IPS method</source>
         <translation>Méthode IPS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5267"/>
+        <location filename="../Main/MainWindow.ui" line="5097"/>
         <source>Interior point trust radius</source>
         <translation>Rayon de confiance du point intérieur</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5283"/>
+        <location filename="../Main/MainWindow.ui" line="5113"/>
         <source>General switch for reactive power limits control in the nonlinear optimal power flow</source>
         <translation>Commutateur général pour le contrôle des limites de puissance réactive dans le flux de puissance optimal non linéaire</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5314"/>
+        <location filename="../Main/MainWindow.ui" line="5144"/>
         <source>Verbosity level</source>
         <translation>Niveau de verbosité</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5327"/>
-        <location filename="../Main/MainWindow.ui" line="5603"/>
+        <location filename="../Main/MainWindow.ui" line="5157"/>
+        <location filename="../Main/MainWindow.ui" line="6345"/>
         <source>Skip generation limits</source>
         <translation>Ignorer les limites de génération</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5340"/>
+        <location filename="../Main/MainWindow.ui" line="5170"/>
         <source>Verbose</source>
         <translation>Verbeux</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5360"/>
+        <location filename="../Main/MainWindow.ui" line="5190"/>
         <source>Choose the optimal power flow method</source>
         <translation>Choisissez la méthode de flux de puissance optimale</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5373"/>
-        <location filename="../Main/MainWindow.ui" line="6260"/>
-        <location filename="../Main/MainWindow.ui" line="8485"/>
-        <location filename="../Main/MainWindow.ui" line="9390"/>
-        <location filename="../Main/MainWindow.ui" line="9455"/>
+        <location filename="../Main/MainWindow.ui" line="5203"/>
+        <location filename="../Main/MainWindow.ui" line="7002"/>
+        <location filename="../Main/MainWindow.ui" line="9227"/>
+        <location filename="../Main/MainWindow.ui" line="10132"/>
+        <location filename="../Main/MainWindow.ui" line="10197"/>
         <source>Method</source>
         <translation>Méthode</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5542"/>
+        <location filename="../Main/MainWindow.ui" line="5372"/>
         <source>Optimal Power Flow</source>
         <translation>Flux de puissance optimal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5553"/>
+        <location filename="../Main/MainWindow.ui" line="5383"/>
+        <location filename="../Main/MainWindow.ui" line="5393"/>
+        <source>Stochastic Dual Dynamic Programming settings</source>
+        <translation>Paramètres de Programmation Dynamique Stochastique Duale</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5390"/>
+        <source>Sddp</source>
+        <translation>Sddp</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5466"/>
+        <location filename="../Main/MainWindow.ui" line="12994"/>
+        <source>Stochastic Dual Dynamic Programming (SDDP)</source>
+        <translation>Programmation Dynamique Stochastique Duale (SDDP)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5532"/>
+        <source>Stage and solver settings</source>
+        <translation>Paramètres de l'étape et du solveur</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5557"/>
+        <source>Calendar stage grouping (Daily, Weekly, Monthly, Hourly, or NoGrouping)</source>
+        <translation>Regroupement des étapes calendaires (Quotidien, Hebdomadaire, Mensuel, Horaire ou Aucun regroupement)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5570"/>
+        <source>Stage length (0=Auto)</source>
+        <translation>Longueur de l'étape (0=Auto)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5583"/>
+        <source>Fixed number of time steps per stage (0 uses Time grouping above)</source>
+        <translation>Nombre fixe d'étapes de temps par étape (0 utilise le regroupement Temporel ci-dessus)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5586"/>
+        <source> steps</source>
+        <translation>étapes</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5621"/>
+        <source>Network nodal/zonal representation for stage subproblems</source>
+        <translation>Représentation nodale/zonale du réseau pour les sous-problèmes d'étape</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5647"/>
+        <source>Select how the generation dispatch should behave inside each SDDP stage</source>
+        <translation>Sélectionnez le comportement du dispatch de production à l'intérieur de chaque étape SDDP</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5660"/>
+        <source>Inject learned SDDP Benders cuts into the terminal step of OPF Time Series runs</source>
+        <translation>Injecter les coupes de Benders SDDP apprises dans l'étape terminale des exécutions de séries temporelles OPF</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5663"/>
+        <source>Use SDDP cuts in OPF TS</source>
+        <translation>Utiliser les coupes SDDP dans OPF TS</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5676"/>
+        <source>OPF cut stage</source>
+        <translation>Étape de coupe OPF</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5689"/>
+        <source>Stage index whose learned Benders cuts are injected into OPF Time Series</source>
+        <translation>Index de l'étape dont les coupes de Benders apprises sont injectées dans les séries temporelles OPF</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5711"/>
+        <source>Export learned SDDP Benders cuts to a JSON file</source>
+        <translation>Exporter les coupes de Benders SDDP apprises dans un fichier JSON</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5714"/>
+        <source>Export cuts...</source>
+        <translation>Exporter les coupes...</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5727"/>
+        <source>Import SDDP Benders cuts from a JSON file for warm-starting SDDP or OPF TS</source>
+        <translation>Importer les coupes de Benders SDDP à partir d'un fichier JSON pour démarrer à chaud SDDP ou OPF TS</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5730"/>
+        <source>Import cuts...</source>
+        <translation>Importer les coupes...</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5743"/>
+        <source>PAR(p) scenarios</source>
+        <translation>Scénarios PAR(p)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5756"/>
+        <source>Number of hydrological inflow regimes to generate with the PAR(p) generator</source>
+        <translation>Nombre de régimes d'apport hydrologique à générer avec le générateur PAR(p)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5778"/>
+        <source>Fit a Periodic Autoregressive PAR(p) model to reservoir inflows and generate stochastic scenarios</source>
+        <translation>Ajuster un modèle PAR(p) Autoregressif Périodique aux apports de réservoir et générer des scénarios stochastiques</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5781"/>
+        <source>Generate PAR(p) inflow scenarios</source>
+        <translation>Générer des scénarios d'apport PAR(p)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5810"/>
+        <source>Algorithm and convergence</source>
+        <translation>Algorithme et convergence</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5822"/>
+        <source>Max iterations</source>
+        <translation>Max d'itérations</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5835"/>
+        <source>Maximum number of forward-backward SDDP iterations</source>
+        <translation>Nombre maximum d'itérations SDDP avant-arrière</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5857"/>
+        <source>Forward samples</source>
+        <translation>Échantillons avant</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5870"/>
+        <source>Number of Monte Carlo scenario paths sampled per forward pass</source>
+        <translation>Nombre de chemins de scénario de Monte Carlo échantillonnés par passage avant</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5892"/>
+        <source>Convergence tol.</source>
+        <translation>Tol. de convergence</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5905"/>
+        <source>Relative convergence tolerance on lower bound stabilization</source>
+        <translation>Tolérance de convergence relative sur la stabilisation de la borne inférieure</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5930"/>
+        <source>Discount factor (γ)</source>
+        <translation>Facteur d'actualisation (γ)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5943"/>
+        <source>Per-stage discount factor γ in (0, 1]</source>
+        <translation>Facteur d'actualisation par étape γ dans (0, 1]</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5971"/>
+        <source>Random seed</source>
+        <translation>Graine aléatoire</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="5984"/>
+        <source>Random number generator seed for reproducible Monte Carlo sampling</source>
+        <translation>Graine du générateur de nombres aléatoires pour un échantillonnage Monte Carlo reproductible</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6022"/>
+        <source>Risk, boundary and cut pruning</source>
+        <translation>Élagage du risque, des limites et des coupes</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6034"/>
+        <source>Risk aversion (λ)</source>
+        <translation>Aversion au risque (λ)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6047"/>
+        <source>Weight λ in [0, 1] blending Risk-Neutral expectation (0) and CVaR_α (1)</source>
+        <translation>Poids λ dans [0, 1] mélangeant l'espérance Neutre au Risque (0) et CVaR_α (1)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6075"/>
+        <source>CVaR quantile (α)</source>
+        <translation>Quantile CVaR (α)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6088"/>
+        <source>Tail probability quantile α in (0, 1] for Conditional Value-at-Risk</source>
+        <translation>Quantile de probabilité de queue α dans (0, 1] pour la Valeur de Risque Conditionnelle</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6116"/>
+        <source>Terminal water value</source>
+        <translation>Valeur terminale de l'eau</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6129"/>
+        <source>Marginal terminal water value slope appended after the final stage</source>
+        <translation>Pente de la valeur terminale marginale de l'eau ajoutée après la dernière étape</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6132"/>
+        <source> LP/m3</source>
+        <translation>LP/m³</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6160"/>
+        <source>Terminal battery value</source>
+        <translation>Valeur terminale de la batterie</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6173"/>
+        <source>Marginal terminal battery energy value slope appended after the final stage</source>
+        <translation>Pente de la valeur énergétique terminale marginale de la batterie ajoutée après la dernière étape</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6176"/>
+        <source> curr/MWh</source>
+        <translation>curr/MWh</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6204"/>
+        <source>Max cuts/stage (0=All)</source>
+        <translation>Max de coupes/étape (0=Tout)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6217"/>
+        <source>Maximum number of Benders cuts retained per stage after pruning (0 keeps all non-dominated cuts)</source>
+        <translation>Nombre maximum de coupes de Benders conservées par étape après élagage (0 conserve toutes les coupes non dominées)</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6239"/>
+        <source>Wrap Stage-0 storage subgradients around to the final stage to prevent end-of-horizon storage depletion</source>
+        <translation>Étendre les sous-gradients de stockage de l'étape-0 jusqu'à la dernière étape pour éviter l'épuisement du stockage en fin d'horizon</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6242"/>
+        <source>Cyclic horizon</source>
+        <translation>Horizon cyclique</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6255"/>
+        <source>Periodically prune dominated Benders cuts across visited trial states</source>
+        <translation>Élaguer périodiquement les coupes de Benders dominées à travers les états d'essai visités</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6258"/>
+        <source>Prune dominated cuts</source>
+        <translation>Élaguer les coupes dominées</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="6295"/>
         <source>Net transfer capacity settings</source>
         <translation>Paramètres de capacité de transfert nette</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5560"/>
+        <location filename="../Main/MainWindow.ui" line="6302"/>
         <source>Ntc</source>
         <translation>NTC</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5563"/>
+        <location filename="../Main/MainWindow.ui" line="6305"/>
         <source>Network transfer capacity related settings</source>
         <translation>Paramètres liés à la capacité de transfert réseau</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5574"/>
+        <location filename="../Main/MainWindow.ui" line="6316"/>
         <source>Optimization</source>
         <translation>Optimisation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5585"/>
+        <location filename="../Main/MainWindow.ui" line="6327"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This criteria springs from the ACER (Agency for the Cooperation for Energy Regulators).&lt;/p&gt;&lt;p&gt;It determines that a branch is only relevant to be considered in a NTC calculation if the flow due to the exchange is over a percentage (70%) &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;A branch is monitored only if:&lt;/p&gt;&lt;p&gt;(branch_rate * 70%) / branch_alpha &amp;lt;= total exchange rating&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Ce critère est issu de l&apos;ACER (Agence de Coopération des Régulateurs de l&apos;Energie).&lt;/p&gt;&lt;p&gt;Il détermine qu&apos;un embranchement n&apos;est pertinent pour être pris en compte dans un calcul de NTC que si le flux dû à l&apos;échange est supérieur à un pourcentage (70%) &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Une succursale est surveillée uniquement si :&lt;/p&gt;&lt;p&gt;(branch_rate * 70%) / branch_alpha &lt;= note d&apos;échange totale&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5588"/>
+        <location filename="../Main/MainWindow.ui" line="6330"/>
         <source>Branch rating contribution (ACER)</source>
         <translation>Contribution à la notation des agences (ACER)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5600"/>
+        <location filename="../Main/MainWindow.ui" line="6342"/>
         <source>If activated, the generation limits are not considered</source>
         <translation>Si activées, les limites de génération ne sont pas prises en compte</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5618"/>
-        <location filename="../Main/MainWindow.ui" line="6958"/>
+        <location filename="../Main/MainWindow.ui" line="6360"/>
+        <location filename="../Main/MainWindow.ui" line="7700"/>
         <source> MW</source>
         <translation> MW</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5642"/>
+        <location filename="../Main/MainWindow.ui" line="6384"/>
         <source>If checked, the NTC optimization will use the system declared contingencies</source>
         <translation>Si coché, l&apos;optimisation NTC utilisera les contingences déclarées par le système</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5645"/>
+        <location filename="../Main/MainWindow.ui" line="6387"/>
         <source>Consider constingencies</source>
         <translation>Tenir compte des imprévus</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5657"/>
+        <location filename="../Main/MainWindow.ui" line="6399"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;A branch is monitored solely based on its contribution to the inter-area excahge sensitivity. Therefore a branch is selected if it&apos;s alpha value is greater than the set alpha %&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Une agence est suivie uniquement sur la base de sa contribution à la sensibilité des échanges inter-zones. Par conséquent, une branche est sélectionnée si sa valeur alpha est supérieure au % alpha défini&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5660"/>
+        <location filename="../Main/MainWindow.ui" line="6402"/>
         <source>Branch exchange sensitivity (α)</source>
         <translation>Sensibilité des échanges de succursales (α)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5675"/>
-        <location filename="../Main/MainWindow.ui" line="5825"/>
-        <location filename="../Main/MainWindow.ui" line="5924"/>
+        <location filename="../Main/MainWindow.ui" line="6417"/>
+        <location filename="../Main/MainWindow.ui" line="6567"/>
+        <location filename="../Main/MainWindow.ui" line="6666"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5758"/>
+        <location filename="../Main/MainWindow.ui" line="6500"/>
         <source>Determine the branches that enter the optimization</source>
         <translation>Déterminer les branches qui entrent dans l&apos;optimisation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5761"/>
+        <location filename="../Main/MainWindow.ui" line="6503"/>
         <source>Branch monitoring selection criteria</source>
         <translation>Critères de sélection du suivi des agences</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5810"/>
-        <location filename="../Main/MainWindow.ui" line="6879"/>
-        <location filename="../Main/MainWindow.ui" line="12004"/>
-        <location filename="../Main/MainWindow.ui" line="12031"/>
+        <location filename="../Main/MainWindow.ui" line="6552"/>
+        <location filename="../Main/MainWindow.ui" line="7621"/>
+        <location filename="../Main/MainWindow.ui" line="12748"/>
+        <location filename="../Main/MainWindow.ui" line="12775"/>
         <source>Contingencies</source>
         <translation>Imprévus</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5822"/>
+        <location filename="../Main/MainWindow.ui" line="6564"/>
         <source>Minimum exchange contribution (Alpha)</source>
         <translation>Contribution minimale d&apos;échange (Alpha)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5843"/>
-        <location filename="../Main/MainWindow.ui" line="5846"/>
+        <location filename="../Main/MainWindow.ui" line="6585"/>
+        <location filename="../Main/MainWindow.ui" line="6588"/>
         <source>Transmission reliability margin (TRM)</source>
         <translation>Marge de fiabilité de transmission (TRM)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5858"/>
+        <location filename="../Main/MainWindow.ui" line="6600"/>
         <source>More strict NTC Formulation: No slacks of any type and specific monitoring criteria</source>
         <translation>Formulation NTC plus stricte&#xa0;: aucun relâchement d&apos;aucune sorte et critères de surveillance spécifiques</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5861"/>
+        <location filename="../Main/MainWindow.ui" line="6603"/>
         <source>Strict formulation</source>
         <translation>Formulation stricte</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5876"/>
-        <location filename="../Main/MainWindow.ui" line="6210"/>
+        <location filename="../Main/MainWindow.ui" line="6618"/>
+        <location filename="../Main/MainWindow.ui" line="6952"/>
         <source>General</source>
         <translation>Général</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5900"/>
+        <location filename="../Main/MainWindow.ui" line="6642"/>
         <source>Loading threshold to report</source>
         <translation>Seuil de chargement à signaler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5912"/>
+        <location filename="../Main/MainWindow.ui" line="6654"/>
         <source>Transfer method</source>
         <translation>Méthode de transfert</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6042"/>
+        <location filename="../Main/MainWindow.ui" line="6784"/>
         <source>Linear</source>
         <translation>Linéaire</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6059"/>
+        <location filename="../Main/MainWindow.ui" line="6801"/>
         <source>Transfer sensitivity threshold</source>
         <translation>Seuil de sensibilité de transfert</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6071"/>
+        <location filename="../Main/MainWindow.ui" line="6813"/>
         <source>n-1 sensibility consideration</source>
         <translation>considération de sensibilité n-1</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6099"/>
+        <location filename="../Main/MainWindow.ui" line="6841"/>
         <source>Threshold used to discard insensitive branches</source>
         <translation>Seuil utilisé pour supprimer les branches insensibles</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6123"/>
+        <location filename="../Main/MainWindow.ui" line="6865"/>
         <source>Use existing power flow values for the contingency initialization in the net transfer capacity and contingency simulations</source>
         <translation>Utiliser les valeurs de flux de puissance existantes pour l&apos;initialisation des contingences dans la capacité de transfert nette et les simulations de contingences</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6126"/>
+        <location filename="../Main/MainWindow.ui" line="6868"/>
         <source>Use power flow values for initialization</source>
         <translation>Utiliser les valeurs de flux de puissance pour l&apos;initialisation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6178"/>
-        <location filename="../Main/MainWindow.ui" line="6422"/>
+        <location filename="../Main/MainWindow.ui" line="6920"/>
+        <location filename="../Main/MainWindow.ui" line="7164"/>
         <source>Select the solver in the OPF tab and the areas in the areas tab</source>
         <translation>Sélectionnez le solveur dans l&apos;onglet OPF et les zones dans l&apos;onglet zones</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6181"/>
+        <location filename="../Main/MainWindow.ui" line="6923"/>
         <source>Net transfer capacity</source>
         <translation>Capacité nette de transfert</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6189"/>
+        <location filename="../Main/MainWindow.ui" line="6931"/>
         <source>Nodal capacity hosting options</source>
         <translation>Options d&apos;hébergement de capacité nodale</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6196"/>
+        <location filename="../Main/MainWindow.ui" line="6938"/>
         <source>Nhc</source>
         <translation>Nhc</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6199"/>
+        <location filename="../Main/MainWindow.ui" line="6941"/>
         <source>Nodal hosting capacity related settings</source>
         <translation>Paramètres liés à la capacité d&apos;hébergement nodal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6221"/>
-        <location filename="../Main/MainWindow.ui" line="6239"/>
+        <location filename="../Main/MainWindow.ui" line="6963"/>
+        <location filename="../Main/MainWindow.ui" line="6981"/>
         <source>If the sense is positive, the algorithm will assess the maximum generation capacity in the selected nodes. If it is negative it will asses the maximum loading capacity in the selected nodes.</source>
         <translation>Si le sens est positif, l’algorithme évaluera la capacité de génération maximale dans les nœuds sélectionnés. S&apos;il est négatif, il évaluera la capacité de chargement maximale dans les nœuds sélectionnés.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6227"/>
+        <location filename="../Main/MainWindow.ui" line="6969"/>
         <source>Sense</source>
         <translation>Sens</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6272"/>
+        <location filename="../Main/MainWindow.ui" line="7014"/>
         <source>Optimization method to use</source>
         <translation>Méthode d&apos;optimisation à utiliser</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6425"/>
+        <location filename="../Main/MainWindow.ui" line="7167"/>
         <source>Nodal hosting capacity</source>
         <translation>Capacité d&apos;hébergement nodale</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6446"/>
+        <location filename="../Main/MainWindow.ui" line="7188"/>
         <source>Area transfer settings</source>
         <translation>Paramètres de transfert de zone</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6453"/>
+        <location filename="../Main/MainWindow.ui" line="7195"/>
         <source>Txfr</source>
         <translation>Txfr</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6456"/>
+        <location filename="../Main/MainWindow.ui" line="7198"/>
         <source>Area, Zone, etc related settings</source>
         <translation>Paramètres liés à la zone, à la zone, etc.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6563"/>
+        <location filename="../Main/MainWindow.ui" line="7305"/>
         <source>Transfer configuration</source>
         <translation>Configuration du transfert</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6608"/>
+        <location filename="../Main/MainWindow.ui" line="7350"/>
         <source>From</source>
         <translation>De</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6631"/>
+        <location filename="../Main/MainWindow.ui" line="7373"/>
         <source>To</source>
         <translation>À</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6652"/>
+        <location filename="../Main/MainWindow.ui" line="7394"/>
         <source>Contingencies settings</source>
         <translation>Paramètres de contingences</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6659"/>
+        <location filename="../Main/MainWindow.ui" line="7401"/>
         <source>Con</source>
         <translation>Escroquer</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6662"/>
+        <location filename="../Main/MainWindow.ui" line="7404"/>
         <source>Contingencies related settings</source>
         <translation>Paramètres liés aux imprévus</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6689"/>
+        <location filename="../Main/MainWindow.ui" line="7431"/>
         <source>Contingency filter</source>
         <translation>Filtre de contingence</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6702"/>
+        <location filename="../Main/MainWindow.ui" line="7444"/>
         <source>Filter by</source>
         <translation>Filtrer par</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6718"/>
+        <location filename="../Main/MainWindow.ui" line="7460"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Filter contingencies&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This option allows you to only consider the contingencies that fall in ceratain groupings such as Area, Zone or Country. The filtering is performed based on the information stored in the Buses.&lt;/p&gt;&lt;p&gt;This is highly discouraged. We trully advise you to not to filter the contingencies and select All Contingencies. Use this feature at your own risk.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Filtrer les imprévus&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Cette option vous permet de considérer uniquement les éventualités qui relèvent de certains groupes tels que la zone, la zone ou le pays. Le filtrage est effectué sur la base des informations stockées dans les bus.&lt;/p&gt;&lt;p&gt;Ceci est fortement déconseillé. Nous vous conseillons vivement de ne pas filtrer les contingences et de sélectionner Toutes les contingences. Utilisez cette fonctionnalité à vos propres risques.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6901"/>
+        <location filename="../Main/MainWindow.ui" line="7643"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dead band over the SRAP rating.&lt;/p&gt;&lt;p&gt;If greater than zero, the SRAP is investigated for values over the branch protections rating until the specified value.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Bande morte au-dessus de la notation SRAP.&lt;/p&gt;&lt;p&gt;S&apos;il est supérieur à zéro, le SRAP est étudié pour les valeurs supérieures à l&apos;indice de protection des branches jusqu&apos;à la valeur spécifiée.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6904"/>
+        <location filename="../Main/MainWindow.ui" line="7646"/>
         <source>SRAP dead band</source>
         <translation>Bande morte SRAP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6918"/>
+        <location filename="../Main/MainWindow.ui" line="7660"/>
         <source>SRAP limit</source>
         <translation>Limite SRAP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6925"/>
+        <location filename="../Main/MainWindow.ui" line="7667"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked the SRAP objective solution is the branch nominal rate. Otherwise, the objective rating is the contingency rating.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Si cette case est cochée, la solution objective du SRAP est le taux nominal de la branche. Dans le cas contraire, la note objective est la note de contingence.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6928"/>
+        <location filename="../Main/MainWindow.ui" line="7670"/>
         <source>Revert to nominal rating</source>
         <translation>Revenir à la notation nominale</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6935"/>
+        <location filename="../Main/MainWindow.ui" line="7677"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Activate SRAP (Sistema de reducción automática de potencia)&lt;/p&gt;&lt;p&gt;It is a mechanism that helps avoiding considering a contingency if it would be eventually resolved by nearby generation shifting.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Activer SRAP (Sistema de reducción automática de potencia)&lt;/p&gt;&lt;p&gt;Il s’agit d’un mécanisme qui permet d’éviter d’envisager une éventualité si elle serait finalement résolue par un changement de génération à proximité.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6938"/>
+        <location filename="../Main/MainWindow.ui" line="7680"/>
         <source>Use SRAP</source>
         <translation>Utiliser le SRAP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6945"/>
+        <location filename="../Main/MainWindow.ui" line="7687"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, a massive posibly intractable report is generated.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Si cette case est cochée, un rapport massif, potentiellement insoluble, est généré.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6948"/>
+        <location filename="../Main/MainWindow.ui" line="7690"/>
         <source>Detailed report</source>
         <translation>Rapport détaillé</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6955"/>
+        <location filename="../Main/MainWindow.ui" line="7697"/>
         <source>Maximum overload power that is solvable using the SRAP technique.</source>
         <translation>Puissance de surcharge maximale résoluble à l&apos;aide de la technique SRAP.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6987"/>
-        <location filename="../Main/MainWindow.ui" line="7027"/>
-        <location filename="../Main/MainWindow.ui" line="8547"/>
+        <location filename="../Main/MainWindow.ui" line="7729"/>
+        <location filename="../Main/MainWindow.ui" line="7769"/>
+        <location filename="../Main/MainWindow.ui" line="9289"/>
         <source> %</source>
         <translation> %</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7000"/>
+        <location filename="../Main/MainWindow.ui" line="7742"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Amount of contingency loading with respect to the base situation loading that triggers the report of the contingency. This is specially useful when we want to avoig reporting contingencies that are not significant with respect to the base situation.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Montant du chargement de contingence par rapport au chargement de la situation de base qui déclenche le rapport de contingence. Ceci est particulièrement utile lorsque nous voulons éviter de signaler des imprévus qui ne sont pas significatifs par rapport à la situation de base.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7003"/>
+        <location filename="../Main/MainWindow.ui" line="7745"/>
         <source>Contingency dead band</source>
         <translation>Bande morte d’urgence</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7010"/>
+        <location filename="../Main/MainWindow.ui" line="7752"/>
         <source>Maximum number of generation nodes to participate in the SRAP</source>
         <translation>Nombre maximum de nœuds de génération pour participer au SRAP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7013"/>
+        <location filename="../Main/MainWindow.ui" line="7755"/>
         <source>SRAP top N</source>
         <translation>SRAP haut N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7020"/>
+        <location filename="../Main/MainWindow.ui" line="7762"/>
         <source>Contingency engine</source>
         <translation>Moteur de contingence</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7070"/>
+        <location filename="../Main/MainWindow.ui" line="7812"/>
         <source>Dyn</source>
         <translation>Dyna</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7073"/>
+        <location filename="../Main/MainWindow.ui" line="7815"/>
         <source>Rms simulation settings</source>
         <translation>Paramètres de simulation RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7201"/>
+        <location filename="../Main/MainWindow.ui" line="7943"/>
         <source>RMS</source>
         <translation>RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7299"/>
-        <location filename="../Main/MainWindow.ui" line="7966"/>
+        <location filename="../Main/MainWindow.ui" line="8041"/>
+        <location filename="../Main/MainWindow.ui" line="8708"/>
         <source>bdf2</source>
         <translation>bdf2</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7304"/>
+        <location filename="../Main/MainWindow.ui" line="8046"/>
         <source>euler</source>
         <translation>euler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7319"/>
-        <location filename="../Main/MainWindow.ui" line="7365"/>
-        <location filename="../Main/MainWindow.ui" line="7492"/>
-        <location filename="../Main/MainWindow.ui" line="7840"/>
-        <location filename="../Main/MainWindow.ui" line="7865"/>
-        <location filename="../Main/MainWindow.ui" line="8218"/>
+        <location filename="../Main/MainWindow.ui" line="8061"/>
+        <location filename="../Main/MainWindow.ui" line="8107"/>
+        <location filename="../Main/MainWindow.ui" line="8234"/>
+        <location filename="../Main/MainWindow.ui" line="8582"/>
+        <location filename="../Main/MainWindow.ui" line="8607"/>
+        <location filename="../Main/MainWindow.ui" line="8960"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initial time for the simulation. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Heure initiale de la simulation. &lt;/p&gt;&lt;p&gt;En pratique, cela est utilisé pour ralentir les solutions problématiques.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7368"/>
-        <location filename="../Main/MainWindow.ui" line="7495"/>
-        <location filename="../Main/MainWindow.ui" line="7843"/>
-        <location filename="../Main/MainWindow.ui" line="7868"/>
-        <location filename="../Main/MainWindow.ui" line="8205"/>
-        <location filename="../Main/MainWindow.ui" line="8221"/>
+        <location filename="../Main/MainWindow.ui" line="8110"/>
+        <location filename="../Main/MainWindow.ui" line="8237"/>
+        <location filename="../Main/MainWindow.ui" line="8585"/>
+        <location filename="../Main/MainWindow.ui" line="8610"/>
+        <location filename="../Main/MainWindow.ui" line="8947"/>
+        <location filename="../Main/MainWindow.ui" line="8963"/>
         <source> s</source>
         <translation> s</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7466"/>
-        <location filename="../Main/MainWindow.ui" line="8065"/>
+        <location filename="../Main/MainWindow.ui" line="8208"/>
+        <location filename="../Main/MainWindow.ui" line="8807"/>
         <source>Assessment time</source>
         <translation>Temps d&apos;évaluation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11074"/>
+        <location filename="../Main/MainWindow.ui" line="11713"/>
+        <source>Inspect compiled circuit arrays</source>
+        <translation>Inspecter les tableaux de circuits compilés</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="11818"/>
         <source>Add circuit</source>
         <translation>Ajouter un circuit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11674"/>
-        <source>Scale wizard</source>
-        <translation>Assistant d'échelle</translation>
+        <location filename="../Main/MainWindow.ui" line="11944"/>
+        <source>Grid generator</source>
+        <translation>Générateur de réseau</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12235"/>
+        <location filename="../Main/MainWindow.ui" line="12418"/>
+        <source>Scale wizard</source>
+        <translation>Assistant d&apos;échelle</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="12979"/>
         <source>Operator View</source>
         <translation>Vue Opérateur</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12238"/>
+        <location filename="../Main/MainWindow.ui" line="12982"/>
         <source>Window to see information in a way familiar for Grid Operators</source>
-        <translation>Fenêtre pour visualiser les informations d'une manière familière pour les opérateurs de réseau</translation>
+        <translation>Fenêtre pour visualiser les informations d&apos;une manière familière pour les opérateurs de réseau</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7312"/>
-        <location filename="../Main/MainWindow.ui" line="8243"/>
+        <location filename="../Main/MainWindow.ui" line="12997"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run multi-stage SDDP to compute water values, battery electricity values, and optimal hydrothermal-storage dispatch&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:700;"&gt;Programmation Dynamique Stochastique Duale (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exécuter SDDP multi-étapes pour calculer les valeurs d'eau, les valeurs d'électricité de la batterie et la répartition optimale hydrothermique-stockage&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="8054"/>
+        <location filename="../Main/MainWindow.ui" line="8985"/>
         <source>Initialization</source>
         <translation>Initialisation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7573"/>
-        <location filename="../Main/MainWindow.ui" line="8072"/>
+        <location filename="../Main/MainWindow.ui" line="8315"/>
+        <location filename="../Main/MainWindow.ui" line="8814"/>
         <source>Time step</source>
         <translation>Pas de temps</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7344"/>
-        <location filename="../Main/MainWindow.ui" line="8001"/>
+        <location filename="../Main/MainWindow.ui" line="8086"/>
+        <location filename="../Main/MainWindow.ui" line="8743"/>
         <source>Integration</source>
         <translation>Intégration</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7322"/>
+        <location filename="../Main/MainWindow.ui" line="8064"/>
         <source>s</source>
         <translation>s</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7527"/>
-        <location filename="../Main/MainWindow.ui" line="8008"/>
+        <location filename="../Main/MainWindow.ui" line="8269"/>
+        <location filename="../Main/MainWindow.ui" line="8750"/>
         <source>Simulation time</source>
         <translation>Temps de simulation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7629"/>
+        <location filename="../Main/MainWindow.ui" line="8371"/>
         <source>RMS Small-Signal</source>
         <translation>RMS Petit signal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7294"/>
-        <location filename="../Main/MainWindow.ui" line="7952"/>
-        <location filename="../Main/MainWindow.ui" line="7956"/>
+        <location filename="../Main/MainWindow.ui" line="8036"/>
+        <location filename="../Main/MainWindow.ui" line="8694"/>
+        <location filename="../Main/MainWindow.ui" line="8698"/>
         <source>trapezoid</source>
         <translation>trapèze</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7289"/>
-        <location filename="../Main/MainWindow.ui" line="7961"/>
+        <location filename="../Main/MainWindow.ui" line="8031"/>
+        <location filename="../Main/MainWindow.ui" line="8703"/>
         <source>implicit euler</source>
         <translation>euler implicite</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7520"/>
-        <location filename="../Main/MainWindow.ui" line="7977"/>
+        <location filename="../Main/MainWindow.ui" line="8262"/>
+        <location filename="../Main/MainWindow.ui" line="8719"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of modes.&lt;br/&gt;If zero, all modes are included and the calculation is done using dense matrices.&lt;br/&gt;If a number of modes greater than zero is given the calculation is sparse.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Nombre de modes.&lt;br/&gt;Si zéro, tous les modes sont inclus et le calcul est effectué à l&apos;aide de matrices denses.&lt;br/&gt;Si un nombre de modes supérieur à zéro est donné, le calcul est clairsemé.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7390"/>
-        <location filename="../Main/MainWindow.ui" line="8098"/>
+        <location filename="../Main/MainWindow.ui" line="8132"/>
+        <location filename="../Main/MainWindow.ui" line="8840"/>
         <source>Modes</source>
         <translation>Modes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7352"/>
-        <location filename="../Main/MainWindow.ui" line="8189"/>
+        <location filename="../Main/MainWindow.ui" line="8094"/>
+        <location filename="../Main/MainWindow.ui" line="8931"/>
         <source>standard</source>
         <translation>standard</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7357"/>
-        <location filename="../Main/MainWindow.ui" line="8194"/>
+        <location filename="../Main/MainWindow.ui" line="8099"/>
+        <location filename="../Main/MainWindow.ui" line="8936"/>
         <source>vectorized</source>
         <translation>vectorisé</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7580"/>
-        <location filename="../Main/MainWindow.ui" line="7929"/>
+        <location filename="../Main/MainWindow.ui" line="8322"/>
+        <location filename="../Main/MainWindow.ui" line="8671"/>
         <source>Problem</source>
         <translation>Problème</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7767"/>
+        <location filename="../Main/MainWindow.ui" line="8509"/>
         <source>EMT</source>
         <translation>EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7820"/>
+        <location filename="../Main/MainWindow.ui" line="8562"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Subspace build type. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Type de construction de sous-espace. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7823"/>
-        <location filename="../Main/MainWindow.ui" line="7827"/>
+        <location filename="../Main/MainWindow.ui" line="8565"/>
+        <location filename="../Main/MainWindow.ui" line="8569"/>
         <source>Arnoldi</source>
         <translation>Arnoldi</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7832"/>
+        <location filename="../Main/MainWindow.ui" line="8574"/>
         <source>Hybrid Arnoldi</source>
         <translation>Arnoldi Hybride</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7890"/>
+        <location filename="../Main/MainWindow.ui" line="8632"/>
         <source>Build type</source>
         <translation>Type de construction</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7987"/>
+        <location filename="../Main/MainWindow.ui" line="8729"/>
         <source>Target period</source>
         <translation>Période cible</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8147"/>
+        <location filename="../Main/MainWindow.ui" line="8889"/>
         <source>EMT Small-Signal</source>
         <translation>EMT Petit signal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8202"/>
+        <location filename="../Main/MainWindow.ui" line="8944"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Period of the periodic orbit. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Période de l&apos;orbite périodique. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -17019,342 +17641,342 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Hz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8286"/>
+        <location filename="../Main/MainWindow.ui" line="9028"/>
         <source>Machine-learning related settings</source>
         <translation>Paramètres liés à l&apos;apprentissage automatique</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8293"/>
+        <location filename="../Main/MainWindow.ui" line="9035"/>
         <source>ML</source>
         <translation>ML</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8296"/>
+        <location filename="../Main/MainWindow.ui" line="9038"/>
         <source>Machine learning related settings</source>
         <translation>Paramètres liés à l&apos;apprentissage automatique</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8314"/>
+        <location filename="../Main/MainWindow.ui" line="9056"/>
         <source>Objective function</source>
         <translation>Fonction objectif</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8478"/>
+        <location filename="../Main/MainWindow.ui" line="9220"/>
         <source>Minimum form capacity</source>
         <translation>Capacité minimale du formulaire</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8534"/>
+        <location filename="../Main/MainWindow.ui" line="9276"/>
         <source>Node grouping</source>
         <translation>Regroupement de nœuds</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8544"/>
+        <location filename="../Main/MainWindow.ui" line="9286"/>
         <source>In adequecy and simple dispatch indicated the minimum share of total firm capacity of the system to be in desirable, less is penalized</source>
         <translation>En termes d&apos;adéquation et de répartition simple, la part minimale de la capacité ferme totale du système est indiquée comme étant souhaitable, moins est pénalisée</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8563"/>
+        <location filename="../Main/MainWindow.ui" line="9305"/>
         <source>Number of maximum evaluations for the optimization methods</source>
         <translation>Nombre d&apos;évaluations maximum pour les méthodes d&apos;optimisation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8566"/>
+        <location filename="../Main/MainWindow.ui" line="9308"/>
         <source> x number of investments</source>
         <translation> x nombre d&apos;investissements</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8645"/>
-        <location filename="../Main/MainWindow.ui" line="11524"/>
+        <location filename="../Main/MainWindow.ui" line="9387"/>
+        <location filename="../Main/MainWindow.ui" line="12268"/>
         <source>Clustering</source>
         <translation>Regroupement</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8658"/>
+        <location filename="../Main/MainWindow.ui" line="9400"/>
         <source>Nodal distances</source>
         <translation>Distances nodales</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8665"/>
+        <location filename="../Main/MainWindow.ui" line="9407"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of clusters, this affects all the simulations that deal with clustering&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Nombre de clusters, cela affecte toutes les simulations qui traitent du clustering&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8668"/>
+        <location filename="../Main/MainWindow.ui" line="9410"/>
         <source> Clusters</source>
         <translation> Grappes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8684"/>
+        <location filename="../Main/MainWindow.ui" line="9426"/>
         <source>Maximum evaluations</source>
         <translation>Évaluations maximales</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8718"/>
+        <location filename="../Main/MainWindow.ui" line="9460"/>
         <source>Máximum standard deviation to determine the groups</source>
         <translation>Écart type maximum pour déterminer les groupes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8721"/>
+        <location filename="../Main/MainWindow.ui" line="9463"/>
         <source> σ</source>
         <translation> σ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8737"/>
+        <location filename="../Main/MainWindow.ui" line="9479"/>
         <source>Min. group size</source>
         <translation>Min. taille du groupe</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8744"/>
+        <location filename="../Main/MainWindow.ui" line="9486"/>
         <source>Select the investment evaluation method</source>
         <translation>Sélectionnez la méthode d&apos;évaluation des investissements</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8751"/>
+        <location filename="../Main/MainWindow.ui" line="9493"/>
         <source>Minimum size of the group</source>
         <translation>Taille minimale du groupe</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8757"/>
+        <location filename="../Main/MainWindow.ui" line="9499"/>
         <source> elements</source>
         <translation> éléments</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8815"/>
+        <location filename="../Main/MainWindow.ui" line="9557"/>
         <source>Investment evaluation</source>
         <translation>Évaluation des investissements</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8825"/>
+        <location filename="../Main/MainWindow.ui" line="9567"/>
         <source>Number of clusters</source>
         <translation>Nombre de grappes</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8931"/>
+        <location filename="../Main/MainWindow.ui" line="9673"/>
         <source>Number of islands produced until the analysis stops</source>
         <translation>Nombre d&apos;îlots produits jusqu&apos;à l&apos;arrêt de l&apos;analyse</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8972"/>
+        <location filename="../Main/MainWindow.ui" line="9714"/>
         <source>Reliability evaluation method</source>
         <translation>Méthode d&apos;évaluation de la fiabilité</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8979"/>
+        <location filename="../Main/MainWindow.ui" line="9721"/>
         <source>Maximum number of samples</source>
         <translation>Nombre maximum d&apos;échantillons</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9037"/>
+        <location filename="../Main/MainWindow.ui" line="9779"/>
         <source>Reliability</source>
         <translation>Fiabilité</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9047"/>
-        <location filename="../Main/MainWindow.ui" line="9383"/>
+        <location filename="../Main/MainWindow.ui" line="9789"/>
+        <location filename="../Main/MainWindow.ui" line="10125"/>
         <source>Samples</source>
         <translation>Échantillons</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9096"/>
+        <location filename="../Main/MainWindow.ui" line="9838"/>
         <source>Cascading</source>
         <translation>En cascade</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9293"/>
-        <location filename="../Main/MainWindow.ui" line="10789"/>
+        <location filename="../Main/MainWindow.ui" line="10035"/>
+        <location filename="../Main/MainWindow.ui" line="11533"/>
         <source>Stochastic power flow</source>
         <translation>Flux de puissance stochastique</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9303"/>
+        <location filename="../Main/MainWindow.ui" line="10045"/>
         <source>Maximum number of Monte Carlo samples</source>
         <translation>Nombre maximum d&apos;échantillons Monte Carlo</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9319"/>
+        <location filename="../Main/MainWindow.ui" line="10061"/>
         <source>Aditional islands until stop</source>
         <translation>Îles supplémentaires jusqu&apos;à l&apos;arrêt</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9326"/>
+        <location filename="../Main/MainWindow.ui" line="10068"/>
         <source>Voltage variance</source>
         <translation>Variation de tension</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9397"/>
+        <location filename="../Main/MainWindow.ui" line="10139"/>
         <source>Stochastic power flow method</source>
         <translation>Méthode de flux de puissance stochastique</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9429"/>
+        <location filename="../Main/MainWindow.ui" line="10171"/>
         <source>Monte Carlo variance until stop</source>
         <translation>Variation de Monte Carlo jusqu&apos;à l&apos;arrêt</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9479"/>
+        <location filename="../Main/MainWindow.ui" line="10221"/>
         <source>Topology settings</source>
         <translation>Paramètres de topologie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9486"/>
+        <location filename="../Main/MainWindow.ui" line="10228"/>
         <source>Tplgy</source>
         <translation>Tplgy</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9489"/>
+        <location filename="../Main/MainWindow.ui" line="10231"/>
         <source>Topology related settings</source>
         <translation>Paramètres liés à la topologie</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9608"/>
-        <location filename="../Main/MainWindow.ui" line="11788"/>
+        <location filename="../Main/MainWindow.ui" line="10350"/>
+        <location filename="../Main/MainWindow.ui" line="12532"/>
         <source>Grid reduction</source>
         <translation>Réduction du réseau</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9671"/>
+        <location filename="../Main/MainWindow.ui" line="10413"/>
         <source>Select branch types to reduce</source>
         <translation>Sélectionnez les types de branches à réduire</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9681"/>
+        <location filename="../Main/MainWindow.ui" line="10423"/>
         <source>Filter by r+x under threshold</source>
         <translation>Filtrer par r+x sous le seuil</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9691"/>
+        <location filename="../Main/MainWindow.ui" line="10433"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Exponent of the threshold to use.&lt;/p&gt;&lt;p&gt;threshold = 1x10^-factor&lt;/p&gt;&lt;p&gt;i.e.&lt;/p&gt;&lt;p&gt;factor=3&lt;/p&gt;&lt;p&gt;threshold = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Exposant du seuil à utiliser.&lt;/p&gt;&lt;p&gt;seuil = 1x10^-facteur&lt;/p&gt;&lt;p&gt;c&apos;est-à-dire&lt;/p&gt;&lt;p&gt;facteur=3&lt;/p&gt;&lt;p&gt;seuil = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9820"/>
+        <location filename="../Main/MainWindow.ui" line="10562"/>
         <source>Branch rating</source>
         <translation>Évaluation de la succursale</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9892"/>
+        <location filename="../Main/MainWindow.ui" line="10634"/>
         <source>Branch rating factor</source>
         <translation>Facteur de notation de la succursale</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9899"/>
+        <location filename="../Main/MainWindow.ui" line="10641"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor to aply to the branch calculated power to use as rating&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Facteur à appliquer à la puissance calculée de la branche à utiliser comme valeur nominale&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9918"/>
+        <location filename="../Main/MainWindow.ui" line="10660"/>
         <source>override values</source>
         <translation>remplacer les valeurs</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9945"/>
+        <location filename="../Main/MainWindow.ui" line="10687"/>
         <source>File settings</source>
         <translation>Paramètres du fichier</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9952"/>
-        <location filename="../Main/MainWindow.ui" line="10446"/>
+        <location filename="../Main/MainWindow.ui" line="10694"/>
+        <location filename="../Main/MainWindow.ui" line="11188"/>
         <source>File</source>
         <translation>Fichier</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9955"/>
+        <location filename="../Main/MainWindow.ui" line="10697"/>
         <source>File related settings</source>
         <translation>Paramètres liés aux fichiers</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9976"/>
+        <location filename="../Main/MainWindow.ui" line="10718"/>
         <source>If checked, the results are stored inside the VeraGrid file in a compressed format.</source>
         <translation>Si cette case est cochée, les résultats sont stockés dans le fichier VeraGrid dans un format compressé.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9979"/>
+        <location filename="../Main/MainWindow.ui" line="10721"/>
         <source>Save results in .veragrid files</source>
         <translation>Enregistrer les résultats dans des fichiers .veragrid</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10018"/>
+        <location filename="../Main/MainWindow.ui" line="10760"/>
         <source>File path</source>
         <translation>Chemin du fichier</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10144"/>
+        <location filename="../Main/MainWindow.ui" line="10886"/>
         <source>File Information</source>
         <translation>Informations sur le fichier</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10192"/>
+        <location filename="../Main/MainWindow.ui" line="10934"/>
         <source>Server</source>
         <translation>Serveur</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10198"/>
+        <location filename="../Main/MainWindow.ui" line="10940"/>
         <source>Server jobs currently on cue</source>
         <translation>Travaux de serveur actuellement en cours</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10226"/>
+        <location filename="../Main/MainWindow.ui" line="10968"/>
         <source>Url</source>
         <translation>URL</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10233"/>
+        <location filename="../Main/MainWindow.ui" line="10975"/>
         <source>Type here the VeraGrid server URL (ask your IT team)</source>
         <translation>Tapez ici l&apos;URL du serveur VeraGrid (demandez à votre équipe informatique)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10240"/>
+        <location filename="../Main/MainWindow.ui" line="10982"/>
         <source>Port</source>
         <translation>Port</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10247"/>
+        <location filename="../Main/MainWindow.ui" line="10989"/>
         <source>Type here the VeraGrid server Port (ask your IT team)</source>
         <translation>Tapez ici le port du serveur VeraGrid (demandez à votre équipe informatique)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10260"/>
+        <location filename="../Main/MainWindow.ui" line="11002"/>
         <source>Password</source>
         <translation>Mot de passe</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10267"/>
+        <location filename="../Main/MainWindow.ui" line="11009"/>
         <source>Type here the VeraGrid server password (ask your IT team)</source>
         <translation>Tapez ici le mot de passe du serveur VeraGrid (demandez à votre équipe informatique)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10277"/>
+        <location filename="../Main/MainWindow.ui" line="11019"/>
         <source>Secure</source>
         <translation>Sécurisé</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10411"/>
+        <location filename="../Main/MainWindow.ui" line="11153"/>
         <source>Cancel process</source>
         <translation>Annuler le processus</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10450"/>
+        <location filename="../Main/MainWindow.ui" line="11192"/>
         <source>Export grid</source>
         <translation>Grille d&apos;exportation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10484"/>
+        <location filename="../Main/MainWindow.ui" line="11226"/>
         <source>Import data</source>
         <translation>Importer des données</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10510"/>
+        <location filename="../Main/MainWindow.ui" line="11252"/>
         <source>Help</source>
         <translation>Aide</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10519"/>
+        <location filename="../Main/MainWindow.ui" line="11261"/>
         <source>Actions</source>
         <translation>Actions</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10532"/>
+        <location filename="../Main/MainWindow.ui" line="11273"/>
         <source>Simulations</source>
         <translation>Simulation</translation>
     </message>
@@ -17367,42 +17989,42 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Style de dessin des branches</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10605"/>
+        <location filename="../Main/MainWindow.ui" line="11344"/>
         <source>plugins</source>
         <translation>plugins</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10610"/>
+        <location filename="../Main/MainWindow.ui" line="11349"/>
         <source>Events</source>
         <translation>Événements</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10622"/>
+        <location filename="../Main/MainWindow.ui" line="11361"/>
         <source>Utils</source>
         <translation>Utilitaires</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10644"/>
+        <location filename="../Main/MainWindow.ui" line="11387"/>
         <source>toolBar</source>
         <translation>toolBar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10705"/>
+        <location filename="../Main/MainWindow.ui" line="11449"/>
         <source>Open file</source>
         <translation>Ouvrir le fichier</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10711"/>
+        <location filename="../Main/MainWindow.ui" line="11455"/>
         <source>Ctrl+O</source>
         <translation>Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10720"/>
+        <location filename="../Main/MainWindow.ui" line="11464"/>
         <source>Save</source>
         <translation>Enregistrer</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10726"/>
+        <location filename="../Main/MainWindow.ui" line="11470"/>
         <source>Ctrl+S</source>
         <translation>Ctrl+S</translation>
     </message>
@@ -17411,42 +18033,42 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Prendre une photo</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10735"/>
+        <location filename="../Main/MainWindow.ui" line="11479"/>
         <source>New project</source>
         <translation>Nouveau projet</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10741"/>
+        <location filename="../Main/MainWindow.ui" line="11485"/>
         <source>Ctrl+N</source>
         <translation>Ctrl+N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10750"/>
+        <location filename="../Main/MainWindow.ui" line="11494"/>
         <source>Power Flow</source>
         <translation>Flux de puissance</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10753"/>
+        <location filename="../Main/MainWindow.ui" line="11497"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Flux de puissance&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exécuter une analyse du flux de puissance&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10759"/>
+        <location filename="../Main/MainWindow.ui" line="11503"/>
         <source>F5</source>
         <translation>F5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10771"/>
+        <location filename="../Main/MainWindow.ui" line="11515"/>
         <source>Power flow time series</source>
         <translation>Série chronologique de flux de puissance</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10774"/>
+        <location filename="../Main/MainWindow.ui" line="11518"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the power flow study with time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Flux de puissance&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exécuter l&apos;étude de flux de puissance avec des données de séries chronologiques&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10780"/>
+        <location filename="../Main/MainWindow.ui" line="11524"/>
         <source>Ctrl+F5</source>
         <translation>Ctrl+F5</translation>
     </message>
@@ -17483,17 +18105,17 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Ctrl+Shift+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10792"/>
+        <location filename="../Main/MainWindow.ui" line="11536"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a stochastic power flow over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Flux de puissance stochastique&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Effectuer un flux de puissance stochastique sur les données de séries chronologiques&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10807"/>
+        <location filename="../Main/MainWindow.ui" line="11551"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Continuation power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a continuation power flow over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Flux de puissance continu&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exécuter un flux d&apos;énergie continu sur les données d&apos;instantané&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10819"/>
+        <location filename="../Main/MainWindow.ui" line="11563"/>
         <source>About</source>
         <translation>À propos</translation>
     </message>
@@ -17510,12 +18132,12 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Ctrl+E</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10831"/>
+        <location filename="../Main/MainWindow.ui" line="11575"/>
         <source>Short Circuit</source>
         <translation>Court-circuit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10834"/>
+        <location filename="../Main/MainWindow.ui" line="11578"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Court-circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exécuter une étude de court-circuit sur les données instantanées&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -17528,102 +18150,102 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Disposition automatique de la grille</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10849"/>
+        <location filename="../Main/MainWindow.ui" line="11593"/>
         <source>Blackout cascade</source>
         <translation>Cascade d&apos;occultation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10852"/>
+        <location filename="../Main/MainWindow.ui" line="11596"/>
         <source>Run a simulation or step by step blackout cascade</source>
         <translation>Exécutez une simulation ou une cascade de pannes étape par étape</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10864"/>
+        <location filename="../Main/MainWindow.ui" line="11608"/>
         <source>Optimal power flow</source>
         <translation>Flux de puissance optimal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10867"/>
+        <location filename="../Main/MainWindow.ui" line="11611"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Flux de puissance optimal&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Cela génère un flux de puissance optimal&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10873"/>
+        <location filename="../Main/MainWindow.ui" line="11617"/>
         <source>F6</source>
         <translation>F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10882"/>
+        <location filename="../Main/MainWindow.ui" line="11626"/>
         <source>Optimal power flow time series</source>
         <translation>Série chronologique de flux de puissance optimal</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10885"/>
+        <location filename="../Main/MainWindow.ui" line="11629"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Flux de puissance optimal&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Cela génère un flux de puissance optimal pour les données de séries chronologiques.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10891"/>
+        <location filename="../Main/MainWindow.ui" line="11635"/>
         <source>Ctrl+F6</source>
         <translation>Ctrl+F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10900"/>
+        <location filename="../Main/MainWindow.ui" line="11644"/>
         <source>Detect transformers</source>
         <translation>Détecter les transformateurs</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10903"/>
+        <location filename="../Main/MainWindow.ui" line="11647"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Detect transformers.&lt;/p&gt;&lt;p&gt;Use the nodes nominal voltage to determine which branches should be a transformer.&lt;/p&gt;&lt;p&gt;If a branch joins two nodes with different voltage levels, the branch should be a transformer.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Détectez les transformateurs.&lt;/p&gt;&lt;p&gt;Utilisez la tension nominale des nœuds pour déterminer quelles branches doivent être un transformateur.&lt;/p&gt;&lt;p&gt;Si une branche relie deux nœuds avec des niveaux de tension différents, la branche doit être un transformateur.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10915"/>
+        <location filename="../Main/MainWindow.ui" line="11659"/>
         <source>Auto rate branches</source>
         <translation>Branches à tarifs automatiques</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10918"/>
+        <location filename="../Main/MainWindow.ui" line="11662"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Automatic rating of the branches.&lt;/p&gt;&lt;p&gt;Use the branches calculated power to establish a rate, if the branch rate is unknown. A factor is available in the settings.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Notation automatique des branches.&lt;/p&gt;&lt;p&gt;Utilisez la puissance calculée des branches pour établir un tarif, si le tarif de la branche est inconnu. Un facteur est disponible dans les paramètres.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10933"/>
+        <location filename="../Main/MainWindow.ui" line="11677"/>
         <source>Storage location suggestion</source>
         <translation>Suggestion de lieu de stockage</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10936"/>
+        <location filename="../Main/MainWindow.ui" line="11680"/>
         <source>Suggest places where storage devices are useful</source>
         <translation>Suggérer des endroits où les périphériques de stockage sont utiles</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10948"/>
+        <location filename="../Main/MainWindow.ui" line="11692"/>
         <source>Launch data analysis tool</source>
         <translation>Lancer l&apos;outil d&apos;analyse des données</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10951"/>
+        <location filename="../Main/MainWindow.ui" line="11695"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Data analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the data analysis tool that finds and tries to repair common grid modelling issues&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Analyse des données&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Lancez l&apos;outil d&apos;analyse de données qui détecte et tente de réparer les problèmes courants de modélisation de grille.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10957"/>
+        <location filename="../Main/MainWindow.ui" line="11701"/>
         <source>F12</source>
         <translation>F12</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10966"/>
+        <location filename="../Main/MainWindow.ui" line="11722"/>
         <source>Online documentation</source>
         <translation>Documentation en ligne</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10972"/>
+        <location filename="../Main/MainWindow.ui" line="11728"/>
         <source>F1</source>
         <translation>F1</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10981"/>
+        <location filename="../Main/MainWindow.ui" line="11737"/>
         <source>Save as</source>
         <translation>Enregistrer sous</translation>
     </message>
@@ -17640,32 +18262,32 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Del</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10993"/>
+        <location filename="../Main/MainWindow.ui" line="11749"/>
         <source>Linear analysis</source>
         <translation>Analyse linéaire</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10996"/>
+        <location filename="../Main/MainWindow.ui" line="11752"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform linear analysis with distribution factors (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Analyse linéaire&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Effectuer une analyse linéaire avec des facteurs de distribution (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11002"/>
+        <location filename="../Main/MainWindow.ui" line="11758"/>
         <source>F7</source>
         <translation>F7</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11011"/>
+        <location filename="../Main/MainWindow.ui" line="2601"/>
         <source>Reset console</source>
         <translation>Réinitialiser la console</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11026"/>
+        <location filename="../Main/MainWindow.ui" line="11770"/>
         <source>Set OPF results to power flow (non destructive)</source>
         <translation>Définir les résultats OPF sur le flux de puissance (non destructif)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11029"/>
+        <location filename="../Main/MainWindow.ui" line="11773"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copier les données OPF&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Définir les résultats OPF dans les simulations de flux de puissance ou de séries chronologiques (non destructives)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -17678,27 +18300,27 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Rapprocher l&apos;emplacement des bus sélectionnés de leurs voisins</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11041"/>
+        <location filename="../Main/MainWindow.ui" line="11785"/>
         <source>Copy OPF generation to database (destructive)</source>
         <translation>Copier la génération OPF dans la base de données (destructeur)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11044"/>
+        <location filename="../Main/MainWindow.ui" line="11788"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructive copy of the OPF generation results to the input profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copier les données OPF&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copie destructrice des résultats de génération OPF dans les profils d&apos;entrée&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11056"/>
+        <location filename="../Main/MainWindow.ui" line="11800"/>
         <source>Linear analysis time series power flow</source>
         <translation>Analyse linéaire du flux de puissance des séries chronologiques</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11059"/>
+        <location filename="../Main/MainWindow.ui" line="11803"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF based time series power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Analyse linéaire&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Flux de puissance en série chronologique basé sur PTDF&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11065"/>
+        <location filename="../Main/MainWindow.ui" line="11809"/>
         <source>Ctrl+F7</source>
         <translation>Ctrl+F7</translation>
     </message>
@@ -17707,57 +18329,57 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Circuit d&apos;importation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11077"/>
+        <location filename="../Main/MainWindow.ui" line="11821"/>
         <source>Add circuit to the current circuit</source>
         <translation>Ajouter un circuit au circuit actuel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11083"/>
+        <location filename="../Main/MainWindow.ui" line="11827"/>
         <source>Ctrl+N, Ctrl+O</source>
         <translation>Ctrl+N, Ctrl+O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11092"/>
+        <location filename="../Main/MainWindow.ui" line="11836"/>
         <source>FMU</source>
         <translation>FMU</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11095"/>
+        <location filename="../Main/MainWindow.ui" line="11839"/>
         <source>Import a manufacturer FMU as a reusable dynamic model</source>
         <translation>Importer une FMU de fabricant comme modèle dynamique réutilisable</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11104"/>
+        <location filename="../Main/MainWindow.ui" line="11848"/>
         <source>Native library (IEEE/CIGRE or IEC ESE)...</source>
         <translation>Bibliothèque native (IEEE/CIGRE ou IEC ESE)...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11107"/>
+        <location filename="../Main/MainWindow.ui" line="11851"/>
         <source>Import a manufacturer supplied native model library</source>
         <translation>Importer une bibliothèque de modèle natif fournie par le fabricant</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11119"/>
+        <location filename="../Main/MainWindow.ui" line="11863"/>
         <source>Sync</source>
         <translation>Synchroniser</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11122"/>
+        <location filename="../Main/MainWindow.ui" line="11866"/>
         <source>Sync with the file for colaborative editing of the grid</source>
         <translation>Synchronisez avec le fichier pour une édition collaborative de la grille</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11131"/>
+        <location filename="../Main/MainWindow.ui" line="11875"/>
         <source>Draw schematic</source>
         <translation>Dessiner un schéma</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11140"/>
+        <location filename="../Main/MainWindow.ui" line="11884"/>
         <source>Sigma analysis</source>
         <translation>Analyse sigma</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11143"/>
+        <location filename="../Main/MainWindow.ui" line="11887"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform HELM-Sigma analysis over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Analyse sigma&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Effectuer une analyse HELM-Sigma sur les données d&apos;instantané&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -17766,72 +18388,71 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Effacer &quot;des trucs en cours d&apos;exécution en ce moment&quot;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11170"/>
+        <location filename="../Main/MainWindow.ui" line="11914"/>
         <source>Add default catalogue</source>
         <translation>Ajouter un catalogue par défaut</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11185"/>
+        <location filename="../Main/MainWindow.ui" line="11929"/>
         <source>Find node groups</source>
         <translation>Rechercher des groupes de nœuds</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11188"/>
+        <location filename="../Main/MainWindow.ui" line="11932"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Finds the electrically related nodes by using their electrical distance and the DBSCAN clustering method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Recherche les nœuds électriquement liés en utilisant leur distance électrique et la méthode de clustering DBSCAN&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11200"/>
         <source>Grid Generator</source>
-        <translation>Générateur de grille</translation>
+        <translation type="vanished">Générateur de grille</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11206"/>
+        <location filename="../Main/MainWindow.ui" line="11950"/>
         <source>Ctrl+G</source>
         <translation>Ctrl+G</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11215"/>
+        <location filename="../Main/MainWindow.ui" line="11959"/>
         <source>Node load</source>
         <translation>Charge du nœud</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11224"/>
+        <location filename="../Main/MainWindow.ui" line="11968"/>
         <source>Generator generation</source>
         <translation>Génération de générateur</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11233"/>
+        <location filename="../Main/MainWindow.ui" line="11977"/>
         <source>Contingency analysis time series</source>
         <translation>Série chronologique d’analyse de contingence</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11236"/>
+        <location filename="../Main/MainWindow.ui" line="11980"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Per form a contingency analysis with the selected method over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Analyse des contingences&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Effectuer une analyse de contingence avec la méthode sélectionnée sur les données de séries chronologiques&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11242"/>
+        <location filename="../Main/MainWindow.ui" line="11986"/>
         <source>Ctrl+F8</source>
         <translation>Ctrl+F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11251"/>
+        <location filename="../Main/MainWindow.ui" line="11995"/>
         <source>Branch rates</source>
         <translation>Tarifs en agence</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11260"/>
+        <location filename="../Main/MainWindow.ui" line="12004"/>
         <source>Set selected buses&apos; Area</source>
         <translation>Définir la zone des bus sélectionnés</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11272"/>
+        <location filename="../Main/MainWindow.ui" line="12016"/>
         <source>Set selected buses&apos; Zone</source>
         <translation>Définir la zone des bus sélectionnés</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11284"/>
+        <location filename="../Main/MainWindow.ui" line="12028"/>
         <source>Set seleted buses&apos; Country</source>
         <translation>Définir le pays des bus sélectionnés</translation>
     </message>
@@ -17840,58 +18461,58 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Importer les coordonnées du bus</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11155"/>
-        <location filename="../Main/MainWindow.ui" line="11158"/>
+        <location filename="../Main/MainWindow.ui" line="11899"/>
+        <location filename="../Main/MainWindow.ui" line="11902"/>
         <source>Stop &quot;stuff running right now&quot;</source>
         <translation>Arrêter « ce qui fonctionne actuellement »</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11296"/>
+        <location filename="../Main/MainWindow.ui" line="12040"/>
         <source>Coordinates</source>
         <translation>Coordonnées</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11308"/>
+        <location filename="../Main/MainWindow.ui" line="12052"/>
         <source>Available Transfer Capacity</source>
         <translation>Capacité de transfert disponible</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11311"/>
+        <location filename="../Main/MainWindow.ui" line="12055"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Capacité de transfert nette&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Effectuer une évaluation de la capacité de transfert nette linéaire pour les données d&apos;instantané&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11323"/>
+        <location filename="../Main/MainWindow.ui" line="12067"/>
         <source>Available Transfer Capacity Time Series</source>
         <translation>Série chronologique de capacité de transfert disponible</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11326"/>
+        <location filename="../Main/MainWindow.ui" line="12070"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Capacité de transfert nette&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Effectuer une évaluation de la capacité de transfert nette linéaire pour les données de séries chronologiques&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11338"/>
+        <location filename="../Main/MainWindow.ui" line="12082"/>
         <source>Contingency analysis</source>
         <translation>Analyse des contingences</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11341"/>
+        <location filename="../Main/MainWindow.ui" line="12085"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a contingency analysis with the selected method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Analyse des contingences&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Effectuer une analyse de contingence avec la méthode sélectionnée&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11347"/>
+        <location filename="../Main/MainWindow.ui" line="12091"/>
         <source>F8</source>
         <translation>F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11356"/>
+        <location filename="../Main/MainWindow.ui" line="12100"/>
         <source>Optimal net transfer capacity</source>
         <translation>Capacité de transfert nette optimale</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11359"/>
+        <location filename="../Main/MainWindow.ui" line="12103"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an optimal net transfer capacity optimization&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Capacité de transfert nette optimale&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Effectuer une optimisation optimale de la capacité de transfert nette&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -17900,99 +18521,99 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Définir le schéma (x, y) à partir de (lat, lon)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11371"/>
+        <location filename="../Main/MainWindow.ui" line="12115"/>
         <source>Inputs analysis</source>
         <translation>Analyse des intrants</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11374"/>
+        <location filename="../Main/MainWindow.ui" line="12118"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inputs analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an analysis of the inputs for both the snapshot and time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Analyse des intrants&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Effectuer une analyse des entrées pour les données d&apos;instantané et de série chronologique&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11380"/>
+        <location filename="../Main/MainWindow.ui" line="12124"/>
         <source>F11</source>
         <translation>F11</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11389"/>
+        <location filename="../Main/MainWindow.ui" line="12133"/>
         <source>Fuse devices</source>
         <translation>Appareils à fusibles</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11392"/>
+        <location filename="../Main/MainWindow.ui" line="12136"/>
         <source>Fuse devices into a single device of each category per node</source>
         <translation>Fusionner les appareils en un seul appareil de chaque catégorie par nœud</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11404"/>
-        <location filename="../Main/MainWindow.ui" line="11407"/>
+        <location filename="../Main/MainWindow.ui" line="12148"/>
+        <location filename="../Main/MainWindow.ui" line="12151"/>
         <source>Delete inconsistencies</source>
         <translation>Supprimer les incohérences</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11419"/>
+        <location filename="../Main/MainWindow.ui" line="12163"/>
         <source>Optimal NTC time series</source>
         <translation>Série temporelle NTC optimale</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11422"/>
+        <location filename="../Main/MainWindow.ui" line="12166"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a net transfer capacity optimization over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Capacité de transfert nette&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Effectuer une optimisation de la capacité de transfert nette sur les données de séries chronologiques&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11434"/>
+        <location filename="../Main/MainWindow.ui" line="12178"/>
         <source>re-index time</source>
         <translation>temps de réindexation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11446"/>
+        <location filename="../Main/MainWindow.ui" line="12190"/>
         <source>Fix generators active based on the power</source>
         <translation>Réparer les générateurs actifs en fonction de la puissance</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11458"/>
-        <location filename="../Main/MainWindow.ui" line="11461"/>
+        <location filename="../Main/MainWindow.ui" line="12202"/>
+        <location filename="../Main/MainWindow.ui" line="12205"/>
         <source>Fix loads active based on the power</source>
         <translation>Fixer les charges actives en fonction de la puissance</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11473"/>
+        <location filename="../Main/MainWindow.ui" line="12217"/>
         <source>Initialize contingencies</source>
         <translation>Initialiser les contingences</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11476"/>
+        <location filename="../Main/MainWindow.ui" line="12220"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingencies wizard&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the contingencies wizard to automatically set up the contingency objects&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Assistant de contingences&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Lancer l&apos;assistant de contingences pour paramétrer automatiquement les objets de contingence&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11488"/>
+        <location filename="../Main/MainWindow.ui" line="12232"/>
         <source>Add selected as new contingency</source>
         <translation>Ajouter la sélection comme nouvelle contingence</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11491"/>
+        <location filename="../Main/MainWindow.ui" line="12235"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add contingency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new contingency from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ajouter une contingence&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Créer une nouvelle contingence à partir de la sélection schématique&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11497"/>
+        <location filename="../Main/MainWindow.ui" line="12241"/>
         <source>Ctrl+A, Ctrl+C</source>
         <translation>Ctrl+A, Ctrl+C</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11506"/>
+        <location filename="../Main/MainWindow.ui" line="12250"/>
         <source>Add selected as new investment</source>
         <translation>Ajouter la sélection comme nouvel investissement</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11509"/>
+        <location filename="../Main/MainWindow.ui" line="12253"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create new investment with the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investissements&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Créez un nouvel investissement avec la sélection schématique&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11515"/>
+        <location filename="../Main/MainWindow.ui" line="12259"/>
         <source>Ctrl+A, Ctrl+I</source>
         <translation>Ctrl+A, Ctrl+I</translation>
     </message>
@@ -18013,32 +18634,32 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Ctrl+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11527"/>
+        <location filename="../Main/MainWindow.ui" line="12271"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a clustering study of the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Regroupement&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Effectuer une étude de clustering des données de séries chronologiques&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11545"/>
+        <location filename="../Main/MainWindow.ui" line="12289"/>
         <source>Use clustering</source>
         <translation>Utiliser le clustering</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11548"/>
+        <location filename="../Main/MainWindow.ui" line="12292"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;If active, the available clustering results are used in all the simulations that handle time series data non-destructivelly&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Regroupement&lt;/span&gt;&lt;/p&gt;&lt;p&gt;S&apos;ils sont actifs, les résultats de clustering disponibles sont utilisés dans toutes les simulations qui gèrent les données de séries chronologiques de manière non destructive.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11560"/>
+        <location filename="../Main/MainWindow.ui" line="12304"/>
         <source>Investments evaluation</source>
         <translation>Évaluation des investissements</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11563"/>
+        <location filename="../Main/MainWindow.ui" line="12307"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform the investments evaluation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investissements&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Effectuer l’évaluation des investissements&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11569"/>
+        <location filename="../Main/MainWindow.ui" line="12313"/>
         <source>Ctrl+I, Ctrl+E</source>
         <translation>Ctrl+I, Ctrl+E</translation>
     </message>
@@ -18055,57 +18676,57 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Nouvelle carte</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11578"/>
+        <location filename="../Main/MainWindow.ui" line="12322"/>
         <source>Remove selected diagram</source>
         <translation>Supprimer le diagramme sélectionné</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11587"/>
+        <location filename="../Main/MainWindow.ui" line="12331"/>
         <source>Report a bug or feature</source>
         <translation>Signaler un bug ou une fonctionnalité</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11599"/>
+        <location filename="../Main/MainWindow.ui" line="12343"/>
         <source>Search</source>
         <translation>Rechercher</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11611"/>
+        <location filename="../Main/MainWindow.ui" line="12355"/>
         <source>Process topology</source>
         <translation>Topologie du processus</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11623"/>
+        <location filename="../Main/MainWindow.ui" line="12367"/>
         <source>Edit simulation time limits</source>
         <translation>Modifier les limites de temps de simulation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11626"/>
+        <location filename="../Main/MainWindow.ui" line="12370"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Edit simulation time limits&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Séries chronologiques&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Modifier les limites de temps de simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11641"/>
+        <location filename="../Main/MainWindow.ui" line="12385"/>
         <source>activate time series</source>
         <translation>activer les séries chronologiques</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11644"/>
+        <location filename="../Main/MainWindow.ui" line="12388"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series mode&lt;/span&gt;&lt;/p&gt;&lt;p&gt;When activated, the simulations run their time series version&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Mode série chronologique&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Lorsqu&apos;elles sont activées, les simulations exécutent leur version de série temporelle&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11650"/>
+        <location filename="../Main/MainWindow.ui" line="12394"/>
         <source>Ctrl+T</source>
         <translation>Ctrl+T</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11659"/>
+        <location filename="../Main/MainWindow.ui" line="12403"/>
         <source>Clean database</source>
         <translation>Nettoyer la base de données</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11665"/>
+        <location filename="../Main/MainWindow.ui" line="12409"/>
         <source>Ctrl+C, Ctrl+D</source>
         <translation>Ctrl+C, Ctrl+D</translation>
     </message>
@@ -18114,7 +18735,7 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Échelle</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11677"/>
+        <location filename="../Main/MainWindow.ui" line="12421"/>
         <source>Scale the system load and or generation</source>
         <translation>Augmenter la charge du système et/ou la génération</translation>
     </message>
@@ -18127,22 +18748,22 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Activer toutes les balises de résultats</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11689"/>
+        <location filename="../Main/MainWindow.ui" line="12433"/>
         <source>Detect substations</source>
         <translation>Détecter les sous-stations</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11701"/>
+        <location filename="../Main/MainWindow.ui" line="12445"/>
         <source>Optimal hosting capacity</source>
         <translation>Capacité d&apos;hébergement optimale</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11704"/>
+        <location filename="../Main/MainWindow.ui" line="12448"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Nodal hosting capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the nodal hosting capacity calculation using the selected optimization method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Capacité d&apos;hébergement nodale&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exécutez le calcul de la capacité d&apos;hébergement nodal en utilisant la méthode d&apos;optimisation sélectionnée&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11719"/>
+        <location filename="../Main/MainWindow.ui" line="12463"/>
         <source>Enable server mode</source>
         <translation>Activer le mode serveur</translation>
     </message>
@@ -18155,7 +18776,7 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Enregistrer la vidéo du schéma</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11731"/>
+        <location filename="../Main/MainWindow.ui" line="12475"/>
         <source>Save  differential</source>
         <translation>Enregistrer le différentiel</translation>
     </message>
@@ -18164,22 +18785,22 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Consolider les coordonnées</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11743"/>
+        <location filename="../Main/MainWindow.ui" line="12487"/>
         <source>Add selected as new remedial action</source>
         <translation>Ajouter la sélection comme nouvelle action corrective</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11746"/>
+        <location filename="../Main/MainWindow.ui" line="12490"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add remedial action&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new remedial action from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ajouter une action corrective&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Créer une nouvelle action corrective à partir de la sélection schématique&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11752"/>
+        <location filename="../Main/MainWindow.ui" line="12496"/>
         <source>Ctrl+A, Ctrl+R</source>
         <translation>Ctrl+A, Ctrl+R</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11761"/>
+        <location filename="../Main/MainWindow.ui" line="12505"/>
         <source>Detect facilities</source>
         <translation>Détecter les installations</translation>
     </message>
@@ -18192,12 +18813,12 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Réinitialiser les coordonnées du diagramme aux valeurs de la base de données</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11770"/>
+        <location filename="../Main/MainWindow.ui" line="12514"/>
         <source>Reliability analysis</source>
         <translation>Analyse de fiabilité</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11773"/>
+        <location filename="../Main/MainWindow.ui" line="12517"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Reliability study&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the reliability calculation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Etude de fiabilité&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exécutez le calcul de fiabilité&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -18214,27 +18835,27 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Sélectionnez les bus par...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11800"/>
+        <location filename="../Main/MainWindow.ui" line="12544"/>
         <source>Substation wizard</source>
         <translation>Assistant de sous-station</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11803"/>
+        <location filename="../Main/MainWindow.ui" line="12547"/>
         <source>Add substation with a wizard form</source>
         <translation>Ajouter une sous-station avec un formulaire d&apos;assistant</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11806"/>
+        <location filename="../Main/MainWindow.ui" line="12550"/>
         <source>Ctrl+A, Ctrl+S</source>
         <translation>Ctrl+A, Ctrl+S</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11818"/>
+        <location filename="../Main/MainWindow.ui" line="12562"/>
         <source>Dynamic RMS Simulation</source>
         <translation>Simulation dynamique RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11821"/>
+        <location filename="../Main/MainWindow.ui" line="12565"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic RMS simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMSSimulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exécuter une simulation dynamique RMS&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -18247,13 +18868,13 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Préparer les tracés dynamiques RMS&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ouvrez l&apos;éditeur de tracé dynamique RMS avant d&apos;exécuter la simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11833"/>
-        <location filename="../Main/MainWindow.ui" line="11836"/>
+        <location filename="../Main/MainWindow.ui" line="12577"/>
+        <location filename="../Main/MainWindow.ui" line="12580"/>
         <source>Small-Signal RMS Simulation</source>
         <translation>Simulation RMS à petits signaux</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11839"/>
+        <location filename="../Main/MainWindow.ui" line="12583"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an RMS Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Simulation de petits signaux (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exécuter une simulation d&apos;analyse de stabilité des petits signaux RMS&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -18270,108 +18891,108 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Points forts clairs</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11872"/>
+        <location filename="../Main/MainWindow.ui" line="12616"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;State estimation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a state estimation analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Estimation de l&apos;état&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exécuter une analyse d&apos;estimation d&apos;état&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11884"/>
+        <location filename="../Main/MainWindow.ui" line="12628"/>
         <source>Add short circuit events</source>
         <translation>Ajouter des événements de court-circuit</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11896"/>
+        <location filename="../Main/MainWindow.ui" line="12640"/>
         <source>PSS/e Raw / Rawx</source>
         <translation>PSS/e Brut / Rawx</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11905"/>
+        <location filename="../Main/MainWindow.ui" line="12649"/>
         <source>Power Factory DGS</source>
         <translation>Usine électrique DGS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11914"/>
+        <location filename="../Main/MainWindow.ui" line="12658"/>
         <source>Matpower</source>
         <translation>Matpower</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11923"/>
+        <location filename="../Main/MainWindow.ui" line="12667"/>
         <source>UCTE</source>
         <translation>UCTE</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11932"/>
+        <location filename="../Main/MainWindow.ui" line="12676"/>
         <source>CGMES</source>
         <translation>CGMES</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11941"/>
+        <location filename="../Main/MainWindow.ui" line="12685"/>
         <source>Power Grid Models</source>
         <translation>Modèles de réseaux électriques</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11950"/>
+        <location filename="../Main/MainWindow.ui" line="12694"/>
         <source>CIM</source>
         <translation>CIM</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11959"/>
+        <location filename="../Main/MainWindow.ui" line="12703"/>
         <source>H5</source>
         <translation>H5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11968"/>
+        <location filename="../Main/MainWindow.ui" line="12712"/>
         <source>JSON</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11977"/>
+        <location filename="../Main/MainWindow.ui" line="12721"/>
         <source>Microsoft Excel</source>
         <translation>Microsoft Excel</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11986"/>
+        <location filename="../Main/MainWindow.ui" line="12730"/>
         <source>SQLite</source>
         <translation>SQLite</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11995"/>
+        <location filename="../Main/MainWindow.ui" line="12739"/>
         <source>Profiles</source>
         <translation>Profils</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12022"/>
-        <location filename="../Main/MainWindow.ui" line="12040"/>
+        <location filename="../Main/MainWindow.ui" line="12766"/>
+        <location filename="../Main/MainWindow.ui" line="12784"/>
         <source>Catalogue</source>
         <translation>Catalogue</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12049"/>
+        <location filename="../Main/MainWindow.ui" line="12793"/>
         <source>Clean Room</source>
         <translation>Chambre propre</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12052"/>
+        <location filename="../Main/MainWindow.ui" line="12796"/>
         <source>Cleam room utility to produce an machine learning statistical representation of the static time series</source>
         <translation>Utilitaire de salle blanche pour produire une représentation statistique d&apos;apprentissage automatique de la série temporelle statique</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12076"/>
+        <location filename="../Main/MainWindow.ui" line="12820"/>
         <source>Procedural grid expansion</source>
         <translation>Extension de la grille procédurale</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12085"/>
+        <location filename="../Main/MainWindow.ui" line="12829"/>
         <source>Catalogue element optimization</source>
         <translation>Optimisation des éléments de catalogue</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12094"/>
+        <location filename="../Main/MainWindow.ui" line="12838"/>
         <source>Dynamic EMT Simulation</source>
         <translation>Simulation dynamique EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12097"/>
+        <location filename="../Main/MainWindow.ui" line="12841"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic EMT simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMTSimulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exécuter une simulation dynamique EMT&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -18384,13 +19005,13 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Préparer les tracés dynamiques EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Ouvrez l&apos;éditeur de tracé dynamique EMT avant d&apos;exécuter la simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12109"/>
-        <location filename="../Main/MainWindow.ui" line="12112"/>
+        <location filename="../Main/MainWindow.ui" line="12853"/>
+        <location filename="../Main/MainWindow.ui" line="12856"/>
         <source>Small-Signal EMT Simulation</source>
         <translation>Simulation EMT à petits signaux</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12115"/>
+        <location filename="../Main/MainWindow.ui" line="12859"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an EMT Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Simulation de petits signaux (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exécuter une simulation d&apos;analyse de stabilité des petits signaux EMT&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -18407,17 +19028,17 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">ai_chat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12130"/>
+        <location filename="../Main/MainWindow.ui" line="12874"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Afficher le chat VeraGrid AI&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12142"/>
+        <location filename="../Main/MainWindow.ui" line="12886"/>
         <source>Power Flow 3-phase</source>
         <translation>Flux de puissance triphasé</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12145"/>
+        <location filename="../Main/MainWindow.ui" line="12889"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow 3-phase&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an unbalanced 3-phase power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Flux de puissance triphasé&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Exécuter une analyse du flux de puissance triphasé déséquilibré&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -18430,17 +19051,17 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Ajouter un événement EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Créez un nouvel événement EMT pour la sélection schématique&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12172"/>
+        <location filename="../Main/MainWindow.ui" line="12916"/>
         <source>Set model (x,y) based on (lat, lon)</source>
         <translation>Définir le modèle (x, y) en fonction de (lat, lon)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12181"/>
+        <location filename="../Main/MainWindow.ui" line="12925"/>
         <source>Restore investments</source>
         <translation>Restaurer les investissements</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12193"/>
+        <location filename="../Main/MainWindow.ui" line="12937"/>
         <source>Veragrid Scenario</source>
         <translation>Scénario Veragrid</translation>
     </message>
@@ -18453,7 +19074,7 @@ Vous devez charger ou créer un réseau !</translation>
         <translation type="vanished">Schéma de réparation</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12214"/>
+        <location filename="../Main/MainWindow.ui" line="12958"/>
         <source>Clear cache</source>
         <translation>Vider le cache</translation>
     </message>
@@ -18475,6 +19096,40 @@ Vous devez charger ou créer un réseau !</translation>
     <message>
         <source>Question</source>
         <translation>Question</translation>
+    </message>
+</context>
+<context>
+    <name>TransformerNWDeviceEditor</name>
+    <message>
+        <source>Complete every impedance row before applying it.</source>
+        <translation>Compléter chaque ligne d'impédance avant de l'appliquer.</translation>
+    </message>
+    <message>
+        <source>Impedance rows require integer indices and numeric R and X values.</source>
+        <translation>Les lignes d'impédance nécessitent des indices entiers et des valeurs numériques R et X.</translation>
+    </message>
+    <message>
+        <source>Internal impedances</source>
+        <translation>Impédances internes</translation>
+    </message>
+    <message>
+        <source>Internal impedances applied.</source>
+        <translation>Impédances internes appliquées.</translation>
+    </message>
+    <message>
+        <source>Select an impedance row to remove.</source>
+        <translation>Sélectionner une ligne d'impédance à supprimer.</translation>
+    </message>
+    <message>
+        <source>Transformer NW editor</source>
+        <translation>Éditeur NW de transformateur</translation>
+    </message>
+</context>
+<context>
+    <name>VscDeviceEditorDialog</name>
+    <message>
+        <source>VSC editor</source>
+        <translation>Éditeur VSC</translation>
     </message>
 </context>
 </TS>

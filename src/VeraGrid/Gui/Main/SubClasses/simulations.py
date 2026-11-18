@@ -39,7 +39,7 @@ from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_a
 from VeraGridEngine.Simulations.NTC.ntc_driver import get_ntc_operating_point_as_opf_results
 from VeraGridEngine.Simulations.NTC.ntc_ts_driver import NtcOperatingPoints
 from VeraGridEngine.Simulations.types import DRIVER_OBJECTS
-from VeraGridEngine.basic_structures import CxVec, IntVec, Vec
+from VeraGridEngine.basic_structures import CxVec, IntVec, Vec, Mat
 from VeraGridEngine.enumerations import (DeviceType, AvailableTransferMode, SolverType, MIPSolvers, TimeGrouping,
                                          ZonalGrouping, ContingencyMethod, InvestmentEvaluationMethod, EngineType,
                                          BranchImpedanceMode, ResultTypes, SimulationTypes, NodalCapacityMethod,
@@ -219,6 +219,33 @@ class SimulationsMain(TimeEventsMain):
                           translate=self.tr)
         )
 
+        # SDDP tab combo boxes
+        self.ui.sddp_time_grouping_comboBox.setModel(
+            gf.ComboModel(enum_values=[TimeGrouping.NoGrouping,
+                                       TimeGrouping.Monthly,
+                                       TimeGrouping.Weekly,
+                                       TimeGrouping.Daily,
+                                       TimeGrouping.Hourly],
+                          translate=self.tr)
+        )
+        self.ui.sddp_time_grouping_comboBox.setCurrentIndex(3)
+
+        self.ui.sddp_zonal_grouping_comboBox.setModel(
+            gf.ComboModel(enum_values=[ZonalGrouping.NoGrouping,
+                                       ZonalGrouping.All],
+                          translate=self.tr)
+        )
+        self.ui.sddp_zonal_grouping_comboBox.setCurrentIndex(0)
+
+        self.ui.sddp_dispatch_mode_comboBox.setModel(
+            gf.ComboModel(enum_values=[OpfDispatchMode.Normal,
+                                       OpfDispatchMode.UnitCommitment,
+                                       OpfDispatchMode.InterAreaRedispatch,
+                                       OpfDispatchMode.GenerationExpansionPlanning],
+                          translate=self.tr)
+        )
+        self.ui.sddp_dispatch_mode_comboBox.setCurrentIndex(0)
+
         # voltage collapse mode (full, nose)
         self.ui.vc_stop_at_comboBox.setModel(
             gf.ComboModel(enum_values=[sim.CpfStopAt.Nose,
@@ -342,6 +369,8 @@ class SimulationsMain(TimeEventsMain):
         self.available_results_dict: Union[Dict[SimulationTypes, Dict[ResultTypes, ResultTypes]], None] = dict()
 
         self.buses_for_storage: List[dev.Bus] = list()
+        self._imported_sddp_cuts: Union[List[List[sim.SddpCut]], None] = None
+        self._generated_sddp_transition_matrix: Union[Mat, None] = None
 
         # --------------------------------------------------------------------------------------------------------------
 
@@ -354,6 +383,7 @@ class SimulationsMain(TimeEventsMain):
         self.ui.actionState_estimation.triggered.connect(self.run_state_estimation)
         self.ui.actionOPF.triggered.connect(self.optimal_power_flow_dispatcher)
         self.ui.actionOPF_time_series.triggered.connect(self.run_opf_time_series)
+        self.ui.actionSDDP.triggered.connect(self.sddp_dispatcher)
         self.ui.actionOptimal_Net_Transfer_Capacity.triggered.connect(self.optimal_ntc_opf_dispatcher)
         self.ui.actionOptimal_Net_Transfer_Capacity_Time_Series.triggered.connect(self.run_opf_ntc_ts)
         self.ui.actionInputs_analysis.triggered.connect(self.run_inputs_analysis)
@@ -392,6 +422,9 @@ class SimulationsMain(TimeEventsMain):
 
         # button
         self.ui.find_automatic_precission_Button.clicked.connect(self.automatic_pf_precision)
+        self.ui.sddp_export_cuts_pushButton.clicked.connect(self.export_sddp_cuts_json)
+        self.ui.sddp_import_cuts_pushButton.clicked.connect(self.import_sddp_cuts_json)
+        self.ui.sddp_generate_par_scenarios_pushButton.clicked.connect(self.generate_sddp_par_scenarios)
 
     def get_simulations(self) -> List[DRIVER_OBJECTS]:
         """
@@ -1283,12 +1316,14 @@ class SimulationsMain(TimeEventsMain):
         """
         Select the time series optimization results the power flow time series must reproduce
         :param use_opf: use OPF flag
-        :return: OPFTimeSeries_run, OptimalNetTransferCapacityTimeSeries_run, or None
+        :return: OPFTimeSeries_run, SDDP_run, OptimalNetTransferCapacityTimeSeries_run, or None
         """
         if use_opf:
             opf_ts_results: sim.OptimalPowerFlowTimeSeriesResults | None
+            sddp_results: sim.SddpResults | None
             ntc_ts_results: sim.OptimalNetTransferCapacityTimeSeriesResults | None
             _, opf_ts_results = self.session.optimal_power_flow_ts
+            _, sddp_results = self.session.sddp
             _, ntc_ts_results = self.session.optimal_net_transfer_capacity_ts
 
             # the results computed so far, which the user chooses from when there are several
@@ -1297,6 +1332,10 @@ class SimulationsMain(TimeEventsMain):
                 computed.append(SimulationTypes.OPFTimeSeries_run)
             else:
                 pass  # no OPF time series results
+            if sddp_results is not None:
+                computed.append(SimulationTypes.SDDP_run)
+            else:
+                pass  # no SDDP results
             if ntc_ts_results is not None:
                 computed.append(SimulationTypes.OptimalNetTransferCapacityTimeSeries_run)
             else:
@@ -1335,6 +1374,10 @@ class SimulationsMain(TimeEventsMain):
         if use_opf:
 
             _, opf_time_series_results = self.session.optimal_power_flow_ts
+            if opf_time_series_results is None:
+                _, opf_time_series_results = self.session.sddp
+            else:
+                pass
 
             if opf_time_series_results is None:
                 if use_opf:
@@ -1407,6 +1450,20 @@ class SimulationsMain(TimeEventsMain):
                 self.run_opf_time_series()
             else:
                 self.run_opf()
+
+    def sddp_dispatcher(self) -> None:
+        """
+        Dispatch the Stochastic Dual Dynamic Programming (SDDP) action.
+        :return: None
+        """
+        if self.server_driver.is_running():
+            instruction: RemoteInstruction = RemoteInstruction(
+                operation=SimulationTypes.SDDP_run,
+                scn_idx=self.get_time_series_scn_idx(),
+            )
+            self.run_remote(instruction=instruction)
+        else:
+            self.run_sddp()
 
     def nodal_capacity_dispatcher(self):
         """
@@ -2834,7 +2891,7 @@ class SimulationsMain(TimeEventsMain):
                         use_opf=self.ui.actionOpf_to_Power_flow.isChecked()
                     )
                     opf_time_series_results: sim.OptimalPowerFlowTimeSeriesResults | None = self.get_opf_ts_results(
-                        use_opf=selected == SimulationTypes.OPFTimeSeries_run
+                        use_opf=selected in (SimulationTypes.OPFTimeSeries_run, SimulationTypes.SDDP_run)
                     )
                     ntc_operating_points: NtcOperatingPoints | None = self.get_ntc_operating_points(
                         use_ntc=selected == SimulationTypes.OptimalNetTransferCapacityTimeSeries_run
@@ -3055,6 +3112,23 @@ class SimulationsMain(TimeEventsMain):
 
         mip_framework = self.ui.mip_framework_comboBox.currentData()
 
+        sddp_cuts: Union[List[sim.SddpCut], None] = None
+        sddp_discount_factor: float = 1.0
+        if self.ui.sddp_use_cuts_in_opf_checkBox.isChecked():
+            cut_stage: int = int(self.ui.sddp_opf_cut_stage_spinBox.value())
+            sddp_discount_factor = float(self.ui.sddp_discount_factor_doubleSpinBox.value())
+            _, sddp_results = self.session.sddp
+            if sddp_results is not None and len(sddp_results.stage_cuts) > 0:
+                clamped_stage: int = max(0, min(cut_stage, len(sddp_results.stage_cuts) - 1))
+                sddp_cuts = sddp_results.export_cuts_for_stage(stage_idx=clamped_stage)
+            elif self._imported_sddp_cuts is not None and len(self._imported_sddp_cuts) > 0:
+                clamped_stage = max(0, min(cut_stage, len(self._imported_sddp_cuts) - 1))
+                sddp_cuts = list(self._imported_sddp_cuts[clamped_stage])
+            else:
+                pass
+        else:
+            pass
+
         options = sim.OptimalPowerFlowOptions(
             solver=solver,
             dispatch_mode=dispatch_mode,
@@ -3086,7 +3160,9 @@ class SimulationsMain(TimeEventsMain):
             acopf_pf_converged=acopf_pf_converged,
             robust=robust,
             verbose=verbose,
-            mip_framework=mip_framework
+            mip_framework=mip_framework,
+            sddp_cuts=sddp_cuts,
+            sddp_discount_factor=sddp_discount_factor,
         )
 
         return options
@@ -3283,6 +3359,244 @@ class SimulationsMain(TimeEventsMain):
             if drv is not None:
                 if drv.logger.has_logs():
                     self.show_logs(logger=drv.logger, name=self.tr("OPF time series logs"))
+                else:
+                    pass
+            else:
+                pass
+
+        if not self.session.is_anything_running():
+            self.UNLOCK()
+
+    def get_sddp_options(self) -> Union[None, sim.SddpOptions]:
+        """
+        Get the SDDP options from the dedicated Sddp settings tab in the GUI.
+
+        :return: SddpOptions or None
+        """
+        opf_options: sim.OptimalPowerFlowOptions | None = self.get_opf_options()
+        if opf_options is None:
+            return None
+        else:
+            pass
+
+        time_grouping: TimeGrouping = self.ui.sddp_time_grouping_comboBox.currentData()
+        stage_length: int = int(self.ui.sddp_stage_length_spinBox.value())
+        if time_grouping == TimeGrouping.NoGrouping and stage_length == 0:
+            time_grouping = TimeGrouping.Daily
+        else:
+            pass
+
+        zonal_grouping: ZonalGrouping = self.ui.sddp_zonal_grouping_comboBox.currentData()
+        mip_solver: MIPSolvers = self.ui.mip_solver_comboBox.currentData() or MIPSolvers.HIGHS
+        mip_framework = self.ui.mip_framework_comboBox.currentData()
+        dispatch_mode: OpfDispatchMode = self.ui.sddp_dispatch_mode_comboBox.currentData()
+        max_iterations: int = int(self.ui.sddp_max_iterations_spinBox.value())
+        n_forward_samples: int = int(self.ui.sddp_forward_samples_spinBox.value())
+        convergence_tol: float = 1.0 / (10.0 ** float(self.ui.sddp_tolerance_spinBox.value()))
+        risk_measure_lambda: float = float(self.ui.sddp_risk_lambda_doubleSpinBox.value())
+        cvar_alpha: float = float(self.ui.sddp_cvar_alpha_doubleSpinBox.value())
+        discount_factor: float = float(self.ui.sddp_discount_factor_doubleSpinBox.value())
+        random_seed: int = int(self.ui.sddp_random_seed_spinBox.value())
+        terminal_water_value: float = float(self.ui.sddp_terminal_water_value_doubleSpinBox.value())
+        terminal_battery_value: float = float(self.ui.sddp_terminal_battery_value_doubleSpinBox.value())
+        max_cuts_per_stage: int = int(self.ui.sddp_max_cuts_per_stage_spinBox.value())
+        cyclic_horizon: bool = bool(self.ui.sddp_cyclic_horizon_checkBox.isChecked())
+        prune_cuts: bool = bool(self.ui.sddp_prune_cuts_checkBox.isChecked())
+        verbose: int = int(self.ui.ips_verbose_spinBox.value())
+
+        sddp_options: sim.SddpOptions = sim.SddpOptions(
+            time_grouping=time_grouping,
+            stage_length=stage_length,
+            zonal_grouping=zonal_grouping,
+            mip_solver=mip_solver,
+            mip_framework=mip_framework,
+            dispatch_mode=dispatch_mode,
+            max_iterations=max_iterations,
+            n_forward_samples=n_forward_samples,
+            convergence_tol=convergence_tol,
+            risk_measure_lambda=risk_measure_lambda,
+            cvar_alpha=cvar_alpha,
+            discount_factor=discount_factor,
+            random_seed=random_seed,
+            terminal_water_value=terminal_water_value,
+            terminal_battery_value=terminal_battery_value,
+            max_cuts_per_stage=max_cuts_per_stage,
+            cyclic_horizon=cyclic_horizon,
+            prune_cuts=prune_cuts,
+            transition_matrix=self._generated_sddp_transition_matrix,
+            initial_cuts=self._imported_sddp_cuts,
+            opf_options=opf_options,
+            verbose=verbose,
+        )
+        return sddp_options
+
+    def export_sddp_cuts_json(self) -> None:
+        """
+        Export the learned SDDP Benders cuts to a JSON file.
+
+        :return: None
+        """
+        _, sddp_results = self.session.sddp
+        if sddp_results is None or len(sddp_results.stage_cuts) == 0:
+            self.show_warning_toast(self.tr("No SDDP Benders cuts available to export"))
+            return None
+        else:
+            pass
+
+        file_path, _ = QtWidgets.QFileDialog.getSaveFileName(
+            self,
+            self.tr("Export SDDP Benders Cuts"),
+            "sddp_benders_cuts.json",
+            self.tr("JSON Files (*.json)"),
+        )
+        if file_path != "":
+            sddp_results.save_cuts_json(file_path=file_path)
+            self.show_info_toast(self.tr("Exported SDDP Benders cuts to JSON"))
+        else:
+            pass
+
+    def import_sddp_cuts_json(self) -> None:
+        """
+        Import SDDP Benders cuts from a JSON file for warm-starting SDDP or coupling into OPF TS.
+
+        :return: None
+        """
+        file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
+            self,
+            self.tr("Import SDDP Benders Cuts"),
+            "",
+            self.tr("JSON Files (*.json)"),
+        )
+        if file_path != "":
+            self._imported_sddp_cuts = sim.load_cuts_from_json(file_path=file_path)
+            _, sddp_results = self.session.sddp
+            if sddp_results is not None:
+                sddp_results.stage_cuts = [list(c) for c in self._imported_sddp_cuts]
+            else:
+                pass
+            self.show_info_toast(self.tr("Imported SDDP Benders cuts from JSON"))
+        else:
+            pass
+
+    def generate_sddp_par_scenarios(self) -> None:
+        """
+        Fit a Periodic Autoregressive PAR(p) model to FluidNode inflow profiles and
+        populate grid scenarios and the Markov regime transition matrix.
+
+        :return: None
+        """
+        if not self.circuit.has_time_series or self.circuit.time_profile is None:
+            self.show_warning_toast(self.tr("The grid has no time series to fit PAR(p) scenarios"))
+            return None
+        else:
+            pass
+
+        if len(self.circuit.fluid_nodes) == 0:
+            self.show_warning_toast(self.tr("The grid has no fluid nodes to generate inflow scenarios"))
+            return None
+        else:
+            pass
+
+        n_scenarios: int = int(self.ui.sddp_par_scenarios_spinBox.value())
+        stage_length: int = int(self.ui.sddp_stage_length_spinBox.value())
+        period: int = stage_length if stage_length > 1 else 24
+        random_seed: int = int(self.ui.sddp_random_seed_spinBox.value())
+
+        self._generated_sddp_transition_matrix = sim.fit_and_generate_par_inflow_scenarios(
+            grid=self.circuit,
+            n_scenarios=n_scenarios,
+            ar_order=1,
+            period=period,
+            random_seed=random_seed,
+        )
+        self.show_info_toast(
+            self.tr(f"Generated {n_scenarios} PAR(1) hydro inflow scenarios")
+        )
+
+    def run_sddp(self) -> None:
+        """
+        Run a multi-stage Stochastic Dual Dynamic Programming (SDDP) simulation.
+
+        :return: None
+        """
+        if self.circuit.valid_for_simulation():
+            if self.circuit.has_time_series and self.circuit.time_profile is not None:
+                if not self.session.is_this_running(SimulationTypes.SDDP_run):
+                    options: sim.SddpOptions | None = self.get_sddp_options()
+                    if options is None:
+                        return None
+                    else:
+                        pass
+
+                    time_indices: IntVec | None = self.get_time_indices()
+                    if time_indices is not None:
+                        if len(time_indices) <= 1:
+                            self.show_warning_toast(
+                                self.tr("Running SDDP with only one time step in range")
+                            )
+                        else:
+                            pass
+                    else:
+                        self.show_warning_toast(self.tr("There are no time series..."))
+                        return None
+
+                    self.ui.progress_label.setText(
+                        QtCore.QCoreApplication.translate("SimulationsMain", "Compiling SDDP stages...")
+                    )
+
+                    drv: sim.SddpDriver = sim.SddpDriver(
+                        grid=self.circuit,
+                        options=options,
+                        time_indices=time_indices,
+                    )
+                    drv.engine = self.get_preferred_engine()
+
+                    self.add_simulation(SimulationTypes.SDDP_run)
+                    self.LOCK()
+
+                    try:
+                        self.session.run(
+                            drv,
+                            post_func=self.post_sddp,
+                            prog_func=self.ui.progressBar.setValue,
+                            text_func=self.ui.progress_label.setText,
+                        )
+                    except Exception as e:
+                        error_message: str = str(e)
+                        self.remove_simulation(SimulationTypes.SDDP_run)
+                        self.UNLOCK()
+                        self.show_error_toast(self.tr("SDDP failed to start"), duration=4000)
+                        drv.logger.add_error(error_message)
+                        self.show_logs(logger=drv.logger, name=self.tr("SDDP logs"))
+                else:
+                    self.show_warning_toast(self.tr("Another SDDP simulation is running already..."))
+            else:
+                self.show_error_toast(self.tr("The grid doesn't have time series :/"))
+        else:
+            self.show_warning_toast(self.tr("Nothing to simulate..."))
+
+    def post_sddp(self) -> None:
+        """
+        Post-processing after the SDDP simulation completes.
+
+        :return: None
+        """
+        drv, results = self.session.sddp
+
+        self.remove_simulation(SimulationTypes.SDDP_run)
+
+        if results is not None:
+            self.update_available_results()
+            self.colour_diagrams()
+            if results.converged:
+                self.show_info_toast(self.tr("SDDP converged :)"))
+            else:
+                self.show_info_toast(self.tr("SDDP completed :)"))
+        else:
+            self.show_error_toast(self.tr("Something went wrong, there are no SDDP results."), duration=4000)
+            if drv is not None:
+                if drv.logger.has_logs():
+                    self.show_logs(logger=drv.logger, name=self.tr("SDDP logs"))
                 else:
                     pass
             else:

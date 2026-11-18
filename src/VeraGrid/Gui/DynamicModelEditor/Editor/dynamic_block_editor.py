@@ -1826,7 +1826,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             pass
 
         self.deviceLabel = QtWidgets.QLabel()
-        self.ui.toolBar.addWidget(self.deviceLabel)
+        self._device_label_action: QtGui.QAction = self.ui.toolBar.addWidget(
+            self.deviceLabel
+        )
 
         self.deviceLabel.setText(api_object.name)
 
@@ -11224,6 +11226,28 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
+    def _dispose_device_label(self) -> None:
+        """Release the toolbar-owned device label before window teardown.
+
+        :return: None.
+        """
+        device_label_action: QtGui.QAction | None = self._device_label_action
+        device_label: QtWidgets.QLabel | None = self.deviceLabel
+        if device_label_action is not None:
+            # QToolBar.addWidget() creates a QWidgetAction. Releasing it while
+            # the main window is live avoids Qt reparenting the label during
+            # QWidget destruction.
+            self.ui.toolBar.removeAction(device_label_action)
+            _dispose_qobject(device_label_action)
+            self._device_label_action = None
+        else:
+            pass
+        if device_label is not None:
+            _dispose_qobject(device_label)
+            self.deviceLabel = None
+        else:
+            pass
+
     def prepare_to_delete(self) -> None:
         """
         Release editor-owned Qt objects before deleting this editor widget.
@@ -11251,6 +11275,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # The Library dock owns the old right-side frame and can be deleted only
         # after its proxy/source model chain is gone.
         self._dispose_library_dock()
+        self._dispose_device_label()
 
         self._navigation_delegate = None
         self.dynamic_editor_entry = None

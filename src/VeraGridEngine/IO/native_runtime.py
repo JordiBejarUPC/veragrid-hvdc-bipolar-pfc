@@ -630,19 +630,25 @@ class ExternalNativeWorkerProcessOwner:
         required: int = 8
         while len(response) < required:
             remaining = deadline - time.monotonic()
-            if process.poll() is not None:
-                self.close()
-                raise RuntimeError("External native worker exited without a complete response")
-            elif remaining <= 0.0:
+            if remaining <= 0.0:
                 self.close()
                 raise TimeoutError("External native worker response timed out")
             else:
+                # CLOSE may write its final frame and exit before this parent
+                # wakes up. Prefer bytes already buffered in the pipe so a
+                # clean worker shutdown is not misreported as a transport fault.
                 ready_read: list[int] = select.select(
                     [response_read], list(), list(), remaining
                 )[0]
             if len(ready_read) == 0:
-                self.close()
-                raise TimeoutError("External native worker response timed out")
+                # With no buffered bytes, a completed process cannot produce
+                # the remaining frame, so this is a real incomplete response.
+                if process.poll() is not None:
+                    self.close()
+                    raise RuntimeError("External native worker exited without a complete response")
+                else:
+                    self.close()
+                    raise TimeoutError("External native worker response timed out")
             else:
                 read_size: int = min(required - len(response), 1024 * 1024)
                 try:

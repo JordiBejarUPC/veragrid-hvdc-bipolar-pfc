@@ -1468,7 +1468,7 @@ class Block:
         self.state_eqs: List[Expr] = list() if state_eqs is None else state_eqs
 
         self.algebraic_vars: List[Var] = list() if algebraic_vars is None else algebraic_vars
-        self.algebraic_eqs: List[Expr | Comparison] = list() if algebraic_eqs is None else algebraic_eqs
+        self.algebraic_eqs: List[Expr] = list() if algebraic_eqs is None else algebraic_eqs
         self.inequalities: List[Expr | Comparison] = list() if inequalities is None else inequalities
 
         self.diff_vars: List[Var] = list() if diff_vars is None else diff_vars
@@ -2520,10 +2520,11 @@ class Block:
                 pass
 
         if self.procedural_logic:
-            procedural_var_mapping: Dict[Expr | str, Expr] = dict((
-                (old, new),
-                (old.name, new),
-            ))
+            # Identity only: models built from graphical macros hold many
+            # variables with the same port name, so a name key would rewire
+            # procedural logic that reads an unrelated namesake. Stored output
+            # names still follow the Var pair (old.name -> new.name).
+            procedural_var_mapping: Dict[Expr | str, Expr] = dict(((old, new),))
             self.procedural_logic = list(
                 entry.remap(procedural_var_mapping)
                 for entry in self.procedural_logic
@@ -2597,56 +2598,62 @@ class Block:
         eq: Expr | Comparison
         var: Var
         expr: Expr
+        comp: Expr | Comparison
         new_var: Var | None
         var_pf_ref: VarPowerFlowReferenceType
         mdl_var: Var | None
 
+        # Identity only, as in update_equations: a name key would also rewire
+        # unrelated namesakes read by procedural logic.
+        substitutions: Dict[Expr | str, Expr] = dict()
+        for old_var, new_var in var_mapping.items():
+            substitutions[old_var] = new_var
+
         for old_var, replacement_var in var_mapping.items():
             procedural_var_mapping[old_var] = replacement_var
-            procedural_var_mapping[old_var.name] = replacement_var
 
         for i, eq in enumerate(self.algebraic_eqs):
-            self.algebraic_eqs[i] = eq.subs(var_mapping)
+            self.algebraic_eqs[i] = eq.subs(substitutions)
 
         for i, eq in enumerate(self.inequalities):
-            self.inequalities[i] = eq.subs(var_mapping)
+            self.inequalities[i] = eq.subs(substitutions)
 
         for i, eq in enumerate(self.state_eqs):
-            self.state_eqs[i] = eq.subs(var_mapping)
+            self.state_eqs[i] = eq.subs(substitutions)
 
         for i, eq in enumerate(self.differential_eqs):
-            self.differential_eqs[i] = eq.subs(var_mapping)
+            self.differential_eqs[i] = eq.subs(substitutions)
 
         for var, expr in self.init_eqs.items():
             new_var = uid_mapping.get(var.uid, None)
-            init_eqs_new[var if new_var is None else new_var] = expr.subs(var_mapping)
+            init_eqs_new[var if new_var is None else new_var] = expr.subs(substitutions)
         self.init_eqs = init_eqs_new
 
         for var, expr in self.diff_init_eqs.items():
             new_var = uid_mapping.get(var.uid, None)
-            diff_init_eqs_new[var if new_var is None else new_var] = expr.subs(var_mapping)
+            diff_init_eqs_new[var if new_var is None else new_var] = expr.subs(substitutions)
         self.diff_init_eqs = diff_init_eqs_new
 
         for var, expr in self.post_init_seed_eqs.items():
             new_var = uid_mapping.get(var.uid, None)
             post_init_seed_eqs_new[
                 var if new_var is None else new_var
-            ] = expr.subs(var_mapping)
+            ] = expr.subs(substitutions)
         self.post_init_seed_eqs = post_init_seed_eqs_new
 
         for var, expr in self.event_dict.items():
             new_var = uid_mapping.get(var.uid, None)
-            event_dict_new[var if new_var is None else new_var] = expr.subs(var_mapping)
+            event_dict_new[var if new_var is None else new_var] = expr.subs(substitutions)
         self.event_dict = event_dict_new
 
         for var, expr in self.mode_dict.items():
             new_var = uid_mapping.get(var.uid, None)
-            mode_dict_new[var if new_var is None else new_var] = expr.subs(var_mapping)
+            mode_dict_new[var if new_var is None else new_var] = expr.subs(substitutions)
         self.mode_dict = mode_dict_new
 
-        for var, expr in self.boolean_guards.items():
+        for var, comp in self.boolean_guards.items():
             new_var = uid_mapping.get(var.uid, None)
-            boolean_guards_new[var if new_var is None else new_var] = expr.subs(var_mapping)
+            boolean_guards_new[var if new_var is None else new_var] = comp.subs(substitutions)
         self.boolean_guards = boolean_guards_new
 
         for var_pf_ref, mdl_var in self.external_mapping.items():
@@ -3011,7 +3018,10 @@ class _BlockClassificationData:
         return self._equation_key
 
     def align_with(self, other: "_BlockClassificationData") -> Dict[int, int]:
-        """Match same-key models while preserving the existing attribute checks.
+        """Match same-key models exactly, preserving the existing attribute checks.
+
+        A mapping that leaves a signed variable of either model unpaired is rejected, so
+        the candidate forms its own class.
 
         :param other: Candidate model prepared for the same classification run.
         :return: Accepted variable mapping, or an empty lookup on rejection.
@@ -3028,6 +3038,14 @@ class _BlockClassificationData:
         alignment: Dict[int, int] = align_variables(
             self._equations, other._equations, self._alignment_data, other._alignment_data,
         )
+        # A class must be exact: the per-variable equivalence lists need every variable of both models paired.
+        # A model that reuses one variable where its peers read two (e.g. a reference machine whose frame is its
+        # own speed) pairs fewer variables and stays apart.
+        if (len(alignment) != self._alignment_data.get_variable_count()
+                or len(alignment) != other._alignment_data.get_variable_count()):
+            return dict()
+        else:
+            pass
         source_uid: int
         target_uid: int
         for source_uid, target_uid in alignment.items():
@@ -3036,87 +3054,6 @@ class _BlockClassificationData:
             else:
                 pass
         return alignment
-
-
-def _compare_n_blocks_structurally_by_class(blocks: List[Block]):
-    """
-    Compare n blocks structurally and group equivalent blocks by their uid.
-
-    Two blocks are considered structurally equivalent if:
-    1. Their unified equation systems are equivalent
-    2. Variables can be aligned between them
-    3. Corresponding variables are located in corresponding attributes
-
-    :param blocks: List of n blocks to compare
-    :param by_class: Keep variable alignments under their representative block UID.
-        This is required when distinct groups share an external variable UID.
-    :return: Tuple of:
-        - Dict with new uid (uuid.uuid4().int) as keys and lists of equivalent block uids as values
-        - Dict with variable uid as keys and lists of equivalent variable uids as values,
-          or a dict of those mappings keyed by representative UID when by_class is true
-    """
-    if len(blocks) == 0:
-        return {}, {}
-
-    if len(blocks) == 1:
-        return {blocks[0].uid: []}, {}
-
-    n = len(blocks)
-    equivalence_classes = []
-    equivalence_alignments = []
-    processed = [False] * n
-
-    for i in range(n):
-        if not processed[i]:
-            current_group = [blocks[i].uid]
-            processed[i] = True
-            current_alignments = {}
-
-            for j in range(i + 1, n):
-                if not processed[j]:
-
-                    block_i_copy = blocks[i].copy()
-                    block_i_copy.unify_blocks()
-                    block_j_copy = blocks[j].copy()
-                    block_j_copy.unify_blocks()
-
-                    block_i_eqs = block_i_copy.get_all_equations_list()
-                    block_j_eqs = block_j_copy.get_all_equations_list()
-
-                    if equivalent_systems(block_i_eqs, block_j_eqs):
-
-                        variables_alignment = align_variables(block_i_eqs, block_j_eqs)
-                        if variables_alignment:
-
-                            variables_mappings = [variables_alignment]
-                            if variables_in_corresponding_attributes([block_i_copy, block_j_copy], variables_mappings):
-                                current_group.append(blocks[j].uid)
-                                processed[j] = True
-                                current_alignments[j] = variables_alignment
-
-            equivalence_classes.append(current_group)
-            equivalence_alignments.append((i, current_alignments))
-
-    model_result = {}
-    for eq_class in equivalence_classes:
-        model_result[eq_class[0]] = eq_class[1:]
-
-    var_result = {}
-    var_result_by_class = {}
-    for ref_idx, alignments in equivalence_alignments:
-        if not alignments:
-            continue
-        first_alignment = next(iter(alignments.values()))
-        class_vars = {}
-        for ref_var_uid in first_alignment:
-            equivalent_uids = []
-            for alignment in alignments.values():
-                equivalent_uids.append(alignment[ref_var_uid])
-            var_result[ref_var_uid] = equivalent_uids
-            class_vars[ref_var_uid] = equivalent_uids
-        var_result_by_class[blocks[ref_idx].uid] = class_vars
-
-    return model_result, var_result_by_class
 
 
 def compare_n_blocks_structurally(blocks: List[Block], *, by_class: bool = False):
@@ -3129,12 +3066,12 @@ def compare_n_blocks_structurally(blocks: List[Block], *, by_class: bool = False
     3. Corresponding variables are located in corresponding attributes
 
     :param blocks: Ordered model roots; the first accepted root remains representative.
+    :param by_class: Keep variable alignments under their representative block UID.
+        This is required when distinct groups share an external variable UID.
     :return: Representative block UIDs mapped to equivalent block UIDs, followed
-        by representative variable UIDs mapped to equivalent variable UIDs.
+        by representative variable UIDs mapped to equivalent variable UIDs
+        (keyed by representative block UID when by_class is true).
     """
-    if by_class:
-        return _compare_n_blocks_structurally_by_class(blocks)
-
     model_result: Dict[int, List[int]] = dict()
     var_result: Dict[int, List[int]] = dict()
     var_result_by_class: Dict[int, Dict[int, List[int]]] = dict()

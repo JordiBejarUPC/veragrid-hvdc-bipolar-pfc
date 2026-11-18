@@ -397,6 +397,13 @@ class VariableAlignmentData:
         else:
             pass
 
+    def get_variable_count(self) -> int:
+        """Count the variables that carry a signature, i.e. those an alignment can map.
+
+        :return: Number of signed variables in this snapshot.
+        """
+        return len(self._keys)
+
     def build_candidate_map(self, other: "VariableAlignmentData") -> Dict[int, Set[int]]:
         """Find signature-equal variables without comparing every variable pair.
 

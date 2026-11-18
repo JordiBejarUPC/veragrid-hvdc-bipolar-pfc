@@ -930,16 +930,30 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             self.add_variables_to_compilation_dicts(elm, elm.rms_model)
 
             # add init values from powerflow to initial guess
+            power_flow_voltage: complex = complex(self.power_flow_results.voltage[bus_num])
+            if (
+                    not np.isfinite(power_flow_voltage.real)
+                    or not np.isfinite(power_flow_voltage.imag)
+                    or abs(power_flow_voltage) <= 1.0e-12
+            ):
+                # As in RmsProblemDae: a zero-filled power-flow placeholder (an island left out of the
+                # power flow) is not an operating point, so seed from the bus's stored voltage guess.
+                operating_voltage: complex = complex(
+                    elm.get_voltage_guess_at(t_idx=None, scn_idx=0, use_stored_guess=True)
+                )
+            else:
+                operating_voltage = power_flow_voltage
+
             if elm.is_dc:
                 # DC bus: use Vdc (magnitude) - angle is not applicable for DC
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Vdc,
-                                    float(np.abs(self.power_flow_results.voltage[bus_num])))
+                                    float(np.abs(operating_voltage)))
             else:
                 # AC bus: use Vm and Va
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Vm,
-                                    float(np.abs(self.power_flow_results.voltage[bus_num])))
+                                    float(np.abs(operating_voltage)))
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Va,
-                                    float(np.angle(self.power_flow_results.voltage[bus_num])))
+                                    float(np.angle(operating_voltage)))
 
             # add model to system block
             self.sys_block.add(elm.rms_model)
@@ -1498,13 +1512,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         # add the nodal balance equations
         for i, elm in enumerate(self.grid.buses):
             if not P_used[i] and not Q_used[i]:
-                if elm.active:
-                    raise ValueError(
-                        f"Isolated RMS bus has no nodal balance equation: "
-                        f"{elm.name} (active=True, index={i}, idtag={elm.idtag})"
-                    )
-                else:
-                    pass
+                # An isolated bus, active (de-energized by topology) or not, keeps its voltage
+                # variables square with the same fixed-voltage boundary as the scalar problem.
                 if elm.is_dc and dc_bus_rms_model_has_capacitive_state(elm.rms_model):
                     # Retain the capacitive state and close its power bridge at zero.
                     P[i] = Const(0.0)
@@ -1514,7 +1523,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                         bus=elm, init_guess=self.init_guess,
                     )
                     if len(boundaries) == 0:
-                        raise ValueError(f"Invalid RMS voltage model for inactive isolated bus: {elm.name}")
+                        raise ValueError(f"Invalid RMS voltage model for isolated bus: {elm.name}")
                     else:
                         pass
                     boundary: RmsBusVoltageBoundary
@@ -1528,8 +1537,11 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                             fixed_voltage_initial_value=boundary.initial_value,
                         )
                 if self.logger is not None:
-                    self.logger.add_info("Inactive isolated RMS bus retained at its initial voltage",
-                                         device=elm.name, value=i)
+                    if elm.active:
+                        self.logger.add_warning("Isolated active bus", device=elm.name, value=i)
+                    else:
+                        self.logger.add_info("Inactive isolated RMS bus retained at its initial voltage",
+                                             device=elm.name, value=i)
                 else:
                     pass
             else:
@@ -1925,6 +1937,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         self._raw_partial_fns_by_type = {name: {} for name in raw_names}
         self._j13_fn_by_types = self._raw_partial_fns_by_type["j13_raw"]
         self._j23_fn_by_types = self._raw_partial_fns_by_type["j23_raw"]
+        self._register_foreign_class_inputs()
         for model_type in self.equivalence_dict.keys():
             if (self._algebraic_eqs_equiv_class_dict.get(model_type)
                     or self._state_eqs_equiv_class_dict.get(model_type)):
@@ -3017,6 +3030,57 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             layout.finalize(
                 compiled_equations=self._algebraic_eqs_equiv_class_dict[model_type]
             )
+
+    def _register_foreign_class_inputs(self) -> None:
+        """Give each class kernel the system variables its equations read from other devices.
+
+        A model may read a state or algebraic variable owned by another device (an imported
+        synchronous machine reads the reference machine speed). Like the terminal bus voltages,
+        it becomes a per-instance input of the class: one slot in the class variable list, of
+        the same kind as in the system, gathered per instance through the class variable
+        equivalence (each member reads its own peer). Derivatives of foreign states are not
+        covered.
+
+        :return: None.
+        """
+        state_uids: Set[int] = set(var.uid for var in self._state_vars)
+        model_type: int
+        for model_type in self.equivalence_dict.keys():
+            names: Dict[int, str] | None = self._compiler_names_dict_vect.get(model_type, None)
+            if names is None:
+                pass
+            else:
+                peers_by_uid: Dict[int, List[int]] = dict(
+                    (peers[0], peers) for peers in self.variables_equivalence_dict.get(model_type, list()))
+                equations: List[Expr] = (list(self._state_eqs_equiv_class_dict.get(model_type, list()))
+                                         + list(self._algebraic_eqs_equiv_class_dict.get(model_type, list())))
+                equation: Expr
+                for equation in equations:
+                    var: Var
+                    for var in equation.get_vars():
+                        if var.uid in names or var.uid not in self._uid2idx_vars:
+                            # Own variables, parameters and time already have a class name.
+                            pass
+                        else:
+                            # The slot is a state or an algebraic column for every member alike.
+                            peer_is_state: Set[bool] = set(
+                                uid in state_uids for uid in peers_by_uid.get(var.uid, list((var.uid,))))
+                            if len(peer_is_state) > 1:
+                                raise ValueError(
+                                    f"Variable '{var.name}' read from another device is a state for some "
+                                    f"members of class {model_type} and algebraic for others"
+                                )
+                            else:
+                                pass
+                            class_idx: int = self._class_n_vars.get(model_type, 0)
+                            names[var.uid] = f"{self.VARS_NAME}[{class_idx}]"
+                            self._alias_names_dict_vect[model_type][var.uid] = f"{self.VARS_NAME}_{class_idx}"
+                            self._uid2idx_vars_vec[model_type][var.uid] = class_idx
+                            if var.uid in state_uids:
+                                self._state_vars_equiv_class_dict[model_type].append(var)
+                            else:
+                                self._algebraic_vars_equiv_class_dict[model_type].append(var)
+                            self._class_n_vars[model_type] = class_idx + 1
 
     def add_block_variables_to_compilation_dicts(self, elm: ALL_DEV_TYPES, mdl: Block):
         """

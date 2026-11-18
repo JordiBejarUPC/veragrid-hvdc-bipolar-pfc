@@ -3144,13 +3144,16 @@ class RMSCompiler(EquationCompiler):
         self.v_params = v_params
         self.compiler_names_dict[self.dt_var.uid] = 'h'
 
-    def compile_rhs(self, equations: List[Expr], func_name: str) -> Callable[[Vec, Vec, Vec, Vec], Vec]:
+    def compile_rhs(self, equations: List[Expr], func_name: str,
+                    source_ids: List[str | None] | None = None) -> Callable[[Vec, Vec, Vec, Vec], Vec]:
         """
         Compiles the residual equations (RHS) into a fast, executable JIT function.
 
         Args:
             equations (List[Expr]): The list of symbolic expressions to evaluate.
             func_name (str): The desired name for the compiled target function.
+            source_ids (List[str | None] | None): Optional equation identities,
+                accepted to match the shared RMS compiler interface.
 
         Returns:
             Callable: An executable function computing the RHS residuals.
@@ -3348,13 +3351,16 @@ class RMSCompilerVec(EquationCompiler):
         self.v_params = v_params
         self.compiler_names_dict[self.dt_var.uid] = 'h'
 
-    def compile_rhs(self, equations: List[Expr], func_name: str) -> Callable[[Vec, Vec, Vec, Vec], Vec]:
+    def compile_rhs(self, equations: List[Expr], func_name: str,
+                    source_ids: List[str | None] | None = None) -> Callable[[Vec, Vec, Vec, Vec], Vec]:
         """
         Compiles the residual equations (RHS) into a fast, executable JIT function.
 
         Args:
             equations (List[Expr]): The list of symbolic expressions to evaluate.
             func_name (str): The desired name for the compiled target function.
+            source_ids (List[str | None] | None): Optional equation identities,
+                accepted to match the shared RMS compiler interface.
 
         Returns:
             Callable: An executable function computing the RHS residuals.

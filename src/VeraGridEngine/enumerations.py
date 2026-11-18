@@ -3348,6 +3348,7 @@ class StudyResultsType(Enum):
     RmsSimulation = "RmsSimulation"
     EmtSimulation = "EmtSimulation"
     SmallSignalStability = "SmallSignalStability"
+    Sddp = "Sddp"
 
     def __str__(self) -> str:
         """Return the enum value as text."""
@@ -4055,6 +4056,7 @@ class ResultTypes(Enum):
     BatteryReactivePowerC = 'Battery reactive power C'
 
     BatteryInvested = 'Battery invested'
+    BatteryEnergyValue = 'Battery energy value'
 
     ShuntReactivePower = 'Shunt reactive power'
     ShuntReactivePowerA = 'Shunt reactive power A'
@@ -4152,6 +4154,16 @@ class ResultTypes(Enum):
 
     FluidFlowPath = 'Flow in the river'
     FluidFlowInjection = 'Flow circulating in the device'
+
+    # SDDP
+    SddpBendersCuts = 'SDDP Benders cuts'
+    SddpConvergence = 'SDDP convergence'
+    SddpStageWaterValue = 'SDDP stage water value'
+    SddpStageBatteryValue = 'SDDP stage battery value'
+    SddpBidCurves = 'SDDP bid curves'
+    SddpScenarioFluidLevelFan = 'SDDP scenario fluid level fan (P10/P50/P90)'
+    SddpScenarioWaterValueFan = 'SDDP scenario water value fan (P10/P50/P90)'
+    SddpScenarioBatteryEnergyFan = 'SDDP scenario battery energy fan (P10/P50/P90)'
 
     # OPF plots
     OpfBalancePlot = "Balance plot"
@@ -4460,6 +4472,7 @@ class SimulationTypes(Enum):
     RmsSmallSignal_run = "RMS Small Signal stability"
     EmtDynamic_run = "EMT Dynamic"
     EmtSmallSignal_run = "EMT Small Signal stability"
+    SDDP_run = "Stochastic Dual Dynamic Programming"
 
     FileOpen = "file open"
     FileSave = "file save"
@@ -5251,6 +5264,9 @@ class VarPowerFlowReferenceType(Enum):
     """
     switch_closed_mode = "switch_closed_mode"
     switch_seed_from_pf = "switch_seed_from_pf"
+    # Ideal AC connector membership in the active topology forest. It differs
+    # from conduction: a redundant closed chord conducts but is not a tree edge.
+    topology_constraint_status = "topology_constraint_status"
     # Physical per-phase components exposed by passive EMT load models.
     # Publishing any of these declares the model's complete R/L/C interface.
     R_A = "R_A"

@@ -772,15 +772,7 @@ class BaseDiagramWidget(QSplitter):
         :param menu: Context menu owned by the requesting diagram widget.
         :return: None.
         """
-        # The canvas owns these commands, so they remain available without MainWindow actions.
-        gf.add_menu_entry(menu=menu, text=self.tr("Zoom in"), icon_path=":/Icons/icons/zoom_in.png", function_ptr=self.zoom_in)
-        gf.add_menu_entry(menu=menu, text=self.tr("Zoom out"), icon_path=":/Icons/icons/zoom_out.png", function_ptr=self.zoom_out)
-        gf.add_menu_entry(menu=menu, text=self.tr("Center view"), icon_path=":/Icons/icons/resize.png", function_ptr=self.center_view)
-        gf.add_menu_entry(menu=menu, text=self.tr("Consolidate coordinates"), icon_path=":/Icons/icons/assign_to_profile.png", function_ptr=self.gui.consolidate_diagram_coordinates)
-        gf.add_menu_entry(menu=menu, text=self.tr("Delete selected"), icon_path=":/Icons/icons/delete_schematic.png", function_ptr=self.delete_selected_from_context)
-        menu.addSeparator()
-        gf.add_menu_entry(menu=menu, text=self.tr("Take picture"), icon_path=":/Icons/icons/picture.png", function_ptr=self.show_picture_settings)
-        gf.add_menu_entry(menu=menu, text=self.tr("Record video"), icon_path=":/Icons/icons/record.png", function_ptr=self.show_video_settings)
+        pass
 
     def show_picture_settings(self) -> None:
         """Open picture-export settings for this diagram.

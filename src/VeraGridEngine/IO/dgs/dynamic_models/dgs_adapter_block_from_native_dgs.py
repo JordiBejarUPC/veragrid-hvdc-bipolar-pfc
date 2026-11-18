@@ -36,26 +36,28 @@ def _validate_native_parameters(
         positive: tuple[float, ...],
         nonnegative: tuple[float, ...] = tuple(),
         finite: tuple[float, ...] = tuple(),
+        context: str = "",
 ) -> None:
     """Reject undefined physical equations before allocating a symbolic graph.
 
     :param positive: Strictly positive bases, time constants or capacitances.
     :param nonnegative: Nonnegative losses, gains or delays.
     :param finite: Signed parameters which must still be finite.
+    :param context: Named parameter values appended to the error message.
     :return: None.
     """
     if all(math.isfinite(value) and value > 0.0 for value in positive):
         pass
     else:
-        raise ValueError("Native equipment requires finite positive bases and constants")
+        raise ValueError(f"Native equipment requires finite positive bases and constants{context}")
     if all(math.isfinite(value) and value >= 0.0 for value in nonnegative):
         pass
     else:
-        raise ValueError("Native equipment requires finite nonnegative physical parameters")
+        raise ValueError(f"Native equipment requires finite nonnegative physical parameters{context}")
     if all(math.isfinite(value) for value in finite):
         pass
     else:
-        raise ValueError("Native equipment parameters must be finite")
+        raise ValueError(f"Native equipment parameters must be finite{context}")
 
 
 def build_dgs_regc_voltage_source_block(
@@ -263,18 +265,36 @@ def build_dgs_elmgenstat_block(
 
 
 def build_dgs_elmgenstat_voltage_block(system_base_mva: float, equipment_base_mva: float,
+                                     short_circuit_impedance_percent: float = 0.0,
+                                     copper_losses_kw: float = 0.0,
                                      name: str = "ElmGenstat voltage source") -> Block:
-    """Build an ideal positive-sequence voltage source with terminal power unknowns.
+    """Build a positive-sequence voltage source behind the native series reactor.
 
-    The external DGS network contains the series impedances; none is invented
-    inside this native source. Current outputs remain on the equipment base.
+    PowerFactory TechRef Static Generator section 6.3 (eqs. 75-79):
+    u1_in = u1 + z1 i1 with z1 = uk/100, r1 = Pcu/(1000 sgn) and
+    x1 = sqrt(z1^2 - r1^2), all on the single-unit equipment base. The two
+    voltage rows keep the impedance form, so uk = 0 is the ideal source and no
+    admittance is formed. Current outputs remain on the equipment base.
 
     :param system_base_mva: Network apparent-power base.
-    :param equipment_base_mva: Native source apparent-power base.
+    :param equipment_base_mva: Native source apparent-power base (sgn).
+    :param short_circuit_impedance_percent: Series reactor uk in percent.
+    :param copper_losses_kw: Series reactor copper losses Pcu in kW.
     :param name: Block display name.
     :return: Native block commanded by u1r_in and u1i_in.
     """
-    _validate_native_parameters((system_base_mva, equipment_base_mva), tuple())
+    parameters: str = (f": Sbase={system_base_mva}, sgn={equipment_base_mva}, uk={short_circuit_impedance_percent}, "
+                       f"Pcu={copper_losses_kw}")
+    _validate_native_parameters((system_base_mva, equipment_base_mva),
+                                (short_circuit_impedance_percent, copper_losses_kw), context=parameters)
+    impedance: float = short_circuit_impedance_percent / 100.0
+    resistance: float = copper_losses_kw / (1000.0 * equipment_base_mva)
+    if resistance > impedance:
+        raise ValueError(f"ElmGenstat copper losses exceed series impedance magnitude{parameters}, "
+                         f"r1={resistance}, z1={impedance}")
+    else:
+        pass
+    reactance: float = math.sqrt(impedance * impedance - resistance * resistance)
     vm: Var = Var("Vm", reference=VarPowerFlowReferenceType.Vm)
     va: Var = Var("Va", reference=VarPowerFlowReferenceType.Va)
     er: Var = Var("u1r_in")
@@ -290,66 +310,29 @@ def build_dgs_elmgenstat_voltage_block(system_base_mva: float, equipment_base_mv
     gain: float = equipment_base_mva / system_base_mva
     cosine: Expr = sym.cos(va)
     sine: Expr = sym.sin(va)
-    # Two voltage constraints replace prescribed-current equations. P/Q and
-    # terminal currents are determined jointly by the connected network.
+    # Two series-reactor voltage constraints, at the It_r/It_i rows, replace
+    # prescribed-current equations. P/Q and terminal currents are determined
+    # jointly by the connected network.
     equations: list[Expr] = list((pg - gain * vm * (ir * cosine + ii * sine),
                                   qg - gain * vm * (ir * sine - ii * cosine),
                                   pe - pg / gain, qe - qg / gain,
-                                  ur - vm * cosine, ui - vm * sine, ur - er, ui - ei))
+                                  ur - vm * cosine, ui - vm * sine,
+                                  ur + resistance * ir - reactance * ii - er,
+                                  ui + reactance * ir + resistance * ii - ei))
+    # Reverse u1_in = u1 + z1 i1 at the load-flow operating point. P/Q are
+    # system-base quantities, I equipment-base.
+    initial_real: Expr = (pg * cosine + qg * sine) / (gain * vm)
+    initial_imaginary: Expr = (pg * sine - qg * cosine) / (gain * vm)
     initial: dict[Var, Expr] = dict(((pe, pg / gain), (qe, qg / gain),
-        (ur, vm * cosine), (ui, vm * sine),
-        (ir, (pg * cosine + qg * sine) / (gain * vm)),
-        (ii, (pg * sine - qg * cosine) / (gain * vm)), (er, vm * cosine), (ei, vm * sine)))
+        (ur, vm * cosine), (ui, vm * sine), (ir, initial_real), (ii, initial_imaginary),
+        (er, vm * cosine + resistance * initial_real - reactance * initial_imaginary),
+        (ei, vm * sine + reactance * initial_real + resistance * initial_imaginary)))
     return Block(name=name, in_vars=list((vm, va, er, ei)),
                  out_vars=list((pg, qg, pe, qe, ur, ui, ir, ii)),
                  algebraic_vars=list((pg, qg, pe, qe, ur, ui, ir, ii)), algebraic_eqs=equations,
                  init_eqs=initial, post_init_seed_eqs=dict(initial),
                  external_mapping=dict(((VarPowerFlowReferenceType.Vm, vm), (VarPowerFlowReferenceType.Va, va),
                                         (VarPowerFlowReferenceType.P, pg), (VarPowerFlowReferenceType.Q, qg))))
-
-
-def build_dgs_elmgenstat_voltage_source_block(
-        system_base_mva: float, equipment_base_mva: float,
-        short_circuit_impedance_percent: float, copper_losses_kw: float,
-        name: str = "ElmGenstat voltage source",
-) -> Block:
-    """Build PF2024 ElmGenstat section 6.2 on the equipment current base.
-
-    Voltage commands are rectangular positive-sequence phasors. The series
-    reactor uses uk in percent and Pcu in kW on the single-unit sgn MVA base.
-    """
-    _validate_native_parameters((system_base_mva, equipment_base_mva,
-                                 short_circuit_impedance_percent), (copper_losses_kw,))
-    impedance = short_circuit_impedance_percent / 100.0
-    resistance = copper_losses_kw / (1000.0 * equipment_base_mva)
-    if resistance > impedance:
-        raise ValueError("ElmGenstat copper losses exceed series impedance magnitude")
-    reactance = math.sqrt(impedance * impedance - resistance * resistance)
-    block = build_dgs_elmgenstat_block(system_base_mva, equipment_base_mva, name=name)
-    voltage, angle, old_id, old_iq = block.in_vars
-    pg, qg, pe, qe, ur, ui, ir, ii = block.out_vars
-    real_command, imaginary_command = Var('u1r_in'), Var('u1i_in')
-    gain = equipment_base_mva / system_base_mva
-    terminal_real, terminal_imaginary = voltage * sym.cos(angle), voltage * sym.sin(angle)
-    delta_real = real_command - terminal_real
-    delta_imaginary = imaginary_command - terminal_imaginary
-    current_real = (resistance * delta_real + reactance * delta_imaginary) / (impedance * impedance)
-    current_imaginary = (resistance * delta_imaginary - reactance * delta_real) / (impedance * impedance)
-    active = (terminal_real * current_real + terminal_imaginary * current_imaginary) * gain
-    reactive = (terminal_imaginary * current_real - terminal_real * current_imaginary) * gain
-    expressions = [active, reactive, pg / gain, qg / gain, terminal_real,
-                   terminal_imaginary, current_real, current_imaginary]
-    block.in_vars = [voltage, angle, real_command, imaginary_command]
-    block.algebraic_eqs = [variable - expression for variable, expression in zip(block.out_vars, expressions)]
-    # Reverse E = V + Z I at the load-flow operating point to initialize the
-    # controller boundary. P/Q are system-base quantities, I equipment-base.
-    initial_real = (pg * sym.cos(angle) + qg * sym.sin(angle)) / (gain * voltage)
-    initial_imaginary = (pg * sym.sin(angle) - qg * sym.cos(angle)) / (gain * voltage)
-    block.init_eqs = {variable: expression for variable, expression in zip(block.out_vars[2:], expressions[2:])}
-    block.init_eqs[real_command] = terminal_real + resistance * initial_real - reactance * initial_imaginary
-    block.init_eqs[imaginary_command] = terminal_imaginary + reactance * initial_real + resistance * initial_imaginary
-    block.post_init_seed_eqs = dict(block.init_eqs)
-    return block
 
 
 def build_dgs_elmsvs_block(

@@ -16,7 +16,7 @@ from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs, ElmVsc, ElmGenstat, PowerFactoryVscType
+from VeraGridEngine.IO.dgs.dgs_objects import BlkSig, ElmComp, ElmSvs, ElmVsc, ElmGenstat, PowerFactoryVscType
 from VeraGridEngine.IO.dgs.dgs_dynamic_connections import DgsRelationKind
 from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBinding, DgsVariableBindings
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
@@ -25,7 +25,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
 )
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import (
     DgsElmSymMachineParameters,
-    build_dgs_elmgenstat_block, build_dgs_elmgenstat_voltage_source_block, build_dgs_elmsvs_block, build_dgs_elmsym_block,
+    build_dgs_elmgenstat_block, build_dgs_elmgenstat_voltage_block, build_dgs_elmsvs_block, build_dgs_elmsym_block,
     build_dgs_elmvsc_block, build_dgs_elmvscmono_block, build_dgs_elmvsc_two_level_block,
     build_dgs_regc_current_pll_block, build_dgs_regc_voltage_source_block,
 )
@@ -394,29 +394,41 @@ def construct_native_dgs_equipment(
                 raise ValueError("Ambiguous automatic ElmGenstat voltage/current input selection")
             if source.uk is None or source.Pcu is None:
                 raise ValueError("ElmGenstat voltage source requires exported uk and Pcu")
-            block = build_dgs_elmgenstat_voltage_source_block(
+            block = build_dgs_elmgenstat_voltage_block(
                 system_base_mva, equipment_base, source.uk, source.Pcu * max(1, int(source.ngnum)))
             return apply_genstat_voltage_protection(block, source.umin or 0., source.uonthr, source.Tondelay)
         commands = set(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
         # A cable drawn from an explicitly empty angle-measurement slot
         # is disconnected in PF. In that case the source retains its internal
         # terminal-voltage reference rather than requiring a fabricated meter.
+        root: ElmComp
+        slot_id: str | None
+        element_id: str | None
         for root in dgs_circuit.elmcomps:
-            entries = extract_elmcomp_direct_instances(dgs_circuit, root)
-            if not any(entry.slot_id == plan.entry.slot_id and entry.element_id == plan.entry.element_id
-                       for entry in entries):
-                continue
-            by_slot = {entry.slot_id: entry for entry in entries}
-            groups = plan.entry.get_slot_signal_groups(DgsSlotSignalDirection.Input)
-            for cable in dgs_circuit.blksigs:
-                source_entry = by_slot.get(str(cable.pnodfrom).lstrip('#'))
-                if (str(cable.pnodto).lstrip('#') == plan.entry.slot_id
-                        and source_entry is not None and source_entry.slot_reference_is_resolved
-                        and source_entry.element_id is None and source_entry.slot_index is not None
-                        and 0 <= int(cable.inodto) < len(groups)):
-                    labels = set(groups[int(cable.inodto)])
-                    if labels <= {'cosref', 'sinref', 'cosphi', 'sinphi'}:
-                        commands.difference_update(labels)
+            # Resolve only composites containing this exact slot/equipment pair.
+            # Resolving every unrelated composite rebuilds the full DGS index
+            # for every generator in a large grid.
+            if any(slot_id == plan.entry.slot_id and element_id == plan.entry.element_id
+                   for slot_id, element_id in zip(root.pblk, root.pelm)):
+                entries: list[ElmCompInstanceEntry] = extract_elmcomp_direct_instances(dgs_circuit, root)
+                by_slot: dict[str | None, ElmCompInstanceEntry] = {entry.slot_id: entry for entry in entries}
+                groups: list[list[str]] = plan.entry.get_slot_signal_groups(DgsSlotSignalDirection.Input)
+                cable: BlkSig
+                for cable in dgs_circuit.blksigs:
+                    source_entry: ElmCompInstanceEntry | None = by_slot.get(str(cable.pnodfrom).lstrip('#'), None)
+                    if (str(cable.pnodto).lstrip('#') == plan.entry.slot_id
+                            and source_entry is not None and source_entry.slot_reference_is_resolved
+                            and source_entry.element_id is None and source_entry.slot_index is not None
+                            and 0 <= int(cable.inodto) < len(groups)):
+                        labels: set[str] = set(groups[int(cable.inodto)])
+                        if labels <= {'cosref', 'sinref', 'cosphi', 'sinphi'}:
+                            commands.difference_update(labels)
+                        else:
+                            pass
+                    else:
+                        pass
+            else:
+                pass
         external_reference = bool(commands & {'cosref', 'sinref', 'cosphi', 'sinphi'})
         if external_reference and not ({'cosref', 'sinref'}.issubset(commands)
                                        or {'cosphi', 'sinphi'}.issubset(commands)):

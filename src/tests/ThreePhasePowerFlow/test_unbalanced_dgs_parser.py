@@ -20,7 +20,7 @@ def test_single_phase_phase_to_phase_load_and_shunt_mapping():
     shunt_source = SimpleNamespace(
         ID="shunt", loc_name="shunt", ctech=5, shtype=2,
         qtotn=1.0, ushnm=1.0, fres=250.0, grea=0.0,
-        tandc=0.1, ncapa=1, ncapx=1, outserv=0,
+        tandc=0.1, ncapa=1, ncapx=1, outserv=0, ccap=None, qcapn=0.0,
     )
     cubic = SimpleNamespace(fold_id="bus", cPhInfo="DP1DP2", it2p1=0, it2p2=1, it2p3=2)
     bus = vge.Bus(name="bus")

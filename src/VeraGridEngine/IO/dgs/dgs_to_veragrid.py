@@ -41,7 +41,7 @@ from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType,
 
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_shunt_admittance import get_elmshnt_step_admittance
+from VeraGridEngine.IO.dgs.dgs_shunt_admittance import DgsShuntTopology, get_elmshnt_step_admittance
 from VeraGridEngine.IO.dgs.dgs_shunt_controller import install_dgs_shunt_controllers
 
 from VeraGridEngine.IO.dgs.dgs_complete_injection import build_complete_injection_template
@@ -4779,7 +4779,14 @@ def _extract_shunt_gb(elmshnt: ElmShnt, f: float, logger: Logger) -> Tuple[float
     :param f: f parameter.
     :param logger: logger parameter.
     :return: Function result.
+    :raises ValueError: If neither explicit circuit data nor usable legacy ratings exist.
     """
+    # A missing base cannot define either an explicit admittance or legacy
+    # rating conversion. Reject it before evaluating electrical denominators.
+    if not math.isfinite(f) or f <= 0.0 or not math.isfinite(elmshnt.ushnm) or elmshnt.ushnm <= 0.0:
+        raise ValueError("ElmShnt requires positive finite frequency and nominal voltage ushnm")
+    else:
+        pass
     # Explicit native circuit data avoid reconstructing lossy filters from Q ratings.
     step_admittance: complex | None = get_elmshnt_step_admittance(element=elmshnt, frequency=f, logger=logger)
     if step_admittance is not None:
@@ -4793,12 +4800,29 @@ def _extract_shunt_gb(elmshnt: ElmShnt, f: float, logger: Logger) -> Tuple[float
     name = elmshnt.loc_name or _ref_id(elmshnt.ID) or "Shunt"
 
     shtype: int = elmshnt.shtype
+    topology: DgsShuntTopology | None
+    if shtype in tuple(DgsShuntTopology):
+        topology = DgsShuntTopology(shtype)
+    else:
+        topology = None
     # Prefer individual C/L design ratings when legacy exports mix per-bank and per-step Q.
     rating_mvar: float = elmshnt.qtotn
     if shtype == 2 and elmshnt.qcapn != 0.0:
         rating_mvar = elmshnt.qcapn
     elif shtype == 1 and elmshnt.qrean != 0.0:
         rating_mvar = abs(elmshnt.qrean)
+    else:
+        pass
+    # Legacy RLC equations need ratings and tuning data that a partial export
+    # may omit. Let the per-device handler report the omitted shunt instead
+    # of allowing a division by zero to abort the whole file-open operation.
+    if topology is not None and (not math.isfinite(rating_mvar) or rating_mvar == 0.0):
+        raise ValueError("ElmShnt requires finite nonzero qtotn, qcapn or qrean when explicit circuit data are absent")
+    else:
+        pass
+    if (topology in (DgsShuntTopology.SeriesRlc, DgsShuntTopology.DampedRlc, DgsShuntTopology.CtypeFilter)
+            and (not math.isfinite(elmshnt.fres) or elmshnt.fres <= 0.0 or elmshnt.fres == f)):
+        raise ValueError("ElmShnt RLC conversion requires positive finite fres different from the network frequency")
     else:
         pass
     Q: float = rating_mvar * 1e6  # Rated per-step reactive power [MVAr] -> [var]
@@ -5217,9 +5241,24 @@ def convert_dgs_to_controllable_shunt_from_svs(elmsvs: ElmSvs,
 
     # Native ratings use consumption convention. API B is positive capacitive.
     fixed: float = float(elmsvs.Qfixcap) * float(elmsvs.nfixcap)
-    bmin: float = -(float(elmsvs.tcrmax) + fixed)
-    bmax: float = -(float(elmsvs.qmin) * float(elmsvs.nxcap) + fixed)
-    actual: float = -(float(elmsvs.qmin) * float(elmsvs.nncap) + float(elmsvs.tcrqact) + fixed)
+    has_bank_data: bool = any((
+        float(elmsvs.tcrmax) != 0.0,
+        int(elmsvs.nxcap) != 0,
+        int(elmsvs.nfixcap) != 0,
+        float(elmsvs.Qfixcap) != 0.0,
+        int(elmsvs.nncap) != 0,
+        float(elmsvs.tcrqact) != 0.0,
+    ))
+    if has_bank_data:
+        bmin: float = float(elmsvs.qmin) * float(elmsvs.nxcap) + fixed
+        bmax: float = float(elmsvs.tcrmax) + fixed
+        actual: float = float(elmsvs.qmin) * float(elmsvs.nncap) - float(elmsvs.tcrqact) + fixed
+    else:
+        # Some DGS producers export only the direct SVC limits rather than
+        # the physical capacitor/reactor-bank decomposition.
+        bmin = float(elmsvs.qmin)
+        bmax = float(elmsvs.qmax)
+        actual = 0.0
     control_mode: ShuntControlMode
     if elmsvs.i_ctrl == 0:
         control_mode = ShuntControlMode.Locked
@@ -5742,23 +5781,31 @@ def _add_elmsym_generators(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmsym in dgs_grid.elmsyms:
-        parallel_count = _get_parallel_device_count(count=int(elmsym.ngnum))
-        for parallel_index in range(parallel_count):
-            bus, gen = convert_dgs_to_generator(
-                elmsym=elmsym,
-                stacubic_dict=stacubic_dict,
-                buses=grid.buses,
-                typsym_dict=typsym_dict,
-                baseMVA=baseMVA,
-                logger=logger,
-                cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id,
-                parallel_index=parallel_index,
-                parallel_count=parallel_count
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            parallel_count = _get_parallel_device_count(count=int(elmsym.ngnum))
+            for parallel_index in range(parallel_count):
+                bus, gen = convert_dgs_to_generator(
+                    elmsym=elmsym,
+                    stacubic_dict=stacubic_dict,
+                    buses=grid.buses,
+                    typsym_dict=typsym_dict,
+                    baseMVA=baseMVA,
+                    logger=logger,
+                    cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id,
+                    parallel_index=parallel_index,
+                    parallel_count=parallel_count
+                )
+                _apply_cubicle_switch_state(device=gen, element_id=elmsym.ID, cubics_by_objid=cubics_by_objid,
+                                            switch_by_cubic_id=switch_by_cubic_id)
+                grid.add_generator(bus=bus, api_obj=gen)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmsym.loc_name, device_class=elmsym.element_type,
+                value=elmsym.ID,
             )
-            _apply_cubicle_switch_state(device=gen, element_id=elmsym.ID, cubics_by_objid=cubics_by_objid,
-                                        switch_by_cubic_id=switch_by_cubic_id)
-            grid.add_generator(bus=bus, api_obj=gen)
 
 
 def _add_elmasm_generators(dgs_grid: DgsCircuit,
@@ -5783,35 +5830,46 @@ def _add_elmasm_generators(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmasm in dgs_grid.elmasms:
-        parallel_count = _get_parallel_device_count(count=int(elmasm.ngnum))
-        for parallel_index in range(parallel_count):
-            bus, gen = convert_dgs_to_asm_generator(
-                elmasm=elmasm,
-                stacubic_dict=stacubic_dict,
-                buses=grid.buses,
-                typasmo_dict=typasmo_dict,
-                logger=logger,
-                cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id,
-                parallel_index=parallel_index,
-                parallel_count=parallel_count
-            )
-            grid.add_generator(bus=bus, api_obj=gen)
-            controlled: bool = any(composite.outserv == 0
-                and any(_ref_id(fid) == _ref_id(elmasm.ID) for fid in composite.pelm)
-                for composite in dgs_grid.elmcomps)
-            if use_native_rms and gen.active and not controlled:
-                machine_type: TypAsmo | None = typasmo_dict.get(elmasm.typ_id, None)
-                if machine_type is not None:
-                    template: RmsModelTemplate = build_dgs_asm_template(
-                        factory=grid.var_factory, source=elmasm, machine_type=machine_type,
-                        system_mva=grid.Sbase, terminal_kv=bus.Vnom)
-                    gen.rms_template = template
-                    grid.add_rms_model(template)
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            parallel_count = _get_parallel_device_count(count=int(elmasm.ngnum))
+            for parallel_index in range(parallel_count):
+                bus, gen = convert_dgs_to_asm_generator(
+                    elmasm=elmasm,
+                    stacubic_dict=stacubic_dict,
+                    buses=grid.buses,
+                    typasmo_dict=typasmo_dict,
+                    logger=logger,
+                    cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id,
+                    parallel_index=parallel_index,
+                    parallel_count=parallel_count
+                )
+                controlled: bool = any(composite.outserv == 0
+                    and any(_ref_id(fid) == _ref_id(elmasm.ID) for fid in composite.pelm)
+                    for composite in dgs_grid.elmcomps)
+                # Only the standard and variable-resistance machine contracts have
+                # native RMS equations. DFIGs retain the unsupported-model diagnostic.
+                if use_native_rms and gen.active and not controlled and elmasm.idfig in (0, 2):
+                    machine_type: TypAsmo | None = typasmo_dict.get(elmasm.typ_id, None)
+                    if machine_type is not None:
+                        template: RmsModelTemplate = build_dgs_asm_template(
+                            factory=grid.var_factory, source=elmasm, machine_type=machine_type,
+                            system_mva=grid.Sbase, terminal_kv=bus.Vnom)
+                        gen.rms_template = template
+                        grid.add_rms_model(template)
+                    else:
+                        raise ValueError('Native ElmAsm RMS requires an exported TypAsmo')
                 else:
-                    raise ValueError('Native ElmAsm RMS requires an exported TypAsmo')
-            else:
-                pass
+                    pass
+                # Publish the device only after its required native model is valid.
+                grid.add_generator(bus=bus, api_obj=gen)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmasm.loc_name, device_class=elmasm.element_type,
+                value=elmasm.ID,
+            )
 
 
 def _add_elmvac_voltage_source(
@@ -5831,7 +5889,10 @@ def _add_elmvac_voltage_source(
     active: bool = source.outserv == 0
     nominal_kv: float = source.Unom if source.Unom > 0.0 else terminal.Vnom
     if terminal.Vnom <= 0.0 or grid.Sbase <= 0.0:
-        logger.add_error(msg="AC voltage source requires positive voltage and power bases", device=source.loc_name)
+        logger.add_warning(
+            msg="DGS equipment skipped: AC voltage source requires positive voltage and power bases",
+            device=source.loc_name, device_class=source.element_type, value=source.ID,
+        )
         return
     else:
         pass
@@ -5886,24 +5947,32 @@ def _add_elmvac_loads(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmvac in dgs_grid.elmvacs:
-        if elmvac.itype == 0:
-            terminal: dev.Bus = get_injection_bus(
-                elm_id=elmvac.ID, stacubic_dict=stacubic_dict, buses=grid.buses,
-                cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
-            _add_elmvac_voltage_source(elmvac, grid, terminal, logger)
-        elif elmvac.itype == 2:
-            bus, load = convert_dgs_ward_equivalent_to_load(
-                elmvac=elmvac,
-                stacubic_dict=stacubic_dict,
-                buses=grid.buses,
-                logger=logger,
-                cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            if elmvac.itype == 0:
+                terminal: dev.Bus = get_injection_bus(
+                    elm_id=elmvac.ID, stacubic_dict=stacubic_dict, buses=grid.buses,
+                    cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
+                _add_elmvac_voltage_source(elmvac, grid, terminal, logger)
+            elif elmvac.itype == 2:
+                bus, load = convert_dgs_ward_equivalent_to_load(
+                    elmvac=elmvac,
+                    stacubic_dict=stacubic_dict,
+                    buses=grid.buses,
+                    logger=logger,
+                    cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id
+                )
+                grid.add_load(bus=bus, api_obj=load)
+            else:
+                logger.add_warning(msg="Unsupported AC voltage source type", device=elmvac.loc_name,
+                                   value=elmvac.itype)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmvac.loc_name, device_class=elmvac.element_type,
+                value=elmvac.ID,
             )
-            grid.add_load(bus=bus, api_obj=load)
-        else:
-            logger.add_warning(msg="Unsupported AC voltage source type", device=elmvac.loc_name,
-                               value=elmvac.itype)
 
 
 def _add_dgs_dc_sources_and_valves(
@@ -5912,86 +5981,120 @@ def _add_dgs_dc_sources_and_valves(
         stacubic_dict: Dict[str, List[int]],
         cubics_by_objid: Dict[str, List[StaCubic]],
         bus_by_term_id: Dict[str, dev.Bus],
+        logger: Logger,
 ) -> None:
-    """Reuse fixed current injections and open switches for exact DC cases.
+    """Import supported DC devices and warn about omitted native equipment.
 
     :param dgs_grid: Typed native source declarations.
     :param grid: Destination circuit owning the canonical devices.
     :param stacubic_dict: Legacy terminal index lookup.
     :param cubics_by_objid: Cubicles grouped by source FID.
     :param bus_by_term_id: Canonical buses indexed by terminal FID.
+    :param logger: Import summary receiving unsupported equipment warnings.
     :return: None.
     """
     current_source: ElmDcibi
     for current_source in dgs_grid.elmdcibis:
         # Two opposite fixed-axis currents preserve the two-terminal source;
         # no solved power or fixed-power approximation enters this mapping.
-        if (current_source.Inom is None or current_source.isetp is None
-                or current_source.Gi != 0.0 or current_source.Ci != 0.0
-                or not math.isfinite(current_source.Inom)
-                or not math.isfinite(current_source.isetp)
-                or current_source.Inom <= 0.0):
-            raise ValueError(f"{current_source.loc_name}: only complete ideal DC current sources are supported")
-        else:
-            source_bus1: dev.Bus
-            source_bus2: dev.Bus
-            source_bus1, source_bus2 = get_branch_buses(
-                elm_id=current_source.ID, stacubic_dict=stacubic_dict,
-                buses=grid.buses, cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id,
-            )
-            if (not source_bus1.is_dc or not source_bus2.is_dc
-                    or source_bus1.Vnom <= 0.0 or source_bus2.Vnom <= 0.0):
-                raise ValueError(f"{current_source.loc_name}: current source requires two DC voltage bases")
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            if (current_source.Inom is None or current_source.isetp is None
+                    or current_source.Gi != 0.0 or current_source.Ci != 0.0
+                    or not math.isfinite(current_source.Inom)
+                    or not math.isfinite(current_source.isetp)
+                    or current_source.Inom <= 0.0):
+                # Missing native data must leave an explicit omission in the import
+                # summary while independent equipment continues to be converted.
+                logger.add_warning(
+                    msg="DGS equipment skipped: requires finite Inom > 0, finite isetp and Gi = Ci = 0",
+                    device=current_source.loc_name, device_class=current_source.element_type,
+                    value=current_source.ID,
+                )
             else:
-                configured_current_ka: float = current_source.Inom * current_source.isetp / 1000.0
-                injection1: dev.CurrentInjection = dev.CurrentInjection(
-                    name=current_source.loc_name + ' / terminal 1',
-                    idtag=str(_ref_id(current_source.ID)) + ':1',
-                    code=current_source.for_name,
-                    active=not bool(current_source.outserv),
-                    Ir=configured_current_ka * source_bus1.Vnom,
+                source_bus1: dev.Bus
+                source_bus2: dev.Bus
+                source_bus1, source_bus2 = get_branch_buses(
+                    elm_id=current_source.ID, stacubic_dict=stacubic_dict,
+                    buses=grid.buses, cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id,
                 )
-                injection2: dev.CurrentInjection = dev.CurrentInjection(
-                    name=current_source.loc_name + ' / terminal 2',
-                    idtag=str(_ref_id(current_source.ID)) + ':2',
-                    code=current_source.for_name,
-                    active=not bool(current_source.outserv),
-                    Ir=-configured_current_ka * source_bus2.Vnom,
-                )
-                grid.add_current_injection(bus=source_bus1, api_obj=injection1)
-                grid.add_current_injection(bus=source_bus2, api_obj=injection2)
+                if (not source_bus1.is_dc or not source_bus2.is_dc
+                        or source_bus1.Vnom <= 0.0 or source_bus2.Vnom <= 0.0):
+                    logger.add_warning(
+                        msg="DGS equipment skipped: current source requires two positive DC voltage bases",
+                        device=current_source.loc_name, device_class=current_source.element_type,
+                        value=current_source.ID,
+                    )
+                else:
+                    configured_current_ka: float = current_source.Inom * current_source.isetp / 1000.0
+                    injection1: dev.CurrentInjection = dev.CurrentInjection(
+                        name=current_source.loc_name + ' / terminal 1',
+                        idtag=str(_ref_id(current_source.ID)) + ':1',
+                        code=current_source.for_name,
+                        active=not bool(current_source.outserv),
+                        Ir=configured_current_ka * source_bus1.Vnom,
+                    )
+                    injection2: dev.CurrentInjection = dev.CurrentInjection(
+                        name=current_source.loc_name + ' / terminal 2',
+                        idtag=str(_ref_id(current_source.ID)) + ':2',
+                        code=current_source.for_name,
+                        active=not bool(current_source.outserv),
+                        Ir=-configured_current_ka * source_bus2.Vnom,
+                    )
+                    grid.add_current_injection(bus=source_bus1, api_obj=injection1)
+                    grid.add_current_injection(bus=source_bus2, api_obj=injection2)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=current_source.loc_name, device_class=current_source.element_type,
+                value=current_source.ID,
+            )
 
     valve: ElmValve
     for valve in dgs_grid.elmvalves:
         # The supported state is an explicitly blocked IGBT without a DC
         # leakage path. Conducting devices require a separate physical proof.
-        if (valve.swtch != 2 or valve.iblock != 1 or valve.igate != 0
-                or valve.iopt_apdiode != 0 or valve.Goff != 0.0
-                or valve.iopt_snubber not in (0, 1)
-                or (valve.iopt_snubber == 1 and valve.Gp != 0.0)
-                or valve.inom is None or not math.isfinite(valve.inom)
-                or valve.inom <= 0.0):
-            raise ValueError(f"{valve.loc_name}: valve is not an explicitly ideal blocked IGBT")
-        else:
-            valve_bus1: dev.Bus
-            valve_bus2: dev.Bus
-            valve_bus1, valve_bus2 = get_branch_buses(
-                elm_id=valve.ID, stacubic_dict=stacubic_dict,
-                buses=grid.buses, cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id,
-            )
-            if not valve_bus1.is_dc or not valve_bus2.is_dc:
-                raise ValueError(f"{valve.loc_name}: blocked valve requires two DC terminals")
-            else:
-                open_valve: dev.Switch = dev.Switch(
-                    bus_from=valve_bus1, bus_to=valve_bus2,
-                    name=valve.loc_name, idtag=_ref_id(valve.ID), code=valve.for_name,
-                    active=False, normal_open=True, r=0.0, x=0.0,
-                    rated_current=valve.inom / 1000.0,
-                    rate=valve.inom * max(valve_bus1.Vnom, valve_bus2.Vnom) / 1000.0,
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            if (valve.swtch != 2 or valve.iblock != 1 or valve.igate != 0
+                    or valve.iopt_apdiode != 0 or valve.Goff != 0.0
+                    or valve.iopt_snubber not in (0, 1)
+                    or (valve.iopt_snubber == 1 and valve.Gp != 0.0)
+                    or valve.inom is None or not math.isfinite(valve.inom)
+                    or valve.inom <= 0.0):
+                logger.add_warning(
+                    msg="DGS equipment skipped: valve is not an explicitly ideal blocked IGBT with positive rated current",
+                    device=valve.loc_name, device_class=valve.element_type, value=valve.ID,
                 )
-                grid.add_switch(obj=open_valve)
+            else:
+                valve_bus1: dev.Bus
+                valve_bus2: dev.Bus
+                valve_bus1, valve_bus2 = get_branch_buses(
+                    elm_id=valve.ID, stacubic_dict=stacubic_dict,
+                    buses=grid.buses, cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id,
+                )
+                if not valve_bus1.is_dc or not valve_bus2.is_dc:
+                    logger.add_warning(
+                        msg="DGS equipment skipped: blocked valve requires two DC terminals",
+                        device=valve.loc_name, device_class=valve.element_type, value=valve.ID,
+                    )
+                else:
+                    open_valve: dev.Switch = dev.Switch(
+                        bus_from=valve_bus1, bus_to=valve_bus2,
+                        name=valve.loc_name, idtag=_ref_id(valve.ID), code=valve.for_name,
+                        active=False, normal_open=True, r=0.0, x=0.0,
+                        rated_current=valve.inom / 1000.0,
+                        rate=valve.inom * max(valve_bus1.Vnom, valve_bus2.Vnom) / 1000.0,
+                    )
+                    grid.add_switch(obj=open_valve)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=valve.loc_name, device_class=valve.element_type,
+                value=valve.ID,
+            )
 
 
 def _add_elmlod_loads(dgs_grid: DgsCircuit,
@@ -6025,21 +6128,29 @@ def _add_elmlod_loads(dgs_grid: DgsCircuit,
             typlod_by_id[typlod_id] = typlod
 
     for elmlod in dgs_grid.elmlods:
-        typlod = _resolve_pointer_dict_value(key=elmlod.typ_id, mapping=typlod_by_id)
-        bus, load = convert_dgs_to_load(
-            elmlod=elmlod,
-            stacubic_dict=stacubic_dict,
-            buses=grid.buses,
-            logger=logger,
-            cubics_by_objid=cubics_by_objid,
-            bus_by_term_id=bus_by_term_id,
-            phase_map=phase_map,
-            comldf=comldf,
-            typlod=typlod,
-        )
-        _apply_cubicle_switch_state(device=load, element_id=elmlod.ID, cubics_by_objid=cubics_by_objid,
-                                    switch_by_cubic_id=switch_by_cubic_id)
-        grid.add_load(bus=bus, api_obj=load)
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            typlod = _resolve_pointer_dict_value(key=elmlod.typ_id, mapping=typlod_by_id)
+            bus, load = convert_dgs_to_load(
+                elmlod=elmlod,
+                stacubic_dict=stacubic_dict,
+                buses=grid.buses,
+                logger=logger,
+                cubics_by_objid=cubics_by_objid,
+                bus_by_term_id=bus_by_term_id,
+                phase_map=phase_map,
+                comldf=comldf,
+                typlod=typlod,
+            )
+            _apply_cubicle_switch_state(device=load, element_id=elmlod.ID, cubics_by_objid=cubics_by_objid,
+                                        switch_by_cubic_id=switch_by_cubic_id)
+            grid.add_load(bus=bus, api_obj=load)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmlod.loc_name, device_class=elmlod.element_type,
+                value=elmlod.ID,
+            )
 
 
 # Alex review required: convert native losses exactly once into the canonical VSC model.
@@ -6675,19 +6786,27 @@ def _add_elmvsc_devices(
     """
     elmvsc: ElmVsc
     for elmvsc in dgs_grid.elmvscs:
-        converter: dev.VSC | None = convert_dgs_to_vsc(
-            elmvsc=elmvsc,
-            cubics_by_objid=cubics_by_objid,
-            bus_by_term_id=bus_by_term_id,
-            switch_by_cubic_id=switch_by_cubic_id,
-            system_base_mva=float(grid.Sbase),
-            frequency_hz=frequency_hz,
-            logger=logger,
-        )
-        if converter is None:
-            pass
-        else:
-            grid.add_vsc(obj=converter)
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            converter: dev.VSC | None = convert_dgs_to_vsc(
+                elmvsc=elmvsc,
+                cubics_by_objid=cubics_by_objid,
+                bus_by_term_id=bus_by_term_id,
+                switch_by_cubic_id=switch_by_cubic_id,
+                system_base_mva=float(grid.Sbase),
+                frequency_hz=frequency_hz,
+                logger=logger,
+            )
+            if converter is None:
+                pass
+            else:
+                grid.add_vsc(obj=converter)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmvsc.loc_name, device_class=elmvsc.element_type,
+                value=elmvsc.ID,
+            )
 
 
 # Alex review required: register already-canonical monopolar VSC devices in MultiCircuit.
@@ -6713,19 +6832,27 @@ def _add_elmvscmono_devices(
     """
     source: ElmVscmono
     for source in dgs_grid.elmvscmonos:
-        converter: dev.VSC | None = convert_dgs_to_monopolar_vsc(
-            source=source,
-            cubics_by_objid=cubics_by_objid,
-            bus_by_term_id=bus_by_term_id,
-            switch_by_cubic_id=switch_by_cubic_id,
-            system_base_mva=float(grid.Sbase),
-            frequency_hz=frequency_hz,
-            logger=logger,
-        )
-        if converter is None:
-            pass
-        else:
-            grid.add_vsc(obj=converter)
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            converter: dev.VSC | None = convert_dgs_to_monopolar_vsc(
+                source=source,
+                cubics_by_objid=cubics_by_objid,
+                bus_by_term_id=bus_by_term_id,
+                switch_by_cubic_id=switch_by_cubic_id,
+                system_base_mva=float(grid.Sbase),
+                frequency_hz=frequency_hz,
+                logger=logger,
+            )
+            if converter is None:
+                pass
+            else:
+                grid.add_vsc(obj=converter)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=source.loc_name, device_class=source.element_type,
+                value=source.ID,
+            )
 
 
 def _get_capability_points(curve: IntQlim, source: ElmSym | ElmGenstat, snom: float) -> np.ndarray:
@@ -6862,36 +6989,139 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
     controlled_sources = {str(fid).lstrip('#') for root in dgs_grid.elmcomps
                           for fid in root.pelm if fid is not None}
     for elmgenstat in dgs_grid.elmgenstats:
-        if elmgenstat.load_flow_p_mw is not None and elmgenstat.load_flow_q_mvar is not None:
-            elmgenstat = copy.copy(elmgenstat)
-            unit_count = max(1, int(elmgenstat.ngnum))
-            elmgenstat.pgini = elmgenstat.load_flow_p_mw / unit_count
-            elmgenstat.qgini = elmgenstat.load_flow_q_mvar / unit_count
-        if (aggregate_native_sources and not use_vsc_for_injections
-                and elmgenstat.ID in controlled_sources and elmgenstat.ngnum > 1):
-            # One native common model controls the aggregate parallel source.
-            # Keep its exact FID and total rating/injections instead of inventing
-            # independent controller state copies for each static expansion.
-            unit_count = int(elmgenstat.ngnum)
-            elmgenstat = copy.copy(elmgenstat)
-            elmgenstat.ngnum = 1
-            elmgenstat.pgini *= unit_count
-            elmgenstat.qgini *= unit_count
-            elmgenstat.sgn *= unit_count
-            if elmgenstat.Pcu is not None:
-                elmgenstat.Pcu *= unit_count
-        # A station controller has priority over the local voltage controller (TechRef Static Generator, 3.3).
-        # It selects the static PV path only: VSC, complete-model and storage hosts keep their av_mode law.
-        voltage_controlled: bool = (elmgenstat.av_mode == 'constv'
-                                    or (not bool(elmgenstat.outserv) and _ref_id(elmgenstat.ID) in station_controlled))
-        parallel_count = _get_parallel_device_count(count=int(elmgenstat.ngnum))
-        for parallel_index in range(parallel_count):
-            # Without explicit VSC import, voltage-controlled wind units use the PV path below.
-            if (elmgenstat.cCategory == 'Wind' and not bool(elmgenstat.outserv)
-                    and (use_vsc_for_injections or use_complete_models_for_injections
-                         or has_wecc_vdl_lookup
-                         or not voltage_controlled)):
-                if use_vsc_for_injections:
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            if elmgenstat.load_flow_p_mw is not None and elmgenstat.load_flow_q_mvar is not None:
+                elmgenstat = copy.copy(elmgenstat)
+                unit_count = max(1, int(elmgenstat.ngnum))
+                elmgenstat.pgini = elmgenstat.load_flow_p_mw / unit_count
+                elmgenstat.qgini = elmgenstat.load_flow_q_mvar / unit_count
+            if (aggregate_native_sources and not use_vsc_for_injections
+                    and elmgenstat.ID in controlled_sources and elmgenstat.ngnum > 1):
+                # One native common model controls the aggregate parallel source.
+                # Keep its exact FID and total rating/injections instead of inventing
+                # independent controller state copies for each static expansion.
+                unit_count = int(elmgenstat.ngnum)
+                elmgenstat = copy.copy(elmgenstat)
+                elmgenstat.ngnum = 1
+                elmgenstat.pgini *= unit_count
+                elmgenstat.qgini *= unit_count
+                elmgenstat.sgn *= unit_count
+                if elmgenstat.Pcu is not None:
+                    elmgenstat.Pcu *= unit_count
+            # A station controller has priority over the local voltage controller (TechRef Static Generator, 3.3).
+            # It selects the static PV path only: VSC, complete-model and storage hosts keep their av_mode law.
+            voltage_controlled: bool = (elmgenstat.av_mode == 'constv'
+                                        or (not bool(elmgenstat.outserv) and _ref_id(elmgenstat.ID) in station_controlled))
+            parallel_count = _get_parallel_device_count(count=int(elmgenstat.ngnum))
+            for parallel_index in range(parallel_count):
+                # Without explicit VSC import, voltage-controlled wind units use the PV path below.
+                if (elmgenstat.cCategory == 'Wind' and not bool(elmgenstat.outserv)
+                        and (use_vsc_for_injections or use_complete_models_for_injections
+                             or has_wecc_vdl_lookup
+                             or not voltage_controlled)):
+                    if use_vsc_for_injections:
+                        dc_bus, vsc = convert_dgs_staticgen_to_vsc(
+                            elmgenstat=elmgenstat,
+                            stacubic_dict=stacubic_dict,
+                            buses=grid.buses,
+                            logger=logger,
+                            cubics_by_objid=cubics_by_objid,
+                            bus_by_term_id=bus_by_term_id,
+                            parallel_index=parallel_index,
+                            parallel_count=parallel_count
+                        )
+                        grid.add_bus(dc_bus)
+                        _apply_cubicle_switch_state(device=vsc, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                                                    switch_by_cubic_id=switch_by_cubic_id)
+                        grid.add_vsc(vsc)
+                    else:
+                        if use_complete_models_for_injections or has_wecc_vdl_lookup:
+                            bus, host = convert_dgs_staticgen_to_gen(
+                                elmgenstat=elmgenstat, stacubic_dict=stacubic_dict,
+                                buses=grid.buses, logger=logger,
+                                cubics_by_objid=cubics_by_objid,
+                                bus_by_term_id=bus_by_term_id,
+                                parallel_index=parallel_index, parallel_count=parallel_count,
+                                Sbase=grid.Sbase)
+                            host.Q = float(elmgenstat.qgini)
+                            if elmgenstat.av_mode == 'constv':
+                                host.control_mode = GeneratorControlMode.V
+                            elif (elmgenstat.av_mode == 'vdroop'
+                                  and use_complete_models_for_injections):
+                                host.control_mode = GeneratorControlMode.QVDroop
+                                host.k_droop = float(elmgenstat.ddroop)
+                            else:
+                                host.control_mode = GeneratorControlMode.Q
+                            _apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID,
+                                                        cubics_by_objid=cubics_by_objid,
+                                                        switch_by_cubic_id=switch_by_cubic_id)
+                            grid.add_generator(bus=bus, api_obj=host)
+                        else:
+                            bus, host = convert_dgs_to_static_gen(
+                                elmgenstat=elmgenstat, stacubic_dict=stacubic_dict,
+                                buses=grid.buses, logger=logger,
+                                cubics_by_objid=cubics_by_objid,
+                                bus_by_term_id=bus_by_term_id,
+                                parallel_index=parallel_index, parallel_count=parallel_count,
+                                Sbase=grid.Sbase)
+                            _apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID,
+                                                        cubics_by_objid=cubics_by_objid,
+                                                        switch_by_cubic_id=switch_by_cubic_id)
+                            grid.add_static_generator(bus=bus, api_obj=host)
+                        if use_complete_models_for_injections and complete_injection_hosts is not None:
+                            complete_injection_hosts.append(host)
+                elif elmgenstat.cCategory == 'HVDC Terminal':
+                    bus, gen = convert_dgs_staticgen_to_gen(
+                        elmgenstat=elmgenstat,
+                        stacubic_dict=stacubic_dict,
+                        buses=grid.buses,
+                        logger=logger,
+                        cubics_by_objid=cubics_by_objid,
+                        bus_by_term_id=bus_by_term_id,
+                        parallel_index=parallel_index,
+                        parallel_count=parallel_count,
+                        Sbase=grid.Sbase
+                    )
+                    _apply_cubicle_switch_state(device=gen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                                                switch_by_cubic_id=switch_by_cubic_id)
+                    grid.add_generator(bus=bus, api_obj=gen)
+
+                elif elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'constq':
+                    bus, battery = convert_dgs_staticgen_to_battery(
+                        elmgenstat=elmgenstat,
+                        stacubic_dict=stacubic_dict,
+                        buses=grid.buses,
+                        logger=logger,
+                        cubics_by_objid=cubics_by_objid,
+                        bus_by_term_id=bus_by_term_id,
+                        parallel_index=parallel_index,
+                        parallel_count=parallel_count,
+                        Sbase=grid.Sbase
+                    )
+                    _apply_cubicle_switch_state(device=battery, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                                                switch_by_cubic_id=switch_by_cubic_id)
+                    grid.add_battery(bus=bus, api_obj=battery)
+
+                elif (elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'vdroop'
+                      and (use_vsc_for_injections or use_complete_models_for_injections)):
+                    if use_complete_models_for_injections:
+                        bus, host = convert_dgs_staticgen_to_gen(
+                            elmgenstat=elmgenstat, stacubic_dict=stacubic_dict,
+                            buses=grid.buses, logger=logger,
+                            cubics_by_objid=cubics_by_objid,
+                            bus_by_term_id=bus_by_term_id,
+                            parallel_index=parallel_index, parallel_count=parallel_count,
+                            Sbase=grid.Sbase)
+                        host.Q = float(elmgenstat.qgini)
+                        host.control_mode = GeneratorControlMode.QVDroop
+                        host.k_droop = float(elmgenstat.ddroop)
+                        _apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                                                    switch_by_cubic_id=switch_by_cubic_id)
+                        grid.add_generator(bus=bus, api_obj=host)
+                        if complete_injection_hosts is not None:
+                            complete_injection_hosts.append(host)
+                        continue
                     dc_bus, vsc = convert_dgs_staticgen_to_vsc(
                         elmgenstat=elmgenstat,
                         stacubic_dict=stacubic_dict,
@@ -6906,138 +7136,43 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                     _apply_cubicle_switch_state(device=vsc, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
                                                 switch_by_cubic_id=switch_by_cubic_id)
                     grid.add_vsc(vsc)
-                else:
-                    if use_complete_models_for_injections or has_wecc_vdl_lookup:
-                        bus, host = convert_dgs_staticgen_to_gen(
-                            elmgenstat=elmgenstat, stacubic_dict=stacubic_dict,
-                            buses=grid.buses, logger=logger,
-                            cubics_by_objid=cubics_by_objid,
-                            bus_by_term_id=bus_by_term_id,
-                            parallel_index=parallel_index, parallel_count=parallel_count,
-                            Sbase=grid.Sbase)
-                        host.Q = float(elmgenstat.qgini)
-                        if elmgenstat.av_mode == 'constv':
-                            host.control_mode = GeneratorControlMode.V
-                        elif (elmgenstat.av_mode == 'vdroop'
-                              and use_complete_models_for_injections):
-                            host.control_mode = GeneratorControlMode.QVDroop
-                            host.k_droop = float(elmgenstat.ddroop)
-                        else:
-                            host.control_mode = GeneratorControlMode.Q
-                        _apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID,
-                                                    cubics_by_objid=cubics_by_objid,
-                                                    switch_by_cubic_id=switch_by_cubic_id)
-                        grid.add_generator(bus=bus, api_obj=host)
-                    else:
-                        bus, host = convert_dgs_to_static_gen(
-                            elmgenstat=elmgenstat, stacubic_dict=stacubic_dict,
-                            buses=grid.buses, logger=logger,
-                            cubics_by_objid=cubics_by_objid,
-                            bus_by_term_id=bus_by_term_id,
-                            parallel_index=parallel_index, parallel_count=parallel_count,
-                            Sbase=grid.Sbase)
-                        _apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID,
-                                                    cubics_by_objid=cubics_by_objid,
-                                                    switch_by_cubic_id=switch_by_cubic_id)
-                        grid.add_static_generator(bus=bus, api_obj=host)
-                    if use_complete_models_for_injections and complete_injection_hosts is not None:
-                        complete_injection_hosts.append(host)
-            elif elmgenstat.cCategory == 'HVDC Terminal':
-                bus, gen = convert_dgs_staticgen_to_gen(
-                    elmgenstat=elmgenstat,
-                    stacubic_dict=stacubic_dict,
-                    buses=grid.buses,
-                    logger=logger,
-                    cubics_by_objid=cubics_by_objid,
-                    bus_by_term_id=bus_by_term_id,
-                    parallel_index=parallel_index,
-                    parallel_count=parallel_count,
-                    Sbase=grid.Sbase
-                )
-                _apply_cubicle_switch_state(device=gen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
-                                            switch_by_cubic_id=switch_by_cubic_id)
-                grid.add_generator(bus=bus, api_obj=gen)
 
-            elif elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'constq':
-                bus, battery = convert_dgs_staticgen_to_battery(
-                    elmgenstat=elmgenstat,
-                    stacubic_dict=stacubic_dict,
-                    buses=grid.buses,
-                    logger=logger,
-                    cubics_by_objid=cubics_by_objid,
-                    bus_by_term_id=bus_by_term_id,
-                    parallel_index=parallel_index,
-                    parallel_count=parallel_count,
-                    Sbase=grid.Sbase
-                )
-                _apply_cubicle_switch_state(device=battery, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
-                                            switch_by_cubic_id=switch_by_cubic_id)
-                grid.add_battery(bus=bus, api_obj=battery)
-
-            elif (elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'vdroop'
-                  and (use_vsc_for_injections or use_complete_models_for_injections)):
-                if use_complete_models_for_injections:
-                    bus, host = convert_dgs_staticgen_to_gen(
-                        elmgenstat=elmgenstat, stacubic_dict=stacubic_dict,
-                        buses=grid.buses, logger=logger,
+                elif voltage_controlled:
+                    bus, gen = convert_dgs_staticgen_to_gen(
+                        elmgenstat=elmgenstat,
+                        stacubic_dict=stacubic_dict,
+                        buses=grid.buses,
+                        logger=logger,
                         cubics_by_objid=cubics_by_objid,
                         bus_by_term_id=bus_by_term_id,
-                        parallel_index=parallel_index, parallel_count=parallel_count,
-                        Sbase=grid.Sbase)
-                    host.Q = float(elmgenstat.qgini)
-                    host.control_mode = GeneratorControlMode.QVDroop
-                    host.k_droop = float(elmgenstat.ddroop)
-                    _apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                        parallel_index=parallel_index,
+                        parallel_count=parallel_count,
+                        Sbase=grid.Sbase
+                    )
+                    _apply_cubicle_switch_state(device=gen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
                                                 switch_by_cubic_id=switch_by_cubic_id)
-                    grid.add_generator(bus=bus, api_obj=host)
-                    if complete_injection_hosts is not None:
-                        complete_injection_hosts.append(host)
-                    continue
-                dc_bus, vsc = convert_dgs_staticgen_to_vsc(
-                    elmgenstat=elmgenstat,
-                    stacubic_dict=stacubic_dict,
-                    buses=grid.buses,
-                    logger=logger,
-                    cubics_by_objid=cubics_by_objid,
-                    bus_by_term_id=bus_by_term_id,
-                    parallel_index=parallel_index,
-                    parallel_count=parallel_count
-                )
-                grid.add_bus(dc_bus)
-                _apply_cubicle_switch_state(device=vsc, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
-                                            switch_by_cubic_id=switch_by_cubic_id)
-                grid.add_vsc(vsc)
-
-            elif voltage_controlled:
-                bus, gen = convert_dgs_staticgen_to_gen(
-                    elmgenstat=elmgenstat,
-                    stacubic_dict=stacubic_dict,
-                    buses=grid.buses,
-                    logger=logger,
-                    cubics_by_objid=cubics_by_objid,
-                    bus_by_term_id=bus_by_term_id,
-                    parallel_index=parallel_index,
-                    parallel_count=parallel_count,
-                    Sbase=grid.Sbase
-                )
-                _apply_cubicle_switch_state(device=gen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
-                                            switch_by_cubic_id=switch_by_cubic_id)
-                grid.add_generator(bus=bus, api_obj=gen)
-            else:
-                bus, stagen = convert_dgs_to_static_gen(
-                    elmgenstat=elmgenstat,
-                    stacubic_dict=stacubic_dict,
-                    buses=grid.buses,
-                    logger=logger,
-                    cubics_by_objid=cubics_by_objid,
-                    bus_by_term_id=bus_by_term_id,
-                    parallel_index=parallel_index,
-                    parallel_count=parallel_count,
-                    Sbase=grid.Sbase
-                )
-                _apply_cubicle_switch_state(device=stagen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
-                                            switch_by_cubic_id=switch_by_cubic_id)
-                grid.add_static_generator(bus=bus, api_obj=stagen)
+                    grid.add_generator(bus=bus, api_obj=gen)
+                else:
+                    bus, stagen = convert_dgs_to_static_gen(
+                        elmgenstat=elmgenstat,
+                        stacubic_dict=stacubic_dict,
+                        buses=grid.buses,
+                        logger=logger,
+                        cubics_by_objid=cubics_by_objid,
+                        bus_by_term_id=bus_by_term_id,
+                        parallel_index=parallel_index,
+                        parallel_count=parallel_count,
+                        Sbase=grid.Sbase
+                    )
+                    _apply_cubicle_switch_state(device=stagen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                                                switch_by_cubic_id=switch_by_cubic_id)
+                    grid.add_static_generator(bus=bus, api_obj=stagen)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmgenstat.loc_name, device_class=elmgenstat.element_type,
+                value=elmgenstat.ID,
+            )
 
 
 def _add_elmxnet_devices(dgs_grid: DgsCircuit,
@@ -7058,28 +7193,36 @@ def _add_elmxnet_devices(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmxnet in dgs_grid.elmxnets:
-        short_circuit: bool = True
-        if short_circuit:
-            bus, gen = convert_dgs_external_grid_to_generator(
-                elmxnet=elmxnet,
-                stacubic_dict=stacubic_dict,
-                buses=grid.buses,
-                logger=logger,
-                cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id,
-                Sbase=grid.Sbase,
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            short_circuit: bool = True
+            if short_circuit:
+                bus, gen = convert_dgs_external_grid_to_generator(
+                    elmxnet=elmxnet,
+                    stacubic_dict=stacubic_dict,
+                    buses=grid.buses,
+                    logger=logger,
+                    cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id,
+                    Sbase=grid.Sbase,
+                )
+                grid.add_generator(bus=bus, api_obj=gen)
+            else:
+                bus, ext_grd = convert_dgs_to_external_grid(
+                    elmxnet=elmxnet,
+                    stacubic_dict=stacubic_dict,
+                    buses=grid.buses,
+                    logger=logger,
+                    cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id
+                )
+                grid.add_external_grid(bus=bus, api_obj=ext_grd)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmxnet.loc_name, device_class=elmxnet.element_type,
+                value=elmxnet.ID,
             )
-            grid.add_generator(bus=bus, api_obj=gen)
-        else:
-            bus, ext_grd = convert_dgs_to_external_grid(
-                elmxnet=elmxnet,
-                stacubic_dict=stacubic_dict,
-                buses=grid.buses,
-                logger=logger,
-                cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id
-            )
-            grid.add_external_grid(bus=bus, api_obj=ext_grd)
 
 
 def _add_elmshnt_devices(dgs_grid: DgsCircuit,
@@ -7106,46 +7249,54 @@ def _add_elmshnt_devices(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmshnt in dgs_grid.elmshnts:
-        if int(elmshnt.ncapx) > 1:
-            bus, cshunt = convert_dgs_to_controllable_shunt_from_elmshnt(
-                elmshnt=elmshnt,
-                stacubic_dict=stacubic_dict,
-                buses=grid.buses,
-                logger=logger,
-                cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id,
-                frequency=frequency
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            if int(elmshnt.ncapx) > 1:
+                bus, cshunt = convert_dgs_to_controllable_shunt_from_elmshnt(
+                    elmshnt=elmshnt,
+                    stacubic_dict=stacubic_dict,
+                    buses=grid.buses,
+                    logger=logger,
+                    cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id,
+                    frequency=frequency
+                )
+                _apply_cubicle_switch_state(device=cshunt, element_id=elmshnt.ID, cubics_by_objid=cubics_by_objid,
+                                            switch_by_cubic_id=switch_by_cubic_id)
+                grid.add_controllable_shunt(bus=bus, api_obj=cshunt)
+            else:
+                bus, shunt = convert_dgs_to_shunt(
+                    elmshnt=elmshnt,
+                    stacubic_dict=stacubic_dict,
+                    buses=grid.buses,
+                    logger=logger,
+                    cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id,
+                    phase_map=phase_map,
+                    frequency=frequency
+                )
+                _apply_cubicle_switch_state(device=shunt, element_id=elmshnt.ID, cubics_by_objid=cubics_by_objid,
+                                            switch_by_cubic_id=switch_by_cubic_id)
+                grid.add_shunt(bus=bus, api_obj=shunt)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmshnt.loc_name, device_class=elmshnt.element_type,
+                value=elmshnt.ID,
             )
-            _apply_cubicle_switch_state(device=cshunt, element_id=elmshnt.ID, cubics_by_objid=cubics_by_objid,
-                                        switch_by_cubic_id=switch_by_cubic_id)
-            grid.add_controllable_shunt(bus=bus, api_obj=cshunt)
-        else:
-            bus, shunt = convert_dgs_to_shunt(
-                elmshnt=elmshnt,
-                stacubic_dict=stacubic_dict,
-                buses=grid.buses,
-                logger=logger,
-                cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id,
-                phase_map=phase_map,
-                frequency=frequency
-            )
-            _apply_cubicle_switch_state(device=shunt, element_id=elmshnt.ID, cubics_by_objid=cubics_by_objid,
-                                        switch_by_cubic_id=switch_by_cubic_id)
-            grid.add_shunt(bus=bus, api_obj=shunt)
 
 
 def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                         grid: dev.MultiCircuit,
                         stacubic_dict: Dict[str, List[int]],
                         use_vsc_for_injections: bool,
-                        use_dynamic_information: bool,
                         logger: Logger,
                         cubics_by_objid: Dict[str, List[StaCubic]],
                         bus_by_term_id: Dict[str, dev.Bus],
                         use_complete_models_for_injections: bool = False,
                         complete_injection_hosts: List[dev.DynamicDevice] | None = None,
-                        switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> None:
+                        switch_by_cubic_id: Dict[str, StaSwitch] | None = None,
+                        use_dynamic_information: bool = False) -> None:
     """
     Add elmsvs devices.
 
@@ -7153,6 +7304,7 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
     :param grid: grid parameter.
     :param stacubic_dict: stacubic_dict parameter.
     :param use_vsc_for_injections: use_vsc_for_injections parameter.
+    :param use_dynamic_information: Prepare dynamic SVC hosts when explicitly requested.
     :param logger: logger parameter.
     :param cubics_by_objid: cubics_by_objid parameter.
     :param bus_by_term_id: bus_by_term_id parameter.
@@ -7161,120 +7313,113 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
     """
     terms_by_id: Dict[str, ElmTerm] = {_ref_id(elmterm.ID): elmterm for elmterm in dgs_grid.elmterms}
     for elmsvs in dgs_grid.elmsvss:
-        shunt: dev.ControllableShunt | dev.Shunt | dev.StaticGenerator | None = None
-        if use_vsc_for_injections:
-            dc_bus, vsc = convert_dgs_svs_to_vsc(
-                elmsvs=elmsvs,
-                stacubic_dict=stacubic_dict,
-                buses=grid.buses,
-                logger=logger,
-                cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id
-            )
-            grid.add_bus(dc_bus)
-            _apply_cubicle_switch_state(device=vsc, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
-                                        switch_by_cubic_id=switch_by_cubic_id)
-            grid.add_vsc(vsc)
-        elif elmsvs.i_ctrl == 2:
-            # A PQ injection expresses the native load-flow Q objective without
-            # extending generic shunt data or introducing an artificial DC grid.
-            bus: dev.Bus = get_injection_bus(
-                elm_id=elmsvs.ID, stacubic_dict=stacubic_dict, buses=grid.buses,
-                cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
-            # TODO: When connecting the DGS static grid, enforce the native SVC
-            # susceptance limits Bmin*|V|^2 <= Q <= Bmax*|V|^2 for this PQ host.
-            source: dev.StaticGenerator = dev.StaticGenerator(
-                name=elmsvs.loc_name or f"ElmSvs_{_ref_id(elmsvs.ID)}",
-                idtag=_ref_id(elmsvs.ID), P=0.0, Q=-float(elmsvs.qsetp),
-                active=(elmsvs.outserv == 0))
-            _apply_cubicle_switch_state(device=source, element_id=elmsvs.ID,
-                                        cubics_by_objid=cubics_by_objid,
-                                        switch_by_cubic_id=switch_by_cubic_id)
-            grid.add_static_generator(bus=bus, api_obj=source)
-            shunt = source
-            if use_complete_models_for_injections and complete_injection_hosts is not None:
-                complete_injection_hosts.append(source)
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            shunt: dev.ControllableShunt | dev.Shunt | dev.StaticGenerator | None = None
+            if use_vsc_for_injections:
+                dc_bus, vsc = convert_dgs_svs_to_vsc(
+                    elmsvs=elmsvs,
+                    stacubic_dict=stacubic_dict,
+                    buses=grid.buses,
+                    logger=logger,
+                    cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id
+                )
+                grid.add_bus(dc_bus)
+                _apply_cubicle_switch_state(device=vsc, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
+                                            switch_by_cubic_id=switch_by_cubic_id)
+                grid.add_vsc(vsc)
+            elif elmsvs.i_ctrl == 1 and elmsvs.i_droop != 0:
+                bus: dev.Bus = get_injection_bus(elm_id=elmsvs.ID, stacubic_dict=stacubic_dict,
+                                                 buses=grid.buses, cubics_by_objid=cubics_by_objid,
+                                                 bus_by_term_id=bus_by_term_id)
+                droop_shunt: dev.ControllableShunt = convert_dgs_svs_to_droop_shunt(
+                    elmsvs=elmsvs, bus=bus, terms_by_id=terms_by_id, bus_by_term_id=bus_by_term_id)
+                _apply_cubicle_switch_state(device=droop_shunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
+                                            switch_by_cubic_id=switch_by_cubic_id)
+                shunt = droop_shunt
+                grid.add_controllable_shunt(bus=bus, api_obj=droop_shunt)
+                if use_complete_models_for_injections and complete_injection_hosts is not None:
+                    complete_injection_hosts.append(droop_shunt)
             else:
-                pass
-        elif elmsvs.i_ctrl == 1 and elmsvs.i_droop != 0:
-            bus: dev.Bus = get_injection_bus(elm_id=elmsvs.ID, stacubic_dict=stacubic_dict,
-                                             buses=grid.buses, cubics_by_objid=cubics_by_objid,
-                                             bus_by_term_id=bus_by_term_id)
-            droop_shunt: dev.ControllableShunt = convert_dgs_svs_to_droop_shunt(
-                elmsvs=elmsvs, bus=bus, terms_by_id=terms_by_id, bus_by_term_id=bus_by_term_id)
-            _apply_cubicle_switch_state(device=droop_shunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
-                                        switch_by_cubic_id=switch_by_cubic_id)
-            shunt = droop_shunt
-            grid.add_controllable_shunt(bus=bus, api_obj=droop_shunt)
-            if use_complete_models_for_injections and complete_injection_hosts is not None:
-                complete_injection_hosts.append(droop_shunt)
-        else:
-            bus, cshunt = convert_dgs_to_controllable_shunt_from_svs(
-                elmsvs=elmsvs,
-                stacubic_dict=stacubic_dict,
-                buses=grid.buses,
-                logger=logger,
-                cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id
-            )
-            _apply_cubicle_switch_state(device=cshunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
-                                        switch_by_cubic_id=switch_by_cubic_id)
-            if elmsvs.i_ctrl == 0:
-                fixed_shunt: dev.Shunt = dev.Shunt(
-                    name=cshunt.name, idtag=cshunt.idtag, G=0.0,
-                    B=cshunt.B, active=cshunt.active)
-                fixed_shunt.conn = ShuntConnectionType.Delta
-                grid.add_shunt(bus=bus, api_obj=fixed_shunt)
-                shunt = fixed_shunt
-            else:
+                bus, cshunt = convert_dgs_to_controllable_shunt_from_svs(
+                    elmsvs=elmsvs,
+                    stacubic_dict=stacubic_dict,
+                    buses=grid.buses,
+                    logger=logger,
+                    cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id
+                )
+                _apply_cubicle_switch_state(device=cshunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
+                                            switch_by_cubic_id=switch_by_cubic_id)
+                # Retain every native SVS as a controllable-shunt object so its
+                # limits, connection, and control route survive a DGS round trip.
                 grid.add_controllable_shunt(bus=bus, api_obj=cshunt)
                 shunt = cshunt
-            if use_complete_models_for_injections and complete_injection_hosts is not None:
-                complete_injection_hosts.append(shunt)
-            else:
-                pass
-
-
-        if shunt is not None:
-            if isinstance(shunt, dev.ControllableShunt):
-                # Both droop and ordinary voltage control resolve the same native
-                # controlled node and optional bus-target voltage selection.
-                node_id: str = _ref_id(elmsvs.cpCtrlNode)
-                node: dev.Bus | None = bus_by_term_id.get(node_id, None)
-                if node is not None:
-                    shunt.control_bus = node
+                if use_complete_models_for_injections and complete_injection_hosts is not None:
+                    complete_injection_hosts.append(shunt)
                 else:
-                    node = shunt.bus
-                if elmsvs.uset_mode == 1:
-                    source_node: ElmTerm | None = terms_by_id.get(node_id, None)
-                    if source_node is None:
-                        source_node = next((term for term in dgs_grid.elmterms
-                                            if bus_by_term_id.get(_ref_id(term.ID), None) is node), None)
+                    pass
+
+
+            if shunt is not None:
+                if isinstance(shunt, dev.ControllableShunt):
+                    # Both droop and ordinary voltage control resolve the same native
+                    # controlled node and optional bus-target voltage selection.
+                    node_id: str = _ref_id(elmsvs.cpCtrlNode)
+                    node: dev.Bus | None = bus_by_term_id.get(node_id, None)
+                    if node is not None:
+                        shunt.control_bus = node
                     else:
-                        pass
-                    if source_node is not None:
-                        shunt.Vset = float(source_node.vtarget)
+                        # An empty reference is local control. A named node that
+                        # does not resolve must not become local control silently.
+                        if node_id:
+                            logger.add_warning(
+                                msg=f'Controlled node {node_id} is not an imported terminal; using the local bus',
+                                device=elmsvs.loc_name or elmsvs.ID,
+                                device_class='ElmSvs',
+                                device_property='cpCtrlNode',
+                                value=node_id,
+                            )
+                        else:
+                            pass
+                        node = shunt.bus
+                    if elmsvs.uset_mode == 1:
+                        source_node: ElmTerm | None = terms_by_id.get(node_id, None)
+                        if source_node is None:
+                            source_node = next((term for term in dgs_grid.elmterms
+                                                if bus_by_term_id.get(_ref_id(term.ID), None) is node), None)
+                        else:
+                            pass
+                        if source_node is not None:
+                            shunt.Vset = float(source_node.vtarget)
+                        else:
+                            pass
                     else:
                         pass
                 else:
                     pass
+                if use_dynamic_information:
+                    # Hold the solved P/Q and voltage as event parameters. This is
+                    # the existing constant-admittance law, without API B overriding
+                    # the controller's solved operating susceptance during RMS init.
+                    template: RmsModelTemplate = get_voltage_dependent_power_rms_template(
+                        vfactory=grid.var_factory,
+                        voltage_model=VoltageDependentPowerModel.ConstantImpedance,
+                        name="DGS native SVC held susceptance")
+                    template.tpe = shunt.device_type
+                    shunt.rms_template = template
+                    grid.add_rms_model(template)
+                else:
+                    pass
             else:
                 pass
-            if use_dynamic_information:
-                # Hold the solved P/Q and voltage as event parameters. This is
-                # the existing constant-admittance law, without API B overriding
-                # the controller's solved operating susceptance during RMS init.
-                template: RmsModelTemplate = get_voltage_dependent_power_rms_template(
-                    vfactory=grid.var_factory,
-                    voltage_model=VoltageDependentPowerModel.ConstantImpedance,
-                    name="DGS native SVC held susceptance")
-                template.tpe = shunt.device_type
-                shunt.rms_template = template
-                grid.add_rms_model(template)
-            else:
-                pass
-        else:
-            pass
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmsvs.loc_name, device_class=elmsvs.element_type,
+                value=elmsvs.ID,
+            )
 
 
 def _add_elmcoup_switches(dgs_grid: DgsCircuit,
@@ -7333,21 +7478,29 @@ def _add_elmzpu_series_reactances(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmzpu in dgs_grid.elmzpus:
-        reactance = convert_dgs_common_impedance_to_series_reactance(
-            element=elmzpu,
-            buses=grid.buses,
-            bus_by_terminal_id=bus_by_term_id,
-            stacubic_dict=stacubic_dict,
-            cubics_by_obj_id=cubics_by_objid,
-            logger=logger,
-            Sbase_vg=baseMVA
-        )
-        fold_id = _ref_id(elmzpu.fold_id)
-        if fold_id is not None and fold_id != "":
-            branch_group = branch_group_by_id.get(fold_id)
-            if branch_group is not None:
-                reactance.group = branch_group
-        grid.add_series_reactance(reactance)
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            reactance = convert_dgs_common_impedance_to_series_reactance(
+                element=elmzpu,
+                buses=grid.buses,
+                bus_by_terminal_id=bus_by_term_id,
+                stacubic_dict=stacubic_dict,
+                cubics_by_obj_id=cubics_by_objid,
+                logger=logger,
+                Sbase_vg=baseMVA
+            )
+            fold_id = _ref_id(elmzpu.fold_id)
+            if fold_id is not None and fold_id != "":
+                branch_group = branch_group_by_id.get(fold_id)
+                if branch_group is not None:
+                    reactance.group = branch_group
+            grid.add_series_reactance(reactance)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmzpu.loc_name, device_class=elmzpu.element_type,
+                value=elmzpu.ID,
+            )
 
 
 def _add_elmscap_series_reactances(dgs_grid: DgsCircuit,
@@ -7372,24 +7525,32 @@ def _add_elmscap_series_reactances(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmscap in dgs_grid.elmscaps:
-        reactance = convert_dgs_series_capacitor_to_reactance(
-            element=elmscap,
-            buses=grid.buses,
-            bus_by_terminal_id=bus_by_term_id,
-            stacubic_dict=stacubic_dict,
-            cubics_by_obj_id=cubics_by_objid,
-            logger=logger,
-            sbase_mva=baseMVA
-        )
-        fold_id = _ref_id(elmscap.fold_id)
-        if fold_id is not None and fold_id != "":
-            branch_group = branch_group_by_id.get(fold_id)
-            if branch_group is not None:
-                reactance.group = branch_group
-        if isinstance(reactance, dev.Switch):
-            grid.add_switch(obj=reactance)
-        else:
-            grid.add_series_reactance(obj=reactance)
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            reactance = convert_dgs_series_capacitor_to_reactance(
+                element=elmscap,
+                buses=grid.buses,
+                bus_by_terminal_id=bus_by_term_id,
+                stacubic_dict=stacubic_dict,
+                cubics_by_obj_id=cubics_by_objid,
+                logger=logger,
+                sbase_mva=baseMVA
+            )
+            fold_id = _ref_id(elmscap.fold_id)
+            if fold_id is not None and fold_id != "":
+                branch_group = branch_group_by_id.get(fold_id)
+                if branch_group is not None:
+                    reactance.group = branch_group
+            if isinstance(reactance, dev.Switch):
+                grid.add_switch(obj=reactance)
+            else:
+                grid.add_series_reactance(obj=reactance)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmscap.loc_name, device_class=elmscap.element_type,
+                value=elmscap.ID,
+            )
 
 
 def _add_elmsind_series_reactances(dgs_grid: DgsCircuit,
@@ -7416,25 +7577,33 @@ def _add_elmsind_series_reactances(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmsind in dgs_grid.elmsinds:
-        reactance = convert_dgs_to_series_reactance(
-            element=elmsind,
-            buses=grid.buses,
-            bus_by_terminal_id=bus_by_term_id,
-            stacubic_dict=stacubic_dict,
-            cubics_by_obj_id=cubics_by_objid,
-            typsind_dict=typsind_raw_dict,
-            logger=logger,
-            sbase_mva=baseMVA
-        )
-        fold_id = _ref_id(elmsind.fold_id)
-        if fold_id is not None and fold_id != "":
-            branch_group = branch_group_by_id.get(fold_id)
-            if branch_group is not None:
-                reactance.group = branch_group
-        if isinstance(reactance, dev.DcLine):
-            grid.add_dc_line(obj=reactance)
-        else:
-            grid.add_series_reactance(obj=reactance)
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            reactance = convert_dgs_to_series_reactance(
+                element=elmsind,
+                buses=grid.buses,
+                bus_by_terminal_id=bus_by_term_id,
+                stacubic_dict=stacubic_dict,
+                cubics_by_obj_id=cubics_by_objid,
+                typsind_dict=typsind_raw_dict,
+                logger=logger,
+                sbase_mva=baseMVA
+            )
+            fold_id = _ref_id(elmsind.fold_id)
+            if fold_id is not None and fold_id != "":
+                branch_group = branch_group_by_id.get(fold_id)
+                if branch_group is not None:
+                    reactance.group = branch_group
+            if isinstance(reactance, dev.DcLine):
+                grid.add_dc_line(obj=reactance)
+            else:
+                grid.add_series_reactance(obj=reactance)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmsind.loc_name, device_class=elmsind.element_type,
+                value=elmsind.ID,
+            )
 
 
 def _add_elmtr2_transformers(dgs_grid: DgsCircuit,
@@ -7469,30 +7638,38 @@ def _add_elmtr2_transformers(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmtr2 in dgs_grid.elmtr2s:
-        parallel_count = _get_parallel_device_count(count=int(elmtr2.ntnum))
-        for parallel_index in range(parallel_count):
-            trafo = convert_dgs_to_transformer(
-                tr2=elmtr2,
-                buses=grid.buses,
-                stacubic_dict=stacubic_dict,
-                templates_dict=typtr2_dict,
-                typtr2_dict=typtr2_raw_dict,
-                freq=frequency,
-                baseMVA=baseMVA,
-                logger=logger,
-                cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id,
-                switch_by_cubic_id=switch_by_cubic_id,
-                phase_map=phase_map,
-                parallel_index=parallel_index,
-                parallel_count=parallel_count
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            parallel_count = _get_parallel_device_count(count=int(elmtr2.ntnum))
+            for parallel_index in range(parallel_count):
+                trafo = convert_dgs_to_transformer(
+                    tr2=elmtr2,
+                    buses=grid.buses,
+                    stacubic_dict=stacubic_dict,
+                    templates_dict=typtr2_dict,
+                    typtr2_dict=typtr2_raw_dict,
+                    freq=frequency,
+                    baseMVA=baseMVA,
+                    logger=logger,
+                    cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id,
+                    switch_by_cubic_id=switch_by_cubic_id,
+                    phase_map=phase_map,
+                    parallel_index=parallel_index,
+                    parallel_count=parallel_count
+                )
+                fold_id = _ref_id(elmtr2.fold_id)
+                if fold_id is not None and fold_id != "":
+                    branch_group = branch_group_by_id.get(fold_id)
+                    if branch_group is not None:
+                        trafo.group = branch_group
+                grid.add_transformer2w(obj=trafo)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmtr2.loc_name, device_class=elmtr2.element_type,
+                value=elmtr2.ID,
             )
-            fold_id = _ref_id(elmtr2.fold_id)
-            if fold_id is not None and fold_id != "":
-                branch_group = branch_group_by_id.get(fold_id)
-                if branch_group is not None:
-                    trafo.group = branch_group
-            grid.add_transformer2w(obj=trafo)
 
 
 def _add_elmtr3_transformers(dgs_grid: DgsCircuit,
@@ -7521,56 +7698,64 @@ def _add_elmtr3_transformers(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmtr3 in dgs_grid.elmtr3s:
-        tr3_typ_id: str | None = _ref_id(elmtr3.typ_id)
-        if tr3_typ_id is None or tr3_typ_id == "":
-            logger.add_warning(
-                f"missing typ_id (no TypTr3 reference in DGS)",
-                device=f"{elmtr3.loc_name}' (ID={elmtr3.ID}) ",
-                device_class="Transformer3W",
-            )
-            continue
-        if typtr3_dict.get(tr3_typ_id, None) is None:
-            logger.add_warning(
-                f"referenced TypTr3 not found",
-                device=f"{elmtr3.loc_name}' (ID={elmtr3.ID}) ",
-                device_class="Transformer3W",
-                value=str(elmtr3.typ_id)
-            )
-            continue
-        term_ids: List[str] = get_terminal_ids(element_id=elmtr3.ID, cubics_by_objid=cubics_by_objid)
-        if len(term_ids) != 3:
-            bus_ids: List[int] | None = stacubic_dict.get(_ref_id(elmtr3.ID), None)
-            if bus_ids is None or len(bus_ids) != 3:
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            tr3_typ_id: str | None = _ref_id(elmtr3.typ_id)
+            if tr3_typ_id is None or tr3_typ_id == "":
                 logger.add_warning(
-                    f"Not connected to exactly 3 terminals",
+                    f"missing typ_id (no TypTr3 reference in DGS)",
                     device=f"{elmtr3.loc_name}' (ID={elmtr3.ID}) ",
                     device_class="Transformer3W",
                 )
                 continue
-        parallel_count = _get_parallel_device_count(count=int(elmtr3.nt3nm))
-        for parallel_index in range(parallel_count):
-            trafo3w: dev.Transformer3W = convert_dgs_to_transformer3w(
-                tr3=elmtr3,
-                buses=grid.buses,
-                stacubic_dict=stacubic_dict,
-                templates_dict=typtr3_dict,
-                baseMVA=baseMVA,
-                logger=logger,
-                cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id,
-                switch_by_cubic_id=switch_by_cubic_id,
-                parallel_index=parallel_index,
-                parallel_count=parallel_count
+            if typtr3_dict.get(tr3_typ_id, None) is None:
+                logger.add_warning(
+                    f"referenced TypTr3 not found",
+                    device=f"{elmtr3.loc_name}' (ID={elmtr3.ID}) ",
+                    device_class="Transformer3W",
+                    value=str(elmtr3.typ_id)
+                )
+                continue
+            term_ids: List[str] = get_terminal_ids(element_id=elmtr3.ID, cubics_by_objid=cubics_by_objid)
+            if len(term_ids) != 3:
+                bus_ids: List[int] | None = stacubic_dict.get(_ref_id(elmtr3.ID), None)
+                if bus_ids is None or len(bus_ids) != 3:
+                    logger.add_warning(
+                        f"Not connected to exactly 3 terminals",
+                        device=f"{elmtr3.loc_name}' (ID={elmtr3.ID}) ",
+                        device_class="Transformer3W",
+                    )
+                    continue
+            parallel_count = _get_parallel_device_count(count=int(elmtr3.nt3nm))
+            for parallel_index in range(parallel_count):
+                trafo3w: dev.Transformer3W = convert_dgs_to_transformer3w(
+                    tr3=elmtr3,
+                    buses=grid.buses,
+                    stacubic_dict=stacubic_dict,
+                    templates_dict=typtr3_dict,
+                    baseMVA=baseMVA,
+                    logger=logger,
+                    cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id,
+                    switch_by_cubic_id=switch_by_cubic_id,
+                    parallel_index=parallel_index,
+                    parallel_count=parallel_count
+                )
+                grid.add_bus(obj=trafo3w.bus0)
+                fold_id = _ref_id(elmtr3.fold_id)
+                if fold_id is not None and fold_id != "":
+                    branch_group = branch_group_by_id.get(fold_id)
+                    if branch_group is not None:
+                        trafo3w.winding1.group = branch_group
+                        trafo3w.winding2.group = branch_group
+                        trafo3w.winding3.group = branch_group
+                grid.add_transformer3w(obj=trafo3w)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmtr3.loc_name, device_class=elmtr3.element_type,
+                value=elmtr3.ID,
             )
-            grid.add_bus(obj=trafo3w.bus0)
-            fold_id = _ref_id(elmtr3.fold_id)
-            if fold_id is not None and fold_id != "":
-                branch_group = branch_group_by_id.get(fold_id)
-                if branch_group is not None:
-                    trafo3w.winding1.group = branch_group
-                    trafo3w.winding2.group = branch_group
-                    trafo3w.winding3.group = branch_group
-            grid.add_transformer3w(obj=trafo3w)
 
 
 def _add_elmtr4_transformers(dgs_grid: DgsCircuit,
@@ -7599,55 +7784,63 @@ def _add_elmtr4_transformers(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmtr4 in dgs_grid.elmtr4s:
-        tr4_typ_id: str | None = _ref_id(elmtr4.typ_id)
-        if tr4_typ_id is None or tr4_typ_id == "":
-            logger.add_warning(
-                f"missing typ_id (no TypTr4 reference in DGS)",
-                device=f"{elmtr4.loc_name}' (ID={elmtr4.ID}) ",
-                device_class="Transformer4W",
-            )
-            continue
-        if typtr4_dict.get(tr4_typ_id, None) is None:
-            logger.add_warning(
-                f"referenced TypTr4 not found",
-                device=f"{elmtr4.loc_name}' (ID={elmtr4.ID}) ",
-                device_class="Transformer4W",
-                value=str(elmtr4.typ_id)
-            )
-            continue
-        term_ids: List[str] = get_terminal_ids(element_id=elmtr4.ID, cubics_by_objid=cubics_by_objid)
-        if len(term_ids) != 4:
-            bus_ids: List[int] | None = stacubic_dict.get(_ref_id(elmtr4.ID), None)
-            if bus_ids is None or len(bus_ids) != 4:
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            tr4_typ_id: str | None = _ref_id(elmtr4.typ_id)
+            if tr4_typ_id is None or tr4_typ_id == "":
                 logger.add_warning(
-                    f"Not connected to exactly 4 terminals",
+                    f"missing typ_id (no TypTr4 reference in DGS)",
                     device=f"{elmtr4.loc_name}' (ID={elmtr4.ID}) ",
                     device_class="Transformer4W",
                 )
                 continue
-        parallel_count = _get_parallel_device_count(count=int(elmtr4.nt4nm))
-        for parallel_index in range(parallel_count):
-            trafo4w: dev.TransformerNW = convert_dgs_to_transformer4w(
-                tr4=elmtr4,
-                buses=grid.buses,
-                stacubic_dict=stacubic_dict,
-                templates_dict=typtr4_dict,
-                baseMVA=baseMVA,
-                logger=logger,
-                cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id,
-                switch_by_cubic_id=switch_by_cubic_id,
-                parallel_index=parallel_index,
-                parallel_count=parallel_count
+            if typtr4_dict.get(tr4_typ_id, None) is None:
+                logger.add_warning(
+                    f"referenced TypTr4 not found",
+                    device=f"{elmtr4.loc_name}' (ID={elmtr4.ID}) ",
+                    device_class="Transformer4W",
+                    value=str(elmtr4.typ_id)
+                )
+                continue
+            term_ids: List[str] = get_terminal_ids(element_id=elmtr4.ID, cubics_by_objid=cubics_by_objid)
+            if len(term_ids) != 4:
+                bus_ids: List[int] | None = stacubic_dict.get(_ref_id(elmtr4.ID), None)
+                if bus_ids is None or len(bus_ids) != 4:
+                    logger.add_warning(
+                        f"Not connected to exactly 4 terminals",
+                        device=f"{elmtr4.loc_name}' (ID={elmtr4.ID}) ",
+                        device_class="Transformer4W",
+                    )
+                    continue
+            parallel_count = _get_parallel_device_count(count=int(elmtr4.nt4nm))
+            for parallel_index in range(parallel_count):
+                trafo4w: dev.TransformerNW = convert_dgs_to_transformer4w(
+                    tr4=elmtr4,
+                    buses=grid.buses,
+                    stacubic_dict=stacubic_dict,
+                    templates_dict=typtr4_dict,
+                    baseMVA=baseMVA,
+                    logger=logger,
+                    cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id,
+                    switch_by_cubic_id=switch_by_cubic_id,
+                    parallel_index=parallel_index,
+                    parallel_count=parallel_count
+                )
+                grid.add_bus(obj=trafo4w.bus0)
+                fold_id = _ref_id(elmtr4.fold_id)
+                if fold_id is not None and fold_id != "":
+                    branch_group = branch_group_by_id.get(fold_id)
+                    if branch_group is not None:
+                        for winding in trafo4w.windings:
+                            winding.group = branch_group
+                grid.add_transformer_nw(obj=trafo4w)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmtr4.loc_name, device_class=elmtr4.element_type,
+                value=elmtr4.ID,
             )
-            grid.add_bus(obj=trafo4w.bus0)
-            fold_id = _ref_id(elmtr4.fold_id)
-            if fold_id is not None and fold_id != "":
-                branch_group = branch_group_by_id.get(fold_id)
-                if branch_group is not None:
-                    for winding in trafo4w.windings:
-                        winding.group = branch_group
-            grid.add_transformer_nw(obj=trafo4w)
 
 
 def _build_stacubic_mappings(stacubics: List[StaCubic]) -> Tuple[Dict[str, List[int]], Dict[str, List[StaCubic]]]:
@@ -8294,102 +8487,110 @@ def _add_typtow_templates(dgs_grid: DgsCircuit,
     """
     overhead_line_type_dict: Dict[str, dev.OverheadLineType] = dict()
     for typtow in dgs_grid.typtows:
-        tow_id = _ref_id(typtow.ID)
-        if tow_id is not None:
-            if typtow.i_mode == 0:
-                phase_counts = [
-                    max(0, min(int(typtow.nphas[index]), 3))
-                    if index < len(typtow.nphas)
-                    else 3
-                    for index in range(len(typtow.pcond_c))
-                ]
-                expected_conductors = sum(phase_counts)
-                phase_order_by_line_id: Dict[str, Tuple[int, ...]] = dict()
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            tow_id = _ref_id(typtow.ID)
+            if tow_id is not None:
+                if typtow.i_mode == 0:
+                    phase_counts = [
+                        max(0, min(int(typtow.nphas[index]), 3))
+                        if index < len(typtow.nphas)
+                        else 3
+                        for index in range(len(typtow.pcond_c))
+                    ]
+                    expected_conductors = sum(phase_counts)
+                    phase_order_by_line_id: Dict[str, Tuple[int, ...]] = dict()
 
-                # TypTow describes the physical circuits, while the line
-                # cubicles identify their electrical N/A/B/C conductors.
-                for line in dgs_grid.elmlnes:
-                    if _ref_id(line.typ_id) != tow_id:
+                    # TypTow describes the physical circuits, while the line
+                    # cubicles identify their electrical N/A/B/C conductors.
+                    for line in dgs_grid.elmlnes:
+                        if _ref_id(line.typ_id) != tow_id:
+                            continue
+
+                        line_phase_orders: Set[Tuple[int, ...]] = set()
+                        for cubic in cubics_by_objid.get(_ref_id(line.ID), []):
+                            phases = tuple(_get_cubic_phases(cubic=cubic, phase_map=phase_map))
+                            if len(phases) == expected_conductors:
+                                line_phase_orders.add(phases)
+
+                        if len(line_phase_orders) == 1:
+                            line_phase_order = next(iter(line_phase_orders))
+                            phase_order_by_line_id[line.ID] = line_phase_order
+                            line_id = _ref_id(line.ID)
+                            if line_id is not None:
+                                phase_order_by_line_id[line_id] = line_phase_order
+                        elif len(line_phase_orders) > 1:
+                            logger.add_warning(
+                                "Line cubicles have different phase layouts; keeping the shared tower template.",
+                                device=line.loc_name,
+                                device_class="ElmLne",
+                                value=sorted(line_phase_orders),
+                            )
+
+                    phase_orders = set(phase_order_by_line_id.values())
+
+                    phase_order: List[int] | None = None
+                    if len(phase_orders) == 1:
+                        phase_order = list(next(iter(phase_orders)))
+                    elif len(phase_orders) > 1:
+                        ohl_types_by_phase_order: Dict[Tuple[int, ...], dev.OverheadLineType] = dict()
+                        phase_labels = ("N", "A", "B", "C")
+                        for resolved_phase_order in sorted(phase_orders):
+                            ohl_type = convert_dgs_to_overhead_line_type_geometrical_parameters(
+                                typtow=typtow,
+                                typcon_by_id=typcon_raw_dict,
+                                wire_by_id=wire_type_dict,
+                                default_frequency_hz=frequency,
+                                phase_order=list(resolved_phase_order),
+                            )
+                            phase_suffix = "".join(phase_labels[phase] for phase in resolved_phase_order)
+                            ohl_type.name = f"{ohl_type.name}_{phase_suffix}"
+                            ohl_type.idtag = f"{tow_id}_{phase_suffix}"
+                            ohl_types_by_phase_order[resolved_phase_order] = ohl_type
+                            grid.overhead_line_types.append(ohl_type)
+
+                        default_phase_order = sorted(phase_orders)[0]
+                        overhead_line_type_dict[tow_id] = ohl_types_by_phase_order[default_phase_order]
+                        overhead_line_type_dict[typtow.ID] = ohl_types_by_phase_order[default_phase_order]
+                        for line_id, resolved_phase_order in phase_order_by_line_id.items():
+                            overhead_line_type_dict[line_id] = ohl_types_by_phase_order[resolved_phase_order]
                         continue
+                    elif phase_counts == [3, 1]:
+                        phase_order = [1, 2, 3, 0]
 
-                    line_phase_orders: Set[Tuple[int, ...]] = set()
-                    for cubic in cubics_by_objid.get(_ref_id(line.ID), []):
-                        phases = tuple(_get_cubic_phases(cubic=cubic, phase_map=phase_map))
-                        if len(phases) == expected_conductors:
-                            line_phase_orders.add(phases)
-
-                    if len(line_phase_orders) == 1:
-                        line_phase_order = next(iter(line_phase_orders))
-                        phase_order_by_line_id[line.ID] = line_phase_order
-                        line_id = _ref_id(line.ID)
-                        if line_id is not None:
-                            phase_order_by_line_id[line_id] = line_phase_order
-                    elif len(line_phase_orders) > 1:
-                        logger.add_warning(
-                            "Line cubicles have different phase layouts; keeping the shared tower template.",
-                            device=line.loc_name,
-                            device_class="ElmLne",
-                            value=sorted(line_phase_orders),
-                        )
-
-                phase_orders = set(phase_order_by_line_id.values())
-
-                phase_order: List[int] | None = None
-                if len(phase_orders) == 1:
-                    phase_order = list(next(iter(phase_orders)))
-                elif len(phase_orders) > 1:
-                    ohl_types_by_phase_order: Dict[Tuple[int, ...], dev.OverheadLineType] = dict()
-                    phase_labels = ("N", "A", "B", "C")
-                    for resolved_phase_order in sorted(phase_orders):
-                        ohl_type = convert_dgs_to_overhead_line_type_geometrical_parameters(
-                            typtow=typtow,
-                            typcon_by_id=typcon_raw_dict,
-                            wire_by_id=wire_type_dict,
-                            default_frequency_hz=frequency,
-                            phase_order=list(resolved_phase_order),
-                        )
-                        phase_suffix = "".join(phase_labels[phase] for phase in resolved_phase_order)
-                        ohl_type.name = f"{ohl_type.name}_{phase_suffix}"
-                        ohl_type.idtag = f"{tow_id}_{phase_suffix}"
-                        ohl_types_by_phase_order[resolved_phase_order] = ohl_type
-                        grid.overhead_line_types.append(ohl_type)
-
-                    default_phase_order = sorted(phase_orders)[0]
-                    overhead_line_type_dict[tow_id] = ohl_types_by_phase_order[default_phase_order]
-                    overhead_line_type_dict[typtow.ID] = ohl_types_by_phase_order[default_phase_order]
-                    for line_id, resolved_phase_order in phase_order_by_line_id.items():
-                        overhead_line_type_dict[line_id] = ohl_types_by_phase_order[resolved_phase_order]
-                    continue
-                elif phase_counts == [3, 1]:
-                    phase_order = [1, 2, 3, 0]
-
-                ohl_type = convert_dgs_to_overhead_line_type_geometrical_parameters(
-                    typtow=typtow,
-                    typcon_by_id=typcon_raw_dict,
-                    wire_by_id=wire_type_dict,
-                    default_frequency_hz=frequency,
-                    phase_order=phase_order,
-                )
-                overhead_line_type_dict[tow_id] = ohl_type
-                overhead_line_type_dict[typtow.ID] = ohl_type
-                grid.overhead_line_types.append(ohl_type)
-            elif typtow.i_mode == 1:
-                ohl_type = convert_dgs_to_overhead_line_type_electrical_parameters(
-                    typtow=typtow,
-                    typcon_by_id=typcon_raw_dict,
-                    wire_by_id=wire_type_dict,
-                    default_frequency_hz=frequency,
-                )
-                typlne_dict[tow_id] = ohl_type
-                typlne_dict[typtow.ID] = ohl_type
-                grid.sequence_line_types.append(ohl_type)
+                    ohl_type = convert_dgs_to_overhead_line_type_geometrical_parameters(
+                        typtow=typtow,
+                        typcon_by_id=typcon_raw_dict,
+                        wire_by_id=wire_type_dict,
+                        default_frequency_hz=frequency,
+                        phase_order=phase_order,
+                    )
+                    overhead_line_type_dict[tow_id] = ohl_type
+                    overhead_line_type_dict[typtow.ID] = ohl_type
+                    grid.overhead_line_types.append(ohl_type)
+                elif typtow.i_mode == 1:
+                    ohl_type = convert_dgs_to_overhead_line_type_electrical_parameters(
+                        typtow=typtow,
+                        typcon_by_id=typcon_raw_dict,
+                        wire_by_id=wire_type_dict,
+                        default_frequency_hz=frequency,
+                    )
+                    typlne_dict[tow_id] = ohl_type
+                    typlne_dict[typtow.ID] = ohl_type
+                    grid.sequence_line_types.append(ohl_type)
+                else:
+                    logger.add_warning("TypTow i_mode not recognized",
+                                       device_class="TypTow",
+                                       device_property="i_mode",
+                                       value=typtow.i_mode)
             else:
-                logger.add_warning("TypTow i_mode not recognized",
-                                   device_class="TypTow",
-                                   device_property="i_mode",
-                                   value=typtow.i_mode)
-        else:
-            pass
+                pass
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=typtow.loc_name, device_class=typtow.element_type,
+                value=typtow.ID,
+            )
     return overhead_line_type_dict
 
 
@@ -8632,82 +8833,90 @@ def _add_elmlne_lines(dgs_grid: DgsCircuit,
     """
     line_by_dgs_id: Dict[str, List[dev.Line]] = dict()
     for elmlne in dgs_grid.elmlnes:
-        term_ids: List[str] = get_terminal_ids(element_id=elmlne.ID, cubics_by_objid=cubics_by_objid)
-        if len(term_ids) != 2:
-            bus_ids: List[int] | None = stacubic_dict.get(_ref_id(elmlne.ID), None)
-            if bus_ids is None or len(bus_ids) != 2:
-                if len(term_ids) == 1:
-                    # A one-ended line is a disconnected source artefact rather
-                    # than a partially constructible VeraGrid branch. Record the
-                    # intentional omission without presenting it as an import
-                    # warning because no invalid object enters the final circuit.
-                    logger.add_info(
-                        msg="Skipped disconnected one-terminal line",
-                        device=f"{elmlne.loc_name}' (ID={elmlne.ID}) ",
-                        device_class="ElmLne",
-                        value=len(term_ids),
-                        expected_value="2",
-                    )
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            term_ids: List[str] = get_terminal_ids(element_id=elmlne.ID, cubics_by_objid=cubics_by_objid)
+            if len(term_ids) != 2:
+                bus_ids: List[int] | None = stacubic_dict.get(_ref_id(elmlne.ID), None)
+                if bus_ids is None or len(bus_ids) != 2:
+                    if len(term_ids) == 1:
+                        # A one-ended line is a disconnected source artefact rather
+                        # than a partially constructible VeraGrid branch. Record the
+                        # intentional omission without presenting it as an import
+                        # warning because no invalid object enters the final circuit.
+                        logger.add_info(
+                            msg="Skipped disconnected one-terminal line",
+                            device=f"{elmlne.loc_name}' (ID={elmlne.ID}) ",
+                            device_class="ElmLne",
+                            value=len(term_ids),
+                            expected_value="2",
+                        )
+                    else:
+                        # Zero-ended and over-connected branches remain suspicious
+                        # source states that users need to review explicitly.
+                        logger.add_warning(
+                            msg="not connected to exactly 2 terminals",
+                            device=f"{elmlne.loc_name}' (ID={elmlne.ID}) ",
+                            device_class="ElmLne",
+                            value=len(term_ids),
+                            expected_value="2",
+                        )
+                    continue
                 else:
-                    # Zero-ended and over-connected branches remain suspicious
-                    # source states that users need to review explicitly.
-                    logger.add_warning(
-                        msg="not connected to exactly 2 terminals",
-                        device=f"{elmlne.loc_name}' (ID={elmlne.ID}) ",
-                        device_class="ElmLne",
-                        value=len(term_ids),
-                        expected_value="2",
-                    )
-                continue
-            else:
-                pass
+                    pass
 
-        parallel_count = _get_parallel_device_count(count=int(elmlne.nlnum))
-        for parallel_index in range(parallel_count):
-            line: dev.Line | dev.DcLine = convert_dgs_to_line(
-                lne=elmlne,
-                buses=grid.buses,
-                stacubic_dict=stacubic_dict,
-                sequence_templates_dict=typlne_dict,
-                dc_cable_type_dict=dc_cable_type_dict,
-                source_line_type_dict=source_line_type_dict,
-                overhead_line_type_dict=overhead_line_type_dict,
-                underground_line_type_dict=underground_line_type_dict,
-                line_type_by_line_id=line_type_by_line_id,
-                line_sections_by_line_id=line_sections_by_line_id,
-                tower_template_by_line_id=tower_template_by_line_id,
-                freq=frequency,
-                baseMVA=baseMVA,
-                logger=logger,
-                cubics_by_objid=cubics_by_objid,
-                bus_by_term_id=bus_by_term_id,
-                phase_map=phase_map,
-                parallel_index=parallel_index,
-                parallel_count=parallel_count
+            parallel_count = _get_parallel_device_count(count=int(elmlne.nlnum))
+            for parallel_index in range(parallel_count):
+                line: dev.Line | dev.DcLine = convert_dgs_to_line(
+                    lne=elmlne,
+                    buses=grid.buses,
+                    stacubic_dict=stacubic_dict,
+                    sequence_templates_dict=typlne_dict,
+                    dc_cable_type_dict=dc_cable_type_dict,
+                    source_line_type_dict=source_line_type_dict,
+                    overhead_line_type_dict=overhead_line_type_dict,
+                    underground_line_type_dict=underground_line_type_dict,
+                    line_type_by_line_id=line_type_by_line_id,
+                    line_sections_by_line_id=line_sections_by_line_id,
+                    tower_template_by_line_id=tower_template_by_line_id,
+                    freq=frequency,
+                    baseMVA=baseMVA,
+                    logger=logger,
+                    cubics_by_objid=cubics_by_objid,
+                    bus_by_term_id=bus_by_term_id,
+                    phase_map=phase_map,
+                    parallel_index=parallel_index,
+                    parallel_count=parallel_count
+                )
+                fold_id = _ref_id(elmlne.fold_id)
+                if fold_id is not None and fold_id != "":
+                    branch_group = branch_group_by_id.get(fold_id)
+                    if branch_group is not None:
+                        line.group = branch_group
+                if isinstance(line, dev.DcLine):
+                    grid.add_dc_line(obj=line)
+                else:
+                    grid.add_line(obj=line, logger=logger)
+
+                lid_raw = elmlne.ID
+                lid = _ref_id(lid_raw)
+                if isinstance(line, dev.Line):
+                    if lid is not None:
+                        line_by_dgs_id.setdefault(lid, list()).append(line)
+                    else:
+                        pass
+                    if lid_raw is not None and lid_raw != "":
+                        line_by_dgs_id.setdefault(lid_raw, list()).append(line)
+                    else:
+                        pass
+                else:
+                    pass
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmlne.loc_name, device_class=elmlne.element_type,
+                value=elmlne.ID,
             )
-            fold_id = _ref_id(elmlne.fold_id)
-            if fold_id is not None and fold_id != "":
-                branch_group = branch_group_by_id.get(fold_id)
-                if branch_group is not None:
-                    line.group = branch_group
-            if isinstance(line, dev.DcLine):
-                grid.add_dc_line(obj=line)
-            else:
-                grid.add_line(obj=line, logger=logger)
-
-            lid_raw = elmlne.ID
-            lid = _ref_id(lid_raw)
-            if isinstance(line, dev.Line):
-                if lid is not None:
-                    line_by_dgs_id.setdefault(lid, list()).append(line)
-                else:
-                    pass
-                if lid_raw is not None and lid_raw != "":
-                    line_by_dgs_id.setdefault(lid_raw, list()).append(line)
-                else:
-                    pass
-            else:
-                pass
     return line_by_dgs_id
 
 
@@ -8731,128 +8940,138 @@ def _apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmtow in dgs_grid.elmtows:
-        if int(elmtow.outserv) != 0:
-            continue
-        if len(elmtow.pGeo) == 0:
-            logger.add_warning(
-                f"no pGeo specified, skipping tower binding",
-                device=f"{elmtow.loc_name}' (ID={elmtow.ID}) ",
-                device_class="ElmTow"
-            )
-            continue
-
-        geo_ptr = elmtow.pGeo[0]
-        if geo_ptr is None:
-            logger.add_warning(
-                f"pGeo[0] is empty, skipping tower binding",
-                device=f"{elmtow.loc_name}' (ID={elmtow.ID}) ",
-                device_class="ElmTow"
-            )
-            continue
-
-        geo_id = _ref_id(geo_ptr)
-        ohl_type = overhead_line_type_dict.get(geo_id)
-        if ohl_type is None:
-            ohl_type = overhead_line_type_dict.get(geo_ptr)
-        if ohl_type is None:
-            logger.add_warning(
-                f"referenced tower type not found",
-                device=f"{elmtow.loc_name}' (ID={elmtow.ID}) ",
-                device_class="ElmTow",
-                value=str(geo_ptr)
-            )
-            continue
-
-        if len(elmtow.dphasing) < len(elmtow.plines):
-            logger.add_warning("Missing tower phase arrangement; assuming ABC. Export ElmTow e:dphasing.",
-                               device=elmtow.loc_name, device_class="ElmTow")
-        else:
-            pass
-        if any(code < 0 or code > 5 for code in elmtow.dphasing):
-            raise ValueError(f"{elmtow.loc_name}: unsupported ElmTow dphasing {elmtow.dphasing}")
-        else:
-            pass
-        complete_section: bool = not any(value != 0 for value in elmtow.ctransp) and len(elmtow.pGeo) == 1
-        if not complete_section:
-            logger.add_warning("Transposed or multi-section tower coupling is not supported; "
-                               "retaining independent line templates.",
-                               device=elmtow.loc_name, device_class="ElmTow")
-        else:
-            pass
-        if any(code != 0 for code in elmtow.dphasing):
-            # Relabel a catalogue variant; never change the geometry shared by other sections.
-            phase_labels: tuple[tuple[int, int, int], ...] = (
-                (1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1))
-            original: dev.OverheadLineType = ohl_type
-            ohl_type = ohl_type.copy(forced_new_idtag=True)
-            ohl_type.wires_in_tower.data.clear()
-            ohl_type.name = f"{ohl_type.name} ({elmtow.loc_name})"
-            for relationship in original.wires_in_tower.data:
-                new_phase: int = relationship.phase
-                if relationship.phase > 0:
-                    circuit: int = (relationship.phase - 1) // 3
-                    phase: int = (relationship.phase - 1) % 3
-                    code: int = elmtow.dphasing[circuit] if circuit < len(elmtow.dphasing) else 0
-                    new_phase = 3 * circuit + phase_labels[code][phase]
-                else:
-                    pass
-                ohl_type.add_wire_relationship(wire=relationship.wire, xpos=relationship.xpos,
-                                               ypos=relationship.ypos, phase=new_phase)
-            # Existing per-circuit template accessors expect N, then electrical ABC blocks.
-            order: np.ndarray = np.argsort([wire.phase for wire in ohl_type.wires_in_tower.data], kind='stable')
-            ohl_type.wires_in_tower.data = [ohl_type.wires_in_tower.data[i] for i in order]
-            ohl_type.compute()
-            if grid is not None:
-                grid.overhead_line_types.append(ohl_type)
-            else:
-                pass
-        else:
-            pass
-
-        for idx, line_ptr in enumerate(elmtow.plines):
-            if line_ptr is None:
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            if int(elmtow.outserv) != 0:
                 continue
-            line_id = _ref_id(line_ptr)
-            api_lines = line_by_dgs_id.get(line_id, list())
-            if len(api_lines) == 0:
-                api_lines = line_by_dgs_id.get(line_ptr, list())
-            if len(api_lines) == 0:
+            if len(elmtow.pGeo) == 0:
                 logger.add_warning(
-                    f"referenced line type not found",
+                    f"no pGeo specified, skipping tower binding",
                     device=f"{elmtow.loc_name}' (ID={elmtow.ID}) ",
-                    device_class="ElmTow",
-                    value=str(line_ptr)
+                    device_class="ElmTow"
                 )
                 continue
 
-            circuit_idx = int(idx) + 1
-            for api_line in api_lines:
-                try:
-                    api_line.set_circuit_idx(val=circuit_idx, obj=ohl_type)
-                    api_line.apply_template(obj=ohl_type, Sbase=baseMVA, freq=frequency, logger=logger)
-                    if complete_section:
-                        api_line.coupling_group = str(elmtow.ID)
-                        api_line.coupling_reversed = idx < len(elmtow.dpolar) and elmtow.dpolar[idx] != 0
+            geo_ptr = elmtow.pGeo[0]
+            if geo_ptr is None:
+                logger.add_warning(
+                    f"pGeo[0] is empty, skipping tower binding",
+                    device=f"{elmtow.loc_name}' (ID={elmtow.ID}) ",
+                    device_class="ElmTow"
+                )
+                continue
+
+            geo_id = _ref_id(geo_ptr)
+            ohl_type = overhead_line_type_dict.get(geo_id)
+            if ohl_type is None:
+                ohl_type = overhead_line_type_dict.get(geo_ptr)
+            if ohl_type is None:
+                logger.add_warning(
+                    f"referenced tower type not found",
+                    device=f"{elmtow.loc_name}' (ID={elmtow.ID}) ",
+                    device_class="ElmTow",
+                    value=str(geo_ptr)
+                )
+                continue
+
+            if len(elmtow.dphasing) < len(elmtow.plines):
+                logger.add_warning("Missing tower phase arrangement; assuming ABC. Export ElmTow e:dphasing.",
+                                   device=elmtow.loc_name, device_class="ElmTow")
+            else:
+                pass
+            if any(code < 0 or code > 5 for code in elmtow.dphasing):
+                raise ValueError(f"{elmtow.loc_name}: unsupported ElmTow dphasing {elmtow.dphasing}")
+            else:
+                pass
+            complete_section: bool = not any(value != 0 for value in elmtow.ctransp) and len(elmtow.pGeo) == 1
+            if not complete_section:
+                logger.add_warning("Transposed or multi-section tower coupling is not supported; "
+                                   "retaining independent line templates.",
+                                   device=elmtow.loc_name, device_class="ElmTow")
+            else:
+                pass
+            if any(code != 0 for code in elmtow.dphasing):
+                # Relabel a catalogue variant; never change the geometry shared by other sections.
+                phase_labels: tuple[tuple[int, int, int], ...] = (
+                    (1, 2, 3), (1, 3, 2), (2, 1, 3), (2, 3, 1), (3, 1, 2), (3, 2, 1))
+                original: dev.OverheadLineType = ohl_type
+                ohl_type = ohl_type.copy(forced_new_idtag=True)
+                ohl_type.wires_in_tower.data.clear()
+                ohl_type.name = f"{ohl_type.name} ({elmtow.loc_name})"
+                for relationship in original.wires_in_tower.data:
+                    new_phase: int = relationship.phase
+                    if relationship.phase > 0:
+                        circuit: int = (relationship.phase - 1) // 3
+                        phase: int = (relationship.phase - 1) % 3
+                        code: int = elmtow.dphasing[circuit] if circuit < len(elmtow.dphasing) else 0
+                        new_phase = 3 * circuit + phase_labels[code][phase]
                     else:
                         pass
-                except ValueError as e:
+                    ohl_type.add_wire_relationship(wire=relationship.wire, xpos=relationship.xpos,
+                                                   ypos=relationship.ypos, phase=new_phase)
+                # Existing per-circuit template accessors expect N, then electrical ABC blocks.
+                order: np.ndarray = np.argsort([wire.phase for wire in ohl_type.wires_in_tower.data], kind='stable')
+                ohl_type.wires_in_tower.data = [ohl_type.wires_in_tower.data[i] for i in order]
+                ohl_type.compute()
+                if grid is not None:
+                    grid.overhead_line_types.append(ohl_type)
+                else:
+                    pass
+            else:
+                pass
+
+            for idx, line_ptr in enumerate(elmtow.plines):
+                if line_ptr is None:
+                    continue
+                line_id = _ref_id(line_ptr)
+                api_lines = line_by_dgs_id.get(line_id, list())
+                if len(api_lines) == 0:
+                    api_lines = line_by_dgs_id.get(line_ptr, list())
+                if len(api_lines) == 0:
                     logger.add_warning(
-                        str(e).strip() or "Failed to apply tower template.",
-                        device_class="ElmLne",
-                        device=api_line.name
+                        f"referenced line type not found",
+                        device=f"{elmtow.loc_name}' (ID={elmtow.ID}) ",
+                        device_class="ElmTow",
+                        value=str(line_ptr)
                     )
+                    continue
+
+                circuit_idx = int(idx) + 1
+                for api_line in api_lines:
+                    try:
+                        api_line.set_circuit_idx(val=circuit_idx, obj=ohl_type)
+                        api_line.apply_template(obj=ohl_type, Sbase=baseMVA, freq=frequency, logger=logger)
+                        if complete_section:
+                            api_line.coupling_group = str(elmtow.ID)
+                            api_line.coupling_reversed = idx < len(elmtow.dpolar) and elmtow.dpolar[idx] != 0
+                        else:
+                            pass
+                    except ValueError as e:
+                        logger.add_warning(
+                            str(e).strip() or "Failed to apply tower template.",
+                            device_class="ElmLne",
+                            device=api_line.name
+                        )
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=elmtow.loc_name, device_class=elmtow.element_type,
+                value=elmtow.ID,
+            )
 
 
 def _bind_dgs_vsc_remote_reactive_control(
         dgs_grid: DgsCircuit,
         grid: dev.MultiCircuit,
         bus_by_term_id: Dict[str, dev.Bus],
+        logger: Logger,
 ) -> None:
     """Resolve a switch flow by KCL at a unique passive-branch boundary.
 
     :param dgs_grid: Native converter and cubicle declarations.
     :param grid: Complete canonical topology, including transformers.
     :param bus_by_term_id: Canonical buses keyed by native terminal FID.
+    :param logger: Import summary receiving unsupported control warnings.
     :return: None.
     """
     cubic_by_id: Dict[str, StaCubic] = dict((str(_ref_id(cubic.ID)), cubic)
@@ -8863,53 +9082,68 @@ def _bind_dgs_vsc_remote_reactive_control(
                                               for switch in grid.get_switches())
     source: ElmVsc
     for source in dgs_grid.elmvscs:
-        if source.p_pctrl is not None and _ref_id(source.p_pctrl) not in (None, ''):
-            # The measured cubicle fixes both the flow device and its side;
-            # names and solved Q outputs never determine the control target.
-            if source.iQorient != 0:
-                raise ValueError(f"{source.loc_name}: unsupported native reactive-flow orientation")
-            else:
-                pass
-            converter: dev.VSC | None = converter_by_id.get(str(_ref_id(source.ID)), None)
-            cubic: StaCubic | None = cubic_by_id.get(str(_ref_id(source.p_pctrl)), None)
-            if converter is None or cubic is None or converter.control2 != ConverterControlType.Qac:
-                raise ValueError(f"{source.loc_name}: unresolved native reactive-flow control")
-            else:
-                measured_bus: dev.Bus | None = bus_by_term_id.get(str(_ref_id(cubic.fold_id)), None)
-                measured_switch: dev.Switch | None = switch_by_id.get(str(_ref_id(cubic.obj_id)), None)
-                if (measured_bus is None or measured_switch is None or not measured_switch.active
-                        or measured_bus not in (measured_switch.bus_from, measured_switch.bus_to)):
-                    raise ValueError(f"{source.loc_name}: controlled flow requires a closed, resolved switch")
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            if source.p_pctrl is not None and _ref_id(source.p_pctrl) not in (None, ''):
+                # The measured cubicle fixes both the flow device and its side;
+                # names and solved Q outputs never determine the control target.
+                if source.iQorient != 0:
+                    raise ValueError(f"{source.loc_name}: unsupported native reactive-flow orientation")
                 else:
-                    passive_candidates: List[dev.Transformer2W] = list()
-                    connected_branch_count: int = 0
-                    branch: BRANCH_TYPES
-                    for branch in grid.get_branches_iter(add_vsc=True, add_hvdc=True, add_switch=True):
-                        if (branch.active and branch is not measured_switch
-                                and measured_bus in (branch.bus_from, branch.bus_to)):
-                            connected_branch_count += 1
-                            if isinstance(branch, dev.Transformer2W) and branch.bus_from is measured_bus:
-                                passive_candidates.append(branch)
+                    pass
+                converter: dev.VSC | None = converter_by_id.get(str(_ref_id(source.ID)), None)
+                cubic: StaCubic | None = cubic_by_id.get(str(_ref_id(source.p_pctrl)), None)
+                if converter is None or cubic is None or converter.control2 != ConverterControlType.Qac:
+                    raise ValueError(f"{source.loc_name}: unresolved native reactive-flow control")
+                else:
+                    measured_bus: dev.Bus | None = bus_by_term_id.get(str(_ref_id(cubic.fold_id)), None)
+                    measured_switch: dev.Switch | None = switch_by_id.get(str(_ref_id(cubic.obj_id)), None)
+                    if (measured_bus is None or measured_switch is None or not measured_switch.active
+                            or measured_bus not in (measured_switch.bus_from, measured_switch.bus_to)):
+                        raise ValueError(f"{source.loc_name}: controlled flow requires a closed, resolved switch")
+                    else:
+                        passive_candidates: List[dev.Transformer2W] = list()
+                        connected_branch_count: int = 0
+                        branch: BRANCH_TYPES
+                        for branch in grid.get_branches_iter(add_vsc=True, add_hvdc=True, add_switch=True):
+                            if (branch.active and branch is not measured_switch
+                                    and measured_bus in (branch.bus_from, branch.bus_to)):
+                                connected_branch_count += 1
+                                if isinstance(branch, dev.Transformer2W) and branch.bus_from is measured_bus:
+                                    passive_candidates.append(branch)
+                                else:
+                                    pass
                             else:
                                 pass
+                        has_injection: bool = False
+                        injection: INJECTION_DEVICE_TYPES
+                        for injection in grid.get_injection_devices_iter():
+                            if injection.active and injection.bus is measured_bus:
+                                has_injection = True
+                            else:
+                                pass
+                        if connected_branch_count != 1 or len(passive_candidates) != 1 or has_injection:
+                            raise ValueError(f"{source.loc_name}: remote Q flow lacks a unique passive KCL boundary")
                         else:
-                            pass
-                    has_injection: bool = False
-                    injection: INJECTION_DEVICE_TYPES
-                    for injection in grid.get_injection_devices_iter():
-                        if injection.active and injection.bus is measured_bus:
-                            has_injection = True
-                        else:
-                            pass
-                    if connected_branch_count != 1 or len(passive_candidates) != 1 or has_injection:
-                        raise ValueError(f"{source.loc_name}: remote Q flow lacks a unique passive KCL boundary")
-                    else:
-                        # At the otherwise empty POI, Q_switch + Q_transformer=0.
-                        converter.control2_dev = passive_candidates[0]
-                        converter.control2_dev_prof.fill(passive_candidates[0])
-                        converter.control2_val = -float(source.qsetp)
-        else:
-            pass
+                            # At the otherwise empty POI, Q_switch + Q_transformer=0.
+                            converter.control2_dev = passive_candidates[0]
+                            converter.control2_dev_prof.fill(passive_candidates[0])
+                            converter.control2_val = -float(source.qsetp)
+            else:
+                pass
+        except (ValueError, NotImplementedError) as error:
+            # A converter with an unresolved control target must not survive
+            # as an apparently valid device using a different control law.
+            rejected_converter: dev.VSC | None = converter_by_id.get(str(_ref_id(source.ID)), None)
+            if rejected_converter is not None:
+                grid.delete_vsc_converter(obj=rejected_converter)
+            else:
+                pass
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=source.loc_name, device_class=source.element_type,
+                value=source.ID,
+            )
 
 
 def dgs_to_circuit(path: str,
@@ -9012,6 +9246,7 @@ def dgs_to_circuit(path: str,
     _add_dgs_dc_sources_and_valves(
         dgs_grid=dgs_grid, grid=grid, stacubic_dict=sta_cubic_dict,
         cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id,
+        logger=logger,
     )
 
     _add_elmsym_generators(
@@ -9288,6 +9523,7 @@ def dgs_to_circuit(path: str,
     )
     _bind_dgs_vsc_remote_reactive_control(
         dgs_grid=dgs_grid, grid=grid, bus_by_term_id=bus_by_term_id,
+        logger=logger,
     )
 
     _set_generators_nominal_frequency(grid=grid, frequency=frequency)
@@ -9333,10 +9569,9 @@ def dgs_to_circuit(path: str,
                     or id(host.rms_template) not in imported_template_ids
                 )
                 if missing_dgs_models:
-                    raise ValueError(
-                        "Complete injection mode requires exported, assignable DGS RMS models; "
-                        f"missing for {len(missing_dgs_models)} devices, including "
-                        + ", ".join(missing_dgs_models[:5])
+                    logger.add_warning(
+                        msg="DGS complete injection models unavailable; retaining imported static equipment",
+                        value=", ".join(missing_dgs_models),
                     )
                 else:
                     pass
@@ -9416,13 +9651,19 @@ def dgs_to_circuit(path: str,
 
     if use_dynamic_information and dynamic_simulation_mode == DynamicSimulationMode.RMS:
         for source_asm in dgs_grid.elmasms:
-            if source_asm.outserv == 0:
+            # Report missing induction models without discarding independent
+            # equipment that was successfully imported into the same circuit.
+            if source_asm.outserv == 0 and source_asm.idfig in (0, 2):
                 source_id: str | None = _ref_id(source_asm.ID)
                 count: int = _get_parallel_device_count(int(source_asm.ngnum))
                 expected_ids: set[str | None] = set(_get_parallel_device_idtag(source_id, index, count) for index in range(count))
                 imported_hosts: list[dev.Generator] = list(host for host in grid.generators if host.idtag in expected_ids)
                 if not imported_hosts or any(host.rms_template is None for host in imported_hosts):
-                    raise ValueError('Native ElmAsm model could not be constructed and bound: ' + source_asm.loc_name)
+                    logger.add_warning(
+                        msg="DGS RMS model skipped: native ElmAsm model could not be constructed and bound",
+                        device=source_asm.loc_name, device_class=source_asm.element_type,
+                        value=source_asm.ID,
+                    )
                 else:
                     pass
             else:

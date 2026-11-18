@@ -21,9 +21,11 @@ from VeraGridEngine.IO.dgs.dgs_graphical_interfaces import (
     _collect_graphical_operator_signal_specs, get_graphical_switch_signal_specs,
 )
 from VeraGridEngine.IO.dgs.dgs_dynamic_connections import (
-    DgsDynamicConnectionMap, DgsDynamicRelation, DgsDynamicVariable, DgsRelationKind, DgsVariableCategory, get_reference_alias_pairs,
+    DgsConnectionIssue, DgsDynamicConnectionMap, DgsDynamicRelation, DgsDynamicVariable, DgsRelationKind, DgsVariableCategory, get_reference_alias_pairs,
 )
 from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBinding, DgsVariableBindings
+from VeraGridEngine.IO.dgs.dgs_shared_instance_binding import (
+    DgsSharedInstance, DgsSharedInstanceRole, build_dgs_shared_instances)
 from VeraGridEngine.IO.dgs.dgs_events import (
     DgsEventAdapter, DgsEventDeclaration, DgsEventSource, DgsEventTemporalTrigger,
     read_dgs_event, split_dgs_call_arguments,
@@ -169,35 +171,6 @@ def _safe_name(name: str) -> str:
     if cleaned[0].isdigit():
         cleaned = f"v_{cleaned}"
     return cleaned
-
-
-def _expression_safe_name(name: str) -> str:
-    """Return the spelling of one DSL symbol that ``ast.parse`` accepts.
-
-    PowerFactory DSL names may be Python keywords, such as the ``in`` input of
-    a low-pass filter or the ``lambda`` tip-speed ratio of a turbine. They take
-    the ``_symbol`` suffix of the basic block catalog. ``and``, ``or`` and
-    ``not`` keep their spelling: the preprocessor writes the DSL operators
-    ``.and.``, ``.or.`` and ``.not.`` as those Python words.
-
-    :param name: DSL symbol name.
-    :return: Parser-safe identifier.
-    """
-    safe: str = _safe_name(name)
-    if keyword.iskeyword(safe) and safe not in ("and", "or", "not"):
-        return f"{safe}_symbol"
-    else:
-        return safe
-
-
-def _var_name_sort_key(var: Var) -> str:
-    """
-    Return the deterministic sort key for one symbolic variable.
-
-    :param var: Symbolic variable.
-    :returns: Variable-name sort key.
-    """
-    return var.name
 
 
 def _strip_dgs_inline_comment(statement: str) -> str:
@@ -824,32 +797,6 @@ def build_blkdef_statement_support_report(blkdef: BlkDef) -> List[DgsStatementRe
         report.append(entry)
 
     return report
-
-
-def summarize_blkdef_support_report(entries: List[DgsStatementReportEntry]) -> Dict[str, int]:
-    """
-    Count statuses and statement kinds from a support report.
-
-    :param entries: Statement report entries.
-    :return: Summary counters.
-    """
-    summary: Dict[str, int] = dict()
-    summary['supported'] = 0
-    summary['unsupported'] = 0
-    summary['ignored'] = 0
-    summary['state'] = 0
-    summary['algebraic'] = 0
-    summary['inc'] = 0
-    summary['inc0'] = 0
-    summary['procedural'] = 0
-    summary['parameter_limit'] = 0
-
-    for entry in entries:
-        summary[entry.status] = summary.get(entry.status, 0) + 1
-        summary[entry.kind] = summary.get(entry.kind, 0) + 1
-
-    return summary
-
 
 def _comparison_to_expr(obj: Expr | Comparison) -> Expr:
     if isinstance(obj, Comparison):
@@ -2866,6 +2813,8 @@ class DgsGraphicalIndexes:
     :param node_by_id: Graphical objects keyed by DGS identifier.
     :param node_signals: Signal names attached to each graphical object.
     :param element_by_id: Parsed DGS elements keyed by identifier.
+    :param shared_instances: DSL instances read by composites that do not own them, keyed by (composite FID,
+        element FID).
     """
 
     __slots__ = (
@@ -2874,6 +2823,7 @@ class DgsGraphicalIndexes:
         "node_signals",
         "element_by_id",
         "connection_map",
+        "shared_instances",
     )
 
     def __init__(
@@ -2882,6 +2832,7 @@ class DgsGraphicalIndexes:
         node_by_id: Dict[str, object],
         node_signals: Dict[str, Set[str]],
         element_by_id: Dict[str, object],
+        shared_instances: Dict[Tuple[str, str], DgsSharedInstance] | None = None,
     ) -> None:
         """Store the indexes reused by graphical slot materialization.
 
@@ -2890,6 +2841,7 @@ class DgsGraphicalIndexes:
         :param node_by_id: Graphical objects keyed by DGS identifier.
         :param node_signals: Signal names attached to each graphical object.
         :param element_by_id: Parsed DGS elements keyed by identifier.
+        :param shared_instances: DSL instances read by composites that do not own them.
         :return: None.
         """
         self.adjacency: Dict[str, Set[str]] = adjacency
@@ -2897,6 +2849,8 @@ class DgsGraphicalIndexes:
         self.node_signals: Dict[str, Set[str]] = node_signals
         self.element_by_id: Dict[str, object] = element_by_id
         self.connection_map: DgsDynamicConnectionMap | None = None
+        self.shared_instances: Dict[Tuple[str, str], DgsSharedInstance] = (
+            dict() if shared_instances is None else shared_instances)
 
 
 class DgsDirectRootBuildResult:
@@ -3273,21 +3227,6 @@ def get_blkslot_signal_interface(
 
     return incoming_result, outgoing_result
 
-
-def _clone_const_or_expr_with_var_factory(value: Const | Expr, vf: VarFactory) -> Const | Expr:
-    """
-    Clone one expression-like value while recreating constants through the target factory.
-
-    :param value: Source expression-like value.
-    :param vf: Target variable factory.
-    :returns: Cloned constant or original expression.
-    """
-    if isinstance(value, Const):
-        return vf.add_const(value=value.value, name=value.name)
-    else:
-        return value
-
-
 def _collect_block_vars_recursive(block: Block, vars_out: Dict[int, Var], consts_out: Dict[int, Const]) -> None:
     var_lists = [block.state_vars, block.algebraic_vars, block.diff_vars, block.in_vars, block.out_vars]
     for var_list in var_lists:
@@ -3316,68 +3255,6 @@ def _collect_block_vars_recursive(block: Block, vars_out: Dict[int, Var], consts
 
     for child in block.children:
         _collect_block_vars_recursive(child, vars_out, consts_out)
-
-
-def _clone_block_with_var_factory_recursive(block: Block,
-                                            name: str,
-                                            created_vars: Dict[int, Var],
-                                            var_mapping: Dict[Var | Const | str, Expr | Const],
-                                            vf: VarFactory) -> Block:
-    """
-    Clone one block recursively using the target variable factory and remapping.
-
-    :param block: Source block.
-    :param name: Runtime suffix.
-    :param created_vars: Created variables by source uid.
-    :param var_mapping: Symbol remapping used for substitution.
-    :param vf: Target variable factory.
-    :returns: Cloned block.
-    """
-    cloned = Block(name=f"{block.name}_{name}")
-    cloned.state_vars = [created_vars[v.uid] for v in block.state_vars]
-    cloned.algebraic_vars = [created_vars[v.uid] for v in block.algebraic_vars]
-    cloned.diff_vars = [created_vars[v.uid] for v in block.diff_vars]
-    cloned.in_vars = [created_vars[v.uid] for v in block.in_vars]
-    cloned.out_vars = [created_vars[v.uid] for v in block.out_vars]
-
-    cloned.state_eqs = [expr.subs(var_mapping) for expr in block.state_eqs]
-    cloned.algebraic_eqs = [expr.subs(var_mapping) for expr in block.algebraic_eqs]
-    cloned.differential_eqs = [expr.subs(var_mapping) for expr in block.differential_eqs]
-
-    cloned.event_dict = dict()
-    key_var: Var
-    value_expr: Expr | Const
-    for key_var, value_expr in block.event_dict.items():
-        cloned.event_dict[created_vars[key_var.uid]] = _clone_const_or_expr_with_var_factory(
-            value_expr.subs(var_mapping) if isinstance(value_expr, Expr) else value_expr,
-            vf,
-        )
-
-    cloned.mode_dict = dict()
-    for key_var, value_expr in block.mode_dict.items():
-        cloned.mode_dict[created_vars[key_var.uid]] = value_expr.subs(var_mapping) if isinstance(value_expr, Expr) else value_expr
-
-    cloned.init_eqs = dict()
-    for key_var, value_expr in block.init_eqs.items():
-        cloned.init_eqs[created_vars[key_var.uid]] = value_expr.subs(var_mapping)
-
-    cloned.diff_init_eqs = dict()
-    for key_var, value_expr in block.diff_init_eqs.items():
-        cloned.diff_init_eqs[created_vars[key_var.uid]] = value_expr.subs(var_mapping)
-
-    cloned.parameters = dict()
-    for key_var, value_expr in block.parameters.items():
-        cloned.parameters[created_vars[key_var.uid]] = _clone_const_or_expr_with_var_factory(value_expr, vf)
-
-    cloned.init_values = dict()
-    for key_var, value_expr in block.init_values.items():
-        cloned.init_values[created_vars[key_var.uid]] = _clone_const_or_expr_with_var_factory(value_expr, vf)
-    cloned.procedural_logic = clone_procedural_logic_entries(block.procedural_logic, var_mapping)
-    cloned.children = [
-        _clone_block_with_var_factory_recursive(child, name, created_vars, var_mapping, vf)
-        for child in block.children
-    ]
-    return cloned
 
 def _build_symbol_table(
     blkdef: BlkDef,
@@ -4810,6 +4687,7 @@ class DgsGraphicalInitialization:
         expression: Expr
         canonical_variables: Dict[int, Var] = dict()
         collection: List[Var]
+        held_helpers: List[Var] = list()
         # Reuse executable objects, not only their effective UIDs: later template
         # duplication allocates variables by their stable identities.
         owners: List[Block] = root.get_all_blocks()
@@ -4821,6 +4699,12 @@ class DgsGraphicalInitialization:
             for collection in (owner.in_vars, owner.out_vars, list(owner.event_dict), list(owner.mode_dict)):
                 for variable in collection:
                     canonical_variables.setdefault(variable.uid, variable)
+        # Retained inputs own their runtime values. Structural frame aliases may
+        # share their effective UID while keeping a different stable identity;
+        # using those aliases in inc() expressions would split the signal when
+        # the structural declaration is removed and the template is duplicated.
+        for variable in self.held_inputs.values():
+            canonical_variables[variable.uid] = variable
         for owner, conditions in self.pending:
             # Materialize both sides using the final executable variables. The
             # pending lists never used mutable-UID variables as dictionary keys.
@@ -4849,8 +4733,20 @@ class DgsGraphicalInitialization:
                     # A truly private initialized helper has no executable
                     # producer. Wired internal signals remain initial conditions.
                     owner.event_dict[canonical] = expression.subs(operands)
+                    held_helpers.append(canonical)
                 else:
                     owner.init_eqs[canonical] = expression.subs(operands)
+
+        if held_helpers:
+            # A child may read a held helper only inside its equations, through
+            # an alias connected by sIntern (REEC_C Vref read by Vref0_select).
+            # Nothing owns that alias, so duplication by stable identity would
+            # clone it apart from the held key: read the key object itself.
+            helper_mapping: Dict[Var, Var] = dict((helper, helper) for helper in held_helpers)
+            for owner in owners:
+                owner.update_equations_bulk(helper_mapping)
+        else:
+            pass
 
         # Keep the declared inc() expressions. Physical equipment assembly can
         # supply an output's startup value later; replacing a state initializer
@@ -5848,6 +5744,16 @@ def build_direct_root_elmcomp_block(
                     else:
                         pass
         else:
+            shared: DgsSharedInstance | None = graphical_indexes.shared_instances.get(
+                (_normalize_dgs_pointer_id(result.root_element.ID), str(entry.element_id)), None)
+            if shared is not None and shared.role == DgsSharedInstanceRole.OwnerMismatch:
+                raise ValueError(f"Shared DSL instance owner differs from the composite wiring it: "
+                                 f"{shared.describe()}")
+            elif shared is not None and shared.role == DgsSharedInstanceRole.Reference:
+                # The owner builds the instance; bind_dgs_shared_instances links its outputs here.
+                continue
+            else:
+                pass
             if entry.type_id is None:
                 raise ValueError(
                     "Direct dynamic instance has no resolved BlkDef FID"
@@ -6620,6 +6526,7 @@ def build_dgs_graphical_indexes(
             circuit=circuit,
             excluded_element_ids=excluded_element_ids,
         ),
+        shared_instances=build_dgs_shared_instances(circuit=circuit),
     )
 
 
@@ -7413,25 +7320,6 @@ def extract_named_block_subgraph(
         downstream=downstream,
     )
 
-def extract_named_block_internal_only(
-    result: DgsRootBlockResult,
-    block_name: str,
-    block_id: str | None = None,
-) -> DgsBlockSubgraphResult:
-    """
-    Extract only the selected block without any dependency closure.
-
-    :param result: Root block parsing result.
-    :param block_name: Target block name.
-    :param block_id: Optional exact block identifier.
-    :return: Minimal block subgraph result.
-    """
-    return extract_named_block_subgraph(
-        result=result,
-        block_name=block_name,
-        block_id=block_id,
-        mode=BlockScopeMode.InternalOnly,
-    )
 
 def _retain_referenced_structural_algebraic_vars(
         parent_block: Block,
@@ -7600,20 +7488,17 @@ def _extract_graphical_instance_tree(
         pass
     occurrence_path: Tuple[str, ...] = active_definition_ids + (root_node_id,)
 
-    if (
-            selection.parsed_block.blkdef.isMacro == 0
-            and len(selection.parsed_block.blkdef.equations_raw) > 0
-            and len(explicit_component) <= 2
-    ):
-        # A formula definition can share one graphical reference with its
-        # enclosing frame without owning an internal graph. Hybrid
-        # PowerFactory controllers such as Mosaic's AVR also carry local
-        # equations, but have several explicitly connected internal nodes.
-        return None
-
     node_by_id: dict[str, object] = resolved_graphical_indexes.node_by_id
     connection_map: DgsDynamicConnectionMap = _get_dgs_connection_map(circuit, resolved_graphical_indexes)
     node_ids: Set[str] = set(connection_map.get_graphical_nodes(instance_path))
+    # A formula can touch its caller's drawing without owning any children.
+    # Conversely, an initialization-only wrapper can own a single dynamic
+    # child even when PowerFactory exports isMacro=0. Source-scoped ownership,
+    # rather than graph size or the macro flag, selects graphical assembly.
+    if not any(node_id != root_node_id for node_id in node_ids):
+        return None
+    else:
+        pass
     node_labels: dict[str, str] = dict()
     node_kinds: dict[str, str] = dict()
     child_blocks: list[Block] = list()

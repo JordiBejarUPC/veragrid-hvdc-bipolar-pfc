@@ -1472,6 +1472,16 @@ Additional tests should be developed for each new and existing feature. `pytest`
 should be run before each commit to prevent easily detectable bugs.
 
 
+### Parallel testing
+
+Install the `pytest-xdist` package, run 
+
+``` 
+pytest -n auto --dist worksteal
+```
+
+This will run all the tests in parallel.
+
 ## Bug reporting
 
 You have found a bug in **VeraGrid** or have a suggestion for a new functionality? Then

@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 from typing import List
 
+import numpy as np
 from PySide6 import QtCore, QtWidgets
 
 import VeraGridEngine.Devices as dev
@@ -18,6 +19,7 @@ from VeraGrid.Gui.ProceduralGrid.procedural_grid import ProceduralGridWindow
 from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely
 from VeraGrid.Session.file_handler import FileOpenThread
 from VeraGridEngine.enumerations import ProceduralGridMethods, SimulationTypes
+from VeraGridEngine.Utils.GeographicalMethods.haversine_distance import haversine_distance
 
 
 class PromptCloser(QtCore.QObject):
@@ -107,9 +109,11 @@ def add_humber_substations(gui: VeraGridMainGUI, map_widget: GridMapWidget) -> N
     sites: List[tuple[str, float, float, float, bool]] = [("Creyke Beck", 53.82, -0.43, 1200.0, True),
                                                            ("Killingholme", 53.65, -0.25, 1300.0, True),
                                                            ("Saltend", 53.74, -0.24, 600.0, False)]
+    target_substations: List[dev.Substation] = list()
     for name, lat, lon, p, is_gen in sites:
         substation = dev.Substation(name=name, latitude=lat, longitude=lon)
         gui.circuit.add_substation(substation)
+        target_substations.append(substation)
         bus = dev.Bus(name=name, Vnom=380.0, substation=substation, latitude=lat, longitude=lon)
         gui.circuit.add_bus(bus)
         if is_gen:
@@ -118,6 +122,34 @@ def add_humber_substations(gui: VeraGridMainGUI, map_widget: GridMapWidget) -> N
             gui.circuit.add_load(bus=bus, api_obj=dev.Load(name=name, P=p, Q=0.2 * p))
         graphic = map_widget.add_api_substation(api_object=substation, lat=lat, lon=lon)
         graphic.setSelected(True)
+
+    # The dialog can only choose candidates displayed on the active map. Add
+    # the same nearest existing substations used by the engine-level workflow.
+    existing_substations: List[dev.Substation] = [
+        substation for substation in gui.circuit.substations
+        if substation not in target_substations
+    ]
+    distances: List[float] = list()
+    for substation in existing_substations:
+        distance: float = min(
+            haversine_distance(
+                lat1=substation.latitude,
+                lon1=substation.longitude,
+                lat2=target.latitude,
+                lon2=target.longitude,
+            )
+            for target in target_substations
+        )
+        distances.append(distance)
+
+    candidate_indices: List[int] = list(np.argsort(np.asarray(distances), kind="stable")[:2])
+    for index in candidate_indices:
+        candidate: dev.Substation = existing_substations[index]
+        map_widget.add_api_substation(
+            api_object=candidate,
+            lat=candidate.latitude,
+            lon=candidate.longitude,
+        )
 
 
 def open_dialog_and_generate(gui: VeraGridMainGUI, app: QtWidgets.QApplication) -> ProceduralGridWindow:
@@ -131,6 +163,7 @@ def open_dialog_and_generate(gui: VeraGridMainGUI, app: QtWidgets.QApplication) 
     gui.procedural_grid_expansion()
     app.processEvents()
     dialog: ProceduralGridWindow = gui.procedural_grid_window
+    assert len(dialog.connection_substations_graphics_list) == 3
 
     index: int = dialog.ui.methodComboBox.findData(ProceduralGridMethods.Pareto)
     assert index >= 0
