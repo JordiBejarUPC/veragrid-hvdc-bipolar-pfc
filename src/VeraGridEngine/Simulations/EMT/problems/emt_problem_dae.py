@@ -7967,30 +7967,18 @@ class EmtProblemDae(EmtProblemTemplate):
         for uid, event_list in self._scheduled_mode_events.items():
             event_idx: int = self._mode_event_cursor.get(uid, 0)
 
-            while event_idx < len(event_list) and t_curr >= event_list[event_idx][0]:
-                event_time: float = event_list[event_idx][0]
+            # The boundary update runs before the Newton solve of the step that
+            # ends at t_curr. An event at t_e keeps its pre-event value in the step
+            # that ends at t_e and acts from the next one (t_e+), as continuous
+            # events already do through heaviside(0) = 0.
+            while (event_idx < len(event_list) and t_curr > event_list[event_idx][0]
+                   and not _is_time_aligned(t_curr, event_list[event_idx][0])):
                 event_value: float = event_list[event_idx][1]
-                force_step_alignment: bool = event_list[event_idx][2]
-
                 runtime_idx: Optional[int] = self.uid2idx_event_params.get(uid, None)
-                is_time_aligned: bool = _is_time_aligned(t_curr, event_time)
-
-                if force_step_alignment:
-                    if is_time_aligned:
-                        if runtime_idx is not None:
-                            full_params[runtime_idx] = event_value
-                        else:
-                            pass
-                    else:
-                        raise RuntimeError(
-                            f"Scheduled EMT mode event at t={event_time} requires exact step alignment, "
-                            f"but current solver time is t={t_curr}. Adjust the EMT time step or enable step splitting."
-                        )
+                if runtime_idx is not None:
+                    full_params[runtime_idx] = event_value
                 else:
-                    if runtime_idx is not None:
-                        full_params[runtime_idx] = event_value
-                    else:
-                        pass
+                    pass
 
                 event_idx += 1
 

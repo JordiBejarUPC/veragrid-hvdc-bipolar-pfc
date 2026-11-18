@@ -5,6 +5,12 @@ import importlib.util
 import json
 from pathlib import Path
 import pytest
+from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
+from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
+from VeraGridEngine.Utils.Symbolic.block import Block
+from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
+from VeraGridEngine.enumerations import DynamicSimulationMode
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_to_blocks import parse_dgs_block_definitions_from_circuit
 
@@ -272,17 +278,29 @@ def test_interpreted_dsl_division_uses_native_zero_denominator_replacement(denom
                                                   parsed.symbol_table['d'].uid:denominator})==pytest.approx(expected)
 
 
-def test_meter_dependent_initializer_does_not_freeze_another_controller_output():
-    from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import _promote_meter_dependent_startup_inputs
-    from VeraGridEngine.Utils.Symbolic.block import Block
-    from VeraGridEngine.Utils.Symbolic.symbolic import Var
-    meter, command, held = Var('meter'), Var('command'), Var('held')
-    producer=Block(out_vars=[command],algebraic_vars=[command],algebraic_eqs=[command-2*meter])
-    receiver=Block(in_vars=[command,held],init_eqs={command:meter,held:meter})
-    root=Block(children=[producer,receiver])
-    _promote_meter_dependent_startup_inputs(root,meter)
-    assert command in receiver.init_eqs and command not in receiver.event_dict
-    assert held in receiver.event_dict and held not in receiver.init_eqs
+@pytest.mark.parametrize("filename", ("genstat_reactive_complete.dgs", "genstat_voltage_reactive_complete.dgs"))
+def test_import_keeps_meter_derived_setpoint_held_and_connected_commands_live(filename: str) -> None:
+    """Import held meter-derived references without freezing live commands.
+
+    :param filename: Native controller graph with exact measurement connections.
+    :return: None.
+    """
+    grid: MultiCircuit = dgs_to_circuit(
+        str(DATA / "native_genstat_graph_pf2024" / filename),
+        use_dynamic_information=True, dynamic_simulation_mode=DynamicSimulationMode.RMS)
+    host: StaticGenerator = grid.static_generators[0]
+    blocks: list[Block] = host.rms_model.get_all_blocks()
+    held: dict[int, Expr] = dict((variable.uid, expression)
+                               for block in blocks for variable, expression in block.event_dict.items())
+    reference: Var = next(variable for block in blocks for variable in block.event_dict
+                          if variable.name == "PFref")
+    measurement_uids: set[int] = set(variable.uid for block in blocks
+                                     if block.name.startswith("Power meter") for variable in block.out_vars)
+    assert measurement_uids.intersection(variable.uid for variable in held[reference.uid].get_vars())
+    commands: set[int] = set(variable.uid for block in blocks for variable in block.algebraic_vars
+                             if variable.name in ("PTOT_INV", "QTOT_INV"))
+    assert len(commands) == 2
+    assert commands.isdisjoint(held)
 
 
 @pytest.mark.parametrize('file', ['genstat_reactive_complete.dgs','genstat_voltage_reactive_complete.dgs'])

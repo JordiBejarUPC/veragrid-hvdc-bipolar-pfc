@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import cmath
 import math
 import re
 from typing import Dict, List, Set, Tuple
@@ -15,9 +14,6 @@ from VeraGridEngine.Devices.Branches.switch import Switch
 from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
-from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
-from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
-from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
@@ -37,27 +33,14 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     StaPqmea,
     StaVmea,
 )
-from VeraGridEngine.IO.dgs.dgs_to_blocks import (
-    ElmCompInstanceEntry,
-    extract_elmcomp_direct_instances,
-    get_blkslot_signal_interface,
-    get_unambiguous_elmcomp_direct_instances,
-    get_unique_elmcomp_slot_entries,
-)
+from VeraGridEngine.IO.dgs.dgs_to_blocks import ElmCompInstanceEntry
 from VeraGridEngine.Templates.Rms.buses.rms_meter_templates import (
     build_rms_current_meter_outputs_from_pq,
-    build_rms_physical_signal_meter_block,
-    build_rms_phase_locked_loop_block,
     build_rms_power_meter_outputs_from_pq,
     build_rms_voltage_meter_outputs_from_dc,
     build_rms_voltage_meter_outputs_from_polar,
 )
-from VeraGridEngine.Utils.Symbolic.block import (
-    Block,
-    RmsPhysicalMeterKind,
-    RmsTerminalSide,
-    build_name_to_vars_lookup,
-)
+from VeraGridEngine.Utils.Symbolic.block import Block, RmsPhysicalMeterKind, build_name_to_vars_lookup
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import get_bus_rms_algebraic_vars
 from VeraGridEngine.Utils.Symbolic.symbolic import (
     BinOp,
@@ -69,70 +52,8 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
     Var,
 )
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
-from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.enumerations import (
-    ConverterControlType,
-    VarPowerFlowReferenceType,
-    DgsImportField,
-)
-
-
-from VeraGridEngine.IO.dgs.dgs_import_metadata import (
-    DgsImportMetadata,
-    get_import_field,
-)
-
-
-class DgsRmsMeasurementBindingReport:
-    """Store the deterministic result of native DGS meter binding."""
-
-    __slots__ = (
-        "_bound_meter_count",
-        "_bound_signal_count",
-        "_skipped_meter_count",
-        "_failed_meter_count",
-    )
-
-    def __init__(self) -> None:
-        """Initialize all meter-binding counters to zero."""
-        self._bound_meter_count: int = 0
-        self._bound_signal_count: int = 0
-        self._skipped_meter_count: int = 0
-        self._failed_meter_count: int = 0
-
-    def record_bound_meter(self, signal_count: int) -> None:
-        """
-        Record one meter whose exported signals were connected.
-
-        :param signal_count: Number of connected scalar signals.
-        :return: None.
-        """
-        self._bound_meter_count += 1
-        self._bound_signal_count += int(signal_count)
-
-    def record_skipped_meter(self) -> None:
-        """Record one meter that does not belong to an active supported root."""
-        self._skipped_meter_count += 1
-
-    def record_failed_meter(self) -> None:
-        """Record one handled meter-resolution failure."""
-        self._failed_meter_count += 1
-
-    def get_bound_meter_count(self) -> int:
-        """Return the number of materialized native meters."""
-        return self._bound_meter_count
-
-    def get_bound_signal_count(self) -> int:
-        """Return the number of connected scalar meter signals."""
-        return self._bound_signal_count
-
-    def get_skipped_meter_count(self) -> int:
-        """Return the number of intentionally inactive meters."""
-        return self._skipped_meter_count
-
-    def get_failed_meter_count(self) -> int:
-        """Return the number of handled meter failures."""
-        return self._failed_meter_count
+from VeraGridEngine.enumerations import VarPowerFlowReferenceType
+from VeraGridEngine.IO.dgs.dgs_import_metadata import DgsImportMetadata
 
 
 def _split_slot_signal_labels(signal_labels: List[str]) -> List[str]:
@@ -159,39 +80,6 @@ def _split_slot_signal_labels(signal_labels: List[str]) -> List[str]:
             else:
                 scalar_names.append(component_name)
     return scalar_names
-
-
-def _get_veragrid_meter_output_names(
-        alias_names: List[str],
-) -> tuple[str, ...]:
-    """Normalize imported aliases into concise VeraGrid-facing port names.
-
-    The external alias remains the lookup key used to connect the controller.
-    Only the visible meter output is normalized, which keeps source data out of
-    the canonical block identity without losing traceability.
-
-    :param alias_names: Ordered imported aliases selected by the controller.
-    :return: Unique VeraGrid-facing output names in the same order.
-    """
-    output_names: List[str] = list()
-    alias_name: str
-    for alias_name in alias_names:
-        source_marker_index: int = alias_name.lower().find("powerf")
-        if source_marker_index >= 0:
-            output_name: str = alias_name[:source_marker_index].rstrip("_ -")
-        else:
-            output_name = alias_name.strip()
-        if output_name == "":
-            output_name = "measurement"
-        else:
-            pass
-        unique_output_name: str = output_name
-        duplicate_index: int = 2
-        while unique_output_name in output_names:
-            unique_output_name = f"{output_name}_{duplicate_index}"
-            duplicate_index += 1
-        output_names.append(unique_output_name)
-    return tuple(output_names)
 
 
 def _get_veragrid_meter_name(
@@ -476,6 +364,18 @@ def _resolve_cubicle_source(
         )
         source_bus: Bus | None = bus_by_id.get(str(pointed_element.fold_id), None)
         source_terminal_index: int | None = int(pointed_element.obj_bus)
+        # Resolve only native physical terminals. Unsupported ordinals must
+        # not silently become another side's P/Q signal during construction.
+        if isinstance(source_device, VSC):
+            valid_terminal: bool = source_terminal_index == 0
+        elif isinstance(source_device, BranchParent):
+            valid_terminal = source_terminal_index in (0, 1)
+        else:
+            valid_terminal = source_terminal_index == 0
+        if valid_terminal:
+            pass
+        else:
+            return None, None, None
     else:
         source_device = None
         source_bus = None
@@ -483,110 +383,21 @@ def _resolve_cubicle_source(
     return source_device, source_bus, source_terminal_index
 
 
-def _get_physical_meter_terminal_side(
-        source_device: DynamicDevice,
-        source_terminal_index: int,
-) -> RmsTerminalSide | None:
-    """Map one DGS cubicle ordinal to the canonical physical terminal side.
-
-    :param source_device: Exact measured VeraGrid device.
-    :param source_terminal_index: DGS terminal ordinal selected by the cubicle.
-    :return: Typed canonical terminal side, or ``None`` for an invalid ordinal.
-    """
-    if isinstance(source_device, VSC):
-        # ElmVsc cubicle zero is the AC terminal represented by VeraGrid's
-        # canonical ``to`` side.
-        if source_terminal_index == 0:
-            terminal_side: RmsTerminalSide | None = RmsTerminalSide.TO
-        else:
-            terminal_side = None
-    else:
-        if isinstance(source_device, BranchParent):
-            if source_terminal_index == 0:
-                terminal_side = RmsTerminalSide.FROM
-            else:
-                if source_terminal_index == 1:
-                    terminal_side = RmsTerminalSide.TO
-                else:
-                    terminal_side = None
-        else:
-            if source_terminal_index == 0:
-                terminal_side = RmsTerminalSide.BUS
-            else:
-                terminal_side = None
-    return terminal_side
-
-
-def _resolve_logical_actuator_current_source(
-        circuit: MultiCircuit,
-        root_dgs_id: str,
-        measured_bus: Bus,
-        import_metadata: DgsImportMetadata | None = None,
-) -> Tuple[DynamicDevice | None, int | None]:
-    """Resolve an omitted native valve to its retained series branch.
-
-    PowerFactory can omit ``ElmValve`` rows while retaining a ``StaImea``
-    cubicle that points to that valve. The valve and passive impedance are in
-    series, so their current is identical. Exact root ownership plus the
-    measured terminal must select one and only one retained branch; ambiguous
-    topology produces no fallback.
-
-    :param circuit: Imported circuit with prepared logical actuator topology.
-    :param root_dgs_id: Exact owning ElmComp FID.
-    :param measured_bus: Terminal resolved from the measurement cubicle.
-    :param import_metadata: Shared metadata registry for an owned DGS import.
-    :return: Unique physical series branch and terminal index, or two ``None`` values.
-    """
-    candidates: List[Tuple[DynamicDevice, int]] = list()
-    branch: object
-    for branch in circuit.get_branches_iter(
-        add_vsc=False,
-        add_hvdc=False,
-        add_switch=False,
-    ):
-        if (isinstance(branch, (Line, SeriesReactance))
-                and import_metadata is not None
-                and branch.rms_model.uid in import_metadata.blocks
-                and DgsImportField.DGS_LOGICAL_ACTUATOR_ROOT_ID.value in import_metadata.blocks[branch.rms_model.uid]):
-            branch_root_raw: str | None = (
-                get_import_field(
-                    branch.rms_model,
-                    DgsImportField.DGS_LOGICAL_ACTUATOR_ROOT_ID,
-                    import_metadata,
-                )
-            )
-            if branch_root_raw == root_dgs_id:
-                if branch.bus_from is measured_bus:
-                    candidates.append((branch, 0))
-                else:
-                    if branch.bus_to is measured_bus:
-                        candidates.append((branch, 1))
-                    else:
-                        pass
-            else:
-                pass
-        else:
-            pass
-
-    if len(candidates) == 1:
-        result: Tuple[DynamicDevice | None, int | None] = candidates[0]
-    else:
-        result = (None, None)
-    return result
-
-
 def _get_device_pq_expressions(
         source_device: DynamicDevice,
         source_terminal_index: int,
+        source_model: Block | None = None,
 ) -> Tuple[Expr | None, Expr | None]:
     """
     Resolve P/Q expressions at one exact physical-device terminal.
 
     :param source_device: Measured physical VeraGrid device.
     :param source_terminal_index: DGS StaCubic terminal ordinal.
+    :param source_model: Resolved physical interface before device instantiation.
     :return: Pair ``(P, Q)`` with ``None`` for unavailable channels.
     """
-    mapping: Dict[VarPowerFlowReferenceType, Var] = source_device.rms_model.external_mapping
+    mapping: Dict[VarPowerFlowReferenceType, Var] = (
+        source_device.rms_model.external_mapping if source_model is None else source_model.external_mapping)
 
     if isinstance(source_device, VSC):
         # ElmVsc cubicle zero is its AC terminal in the DGS topology, whereas
@@ -618,6 +429,7 @@ def _get_ideal_transformer_relay_pq_expressions(
         source_terminal_index: int,
         host_device: DynamicDevice,
         import_metadata: DgsImportMetadata | None = None,
+        host_model: Block | None = None,
 ) -> Tuple[Expr | None, Expr | None]:
     """Relay ideal-transformer terminal power from one unique adjacent VSC.
 
@@ -633,6 +445,7 @@ def _get_ideal_transformer_relay_pq_expressions(
     :param source_terminal_index: Measured transformer terminal ordinal.
     :param host_device: Dynamic equipment root that consumes the meter signal.
     :param import_metadata: Shared metadata registry for an owned DGS import.
+    :param host_model: Physical host interface before template instantiation.
     :return: Relayed active/reactive expressions, or two ``None`` values.
     """
     if (
@@ -709,7 +522,7 @@ def _get_ideal_transformer_relay_pq_expressions(
         return None, None
 
     host_mapping: Dict[VarPowerFlowReferenceType, Var] = (
-        host_device.rms_model.external_mapping
+        host_device.rms_model.external_mapping if host_model is None else host_model.external_mapping
     )
     host_active_power: Expr | None = host_mapping.get(
         VarPowerFlowReferenceType.Pt,
@@ -882,7 +695,6 @@ def _get_device_power_base_mva(source_device: DynamicDevice) -> float | None:
         return power_base_mva
 
 
-
 def _get_ac_current_meter_unit_scale(meter: StaImea, measured_bus: Bus,
                                      system_base_mva: float) -> float:
     """Convert network AC current to native physical/user-defined output units.
@@ -1022,137 +834,6 @@ def _build_voltage_alias_expressions(
     return alias_expressions
 
 
-def _build_pll_alias_expressions(
-        circuit: MultiCircuit,
-        signal_names: List[str],
-        measured_bus: Bus,
-        meter: ElmPhi | None,
-        meter_id: str,
-        use_stationary_reference: bool,
-) -> Tuple[Dict[str, Expr], Block | None]:
-    """
-    Materialize and expose one native stateful ``ElmPhi__pll`` measurement.
-
-    Older DGS definitions omit the native equipment row even though the
-    ``BlkSlot`` declares ``ElmPhi``. In that case the documented PowerFactory
-    equipment defaults are used. Enriched DGS files override both gains from
-    their own ``ElmPhi`` row, so normal execution remains DGS-only.
-
-    :param circuit: Imported circuit owning the shared variable factory.
-    :param signal_names: Scalar output symbols declared by the PLL slot.
-    :param measured_bus: AC terminal of the associated physical converter.
-    :param meter: Parsed native PLL row, or ``None`` for an implicit old export.
-    :param meter_id: Stable DGS equipment or slot identifier.
-    :param use_stationary_reference: Preserve the native unit-vector reference
-        when the built-in PLL has no measured-bus connection.
-    :return: Supported aliases and the optional stateful PLL block that owns
-        their output variables.
-    """
-    voltage_magnitude: Expr
-    voltage_angle: Expr
-    dc_voltage: Expr | None
-    voltage_magnitude, voltage_angle, dc_voltage = _get_bus_voltage_expressions(
-        bus=measured_bus,
-    )
-    alias_expressions: Dict[str, Expr] = dict()
-    measurement_block: Block | None = None
-    if dc_voltage is None and use_stationary_reference:
-        # A native ElmPhi without pbusbar is a stationary frame source. It is
-        # not an algebraic bus-angle approximation and owns no dynamic state.
-        signal_name: str
-        normalized_name: str
-        for signal_name in signal_names:
-            normalized_name = signal_name.lower()
-            if normalized_name.startswith("cosphi") or normalized_name == "cosref":
-                alias_expressions[signal_name] = Const(1.0)
-            else:
-                if normalized_name.startswith("sinphi") or normalized_name == "sinref":
-                    alias_expressions[signal_name] = Const(0.0)
-                else:
-                    is_hertz_frequency_alias: bool = (
-                        signal_name == "Fmeas"
-                        or "_hz" in normalized_name
-                        or normalized_name.endswith("hz")
-                        or normalized_name == "mx_f"
-                    )
-                    if is_hertz_frequency_alias:
-                        alias_expressions[signal_name] = Const(float(circuit.fBase))
-                    else:
-                        if normalized_name in ("fmeas", "f_meas", "f_meas1"):
-                            alias_expressions[signal_name] = Const(1.0)
-                        else:
-                            pass
-    else:
-        pass
-
-    if dc_voltage is None and not use_stationary_reference:
-        # These are the native built-in defaults observed from the equipment
-        # class itself. They are a class contract, not a project calibration.
-        proportional_gain: float = 200.0196990966797
-        integral_gain: float = 10004.1298828125
-        if meter is None:
-            pass
-        else:
-            if meter.Kp > 0.0:
-                proportional_gain = float(meter.Kp)
-            else:
-                pass
-            if meter.Ki > 0.0:
-                integral_gain = float(meter.Ki)
-            else:
-                pass
-
-        pll_block: Block
-        native_outputs: Dict[str, Var]
-        pll_block, native_outputs = build_rms_phase_locked_loop_block(
-            vf=circuit.var_factory,
-            va=voltage_angle,
-            proportional_gain=proportional_gain,
-            integral_gain=integral_gain,
-            nominal_frequency_hz=float(circuit.fBase),
-            name=_get_veragrid_meter_name(
-                meter_kind=RmsPhysicalMeterKind.PHASE_LOCKED_LOOP,
-                source_fid=meter_id,
-            ),
-        )
-        measurement_block = pll_block
-
-        signal_name: str
-        normalized_name: str
-        source_var: Var | None
-        for signal_name in signal_names:
-            normalized_name = signal_name.lower()
-            is_hertz_frequency_alias: bool = (
-                signal_name == "Fmeas"
-                or "_hz" in normalized_name
-                or normalized_name.endswith("hz")
-                        or normalized_name == "mx_f"
-            )
-            if is_hertz_frequency_alias:
-                source_var = native_outputs.get("Fmeas", None)
-            else:
-                if normalized_name in ("fmeas", "f_meas", "f_meas1"):
-                    source_var = native_outputs.get("fmeas", None)
-                else:
-                    if normalized_name == "fmeas_hz" or normalized_name == "fmeashz":
-                        source_var = native_outputs.get("Fmeas", None)
-                    else:
-                        if normalized_name.startswith("cosphi") or normalized_name == "cosref":
-                            source_var = native_outputs.get("cosphi", None)
-                        else:
-                            if normalized_name.startswith("sinphi") or normalized_name == "sinref":
-                                source_var = native_outputs.get("sinphi", None)
-                            else:
-                                source_var = native_outputs.get(signal_name, None)
-            if source_var is None:
-                pass
-            else:
-                alias_expressions[signal_name] = source_var
-    else:
-        pass
-    return alias_expressions, measurement_block
-
-
 def _build_current_alias_expressions(
         meter: StaImea,
         signal_names: List[str],
@@ -1162,6 +843,7 @@ def _build_current_alias_expressions(
         system_base_mva: float,
         host_model: Block | None = None,
         output_channels: Dict[str, str] | None = None,
+        source_model: Block | None = None,
 ) -> Dict[str, Expr]:
     """
     Map exported current-slot aliases to physical terminal expressions.
@@ -1174,6 +856,7 @@ def _build_current_alias_expressions(
     :param system_base_mva: VeraGrid circuit power base in MVA.
     :param host_model: Imported consumer model declaring any input-base conversion.
     :param output_channels: Receiver-to-native output names proved by cable ordinals.
+    :param source_model: Physical signal endpoints retained across instantiation.
     :return: Alias-to-expression mapping.
     """
     if meter.outserv != 0:
@@ -1204,6 +887,7 @@ def _build_current_alias_expressions(
     active_power, reactive_power = _get_device_pq_expressions(
         source_device=source_device,
         source_terminal_index=source_terminal_index,
+        source_model=source_model,
     )
     if active_power is None:
         return dict()
@@ -1516,6 +1200,8 @@ def _build_power_alias_expressions(
         host_device: DynamicDevice,
         import_metadata: DgsImportMetadata | None = None,
         native_source: DGSElement | None = None,
+        source_model: Block | None = None,
+        host_model: Block | None = None,
 ) -> Dict[str, Expr]:
     """
     Map exported P/Q-slot aliases to physical terminal power expressions.
@@ -1529,6 +1215,8 @@ def _build_power_alias_expressions(
     :param host_device: Dynamic equipment root consuming the measurement.
     :param import_metadata: Shared metadata registry for an owned DGS import.
     :param native_source: Exact source row supplying a rating absent from the host class.
+    :param source_model: Physical source interface before template instantiation.
+    :param host_model: Physical consumer interface for ideal-transformer relays.
     :return: Alias-to-expression mapping.
     """
     if meter.outserv != 0:
@@ -1544,6 +1232,7 @@ def _build_power_alias_expressions(
         source_terminal_index=source_terminal_index,
         host_device=host_device,
         import_metadata=import_metadata,
+        host_model=host_model,
     )
     if active_power is None or reactive_power is None:
         active_power, reactive_power = _get_ideal_switch_junction_pq_expressions(
@@ -1552,6 +1241,7 @@ def _build_power_alias_expressions(
         active_power, reactive_power = _get_device_pq_expressions(
             source_device=source_device,
             source_terminal_index=source_terminal_index,
+            source_model=source_model,
         )
     else:
         pass
@@ -1592,252 +1282,6 @@ def _build_power_alias_expressions(
         else:
             alias_expressions[signal_name] = native_outputs["p"]
     return alias_expressions
-
-
-def _refer_vsc_pq_controls_through_measured_transformer(
-        circuit: MultiCircuit,
-        host_device: DynamicDevice | None,
-        source_device: DynamicDevice,
-        source_terminal_index: int,
-        import_metadata: DgsImportMetadata | None = None,
-) -> bool:
-    """Refer a configured remote P/Q pair to the VSC electrical terminal.
-
-    A finite-impedance step-up transformer can be the declared P/Q measurement
-    point of a native VSC composite. VeraGrid's static VSC formulation owns its
-    controls at the converter terminal, so the configured remote target must be
-    transported through the canonical transformer two-port at the imported
-    voltage snapshot. This keeps the configured setpoint authoritative while
-    accounting for the transformer's reactive consumption.
-
-    :param circuit: Canonical circuit that owns the system power base.
-    :param host_device: Dynamic root consuming the native power measurement.
-    :param source_device: Physical device selected by the measured cubicle.
-    :param source_terminal_index: Measured transformer terminal ordinal.
-    :param import_metadata: Shared metadata registry for an owned DGS import.
-    :return: ``True`` when both VSC controls were referred successfully.
-    """
-    if (
-            isinstance(host_device, VSC)
-            and isinstance(source_device, Transformer2W)
-            and float(source_device.R_corrected) ** 2 + float(source_device.X) ** 2 > 1.0e-24
-            and circuit.Sbase > 0.0
-    ):
-        pass
-    else:
-        return False
-
-    control1: ConverterControlType = host_device.control1
-    control2: ConverterControlType = host_device.control2
-    if control1 is ConverterControlType.Pac and control2 is ConverterControlType.Qac:
-        configured_remote_power: complex = complex(
-            -float(host_device.control1_val),
-            -float(host_device.control2_val),
-        )
-    elif control1 is ConverterControlType.Qac and control2 is ConverterControlType.Pac:
-        configured_remote_power = complex(
-            -float(host_device.control2_val),
-            -float(host_device.control1_val),
-        )
-    else:
-        return False
-
-    host_ac_bus: Bus | None
-    if host_device.bus_to is not None and not host_device.bus_to.is_dc:
-        host_ac_bus = host_device.bus_to
-    else:
-        if host_device.bus_from is not None and not host_device.bus_from.is_dc:
-            host_ac_bus = host_device.bus_from
-        else:
-            host_ac_bus = None
-
-    measured_bus: Bus | None
-    opposite_bus: Bus | None
-    measured_is_from: bool
-    if source_terminal_index == 0 and source_device.bus_to is host_ac_bus:
-        measured_bus = source_device.bus_from
-        opposite_bus = source_device.bus_to
-        measured_is_from = True
-    elif source_terminal_index == 1 and source_device.bus_from is host_ac_bus:
-        measured_bus = source_device.bus_to
-        opposite_bus = source_device.bus_from
-        measured_is_from = False
-    else:
-        return False
-
-    if measured_bus is None or opposite_bus is None:
-        return False
-    else:
-        pass
-
-    measured_voltage: complex = complex(
-        float(measured_bus.Vm0)
-        * cmath.exp(1.0j * float(measured_bus.Va0))
-    )
-    series_impedance: complex = complex(
-        float(source_device.R),
-        float(source_device.X),
-    )
-    if (
-            abs(measured_voltage) > 1.0e-12
-            and abs(series_impedance) > 1.0e-12
-            and math.isfinite(measured_voltage.real)
-            and math.isfinite(measured_voltage.imag)
-    ):
-        pass
-    else:
-        return False
-
-    virtual_tap_from: float
-    virtual_tap_to: float
-    virtual_tap_from, virtual_tap_to = source_device.get_virtual_taps()
-    tap_module: float = float(source_device.tap_module)
-    tap_phase: float = float(source_device.tap_phase)
-    series_admittance: complex = 1.0 / series_impedance
-    half_shunt_admittance: complex = complex(
-        float(source_device.G),
-        float(source_device.B),
-    ) / 2.0
-    y_from_from: complex = (
-        (series_admittance + half_shunt_admittance)
-        / (tap_module * tap_module * virtual_tap_from * virtual_tap_from)
-    )
-    y_from_to: complex = (
-        -series_admittance
-        / (
-            tap_module
-            * cmath.exp(-1.0j * tap_phase)
-            * virtual_tap_from
-            * virtual_tap_to
-        )
-    )
-    y_to_from: complex = (
-        -series_admittance
-        / (
-            tap_module
-            * cmath.exp(1.0j * tap_phase)
-            * virtual_tap_to
-            * virtual_tap_from
-        )
-    )
-    y_to_to: complex = (
-        (series_admittance + half_shunt_admittance)
-        / (virtual_tap_to * virtual_tap_to)
-    )
-    measured_power_pu: complex = configured_remote_power / float(circuit.Sbase)
-    measured_current: complex = (measured_power_pu / measured_voltage).conjugate()
-
-    # Solve the two-port relation from the configured measured-terminal power,
-    # then use the opposite terminal flow as the converter's local target.
-    if measured_is_from and abs(y_from_to) > 1.0e-12:
-        opposite_voltage: complex = (
-            measured_current - y_from_from * measured_voltage
-        ) / y_from_to
-        opposite_current: complex = (
-            y_to_from * measured_voltage + y_to_to * opposite_voltage
-        )
-    elif not measured_is_from and abs(y_to_from) > 1.0e-12:
-        opposite_voltage = (
-            measured_current - y_to_to * measured_voltage
-        ) / y_to_from
-        opposite_current = (
-            y_from_from * opposite_voltage + y_from_to * measured_voltage
-        )
-    else:
-        return False
-
-    local_vsc_power: complex = (
-        -opposite_voltage * opposite_current.conjugate() * float(circuit.Sbase)
-    )
-    local_target_is_finite: bool = bool(
-        math.isfinite(local_vsc_power.real)
-        and math.isfinite(local_vsc_power.imag)
-    )
-    if local_target_is_finite:
-        if control1 is ConverterControlType.Pac:
-            host_device.control1_val = float(local_vsc_power.real)
-            host_device.control2_val = float(local_vsc_power.imag)
-        else:
-            host_device.control1_val = float(local_vsc_power.imag)
-            host_device.control2_val = float(local_vsc_power.real)
-        return True
-    else:
-        return False
-
-
-def _resolve_virtual_pll_voltage_source(
-        pll_entry: ElmCompInstanceEntry,
-        entries: List[ElmCompInstanceEntry],
-        dgs_circuit: DgsCircuit,
-        dgs_element_by_id: Dict[str, DGSElement],
-        bus_by_id: Dict[str, Bus],
-) -> Tuple[StaVmea | None, Bus | None]:
-    """
-    Resolve an uninstantiated ElmPhi/ElmPll slot to its upstream voltage meter.
-
-    PowerFactory may leave the PLL ``pElm`` position empty because the slot is
-    a built-in signal processor. Its source remains authoritative in BlkSig:
-    a voltage-meter slot feeds the PLL input node.
-
-    :param pll_entry: Empty physical slot filtered as ElmPhi or ElmPll.
-    :param entries: Direct composite entries indexed by their BlkSlot FIDs.
-    :param dgs_circuit: Parsed source DGS containing the BlkSig graph.
-    :param dgs_element_by_id: Exact DGS element lookup.
-    :param bus_by_id: Imported bus lookup keyed by source terminal FID.
-    :return: Upstream voltage meter and measured bus, or two ``None`` values.
-    """
-    entry_by_slot_id: Dict[str, ElmCompInstanceEntry] = dict()
-    candidate_entry: ElmCompInstanceEntry
-    for candidate_entry in entries:
-        if candidate_entry.slot_id is None:
-            pass
-        else:
-            entry_by_slot_id[candidate_entry.slot_id] = candidate_entry
-
-    if pll_entry.slot_id is None:
-        return None, None
-    else:
-        pass
-
-    source_meter: StaVmea | None = None
-    source_bus: Bus | None = None
-    signal: BlkSig
-    for signal in dgs_circuit.blksigs:
-        if str(signal.pnodto).strip() == pll_entry.slot_id:
-            source_slot_id: str = str(signal.pnodfrom).strip()
-            source_entry: ElmCompInstanceEntry | None = entry_by_slot_id.get(
-                source_slot_id,
-                None,
-            )
-            if source_entry is None or source_entry.element_id is None:
-                pass
-            else:
-                source_element: DGSElement | None = dgs_element_by_id.get(
-                    source_entry.element_id,
-                    None,
-                )
-                if isinstance(source_element, StaVmea):
-                    terminal_id: str | None = _resolve_terminal_id(
-                        pointer_id=source_element.pbusbar,
-                        dgs_element_by_id=dgs_element_by_id,
-                    )
-                    if terminal_id is None:
-                        pass
-                    else:
-                        candidate_bus: Bus | None = bus_by_id.get(
-                            terminal_id,
-                            None,
-                        )
-                        if candidate_bus is None:
-                            pass
-                        else:
-                            source_meter = source_element
-                            source_bus = candidate_bus
-                else:
-                    pass
-        else:
-            pass
-    return source_meter, source_bus
 
 
 def _resolve_native_pll_element(
@@ -1930,371 +1374,6 @@ def _remove_meter_target_fallback_ownership(
             target_block.var_mapping.pop(target_var.name, None)
         else:
             pass
-
-
-def _promote_meter_dependent_startup_inputs(
-        host_model: Block,
-        meter_output_var: Var,
-) -> None:
-    """Retain meter-derived startup-only inputs as event parameters.
-
-    A PowerFactory ``inc()`` assignment may initialize an otherwise unowned
-    controller input from a physical meter. Such an input is held after startup
-    and therefore belongs to the event-parameter store, not the solved DAE.
-
-    :param host_model: Activated imported controller root.
-    :param meter_output_var: Connected physical meter output.
-    :return: None.
-    """
-    candidate_block: Block
-    initial_var: Var
-    initial_expr: Expr
-    expression_var: Var
-    input_var: Var
-
-    blocks = host_model.get_all_blocks()
-    # A receiving input can also be the exact output of another controller.
-    # Its inc() seeds closed-loop initialization but does not make it a held
-    # setpoint. Only otherwise unowned inputs may be promoted to parameters.
-    produced_uids = {variable.uid for block in blocks for variable in block.state_vars}
-    for block in blocks:
-        for equation in block.algebraic_eqs:
-            if isinstance(equation, BinOp) and equation.op == '-' and isinstance(equation.left, Var):
-                produced_uids.add(equation.left.uid)
-    for candidate_block in blocks:
-        initial_items: List[Tuple[Var, Expr]] = list(
-            candidate_block.init_eqs.items()
-        )
-        for initial_var, initial_expr in initial_items:
-            is_input: bool = False
-            for input_var in candidate_block.in_vars:
-                if input_var is initial_var:
-                    is_input = True
-                else:
-                    pass
-            depends_on_meter: bool = False
-            for expression_var in initial_expr.get_vars():
-                if expression_var.uid == meter_output_var.uid:
-                    depends_on_meter = True
-                else:
-                    pass
-            if is_input and depends_on_meter and initial_var.uid not in produced_uids:
-                candidate_block.init_eqs.pop(initial_var, None)
-                candidate_block.event_dict[initial_var] = initial_expr
-            else:
-                pass
-
-
-def _connect_meter_aliases(
-        host_model: Block,
-        targets_by_name: Dict[str, List[Var]],
-        alias_expressions: Dict[str, Expr],
-        meter_name: str,
-        meter_kind: RmsPhysicalMeterKind,
-        var_factory: VarFactory,
-        prepared_meter_block: Block | None,
-        import_metadata: DgsImportMetadata | None = None,
-) -> int:
-    """
-    Finalize one native meter block and connect it to controller inputs.
-
-    Early import may already own the controller output variables. Finalize
-    that unique FID/UID-matched block instead of creating a second owner.
-
-    :param host_model: Activated imported controller model.
-    :param targets_by_name: Stable pre-connection control interfaces by name.
-    :param alias_expressions: Exported signal aliases and physical expressions.
-    :param meter_name: Stable user-facing native measurement identity.
-    :param meter_kind: Typed physical quantity family.
-    :param var_factory: Shared circuit variable factory that owns connections.
-    :param prepared_meter_block: Optional stateful meter whose output variables
-        already occur in ``alias_expressions``.
-    :param import_metadata: Shared metadata registry for an owned DGS import.
-    :return: Number of aliases connected to existing control variables.
-    """
-    connected_expressions: Dict[str, Expr] = dict()
-    connected_count: int = 0
-    alias_name: str
-    source_expression: Expr
-    target_vars: List[Var] | None
-    output_by_alias_name: Dict[str, Var] = dict()
-    meter_block: Block
-
-    # Build the complete supported interface before mutating the final model.
-    # A source with no exact controller endpoint must not leave an orphan node
-    # in the dynamic editor or an unused equation in the runtime graph.
-    for alias_name, source_expression in alias_expressions.items():
-        target_vars = targets_by_name.get(alias_name, None)
-        if target_vars is None or len(target_vars) == 0:
-            pass
-        else:
-            connected_expressions[alias_name] = source_expression
-
-    if len(connected_expressions) == 0:
-        return 0
-    else:
-        pass
-
-    # Early measurements keep controller ports alive during activation. Their
-    # canonical name alone is insufficient: every selected alias must resolve
-    # to exactly one of that block's actual output UIDs before any mutation.
-    early_meter_blocks: List[Block] = list(
-        candidate for candidate in host_model.get_all_blocks()
-        if candidate.name == meter_name
-    )
-    early_meter_block: Block | None = None
-    early_parent: Block | None = None
-    early_child_index: int = -1
-    early_outputs: Dict[str, Var] = dict()
-    if len(early_meter_blocks) == 0:
-        pass
-    else:
-        if len(early_meter_blocks) != 1:
-            return 0
-        else:
-            early_meter_block = early_meter_blocks[0]
-        for alias_name in connected_expressions.keys():
-            target_vars = targets_by_name.get(alias_name, None)
-            target_uids: Set[int] = set(
-                target.uid for target in target_vars
-            ) if target_vars is not None else set()
-            matching_outputs: List[Var] = list(
-                output for output in early_meter_block.out_vars
-                if output.uid in target_uids
-            )
-            if len(matching_outputs) != 1:
-                return 0
-            else:
-                early_outputs[alias_name] = matching_outputs[0]
-        if set(output.uid for output in early_outputs.values()) != set(
-                output.uid for output in early_meter_block.out_vars
-        ):
-            return 0
-        else:
-            pass
-        candidate_parent: Block
-        candidate_child: Block
-        candidate_index: int
-        for candidate_parent in host_model.get_all_blocks():
-            for candidate_index, candidate_child in enumerate(candidate_parent.children):
-                if candidate_child is early_meter_block:
-                    if early_parent is None:
-                        early_parent = candidate_parent
-                        early_child_index = candidate_index
-                    else:
-                        return 0
-                else:
-                    pass
-        if early_parent is None:
-            return 0
-        else:
-            pass
-
-    if prepared_meter_block is None and early_meter_block is not None:
-        # Keep the exact consumer Var objects, replacing only early host-side
-        # placeholders with the established physical FID/side expressions.
-        meter_block = early_meter_block
-        output_by_alias_name = early_outputs
-        meter_inputs = {}
-        for source_expression in connected_expressions.values():
-            for source_variable in source_expression.get_vars():
-                meter_inputs[source_variable.uid] = source_variable
-        meter_block.in_vars = list(meter_inputs.values())
-        meter_block.algebraic_vars = list(early_outputs.values())
-        meter_block.out_vars = list(early_outputs.values())
-        meter_block.algebraic_eqs = list(
-            early_outputs[alias_name] - source_expression
-            for alias_name, source_expression in connected_expressions.items()
-        )
-        meter_block.init_eqs = dict(
-            (early_outputs[alias_name], source_expression)
-            for alias_name, source_expression in connected_expressions.items()
-        )
-        meter_block.post_init_seed_eqs = dict(meter_block.init_eqs)
-    elif prepared_meter_block is None:
-        meter_block, output_by_alias_name = build_rms_physical_signal_meter_block(
-            vf=var_factory,
-            signal_expressions=connected_expressions,
-            output_signal_names=_get_veragrid_meter_output_names(
-                alias_names=list(connected_expressions.keys()),
-            ),
-            name=meter_name,
-        )
-    else:
-        meter_block = prepared_meter_block
-        prepared_outputs_complete: bool = True
-        for alias_name, source_expression in connected_expressions.items():
-            if isinstance(source_expression, Var):
-                output_by_alias_name[alias_name] = source_expression
-            else:
-                prepared_outputs_complete = False
-        if prepared_outputs_complete:
-            if early_meter_block is None:
-                pass
-            else:
-                # Alias spellings may share one prepared native output. A
-                # single solved UID cannot retain two different early owners;
-                # reject the entire mapping before changing any equations.
-                retained_uid_by_prepared_uid: Dict[int, int] = dict()
-                for alias_name in connected_expressions.keys():
-                    prepared_output: Var = output_by_alias_name[alias_name]
-                    retained_uid: int = early_outputs[alias_name].uid
-                    previous_uid: int | None = retained_uid_by_prepared_uid.get(
-                        prepared_output.uid, None,
-                    )
-                    if previous_uid is None or previous_uid == retained_uid:
-                        retained_uid_by_prepared_uid[prepared_output.uid] = retained_uid
-                    else:
-                        return 0
-                # Stateful PLL equations and startup belong to the prepared
-                # native block. Rebind its outputs before replacing the early
-                # child; preserve the existing editor identity and position.
-                for alias_name, source_expression in connected_expressions.items():
-                    output_var: Var = output_by_alias_name[alias_name]
-                    retained_output: Var = early_outputs[alias_name]
-                    meter_block.update_model(old=output_var, new=retained_output)
-                    output_by_alias_name[alias_name] = retained_output
-                meter_block.uid = early_meter_block.uid
-                meter_block.out_vars = list(dict((variable.uid, variable) for variable in output_by_alias_name.values()).values())
-        else:
-            return 0
-
-    selected_alias_name: str
-    for selected_alias_name in connected_expressions.keys():
-        selected_output_var: Var | None = output_by_alias_name.get(
-            selected_alias_name,
-            None,
-        )
-        if selected_output_var is None:
-            return 0
-        else:
-            pass
-            pass
-
-    # Persist only the outputs that have exact controller endpoints. The block
-    # owns their equations; this metadata exposes physical identity and signal
-    # selection to local logic and global readout without duplicating variables.
-
-    # The child is part of the one canonical RMS graph. The editor will expose
-    # it as a separate node and infer each cable from the propagated Var UID.
-    if early_meter_block is None:
-        host_model.add(meter_block)
-    else:
-        if early_parent is not None:
-            early_parent.children[early_child_index] = meter_block
-        else:
-            return 0
-    target_var: Var
-    for alias_name, source_expression in connected_expressions.items():
-        target_vars = targets_by_name.get(alias_name, None)
-        if target_vars is None:
-            pass
-        else:
-            output_var = output_by_alias_name.get(alias_name, None)
-            # Early outputs reuse controller Vars, which need not yet carry
-            # a cable reference. Reuse the factory's declared reference owner
-            # so editor connections expose the same identity as runtime UIDs.
-            if output_var is not None and output_var.shared_ref is None:
-                var_factory.add_shared_ref_to_var(
-                    v=output_var,
-                    shared_reference=f"{meter_name}:{alias_name}",
-                )
-            else:
-                pass
-            for target_var in target_vars:
-                if output_var is None:
-                    pass
-                else:
-                    if target_var.uid == output_var.uid:
-                        # The early output already owns this exact consumer
-                        # UID. Removing fallback ownership here would delete
-                        # the newly finalized meter's solved variable.
-                        _promote_meter_dependent_startup_inputs(
-                            host_model=host_model,
-                            meter_output_var=output_var,
-                        )
-                        target_var.shared_ref = output_var.shared_ref
-                        connected_count += 1
-                    else:
-                        _remove_meter_target_fallback_ownership(
-                            host_model=host_model,
-                            target_var=target_var,
-                        )
-                    # One physical meter output may feed several exact slot
-                    # endpoints. The shared reference draws the editor cable;
-                    # VarFactory propagates the same edge into runtime UIDs.
-                    if target_var.uid == output_var.uid or output_var.shared_ref is None:
-                        pass
-                    else:
-                        target_var.shared_ref = output_var.shared_ref
-                        var_factory.save_var_in_vars_references_dict(
-                            var=target_var,
-                            reference=output_var.shared_ref.name,
-                        )
-                        var_factory.add_connections(
-                            vars_to_subs=list([target_var]),
-                            incoming_vars=list([output_var]),
-                        )
-                        _promote_meter_dependent_startup_inputs(
-                            host_model=host_model,
-                            meter_output_var=output_var,
-                        )
-                        connected_count += 1
-
-    return connected_count
-
-
-def _retain_disabled_meter_targets(
-        host_model: Block,
-        targets_by_name: Dict[str, List[Var]],
-        signal_names: List[str],
-) -> int:
-    """
-    Retain receiver fallbacks for one out-of-service native meter.
-
-    PowerFactory does not create a solved measurement equation for a disabled
-    meter. A receiving ``inc0()`` value remains authoritative; an input without
-    such a fallback is a held zero signal. Representing both cases as runtime
-    parameters keeps disabled inputs out of the Newton Jacobian.
-
-    :param host_model: Activated imported controller model.
-    :param targets_by_name: Stable control interfaces grouped by signal name.
-    :param signal_names: Output signal names exported by the meter slot.
-    :return: Number of receiver targets retained or initialized.
-    """
-    connected_count: int = 0
-    signal_name: str
-    target_vars: List[Var] | None
-    target_var: Var
-    target_block: Block
-    existing_event_var: Var
-    fallback_found: bool
-
-    for signal_name in signal_names:
-        target_vars = targets_by_name.get(signal_name, None)
-        if target_vars is None:
-            pass
-        else:
-            for target_var in target_vars:
-                fallback_found = False
-                for target_block in host_model.get_all_blocks():
-                    for existing_event_var in target_block.event_dict.keys():
-                        if existing_event_var.uid == target_var.uid:
-                            fallback_found = True
-                        else:
-                            pass
-
-                if fallback_found:
-                    # Preserve the exact exported inc0 expression already held
-                    # by the receiving controller input.
-                    pass
-                else:
-                    # A disabled source without receiver fallback is a held
-                    # zero boundary input, not an unconstrained DAE variable.
-                    host_model.event_dict[target_var] = Const(0.0)
-                connected_count += 1
-
-    return connected_count
 
 
 def _find_block_child_path(
@@ -2454,720 +1533,3 @@ def _build_exact_meter_targets(
             else:
                 pass
     return exact_targets
-
-
-def bind_dgs_rms_measurements(
-        circuit: MultiCircuit,
-        dgs_circuit: DgsCircuit,
-        templates_by_root_dgs_id: Dict[str, RmsModelTemplate | EmtModelTemplate],
-        child_blocks_by_root_and_slot_id: Dict[str, Dict[str, Block]],
-        logger: Logger,
-        import_metadata: DgsImportMetadata | None = None,
-) -> DgsRmsMeasurementBindingReport:
-    """
-    Bind native PowerFactory measurements to activated VeraGrid RMS controls.
-
-    Only exact FIDs participate. Roots without one unique active physical host,
-    unresolved pointers and unsupported measurement channels remain visible in
-    the association catalogue but are not guessed or constant-filled.
-
-    :param circuit: Imported VeraGrid circuit with prepared electrical RMS shells.
-    :param dgs_circuit: Parsed source DGS containing measurement topology.
-    :param templates_by_root_dgs_id: Minimal stage-one association from each
-        unique source root FID to its registered final template.
-    :param child_blocks_by_root_and_slot_id: Transient exact slot lookups into
-        the same canonical blocks owned by the registered templates.
-    :param logger: Diagnostic sink for handled partial failures.
-    :param import_metadata: Shared metadata registry for an owned DGS import.
-    :return: Structured native-meter binding report.
-    """
-    report: DgsRmsMeasurementBindingReport = DgsRmsMeasurementBindingReport()
-    finalized_models: Dict[int, Block] = {}
-    dgs_element_by_id: Dict[str, DGSElement] = _build_dgs_element_index(
-        dgs_circuit=dgs_circuit,
-    )
-    device_by_id: Dict[str, DynamicDevice] = _build_dynamic_device_index(
-        circuit=circuit,
-    )
-    bus_by_id: Dict[str, Bus] = _build_bus_index(circuit=circuit)
-    root_count_by_id: Dict[str, int] = dict()
-    first_root_by_id: Dict[str, ElmComp] = dict()
-    root_element: ElmComp
-    for root_element in dgs_circuit.elmcomps:
-        root_id: str = str(root_element.ID).strip()
-        if len(root_id) == 0:
-            pass
-        else:
-            previous_count: int | None = root_count_by_id.get(root_id, None)
-            if previous_count is None:
-                root_count_by_id[root_id] = 1
-                first_root_by_id[root_id] = root_element
-            else:
-                root_count_by_id[root_id] = previous_count + 1
-
-    eligible_template_by_root_id: Dict[str, RmsModelTemplate] = dict()
-    eligible_root_by_id: Dict[str, ElmComp] = dict()
-    root_id: str
-    for root_id, root_element in first_root_by_id.items():
-        root_count: int | None = root_count_by_id.get(root_id, None)
-        registered_template: RmsModelTemplate | EmtModelTemplate | None = (
-            templates_by_root_dgs_id.get(root_id, None)
-        )
-        if root_count == 1 and isinstance(registered_template, RmsModelTemplate):
-            eligible_root_by_id[root_id] = root_element
-            eligible_template_by_root_id[root_id] = registered_template
-        else:
-            pass
-
-    # Logical controllers have no single static host. Their exact prepared
-    # ElmSind shells establish the physical ownership envelope instead.
-    prepared_actuator_ids_by_root: Dict[str, Set[str]] = dict()
-    physical_branch: object
-    for physical_branch in circuit.get_branches_iter(
-            add_vsc=False,
-            add_hvdc=False,
-            add_switch=False,
-    ):
-        if (isinstance(physical_branch, (Line, SeriesReactance))
-                and import_metadata is not None
-                and physical_branch.rms_model.uid in import_metadata.blocks
-                and DgsImportField.DGS_LOGICAL_ACTUATOR_ROOT_ID.value in import_metadata.blocks[physical_branch.rms_model.uid]):
-            actuator_root_id: str | None = (
-                get_import_field(
-                    physical_branch.rms_model,
-                    DgsImportField.DGS_LOGICAL_ACTUATOR_ROOT_ID,
-                    import_metadata,
-                )
-            )
-            if actuator_root_id is None:
-                pass
-            else:
-                prepared_ids: Set[str] | None = (
-                    prepared_actuator_ids_by_root.get(actuator_root_id, None)
-                )
-                if prepared_ids is None:
-                    prepared_ids = set()
-                    prepared_actuator_ids_by_root[actuator_root_id] = prepared_ids
-                else:
-                    pass
-                prepared_ids.add(str(physical_branch.idtag))
-        else:
-            pass
-
-    nested_root_ids = set()
-    for candidate_root in eligible_root_by_id.values():
-        nested_root_ids.update(entry.element_id for entry in extract_elmcomp_direct_instances(dgs_circuit, candidate_root)
-                               if entry.element_kind == "ElmComp")
-    for root_id, root_element in eligible_root_by_id.items():
-        if root_id in nested_root_ids:
-            continue
-        raw_entries: List[ElmCompInstanceEntry] = extract_elmcomp_direct_instances(
-            circuit=dgs_circuit,
-            root_element=root_element,
-        )
-        # Nested structural composites share the physical host of their root.
-        # Keep their exact slot FIDs when binding physical measurements.
-        pending_composites = [entry.element_id for entry in raw_entries
-                              if entry.element_kind == "ElmComp"]
-        visited_composites = {root_id}
-        while pending_composites:
-            nested_id = pending_composites.pop()
-            nested_root = dgs_element_by_id.get(nested_id)
-            if nested_id in visited_composites or not isinstance(nested_root, ElmComp):
-                continue
-            visited_composites.add(nested_id)
-            nested_entries = extract_elmcomp_direct_instances(dgs_circuit, nested_root)
-            raw_entries.extend(nested_entries)
-            pending_composites.extend(entry.element_id for entry in nested_entries
-                                      if entry.element_kind == "ElmComp")
-        entries: List[ElmCompInstanceEntry] = get_unique_elmcomp_slot_entries(
-            entries=raw_entries,
-        )
-        unambiguous_entries: List[ElmCompInstanceEntry] = (
-            get_unambiguous_elmcomp_direct_instances(entries=raw_entries)
-        )
-        host_devices: List[DynamicDevice] = list()
-        entry: ElmCompInstanceEntry
-        implicit_meter_target_by_slot: Dict[str, str] = (
-            _build_implicit_meter_target_by_slot(
-                dgs_circuit=dgs_circuit,
-                root_element=root_element,
-                entries=entries,
-            )
-        )
-
-        # A composite is executable on one physical object only when its exact
-        # pElm relations resolve to one already activated runtime host.
-        for entry in unambiguous_entries:
-            is_supported_host_class: bool = entry.element_kind in (
-                "ElmVsc",
-                "ElmVscmono",
-                "ElmSvs",
-                "ElmSym",
-                "ElmGenstat",
-                "ElmLne",
-                "ElmTr2",
-                "ElmXnet",
-            )
-            if entry.element_id is None or not is_supported_host_class:
-                pass
-            else:
-                candidate_host: DynamicDevice | None = device_by_id.get(
-                    entry.element_id,
-                    None,
-                )
-                expected_template: RmsModelTemplate = (
-                    eligible_template_by_root_id[root_id]
-                )
-                if (
-                        candidate_host is None
-                        or candidate_host.rms_template is not expected_template
-                ):
-                    pass
-                else:
-                    if candidate_host in host_devices:
-                        pass
-                    else:
-                        host_devices.append(candidate_host)
-
-        logical_actuator_source_ids: Set[str] = set()
-        for entry in unambiguous_entries:
-            if entry.element_kind == "ElmSind" and entry.element_id is not None:
-                logical_actuator_source_ids.add(entry.element_id)
-            else:
-                pass
-        prepared_actuator_source_ids: Set[str] | None = (
-            prepared_actuator_ids_by_root.get(root_id, None)
-        )
-        logical_actuator_is_complete: bool = (
-            len(logical_actuator_source_ids) > 0
-            and prepared_actuator_source_ids == logical_actuator_source_ids
-        )
-
-        host_device: DynamicDevice | None
-        host_model: Block | None
-        if len(host_devices) == 1:
-            host_device = host_devices[0]
-            host_model = host_device.rms_model
-        else:
-            if len(host_devices) == 0 and logical_actuator_is_complete:
-                host_device = None
-                host_model = eligible_template_by_root_id[root_id].block
-            else:
-                host_device = None
-                host_model = None
-
-        if host_model is not None:
-            finalized_models[id(host_model)] = host_model
-            template_child_block_by_slot_id: Dict[str, Block] = (
-                child_blocks_by_root_and_slot_id.get(root_id, dict())
-            )
-            child_block_by_slot_id: Dict[str, Block] = (
-                _translate_slot_blocks_to_runtime(
-                    template_root=eligible_template_by_root_id[root_id].block,
-                    runtime_root=host_model,
-                    template_block_by_slot_id=template_child_block_by_slot_id,
-                )
-            )
-            processed_meter_ids = set()
-            for entry in entries:
-                meter_entries = [entry]
-                if entry.element_id is not None and isinstance(dgs_element_by_id.get(entry.element_id), (StaVmea, StaImea, StaPqmea, ElmPhi)):
-                    if entry.element_id in processed_meter_ids:
-                        continue
-                    processed_meter_ids.add(entry.element_id)
-                    meter_entries = [candidate for candidate in entries if candidate.element_id == entry.element_id]
-                if entry.slot_id is None:
-                    pass
-                else:
-                    is_pll_slot: bool = (
-                        entry.slot_filter is not None
-                        and (
-                            "ElmPhi" in entry.slot_filter
-                            or "ElmPll" in entry.slot_filter
-                        )
-                    )
-                    meter_element: DGSElement | None
-                    if entry.element_id is None:
-                        if is_pll_slot:
-                            # Enriched definitions export the built-in object as
-                            # a child row even when the composite pElm remains
-                            # empty. Resolve that exact ownership first.
-                            meter_element = _resolve_native_pll_element(
-                                root_element=root_element,
-                                dgs_circuit=dgs_circuit,
-                            )
-                        else:
-                            meter_element = None
-                    else:
-                        meter_element = dgs_element_by_id.get(
-                            entry.element_id,
-                            None,
-                        )
-                    incoming_names: List[str]
-                    outgoing_names: List[str]
-                    incoming_names, outgoing_names = get_blkslot_signal_interface(
-                        circuit=dgs_circuit,
-                        slot_id=entry.slot_id,
-                    )
-                    signal_names: List[str] = _split_slot_signal_labels(
-                        signal_labels=outgoing_names,
-                    )
-                    if isinstance(
-                            meter_element,
-                            (StaVmea, StaImea, StaPqmea, ElmPhi),
-                    ):
-                        target_signal_names: List[str] = (
-                            _get_native_source_target_signal_names(
-                                dgs_circuit=dgs_circuit,
-                                source_slot_id=entry.slot_id,
-                            )
-                        )
-                        for meter_entry in meter_entries:
-                            for alias in _get_native_source_target_signal_names(dgs_circuit, meter_entry.slot_id):
-                                if alias not in target_signal_names:
-                                    target_signal_names.append(alias)
-                        if len(target_signal_names) > 0:
-                            signal_names = target_signal_names
-                        else:
-                            implicit_target_name: str | None = (
-                                implicit_meter_target_by_slot.get(
-                                    entry.slot_id,
-                                    None,
-                                )
-                            )
-                            if implicit_target_name is None:
-                                pass
-                            else:
-                                signal_names = list([implicit_target_name])
-                    else:
-                        pass
-                    # A centrally assembled meter can already own the exact
-                    # runtime outputs consumed by this host. Rebinding by display
-                    # aliases would duplicate its state or change its units.
-                    if isinstance(meter_element, ElmPhi):
-                        kind = (RmsPhysicalMeterKind.VOLTAGE if isinstance(meter_element, StaVmea)
-                                else RmsPhysicalMeterKind.CURRENT if isinstance(meter_element, StaImea)
-                                else RmsPhysicalMeterKind.POWER if isinstance(meter_element, StaPqmea)
-                                else RmsPhysicalMeterKind.PHASE_LOCKED_LOOP)
-                        early_name = _get_veragrid_meter_name(kind, str(meter_element.ID))
-                        early_blocks = [block for block in host_model.get_all_blocks() if block.name == early_name]
-                        if len(early_blocks) == 1:
-                            early = early_blocks[0]
-                            consumed = {variable.uid for block in host_model.get_all_blocks() if block is not early
-                                        for equation in list(block.algebraic_eqs) + list(block.state_eqs)
-                                        for variable in equation.get_vars()}
-                            for block in host_model.get_all_blocks():
-                                if block is early:
-                                    continue
-                                consumed.update(variable.uid for variable in block.in_vars)
-                                for expression in (list(block.init_eqs.values()) + list(block.event_dict.values())
-                                                   + list(block.mode_dict.values())):
-                                    if isinstance(expression, Expr):
-                                        consumed.update(variable.uid for variable in expression.get_vars())
-                            connected = sum(variable.uid in consumed for variable in early.out_vars)
-                            if connected:
-                                report.record_bound_meter(connected)
-                                continue
-                    alias_expressions: Dict[str, Expr] = dict()
-                    prepared_meter_block: Block | None = None
-                    meter_target_fid: str | None = None
-                    meter_terminal_side: RmsTerminalSide | None = None
-                    physical_meter_kind: RmsPhysicalMeterKind | None = None
-
-                    if isinstance(meter_element, StaVmea):
-                        terminal_id: str | None = _resolve_terminal_id(
-                            pointer_id=meter_element.pbusbar,
-                            dgs_element_by_id=dgs_element_by_id,
-                        )
-                        measured_bus: Bus | None
-                        if terminal_id is None:
-                            measured_bus = None
-                        else:
-                            measured_bus = bus_by_id.get(terminal_id, None)
-                        if measured_bus is None:
-                            pass
-                        else:
-                            meter_target_fid = str(measured_bus.idtag)
-                            meter_terminal_side = RmsTerminalSide.BUS
-                            physical_meter_kind = RmsPhysicalMeterKind.VOLTAGE
-                            alias_expressions = _build_voltage_alias_expressions(
-                                meter=meter_element,
-                                signal_names=signal_names,
-                                measured_bus=measured_bus,
-                                output_channels=_native_meter_output_aliases(dgs_circuit, entry.slot_id),
-                            )
-                    else:
-                        if isinstance(meter_element, StaImea):
-                            source_device: DynamicDevice | None
-                            source_bus: Bus | None
-                            source_terminal_index: int | None
-                            source_device, source_bus, source_terminal_index = (
-                                _resolve_cubicle_source(
-                                    cubicle_id=meter_element.pcubic,
-                                    dgs_element_by_id=dgs_element_by_id,
-                                    device_by_id=device_by_id,
-                                    bus_by_id=bus_by_id,
-                                )
-                            )
-                            if source_device is None and source_bus is not None:
-                                logical_source_device: DynamicDevice | None
-                                logical_source_terminal_index: int | None
-                                (
-                                    logical_source_device,
-                                    logical_source_terminal_index,
-                                ) = _resolve_logical_actuator_current_source(
-                                    circuit=circuit,
-                                    root_dgs_id=str(root_element.ID),
-                                    measured_bus=source_bus,
-                                    import_metadata=import_metadata,
-                                )
-                                if (
-                                    logical_source_device is not None
-                                    and logical_source_terminal_index is not None
-                                ):
-                                    source_device = logical_source_device
-                                    source_terminal_index = logical_source_terminal_index
-                                else:
-                                    pass
-                            else:
-                                pass
-                            if (
-                                    source_device is None
-                                    or source_bus is None
-                                    or source_terminal_index is None
-                            ):
-                                pass
-                            else:
-                                meter_terminal_side = (
-                                    _get_physical_meter_terminal_side(
-                                        source_device=source_device,
-                                        source_terminal_index=source_terminal_index,
-                                    )
-                                )
-                                if meter_terminal_side is None:
-                                    pass
-                                else:
-                                    meter_target_fid = str(source_device.idtag)
-                                    physical_meter_kind = RmsPhysicalMeterKind.CURRENT
-                                    alias_expressions = _build_current_alias_expressions(
-                                        meter=meter_element,
-                                        signal_names=signal_names,
-                                        measured_bus=source_bus,
-                                        source_device=source_device,
-                                        source_terminal_index=source_terminal_index,
-                                        system_base_mva=float(circuit.Sbase),
-                                        host_model=host_model,
-                                        output_channels=_native_meter_output_aliases(dgs_circuit, entry.slot_id),
-                                    )
-                        else:
-                            if isinstance(meter_element, StaPqmea):
-                                power_device: DynamicDevice | None
-                                power_bus: Bus | None
-                                power_terminal_index: int | None
-                                power_device, power_bus, power_terminal_index = (
-                                    _resolve_cubicle_source(
-                                        cubicle_id=meter_element.pcubic,
-                                        dgs_element_by_id=dgs_element_by_id,
-                                        device_by_id=device_by_id,
-                                        bus_by_id=bus_by_id,
-                                    )
-                                )
-                                if power_device is None or power_terminal_index is None:
-                                    pass
-                                else:
-                                    meter_terminal_side = (
-                                        _get_physical_meter_terminal_side(
-                                            source_device=power_device,
-                                            source_terminal_index=power_terminal_index,
-                                        )
-                                    )
-                                    if meter_terminal_side is None:
-                                        pass
-                                    else:
-                                        _refer_vsc_pq_controls_through_measured_transformer(
-                                            circuit=circuit,
-                                            host_device=host_device,
-                                            source_device=power_device,
-                                            source_terminal_index=power_terminal_index,
-                                            import_metadata=import_metadata,
-                                        )
-                                        meter_target_fid = str(power_device.idtag)
-                                        physical_meter_kind = RmsPhysicalMeterKind.POWER
-                                        alias_expressions = _build_power_alias_expressions(
-                                            meter=meter_element,
-                                            signal_names=signal_names,
-                                            source_device=power_device,
-                                            native_source=dgs_element_by_id.get(str(power_device.idtag)),
-                                            source_terminal_index=power_terminal_index,
-                                            system_base_mva=float(circuit.Sbase),
-                                            circuit=circuit,
-                                            host_device=host_device,
-                                            import_metadata=import_metadata,
-                                        )
-                            else:
-                                if is_pll_slot:
-                                    pll_source_meter: StaVmea | None
-                                    pll_source_bus: Bus | None
-                                    native_pll_terminal_id: str | None = None
-                                    if (
-                                        isinstance(meter_element, ElmPhi)
-                                        and meter_element.pbusbar is not None
-                                        and str(meter_element.pbusbar).strip() != ""
-                                    ):
-                                        native_pll_terminal_id = _resolve_terminal_id(
-                                            pointer_id=meter_element.pbusbar,
-                                            dgs_element_by_id=dgs_element_by_id,
-                                        )
-                                    else:
-                                        pass
-                                    if native_pll_terminal_id is None:
-                                        pll_source_meter, pll_source_bus = (
-                                            _resolve_virtual_pll_voltage_source(
-                                                pll_entry=entry,
-                                                entries=entries,
-                                                dgs_circuit=dgs_circuit,
-                                                dgs_element_by_id=dgs_element_by_id,
-                                                bus_by_id=bus_by_id,
-                                            )
-                                        )
-                                    else:
-                                        pll_source_meter = None
-                                        pll_source_bus = bus_by_id.get(
-                                            native_pll_terminal_id,
-                                            None,
-                                        )
-                                    if pll_source_bus is None:
-                                        # An empty native ElmPhi slot has no
-                                        # graphical input. Its equipment
-                                        # semantics measure the associated
-                                        # converter AC terminal directly.
-                                        if isinstance(host_device, VSC):
-                                            if (
-                                                host_device.bus_to is not None
-                                                and not host_device.bus_to.is_dc
-                                            ):
-                                                pll_source_bus = host_device.bus_to
-                                            else:
-                                                if (
-                                                    host_device.bus_from is not None
-                                                    and not host_device.bus_from.is_dc
-                                                ):
-                                                    pll_source_bus = host_device.bus_from
-                                                else:
-                                                    pass
-                                        else:
-                                            pass
-                                    else:
-                                        pass
-                                    if pll_source_bus is None:
-                                        pass
-                                    else:
-                                        meter_target_fid = str(pll_source_bus.idtag)
-                                        meter_terminal_side = RmsTerminalSide.BUS
-                                        physical_meter_kind = (
-                                            RmsPhysicalMeterKind.PHASE_LOCKED_LOOP
-                                        )
-                                        # ElmPhi is a stateful equipment model,
-                                        # irrespective of whether its measured
-                                        # bus was declared on its own row or by
-                                        # the upstream voltage-measurement graph.
-                                        native_pll: ElmPhi | None
-                                        if isinstance(meter_element, ElmPhi):
-                                            native_pll = meter_element
-                                        else:
-                                            native_pll = None
-                                        use_stationary_reference: bool
-                                        if native_pll is None:
-                                            # Legacy DGS omits the hidden
-                                            # ElmPhi row. Pac is the exported
-                                            # structural marker for the native
-                                            # unconnected stationary dq frame.
-                                            use_stationary_reference = (
-                                                pll_source_meter is None
-                                                and isinstance(host_device, VSC)
-                                                and host_device.control1
-                                                is ConverterControlType.Pac
-                                            )
-                                        else:
-                                            use_stationary_reference = (
-                                                native_pll.pbusbar is None
-                                                or str(native_pll.pbusbar).strip() == ""
-                                            )
-                                        (
-                                            alias_expressions,
-                                            prepared_meter_block,
-                                        ) = _build_pll_alias_expressions(
-                                                circuit=circuit,
-                                                signal_names=signal_names,
-                                                measured_bus=pll_source_bus,
-                                                meter=native_pll,
-                                                meter_id=(
-                                                    native_pll.ID
-                                                    if native_pll is not None
-                                                    else entry.slot_id
-                                                ),
-                                                use_stationary_reference=(
-                                                    use_stationary_reference
-                                                ),
-                                        )
-                                else:
-                                    pass
-
-                    if (
-                        isinstance(
-                            meter_element,
-                            (StaVmea, StaImea, StaPqmea, ElmPhi),
-                        )
-                        or is_pll_slot
-                    ):
-                        meter_is_out_of_service: bool = (
-                            isinstance(
-                                meter_element,
-                                (StaVmea, StaImea, StaPqmea, ElmPhi),
-                            )
-                            and meter_element.outserv != 0
-                        )
-                        if meter_is_out_of_service:
-                            # A disabled meter contributes no solved physical
-                            # equation. Preserve receiver inc0 values and create
-                            # held zero parameters only where no fallback exists.
-                            host_targets_by_name: Dict[str, List[Var]] = (
-                                _build_exact_meter_targets(dgs_circuit=dgs_circuit, source_slot_id=entry.slot_id, child_block_by_slot_id=child_block_by_slot_id)
-                            )
-                            connected_count: int = _retain_disabled_meter_targets(
-                                host_model=host_model,
-                                targets_by_name=host_targets_by_name,
-                                signal_names=signal_names,
-                            )
-                            report.record_skipped_meter()
-                            if connected_count > 0:
-                                pass
-                            else:
-                                report.record_failed_meter()
-                                logger.add_warning(
-                                    msg="DGS disabled RMS meter has no matching control signal",
-                                    device=entry.element_name,
-                                    value=signal_names,
-                                )
-                        else:
-                            # Live meters become solved physical equations and
-                            # supersede any receiver-side fallback.
-                            if (
-                                    len(alias_expressions) == 0
-                                    or meter_target_fid is None
-                                    or meter_terminal_side is None
-                                    or physical_meter_kind is None
-                            ):
-                                report.record_failed_meter()
-                                logger.add_warning(
-                                    msg="DGS native RMS meter could not be resolved",
-                                    device=entry.element_name,
-                                    value=entry.element_id,
-                                )
-                            else:
-                                host_targets_by_name = {}
-                                for meter_entry in meter_entries:
-                                    for alias, targets in _build_exact_meter_targets(dgs_circuit, meter_entry.slot_id, child_block_by_slot_id).items():
-                                        existing_targets = host_targets_by_name.setdefault(alias, [])
-                                        existing_targets.extend(target for target in targets if all(target.uid != other.uid for other in existing_targets))
-                                # Equipment assembly removes internally wired
-                                # commands from its public input list. Retain
-                                # those exact early output UIDs using this
-                                # meter's FID and exported cable aliases.
-                                early_name = _get_veragrid_meter_name(physical_meter_kind, str(meter_element.ID))
-                                early_blocks = [block for block in host_model.get_all_blocks() if block.name == early_name]
-                                if len(early_blocks) == 1:
-                                    for variable in early_blocks[0].out_vars:
-                                        if variable.name in signal_names:
-                                            host_targets_by_name.setdefault(variable.name, [variable])
-                                if (
-                                        isinstance(
-                                            meter_element,
-                                            (StaVmea, StaImea, StaPqmea, ElmPhi),
-                                        )
-                                        and str(meter_element.ID).strip() != ""
-                                ):
-                                    meter_source_id: str = str(meter_element.ID)
-                                else:
-                                    if entry.element_id is not None:
-                                        meter_source_id = entry.element_id
-                                    else:
-                                        meter_source_id = entry.slot_id
-                                connected_count = _connect_meter_aliases(
-                                    host_model=host_model,
-                                    targets_by_name=host_targets_by_name,
-                                    alias_expressions=alias_expressions,
-                                    meter_name=_get_veragrid_meter_name(
-                                        meter_kind=physical_meter_kind,
-                                        source_fid=meter_source_id,
-                                    ),
-                                    meter_kind=physical_meter_kind,
-                                    var_factory=circuit.var_factory,
-                                    prepared_meter_block=prepared_meter_block,
-                                    import_metadata=import_metadata,
-                                )
-                                if connected_count > 0:
-                                    report.record_bound_meter(
-                                        signal_count=connected_count,
-                                    )
-                                else:
-                                    report.record_failed_meter()
-                                    logger.add_warning(
-                                        msg="DGS native RMS meter has no matching control signal",
-                                        device=entry.element_name,
-                                        value=signal_names,
-                                    )
-                    else:
-                        pass
-        else:
-            for entry in entries:
-                if entry.element_kind in (
-                        "StaVmea",
-                        "StaImea",
-                        "StaPqmea",
-                        "ElmPhi",
-                ):
-                    unresolved_meter: DGSElement | None = (
-                        dgs_element_by_id.get(entry.element_id, None)
-                        if entry.element_id is not None
-                        else None
-                    )
-                    unresolved_meter_is_out_of_service: bool = (
-                        isinstance(
-                            unresolved_meter,
-                            (StaVmea, StaImea, StaPqmea, ElmPhi),
-                        )
-                        and unresolved_meter.outserv != 0
-                    )
-                    if (
-                            int(root_element.outserv) != 0
-                            or unresolved_meter_is_out_of_service
-                    ):
-                        report.record_skipped_meter()
-                    else:
-                        report.record_failed_meter()
-                        logger.add_warning(
-                            msg="DGS native RMS meter has no unique active host",
-                            device=entry.element_name,
-                            value=entry.element_id,
-                            expected_value=root_id,
-                        )
-                else:
-                    pass
-
-    # Complete physical and nested aliases before resolving runtime storage.
-    # Held defaults on receiving inputs must not shadow a defining equation
-    # elsewhere in the canonical graph (including ride-through flag outputs).
-    for model in finalized_models.values():
-        blocks = model.get_all_blocks()
-        solved_uids = {variable.uid for block in blocks for variable in block.state_vars}
-        for block in blocks:
-            for equation in block.algebraic_eqs:
-                if isinstance(equation, BinOp) and equation.op == '-' and isinstance(equation.left, Var):
-                    solved_uids.add(equation.left.uid)
-        for block in blocks:
-            for variable in list(block.event_dict):
-                if variable.uid in solved_uids:
-                    block.init_eqs.setdefault(variable, block.event_dict.pop(variable))
-    return report
