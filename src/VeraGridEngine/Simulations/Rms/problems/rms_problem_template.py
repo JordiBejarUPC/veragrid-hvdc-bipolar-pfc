@@ -21,6 +21,7 @@ from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop import ShuntDroop
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop import StaticGeneratorDroop
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import CircularInitializationReport
 from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state, solve_rms_newton_correction,
 )
@@ -111,6 +112,7 @@ class RmsProblemTemplate(ABC):
         "_back_euler_gather_x",
         "_back_euler_gather_dx",
         "_block_string_cache",
+        "_circular_init_report",
     )
 
     def __init__(self,
@@ -140,6 +142,8 @@ class RmsProblemTemplate(ABC):
         self._jacobian_assembler = None
         self._back_euler_gather_x = None
         self._back_euler_gather_dx = None
+        # Explicit initial values derived from a cycle-rejected default, across every model of this problem.
+        self._circular_init_report: CircularInitializationReport = CircularInitializationReport(logger)
         # One cache connection spans every source renderer used by this problem.
         if use_block_string_cache:
             cache_path: Path | None = None if block_string_cache_path is None else Path(block_string_cache_path)

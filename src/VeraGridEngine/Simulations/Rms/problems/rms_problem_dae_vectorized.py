@@ -783,6 +783,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                             params_array=self._parameters_values,
                             compile_single_equation=compile_single_equation,
                             verbose=bool(self.options.verbose > 0),
+                            circular_init_report=self._circular_init_report,
+                            device_name=elm.name,
                         )
                         if explicit_initialization_result.converged:
                             self.init_guess = explicit_initialization_result.init_guess
@@ -980,6 +982,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         params_array=self._parameters_values,
                         compile_single_equation=compile_single_equation,
                         verbose=bool(self.options.verbose > 0),
+                        circular_init_report=self._circular_init_report,
+                        device_name=elm.name,
                     )
                     if explicit_initialization_result.converged:
                         self.init_guess = explicit_initialization_result.init_guess
@@ -1099,6 +1103,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                         params_array=self._parameters_values,
                         compile_single_equation=compile_single_equation,
                         verbose=bool(self.options.verbose > 0),
+                        circular_init_report=self._circular_init_report,
+                        device_name=elm.name,
                     )
                     if explicit_initialization_result.converged:
                         self.init_guess = explicit_initialization_result.init_guess

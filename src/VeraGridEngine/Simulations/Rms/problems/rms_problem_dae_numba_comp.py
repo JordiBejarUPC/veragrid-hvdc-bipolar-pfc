@@ -827,6 +827,8 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                             compile_single_equation=compile_single_equation,
                             external_uid_values=self._get_explicit_external_uid_values(mdl=elm.rms_model),
                             verbose=bool(self.options.verbose > 0),
+                            circular_init_report=self._circular_init_report,
+                            device_name=elm.name,
                         )
                         if explicit_initialization_result.converged:
                             self.init_guess = explicit_initialization_result.init_guess
@@ -1061,6 +1063,8 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                         compile_single_equation=compile_single_equation,
                         external_uid_values=self._get_explicit_external_uid_values(mdl=elm.rms_model),
                         verbose=bool(self.options.verbose > 0),
+                        circular_init_report=self._circular_init_report,
+                        device_name=elm.name,
                     )
                     if explicit_initialization_result.converged:
                         self.init_guess = explicit_initialization_result.init_guess
@@ -1275,6 +1279,8 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                         compile_single_equation=compile_single_equation,
                         external_uid_values=self._get_explicit_external_uid_values(mdl=elm.rms_model),
                         verbose=bool(self.options.verbose > 0),
+                        circular_init_report=self._circular_init_report,
+                        device_name=elm.name,
                     )
                     if explicit_initialization_result.converged:
                         self.init_guess = explicit_initialization_result.init_guess
