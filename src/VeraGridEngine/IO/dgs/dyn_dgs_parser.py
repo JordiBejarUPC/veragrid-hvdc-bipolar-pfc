@@ -59,6 +59,7 @@ from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
 from VeraGridEngine.IO.dgs.dgs_rms_preparation import (_get_monopolar_vsc_dc_capacitance_pu_seconds,
                                                        _select_ideal_ac_connector_constraint_ids,
                                                        _build_dgs_default_rms_template,
+                                                       build_dgs_rms_equipment_sources,
                                                        resolve_dgs_elmgenstat_source,
                                                        build_dgs_elmgenstat_fallback,
                                                        _bind_dgs_elmsym_reference_frequencies,
@@ -913,12 +914,16 @@ class DynDgsParser:
             device: DynamicDevice,
             ideal_ac_connector_constraint_ids: Set[str],
             load_sources: Dict[str, ElmLod],
-            registered_template_ids: Set[str]) -> None:
+            registered_template_ids: Set[str],
+            source_elements: Dict[str, DGSElement],
+            controlled_source_ids: Set[str]) -> None:
         """Instantiate a standard template and register its concrete model.
 
         :param device: Static device whose model is prepared.
         :param ideal_ac_connector_constraint_ids: Independent ideal voltage constraints.
         :param load_sources: First exported ElmLod of each DGS ID.
+        :param source_elements: Independent equipment and type records for RMS.
+        :param controlled_source_ids: Equipment reserved for active composites.
         :param registered_template_ids: idtags of the circuit RMS templates, kept in step with the circuit.
         :return: None.
         """
@@ -953,6 +958,9 @@ class DynDgsParser:
                     elmsym_source_ids=self.elm_sym_source_ids,
                     typeless_elmlod_source_ids=self.typeless_elm_lod_source_ids,
                     ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
+                    source_elements=source_elements,
+                    controlled_source_ids=controlled_source_ids,
+                    logger=self.logger,
                 )
             if template is None:
                 self.logger.add_warning(msg="DGS device has no standard RMS shell",
@@ -1093,6 +1101,13 @@ class DynDgsParser:
                 load_sources[load_row.ID] = load_row
             else:
                 pass
+        # Source equations belong to RMS preparation, after composite assignment.
+        source_elements: Dict[str, DGSElement] = dict()
+        controlled_source_ids: Set[str] = set()
+        if self.dynamic_simulation_mode == DynamicSimulationMode.RMS:
+            source_elements, controlled_source_ids = build_dgs_rms_equipment_sources(self.dgs_grid)
+        else:
+            pass
         registered_template_ids: Set[str] = set(template.idtag for template in self.grid.rms_models)
 
         # Branches are connected before injections so all passive network equations
@@ -1103,6 +1118,8 @@ class DynDgsParser:
                 ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
                 load_sources=load_sources,
                 registered_template_ids=registered_template_ids,
+                source_elements=source_elements,
+                controlled_source_ids=controlled_source_ids,
             )
 
         for device in self.grid.get_vsc():
@@ -1111,6 +1128,8 @@ class DynDgsParser:
                 ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
                 load_sources=load_sources,
                 registered_template_ids=registered_template_ids,
+                source_elements=source_elements,
+                controlled_source_ids=controlled_source_ids,
             )
 
         for device in injection_devices:
@@ -1119,6 +1138,8 @@ class DynDgsParser:
                 ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
                 load_sources=load_sources,
                 registered_template_ids=registered_template_ids,
+                source_elements=source_elements,
+                controlled_source_ids=controlled_source_ids,
             )
 
     def complete_model_references(self) -> None:

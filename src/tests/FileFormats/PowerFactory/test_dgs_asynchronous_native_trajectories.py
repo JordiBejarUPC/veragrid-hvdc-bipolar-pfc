@@ -15,6 +15,9 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
+from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.dgs_objects import ElmComp
+from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
@@ -156,7 +159,7 @@ def test_unsupported_native_asm_contract_does_not_receive_a_synchronous_fallback
     grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=True,
         dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=logger)
     # This fixture contains one unsupported machine and an independent network.
-    # No generator may replace it, including one with synchronous fallback physics.
+    # The static machine contract itself rejects unsupported rotor data.
     assert grid.buses
     assert grid.lines
     assert grid.external_grids
@@ -188,7 +191,8 @@ def test_incomplete_asm_export_does_not_invent_inertia() -> None:
     assert set(bus.idtag for bus in rms_grid.buses) == set(bus.idtag for bus in grid.buses)
     assert set(line.idtag for line in rms_grid.lines) == set(line.idtag for line in grid.lines)
     assert rms_grid.external_grids
-    assert not rms_grid.generators
+    assert rms_grid.generators
+    assert all(not machine.active and machine.rms_model.empty() for machine in rms_grid.generators)
     assert any(entry.severity == LogSeverity.Warning and entry.device_class == 'ElmAsm'
                and entry.device and entry.value and 'ElmAsm RMS' in entry.msg
                for entry in logger.entries)
@@ -327,3 +331,57 @@ def test_native_variable_resistance_rms_persistence(tmp_path: Path) -> None:
     times, values, initialized, converged = solver.simulate()
     assert pf.converged and initialized and converged and np.isfinite(values).all()
     assert np.max(np.abs(values[-1] - values[0])) < 1e-7
+
+
+@pytest.mark.parametrize('parallel_count', (1, 2))
+@pytest.mark.parametrize('composite_status', (None, 0, 1))
+def test_standalone_asm_is_constructed_during_rms_preparation(
+        parallel_count: int, composite_status: int | None) -> None:
+    """Separate physical conversion from RMS equations for native parallel machines.
+
+    :param parallel_count: Number of physical machines sharing one exported row.
+    :param composite_status: Absent, active or inactive composite ownership.
+    :return: None.
+    """
+    path: Path = DATA / 'variable_resistance/variable_m0_slip2_sat0.dgs'
+    source: DgsCircuit = DgsCircuit()
+    source.parse_dgs(str(path))
+    grid: MultiCircuit = dgs_to_circuit(str(path))
+    machine: Generator = grid.generators[0]
+    assert machine.rms_model.empty()
+    assert machine.rms_template is None
+    if parallel_count == 2:
+        # Expanded instances resolve the same source while keeping distinct states.
+        machine.idtag = source.elmasms[0].ID + ':1'
+        duplicate: Generator = Generator(name='Second parallel machine',
+                                         idtag=source.elmasms[0].ID + ':2', tpe=GeneratorType.Asynchronous)
+        grid.add_generator(machine.bus, duplicate)
+    else:
+        pass
+    logger: Logger = Logger()
+    if composite_status is not None:
+        composite: ElmComp = ElmComp()
+        composite.ID = 'induction_controller'
+        composite.outserv = composite_status
+        composite.pelm = list((source.elmasms[0].ID,))
+        source.elmcomps.append(composite)
+    else:
+        pass
+    parser: DynDgsParser = DynDgsParser(source, grid, DynamicSimulationMode.RMS, logger)
+    parser.prepare_dgs_circuit_for_rms()
+    if composite_status == 0:
+        # Pending or failed controllers cannot be replaced by standalone physics.
+        assert all(item.rms_model.empty() for item in grid.generators)
+        return
+    else:
+        pass
+    assert all(not item.rms_model.empty() and item.rms_model.state_vars for item in grid.generators)
+    models: list[object] = list(item.rms_model for item in grid.generators)
+    state_uids: list[set[int]] = list(set(variable.uid for variable in item.rms_model.state_vars)
+                                    for item in grid.generators)
+    if parallel_count == 2:
+        assert state_uids[0].isdisjoint(state_uids[1])
+    else:
+        pass
+    parser.prepare_dgs_circuit_for_rms()
+    assert all(item.rms_model is model for item, model in zip(grid.generators, models))

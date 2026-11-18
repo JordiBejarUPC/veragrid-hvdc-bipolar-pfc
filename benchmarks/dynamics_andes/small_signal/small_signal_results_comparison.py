@@ -1319,13 +1319,12 @@ def _create_timing_comparison(
         _load_timing_standard_deviations(andes_candidates[0])
     )
 
-    # Group the engine-specific preparation timers so that the normal elapsed
-    # post-power-flow workflow can be reported. The internal work differs by
-    # architecture, so this grouped phase is not a like-for-like benchmark.
+    # Group the engine-specific preparation timers so that Full workflow can
+    # be reported. The internal work differs by architecture, so this grouped
+    # phase is not a like-for-like preparation benchmark.
     grouped_andes_samples: dict[str, float] = dict(andes_samples)
     grouped_veragrid_samples: dict[str, float] = dict(veragrid_samples)
     grouped_andes_samples["dynamic_problem_preparation"] = float(sum((
-        andes_samples.get("andes_system_setup", float("nan")),
         andes_samples.get("dynamic_initialization", float("nan")),
         andes_samples.get("benchmark_preprocessing", float("nan")),
     )))
@@ -1341,14 +1340,6 @@ def _create_timing_comparison(
         grouped_veragrid_samples["dynamic_problem_preparation"],
         veragrid_samples.get("small_signal_total", float("nan")),
     )))
-    andes_export: float = andes_samples.get("result_export", float("nan"))
-    veragrid_export: float = veragrid_samples.get("result_export", float("nan"))
-    grouped_andes_samples["dynamic_results_total"] = (
-        grouped_andes_samples["dynamic_simulation_total"] + andes_export
-    )
-    grouped_veragrid_samples["dynamic_results_total"] = (
-        grouped_veragrid_samples["dynamic_simulation_total"] + veragrid_export
-    )
     grouped_andes_samples["workflow_overhead"] = andes_samples.get(
         "normal_workflow_unattributed_overhead",
         float("nan"),
@@ -1376,20 +1367,14 @@ def _create_timing_comparison(
         (
             "dynamic_problem_preparation",
             "Engine-specific post-power-flow preparation",
-            "ENGINE-SPECIFIC WORKFLOW COMPONENT (not internally comparable)",
-            "Architecture-dependent time from the solved power flow to a calculation-ready problem: ANDES reuses pregenerated numerical functions during system.setup, TDS.init and state folding, whereas VeraGrid constructs, initializes and compiles RmsProblemDae.",
+            "ELAPSED PREPARATION (not internally equivalent)",
+            "Architecture-dependent time from the solved power flow to a calculation-ready problem: ANDES performs TDS.init and benchmark state folding using numerical functions loaded before this timing boundary, whereas VeraGrid constructs, initializes and compiles RmsProblemDae.",
         ),
         (
             "small_signal_calculation",
-            "Small-signal calculation",
+            "Small-signal driver call",
             "COMPARABLE CALCULATION",
             "Second complete EIG.run or SmallSignalStabilityRmsDriver.run call on the same initialized problem after one excluded warm-up call: state matrix, eigensolution, left/right eigenvectors, participation factors, modal post-processing and result assembly.",
-        ),
-        (
-            "result_export",
-            "Result export",
-            "RESULT EXPORT",
-            "Write the numerical result files consumed by the comparator.",
         ),
         (
             "workflow_overhead",
@@ -1399,15 +1384,17 @@ def _create_timing_comparison(
         ),
         (
             "dynamic_simulation_total",
-            "Post-power-flow workflow total",
-            "POST-POWER-FLOW WORKFLOW TOTAL",
-            "Engine-specific post-power-flow preparation + warm small-signal calculation. This is a workflow elapsed time, not an internal phase-equivalence comparison.",
+            "Full workflow",
+            "FULL WORKFLOW",
+            "Engine-specific dynamic-problem preparation plus the warm small-signal driver call. "
+            "It starts immediately after power flow and ends when the driver returns; CSV/result "
+            "export is excluded.",
         ),
         (
             "andes_system_setup",
             "ANDES system setup",
-            "DIAGNOSTIC SUBCOMPONENT (already included)",
-            "ANDES-only part of engine-specific post-power-flow preparation: arrays, DAE addresses, references, connectivity and sparse patterns.",
+            "EXCLUDED PREREQUISITE",
+            "ANDES setup executed before power flow: arrays, DAE addresses, references, connectivity and sparse patterns. It is outside Full workflow.",
         ),
         (
             "dynamic_initialization",
@@ -1490,19 +1477,21 @@ def _create_timing_comparison(
             andes_over_veragrid: float
             faster_engine: str
             speedup_factor: float
-            if relation == (
-                "ENGINE-SPECIFIC WORKFLOW COMPONENT (not internally comparable)"
+            if relation in (
+                "COMPARABLE CALCULATION",
+                "ELAPSED PREPARATION (not internally equivalent)",
+                "FULL WORKFLOW",
             ):
-                # Show both workflow costs without implying that the engines
-                # execute equivalent preparation operations.
-                andes_over_veragrid = float("nan")
-                faster_engine = "N/A: phases differ"
-                speedup_factor = float("nan")
-            else:
                 andes_over_veragrid, faster_engine, speedup_factor = _timing_factor_summary(
                     andes_seconds=andes_seconds,
                     veragrid_seconds=veragrid_seconds,
                 )
+            else:
+                # Retain prerequisites and diagnostics without presenting
+                # them as engine timing comparisons.
+                andes_over_veragrid = float("nan")
+                faster_engine = "--"
+                speedup_factor = float("nan")
             writer.writerow(
                 list((
                     relation,
@@ -1563,11 +1552,9 @@ def _create_timing_comparison(
     ) in table_rows:
         if table_relation == "COMPARABLE CALCULATION":
             relation_text: str = "CALCULATION"
-        elif table_relation == "ENGINE-SPECIFIC WORKFLOW COMPONENT (not internally comparable)":
+        elif table_relation == "ELAPSED PREPARATION (not internally equivalent)":
             relation_text = "PREPARATION"
-        elif table_relation == "RESULT EXPORT":
-            relation_text = "EXPORT"
-        elif table_relation == "POST-POWER-FLOW WORKFLOW TOTAL":
+        elif table_relation == "FULL WORKFLOW":
             relation_text = "WORKFLOW"
         elif table_relation == "DIAGNOSTIC SUBCOMPONENT (already included)":
             relation_text = "SUBCOMP"
@@ -1600,8 +1587,8 @@ def _create_timing_comparison(
         )
     print("\n  CALCULATION is the directly comparable warm small-signal stage.")
     print("  PREPARATION is engine-specific and is not an internal phase-equivalence comparison.")
-    print("  WORKFLOW = engine-specific preparation + comparable calculation.")
-    print("  EXPORT is diagnostic and is outside the workflow total.")
+    print("  WORKFLOW = engine-specific problem preparation + comparable calculation.")
+    print("  CSV construction and result export are outside both timing comparisons.")
     print("  SUBCOMP rows are already included and must not be added again.")
     print("  EXCLUDED rows are prerequisites or diagnostics outside the workflow total.")
     print("  ANDES/VG above 1 means VeraGrid is faster; below 1 means ANDES is faster.")
@@ -1662,11 +1649,9 @@ def _create_timing_comparison(
     ) in table_rows:
         if table_relation == "COMPARABLE CALCULATION":
             summary_relation: str = "CALCULATION"
-        elif table_relation == "ENGINE-SPECIFIC WORKFLOW COMPONENT (not internally comparable)":
+        elif table_relation == "ELAPSED PREPARATION (not internally equivalent)":
             summary_relation = "PREPARATION"
-        elif table_relation == "RESULT EXPORT":
-            summary_relation = "EXPORT"
-        elif table_relation == "POST-POWER-FLOW WORKFLOW TOTAL":
+        elif table_relation == "FULL WORKFLOW":
             summary_relation = "WORKFLOW"
         elif table_relation == "DIAGNOSTIC SUBCOMPONENT (already included)":
             summary_relation = "SUBCOMP"
@@ -1703,9 +1688,8 @@ def _create_timing_comparison(
     for table_row in table_rows:
         if table_row[0] in (
             "COMPARABLE CALCULATION",
-            "ENGINE-SPECIFIC WORKFLOW COMPONENT (not internally comparable)",
-            "RESULT EXPORT",
-            "POST-POWER-FLOW WORKFLOW TOTAL",
+            "ELAPSED PREPARATION (not internally equivalent)",
+            "FULL WORKFLOW",
         ):
             visual_table_rows.append(table_row)
         else:
@@ -1730,11 +1714,9 @@ def _create_timing_comparison(
     ) in visual_table_rows:
         if table_relation == "COMPARABLE CALCULATION":
             relation_text = "CALCULATION"
-        elif table_relation == "ENGINE-SPECIFIC WORKFLOW COMPONENT (not internally comparable)":
+        elif table_relation == "ELAPSED PREPARATION (not internally equivalent)":
             relation_text = "PREPARATION"
-        elif table_relation == "RESULT EXPORT":
-            relation_text = "EXPORT"
-        elif table_relation == "POST-POWER-FLOW WORKFLOW TOTAL":
+        elif table_relation == "FULL WORKFLOW":
             relation_text = "WORKFLOW"
         else:
             relation_text = "N/A"
@@ -1778,7 +1760,7 @@ def _create_timing_comparison(
         table_relation = visual_table_rows[row_index][0]
         column_index: int
         if table_relation in (
-            "POST-POWER-FLOW WORKFLOW TOTAL",
+            "FULL WORKFLOW",
         ):
             row_color: str = "#c6efce"
         else:
@@ -1787,9 +1769,9 @@ def _create_timing_comparison(
             timing_table[(row_index + 1, column_index)].set_facecolor(row_color)
     axis.set_title(
         f"{case_label}: small-signal wall-clock timing comparison (10 repetitions)\n"
-        "Green = architecture-dependent post-power-flow workflow total.\n"
+        "Green = architecture-dependent Full workflow.\n"
         "CALCULATION is directly comparable; PREPARATION is engine-specific.\n"
-        "Case construction, power flow, warm-ups and script overhead are excluded.",
+        "Case construction, power flow, warm-ups, CSV/result export and script overhead are excluded.",
         pad=16.0,
     )
     figure.tight_layout()

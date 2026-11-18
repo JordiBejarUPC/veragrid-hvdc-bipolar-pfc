@@ -71,6 +71,21 @@ def main() -> None:
             (repetitions, len(phase_names)),
             dtype=float,
         )
+
+        # Warm the complete ANDES process once before collecting samples. This
+        # keeps package, numerical-library and workflow initialization out of
+        # the ten repetitions used by the benchmark statistics.
+        print(
+            f"\nANDES {selected_system} small signal: "
+            "full-workflow warm-up (excluded)"
+        )
+        run_andes_stability(
+            case_path=case_path,
+            case_label=case_label,
+            output_dir=None,
+            power_flow_tolerance=power_flow_tolerance,
+        )
+
         state_count: int = 0
         mode_count: int = 0
         repetition_index: int
@@ -531,8 +546,7 @@ def run_andes_stability(
         diagnostic_names=diagnostic_names,
     )
     timings["dynamic_problem_preparation"] = (
-        timings["andes_system_setup"]
-        + timings["dynamic_initialization"]
+        timings["dynamic_initialization"]
         + timings["benchmark_preprocessing"]
     )
     timings["dynamic_simulation_total"] = (

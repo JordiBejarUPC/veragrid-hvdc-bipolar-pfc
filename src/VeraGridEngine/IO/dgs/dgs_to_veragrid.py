@@ -27,12 +27,10 @@ from VeraGridEngine.enumerations import (
     BusGraphicType,
     ShuntConnectionType,
     DynamicSimulationMode,
-    VoltageDependentPowerModel,
 )
 
 import VeraGridEngine.Devices as dev
 
-from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_voltage_dependent_power_rms_template
 from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
 
 from VeraGridEngine.Devices.Branches.wire import Wire
@@ -45,7 +43,6 @@ from VeraGridEngine.IO.dgs.dgs_shunt_admittance import DgsShuntTopology, get_elm
 from VeraGridEngine.IO.dgs.dgs_shunt_controller import install_dgs_shunt_controllers
 
 from VeraGridEngine.IO.dgs.dgs_complete_injection import build_complete_injection_template
-from VeraGridEngine.IO.dgs.dgs_asm import build_dgs_asm_template
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_model_partition import DgsModelPartition
 
 from VeraGridEngine.IO.dgs.dgs_objects import *
@@ -5814,8 +5811,7 @@ def _add_elmasm_generators(dgs_grid: DgsCircuit,
                            typasmo_dict: Dict[str, TypAsmo],
                            logger: Logger,
                            cubics_by_objid: Dict[str, List[StaCubic]],
-                           bus_by_term_id: Dict[str, dev.Bus],
-                           use_native_rms: bool = False) -> None:
+                           bus_by_term_id: Dict[str, dev.Bus]) -> None:
     """
     Add elmasm generators.
 
@@ -5826,7 +5822,6 @@ def _add_elmasm_generators(dgs_grid: DgsCircuit,
     :param logger: logger parameter.
     :param cubics_by_objid: cubics_by_objid parameter.
     :param bus_by_term_id: bus_by_term_id parameter.
-    :param use_native_rms: Require and install the native induction RMS model.
     :return: Function result.
     """
     for elmasm in dgs_grid.elmasms:
@@ -5845,24 +5840,7 @@ def _add_elmasm_generators(dgs_grid: DgsCircuit,
                     parallel_index=parallel_index,
                     parallel_count=parallel_count
                 )
-                controlled: bool = any(composite.outserv == 0
-                    and any(_ref_id(fid) == _ref_id(elmasm.ID) for fid in composite.pelm)
-                    for composite in dgs_grid.elmcomps)
-                # Only the standard and variable-resistance machine contracts have
-                # native RMS equations. DFIGs retain the unsupported-model diagnostic.
-                if use_native_rms and gen.active and not controlled and elmasm.idfig in (0, 2):
-                    machine_type: TypAsmo | None = typasmo_dict.get(elmasm.typ_id, None)
-                    if machine_type is not None:
-                        template: RmsModelTemplate = build_dgs_asm_template(
-                            factory=grid.var_factory, source=elmasm, machine_type=machine_type,
-                            system_mva=grid.Sbase, terminal_kv=bus.Vnom)
-                        gen.rms_template = template
-                        grid.add_rms_model(template)
-                    else:
-                        raise ValueError('Native ElmAsm RMS requires an exported TypAsmo')
-                else:
-                    pass
-                # Publish the device only after its required native model is valid.
+                # Publish the physical machine; RMS preparation owns its equations.
                 grid.add_generator(bus=bus, api_obj=gen)
         except (ValueError, NotImplementedError) as error:
             logger.add_warning(
@@ -7295,8 +7273,7 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                         bus_by_term_id: Dict[str, dev.Bus],
                         use_complete_models_for_injections: bool = False,
                         complete_injection_hosts: List[dev.DynamicDevice] | None = None,
-                        switch_by_cubic_id: Dict[str, StaSwitch] | None = None,
-                        use_dynamic_information: bool = False) -> None:
+                        switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> None:
     """
     Add elmsvs devices.
 
@@ -7304,7 +7281,6 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
     :param grid: grid parameter.
     :param stacubic_dict: stacubic_dict parameter.
     :param use_vsc_for_injections: use_vsc_for_injections parameter.
-    :param use_dynamic_information: Prepare dynamic SVC hosts when explicitly requested.
     :param logger: logger parameter.
     :param cubics_by_objid: cubics_by_objid parameter.
     :param bus_by_term_id: bus_by_term_id parameter.
@@ -7397,19 +7373,6 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                             pass
                     else:
                         pass
-                else:
-                    pass
-                if use_dynamic_information:
-                    # Hold the solved P/Q and voltage as event parameters. This is
-                    # the existing constant-admittance law, without API B overriding
-                    # the controller's solved operating susceptance during RMS init.
-                    template: RmsModelTemplate = get_voltage_dependent_power_rms_template(
-                        vfactory=grid.var_factory,
-                        voltage_model=VoltageDependentPowerModel.ConstantImpedance,
-                        name="DGS native SVC held susceptance")
-                    template.tpe = shunt.device_type
-                    shunt.rms_template = template
-                    grid.add_rms_model(template)
                 else:
                     pass
             else:
@@ -9268,7 +9231,6 @@ def dgs_to_circuit(path: str,
         logger=logger,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
-        use_native_rms=use_dynamic_information and dynamic_simulation_mode == DynamicSimulationMode.RMS,
     )
     _add_elmvac_loads(
         dgs_grid=dgs_grid,
@@ -9347,8 +9309,6 @@ def dgs_to_circuit(path: str,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
         use_vsc_for_injections=use_vsc_for_injections,
-        use_dynamic_information=(use_dynamic_information
-                                 and dynamic_simulation_mode == DynamicSimulationMode.RMS),
         use_complete_models_for_injections=use_complete_models_for_injections,
         complete_injection_hosts=complete_injection_hosts,
         logger=logger,
