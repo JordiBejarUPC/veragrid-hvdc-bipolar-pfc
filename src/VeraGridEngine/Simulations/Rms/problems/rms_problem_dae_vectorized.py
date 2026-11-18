@@ -11,13 +11,12 @@ import scipy.sparse as sp
 
 from VeraGridEngine.enumerations import (
     DeviceType,
-    DynamicEventTransitionType,
     DynamicSimulationMode,
     ParamPowerFlowReferenceType,
 )
 from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.Simulations.driver_template import DummySignal
-from VeraGridEngine.Utils.Symbolic.symbolic import (Var, Const, Expr, piecewise, get_expression_vars)
+from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, Expr, get_expression_vars
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, RmsInitializationMethod
@@ -32,9 +31,6 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
 from VeraGridEngine.Simulations.Rms.initialization import init_pseudo_transient, _select_rms_initialization_method
 from VeraGridEngine.Simulations.Rms.initialization_rms import run_rms_consistent_initialization
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
-    _build_ramp_runtime_expr,
-    _is_rms_event_routed_to_scheduled_mode,
-    schedule_ramp_on_retained_mode_as_step,
     report_events_overridden_by_procedural_logic,
     RmsProblemTemplate,
 )
@@ -394,6 +390,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         self._continuous_event_parameter_uids: Set[int] = set()
         self._discrete_event_parameter_uids: Set[int] = set()
         self._scheduled_mode_events: Dict[int, List[Tuple[float, float, bool]]] = dict()
+        self._continuous_runtime_events: Dict[int, List[RmsEvent]] = dict()
         self._mode_event_cursor: Dict[int, int] = dict()
         self._active_events_group: RmsEventsGroup | None = None
         self._mode_runtime_expression_by_uid: Dict[int, Expr | Const] = dict()
@@ -1098,155 +1095,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         # Preparing another group invalidates the previous runtime certificate.
         self._is_initialized: bool = False
 
-        active_runtime_eqs: List[Expr | Const] = list(self._runtime_all_eqs_source0)
-
-        if self._continuous_event_parameter_uids:
-            collect_continuous_events: Dict[int, List[dict[str, Any]]] = {
-                uid: list()
-                for uid in self._continuous_event_parameter_uids
-            }
-        else:
-            collect_continuous_events = dict()
-
-        scheduled_mode_events: Dict[int, List[Tuple[float, float, bool]]] = dict()
-
-        selected_events = self._get_rms_events_for_group(rms_events_group)
-
-        for rms_evt in selected_events:
-            if not isinstance(rms_evt.parameter, Var):
-                pass
-            else:
-                if not self._event_targets_registered_parameter(rms_evt, int(rms_evt.parameter.uid)):
-                    pass
-                else:
-                    parameter_uid: int = int(rms_evt.parameter.uid)
-                    transition_tpe: DynamicEventTransitionType = rms_evt.transition_type
-                    use_scheduled_mode: bool = _is_rms_event_routed_to_scheduled_mode(
-                        transition_tpe=transition_tpe,
-                        parameter_uid=parameter_uid,
-                        discrete_parameter_uids=self._discrete_event_parameter_uids,
-                        continuous_parameter_uids=self._continuous_event_parameter_uids,
-                    )
-
-                    # The event routing must preserve the legacy discrete step
-                    # path while still allowing the same symbolic parameter to
-                    # host a continuous ramp. Using the transition profile as the
-                    # primary routing decision keeps the historical step response
-                    # compatible with the reference CSVs and fixes the broken ramp
-                    # behavior without splitting model parameters into separate
-                    # symbolic registrations.
-                    if use_scheduled_mode:
-                        if parameter_uid in self._discrete_event_parameter_uids:
-                            event_list = scheduled_mode_events.setdefault(parameter_uid, list())
-                            force_step_alignment: bool = bool(rms_evt.force_step_alignment)
-
-                            # Only true discrete/mode parameters should use the
-                            # scheduled latch path. Event-dict parameters such as
-                            # ``Pl0`` historically followed the symbolic piecewise
-                            # path even for step events, and the stored RMS CSV
-                            # references were generated from that behavior.
-                            event_list.append(
-                                (
-                                    float(rms_evt.time),
-                                    float(rms_evt.value),
-                                    force_step_alignment,
-                                )
-                            )
-                        else:
-                            if parameter_uid in collect_continuous_events:
-                                collect_continuous_events[parameter_uid].append(
-                                    dict({
-                                        # Historical RMS ``event_dict`` step events were evaluated through the
-                                        # symbolic runtime parameter path at the event time itself. Restoring that
-                                        # exact activation time preserves the legacy ``Pl0`` trajectories while the
-                                        # ramp branch below continues to use the dedicated continuous interpolation
-                                        # logic introduced for ramp support.
-                                        "time": float(rms_evt.time),
-                                        "value": float(rms_evt.value),
-                                        "end_time": None,
-                                        "transition_type": DynamicEventTransitionType.Step,
-                                    })
-                                )
-                            else:
-                                pass
-                    else:
-                        if parameter_uid in collect_continuous_events:
-                            collect_continuous_events[parameter_uid].append(
-                                dict({
-                                    "time": float(rms_evt.time),
-                                    "value": float(rms_evt.value),
-                                    "end_time": None if rms_evt.end_time is None else float(rms_evt.end_time),
-                                    "transition_type": transition_tpe,
-                                })
-                            )
-                        elif parameter_uid in self._discrete_event_parameter_uids:
-                            schedule_ramp_on_retained_mode_as_step(
-                                rms_evt, scheduled_mode_events.setdefault(parameter_uid, list()), self.logger)
-                        else:
-                            pass
-
-        for parameter_uid, event_specs in collect_continuous_events.items():
-            if len(event_specs) == 0:
-                pass
-            else:
-                parameter_index: int | None = None
-                runtime_parameter: Var
-
-                # The continuous-event replacement must target the exact runtime
-                # parameter slot inside ``_runtime_all_parameters_source``. Using
-                # the broader event-parameter index map can hit a different slot
-                # once extra runtime parameters such as ``dt`` and ``delta`` are
-                # appended later in the RMS setup.
-                for runtime_parameter_index, runtime_parameter in enumerate(self._runtime_all_parameters_source):
-                    if runtime_parameter.uid == parameter_uid:
-                        parameter_index = runtime_parameter_index
-                        break
-                    else:
-                        pass
-
-                if parameter_index is None:
-                    active_expr = Const(0.0)
-                else:
-                    active_expr = active_runtime_eqs[parameter_index]
-                sorted_specs: List[dict[str, Any]] = sorted(event_specs, key=lambda event_spec: float(event_spec["time"]))
-                event_spec: dict[str, Any]
-
-                for event_spec in sorted_specs:
-                    transition_tpe: DynamicEventTransitionType = event_spec["transition_type"]
-
-                    if transition_tpe == DynamicEventTransitionType.Ramp:
-                        start_time: float = float(event_spec["time"])
-                        end_time_raw: Any = event_spec["end_time"]
-
-                        if end_time_raw is not None:
-                            end_time: float = float(end_time_raw)
-
-                            if end_time > start_time:
-                                active_expr = _build_ramp_runtime_expr(time_var=self._glob_time,
-                                                                      start_time=start_time,
-                                                                      end_time=end_time,
-                                                                      before_expr=active_expr,
-                                                                      final_value=float(event_spec["value"]))
-                            else:
-                                active_expr = piecewise(time_var=self._glob_time,
-                                                        t_events=np.asarray([float(event_spec["time"])], dtype=np.float64),
-                                                        new_values=np.asarray([float(event_spec["value"])], dtype=np.float64),
-                                                        default_value=active_expr)
-                        else:
-                            active_expr = piecewise(time_var=self._glob_time,
-                                                    t_events=np.asarray([float(event_spec["time"])], dtype=np.float64),
-                                                    new_values=np.asarray([float(event_spec["value"])], dtype=np.float64),
-                                                    default_value=active_expr)
-                    else:
-                        active_expr = piecewise(time_var=self._glob_time,
-                                                t_events=np.asarray([float(event_spec["time"])], dtype=np.float64),
-                                                new_values=np.asarray([float(event_spec["value"])], dtype=np.float64),
-                                                default_value=active_expr)
-
-                if parameter_index is None:
-                    pass
-                else:
-                    active_runtime_eqs[parameter_index] = active_expr
+        selected_events: List[RmsEvent] = self._get_rms_events_for_group(rms_events_group)
+        active_runtime_eqs: List[Expr | Const]
+        scheduled_mode_events: Dict[int, List[Tuple[float, float, bool]]]
+        active_runtime_eqs, scheduled_mode_events = self._route_rms_events(selected_events)
 
         self._runtime_all_eqs_source = active_runtime_eqs
         self._scheduled_mode_events = scheduled_mode_events
@@ -1822,36 +1674,6 @@ class RmsProblemDaeVec(RmsProblemTemplate):
             self._variable_parameters_values[:] = full_params[:self.get_variable_parameter_number()]
         else:
             pass
-
-    def def_event_params_fn(self, ev_param: Vec, t: float) -> Vec:
-        """
-        Evaluate runtime event parameter expressions while preserving mode latches.
-
-        :param ev_param: Current runtime parameter vector.
-        :param t: Simulation time.
-        :return: Updated runtime parameter vector.
-        """
-        runtime_continuous_eqs: List[Expr | Const] = self._runtime_continuous_eqs
-        runtime_mode_slice: slice = self._runtime_mode_slice
-
-        n_continuous = len(runtime_continuous_eqs)
-
-        if n_continuous == 0 or self._event_params_fn is None:
-            return ev_param
-
-        mode_snapshot: Optional[Vec]= None
-        if runtime_mode_slice.start != runtime_mode_slice.stop:
-            mode_snapshot = ev_param[runtime_mode_slice].copy()
-
-        updated = self._event_params_fn(ev_param, t)
-
-        if runtime_mode_slice.start == runtime_mode_slice.stop:
-            return updated
-        else:
-            assert mode_snapshot is not None
-            updated[runtime_mode_slice] = mode_snapshot
-
-            return updated
 
     def update_variable_params(self,
                                t: float,

@@ -27,8 +27,8 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import (
-    RmsProblemDae,
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     _evaluate_rms_runtime_parameter_value_from_events,
 )
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized import RmsProblemDaeVec
@@ -820,9 +820,13 @@ def test_current_balance_ramp_event_sequences(select_group: bool, reverse_order:
                     independent = -0.02
                 assert expected == pytest.approx(independent, abs=1e-12, rel=0.0)
             elif history == 2 and sample == 0.175:
-                # This is known owner compatibility, not a linear-overlap oracle.
-                assert expected == pytest.approx(-0.10875, abs=1e-12, rel=0.0)
-                assert abs(expected - (-0.0975)) > 1e-3
+                # Overlapping ramps: the second one is linear from the value the
+                # first gives at its own start, -0.13 at 0.15, to 0.0 at 0.25. The
+                # earlier replay restarted it from the first ramp's value at the
+                # evaluated time (-0.145 here), which gave -0.10875 and a quadratic
+                # trajectory.
+                assert expected == pytest.approx(-0.13 + 0.25 * 0.13, abs=1e-12, rel=0.0)
+                assert abs(expected - (-0.10875)) > 1e-3
             else:
                 pass
         problem.update_variable_params(sample, scheduled_t=0.0)

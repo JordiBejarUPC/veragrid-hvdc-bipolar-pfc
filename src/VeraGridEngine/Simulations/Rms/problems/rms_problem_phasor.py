@@ -33,7 +33,7 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
     init_explicit_common,
 )
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
-from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import (
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import (
     _build_runtime_expression_from_single_rms_event,
     _evaluate_rms_runtime_parameter_value_from_events,
 )
