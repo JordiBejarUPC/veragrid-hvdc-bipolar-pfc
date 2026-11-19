@@ -1053,16 +1053,15 @@ def multi_island_pf_nc(nc: NumericalCircuit,
         if nc.topology_performed:
             results.voltage = nc.propagate_bus_result(results.voltage)
 
+        # Solving may contract buses after the control helpers were created.
+        # Rebind their device indices before evaluating nodal result allocation.
+        static_droop = StaticGeneratorDroop(nc)
+        shunt_droop = ShuntDroop(nc)
         V_for_q = results.voltage[nc.bus_data.original_idx] if nc.topology_performed else results.voltage
         q0_gen = _get_generator_q_for_split(nc=nc, V=V_for_q)
         # The result splitter already evaluates generator k_droop; exclude it here.
         droop_q: Vec = (static_droop.delta_q_bus(V_for_q, include_generators=False)
                        + shunt_droop.delta_q_bus(V_for_q)) * nc.Sbase
-        if nc.topology_performed:
-            droop_q = nc.propagate_bus_result(droop_q)
-        else:
-            pass
-
         vm_abs: Vec = np.abs(results.voltage)
         slack_bus_mask: np.ndarray = (
                 results.bus_types == BusMode.Slack_tpe.value
@@ -1083,6 +1082,9 @@ def multi_island_pf_nc(nc: NumericalCircuit,
                 nc.bus_data.q_fixed
                 - (nc.bus_data.ii_fixed + nc.bus_data.b_fixed * vm_abs) * vm_abs
         )
+        # Fixed contributions retain physical-bus indices while PF devices
+        # use merged nodes. Gather them before allocating reported device Q.
+        qfixed_bus = np.bincount(nc.get_reduction_bus_mapping(), weights=qfixed_bus, minlength=nc.nbus)
         qfixed_bus += droop_q
 
         # Reconstruct the fixed shunt-like device reactive power from the final
@@ -1224,6 +1226,9 @@ def multi_island_pf_nc(nc: NumericalCircuit,
                 nc.bus_data.q_fixed
                 - (nc.bus_data.ii_fixed + nc.bus_data.b_fixed * vm_abs) * vm_abs
         )
+        # Fixed contributions retain physical-bus indices while PF devices
+        # use merged nodes. Gather them before allocating reported device Q.
+        qfixed_bus = np.bincount(nc.get_reduction_bus_mapping(), weights=qfixed_bus, minlength=nc.nbus)
 
         results.shunt_q = -(nc.shunt_data.Y.imag * np.power(vm_abs[nc.shunt_data.bus_idx], 2.0)) * nc.shunt_data.active
 

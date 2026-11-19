@@ -2932,7 +2932,9 @@ class PickupDropoffLogic(ProceduralLogicBase):
         bool_on = self._eval_bool(self.bool_expr, t, x, params)
 
         if not self.initialized:
-            # Initialization can trigger immediate pickup when the delay is zero.
+            # Retain the declared startup output before advancing its timers.
+            # In particular inc(output)=1 must survive a positive pickup delay.
+            self.state = 1.0 if float(params[self.output_idx]) > 0.5 else 0.0
             self.initialized = True
             if bool_on:
                 pickup_delay = self._eval_delay(self.pickup_delay_expr, t, x, params)
@@ -5740,6 +5742,7 @@ def _append_pickup_dropoff_source(
         f"    bool_on_{suffix} = float({compiler.render(_bool_expr(logic.bool_expr))}) > 0.5",
         f"    if memory[{initialized}] < 0.5:",
         f"        memory[{initialized}] = 1.0",
+        f"        memory[{state}] = 1.0 if runtime_values[{logic.output_idx}] > 0.5 else 0.0",
         f"        if bool_on_{suffix}:",
         f"            pickup_delay_{suffix} = max(0.0, float({pickup_delay_code}))",
         f"            if pickup_delay_{suffix} <= 1.0e-15:",

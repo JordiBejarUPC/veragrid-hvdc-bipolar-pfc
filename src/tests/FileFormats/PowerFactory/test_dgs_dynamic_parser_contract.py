@@ -56,6 +56,7 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     DgsExpressionParser,
     DgsGraphicTreeResult,
     DgsGraphicalIndexes,
+    DgsGraphicalInitialization,
     DgsGraphicalConnectorKind,
     DgsSlotSignalDirection,
     DgsRootBlockResult,
@@ -142,6 +143,7 @@ from VeraGridEngine.Utils.Symbolic.block import (
     RmsPhysicalMeterKind,
     RmsTerminalSide,
 )
+from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block_across_factories
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import (
     BusRmsTemplate,
     build_dc_bus_nodal_power_equation,
@@ -7297,3 +7299,29 @@ def test_slot_filter_is_checked_only_against_registered_classes(patterns: list[s
     :return: None.
     """
     assert _slot_filter_names_a_registered_class(element_kind_patterns=patterns) is expected
+
+
+def test_graphical_initialized_internal_alias_survives_template_instantiation() -> None:
+    """Keep a nested reader attached to the instance's initialized internal.
+
+    :return: None.
+    """
+    # Graphical wiring aligns effective UIDs while provisional aliases retain
+    # their own stable identities. Cloning must not split this held reference.
+    reference: Var = Var("REEC__Vref")
+    alias: Var = Var("Vref0_select__Vref")
+    output: Var = Var("yo")
+    child: Block = Block(name="selector", out_vars=list((output,)),
+                         algebraic_vars=list((output,)),
+                         algebraic_eqs=list((output - alias,)))
+    root: Block = Block(name="REEC", children=list((child,)))
+    initialization: DgsGraphicalInitialization = DgsGraphicalInitialization()
+    initialization.connect(alias, reference)
+    initialization.pending.append((root, list(((reference, Const(1.03)),))))
+    initialization.held_candidates.add(reference.non_mutable_uid)
+    initialization.materialize(root)
+    instance: Block = duplicate_block_across_factories(root, initialization.factory, VarFactory())
+    instance_reference: Var = next(iter(instance.event_dict))
+    read_variables: list[Var] = instance.children[0].algebraic_eqs[0].get_vars()
+    assert any(variable is instance_reference for variable in read_variables)
+    assert instance.event_dict[instance_reference].eval_uid(dict()) == 1.03

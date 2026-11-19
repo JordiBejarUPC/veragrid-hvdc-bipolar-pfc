@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 
 from VeraGridEngine.Devices.Branches.vsc import VSC
+from VeraGridEngine.Devices.Injections.generator import Generator
+from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
@@ -13,7 +15,7 @@ from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.IO.dgs.dgs_objects import StaImea
 from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport, _DgsRmsMeasurementSpec
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import _build_current_alias_expressions, _get_ac_current_meter_unit_scale
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
@@ -61,6 +63,42 @@ def test_user_current_base_requires_positive_finite_nominal(nominal):
     meter.i_mode, meter.Inom = 2, nominal
     with pytest.raises(ValueError, match='positive Inom'):
         _get_ac_current_meter_unit_scale(meter, Bus(Vnom=110.), 100.)
+
+
+@pytest.mark.parametrize("voltage_controlled", (False, True))
+def test_generator_current_meter_keeps_current_controller_at_equilibrium(voltage_controlled: bool) -> None:
+    """Use the same equipment base for a current reference and its feedback.
+
+    :param voltage_controlled: Select a Generator or a fixed-P/Q StaticGenerator host.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=100.0)
+    bus: Bus = Bus(Vnom=110.0)
+    initialize_bus_rms(bus, grid.var_factory)
+    source: Generator | StaticGenerator
+    if voltage_controlled:
+        source = Generator(Snom=335.0)
+    else:
+        source = StaticGenerator(Snom=335.0)
+    active: Var = grid.var_factory.add_var("P")
+    reactive: Var = grid.var_factory.add_var("Q")
+    source.rms_model.external_mapping.update(dict(((VarPowerFlowReferenceType.P, active),
+                                                  (VarPowerFlowReferenceType.Q, reactive))))
+    meter: StaImea = StaImea()
+    meter.i_mode = 1
+    expressions: dict[str, Expr] = _build_current_alias_expressions(
+        meter, list(("ir", "ii")), bus, source, 0, grid.Sbase)
+    voltage: float = 0.9924310480094948
+    angle: float = -1.0835601795245393
+    values: dict[int, float] = dict(((active.uid, 0.7), (reactive.uid, 0.0),
+        (bus.rms_model.E(VarPowerFlowReferenceType.Vm).uid, voltage),
+        (bus.rms_model.E(VarPowerFlowReferenceType.Va).uid, angle)))
+    measured_direct: float = (math.cos(angle) * expressions["ir"].eval_uid(values)
+                              + math.sin(angle) * expressions["ii"].eval_uid(values))
+    reference_direct: float = 0.7 * grid.Sbase / (source.Snom * voltage)
+    # The REGC current-loop integrator must see zero input at the solved point.
+    state_derivative: float = 70.0 * (reference_direct - measured_direct)
+    assert abs(state_derivative) < 1.0e-6
 
 
 @pytest.mark.parametrize('mode', [0, 1, 2])

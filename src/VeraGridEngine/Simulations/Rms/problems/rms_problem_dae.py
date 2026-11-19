@@ -862,7 +862,8 @@ class RmsProblemDae(RmsProblemTemplate):
                         )
                         compile_single_equation = build_rms_single_equation_compiler(
                             rms_compiler=rms_compiler_init,
-                            source_id=elm.rms_model.content_hash,
+                            source_id=(elm.rms_model.content_hash
+                                       if self.get_block_string_cache() is not None else None),
                         )
 
                         # New init_explicit_common path
@@ -1107,7 +1108,8 @@ class RmsProblemDae(RmsProblemTemplate):
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
                         rms_compiler=rms_compiler_init,
-                        source_id=elm.rms_model.content_hash,
+                        source_id=(elm.rms_model.content_hash
+                                   if self.get_block_string_cache() is not None else None),
                     )  # function to compile one equation
 
                     # New init_explicit_common path
@@ -1162,7 +1164,8 @@ class RmsProblemDae(RmsProblemTemplate):
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
                         rms_compiler=rms_compiler_init,
-                        source_id=elm.rms_model.content_hash,
+                        source_id=(elm.rms_model.content_hash
+                                   if self.get_block_string_cache() is not None else None),
                     )
                     self.init_guess, diff_init_guess_common = init_explicit_common(
                         mdl=elm.rms_model,
@@ -1335,7 +1338,8 @@ class RmsProblemDae(RmsProblemTemplate):
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
                         rms_compiler=rms_compiler_init,
-                        source_id=elm.rms_model.content_hash,
+                        source_id=(elm.rms_model.content_hash
+                                   if self.get_block_string_cache() is not None else None),
                     )
 
                     # New init_explicit_common path
@@ -1456,6 +1460,11 @@ class RmsProblemDae(RmsProblemTemplate):
             else:
                 pass
 
+        # PF contracts ideal connectors and leaves their individual transfers
+        # unresolved. Recover those transfers after device initialization so
+        # the restored bus objects satisfy their own nodal power balances.
+        self._seed_ideal_connector_flows(P, Q)
+
         # print("start creating balance equations")
         # add the nodal balance equations
         # Legacy split VSC models expose terminal reactive power but no AC
@@ -1502,37 +1511,33 @@ class RmsProblemDae(RmsProblemTemplate):
                         else:
                             pass
                 else:
-                    if elm.active:
+                    # Every retained voltage variable needs a residual, including
+                    # active isolated buses ignored by the power flow. Hold their
+                    # voltage at the solved boundary rather than leaving free rows.
+                    boundary_equations: List[Expr] = build_isolated_bus_boundary_equations(
+                        bus=elm,
+                        init_guess=self.init_guess,
+                    )
+                    if len(boundary_equations) > 0:
+                        self._algebraic_eqs.extend(boundary_equations)
+                        self._algebraic_eq_source_ids.extend(
+                            None for equation in boundary_equations)
                         if self.logger is not None:
-                            self.logger.add_error("Isolated active bus", device=elm.name, value=i)
+                            self.logger.add_info(
+                                "Isolated bus fixed at its power-flow voltage",
+                                device=elm.name,
+                            )
                         else:
                             pass
                     else:
-                        # Inactive buses retain voltage variables that need fixed-value residuals.
-                        boundary_equations: List[Expr] = build_isolated_bus_boundary_equations(
-                            bus=elm,
-                            init_guess=self.init_guess,
-                        )
-                        if len(boundary_equations) > 0:
-                            self._algebraic_eqs.extend(boundary_equations)
-                            self._algebraic_eq_source_ids.extend(
-                                None for equation in boundary_equations)
-                            if self.logger is not None:
-                                self.logger.add_info(
-                                    "Inactive isolated bus fixed at its initial voltage",
-                                    device=elm.name,
-                                )
-                            else:
-                                pass
+                        if self.logger is not None:
+                            self.logger.add_error(
+                                "Invalid RMS model for isolated bus",
+                                device=elm.name,
+                                value=i,
+                            )
                         else:
-                            if self.logger is not None:
-                                self.logger.add_error(
-                                    "Invalid RMS model for inactive isolated bus",
-                                    device=elm.name,
-                                    value=i,
-                                )
-                            else:
-                                pass
+                            pass
             else:
                 if elm.is_dc:
                     self._algebraic_eqs.append(
@@ -2987,24 +2992,39 @@ class RmsProblemDae(RmsProblemTemplate):
 
         self._state_eqs.extend(mdl.state_eqs)
         self._algebraic_eqs.extend(mdl.algebraic_eqs)
+        # Cache identities are optional metadata. An uncached simulation must
+        # compile the same equations directly without canonicalizing blocks.
+        block_source_id: str | None = (mdl.content_hash
+                                       if self.get_block_string_cache() is not None else None)
         state_index: int
         for state_index in range(len(mdl.state_eqs)):
-            self._state_eq_source_ids.append(f"{mdl.content_hash}:state:{state_index}")
+            self._state_eq_source_ids.append(
+                f"{block_source_id}:state:{state_index}" if block_source_id is not None else None)
         algebraic_index: int
         for algebraic_index in range(len(mdl.algebraic_eqs)):
             self._algebraic_eq_source_ids.append(
-                f"{mdl.content_hash}:algebraic:{algebraic_index}")
+                f"{block_source_id}:algebraic:{algebraic_index}" if block_source_id is not None else None)
 
         if self.progress_signal is not None:
             self.progress_signal.emit(20)
 
     def _seed_ideal_connector_flows(self, active_balances: ObjVec, reactive_balances: ObjVec) -> None:
-        """Distribute contracted power-flow injections over explicit ideal connector trees."""
+        """Restore ideal-connector transfers without discarding recovered PF flows.
+
+        Redundant RMS chords have zero transfer by construction. Retain the
+        recovered PF transfers on the constraint forest, then apply only the
+        corrections required by the restored original-bus power balances.
+
+        :param active_balances: Original-bus active-power residual expressions.
+        :param reactive_balances: Original-bus reactive-power residual expressions.
+        :return: None.
+        """
         bus_indices: Dict[str, int] = {bus.idtag: i for i, bus in enumerate(self.grid.buses)}
         adjacency: List[List[Tuple[int, int]]] = [[] for _ in self.grid.buses]
         edges: List[Tuple[int, int, Var, Var, Var, Var]] = []
 
-        for device in self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True):
+        branch_index: int
+        for branch_index, device in enumerate(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
             if not device.active:
                 continue
             topology_status: float | None = None
@@ -3012,14 +3032,25 @@ class RmsProblemDae(RmsProblemTemplate):
                 for parameter, value in child.event_dict.items():
                     if parameter.name == "c_topology" and isinstance(value, Const):
                         topology_status = float(value.value)
-            if topology_status != 1.0:
-                continue
             mapping = device.rms_model.external_mapping
             pf = mapping.get(VarPowerFlowReferenceType.Pf)
             pt = mapping.get(VarPowerFlowReferenceType.Pt)
             qf = mapping.get(VarPowerFlowReferenceType.Qf)
             qt = mapping.get(VarPowerFlowReferenceType.Qt)
             if pf is None or pt is None or qf is None or qt is None:
+                continue
+            if topology_status in (0.0, 1.0):
+                # PF may already have recovered this transfer. Restore its
+                # lossless pair before calculating corrections; a redundant
+                # chord instead has zero flow in the chosen RMS forest.
+                recovered_power: complex = complex(self.Sf[branch_index]) if topology_status == 1.0 else 0.0j
+                self.init_guess[pf.uid] = recovered_power.real
+                self.init_guess[pt.uid] = -recovered_power.real
+                self.init_guess[qf.uid] = recovered_power.imag
+                self.init_guess[qt.uid] = -recovered_power.imag
+            else:
+                pass
+            if topology_status != 1.0:
                 continue
             from_index = bus_indices[device.bus_from.idtag]
             to_index = bus_indices[device.bus_to.idtag]
@@ -3066,8 +3097,8 @@ class RmsProblemDae(RmsProblemTemplate):
                 parent_index, edge_index = parent[bus_index]
                 from_index, _, pf, pt, qf, qt = edges[edge_index]
                 orientation = 1.0 if bus_index == from_index else -1.0
-                active_flow = orientation * residual_p[bus_index]
-                reactive_flow = orientation * residual_q[bus_index]
+                active_flow = values.get(pf.uid, 0.0) + orientation * residual_p[bus_index]
+                reactive_flow = values.get(qf.uid, 0.0) + orientation * residual_q[bus_index]
                 self.init_guess[pf.uid] = active_flow
                 self.init_guess[pt.uid] = -active_flow
                 self.init_guess[qf.uid] = reactive_flow

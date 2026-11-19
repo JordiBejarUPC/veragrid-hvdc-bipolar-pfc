@@ -33,7 +33,7 @@ from VeraGridEngine.enumerations import (
 
 import VeraGridEngine.Devices as dev
 
-from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_voltage_dependent_power_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template, get_voltage_dependent_power_rms_template
 from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
 
 from VeraGridEngine.Devices.Branches.wire import Wire
@@ -44,6 +44,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_shunt_admittance import get_elmshnt_step_admittance
 from VeraGridEngine.IO.dgs.dgs_shunt_controller import install_dgs_shunt_controllers
+from VeraGridEngine.IO.dgs.dgs_transformer_controller import install_dgs_transformer_controllers
 
 from VeraGridEngine.IO.dgs.dgs_complete_injection import build_complete_injection_template
 from VeraGridEngine.IO.dgs.dgs_asm import build_dgs_asm_template
@@ -7165,7 +7166,7 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
     """
     terms_by_id: Dict[str, ElmTerm] = {_ref_id(elmterm.ID): elmterm for elmterm in dgs_grid.elmterms}
     for elmsvs in dgs_grid.elmsvss:
-        shunt: dev.ControllableShunt | dev.Shunt | dev.StaticGenerator | None = None
+        shunt: dev.ControllableShunt | dev.Shunt | dev.Load | None = None
         if use_vsc_for_injections:
             dc_bus, vsc = convert_dgs_svs_to_vsc(
                 elmsvs=elmsvs,
@@ -7180,21 +7181,21 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                                         switch_by_cubic_id=switch_by_cubic_id)
             grid.add_vsc(vsc)
         elif elmsvs.i_ctrl == 2:
-            # A PQ injection expresses the native load-flow Q objective without
-            # extending generic shunt data or introducing an artificial DC grid.
+            # Native SVC Q and Load.Q both use consumption-positive MVAr.
+            # A negative load therefore represents capacitive compensation.
             bus: dev.Bus = get_injection_bus(
                 elm_id=elmsvs.ID, stacubic_dict=stacubic_dict, buses=grid.buses,
                 cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
             # TODO: When connecting the DGS static grid, enforce the native SVC
             # susceptance limits Bmin*|V|^2 <= Q <= Bmax*|V|^2 for this PQ host.
-            source: dev.StaticGenerator = dev.StaticGenerator(
+            source: dev.Load = dev.Load(
                 name=elmsvs.loc_name or f"ElmSvs_{_ref_id(elmsvs.ID)}",
-                idtag=_ref_id(elmsvs.ID), P=0.0, Q=-float(elmsvs.qsetp),
+                idtag=_ref_id(elmsvs.ID), P=0.0, Q=float(elmsvs.qsetp),
                 active=(elmsvs.outserv == 0))
             _apply_cubicle_switch_state(device=source, element_id=elmsvs.ID,
                                         cubics_by_objid=cubics_by_objid,
                                         switch_by_cubic_id=switch_by_cubic_id)
-            grid.add_static_generator(bus=bus, api_obj=source)
+            grid.add_load(bus=bus, api_obj=source)
             shunt = source
             if use_complete_models_for_injections and complete_injection_hosts is not None:
                 complete_injection_hosts.append(source)
@@ -7264,14 +7265,26 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                     pass
             else:
                 pass
-            if use_dynamic_information:
-                # Hold the solved P/Q and voltage as event parameters. This is
-                # the existing constant-admittance law, without API B overriding
-                # the controller's solved operating susceptance during RMS init.
-                template: RmsModelTemplate = get_voltage_dependent_power_rms_template(
-                    vfactory=grid.var_factory,
-                    voltage_model=VoltageDependentPowerModel.ConstantImpedance,
-                    name="DGS native SVC held susceptance")
+            if use_dynamic_information and not any(
+                    _ref_id(root.ID) == _ref_id(elmsvs.c_pmod) and root.outserv == 0
+                    for root in dgs_grid.elmcomps):
+                # A declared active controller owns the dynamic model. Only
+                # equipment without one receives a native algebraic fallback;
+                # preassigning it would prevent later controller activation.
+                template: RmsModelTemplate
+                if elmsvs.i_ctrl == 2:
+                    # The load mapping converts consumption-positive Q to the
+                    # injection-positive power used by the RMS equations.
+                    template = get_load_rms_template(
+                        vfactory=grid.var_factory,
+                        name="DGS native SVC fixed reactive power")
+                else:
+                    # Voltage-controlled SVCs without a dynamic controller hold
+                    # the susceptance established by their power-flow solution.
+                    template = get_voltage_dependent_power_rms_template(
+                        vfactory=grid.var_factory,
+                        voltage_model=VoltageDependentPowerModel.ConstantImpedance,
+                        name="DGS native SVC held susceptance")
                 template.tpe = shunt.device_type
                 shunt.rms_template = template
                 grid.add_rms_model(template)
@@ -9365,6 +9378,7 @@ def dgs_to_circuit(path: str,
                 pass
             if dynamic_simulation_mode == DynamicSimulationMode.RMS:
                 install_dgs_shunt_controllers(circuit=grid, source=dgs_grid, logger=logger)
+                install_dgs_transformer_controllers(circuit=grid, source=dgs_grid, logger=logger)
             else:
                 pass
             if use_complete_models_for_injections:

@@ -1003,11 +1003,17 @@ class DynDgsParser:
                     device.active = False
                     template = None
             elif source is not None:
-                has_controller = any(root.outserv == 0 and any(
-                    str(reference).strip().lstrip('#') == source.ID for reference in root.pelm
-                    if reference is not None) for root in self.dgs_grid.elmcomps)
-                template = build_dgs_elmgenstat_fallback(
-                    self.grid, device, source, self.logger, has_controller=has_controller)
+                if source.outserv != 0 and not device.active:
+                    # Native controller import deliberately skips unavailable
+                    # equipment. Its unused automatic selector is not evidence
+                    # of missing signals in the active dynamic network.
+                    template = None
+                else:
+                    has_controller: bool = any(root.outserv == 0 and any(
+                        str(reference).strip().lstrip('#') == source.ID for reference in root.pelm
+                        if reference is not None) for root in self.dgs_grid.elmcomps)
+                    template = build_dgs_elmgenstat_fallback(
+                        self.grid, device, source, self.logger, has_controller=has_controller)
             else:
                 template = _build_dgs_default_rms_template(
                     circuit=self.grid,
@@ -1019,8 +1025,12 @@ class DynDgsParser:
                     ideal_ac_connector_constraint_ids=ideal_ac_connector_constraint_ids,
                 )
             if template is None:
-                self.logger.add_warning(msg="DGS device has no standard RMS shell",
-                                        device=device.name, device_class=device.device_type.value)
+                if device.active:
+                    self.logger.add_warning(msg="DGS device has no standard RMS shell",
+                                            device=device.name, device_class=device.device_type.value)
+                else:
+                    self.logger.add_info(msg="Out-of-service DGS device has no RMS model",
+                                         device=device.name, device_class=device.device_type.value)
             else:
                 assign_import_template(device, template)
                 if template not in self.grid.rms_models:

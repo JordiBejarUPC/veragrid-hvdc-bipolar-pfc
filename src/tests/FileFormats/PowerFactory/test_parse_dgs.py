@@ -12,6 +12,8 @@ from types import SimpleNamespace
 
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import assign_static_api_object_mapping_for_device
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_objects import (DGSElement, ElmGenstat, ElmLod, ElmShnt, ElmSind, ElmLne, ElmLnesec,
@@ -22,7 +24,7 @@ from VeraGridEngine.IO.dgs.dgs_to_veragrid import (_add_elmgenstat_devices, _add
                                                   convert_dgs_svs_to_droop_shunt, convert_dgs_to_line,
                                                   get_tap_dependent_impedance_factors)
 from VeraGridEngine.enumerations import (DeviceType, GeneratorControlMode, ShuntConnectionType, ShuntControlMode,
-                                         StaticGeneratorControlMode, ConverterControlType, TapChangerTypes,
+                                         StaticGeneratorControlMode, ConverterControlType, TapChangerTypes, VarPowerFlowReferenceType,
                                          TapModuleControl)
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
@@ -31,6 +33,11 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_worker import PowerFlowOpti
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import SolverType
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.IO.dgs.veragrid_to_dgs import circuit_to_dgs
+from VeraGridEngine.IO.dgs.dgs_rms_preparation import prepare_dgs_circuit_for_rms
+from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
+from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
+from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 
 
 @pytest.mark.parametrize("parallel_count", (1, 2))
@@ -1250,3 +1257,89 @@ def test_droop_svs_imports_as_a_qv_droop_shunt(uset_mode: int, node: str, expect
     assert shunt.Vset == pytest.approx(expected_vset)
     assert shunt.control_bus is (node_bus if controls_node else own_bus)
     assert shunt.conn == ShuntConnectionType.Delta
+
+
+@pytest.mark.parametrize("qset", (-15.0, 15.0))
+@pytest.mark.parametrize("dynamic", (False, True))
+def test_fixed_q_svc_keeps_load_power_in_rms(qset: float, dynamic: bool) -> None:
+    """Import native fixed-Q SVCs with the same power at different voltages.
+
+    :param qset: Native consumption-positive reactive-power setpoint in MVAr.
+    :param dynamic: Whether the importer must install its RMS fallback.
+    :return: None.
+    """
+    grid: dev.MultiCircuit = dev.MultiCircuit(Sbase=100.0)
+    bus: dev.Bus = dev.Bus(name="SVC bus", Vnom=33.0)
+    grid.add_bus(bus)
+    dgs: DgsCircuit = DgsCircuit()
+    source: ElmSvs = ElmSvs()
+    source.ID, source.loc_name = "fixed_svc", "Fixed Q SVC"
+    source.i_ctrl, source.qsetp, source.outserv = 2, qset, 0
+    dgs.elmsvss.append(source)
+
+    # Preserve native consumption-positive Q on the imported load.
+    _add_elmsvs_devices(
+        dgs_grid=dgs, grid=grid, stacubic_dict=dict((("fixed_svc", list((0,))),)),
+        use_vsc_for_injections=False, logger=Logger(), cubics_by_objid=dict(),
+        bus_by_term_id=dict(), use_dynamic_information=dynamic)
+    assert len(grid.static_generators) == 0
+    assert len(grid.loads) == 1
+    assert len(grid.controllable_shunts) == 0
+    injection: dev.Load = grid.loads[0]
+    assert injection.P == 0.0
+    assert injection.Q == pytest.approx(qset)
+    assert injection.idtag == "fixed_svc"
+    if dynamic:
+        assert injection.rms_template is not None
+        assert injection.rms_template.tpe == DeviceType.LoadDevice
+        mapping: dict[Var, Const] = dict()
+        assign_static_api_object_mapping_for_device(
+            grid=grid, device=injection, mdl=injection.rms_template.block,
+            problem_mapping=mapping, logger=None)
+        bindings: dict[int, float] = dict()
+        parameter: Var
+        value: Const
+        for parameter, value in mapping.items():
+            bindings[parameter.uid] = float(value.value)
+        # The physical law must retain Q even away from nominal voltage.
+        voltage: float
+        for voltage in (0.9, 1.0, 1.1):
+            bindings[injection.rms_template.block.E(VarPowerFlowReferenceType.Vm).uid] = voltage
+            bindings[injection.rms_template.block.E(VarPowerFlowReferenceType.Va).uid] = 0.0
+            bindings[injection.rms_template.block.E(VarPowerFlowReferenceType.P).uid] = 0.0
+            bindings[injection.rms_template.block.E(VarPowerFlowReferenceType.Q).uid] = -qset / grid.Sbase
+            residuals: list[float] = list(
+                float(equation.eval_uid(bindings))
+                for equation in injection.rms_template.block.children[0].algebraic_eqs)
+            np.testing.assert_allclose(residuals, 0.0, atol=1e-12)
+    else:
+        assert injection.rms_template is None
+
+    # Verify the imported host in an electrical network, then preserve that
+    # solved operating point through RMS initialization and a backward Euler step.
+    reference: dev.Bus = grid.add_bus(dev.Bus(name="Reference", Vnom=33.0, is_slack=True))
+    generator: dev.Generator = grid.add_generator(reference, dev.Generator(vset=1.0))
+    grid.add_line(dev.Line(bus_from=reference, bus_to=bus, r=0.01, x=0.1))
+    power_flow: PowerFlowDriver = PowerFlowDriver(grid, PowerFlowOptions(tolerance=1e-10))
+    power_flow.run()
+    assert power_flow.results.converged
+    assert power_flow.results.Sbus[0].imag == pytest.approx(-qset, abs=1e-6)
+    if dynamic:
+        prepare_dgs_circuit_for_rms(
+            circuit=grid, external_grid_source_ids=set((generator.idtag,)), logger=Logger())
+        problem: RmsProblemDae = RmsProblemDae(grid, RmsOptions(), power_flow.results)
+        problem.set_events_group(RmsEventsGroup())
+        initial: np.ndarray = problem.get_x0()
+        derivatives: np.ndarray = problem.get_dx0()
+        assert np.max(np.abs(problem.rhs_algebraic(initial, derivatives))) < 1e-6
+        solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
+            problem=problem, t0=0.0, t_end=0.001, h=0.001, max_iter=25)
+        times: np.ndarray
+        values: np.ndarray
+        initialized: bool
+        converged: bool
+        times, values, initialized, converged = solver.simulate()
+        assert initialized and converged
+        np.testing.assert_allclose(values[-1], initial, atol=1e-6, rtol=0.0)
+    else:
+        pass

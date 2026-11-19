@@ -82,7 +82,30 @@ def _sort_exprs(exprs: List[Expr], key_func) -> List[Expr]:
     return sorted(exprs, key=key_func)
 
 
-def canonical(expr: Expr, depth: int = 0) -> Expr:
+def canonical(expr: Expr, depth: int = 0,
+              memory: Dict[Tuple[int, int], Expr] | None = None) -> Expr:
+    """Canonicalize shared nodes once while preserving depth-dependent rules.
+
+    :param expr: Source expression retained throughout this traversal.
+    :param depth: Existing recursion-depth limit context.
+    :param memory: Optional traversal-local node and depth lookup.
+    :return: Canonical expression with shared operands retained.
+    """
+    cache: Dict[Tuple[int, int], Expr] = dict() if memory is None else memory
+    key: Tuple[int, int] = (id(expr), depth)
+    result: Expr | None = cache.get(key, None)
+    if result is None:
+        # Depth belongs in the key because the legacy cutoff changes which
+        # transformations are allowed on a node reached through a longer path.
+        result = _canonical_expression(expr, depth, cache)
+        cache[key] = result
+    else:
+        pass
+    return result
+
+
+def _canonical_expression(expr: Expr, depth: int,
+                          memory: Dict[Tuple[int, int], Expr]) -> Expr:
     """
     Transform an expression into canonical form.
     
@@ -97,6 +120,7 @@ def canonical(expr: Expr, depth: int = 0) -> Expr:
     
     :param expr: Expression to canonicalize
     :param depth: Current recursion depth for cycle detection
+    :param memory: Shared canonicalization results for this traversal.
     :return: New canonical expression
     """
     if depth > 100:
@@ -118,7 +142,7 @@ def canonical(expr: Expr, depth: int = 0) -> Expr:
         )
 
     if isinstance(expr, UnOp):
-        canonical_operand = canonical(expr.operand, depth + 1)
+        canonical_operand = canonical(expr.operand, depth + 1, memory)
         if expr.op == "-":
             if isinstance(canonical_operand, Const):
                 return Const(-canonical_operand.value)
@@ -128,8 +152,8 @@ def canonical(expr: Expr, depth: int = 0) -> Expr:
         return UnOp(expr.op, canonical_operand)
 
     if isinstance(expr, BinOp):
-        left = canonical(expr.left, depth + 1)
-        right = canonical(expr.right, depth + 1)
+        left = canonical(expr.left, depth + 1, memory)
+        right = canonical(expr.right, depth + 1, memory)
 
         if expr.op == "+":
             terms = _flatten_assoc(BinOp(left, "+", right), "+")
@@ -200,7 +224,7 @@ def canonical(expr: Expr, depth: int = 0) -> Expr:
         return BinOp(left, expr.op, right)
 
     if isinstance(expr, Func):
-        arg_canon = canonical(expr.arg)
+        arg_canon = canonical(expr.arg, 0, memory)
         if isinstance(arg_canon, Const) and arg_canon.value is not None:
             try:
                 result = _eval_func(expr.op, arg_canon.value)
@@ -210,8 +234,8 @@ def canonical(expr: Expr, depth: int = 0) -> Expr:
         return Func(arg_canon, expr.op)
 
     if isinstance(expr, Func2):
-        arg1_canon = canonical(expr.arg1)
-        arg2_canon = canonical(expr.arg2)
+        arg1_canon = canonical(expr.arg1, 0, memory)
+        arg2_canon = canonical(expr.arg2, 0, memory)
         return Func2(expr.name, arg1_canon, arg2_canon)
 
     return expr

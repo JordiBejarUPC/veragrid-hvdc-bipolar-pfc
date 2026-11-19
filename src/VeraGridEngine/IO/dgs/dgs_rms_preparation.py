@@ -691,19 +691,21 @@ def build_dgs_elmgenstat_fallback(
 ) -> RmsModelTemplate | None:
     """Preserve explicit native source laws when a controller cannot be assembled."""
     model = source.iSimModel
-    has_model = has_controller or bool(source.c_pmod and str(source.c_pmod).strip() not in ('*', '0'))
     if source.ip_ctrl == 1:
         reason = 'Reference-machine voltage-source equations are unavailable'
     elif model == 2 and (source.uk is None or source.Pcu is None):
         reason = 'Voltage-source model requires exported uk and Pcu'
-    elif model == 0 and has_model:
+    elif model == 0 and has_controller:
         reason = 'Automatic model selection requires the unresolved controller input signals'
     elif model in (None, 0, 1) and source.iDelay not in (None, 0):
         reason = 'Enabled dq reference delay requires a complete current-source equipment model'
     elif model not in (None, 0, 1, 2, 3, 4):
         reason = f'Unknown native model selection {model}'
     else:
-        if has_model:
+        # The caller resolves active controller ownership. A retained c_pmod
+        # pointer may refer to an explicitly disabled composite and must not
+        # make the uncontrolled electrical source disappear from RMS.
+        if has_controller:
             logger.add_warning(
                 msg='DGS ElmGenstat controller unavailable; retaining only the selected source law',
                 device=device.name, device_class='ElmGenstat', value=f'iSimModel={model}')
@@ -726,8 +728,9 @@ def build_dgs_elmgenstat_fallback(
             return template
         except ValueError as error:
             reason = str(error)
-    device.active = False
-    logger.add_warning(msg='DGS ElmGenstat RMS model unsupported; device kept inactive',
+    # Missing dynamic data must not remove the source's electrical injection
+    # from the power flow. Leave its RMS model unresolved and report why.
+    logger.add_warning(msg='DGS ElmGenstat RMS model unsupported; electrical status preserved',
                        device=device.name, device_class='ElmGenstat', value=reason)
     return None
 

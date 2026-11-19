@@ -19,6 +19,7 @@ from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Injections.generator import Generator
+from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
@@ -871,7 +872,7 @@ def _get_device_power_base_mva(source_device: DynamicDevice) -> float | None:
         if isinstance(source_device, (Transformer2W, Line, SeriesReactance)):
             power_base_mva = float(source_device.rate)
         else:
-            if isinstance(source_device, Generator):
+            if isinstance(source_device, (Generator, StaticGenerator)):
                 power_base_mva = float(source_device.Snom)
             else:
                 power_base_mva = None

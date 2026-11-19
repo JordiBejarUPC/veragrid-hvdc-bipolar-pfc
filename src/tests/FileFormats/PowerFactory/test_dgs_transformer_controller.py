@@ -64,7 +64,7 @@ def test_native_transformer_controller(native_case: dict[str, Any], disturbed: b
     grid.add_rms_events_group(events)
     if disturbed:
         fault: Any = gce.Shunt(name='Native comparison fault', G=0., B=0.)
-        grid.add_transformer(host.bus_to, fault)
+        grid.add_shunt(host.bus_to, fault)
         fault.rms_template = get_shunt_template(grid.var_factory, name='Native comparison fault', phasor=False)
         parameter: Any = next(variable for block in fault.rms_model.get_all_blocks() for variable in block.event_dict if variable.name == 'b')
         for instant, code in native_case.get('fault_events', ((.1, 0), (.5, 4))):
@@ -79,6 +79,7 @@ def test_native_transformer_controller(native_case: dict[str, Any], disturbed: b
         tolerance=1e-9, initialization_method=RmsInitializationMethod.Explicit, verbose=0)
     problem: RmsProblemDae = RmsProblemDae(grid=grid, options=options, pf_results=pf, logger=logger)
     problem.set_events_group(events)
+    problem.reset_boundary_update_state(0.0)
     solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(problem=problem, t0=0., t_end=1.2,
         h=step, max_iter=50, tolerance=1e-9)
     times: np.ndarray

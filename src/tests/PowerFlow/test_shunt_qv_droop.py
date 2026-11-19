@@ -167,3 +167,30 @@ def test_droop_shunt_survives_a_veragrid_file(tmp_path: Path) -> None:
     assert (back.Bmin, back.Bmax, back.Vset) == pytest.approx((shunt.Bmin, shunt.Bmax, shunt.Vset))
     assert back.control_bus.idtag == shunt.control_bus.idtag
 
+
+
+@pytest.mark.parametrize("q_limit", (0.0, 100.0))
+def test_generator_reactive_allocation_includes_load_behind_switch(q_limit: float) -> None:
+    """Keep reported generator Q consistent with merged-node load and droop Q.
+
+    :param q_limit: Symmetric generator capability, including a saturated zero-Q source.
+    :return: None.
+    """
+    grid: gce.MultiCircuit = gce.MultiCircuit(Sbase=100.0)
+    reference: gce.Bus = grid.add_bus(gce.Bus(name="Reference", Vnom=110.0, is_slack=True))
+    junction: gce.Bus = grid.add_bus(gce.Bus(name="Junction", Vnom=110.0))
+    terminal: gce.Bus = grid.add_bus(gce.Bus(name="Load terminal", Vnom=110.0))
+    grid.add_generator(reference, gce.Generator(vset=1.0))
+    grid.add_generator(junction, gce.Generator(P=0.0, vset=1.0, Qmin=-q_limit, Qmax=q_limit))
+    grid.add_line(gce.Line(bus_from=reference, bus_to=junction, r=0.01, x=0.08))
+    grid.add_switch(gce.Switch(bus_from=junction, bus_to=terminal, active=True))
+    grid.add_load(terminal, gce.Load(P=40.0, Q=30.0))
+    shunt: gce.ControllableShunt = gce.ControllableShunt(
+        B=0.0, Bmin=-100.0, Bmax=100.0, qdroop=400.0, vset=1.01,
+        control_mode=ShuntControlMode.QVDroop, control_bus=terminal)
+    grid.add_controllable_shunt(terminal, shunt)
+    result: gce.PowerFlowResults = gce.power_flow(grid, gce.PowerFlowOptions(
+        solver_type=SolverType.NR, tolerance=1e-10, retry_with_other_methods=False))
+    assert result.converged
+    # Shunt reports consumed Q, so its negative is the physical injection.
+    assert result.gen_q[1] - result.shunt_q[0] - 30.0 == pytest.approx(result.St[0].imag, abs=1e-7)

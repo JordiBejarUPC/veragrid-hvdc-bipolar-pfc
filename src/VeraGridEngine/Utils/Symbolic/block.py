@@ -2520,9 +2520,10 @@ class Block:
                 pass
 
         if self.procedural_logic:
+            # Connections identify variables, not local labels reused by other
+            # nested blocks. Procedural output names are derived by remap().
             procedural_var_mapping: Dict[Expr | str, Expr] = dict((
                 (old, new),
-                (old.name, new),
             ))
             self.procedural_logic = list(
                 entry.remap(procedural_var_mapping)
@@ -2602,8 +2603,9 @@ class Block:
         mdl_var: Var | None
 
         for old_var, replacement_var in var_mapping.items():
+            # Keep procedural expressions under the same identity-based
+            # substitution rules as the ordinary symbolic equations.
             procedural_var_mapping[old_var] = replacement_var
-            procedural_var_mapping[old_var.name] = replacement_var
 
         for i, eq in enumerate(self.algebraic_eqs):
             self.algebraic_eqs[i] = eq.subs(var_mapping)
