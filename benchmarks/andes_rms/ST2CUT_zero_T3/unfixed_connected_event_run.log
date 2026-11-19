@@ -1,0 +1,11 @@
+connected_event maximum output difference: 1.0223225571802426e-05 state errors: [5.21828876453548e-08, 0.0, 1.3518616464367748e-08, 1.0223225571802424e-05, 1.0223225571802421e-05, 1.0223225571802421e-05]
+andes_form_event maximum output difference: 9.551913974132761e-06 state errors: [4.4967132949580034e-08, 0.0, 2.296372729980128e-06, 8.897351732832655e-06, 8.897351732830592e-06, 8.897351732830592e-06]
+Failed to converge at step 35 and n_iter is 1000
+Residual is 0.013419170938868408
+connected_event_large post-step failure; last returned time: 0.55
+Failed to converge at step 0 and n_iter is 1000
+Residual is 2.970931592098604e-09
+andes_form_event_tol1e-10 post-step failure; last returned time: 0.2
+Failed to converge at step 1 and n_iter is 1000
+Residual is 1.0362188412382001e-08
+andes_form_event_tol1e-08 post-step failure; last returned time: 0.21000000000000002

@@ -1,0 +1,2 @@
+bus_index,solved_voltage,captured_voltage,initial_bus_voltage,initial_load_power,input_compiler_binding,bus_compiler_binding
+1,1.0299999999999998,1.0299999999999998,1.0299999999999998,-0.217,vrs[2],vrs[58]

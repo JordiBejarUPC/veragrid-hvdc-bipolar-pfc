@@ -1,0 +1,23 @@
+metric,value
+engine,VeraGrid
+case,IEEE14
+scenario,event_live_rectifier
+solver,Backward Euler
+fixed_step,True
+adaptive_step_reduction,False
+time_step_s,1.000000000000e-03
+simulation_time_s,2.000000000000e+00
+integration_tolerance,1.000000000000e-06
+perturbation,event_live_rectifier
+perturbed_state,omega GENROU 1
+speed_perturbation_pu,0.000000000000e+00
+event_type,event_live_rectifier
+event_time_s,2.000000000000e-01
+event_state_step_pu,1.000000000000e-04
+event_target_state,omega GENROU 1
+sample_count,2001
+state_count,56
+algebraic_count,296
+power_flow_source,second warm solve
+well_initialized,True
+converged,True

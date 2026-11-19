@@ -1,0 +1,5 @@
+# ExcIEEEST5B canonical parameter bindings
+
+Run `.venv/bin/python benchmarks/andes_rms/ExcIEEEST5B_parameter_binding/check_binding.py` from the repository root. The wrapper constructs a shared ST5B graph using runtime parameters such as `KR_ExcIEEEST5B`, then separately registers 17 canonical-name event variables such as `ExcIEEEST5B.kr_ExcIEEEST5B` with None values. The script verifies none of those 17 canonical variables occurs in a built state or algebraic equation. At prescribed selected demand 0.1, inactive ±5 limits and zero current, varying the canonical `kr` assignment from 10 to 30 leaves the evaluated field-forcing residual at 2 when active KR=20; varying the active KR produces 1–3. CSV and plot are saved.
+
+CGMES conversion passes parsed coefficients into the wrapper constructor, so the result does not show that initial import loses those values. It identifies distinct registered variables in the built graph; whether any host update mechanism redirects a later canonical-property update needs separate checking. This is not an ANDES or network simulation, and no `.veragrid` fixture applies.

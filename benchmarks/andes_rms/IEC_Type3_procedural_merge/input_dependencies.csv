@@ -1,0 +1,8 @@
+composite_input,used_in_state_or_algebraic_equation
+PwtRefPu_IEC Type 3 wind turbine P control,False
+IpMaxPu_IEC Type 3 wind turbine P control,True
+XwtRefPu_IEC Type 3 wind turbine Q control,True
+FreezePu_IEC Type 3 wind turbine Q control,False
+IqMaxPu_IEC Type 3 wind turbine generator,True
+IqMinPu_IEC Type 3 wind turbine generator,True
+PaeroPu_IEC Type 3 wind turbine drivetrain,True

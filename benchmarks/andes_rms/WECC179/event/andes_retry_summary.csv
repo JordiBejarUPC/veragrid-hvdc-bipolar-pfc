@@ -1,0 +1,11 @@
+metric,value
+target_time,1.9999999999998905
+actual_last_time,1.9999999999998905
+raw_run_success,True
+raw_converged,True
+busted,False
+error_message,
+samples,2000
+compared_states,708
+max_abs_difference,9.999999999998899e-05
+max_abs_difference_excluding_event,5.002220859751105e-12

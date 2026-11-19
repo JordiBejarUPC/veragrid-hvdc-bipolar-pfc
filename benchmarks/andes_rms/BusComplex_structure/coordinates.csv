@@ -1,0 +1,4 @@
+variable,local_algebraic_variable
+V_complex,False
+Vr,True
+Vi,True

@@ -1,0 +1,7 @@
+andes_state,veragrid_variable,max_abs_error
+L1_y,L1_y,8.632767120510948e-10
+L2_y,ST2CUT_disabled_L2,0.0
+WO_x,WO_x,1.9554022617890277e-10
+LL1_x,LL1_x,1.690492567571521e-10
+LL2_x,ST2CUT_observed_LL2,1.690492567571521e-10
+LL3_x,ST2CUT_observed_LL3,1.690492567571521e-10

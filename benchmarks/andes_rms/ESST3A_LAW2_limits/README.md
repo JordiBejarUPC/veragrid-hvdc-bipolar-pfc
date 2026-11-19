@@ -1,0 +1,5 @@
+# ESST3A LAW2 directional state limits
+
+Run `.venv/bin/python benchmarks/andes_rms/ESST3A_LAW2_limits/check_limits.py` from the repository root. The script initializes the local ANDES ESST3A on `../GENROU_saturation/ieee14_full.xlsx`, sets its first LAW2 bounds to 0–1 pu, KM=1 and TM=0.4 s, and invokes the actual ANDES state equation and anti-windup check. It evaluates the state derivative in the separate connected VeraGrid ESST3A template at the same prescribed values. The script sweeps `vrs` from -1 to 2 pu at LAW2 states 0, 0.5 and 1; CSV and plots are saved.
+
+At the upper stop with vrs=2, ANDES returns 0 and VeraGrid returns +2.5 pu/s. At the lower stop with vrs=-1, ANDES returns 0 and VeraGrid returns -2.5 pu/s. At state 0.5 the tested derivatives match. The connected VeraGrid graph registers the VMMIN/VMMAX parameters but its LAW2 derivative does not reference them. The experiment prescribes internal inputs, does not exercise boundary crossing in an integrated network, and does not compare every standalone ESST3A variant or establish which implementation follows the governing specification. No paired `.veragrid` case was run.

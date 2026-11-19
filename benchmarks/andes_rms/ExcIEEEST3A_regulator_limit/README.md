@@ -1,0 +1,5 @@
+# CGMES ExcIEEEST3A positive-TA regulator limit
+
+Run `.venv/bin/python benchmarks/andes_rms/ExcIEEEST3A_regulator_limit/check_regulator.py` from the repository root. The script initializes the actual local ANDES ESST3A using `../GENROU_saturation/ieee14_full.xlsx` and evaluates LAW1 with TA=0.5, KA=1, VRMIN=-1 and VRMAX=1. It compares the built CGMES wrapper's positive-TA VR state derivative under the same prescribed regulator state and KA*LL demand. At the upper stop with demand 2, ANDES blocks the derivative at 0 while the CGMES state derivative is +2 pu/s; the negative stop behaves symmetrically. Interior rates match for the sampled demands. CSV and plot are saved.
+
+The wrapper clips the state output but does not constrain that added state's derivative; sustained saturation can accumulate state and influence recovery if this region is reached. ANDES anti-windup is evaluated directly. These are prescribed states, not a connected simulation or standards verdict. The zero-TA branch is not tested here, and the complete CGMES and ANDES model interfaces still differ.

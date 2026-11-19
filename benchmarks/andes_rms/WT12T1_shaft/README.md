@@ -1,0 +1,7 @@
+# WT12T1 two-mass shaft component check
+
+This isolated calculation integrates the actual state expressions returned by VeraGrid `build_wt12t1_drive_train_template` and separately integrates the equations displayed by ANDES WTDTA1. The second curve is an **equation-derived reference**, not an ANDES software run or a full turbine/network simulation.
+
+Both use H=4 s, turbine fraction 0.5, shaft damping 1, zero generator damping, and initial turbine/generator speed 1 pu with shaft torque 0.8 pu. At time zero mechanical power is set to 0.9 pu while electrical power stays at 0.8 pu. VeraGrid's mechanical and electrical torque inputs are `0.9/wt` and `0.8/wg`. The ANDES equations are driven by those same power signals; the standard ANDES base model initializes mechanical power from electrical power, so an actual software run needs suitable connected control to supply this step.
+
+VeraGrid uses shaft angle in radians and 50 Hz network base. Its 2 Hz torsional input gives stiffness `315.82734083485946`; the corresponding ANDES `Freq1` is `2*pi*2` under the implementations' different scaling. The compared shaft torque is `K*angle/(2*pi*50)`. SciPy `solve_ivp` used rtol=1e-10, atol=1e-12 over 2 s with 1 ms output sampling. The maximum absolute difference over the three compared trajectories was 3.46e-10. CSV and PNG are included. This agreement checks this mapping and parameter point, not zero-speed, zero-inertia, limits or initial power-flow wiring. No `.veragrid` file applies to the isolated component check.

@@ -1,0 +1,7 @@
+variant,q_axis_rate,d_axis_rate
+polar,0.1,0.1
+polar_v2,0.1,0.1
+references,0.1,0.1
+phasor,0.1,0.1
+tensygrid_normal,0.1,0.1
+tensygrid_ml,0.1,0.1

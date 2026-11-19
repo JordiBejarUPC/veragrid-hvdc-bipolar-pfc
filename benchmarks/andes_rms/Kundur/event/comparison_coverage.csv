@@ -1,0 +1,9 @@
+andes_variable,method,veragrid_source,max_abs_error,rmse
+delta GENCLS 1,coupled state,same benchmark label,2.4891364081014444e-08,2.0731576001696727e-08
+delta GENCLS 2,coupled state,same benchmark label,6.984043599000955e-08,5.8339671056685936e-08
+delta GENCLS 3,coupled state,same benchmark label,4.614089639809471e-07,4.5392997052684426e-07
+delta GENCLS 4,coupled state,same benchmark label,3.824111304007172e-08,3.1617057179135715e-08
+omega GENCLS 1,coupled state,same benchmark label,1.1100009800202315e-10,4.752067234403212e-11
+omega GENCLS 2,coupled state,same benchmark label,7.800005086266992e-11,3.5941109560360576e-11
+omega GENCLS 3,coupled state,same benchmark label,6.800005003526621e-11,3.160060302936564e-11
+omega GENCLS 4,coupled state,same benchmark label,5.100009303760089e-11,3.14508356248733e-11

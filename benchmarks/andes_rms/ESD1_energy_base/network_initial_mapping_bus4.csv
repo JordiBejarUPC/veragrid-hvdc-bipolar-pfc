@@ -1,0 +1,2 @@
+system_base_mva,battery_power_mw,compiled_power_pu,compiled_capacity_mwh,compiled_soc_rate,andes_form_soc_rate
+100,10.0,0.1,100.0,-3.08641975308642e-07,-3.08641975308642e-05

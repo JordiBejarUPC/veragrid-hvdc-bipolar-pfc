@@ -1,0 +1,5 @@
+# CGMES ExcIEEEAC7B equivalent-field stop
+
+Run `.venv/bin/python benchmarks/andes_rms/CGMES_AC7B_field_limit/check_field_limit.py` from the repository root. The script builds the actual CGMES ExcIEEEAC7B with KE=1, VFEMAX=2, KD=0 and positive saturation samples (VE1=1, SE1=0.1; VE2=2, SE2=0.3). It prescribes unit terminal voltage and field PI output, computes the equivalent-field algebraic value from its actual residual, and evaluates the winding-state derivative over winding voltage 1.4–2.1. At winding 1.8, equivalent field is 2.23348, above VFEMAX, yet the built winding derivative is +2.47865 pu/s. The stop activates at winding voltage 2 in this configuration. CSV and plot are saved.
+
+The displayed state stop uses `(VFEMAX-KD*Ifd)/KE`, without the nonlinear saturation term included in the equivalent-field algebraic expression. The inputs are prescribed and no full network trajectory, ANDES AC7B model or governing specification is tested. This is evidence about the implementation under the stated mapping, not by itself a standard-conformance verdict.

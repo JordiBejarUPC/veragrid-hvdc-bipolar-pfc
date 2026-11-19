@@ -1,0 +1,7 @@
+metric,value
+baseline_angle_offset,2.0102120579235105e-08
+live_angle_offset,2.0102120579235105e-08
+baseline_field_max_error,0.0010711795710380834
+live_field_max_error,0.0010711795710380834
+baseline_lag_max_error,0.00028723826189996915
+live_lag_max_error,0.00028723826189996915

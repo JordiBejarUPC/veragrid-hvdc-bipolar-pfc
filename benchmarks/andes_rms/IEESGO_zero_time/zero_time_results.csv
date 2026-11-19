@@ -1,0 +1,4 @@
+t1_s,t2_s,andes_initialized,veragrid_constructed,andes_f1_mass_s,andes_f2_mass_s,veragrid_message
+0.0,0.0,1,1,0.0,0.2,constructed
+0.0,0.1,1,0,0.0,0.2,Zero lag requires zero lead: SpeedCompensatedPu
+0.01,0.1,1,1,0.01,0.2,constructed

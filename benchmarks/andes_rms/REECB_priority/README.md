@@ -1,0 +1,7 @@
+# REECB current priority
+
+Run `.venv/bin/python benchmarks/andes_rms/REECB_priority/check_priority.py` from the repository root. The script initializes the actual local ANDES REECB1 twice from `../REECB_limit/ieee14_reecb1.json`, with PQFLAG 0 and 1 and Imax=1. It prescribes interior active and reactive limiter outputs of 0.6 pu, updates the ANDES limiter observables and variable services, then evaluates its Ipmax/Iqmax residuals at zero output. For priority 0 (Q priority), those ceilings are 0.8/1.0; for priority 1 (P priority), they are 1.0/0.8.
+
+The actual generated VeraGrid REECB equations are evaluated with Imax=1, firstOrder3=0.6, an active request of 1.2 pu, and each registered PQFlag set to 0 and then 1. The generated active-command output remains 1.0 and the variable named IqMin remains +0.8 in both cases. The script also confirms that neither priority flag is referenced by the two tested residual expressions. `priority_comparison.csv` and its plot contain these results.
+
+These are prescribed internal signals, not a common solved operating point: in particular the ANDES 0.6 active limiter output and VeraGrid's 1.2 active request are chosen to probe different constraints. The positive VeraGrid IqMin variable is not itself a correctly ordered reactive lower bound; the separately archived `../REECB_limit/` check shows the generated limiter's reversed-bound behavior. This check does not establish complete controller equivalence, external-current signs or connected behavior, and no paired `.veragrid` simulation was run.

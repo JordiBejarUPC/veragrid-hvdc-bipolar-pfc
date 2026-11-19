@@ -1,0 +1,3 @@
+Failed to converge at step 25 and n_iter is 1000
+Residual is 0.003097578440732998
+lower_valve_limit maximum state errors: [2.4780177909633494e-13, 1.509903313490213e-14, 0.0]

@@ -1,0 +1,66 @@
+Traceback (most recent call last):
+  File "/home/santi/Git/eRoots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/symbolic.py", line 536, in eval_uid
+    return uid_bindings[self.uid]
+           ~~~~~~~~~~~~^^^^^^^^^^
+KeyError: 112183116744850543827464852584091857746
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/santi/Git/eRoots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/explicit_initialization_symbolic.py", line 438, in evaluate_explicit_init_equation
+    return eq.eval_uid(uid_bindings)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/home/santi/Git/eRoots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/symbolic.py", line 538, in eval_uid
+    raise ValueError(f"No value for uid '{self.uid}'.") from exc
+ValueError: No value for uid '112183116744850543827464852584091857746'.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/ZIP_voltage_sweep/run_network.py", line 54, in <module>
+    main()
+    ~~~~^^
+  File "/home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/ZIP_voltage_sweep/run_network.py", line 42, in main
+    timings: np.ndarray = run_veragrid_rms_benchmark(
+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        grid=grid, power_flow_options=options, system_name='IEEE14',
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        simulation_time=1.0, speed_perturbation_pu=0.0, event_time=0.2, event_state_step_pu=0.01,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/santi/Git/eRoots/VeraGrid/benchmarks/dynamics_andes/RMS/rms_simulation.py", line 470, in run_veragrid_rms_benchmark
+    problem: RmsProblemDae = RmsProblemDae(
+                             ~~~~~~~~~~~~~^
+        grid=grid,
+        ^^^^^^^^^^
+        options=rms_options,
+        ^^^^^^^^^^^^^^^^^^^^
+        pf_results=pf_results,
+        ^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/santi/Git/eRoots/VeraGrid/src/VeraGridEngine/Simulations/Rms/problems/rms_problem_dae.py", line 1052, in __init__
+    explicit_initialization_result: ExplicitInitializationResult = init_explicit_common(
+                                                                   ~~~~~~~~~~~~~~~~~~~~^
+        mdl=elm.rms_model,
+        ^^^^^^^^^^^^^^^^^^
+    ...<17 lines>...
+        device_name=elm.name,
+        ^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/santi/Git/eRoots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/explicit_initialization_symbolic.py", line 1870, in init_explicit_common
+    result = evaluate_explicit_init_equation(
+        eq=eq,
+    ...<10 lines>...
+        external_uid_values=external_uid_values,
+    )
+  File "/home/santi/Git/eRoots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/explicit_initialization_symbolic.py", line 442, in evaluate_explicit_init_equation
+    raise ValueError(
+        f"Failed to evaluate explicit init equation '{eq}' with unresolved vars: {unresolved_desc}"
+    ) from exc
+ValueError: Failed to evaluate explicit init equation 'Vm' with unresolved vars: Vm (uid=112183116744850543827464852584091857746)

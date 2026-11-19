@@ -1,0 +1,8 @@
+metric,value
+andes_ve_range,0.0016338572568952436
+veragrid_ve_inferred_range,4.475930737157796e-11
+max_ve_difference,0.0010316461624455542
+max_field_difference,5.114610700007738e-05
+max_lag_difference,0.0001169617795000466
+peak_lag_time_s,0.415
+max_lag_backward_euler_residual,6.596885197920785e-14

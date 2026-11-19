@@ -1,0 +1,20 @@
+IEEEG1 proportionality of tm0 and tm02 should be equal.
+
+ idx  | values | expected
+------+--------+---------
+ dual | 4.200  | 2.800
+
+
+** Equations with nonzero residuals **
+
+      Name        | Eqn. Mismatch |  Equation (0=)
+------------------+---------------+----------------
+ tm GENCLS 2      | 1.400         | tm0 - tm
+ pout IEEEG1 dual | -1.400        | ue * PHP - pout
+
+
+** Initialization FAILED **
+For detailed debugging:
+   andes -v 10 run -r tds --init /home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/IEEEG1_stage_fractions/andes_ieeeg1_two_shaft_unequal.json
+VeraGrid initialized: True converged: True initial shaft outputs: 6.999999999999999 6.999999999999999 samples: 11
+ANDES initialized: False shaft outputs: 6.999999999999997 6.999999999999997

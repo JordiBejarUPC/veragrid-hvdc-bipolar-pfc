@@ -1,0 +1,10 @@
+vf captured: 1.141045939600586 ANDES: 1.144458332735442
+tm0 captured: 7.000000000000002 ANDES: 7.02956102790916
+Traceback (most recent call last):
+  File "/home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/GENROW_classical/check_capture_resistance.py", line 159, in <module>
+    main()
+    ~~~~^^
+  File "/home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/GENROW_classical/check_capture_resistance.py", line 106, in main
+    assert np.max(np.abs(captures['difference'])) < 1e-6
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

@@ -1,0 +1,5 @@
+andes_state,veragrid_representation,max_abs_error
+LG_y,FilterOutputPu,2.807170977185076e-06
+gtpos,observed_gtpos,0.0007604614529101994
+LAG_y,GatePu,0.0004908628874087384
+q_y,TurbineFlowPu,8.053530219864768e-05
