@@ -29,7 +29,7 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
     get_dynamic_library_international_standard_descriptors,
     get_dynamic_library_procedural_descriptors,
 )
-from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
+from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramConnection, BlockDiagramNode
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
@@ -1388,6 +1388,193 @@ def test_selected_blocks_include_their_internal_signal_pair() -> None:
     assert BlockType.INPUT_CONN.name not in node_types
     assert BlockType.OUTPUT_CONN.name not in node_types
 
+    # Rebuilding the public boundary must not alter a complete internal pair.
+    # Its source-to-From and To-to-consumer branches remain authoritative.
+    document: DynamicEditorDocument = DynamicEditorDocument(
+        original_root_block=exported_root,
+        source_var_factory=editor.var_factory,
+    )
+    projection_editor: DynamicBlockEditorGUI = DynamicBlockEditorGUI(
+        var_factory=document.working_var_factory,
+        root_block=document.working_root_block,
+        current_block=document.working_root_block,
+        api_object=_ApiStub(),
+        circuit=editor.circuit,
+        current_theme=DynEditorGraphicsModes.LIGHT,
+        mode=DynamicSimulationMode.RMS,
+        templates_list=list(),
+        is_root_editor=False,
+        modal=False,
+        workspace_embedded=True,
+        document=document,
+    )
+    projected_signal_input_uids: set[int] = set()
+    projected_signal_output_uids: set[int] = set()
+    projection_node: BlockDiagramNode
+    for projection_node in projection_editor.diagram.node_data.values():
+        if projection_node.tpe == "signal_in":
+            projected_signal_input_uids.add(projection_node.device_uid)
+        elif projection_node.tpe == "signal_out":
+            projected_signal_output_uids.add(projection_node.device_uid)
+        else:
+            pass
+
+    incoming_signal_connections: int = 0
+    outgoing_signal_connections: int = 0
+    projection_connection: BlockDiagramConnection
+    for projection_connection in projection_editor.diagram.con_data.values():
+        if projection_connection.to_uid in projected_signal_input_uids:
+            incoming_signal_connections += 1
+        else:
+            pass
+        if projection_connection.from_uid in projected_signal_output_uids:
+            outgoing_signal_connections += 1
+        else:
+            pass
+    assert incoming_signal_connections == 1
+    assert outgoing_signal_connections == 1
+
+    projection_editor.has_unapplied_changes = False
+    projection_editor.prepare_to_delete()
+    projection_editor.close()
+    editor.has_unapplied_changes = False
+    editor.prepare_to_delete()
+    editor.close()
+    application.processEvents()
+
+
+def test_selected_blocks_share_one_boundary_input_through_signal_pair() -> None:
+    """Expose one input when an external From tag feeds two selected consumers.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = _get_app()
+    editor: DynamicBlockEditorGUI = _build_editor(mode=DynamicSimulationMode.RMS)
+    source_item: graph.GenericBlockItem | None = editor.create_generic_block_item(
+        block_type=BlockType.GENERIC,
+        x_pos=100.0,
+        y_pos=100.0,
+    )
+    first_target_item: graph.GenericBlockItem | None = editor.create_generic_block_item(
+        block_type=BlockType.GENERIC,
+        x_pos=400.0,
+        y_pos=100.0,
+    )
+    second_target_item: graph.GenericBlockItem | None = editor.create_generic_block_item(
+        block_type=BlockType.GENERIC,
+        x_pos=400.0,
+        y_pos=250.0,
+    )
+    signal_pair_items: tuple[graph.PairedItem, graph.PairedItem] | None = (
+        editor.create_signal_pair_item(x_pos=250.0, y_pos=100.0)
+    )
+    assert source_item is not None
+    assert first_target_item is not None
+    assert second_target_item is not None
+    assert signal_pair_items is not None
+    signal_input_item: graph.PairedItem = signal_pair_items[0]
+    first_signal_output_item: graph.PairedItem = signal_pair_items[1]
+    second_signal_output_item: graph.PairedItem | None = graph.duplicate_paired_item(
+        original=first_signal_output_item,
+    )
+    assert second_signal_output_item is not None
+
+    # The source remains outside the exported selection. Both To tags carry its
+    # signal to selected consumers and therefore require their shared From owner.
+    editor.scene.connect_ports(source_item.outputs[0], signal_input_item.inputs[0])
+    editor.scene.connect_ports(first_signal_output_item.outputs[0], first_target_item.inputs[0])
+    editor.scene.connect_ports(second_signal_output_item.outputs[0], second_target_item.inputs[0])
+    editor.scene.clearSelection()
+    first_target_item.setSelected(True)
+    second_target_item.setSelected(True)
+
+    selected_blocks: list[Block] = editor.get_selected_blocks_for_export()
+    exported_root: Block | None = editor.build_user_symbolic_export_block(
+        selected_blocks=selected_blocks,
+        name="Shared signal boundary",
+    )
+    assert exported_root is not None
+
+    # The archive retains the routing structure but exposes its effective signal
+    # only once, so a nested block or device template receives one public input.
+    assert len(exported_root.children) == 5
+    assert signal_input_item.subsys in exported_root.children
+    assert first_signal_output_item.subsys in exported_root.children
+    assert second_signal_output_item.subsys in exported_root.children
+    assert len(exported_root.in_vars) == 1
+    assert exported_root.in_vars[0].uid == signal_input_item.subsys.in_vars[0].uid
+    assert len(exported_root.diagram.con_data) == 2
+
+    signal_input_nodes: int = 0
+    signal_output_nodes: int = 0
+    node: BlockDiagramNode
+    for node in exported_root.diagram.node_data.values():
+        if node.tpe == "signal_in":
+            signal_input_nodes += 1
+        elif node.tpe == "signal_out":
+            signal_output_nodes += 1
+        else:
+            pass
+    assert signal_input_nodes == 1
+    assert signal_output_nodes == 2
+
+    # The generated public input uses the unconnected From as its sole internal
+    # anchor. The two persisted To branches remain the only consumer routes.
+    document: DynamicEditorDocument = DynamicEditorDocument(
+        original_root_block=exported_root,
+        source_var_factory=editor.var_factory,
+    )
+    projection_editor: DynamicBlockEditorGUI = DynamicBlockEditorGUI(
+        var_factory=document.working_var_factory,
+        root_block=document.working_root_block,
+        current_block=document.working_root_block,
+        api_object=_ApiStub(),
+        circuit=editor.circuit,
+        current_theme=DynEditorGraphicsModes.LIGHT,
+        mode=DynamicSimulationMode.RMS,
+        templates_list=list(),
+        is_root_editor=False,
+        modal=False,
+        workspace_embedded=True,
+        document=document,
+    )
+    interface_input_uids: set[int] = set()
+    projected_signal_input_uids: set[int] = set()
+    projected_signal_output_uids: set[int] = set()
+    projection_node: BlockDiagramNode
+    for projection_node in projection_editor.diagram.node_data.values():
+        if projection_node.tpe == BlockType.INPUT_CONN.name:
+            interface_input_uids.add(projection_node.device_uid)
+        elif projection_node.tpe == "signal_in":
+            projected_signal_input_uids.add(projection_node.device_uid)
+        elif projection_node.tpe == "signal_out":
+            projected_signal_output_uids.add(projection_node.device_uid)
+        else:
+            pass
+
+    boundary_connections: list[BlockDiagramConnection] = list()
+    projected_signal_output_connections: list[BlockDiagramConnection] = list()
+    projection_connection: BlockDiagramConnection
+    for projection_connection in projection_editor.diagram.con_data.values():
+        if projection_connection.from_uid in interface_input_uids:
+            boundary_connections.append(projection_connection)
+        else:
+            pass
+        if projection_connection.from_uid in projected_signal_output_uids:
+            projected_signal_output_connections.append(projection_connection)
+        else:
+            pass
+
+    assert len(interface_input_uids) == 1
+    assert len(projected_signal_input_uids) == 1
+    assert len(projected_signal_output_uids) == 2
+    assert len(boundary_connections) == 1
+    assert boundary_connections[0].to_uid in projected_signal_input_uids
+    assert len(projected_signal_output_connections) == 2
+
+    projection_editor.has_unapplied_changes = False
+    projection_editor.prepare_to_delete()
+    projection_editor.close()
     editor.has_unapplied_changes = False
     editor.prepare_to_delete()
     editor.close()

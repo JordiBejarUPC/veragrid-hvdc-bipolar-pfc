@@ -2377,10 +2377,48 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 pass
             else:
                 internal_blocks.append(child_block)
+
+        # A public input whose stable variable belongs to an unconnected From
+        # node must enter through that node alone. The paired To nodes then fan
+        # the signal out to their consumers. Fully internal pairs, whose From
+        # already has an incoming branch, retain the ordinary UID-based layout.
+        internal_blocks_by_uid: Dict[int, Block] = dict()
+        for child_block in internal_blocks:
+            internal_blocks_by_uid[child_block.uid] = child_block
+        connected_input_ports: set[tuple[int, int]] = set()
+        connection: BlockDiagramConnection
+        for connection in self.diagram.con_data.values():
+            connected_input_ports.add((connection.to_uid, connection.port_number_to))
+        boundary_signal_ports_by_stable_uid: Dict[int, set[tuple[int, int]]] = dict()
+        signal_node_key: int
+        signal_node: BlockDiagramNode
+        signal_block: Block | None
+        signal_port: tuple[int, int]
+        for signal_node_key, signal_node in self.diagram.node_data.items():
+            signal_block = internal_blocks_by_uid.get(signal_node.device_uid, None)
+            signal_port = (signal_node.device_uid, 0)
+            signal_port_is_connected: bool = (
+                signal_port in connected_input_ports
+                or (signal_node_key, 0) in connected_input_ports
+            )
+            if (
+                    signal_node.tpe == "signal_in"
+                    and signal_block is not None
+                    and len(signal_block.in_vars) == 1
+                    and not signal_port_is_connected
+            ):
+                stable_uid: int = signal_block.in_vars[0].non_mutable_uid
+                boundary_signal_ports_by_stable_uid.setdefault(stable_uid, set()).add(signal_port)
+            else:
+                pass
+
         layout_graph: SugiyamaGraph = self._build_elk_layout_graph(
             child_blocks=internal_blocks,
             input_output_blocks=interface_blocks,
         )
+        interface_blocks_by_uid: Dict[int, Block] = dict()
+        for interface_block in interface_blocks:
+            interface_blocks_by_uid[interface_block.uid] = interface_block
         next_connection_uid: int = 1
         if len(self.diagram.con_data) > 0:
             next_connection_uid = max(self.diagram.con_data.keys()) + 1
@@ -2390,13 +2428,35 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         for layout_edge in layout_graph.edges:
             source_uid: int = int(layout_edge.properties["source_uid"])
             target_uid: int = int(layout_edge.properties["target_uid"])
-            if source_uid in interface_uids or target_uid in interface_uids:
+            source_port_index: int = int(layout_edge.properties["source_port_index"])
+            target_port_index: int = int(layout_edge.properties["target_port_index"])
+            source_interface_block: Block | None = interface_blocks_by_uid.get(source_uid, None)
+            allowed_signal_ports: set[tuple[int, int]] | None = None
+            if (
+                    source_interface_block is not None
+                    and 0 <= source_port_index < len(source_interface_block.out_vars)
+            ):
+                source_var: Var = source_interface_block.out_vars[source_port_index]
+                allowed_signal_ports = boundary_signal_ports_by_stable_uid.get(
+                    source_var.non_mutable_uid,
+                    None,
+                )
+            else:
+                pass
+            bypasses_boundary_signal_pair: bool = (
+                allowed_signal_ports is not None
+                and (target_uid, target_port_index) not in allowed_signal_ports
+            )
+            if (
+                    (source_uid in interface_uids or target_uid in interface_uids)
+                    and not bypasses_boundary_signal_pair
+            ):
                 self.diagram.add_branch(
                     connectionitem_uid=next_connection_uid,
                     device_uid_from=source_uid,
                     device_uid_to=target_uid,
-                    port_number_from=int(layout_edge.properties["source_port_index"]),
-                    port_number_to=int(layout_edge.properties["target_port_index"]),
+                    port_number_from=source_port_index,
+                    port_number_to=target_port_index,
                     color=self.colors_palet.WIRE_COLOR.name(),
                 )
                 next_connection_uid += 1
@@ -5987,16 +6047,12 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             selected_block_uids.add(selected_block.uid)
 
         # Signal-pair tags are implementation nodes rather than independent
-        # user models. Include them automatically only when their shared
-        # variable carries a complete path between two selected blocks.
-        potential_signal_input_uids: set[int] = set()
+        # user models. A To tag that feeds a selected block brings its From
+        # owner into the archive so one external signal can keep feeding every
+        # selected consumer without becoming repeated public ports.
         potential_signal_output_uids: set[int] = set()
         connection: BlockDiagramConnection
         for connection in self.diagram.con_data.values():
-            if connection.from_uid in selected_block_uids:
-                potential_signal_input_uids.add(connection.to_uid)
-            else:
-                pass
             if connection.to_uid in selected_block_uids:
                 potential_signal_output_uids.add(connection.from_uid)
             else:
@@ -6012,10 +6068,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 signal_var: Var | None = scene_item.get_signal_var()
                 if signal_var is None:
                     pass
-                elif (
-                        scene_item.is_signal_in
-                        and scene_item.subsys.uid in potential_signal_input_uids
-                ):
+                elif scene_item.is_signal_in:
                     connected_signal_inputs.append((
                         scene_item.subsys,
                         signal_var.non_mutable_uid,
@@ -6088,21 +6141,33 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         # Parent ports reuse the exact child variables. This is the established
         # Block contract for a decomposable wrapper and does not allocate aliases
-        # that could diverge from the internal symbolic graph.
+        # that could diverge from the internal symbolic graph. Multiple physical
+        # ports carrying the same effective UID form one public signal, while
+        # distinct variables with the same visible name remain separate ports.
         interface_inputs: List[Var] = list()
         interface_outputs: List[Var] = list()
+        interface_input_uids: set[int] = set()
+        interface_output_uids: set[int] = set()
         port_index: int
         port_var: Var
         for selected_block in exported_blocks:
             for port_index, port_var in enumerate(selected_block.in_vars):
-                if (selected_block.uid, port_index) not in internal_input_ports:
+                if (
+                        (selected_block.uid, port_index) not in internal_input_ports
+                        and port_var.uid not in interface_input_uids
+                ):
                     interface_inputs.append(port_var)
+                    interface_input_uids.add(port_var.uid)
                 else:
                     pass
 
             for port_index, port_var in enumerate(selected_block.out_vars):
-                if (selected_block.uid, port_index) not in internal_output_ports:
+                if (
+                        (selected_block.uid, port_index) not in internal_output_ports
+                        and port_var.uid not in interface_output_uids
+                ):
                     interface_outputs.append(port_var)
+                    interface_output_uids.add(port_var.uid)
                 else:
                     pass
 
