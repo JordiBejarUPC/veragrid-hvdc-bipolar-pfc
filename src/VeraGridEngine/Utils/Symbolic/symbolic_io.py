@@ -4163,7 +4163,7 @@ def duplicate_block(block: Block, var_factory: VarFactory,
     :param preserve_external_network_connections: Retain explicitly registered external
         network inputs when instantiating a runtime model in the same circuit factory.
         Editor/isolated copies leave this disabled.
-    :param copy_diagram: Copy and remap editor layout data for a user-defined template.
+    :param copy_diagram: Copy and remap the block's editor layout data.
     :return: A new Block with duplicated variables and equations.
     """
     # Only structurally owned variables have a real homologue in the new block.

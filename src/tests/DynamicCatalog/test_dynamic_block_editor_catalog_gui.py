@@ -53,6 +53,7 @@ from VeraGridEngine.enumerations import InternationalStandardModel
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 from VeraGridEngine.IO.veragrid.user_symbolic_block_io import export_user_symbolic_blocks
 from VeraGridEngine.Templates.device_template_materialization import build_dynamic_library_device_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
 
 pytestmark = pytest.mark.filterwarnings("error")
 
@@ -1067,22 +1068,15 @@ def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> N
     )
 
     # The selected blocks become children of one generic parent. Only the two
-    # ports not consumed by the internal wire remain on its public interface,
-    # with one persisted internal wrapper representing each boundary port.
+    # ports not consumed by the internal wire remain on its public interface.
+    # Boundary graphics are editor projections and are not archive children.
     assert exported_root is not None
     assert exported_root.is_decomposable
-    assert exported_root.children[:len(selected_blocks)] == selected_blocks
-    assert len(exported_root.children) == 4
+    assert exported_root.children == selected_blocks
     assert exported_root.in_vars == list((source_item.subsys.in_vars[0],))
     assert exported_root.out_vars == list((target_item.subsys.out_vars[0],))
-    exported_input_wrapper: Block = exported_root.children[2]
-    exported_output_wrapper: Block = exported_root.children[3]
-    assert exported_input_wrapper.out_vars == exported_root.in_vars
-    assert exported_output_wrapper.in_vars == exported_root.out_vars
-    assert exported_root.diagram.node_data[exported_input_wrapper.uid].tpe == BlockType.INPUT_CONN.name
-    assert exported_root.diagram.node_data[exported_output_wrapper.uid].tpe == BlockType.OUTPUT_CONN.name
-    assert len(exported_root.diagram.node_data) == 4
-    assert len(exported_root.diagram.con_data) == 3
+    assert len(exported_root.diagram.node_data) == 2
+    assert len(exported_root.diagram.con_data) == 1
 
     # Exercise the production BlockSaver and BlockParser archive path. One
     # wrapper root must import as one template with the internal edge intact.
@@ -1105,18 +1099,169 @@ def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> N
     assert imported_templates[0].is_user_defined
     imported_root: Block = imported_templates[0].block
     assert imported_root.name == "Connected user model"
-    assert len(imported_root.children) == 4
+    assert len(imported_root.children) == 2
     assert len(imported_root.in_vars) == 1
     assert len(imported_root.out_vars) == 1
-    imported_input_wrapper: Block = imported_root.children[2]
-    imported_output_wrapper: Block = imported_root.children[3]
-    assert imported_input_wrapper.out_vars[0] is imported_root.in_vars[0]
-    assert imported_output_wrapper.in_vars[0] is imported_root.out_vars[0]
-    assert imported_root.diagram.node_data[imported_input_wrapper.uid].tpe == BlockType.INPUT_CONN.name
-    assert imported_root.diagram.node_data[imported_output_wrapper.uid].tpe == BlockType.OUTPUT_CONN.name
-    assert len(imported_root.diagram.node_data) == 4
-    assert len(imported_root.diagram.con_data) == 3
+    assert len(imported_root.diagram.node_data) == 2
+    assert len(imported_root.diagram.con_data) == 1
     assert imported_root.children[0].out_vars[0].uid == imported_root.children[1].in_vars[0].uid
+
+    # Opening the imported model creates its visual boundary from the public
+    # root variables without changing the archived symbolic child structure.
+    document: DynamicEditorDocument = DynamicEditorDocument(
+        original_root_block=imported_root,
+        source_var_factory=destination_circuit.var_factory,
+    )
+    imported_editor: DynamicBlockEditorGUI = DynamicBlockEditorGUI(
+        var_factory=document.working_var_factory,
+        root_block=document.working_root_block,
+        current_block=document.working_root_block,
+        api_object=_ApiStub(),
+        circuit=destination_circuit,
+        current_theme=DynEditorGraphicsModes.LIGHT,
+        mode=DynamicSimulationMode.RMS,
+        templates_list=list((imported_templates[0],)),
+        is_root_editor=False,
+        modal=False,
+        workspace_embedded=True,
+        document=document,
+    )
+    imported_node_types: list[str] = list()
+    imported_node: BlockDiagramNode
+    for imported_node in imported_editor.diagram.node_data.values():
+        imported_node_types.append(imported_node.tpe)
+    assert imported_node_types.count(BlockType.INPUT_CONN.name) == 1
+    assert imported_node_types.count(BlockType.OUTPUT_CONN.name) == 1
+    assert len(imported_editor.main_block.children) == 4
+    assert len(imported_editor.diagram.con_data) == 3
+
+    imported_editor.has_unapplied_changes = False
+    imported_editor.prepare_to_delete()
+    imported_editor.close()
+
+    editor.has_unapplied_changes = False
+    editor.prepare_to_delete()
+    editor.close()
+    application.processEvents()
+
+
+@pytest.mark.parametrize("persist_legacy_wrappers", list((False, True)))
+def test_user_symbolic_device_template_uses_canonical_root_interface(
+        persist_legacy_wrappers: bool,
+) -> None:
+    """Project a user-authored diagram through the normal RMS device boundary.
+
+    :param persist_legacy_wrappers: Whether to emulate the former archive boundary.
+    :return: None.
+    """
+    application: QtWidgets.QApplication = _get_app()
+    circuit: MultiCircuit = MultiCircuit()
+    bus: gce.Bus = gce.Bus(name="Load bus", Vnom=20.0)
+    load: gce.Load = gce.Load(name="Load")
+    circuit.add_bus(bus)
+    circuit.add_load(bus=bus, api_obj=load)
+
+    # A user template carries authored internal graphics but the same symbolic
+    # root port contract as a catalogue template.
+    template: RmsModelTemplate = get_load_rms_template(circuit.var_factory)
+    template.name = "User load"
+    template.is_user_defined = True
+    internal_block: Block = template.block.children[0]
+    template.block.diagram.add_node(
+        name=internal_block.name,
+        x=100.0,
+        y=100.0,
+        tpe=BlockType.LOAD_RMS.name,
+        device_uid=internal_block.uid,
+    )
+    if persist_legacy_wrappers:
+        connection_uid: int = 1
+        port_index: int
+        interface_var: Var
+        for port_index, interface_var in enumerate(template.block.in_vars):
+            input_wrapper: Block = Block(
+                name=interface_var.name,
+                out_vars=list((interface_var,)),
+            )
+            template.block.add(input_wrapper)
+            template.block.diagram.add_node(
+                name=input_wrapper.name,
+                x=-100.0,
+                y=float(port_index) * 100.0,
+                tpe=BlockType.INPUT_CONN.name,
+                device_uid=input_wrapper.uid,
+            )
+            template.block.diagram.add_branch(
+                connectionitem_uid=connection_uid,
+                device_uid_from=input_wrapper.uid,
+                device_uid_to=internal_block.uid,
+                port_number_from=0,
+                port_number_to=port_index,
+                color="#000000",
+            )
+            connection_uid += 1
+        for port_index, interface_var in enumerate(template.block.out_vars):
+            output_wrapper: Block = Block(
+                name=interface_var.name,
+                in_vars=list((interface_var,)),
+            )
+            template.block.add(output_wrapper)
+            template.block.diagram.add_node(
+                name=output_wrapper.name,
+                x=300.0,
+                y=float(port_index) * 100.0,
+                tpe=BlockType.OUTPUT_CONN.name,
+                device_uid=output_wrapper.uid,
+            )
+            template.block.diagram.add_branch(
+                connectionitem_uid=connection_uid,
+                device_uid_from=internal_block.uid,
+                device_uid_to=output_wrapper.uid,
+                port_number_from=port_index,
+                port_number_to=0,
+                color="#000000",
+            )
+            connection_uid += 1
+    else:
+        pass
+    circuit.add_rms_model(obj=template)
+    load.rms_template = template
+
+    document: DynamicEditorDocument = DynamicEditorDocument(
+        original_root_block=load.rms_model,
+        source_var_factory=circuit.var_factory,
+    )
+    editor: DynamicBlockEditorGUI = DynamicBlockEditorGUI(
+        var_factory=document.working_var_factory,
+        root_block=document.working_root_block,
+        current_block=document.working_root_block,
+        api_object=load,
+        circuit=circuit,
+        current_theme=DynEditorGraphicsModes.LIGHT,
+        mode=DynamicSimulationMode.RMS,
+        templates_list=list((template,)),
+        is_root_editor=True,
+        modal=False,
+        workspace_embedded=True,
+        document=document,
+    )
+
+    node_types: list[str] = list()
+    node: BlockDiagramNode
+    for node in editor.diagram.node_data.values():
+        node_types.append(node.tpe)
+    assert node_types.count(BlockType.MEASUREMENTS_VOLTAGE_ANGLE.name) == 1
+    assert node_types.count(BlockType.OUTPUT_CONN.name) == 1
+    assert node_types.count(BlockType.INPUT_CONN.name) == 0
+
+    child_names: list[str] = list()
+    child: Block
+    for child in editor.main_block.children:
+        child_names.append(child.name)
+    assert "Vm" not in child_names
+    assert "Va" not in child_names
+    assert "Pl" not in child_names
+    assert "Ql" not in child_names
 
     editor.has_unapplied_changes = False
     editor.prepare_to_delete()
@@ -1227,12 +1372,12 @@ def test_selected_blocks_include_their_internal_signal_pair() -> None:
         name="Signal pair selection",
     )
     assert exported_root is not None
-    assert len(exported_root.children) == 6
+    assert len(exported_root.children) == 4
     assert signal_input_item.subsys in exported_root.children
     assert signal_output_item.subsys in exported_root.children
     assert exported_root.in_vars == list((source_item.subsys.in_vars[0],))
     assert exported_root.out_vars == list((target_item.subsys.out_vars[0],))
-    assert len(exported_root.diagram.con_data) == 4
+    assert len(exported_root.diagram.con_data) == 2
 
     node_types: set[str] = set()
     node: BlockDiagramNode
@@ -1240,8 +1385,8 @@ def test_selected_blocks_include_their_internal_signal_pair() -> None:
         node_types.add(node.tpe)
     assert "signal_in" in node_types
     assert "signal_out" in node_types
-    assert BlockType.INPUT_CONN.name in node_types
-    assert BlockType.OUTPUT_CONN.name in node_types
+    assert BlockType.INPUT_CONN.name not in node_types
+    assert BlockType.OUTPUT_CONN.name not in node_types
 
     editor.has_unapplied_changes = False
     editor.prepare_to_delete()

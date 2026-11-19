@@ -2017,6 +2017,14 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
+        # A saved internal diagram and its public interface are independent.
+        # Ensure the appropriate boundary projection exists even when authored
+        # internal nodes prevent the ordinary empty-diagram bootstrap.
+        if len(self.diagram.node_data) > 0:
+            self._ensure_loaded_interface_projection()
+        else:
+            pass
+
 #############################################################################################################################################################
 
         if self.is_root_editor:
@@ -2192,6 +2200,208 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         self.ui.action_delete_all.triggered.connect(self.delete_all_blocks_with_confirmation)
         self.ui.actionValidate.triggered.connect(self.show_model_consistency_validation)
 
+
+    def _ensure_loaded_interface_projection(self) -> None:
+        """Complete the visible boundary of a persisted non-empty block diagram.
+
+        Public ports belong to ``main_block.in_vars`` and ``main_block.out_vars``.
+        A nested block projects them as individual connection shells, while a
+        device root groups them into the canonical measurement and output
+        blocks. Older ``.vgblock`` archives persisted the individual shells as
+        children; root editors replace those shells without changing internal
+        blocks, signal pairs, or authored connections.
+
+        :return: None.
+        """
+        boundary_node_types: set[str] = set((
+            BlockType.INPUT_CONN.name,
+            BlockType.OUTPUT_CONN.name,
+            BlockType.MEASUREMENTS_CURRENT_FROM_DC.name,
+            BlockType.MEASUREMENTS_CURRENT_FROM_PQ.name,
+            BlockType.MEASUREMENTS_P_Q.name,
+            BlockType.MEASUREMENTS_VOLTAGE_ANGLE.name,
+            BlockType.MEASUREMENTS_VOLTAGE_FROM_DC.name,
+            BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR.name,
+            BlockType.MEASUREMENTS_PLL.name,
+        ))
+        individual_wrapper_node_types: set[str] = set((
+            BlockType.INPUT_CONN.name,
+            BlockType.OUTPUT_CONN.name,
+        ))
+
+        # Build one UID lookup because old diagrams can key a node differently
+        # while retaining the current symbolic block UID in ``device_uid``.
+        node_key_by_device_uid: Dict[int, int] = dict()
+        node_key: int
+        node: BlockDiagramNode
+        for node_key, node in self.diagram.node_data.items():
+            node_key_by_device_uid[node.device_uid] = node_key
+            node_key_by_device_uid[node_key] = node_key
+
+        # A device root replaces the former per-variable archive shells with its
+        # grouped measurements. Nested blocks keep those shells as their inside view.
+        legacy_child_uids: set[int] = set()
+        legacy_node_keys: set[int] = set()
+        legacy_endpoint_uids: set[int] = set()
+        child_block: Block
+        if self.is_root_editor:
+            for child_block in self.main_block.children:
+                matching_node_key: int | None = node_key_by_device_uid.get(child_block.uid, None)
+                matching_node: BlockDiagramNode | None = (
+                    None if matching_node_key is None else self.diagram.node_data[matching_node_key]
+                )
+                if (
+                        matching_node is not None
+                        and matching_node.tpe in individual_wrapper_node_types
+                        and child_block.name != matching_node.tpe
+                        and is_root_interface_wrapper_block(child_block, self.diagram)
+                ):
+                    legacy_child_uids.add(child_block.uid)
+                    legacy_node_keys.add(node_key_by_device_uid[child_block.uid])
+                    legacy_endpoint_uids.add(child_block.uid)
+                    legacy_endpoint_uids.add(node_key_by_device_uid[child_block.uid])
+                else:
+                    pass
+        else:
+            pass
+
+        if len(legacy_child_uids) > 0:
+            retained_children: List[Block] = list()
+            for child_block in self.main_block.children:
+                if child_block.uid in legacy_child_uids:
+                    pass
+                else:
+                    retained_children.append(child_block)
+            self.main_block.children = retained_children
+            for node_key in legacy_node_keys:
+                del self.diagram.node_data[node_key]
+            retained_connections: Dict[int, BlockDiagramConnection] = dict()
+            connection_uid: int
+            connection: BlockDiagramConnection
+            for connection_uid, connection in self.diagram.con_data.items():
+                if (
+                        connection.from_uid in legacy_endpoint_uids
+                        or connection.to_uid in legacy_endpoint_uids
+                ):
+                    pass
+                else:
+                    retained_connections[connection_uid] = connection
+            self.diagram.con_data = retained_connections
+        else:
+            pass
+
+        if len(self.diagram.node_data) == 0:
+            return
+        else:
+            pass
+
+        # Existing current or legacy nested interfaces are already complete.
+        has_boundary: bool = False
+        for node in self.diagram.node_data.values():
+            if node.tpe in boundary_node_types:
+                has_boundary = True
+            else:
+                pass
+        if has_boundary:
+            return
+        else:
+            pass
+
+        interface_blocks: List[Block] = list()
+        if self.is_root_editor:
+            self.create_measurements_block_basic(BlockType.INPUT_CONN, interface_blocks)
+            self.create_measurements_block_basic(BlockType.OUTPUT_CONN, interface_blocks)
+        else:
+            self.add_connection_blocks(interface_blocks)
+
+        if len(interface_blocks) == 0:
+            return
+        else:
+            pass
+
+        minimum_x: float | None = None
+        maximum_x: float | None = None
+        minimum_y: float | None = None
+        for node in self.diagram.node_data.values():
+            if minimum_x is None or node.x < minimum_x:
+                minimum_x = node.x
+            else:
+                pass
+            if maximum_x is None or node.x > maximum_x:
+                maximum_x = node.x
+            else:
+                pass
+            if minimum_y is None or node.y < minimum_y:
+                minimum_y = node.y
+            else:
+                pass
+        if minimum_x is None or maximum_x is None or minimum_y is None:
+            return
+        else:
+            pass
+        interface_uids: set[int] = set()
+        input_index: int = 0
+        output_index: int = 0
+        interface_block: Block
+        for interface_block in interface_blocks:
+            is_input: bool = len(interface_block.out_vars) > 0
+            if is_input:
+                position_x: float = minimum_x - 180.0
+                position_y: float = minimum_y + float(input_index) * 100.0
+                node_type: str = (
+                    interface_block.name if self.is_root_editor else BlockType.INPUT_CONN.name
+                )
+                input_index += 1
+            else:
+                position_x = maximum_x + 180.0
+                position_y = minimum_y + float(output_index) * 100.0
+                node_type = interface_block.name if self.is_root_editor else BlockType.OUTPUT_CONN.name
+                output_index += 1
+
+            if self.is_root_editor:
+                self.main_block.add(interface_block)
+            else:
+                pass
+            interface_uids.add(interface_block.uid)
+            self.diagram.add_node(
+                name=interface_block.name,
+                x=position_x,
+                y=position_y,
+                tpe=node_type,
+                device_uid=interface_block.uid,
+            )
+
+        internal_blocks: List[Block] = list()
+        for child_block in self.main_block.children:
+            if child_block.uid in interface_uids:
+                pass
+            else:
+                internal_blocks.append(child_block)
+        layout_graph: SugiyamaGraph = self._build_elk_layout_graph(
+            child_blocks=internal_blocks,
+            input_output_blocks=interface_blocks,
+        )
+        next_connection_uid: int = 1
+        if len(self.diagram.con_data) > 0:
+            next_connection_uid = max(self.diagram.con_data.keys()) + 1
+        else:
+            pass
+        layout_edge: SugiyamaEdge
+        for layout_edge in layout_graph.edges:
+            source_uid: int = int(layout_edge.properties["source_uid"])
+            target_uid: int = int(layout_edge.properties["target_uid"])
+            if source_uid in interface_uids or target_uid in interface_uids:
+                self.diagram.add_branch(
+                    connectionitem_uid=next_connection_uid,
+                    device_uid_from=source_uid,
+                    device_uid_to=target_uid,
+                    port_number_from=int(layout_edge.properties["source_port_index"]),
+                    port_number_to=int(layout_edge.properties["target_port_index"]),
+                    color=self.colors_palet.WIRE_COLOR.name(),
+                )
+                next_connection_uid += 1
+            else:
+                pass
 
     def _emt_measurements_match_root_interface(self, items: List[graph.MeasurementsItem]) -> bool:
         """Check existing root measurements against the synchronized working interface.
@@ -5650,14 +5860,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :return: Created graphics item, or ``None`` when no item can be created.
         """
         duplicated_block: Block
-        copy_template_diagram: bool
-
-        # Only imported user templates retain their authored internal layout.
-        # Catalogue and FMU templates keep the established duplication behavior.
-        if isinstance(template, (RmsModelTemplate, EmtModelTemplate)):
-            copy_template_diagram = template.is_user_defined
-        else:
-            copy_template_diagram = False
+        # Every symbolic template follows the same materialization contract.
+        # Empty catalogue diagrams remain empty, while authored diagrams keep
+        # signal-pair roles, internal connections, and user layout information.
+        copy_template_diagram: bool = isinstance(template, (RmsModelTemplate, EmtModelTemplate))
 
         # Standalone editors use one shared factory, whereas workspace editors
         # copy persistent templates into their private working factory.
@@ -5885,22 +6091,18 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         # that could diverge from the internal symbolic graph.
         interface_inputs: List[Var] = list()
         interface_outputs: List[Var] = list()
-        interface_input_endpoints: List[tuple[Block, int, Var]] = list()
-        interface_output_endpoints: List[tuple[Block, int, Var]] = list()
         port_index: int
         port_var: Var
         for selected_block in exported_blocks:
             for port_index, port_var in enumerate(selected_block.in_vars):
                 if (selected_block.uid, port_index) not in internal_input_ports:
                     interface_inputs.append(port_var)
-                    interface_input_endpoints.append((selected_block, port_index, port_var))
                 else:
                     pass
 
             for port_index, port_var in enumerate(selected_block.out_vars):
                 if (selected_block.uid, port_index) not in internal_output_ports:
                     interface_outputs.append(port_var)
-                    interface_output_endpoints.append((selected_block, port_index, port_var))
                 else:
                     pass
 
@@ -5939,76 +6141,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
         exported_diagram.con_data = exported_connections
-
-        # A persisted non-empty diagram is not bootstrapped again when opened.
-        # Materialize the ordinary generic-block boundary now so every public
-        # port remains visible and connected inside the imported user model.
-        if len(exported_diagram.node_data) > 0:
-            minimum_x: float = min(node.x for node in exported_diagram.node_data.values())
-            maximum_x: float = max(node.x for node in exported_diagram.node_data.values())
-            minimum_y: float = min(node.y for node in exported_diagram.node_data.values())
-        else:
-            minimum_x = 0.0
-            maximum_x = 0.0
-            minimum_y = 0.0
-
-        next_connection_uid: int = 1
-        if len(exported_diagram.con_data) > 0:
-            next_connection_uid = max(exported_diagram.con_data.keys()) + 1
-        else:
-            pass
-
-        endpoint_index: int
-        endpoint_block: Block
-        endpoint_port_index: int
-        interface_block: Block
-        for endpoint_index, (endpoint_block, endpoint_port_index, port_var) in enumerate(
-                interface_input_endpoints):
-            interface_block = Block(
-                name=port_var.name,
-                out_vars=list((port_var,)),
-            )
-            exported_blocks.append(interface_block)
-            exported_diagram.add_node(
-                name=interface_block.name,
-                x=minimum_x - 180.0,
-                y=minimum_y + float(endpoint_index) * 100.0,
-                tpe=BlockType.INPUT_CONN.name,
-                device_uid=interface_block.uid,
-            )
-            exported_diagram.add_branch(
-                connectionitem_uid=next_connection_uid,
-                device_uid_from=interface_block.uid,
-                device_uid_to=endpoint_block.uid,
-                port_number_from=0,
-                port_number_to=endpoint_port_index,
-                color=self.colors_palet.WIRE_COLOR.name(),
-            )
-            next_connection_uid += 1
-
-        for endpoint_index, (endpoint_block, endpoint_port_index, port_var) in enumerate(
-                interface_output_endpoints):
-            interface_block = Block(
-                name=port_var.name,
-                in_vars=list((port_var,)),
-            )
-            exported_blocks.append(interface_block)
-            exported_diagram.add_node(
-                name=interface_block.name,
-                x=maximum_x + 180.0,
-                y=minimum_y + float(endpoint_index) * 100.0,
-                tpe=BlockType.OUTPUT_CONN.name,
-                device_uid=interface_block.uid,
-            )
-            exported_diagram.add_branch(
-                connectionitem_uid=next_connection_uid,
-                device_uid_from=endpoint_block.uid,
-                device_uid_to=interface_block.uid,
-                port_number_from=endpoint_port_index,
-                port_number_to=0,
-                color=self.colors_palet.WIRE_COLOR.name(),
-            )
-            next_connection_uid += 1
 
         # This temporary parent is never inserted into the open editor. The
         # exporter duplicates it into its isolated factory before BlockSaver
