@@ -298,38 +298,6 @@ def check_arr(arr: Vec | IntVec | BoolVec | CxVec,
         return 1
 
 
-@nb.jit(cache=True)
-def correct_bus_types(gen_idx: IntVec,
-                      control_mode_int: IntVec,
-                      gen_controllable_bus_idx: IntVec,
-                      bus_types: IntVec,
-                      v_ctrl_val: int) -> None:
-    """
-    Correct remote voltage-controlled bus types after topology processing.
-
-    :param gen_idx:
-    :param control_mode_int:
-    :param gen_controllable_bus_idx:
-    :param bus_types:
-    :param v_ctrl_val: value for GeneratorControlMode.V
-    :return: None.
-    """
-    for i in range(len(gen_idx)):
-        # A negative index means that the device controls its local bus, whose
-        # type was already assigned during compilation and must not be remapped.
-        controlled_bus_idx: int = gen_controllable_bus_idx[i]
-        if control_mode_int[i] == v_ctrl_val:
-            if controlled_bus_idx >= 0:
-                if bus_types[controlled_bus_idx] != 2:
-                    bus_types[controlled_bus_idx] = 2
-                else:
-                    pass
-            else:
-                pass
-        else:
-            pass
-
-
 def select_ac_phase_reference_buses(
         bus_types: IntVec,
         active_power: Vec,
@@ -1111,6 +1079,82 @@ class NumericalCircuit:
             dc=indices.dc
         )
 
+    def correct_bus_types(self) -> None:
+        """Reconcile voltage-controller roles after device indices are remapped.
+
+        :return: None. Bus modes and their equation-selection flags change together.
+        """
+        control_data: GeneratorData | ShuntData
+        voltage_mode: int
+        for control_data, voltage_mode in ((self.generator_data, GeneratorControlMode.V.idx()),
+                                           (self.battery_data, GeneratorControlMode.V.idx()),
+                                           (self.shunt_data, ShuntControlMode.Continuous.idx())):
+            device_index: int
+            for device_index in range(control_data.nelm):
+                if (control_data.active[device_index]
+                        and control_data.control_mode_int[device_index] == voltage_mode):
+                    source: int = int(control_data.bus_idx[device_index])
+                    target: int = int(control_data.controllable_bus_idx[device_index])
+                    # Preserve references, grounded/DC nodes and stronger custom
+                    # controls installed by converters or other network devices.
+                    if (self.bus_data.is_dc[source] or self.bus_data.is_grounded[source]
+                            or self.bus_data.is_va_controlled[source]
+                            or not self.bus_data.is_p_controlled[source]):
+                        pass
+                    elif (target == source or self.bus_data.is_vm_controlled[source]
+                          or (target < 0 and self.bus_data.is_q_controlled[source])):
+                        # A merged P/PQV pair is now one local regulator: Q is
+                        # free and Vm is fixed. Also retain compiler-selected
+                        # local control when remote regulation was disabled.
+                        self.bus_data.set_bus_mode(source, BusMode.PV_tpe)
+                    elif target >= 0:
+                        # A genuine remote pair must retain a free-Q source and
+                        # the target's specified-Q equation, rather than turning
+                        # the target into another independent PV generator bus.
+                        self.bus_data.set_bus_mode(source, BusMode.P_tpe)
+                        if (self.bus_data.is_q_controlled[target]
+                                and not self.bus_data.is_va_controlled[target]):
+                            self.bus_data.set_bus_mode(target, BusMode.PQV_tpe)
+                        else:
+                            # An existing local voltage source or reference at
+                            # the target retains its own stronger control role.
+                            pass
+                    else:
+                        # A remote target outside this island has index -1.
+                        # Never treat that sentinel as the last island bus.
+                        pass
+                else:
+                    pass
+
+    def get_voltage_control_bus_indices(self) -> IntVec:
+        """Derive each Q-controller source's voltage target from device data.
+
+        :return: Bus-indexed voltage targets on this numerical circuit's topology.
+        """
+        # Device source and target indices already follow contraction and island
+        # slicing. Do not retain a second topology-dependent mapping in BusData.
+        targets: IntVec = np.arange(self.nbus, dtype=int)
+        control_data: GeneratorData | ShuntData
+        voltage_mode: int
+        for control_data, voltage_mode in ((self.generator_data, GeneratorControlMode.V.idx()),
+                                           (self.battery_data, GeneratorControlMode.V.idx()),
+                                           (self.shunt_data, ShuntControlMode.Continuous.idx())):
+            device_index: int
+            for device_index in range(control_data.nelm):
+                if (control_data.active[device_index]
+                        and control_data.control_mode_int[device_index] == voltage_mode):
+                    source: int = int(control_data.bus_idx[device_index])
+                    target: int = int(control_data.controllable_bus_idx[device_index])
+                    # Compilation can disable remote control while retaining the
+                    # requested device target. A locally fixed Vm takes priority.
+                    if target >= 0 and not self.bus_data.is_vm_controlled[source]:
+                        targets[source] = target
+                    else:
+                        pass
+                else:
+                    pass
+        return targets
+
     def get_reactive_power_limits(self) -> Tuple[Vec, Vec]:
         """
         compute the reactive power limits in place
@@ -1263,6 +1307,14 @@ class NumericalCircuit:
                         # preserve the control status and controlled set-points on the surviving bus
                         self.bus_data.propagate_controls(chosen_idx=i0, other_idx=sub_island)
 
+            # Gather physical-bus fixed contributions before island slicing,
+            # so loads behind switches remain part of their electrical node.
+            fixed_contribution: Vec
+            for fixed_contribution in (self.bus_data.q_fixed,
+                                       self.bus_data.ii_fixed, self.bus_data.b_fixed):
+                fixed_contribution[:] = np.bincount(
+                    self.__bus_map_arr, weights=fixed_contribution, minlength=self.nbus)
+
             # remap
             self.passive_branch_data.remap(self.__bus_map_arr)
             self.active_branch_data.remap(self.__bus_map_arr)
@@ -1360,18 +1412,12 @@ class NumericalCircuit:
         nc.vsc_data = self.vsc_data.slice(elm_idx=vsc_idx, bus_idx=bus_idx, bus_map=bus_map, logger=logger)
         nc.hvdc_data = self.hvdc_data.slice(elm_idx=hvdc_idx, bus_idx=bus_idx, bus_map=bus_map, logger=logger)
 
-        # Correct bus types because of generators moving around due to the topology processing
+        # Reconcile device roles on the final topology, including a remote
+        # source/target pair that has become one electrical node.
         if self.topology_performed:
-            correct_bus_types(gen_idx=gen_idx,
-                              control_mode_int=nc.generator_data.control_mode_int,
-                              gen_controllable_bus_idx=nc.generator_data.controllable_bus_idx,
-                              bus_types=nc.bus_data.bus_types,
-                              v_ctrl_val=GeneratorControlMode.V.idx())
-            correct_bus_types(gen_idx=batt_idx,
-                              control_mode_int=nc.battery_data.control_mode_int,
-                              gen_controllable_bus_idx=nc.battery_data.controllable_bus_idx,
-                              bus_types=nc.bus_data.bus_types,
-                              v_ctrl_val=GeneratorControlMode.V.idx())
+            nc.correct_bus_types()
+        else:
+            pass
 
         return nc
 
@@ -1443,17 +1489,9 @@ class NumericalCircuit:
         nc.hvdc_data = self.hvdc_data.slice(elm_idx=hvdc_idx, bus_idx=bus_idx, bus_map=bus_map, logger=logger)
 
         if self.topology_performed:
-            correct_bus_types(gen_idx=gen_idx,
-                              control_mode_int=nc.generator_data.control_mode_int,
-                              gen_controllable_bus_idx=nc.generator_data.controllable_bus_idx,
-                              bus_types=nc.bus_data.bus_types,
-                              v_ctrl_val=GeneratorControlMode.V.idx())
-            correct_bus_types(gen_idx=batt_idx,
-                              control_mode_int=nc.battery_data.control_mode_int,
-                              gen_controllable_bus_idx=nc.battery_data.controllable_bus_idx,
-                              bus_types=nc.bus_data.bus_types,
-                              v_ctrl_val=GeneratorControlMode.V.idx())
-
+            nc.correct_bus_types()
+        else:
+            pass
         nc.consolidate_information()
         return nc
 

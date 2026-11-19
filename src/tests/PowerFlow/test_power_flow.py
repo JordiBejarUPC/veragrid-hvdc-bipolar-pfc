@@ -776,8 +776,8 @@ def test_generator_Q_lims() -> None:
             power_flow = PowerFlowDriver(grid, options)
             power_flow.run()
 
-            # check that the bus Q is at the limit
-            qbus = power_flow.results.Sbus[3].imag
+            # Check that the generator Q is at the limit.
+            qbus = power_flow.results.gen_q[1]
             ok = np.isclose(qbus, grid.generators[1].Qmin, atol=options.tolerance)
 
             if control_q:

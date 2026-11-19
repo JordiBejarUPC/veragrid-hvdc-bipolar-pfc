@@ -11,6 +11,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPower
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import power_flow_post_process_nonlinear
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls import (control_q_inside_method,
+                                                                                     get_reactive_power_control_contributions,
                                                                                      compute_slack_distribution)
 from VeraGridEngine.basic_structures import Logger, CxVec, IntVec, Vec, CscMat
 
@@ -139,7 +140,12 @@ def gausspf(nc: NumericalCircuit,
             # check and adjust the reactive power
             # this function passes pv buses to pq when the limits are violated,
             # but not pq to pv because that is unstable
-            changed, pv, pq, pqv, p = control_q_inside_method(Scalc, S0, pv, pq, pqv, p, Qmin, Qmax)
+            fixed_q: Vec
+            voltage_q: Vec
+            fixed_q, voltage_q = get_reactive_power_control_contributions(
+                nc, Vm, I0, Y0, np.zeros(nc.nbus, dtype=float))
+            changed, pv, pq, pqv, p = control_q_inside_method(
+                Scalc, S0, pv, pq, pqv, p, Qmin, Qmax, fixed_q, voltage_q, nc.get_voltage_control_bus_indices())
 
             if len(changed) > 0:
                 # adjust internal variables to the new pq|pv values

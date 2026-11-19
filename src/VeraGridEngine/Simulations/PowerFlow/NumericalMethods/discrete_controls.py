@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 import numpy as np
 import numba as nb
-from typing import Optional, Tuple, Union
+from typing import List, Optional, Tuple, Union
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Topology.admittance_matrices import AdmittanceMatrices, AdmittanceMatricesFast
 from VeraGridEngine.enumerations import BusMode, ShuntControlMode, GeneratorControlMode
@@ -180,45 +180,6 @@ def control_q_direct(V, Vm, Vset, Q, Qmax, Qmin, types, original_types, verbose=
 
 
 @nb.jit(cache=True)
-def control_q_inside_method(Scalc: CxVec, S0: CxVec,
-                            pv: IntVec, pq: IntVec, pqv: IntVec, p: IntVec,
-                            Qmin: Vec, Qmax: Vec):
-    """
-    Control of reactive power within the numerical method
-    :param Scalc: Calculated power array (changed inside)
-    :param S0: Specified power array (changed inside)
-    :param pv: array of pv bus indices (changed inside)
-    :param pq: array of pq bus indices (changed inside)
-    :param pqv: array of pqv bus indices (changed inside)
-    :param p: array of p bus indices (changed inside)
-    :param Qmin: Array of lower reactive power limits per bus in p.u.
-    :param Qmax: Array of upper reactive power limits per bus in p.u.
-    :return: any change?, Scalc, Sbus, pv, pq, pqv, p
-    """
-    pv_indices = list()
-    changed = list()
-    for k, i in enumerate(pv):
-        Q = Scalc[i].imag
-        if Q > Qmax[i]:
-            S0[i] = np.complex128(complex(S0[i].real, Qmax[i]))
-            changed.append(i)
-            pv_indices.append(k)
-        elif Q < Qmin[i]:
-            S0[i] = np.complex128(complex(S0[i].real, Qmin[i]))
-            changed.append(i)
-            pv_indices.append(k)
-
-    if len(changed) > 0:
-        # convert PV nodes to PQ
-        pq_new = np.array(changed)
-        pq = np.concatenate((pq, pq_new))
-        pv = np.delete(pv, pv_indices)
-        pq.sort()
-
-    return changed, pv, pq, pqv, p
-
-
-@nb.jit(cache=True)
 def control_discrete_shunts(Vm: Vec,
                             shunt_discrete_ctrl_idx: IntVec,
                             shunt_discrete_bus_idx: IntVec,
@@ -286,43 +247,167 @@ def control_discrete_shunts(Vm: Vec,
     return changed_bus_idx, changed_delta_y, n_changed
 
 
-@nb.jit()
-def control_q_for_generalized_method(Scalc: CxVec, S0: CxVec,
-                                     pv: IntVec, i_u_vm: IntVec, i_k_q: IntVec,
-                                     Qmin: Vec, Qmax: Vec):
-    """
-    Control of reactive power within the numerical method
-    Assume we only want to change regular PV buses to PQ buses (as in the conventional method)
-    :param Scalc: Calculated power array (changed inside)
-    :param S0: Specified power array (changed inside)
-    :param pv: array of pv bus indices (changed inside)
-    :param i_u_vm: array of buses with unknown Vm (changed inside)
-    :param i_k_q: array of buses with known Q (changed inside)
-    :param Qmin: Array of lower bus reactive power limits per bus in p.u.
-    :param Qmax: Array of upper bus reactive power limits per bus in p.u.
-    :return: list of changed buses, i_u_vm, i_k_q
-    """
-    changed = list()
+def get_reactive_power_control_contributions(
+        nc: NumericalCircuit, voltage: Vec | CxVec, current_injection: CxVec,
+        admittance_injection: CxVec, additional_reactive_injection: Vec,
+) -> Tuple[Vec, Vec]:
+    """Separate injections that must survive a voltage controller's Q limit.
 
-    for k, i in enumerate(pv):
-        Q = Scalc[i].imag
-        if Q > Qmax[i]:
-            S0[i] = np.complex128(complex(S0[i].real, Qmax[i]))
-            changed.append(i)
-        elif Q < Qmin[i]:
-            S0[i] = np.complex128(complex(S0[i].real, Qmin[i]))
-            changed.append(i)
+    :param nc: Numerical circuit on the solver's current electrical topology.
+    :param voltage: Voltage magnitudes or phasors used by the owning injection law, in per unit.
+    :param current_injection: Specified current injections in per unit.
+    :param admittance_injection: Specified admittance injections in per unit.
+    :param additional_reactive_injection: Other voltage-dependent Q, such as droop, in per unit.
+    :return: Constant-power Q and separately evaluated voltage-dependent Q, in per unit.
+    """
+    # Compilation owns load-like and non-controlling source accounting.
+    # Topology reduction gathers these contributions before island slicing.
+    fixed_q: Vec = nc.bus_data.q_fixed.copy() / nc.Sbase
+    # ZIP and droop terms remain separate runtime injections. They affect the
+    # required controller output but must not be copied into the constant S0.
+    voltage_q: Vec = (voltage * np.conj(current_injection)
+                      + voltage * np.conj(admittance_injection * voltage)).imag
+    voltage_q += additional_reactive_injection
+    return fixed_q, voltage_q
+
+
+@nb.jit()
+def control_q_for_generalized_method(
+        Scalc: CxVec, S0: CxVec, pv: IntVec, i_u_vm: IntVec, i_k_q: IntVec,
+        Qmin: Vec, Qmax: Vec, Qfixed: Vec, Qvoltage: Vec, voltage_control_bus: IntVec,
+) -> Tuple[List[int], IntVec, IntVec]:
+    """Limit controlling equipment Q while retaining other node injections.
+
+    :param Scalc: Calculated net complex power per bus in per unit.
+    :param S0: Constant-power injections, updated in place on saturation.
+    :param pv: Voltage-controlled buses eligible for a PV-to-PQ transition.
+    :param i_u_vm: Buses with unknown voltage magnitude.
+    :param i_k_q: Buses with a reactive-power equation.
+    :param Qmin: Aggregate lower controlling-equipment limits in per unit.
+    :param Qmax: Aggregate upper controlling-equipment limits in per unit.
+    :param Qfixed: Constant non-controlling Q injections in per unit.
+    :param Qvoltage: Non-controlling voltage-dependent Q injections in per unit.
+    :param voltage_control_bus: Voltage target bus owned by each equipment connection bus.
+    :return: Changed bus indices and updated voltage/Q equation indices.
+    """
+    changed: List[int] = list()
+    index: int
+    for index in pv:
+        # Compare equipment output with equipment limits. Net bus Q also
+        # contains load, fixed-source and voltage-dependent contributions.
+        required_q: float = Scalc[index].imag - Qfixed[index] - Qvoltage[index]
+        if required_q > Qmax[index]:
+            S0[index] = complex(S0[index].real, Qmax[index] + Qfixed[index])
+            changed.append(index)
+        elif required_q < Qmin[index]:
+            S0[index] = complex(S0[index].real, Qmin[index] + Qfixed[index])
+            changed.append(index)
+        else:
+            pass
 
     if len(changed) > 0:
-        # convert PV nodes to PQ
-        # we are able to avoid deletions
-        vm_to_q = np.array(changed)
-        i_k_q = np.concatenate((i_k_q, vm_to_q))
-        i_u_vm = np.concatenate((i_u_vm, vm_to_q))
+        # Add the new Q equations and released voltage magnitudes explicitly.
+        # Several converted sources may share a target, which is added once.
+        new_q_indices: List[int] = list()
+        new_voltage_indices: List[int] = list()
+        target: int
+        for index in changed:
+            if index not in i_k_q:
+                new_q_indices.append(index)
+            else:
+                pass
+            target = voltage_control_bus[index]
+            if target not in i_u_vm and target not in new_voltage_indices:
+                new_voltage_indices.append(target)
+            else:
+                pass
+        i_k_q = np.concatenate((i_k_q, np.array(new_q_indices, dtype=np.int64)))
+        i_u_vm = np.concatenate((i_u_vm, np.array(new_voltage_indices, dtype=np.int64)))
         i_k_q.sort()
         i_u_vm.sort()
-
+    else:
+        pass
     return changed, i_u_vm, i_k_q
+
+
+@nb.jit()
+def control_q_inside_method(
+        Scalc: CxVec, S0: CxVec, pv: IntVec, pq: IntVec, pqv: IntVec, p: IntVec,
+        Qmin: Vec, Qmax: Vec, Qfixed: Vec, Qvoltage: Vec, voltage_control_bus: IntVec,
+) -> Tuple[List[int], IntVec, IntVec, IntVec, IntVec]:
+    """Apply the shared Q-limit transition to conventional bus-type arrays.
+
+    :param Scalc: Calculated net bus powers in per unit.
+    :param S0: Constant-power injections updated in place.
+    :param pv: Voltage-controlled bus indices.
+    :param pq: Fixed-P/Q bus indices.
+    :param pqv: Fixed-P/Q/voltage bus indices retained by the formulation.
+    :param p: Fixed-active-power bus indices retained by the formulation.
+    :param Qmin: Lower controlling-equipment Q limits in per unit.
+    :param Qmax: Upper controlling-equipment Q limits in per unit.
+    :param Qfixed: Constant non-controlling Q injections in per unit.
+    :param Qvoltage: Non-controlling voltage-dependent Q injections in per unit.
+    :param voltage_control_bus: Voltage target bus owned by each equipment connection bus.
+    :return: Changed bus indices and updated conventional bus-type arrays.
+    """
+    changed: List[int]
+    unused_voltage_indices: IntVec
+    unused_reactive_indices: IntVec
+    candidates: IntVec = np.concatenate((pv, p))
+    candidates.sort()
+    changed, unused_voltage_indices, unused_reactive_indices = control_q_for_generalized_method(
+        Scalc, S0, candidates, pq, pq, Qmin, Qmax, Qfixed, Qvoltage, voltage_control_bus)
+    if len(changed) > 0:
+        # Track positions in each old bus-type array, as in the original
+        # PV-to-PQ implementation, then delete those positions in one step.
+        pv_positions: List[int] = list()
+        p_positions: List[int] = list()
+        pqv_positions: List[int] = list()
+        released_targets: List[int] = list()
+        new_pq_indices: List[int] = list()
+        position: int
+        index: int
+        target: int
+        for position, index in enumerate(pv):
+            if index in changed:
+                pv_positions.append(position)
+            else:
+                pass
+        for position, index in enumerate(p):
+            if index in changed:
+                p_positions.append(position)
+                target = voltage_control_bus[index]
+                if target not in released_targets:
+                    released_targets.append(target)
+                else:
+                    pass
+            else:
+                pass
+        for position, index in enumerate(pqv):
+            if index in released_targets:
+                pqv_positions.append(position)
+            else:
+                pass
+        # Local sources become PQ. Remote transitions also release the target
+        # to PQ, while avoiding duplicate entries when targets are shared.
+        for index in changed:
+            if index not in pq:
+                new_pq_indices.append(index)
+            else:
+                pass
+        for target in released_targets:
+            if target not in pq and target not in new_pq_indices:
+                new_pq_indices.append(target)
+            else:
+                pass
+        pv = np.delete(pv, pv_positions)
+        p = np.delete(p, p_positions)
+        pqv = np.delete(pqv, pqv_positions)
+        pq = np.concatenate((pq, np.array(new_pq_indices, dtype=np.int64)))
+        pq.sort()
+    else:
+        pass
+    return changed, pv, pq, pqv, p
 
 
 @nb.jit(cache=True)
