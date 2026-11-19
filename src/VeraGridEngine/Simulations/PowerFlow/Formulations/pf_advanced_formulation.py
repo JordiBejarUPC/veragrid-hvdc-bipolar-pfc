@@ -586,7 +586,7 @@ class PfAdvancedFormulation(PfFormulationTemplate):
                     self.nc, self.Vm, self.I0, self.Y0, np.zeros(self.nc.nbus, dtype=float))
                 changed, pv, pq, pqv, p = control_q_inside_method(
                     self.Scalc, self.S0, self.pv, self.pq, self.pqv, self.p,
-                    self.Qmin, self.Qmax, fixed_q, voltage_q, self.nc.bus_data.voltage_control_bus_idx)
+                    self.Qmin, self.Qmax, fixed_q, voltage_q, self.nc.get_voltage_control_bus_indices())
 
                 if len(changed) > 0:
                     any_change = True

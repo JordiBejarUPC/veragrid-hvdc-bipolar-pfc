@@ -1415,7 +1415,7 @@ def helm_dpr(nc: NumericalCircuit,
                     Qmax=Qmax,
                     Qfixed=fixed_q,
                     Qvoltage=voltage_q,
-                    voltage_control_bus=nc.bus_data.voltage_control_bus_idx
+                    voltage_control_bus=nc.get_voltage_control_bus_indices()
                 )
                 if len(changed) > 0:
                     controls_pending = True

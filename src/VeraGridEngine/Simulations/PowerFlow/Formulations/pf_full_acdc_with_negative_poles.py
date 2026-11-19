@@ -2691,7 +2691,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     self.static_droop.delta_q_bus(self.V) + self.shunt_droop.delta_q_bus(self.V))
                 changed, i_u_vm, i_k_q = control_q_for_generalized_method(
                     self.Scalc, self.S0, pv, self.i_u_vm, self.i_k_q,
-                    self.Qmin, self.Qmax, fixed_q, voltage_q, self.nc.bus_data.voltage_control_bus_idx)
+                    self.Qmin, self.Qmax, fixed_q, voltage_q, self.nc.get_voltage_control_bus_indices())
 
                 if len(changed) > 0:
                     any_change = True

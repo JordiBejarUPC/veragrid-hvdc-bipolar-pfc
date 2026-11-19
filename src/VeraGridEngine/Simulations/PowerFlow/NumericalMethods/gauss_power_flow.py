@@ -145,7 +145,7 @@ def gausspf(nc: NumericalCircuit,
             fixed_q, voltage_q = get_reactive_power_control_contributions(
                 nc, Vm, I0, Y0, np.zeros(nc.nbus, dtype=float))
             changed, pv, pq, pqv, p = control_q_inside_method(
-                Scalc, S0, pv, pq, pqv, p, Qmin, Qmax, fixed_q, voltage_q, nc.bus_data.voltage_control_bus_idx)
+                Scalc, S0, pv, pq, pqv, p, Qmin, Qmax, fixed_q, voltage_q, nc.get_voltage_control_bus_indices())
 
             if len(changed) > 0:
                 # adjust internal variables to the new pq|pv values

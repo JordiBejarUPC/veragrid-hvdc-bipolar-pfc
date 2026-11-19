@@ -98,12 +98,10 @@ def set_bus_control_voltage(i: int,
             bus_data.set_bus_mode(j, BusMode.PQV_tpe)
             # bus_data.bus_types[i] = BusMode.P_tpe.value  # local bus to P type
             bus_data.set_bus_mode(i, BusMode.P_tpe)
-            bus_data.voltage_control_bus_idx[i] = j
         else:
             # local voltage control
             # bus_data.bus_types[i] = BusMode.PV_tpe.value  # set as PV
             bus_data.set_bus_mode(i, BusMode.PV_tpe)
-            bus_data.voltage_control_bus_idx[i] = i
 
     controlled_bus_idx = j if remote_control and j > -1 and j != i else i
 

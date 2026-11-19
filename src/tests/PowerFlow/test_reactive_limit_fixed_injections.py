@@ -169,31 +169,55 @@ def test_sigma_dpr_limit_keeps_local_load(target_voltage: float, expected_q: flo
     assert terminal_q == pytest.approx(expected_q - 30.0, abs=1e-5)
 
 
+@pytest.mark.parametrize("control_remote_voltage", (True, False), ids=("remote-enabled", "remote-disabled"))
+@pytest.mark.parametrize("merge_source,merge_target", ((False, False), (True, False), (False, True), (True, True)))
 @pytest.mark.parametrize("solver", (SolverType.NR, SolverType.LM, SolverType.HELM))
 @pytest.mark.parametrize("target_voltage,expected_q", ((1.1, 20.0), (0.9, -10.0)))
 def test_remote_p_pqv_limit_keeps_both_loads(
-        target_voltage: float, expected_q: float, solver: SolverType) -> None:
+        target_voltage: float, expected_q: float, solver: SolverType,
+        merge_source: bool, merge_target: bool, control_remote_voltage: bool) -> None:
     """Apply local equipment limits while releasing the remote voltage target.
 
     :param target_voltage: Remote voltage request exceeding equipment capability.
     :param expected_q: Local generator output at its upper or lower limit in MVAr.
     :param solver: Remote-control-capable solver selected without fallback.
+    :param merge_source: Connect the generator through a reducible switch.
+    :param merge_target: Connect the controlled bus through a reducible switch.
+    :param control_remote_voltage: Honor the remote target or regulate locally.
     :return: None.
     """
     grid: MultiCircuit = build_reactive_limit_grid(target_voltage, 0.0)
     local: Bus = grid.buses[1]
     remote: Bus = grid.add_bus(Bus(name="Remote controlled load", Vnom=110.0))
-    grid.generators[1].control_bus = remote
     grid.add_line(Line(bus_from=local, bus_to=remote, r=0.005, x=0.05))
+    if merge_source:
+        terminal: Bus = grid.add_bus(Bus(name="Generator switch terminal", Vnom=110.0))
+        grid.add_switch(Switch(bus_from=local, bus_to=terminal, active=True))
+        grid.generators[1].bus = terminal
+    else:
+        pass
+    if merge_target:
+        remote_terminal: Bus = grid.add_bus(Bus(name="Control switch terminal", Vnom=110.0))
+        grid.add_switch(Switch(bus_from=remote, bus_to=remote_terminal, active=True))
+        remote = remote_terminal
+    else:
+        pass
+    grid.generators[1].control_bus = remote
     grid.add_load(remote, Load(P=10.0, Q=5.0))
-    nc: NumericalCircuit = compile_numerical_circuit_at(grid, control_remote_voltage=True)
-    assert nc.bus_data.bus_types[1] == BusMode.P_tpe.value
-    assert nc.bus_data.bus_types[2] == BusMode.PQV_tpe.value
-    assert nc.bus_data.voltage_control_bus_idx[1] == 2
+    nc: NumericalCircuit = compile_numerical_circuit_at(grid, control_remote_voltage=control_remote_voltage)
+    source_index: int = grid.get_bus_index_dict()[grid.generators[1].bus]
+    target_index: int = grid.get_bus_index_dict()[remote]
+    expected_source_mode: BusMode = BusMode.P_tpe if control_remote_voltage else BusMode.PV_tpe
+    expected_target_mode: BusMode = BusMode.PQV_tpe if control_remote_voltage else BusMode.PQ_tpe
+    assert nc.bus_data.bus_types[source_index] == expected_source_mode.value
+    assert nc.bus_data.bus_types[target_index] == expected_target_mode.value
+    assert nc.get_voltage_control_bus_indices()[source_index] == (target_index if control_remote_voltage else source_index)
     assert nc.bus_data.q_fixed[1] == -30.0
-    assert nc.bus_data.q_fixed[2] == -5.0
+    assert nc.bus_data.q_fixed[target_index] == -5.0
+    nc.process_reducible_branches()
+    assert nc.get_voltage_control_bus_indices()[1] == (2 if control_remote_voltage else 1)
     driver: PowerFlowDriver = PowerFlowDriver(grid, PowerFlowOptions(
-        solver_type=solver, control_q=True, control_remote_voltage=True,
+        solver_type=solver, control_q=True, control_remote_voltage=control_remote_voltage,
         tolerance=1e-9, max_iter=100, retry_with_other_methods=False))
     driver.run()
     result: PowerFlowResults = driver.results
