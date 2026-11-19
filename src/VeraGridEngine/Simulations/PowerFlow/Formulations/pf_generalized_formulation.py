@@ -1538,8 +1538,9 @@ class PfGeneralizedFormulation(PfFormulationTemplate):
                 # only update once, from voltage regulated to PQ injection
                 # Eligible equipment buses have specified P and free Q;
                 # this includes both local PV and remote-regulating P buses.
-                free_q: IntVec = np.setdiff1d(np.arange(self.nc.nbus), self.i_k_q)
-                pv = np.intersect1d(free_q, self.i_k_p)
+                free_q: np.ndarray = np.ones(self.nc.nbus, dtype=bool)
+                free_q[self.i_k_q] = False
+                pv = self.i_k_p[free_q[self.i_k_p]]
                 fixed_q: Vec
                 voltage_q: Vec
                 fixed_q, voltage_q = get_reactive_power_control_contributions(

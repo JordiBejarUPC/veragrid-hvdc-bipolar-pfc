@@ -1079,6 +1079,53 @@ class NumericalCircuit:
             dc=indices.dc
         )
 
+    def correct_bus_types(self) -> None:
+        """Reconcile voltage-controller roles after device indices are remapped.
+
+        :return: None. Bus modes and their equation-selection flags change together.
+        """
+        control_data: GeneratorData | ShuntData
+        voltage_mode: int
+        for control_data, voltage_mode in ((self.generator_data, GeneratorControlMode.V.idx()),
+                                           (self.battery_data, GeneratorControlMode.V.idx()),
+                                           (self.shunt_data, ShuntControlMode.Continuous.idx())):
+            device_index: int
+            for device_index in range(control_data.nelm):
+                if (control_data.active[device_index]
+                        and control_data.control_mode_int[device_index] == voltage_mode):
+                    source: int = int(control_data.bus_idx[device_index])
+                    target: int = int(control_data.controllable_bus_idx[device_index])
+                    # Preserve references, grounded/DC nodes and stronger custom
+                    # controls installed by converters or other network devices.
+                    if (self.bus_data.is_dc[source] or self.bus_data.is_grounded[source]
+                            or self.bus_data.is_va_controlled[source]
+                            or not self.bus_data.is_p_controlled[source]):
+                        pass
+                    elif (target == source or self.bus_data.is_vm_controlled[source]
+                          or (target < 0 and self.bus_data.is_q_controlled[source])):
+                        # A merged P/PQV pair is now one local regulator: Q is
+                        # free and Vm is fixed. Also retain compiler-selected
+                        # local control when remote regulation was disabled.
+                        self.bus_data.set_bus_mode(source, BusMode.PV_tpe)
+                    elif target >= 0:
+                        # A genuine remote pair must retain a free-Q source and
+                        # the target's specified-Q equation, rather than turning
+                        # the target into another independent PV generator bus.
+                        self.bus_data.set_bus_mode(source, BusMode.P_tpe)
+                        if (self.bus_data.is_q_controlled[target]
+                                and not self.bus_data.is_va_controlled[target]):
+                            self.bus_data.set_bus_mode(target, BusMode.PQV_tpe)
+                        else:
+                            # An existing local voltage source or reference at
+                            # the target retains its own stronger control role.
+                            pass
+                    else:
+                        # A remote target outside this island has index -1.
+                        # Never treat that sentinel as the last island bus.
+                        pass
+                else:
+                    pass
+
     def get_voltage_control_bus_indices(self) -> IntVec:
         """Derive each Q-controller source's voltage target from device data.
 
@@ -1365,8 +1412,12 @@ class NumericalCircuit:
         nc.vsc_data = self.vsc_data.slice(elm_idx=vsc_idx, bus_idx=bus_idx, bus_map=bus_map, logger=logger)
         nc.hvdc_data = self.hvdc_data.slice(elm_idx=hvdc_idx, bus_idx=bus_idx, bus_map=bus_map, logger=logger)
 
-        # Control modes and their flags were propagated before this slice.
-        # Reclassifying remote targets here would destroy their PQV equations.
+        # Reconcile device roles on the final topology, including a remote
+        # source/target pair that has become one electrical node.
+        if self.topology_performed:
+            nc.correct_bus_types()
+        else:
+            pass
 
         return nc
 
@@ -1437,7 +1488,10 @@ class NumericalCircuit:
         nc.vsc_data = self.vsc_data.slice(elm_idx=vsc_idx, bus_idx=bus_idx, bus_map=bus_map, logger=logger)
         nc.hvdc_data = self.hvdc_data.slice(elm_idx=hvdc_idx, bus_idx=bus_idx, bus_map=bus_map, logger=logger)
 
-        # Preserve the control modes and matching flags from BusData.slice().
+        if self.topology_performed:
+            nc.correct_bus_types()
+        else:
+            pass
         nc.consolidate_information()
         return nc
 

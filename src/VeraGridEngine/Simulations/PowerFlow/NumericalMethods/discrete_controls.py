@@ -306,13 +306,25 @@ def control_q_for_generalized_method(
             pass
 
     if len(changed) > 0:
-        # The converted node releases its voltage target and gains a Q
-        # equation. Voltage-dependent contributions keep their original law.
-        converted: IntVec = np.array(changed)
-        i_k_q = np.union1d(i_k_q, converted)
-        # For local PV control this releases the same bus. For a remote P-PQV
-        # pair the local P bus gains Q KCL and the remote bus releases |V|.
-        i_u_vm = np.union1d(i_u_vm, voltage_control_bus[converted])
+        # Add the new Q equations and released voltage magnitudes explicitly.
+        # Several converted sources may share a target, which is added once.
+        new_q_indices: List[int] = list()
+        new_voltage_indices: List[int] = list()
+        target: int
+        for index in changed:
+            if index not in i_k_q:
+                new_q_indices.append(index)
+            else:
+                pass
+            target = voltage_control_bus[index]
+            if target not in i_u_vm and target not in new_voltage_indices:
+                new_voltage_indices.append(target)
+            else:
+                pass
+        i_k_q = np.concatenate((i_k_q, np.array(new_q_indices, dtype=np.int64)))
+        i_u_vm = np.concatenate((i_u_vm, np.array(new_voltage_indices, dtype=np.int64)))
+        i_k_q.sort()
+        i_u_vm.sort()
     else:
         pass
     return changed, i_u_vm, i_k_q
@@ -341,17 +353,58 @@ def control_q_inside_method(
     changed: List[int]
     unused_voltage_indices: IntVec
     unused_reactive_indices: IntVec
-    candidates: IntVec = np.union1d(pv, p)
+    candidates: IntVec = np.concatenate((pv, p))
+    candidates.sort()
     changed, unused_voltage_indices, unused_reactive_indices = control_q_for_generalized_method(
         Scalc, S0, candidates, pq, pq, Qmin, Qmax, Qfixed, Qvoltage, voltage_control_bus)
     if len(changed) > 0:
-        converted: IntVec = np.array(changed)
-        remote_sources: IntVec = np.intersect1d(converted, p)
-        released_targets: IntVec = voltage_control_bus[remote_sources]
-        pv = np.setdiff1d(pv, converted)
-        p = np.setdiff1d(p, converted)
-        pqv = np.setdiff1d(pqv, released_targets)
-        pq = np.union1d(np.union1d(pq, converted), released_targets)
+        # Track positions in each old bus-type array, as in the original
+        # PV-to-PQ implementation, then delete those positions in one step.
+        pv_positions: List[int] = list()
+        p_positions: List[int] = list()
+        pqv_positions: List[int] = list()
+        released_targets: List[int] = list()
+        new_pq_indices: List[int] = list()
+        position: int
+        index: int
+        target: int
+        for position, index in enumerate(pv):
+            if index in changed:
+                pv_positions.append(position)
+            else:
+                pass
+        for position, index in enumerate(p):
+            if index in changed:
+                p_positions.append(position)
+                target = voltage_control_bus[index]
+                if target not in released_targets:
+                    released_targets.append(target)
+                else:
+                    pass
+            else:
+                pass
+        for position, index in enumerate(pqv):
+            if index in released_targets:
+                pqv_positions.append(position)
+            else:
+                pass
+        # Local sources become PQ. Remote transitions also release the target
+        # to PQ, while avoiding duplicate entries when targets are shared.
+        for index in changed:
+            if index not in pq:
+                new_pq_indices.append(index)
+            else:
+                pass
+        for target in released_targets:
+            if target not in pq and target not in new_pq_indices:
+                new_pq_indices.append(target)
+            else:
+                pass
+        pv = np.delete(pv, pv_positions)
+        p = np.delete(p, p_positions)
+        pqv = np.delete(pqv, pqv_positions)
+        pq = np.concatenate((pq, np.array(new_pq_indices, dtype=np.int64)))
+        pq.sort()
     else:
         pass
     return changed, pv, pq, pqv, p
