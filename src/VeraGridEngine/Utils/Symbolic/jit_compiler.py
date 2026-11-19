@@ -1131,6 +1131,34 @@ class ContinuousMethod(DiscretizationMethod):
 # ==============================================================================
 # 2. CSE (Common Subexpression Elimination) Analyzer (large systems)
 # ==============================================================================
+def collect_batch_binding_names(compiler_names_dict: Dict[int, str],
+                                reserved_names: Tuple[str, ...] = ()) -> Set[str] | None:
+    """Every Python name read by the bindings of one compiled batch, plus the reserved names.
+
+    Computed once per batch and passed to SubexpressionAnalyzer.emit_ordered_assignments, so the bindings are not
+    parsed again for every equation of the batch.
+
+    :param compiler_names_dict: Variable UID to slot or scalar alias binding of the batch.
+    :param reserved_names: Generated function arguments and other reserved locals.
+    :return: The names, or None when a binding is not a Python expression (inline emission required).
+    """
+    names: Set[str] = set(reserved_names)
+    binding: str
+    parsed_binding: ast.expr
+    binding_node: ast.AST
+    for binding in compiler_names_dict.values():
+        try:
+            parsed_binding = ast.parse(binding, mode="eval").body
+        except SyntaxError:
+            return None
+        for binding_node in ast.walk(parsed_binding):
+            if isinstance(binding_node, ast.Name):
+                names.add(binding_node.id)
+            else:
+                pass
+    return names
+
+
 class SubexpressionAnalyzer:
     """
     Find and catalog subexpressions that appear multiple times.
@@ -1186,7 +1214,8 @@ class SubexpressionAnalyzer:
     def emit_ordered_assignments(self,
                                  equation: Expr,
                                  compiler_names_dict: Dict[int, str],
-                                 reserved_names: Tuple[str, ...] = ()) -> Tuple[List[str], Dict[int, str]]:
+                                 reserved_names: Tuple[str, ...] = (),
+                                 binding_names: Set[str] | None = None) -> Tuple[List[str], Dict[int, str]]:
         """Emit one pure scalar expression as ordered, reusable assignments.
 
         This path follows node identity in postorder, then reuses only identical
@@ -1198,6 +1227,9 @@ class SubexpressionAnalyzer:
         :param equation: Existing expression graph, including cloned subexpressions.
         :param compiler_names_dict: Variable UID to slot or scalar alias binding.
         :param reserved_names: All generated function arguments and other reserved locals.
+        :param binding_names: Names of the batch computed once by
+            collect_batch_binding_names(compiler_names_dict, reserved_names); it is copied, never modified.
+            None computes them here.
         :return: Indented assignments and node identity to scalar temporary lookup;
             both are empty when the original inline path is required.
         """
@@ -1206,24 +1238,20 @@ class SubexpressionAnalyzer:
         self.visited_traversal.clear()
         pending: List[Tuple[Expr, bool]] = list(((equation, False),))
         ordered: List[Expr] = list()
-        binding_names: Set[str] = set(reserved_names)
         node: Expr
         ready: bool
         binding: str | None
         parsed_binding: ast.expr
-        binding_node: ast.AST
         # Aliases are declared for the complete compiled batch before any root.
         # A temporary must not overwrite a name read only by a later equation.
-        for binding in compiler_names_dict.values():
-            try:
-                parsed_binding = ast.parse(binding, mode="eval").body
-            except SyntaxError:
-                return list(), dict()
-            for binding_node in ast.walk(parsed_binding):
-                if isinstance(binding_node, ast.Name):
-                    binding_names.add(binding_node.id)
-                else:
-                    pass
+        if binding_names is None:
+            binding_names = collect_batch_binding_names(compiler_names_dict, reserved_names)
+        else:
+            binding_names = set(binding_names)
+        if binding_names is None:
+            return list(), dict()
+        else:
+            pass
         while pending:
             node, ready = pending.pop()
             if ready:

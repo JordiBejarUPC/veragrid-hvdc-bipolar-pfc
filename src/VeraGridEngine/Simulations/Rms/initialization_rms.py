@@ -466,6 +466,10 @@ def _scatter_unknown_vector(
         x[problem.uid2idx_vars[var.uid]] = float(reduced_x[idx])
 
 
+# Largest reduced system for which the dense hybr root fallback is allowed (a 128 MB float64 Jacobian).
+DENSE_ROOT_MAX_UNKNOWNS: int = 4096
+
+
 def _max_abs_value(values: np.ndarray) -> float:
     """Return a dense vector's infinity norm."""
     return 0.0 if values.size == 0 else float(np.max(np.abs(values)))
@@ -533,12 +537,17 @@ def _solve_initialization_problem(
         runtime_params: np.ndarray,
         constant_params: np.ndarray,
         linear_solver: SparseProviderLinearSolver | None = None,
-        ptc_linear_solver: SparseProviderLinearSolver | None = None) -> bool:
+        ptc_linear_solver: SparseProviderLinearSolver | None = None,
+        logger: Logger | None = None) -> bool:
     """Compile and solve the RMS consistency equations.
+
+    The residual and Jacobian are evaluated a few dozen times at most, so they are built without numba, whose
+    compile time dominates at system size.
 
     :param linear_solver: Optional sparse LU session for the Newton corrections; None resolves one from the options.
     :param ptc_linear_solver: Optional sparse LU session for the pseudo-transient corrections, whose pattern differs
         from the Newton one; None resolves one from the options.
+    :param logger: Optional caller-owned diagnostics; receives one warning when the dense root fallback is skipped.
     """
     if linear_solver is None:
         # Direct helper callers receive the same option policy as the public entry.
@@ -559,6 +568,7 @@ def _solve_initialization_problem(
         DIFF_NAME=problem.DIFF_NAME,
         EVENT_PARAMS_NAME=problem.VARIABLE_PARAMS_NAME,
         PARAMS_NAME=problem.CONSTANT_PARAMS_NAME,
+        use_jit=False,
     )
     jacobian_fn = SymbolicJacobian(
         eqs=residual_eqs,
@@ -569,12 +579,14 @@ def _solve_initialization_problem(
         DIFF_NAME=problem.DIFF_NAME,
         EVENT_PARAMS_NAME=problem.VARIABLE_PARAMS_NAME,
         PARAMS_NAME=problem.CONSTANT_PARAMS_NAME,
+        use_jit=False,
     )
     reduced_x = _extract_unknown_vector(problem, unknown_vars, x)
     seed_reduced_x = reduced_x.copy()
     max_iter = max(1, int(problem.options.max_iter))
     tol: float = float(problem.options.tolerance)
     optimizer_tolerance: float = max(min(tol * 0.01, 1.0e-12), 10.0 * np.finfo(np.float64).eps)
+    dense_root_skip_reported: bool = False
 
     def residual(values: np.ndarray) -> np.ndarray:
         _scatter_unknown_vector(problem, unknown_vars, x, values)
@@ -613,6 +625,7 @@ def _solve_initialization_problem(
                 break
 
     def finish_consistent(start_values: np.ndarray) -> Tuple[bool, np.ndarray]:
+        nonlocal dense_root_skip_reported
         start_residual: np.ndarray = residual(start_values)
         if np.all(np.isfinite(start_values)) and np.all(np.isfinite(start_residual)):
             pass
@@ -637,8 +650,24 @@ def _solve_initialization_problem(
                 raise
         final_values = least_squares_result.x
         final_residual = residual(final_values)
+        # The hybr fallback works on a dense Jacobian; above the limit it would need gigabytes (about 9 GB at
+        # 33 850 unknowns), so the candidate is left to the acceptance check unconverged instead.
         if (len(final_residual) == len(final_values)
+                and len(final_values) > DENSE_ROOT_MAX_UNKNOWNS
                 and _max_abs_value(final_residual) > tol):
+            if logger is not None and not dense_root_skip_reported:
+                logger.add_warning(
+                    msg="RMS consistent initialization: dense root fallback skipped above DENSE_ROOT_MAX_UNKNOWNS.",
+                    device_class="RMS",
+                    device_property="initialization",
+                    value=len(final_values),
+                    expected_value=f"Unknowns <= {DENSE_ROOT_MAX_UNKNOWNS}",
+                )
+            else:
+                pass
+            dense_root_skip_reported = True
+        elif (len(final_residual) == len(final_values)
+              and _max_abs_value(final_residual) > tol):
             root_result = spo.root(
                 fun=residual,
                 x0=final_values,
@@ -805,7 +834,7 @@ def run_rms_consistent_initialization(
         converged = _solve_initialization_problem(
             problem=problem, unknown_vars=unknown_vars, residual_eqs=residual_eqs,
             state_equilibrium_mask=state_equilibrium_mask, x=x, dx=dx, runtime_params=runtime_params, constant_params=constant_params,
-            linear_solver=linear_solver, ptc_linear_solver=ptc_linear_solver)
+            linear_solver=linear_solver, ptc_linear_solver=ptc_linear_solver, logger=logger)
 
     # The caller has prepared this exact runtime snapshot and assembled full-g evaluator.
     # Reuse its original rows after the gauge-conditioned solve; do not compile a second copy.
