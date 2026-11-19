@@ -43,7 +43,7 @@ from VeraGridEngine.basic_structures import CxVec, IntVec, Vec, Mat
 from VeraGridEngine.enumerations import (DeviceType, AvailableTransferMode, SolverType, MIPSolvers, TimeGrouping,
                                          ZonalGrouping, ContingencyMethod, InvestmentEvaluationMethod, EngineType,
                                          BranchImpedanceMode, ResultTypes, SimulationTypes, NodalCapacityMethod,
-                                         SolutionState,
+                                         SolutionState, MIPFramework,
                                          ContingencyFilteringMethods, InvestmentsEvaluationObjectives,
                                          ReliabilityMode, OpfDispatchMode, DynamicIntegrationMethod,
                                          RmsInitializationMethod, EmtInitializationMethod, EmtSolverTypes,
@@ -3387,8 +3387,9 @@ class SimulationsMain(TimeEventsMain):
             pass
 
         zonal_grouping: ZonalGrouping = self.ui.sddp_zonal_grouping_comboBox.currentData()
-        mip_solver: MIPSolvers = self.ui.mip_solver_comboBox.currentData() or MIPSolvers.HIGHS
-        mip_framework = self.ui.mip_framework_comboBox.currentData()
+        # SDDP mutates persistent native HiGHS stage models and therefore has one supported backend.
+        mip_solver: MIPSolvers = MIPSolvers.HIGHS
+        mip_framework: MIPFramework = MIPFramework.PuLP
         dispatch_mode: OpfDispatchMode = self.ui.sddp_dispatch_mode_comboBox.currentData()
         max_iterations: int = int(self.ui.sddp_max_iterations_spinBox.value())
         n_forward_samples: int = int(self.ui.sddp_forward_samples_spinBox.value())

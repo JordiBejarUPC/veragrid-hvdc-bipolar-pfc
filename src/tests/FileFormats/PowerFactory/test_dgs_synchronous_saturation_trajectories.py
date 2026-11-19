@@ -6,8 +6,8 @@ from typing import Any
 import numpy as np
 import pytest
 
-from trunk.power_factory_validation.dynamic_parity_20261113.summarize_parity import channel_errors, read_trace
-from trunk.power_factory_validation.dynamic_parity_20261113.validate_synchronous import validate_export
+from tests.FileFormats.PowerFactory.dgs_synchronous_parity import channel_errors, read_trace
+from tests.FileFormats.PowerFactory.dgs_synchronous_parity import validate_export
 
 
 @pytest.mark.parametrize('folder,label', (
@@ -23,7 +23,7 @@ def test_native_saturation_fault_trajectory(folder: str, label: str, tmp_path: P
     :param tmp_path: Isolated local simulation output directory.
     :return: None.
     """
-    directory: Path = Path(__file__).resolve().parents[4] / 'trunk/power_factory_validation/dynamic_parity_20261113' / folder
+    directory: Path = Path(__file__).resolve().parents[4] / 'src/tests/data/grids/DGS/native_dynamic_parity_pf2024_20261113' / folder
     manifest: dict[str, Any] = json.loads((directory / 'manifest.json').read_text())
     assert all(run['lf_code'] == run['inc_code'] == run['sim_code'] == 0
                for case in manifest['cases'] for run in case['runs'])

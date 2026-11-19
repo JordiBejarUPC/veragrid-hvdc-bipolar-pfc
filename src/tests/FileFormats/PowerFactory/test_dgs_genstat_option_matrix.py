@@ -9,7 +9,7 @@ from VeraGridEngine.enumerations import DynamicSimulationMode
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_block
 
 ROOT = Path(__file__).resolve().parents[4]
-NATIVE = ROOT/'trunk/power_factory_validation/dgs_contract_variants/genstat_option_matrix_20261110/native'
+NATIVE = ROOT/'src/tests/data/grids/DGS/native_genstat_option_matrix_pf2024_20261110'
 CASES = json.loads((NATIVE/'trajectory_manifest.json').read_text())['cases']
 
 

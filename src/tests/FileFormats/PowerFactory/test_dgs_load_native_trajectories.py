@@ -6,7 +6,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from trunk.power_factory_validation.dgs_contract_variants.compare_elmlod import run
+from tests.FileFormats.PowerFactory.dgs_load_fault_run import run
 
 
 class NativeLoadCase(Enum):
@@ -24,7 +24,7 @@ def test_native_load_fault_trajectory(case: NativeLoadCase) -> None:
     :param case: Independently exported native load contract.
     :return: None.
     """
-    directory: Path = Path(__file__).resolve().parents[4] / 'trunk/power_factory_validation/native_contract_validation_20261113/elmlod_native'
+    directory: Path = Path(__file__).resolve().parents[4] / 'src/tests/data/grids/DGS/native_elmlod_trajectories_pf2024_20261113'
     native: np.ndarray = np.genfromtxt(directory / ('load_' + case.value + '.csv'), delimiter=',', names=True)
     trace: dict[str, np.ndarray]
     evidence: dict[str, Any]

@@ -1,89 +1,129 @@
-"""Run VeraGrid PF, run GridSFM, then compare and validate its OPF prediction.
+"""Compare VeraGrid power-flow runtime with GridSFM and GridFM inference.
 
 Edit the explicit paths and run settings in ``main()``. No command-line
-arguments or module-level configuration values are used. Each case runs VeraGrid
-base-case PF, GridSFM inference, then a VeraGrid PF using GridSFM predicted Pg.
-The latter checks whether the predicted dispatch yields a solvable AC state.
+arguments or module-level configuration values are used. GridSFM predicts OPF;
+the selected GridFM checkpoint predicts power flow. Model timings include their
+input conversion, while the VeraGrid PF timing excludes grid loading and compilation.
 """
 
 from __future__ import annotations
 
-import csv
 import time
+from argparse import Namespace
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pandas as pd
 import torch
 import VeraGridEngine.api as gce
 from gridsfm import GridTransformerBackbone, load_from_hf, load_model
+from huggingface_hub import hf_hub_download
+from gridfm_graphkit.cli import _load_config, _normalize_loaded_state_dict_keys
+from gridfm_graphkit.datasets.normalizers import HeteroDataMVANormalizer
+from gridfm_graphkit.datasets.globals import VM_H, VA_H, VM_OUT, VA_OUT
+from gridfm_graphkit.datasets.task_transforms import PowerFlowTransforms
+from gridfm_graphkit.io.param_handler import NestedNamespace, get_task
+from torch_geometric.data import Batch
 
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+from VeraGridEngine.enumerations import SolverType
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import compute_zip_power
 from microsoft_gridsfm import predict as gridsfm_predict
+from lfenergy_gridfm import build_graphkit_graph
 
 
-def align_named_values(
-    model_names: np.ndarray,
-    model_values: np.ndarray,
-    veragrid_names: np.ndarray,
-    veragrid_values: np.ndarray,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Pair GridSFM and VeraGrid arrays by device name.
+def load_gridfm() -> tuple[torch.nn.Module, NestedNamespace, HeteroDataMVANormalizer]:
+    """Load the published GENCO case500 power-flow checkpoint and its preprocessing.
 
-    :param model_names: Device names in NumericalCircuit/GridSFM order.
-    :param model_values: GridSFM prediction values.
-    :param veragrid_names: Device names in VeraGrid result order.
-    :param veragrid_values: VeraGrid reference values.
-    :return: Model and reference arrays in VeraGrid result order.
+    :return: Trained task, configuration, and fitted normalizer.
     """
-    model_index: dict[str, int] = dict()
-    for index, name in enumerate(model_names):
-        model_index[str(name)] = index
-    model_indices: list[int] = list()
-    veragrid_indices: list[int] = list()
-    for index, name in enumerate(veragrid_names):
-        model_position = model_index.get(str(name), None)
-        if model_position is not None:
-            model_indices.append(model_position)
-            veragrid_indices.append(index)
-    return model_values[model_indices], veragrid_values[veragrid_indices]
+    revision: str = "f5eb20ee798b9847b723c91874af85d32a96a468"
+    directory: str = "case500_goc/tiny/seed0/"
+    config_path: str = hf_hub_download("gridfm/genco-pf-datakit", directory + "case500_goc_tiny_seed0.yaml", revision=revision)
+    model_path: str = hf_hub_download("gridfm/genco-pf-datakit", directory + "best_model_state_dict.pt", revision=revision)
+    stats_path: str = hf_hub_download("gridfm/genco-pf-datakit", directory + "normalizer_stats.pt", revision=revision)
+    args: NestedNamespace = _load_config(Namespace(config=config_path, config_conversion="auto_inline"))
+    normalizer: HeteroDataMVANormalizer = HeteroDataMVANormalizer(args)
+    normalizer.fit_from_dict(torch.load(stats_path, map_location="cpu", weights_only=True)["case500_goc"])
+    task: torch.nn.Module = get_task(args, [normalizer])
+    state: dict[str, torch.Tensor] = torch.load(model_path, map_location="cpu", weights_only=True)
+    task.load_state_dict(_normalize_loaded_state_dict_keys(state))
+    task.eval()
+    return task, args, normalizer
 
 
-def absolute_error_summary(
-    model_values: np.ndarray,
-    veragrid_values: np.ndarray,
-) -> tuple[float, float]:
-    """Return mean and maximum absolute errors for two aligned vectors.
+def run_gridfm(nc: NumericalCircuit, task: torch.nn.Module, args: NestedNamespace,
+               normalizer: HeteroDataMVANormalizer) -> tuple[np.ndarray, float]:
+    """Time GraphKit graph construction, preprocessing, inference, and output scaling.
 
-    :param model_values: GridSFM vector.
-    :param veragrid_values: VeraGrid vector in matching order.
-    :return: Mean absolute error and maximum absolute error.
+    :param nc: Compiled network.
+    :param task: Trained GridFM task.
+    :param args: Checkpoint configuration.
+    :param normalizer: Checkpoint normalizer.
+    :return: Complex bus voltages and elapsed wall-clock seconds.
     """
-    if model_values.size == 0:
-        return float("nan"), float("nan")
+    if abs(nc.Sbase - normalizer.baseMVA_orig) > 1e-6:
+        raise ValueError("GridFM checkpoint and circuit must use the same base MVA")
     else:
-        absolute_errors = np.abs(model_values - veragrid_values)
-        return float(np.mean(absolute_errors)), float(np.max(absolute_errors))
+        pass
+    start: float = time.perf_counter()
+    graph = build_graphkit_graph(nc)
+    normalizer.transform(graph)
+    graph = PowerFlowTransforms(args)(graph)
+    batch: Batch = Batch.from_data_list([graph])
+    with torch.inference_mode():
+        output: dict[str, torch.Tensor] = task(batch)
+        normalizer.inverse_output(output, batch)
+        voltage_magnitude: torch.Tensor = torch.where(batch.mask_dict["bus"][:, VM_H],
+                                                       output["bus"][:, VM_OUT], batch.y_dict["bus"][:, VM_H])
+        voltage_angle: torch.Tensor = torch.where(batch.mask_dict["bus"][:, VA_H],
+                                                   output["bus"][:, VA_OUT], batch.y_dict["bus"][:, VA_H])
+        voltage: np.ndarray = voltage_magnitude.cpu().numpy() * np.exp(1j * voltage_angle.cpu().numpy())
+    return voltage, time.perf_counter() - start
+
+
+def power_mismatch(nc: NumericalCircuit, voltage: np.ndarray, injections: np.ndarray) -> float:
+    """Return the largest specified power-flow equation mismatch in p.u.
+
+    :param nc: Compiled circuit.
+    :param voltage: Complex bus voltages in numerical-circuit order.
+    :param injections: Specified constant-power injections in p.u.
+    :return: Infinity norm of active non-slack and reactive PQ mismatches.
+    """
+    indices = nc.get_simulation_indices(Sbus=injections)
+    specified: np.ndarray = compute_zip_power(injections, nc.get_current_injections_pu(),
+                                               nc.get_admittance_injections_pu(), np.abs(voltage))
+    calculated: np.ndarray = voltage * np.conj(nc.get_admittance_matrices().Ybus @ voltage)
+    difference: np.ndarray = calculated - specified
+    active_error: float = float(np.max(np.abs(difference.real[indices.no_slack]), initial=0.0))
+    reactive_error: float = float(np.max(np.abs(difference.imag[indices.pq]), initial=0.0))
+    return max(active_error, reactive_error)
 
 
 def run_veragrid_power_flow(
     grid_path: Path,
+    solver_type: SolverType,
 ) -> tuple[Any, float, float, bool]:
-    """Warm up and run VeraGrid's ordinary AC power-flow calculation.
+    """Warm up and time the selected VeraGrid power-flow solver.
 
     :param grid_path: Exact path to the Matpower grid file.
+    :param solver_type: Power-flow solver to benchmark.
     :return: Measured PF results, warm-up seconds, measured seconds, convergence.
     """
+    options: PowerFlowOptions = PowerFlowOptions(solver_type=solver_type,
+                                                 retry_with_other_methods=solver_type != SolverType.Linear)
     warmup_grid = gce.open_file(str(grid_path))
-    warmup_driver = PowerFlowDriver(grid=warmup_grid, options=PowerFlowOptions())
+    warmup_driver = PowerFlowDriver(grid=warmup_grid, options=options)
     warmup_start = time.perf_counter()
     warmup_driver.run()
     warmup_seconds = time.perf_counter() - warmup_start
 
     measured_grid = gce.open_file(str(grid_path))
-    measured_driver = PowerFlowDriver(grid=measured_grid, options=PowerFlowOptions())
+    measured_driver = PowerFlowDriver(grid=measured_grid, options=options)
     measured_start = time.perf_counter()
     measured_driver.run()
     measured_seconds = time.perf_counter() - measured_start
@@ -106,84 +146,21 @@ def run_gridsfm(
     return prediction, inference_seconds
 
 
-def compare_opf_prediction_to_base_pf(
-    numerical_circuit: NumericalCircuit,
-    gridsfm_prediction: dict[str, Any],
-    veragrid_pf_results: Any,
-) -> dict[str, Any]:
-    """Compare predicted OPF outputs with VeraGrid base-case PF outputs.
-
-    These are different operating points, so the error metrics are descriptive,
-    not an OPF accuracy score. The predicted dispatch is checked by a separate PF.
-    """
-    metrics: dict[str, Any] = {"gridsfm_feasibility": gridsfm_prediction["feas"]}
-
-    voltage_model, voltage_veragrid = align_named_values(
-        numerical_circuit.bus_data.names,
-        gridsfm_prediction["V"].numpy(),
-        veragrid_pf_results.bus_names,
-        np.abs(veragrid_pf_results.voltage),
-    )
-    metrics["bus_voltage_pairs"] = int(voltage_model.size)
-    metrics["bus_voltage_mae_pu"], metrics["bus_voltage_max_ae_pu"] = absolute_error_summary(
-        voltage_model, voltage_veragrid
-    )
-
-    active_generator_indices = np.flatnonzero(numerical_circuit.generator_data.active)
-    generator_names = numerical_circuit.generator_data.names[active_generator_indices]
-    generator_model_values = gridsfm_prediction["Pg_mw"].numpy()
-    generator_model, generator_veragrid = align_named_values(
-        generator_names,
-        generator_model_values,
-        veragrid_pf_results.gen_names,
-        veragrid_pf_results.gen_p,
-    )
-    metrics["generator_pairs"] = int(generator_model.size)
-    metrics["generator_p_mae_mw"], metrics["generator_p_max_ae_mw"] = absolute_error_summary(
-        generator_model, generator_veragrid
-    )
-
-    active_branch_indices = np.flatnonzero(numerical_circuit.passive_branch_data.active)
-    branch_names = numerical_circuit.passive_branch_data.names[active_branch_indices]
-    gridsfm_from_flows = gridsfm_prediction["Pij_mw_by_veragrid_branch"][active_branch_indices]
-    gridsfm_to_flows = gridsfm_prediction["Pji_mw_by_veragrid_branch"][active_branch_indices]
-    from_model, from_veragrid = align_named_values(
-        branch_names, gridsfm_from_flows,
-        veragrid_pf_results.branch_names, veragrid_pf_results.Sf.real,
-    )
-    to_model, to_veragrid = align_named_values(
-        branch_names, gridsfm_to_flows,
-        veragrid_pf_results.branch_names, veragrid_pf_results.St.real,
-    )
-    metrics["branch_pairs"] = int(from_model.size)
-    metrics["branch_from_p_mae_mw"], metrics["branch_from_p_max_ae_mw"] = absolute_error_summary(
-        from_model, from_veragrid
-    )
-    metrics["branch_to_p_mae_mw"], metrics["branch_to_p_max_ae_mw"] = absolute_error_summary(
-        to_model, to_veragrid
-    )
-
-    active_cost_quadratic = numerical_circuit.generator_data.cost_2[active_generator_indices]
-    active_cost_linear = numerical_circuit.generator_data.cost_1[active_generator_indices]
-    active_cost_constant = numerical_circuit.generator_data.cost_0[active_generator_indices]
-    metrics["gridsfm_generation_cost"] = float(np.sum(
-        active_cost_quadratic * generator_model_values ** 2
-        + active_cost_linear * generator_model_values
-        + active_cost_constant
-    ))
-
-    return metrics
-
-
 def run_one_matpower_case(
     grid_path: Path,
     model: GridTransformerBackbone,
+    gridfm_task: torch.nn.Module,
+    gridfm_args: NestedNamespace,
+    gridfm_normalizer: HeteroDataMVANormalizer,
 ) -> dict[str, Any]:
-    """Run base-case PF, GridSFM, dispatch PF, then compare outputs.
+    """Time VeraGrid power flow, GridSFM OPF, and GridFM power flow.
 
     :param grid_path: Exact Matpower case path.
     :param model: Already-loaded GridSFM-Open model.
-    :return: Timings, convergence flags, and comparison metrics.
+    :param gridfm_task: Trained GridFM power-flow task.
+    :param gridfm_args: GridFM checkpoint configuration.
+    :param gridfm_normalizer: GridFM checkpoint normalizer.
+    :return: Timings and power-flow convergence.
     """
     row: dict[str, Any] = {"grid": str(grid_path), "status": "error"}
 
@@ -198,35 +175,33 @@ def run_one_matpower_case(
     row["branches"] = numerical_circuit.nbr
 
     # Stage 2: Solve the source Matpower operating point with VeraGrid PF.
-    base_pf_results, row["veragrid_pf_warmup_seconds"], row["veragrid_pf_seconds"], \
-        row["veragrid_pf_converged"] = run_veragrid_power_flow(grid_path)
+    pf_results, row["veragrid_pf_warmup_seconds"], row["veragrid_pf_seconds"], \
+        row["veragrid_pf_converged"] = run_veragrid_power_flow(grid_path, SolverType.NR)
+    row["veragrid_mismatch_pu"] = float(pf_results.error)
+    linear_results, row["linear_pf_warmup_seconds"], row["linear_pf_seconds"], \
+        row["linear_pf_converged"] = run_veragrid_power_flow(grid_path, SolverType.Linear)
+    # Compare the linear solution against the same nonlinear AC equations as the AI predictions.
+    bus_positions: np.ndarray = pd.Index(linear_results.bus_names).get_indexer(numerical_circuit.bus_data.names)
+    if np.any(bus_positions < 0):
+        raise ValueError("Linear power-flow results do not contain all circuit buses")
+    else:
+        row["linear_ac_mismatch_pu"] = power_mismatch(numerical_circuit, linear_results.voltage[bus_positions],
+                                                        numerical_circuit.get_power_injections_pu())
 
     # Stage 3: GridSFM predicts an OPF operating point from the compiled circuit.
     gridsfm_prediction, row["gridsfm_seconds"] = run_gridsfm(numerical_circuit, model)
-
-    # Stage 4: Apply predicted Pg by the original full generator-array order.
-    dispatch_grid = gce.open_file(str(grid_path))
-    active_generator_indices = np.flatnonzero(numerical_circuit.generator_data.active)
-    predicted_dispatch_mw = gridsfm_prediction["Pg_mw"].numpy()
-    dispatch_generators = dispatch_grid.get_generators()
-    if len(dispatch_generators) != len(numerical_circuit.generator_data.active):
-        raise ValueError("Generator count changed between circuit compilation and PF load")
-    if predicted_dispatch_mw.size != active_generator_indices.size:
-        raise ValueError(
-            f"GridSFM returned {predicted_dispatch_mw.size} generator values for "
-            f"{active_generator_indices.size} active generators"
-        )
-    for prediction_index, circuit_index in enumerate(active_generator_indices):
-        dispatch_generators[int(circuit_index)].P = float(predicted_dispatch_mw[prediction_index])
-    dispatch_pf_driver = PowerFlowDriver(grid=dispatch_grid, options=PowerFlowOptions(distributed_slack=True))
-    dispatch_pf_start = time.perf_counter()
-    dispatch_pf_driver.run()
-    row["gridsfm_dispatch_pf_seconds"] = time.perf_counter() - dispatch_pf_start
-    row["gridsfm_dispatch_pf_converged"] = bool(dispatch_pf_driver.results.converged)
-
-    # Stage 5: These errors compare different dispatch points; feasibility is
-    # measured by the separate dispatch PF convergence result above.
-    row.update(compare_opf_prediction_to_base_pf(numerical_circuit, gridsfm_prediction, base_pf_results))
+    gridfm_voltage, row["gridfm_pf_seconds"] = run_gridfm(numerical_circuit, gridfm_task, gridfm_args, gridfm_normalizer)
+    specified_injections: np.ndarray = numerical_circuit.get_power_injections_pu()
+    gridsfm_injections: np.ndarray = specified_injections.copy()
+    active_generators: np.ndarray = np.flatnonzero(numerical_circuit.generator_data.active)
+    generator_data = numerical_circuit.generator_data
+    np.add.at(gridsfm_injections, generator_data.bus_idx[active_generators],
+              (gridsfm_prediction["Pg_mw"].numpy() - generator_data.p[active_generators]
+               + 1j * (gridsfm_prediction["Qg_mvar"].numpy() - generator_data.q[active_generators]))
+              / numerical_circuit.Sbase)
+    gridsfm_voltage: np.ndarray = gridsfm_prediction["V"].numpy() * np.exp(1j * gridsfm_prediction["theta"].numpy())
+    row["gridsfm_mismatch_pu"] = power_mismatch(numerical_circuit, gridsfm_voltage, gridsfm_injections)
+    row["gridfm_mismatch_pu"] = power_mismatch(numerical_circuit, gridfm_voltage, specified_injections)
     row["status"] = "ok" if row["veragrid_pf_converged"] else "veragrid_base_pf_nonconverged"
     return row
 
@@ -260,8 +235,8 @@ def main() -> None:
     # Change to "mps" only after confirming the installed PyTorch supports it.
     gridsfm_device: str = "cpu"
 
-    # None prints the table only. Assign a full CSV path to save every row.
-    csv_output_path: Path | None = None
+    # Timestamped files preserve results from earlier benchmark runs.
+    csv_output_path: Path = Path(__file__).resolve().parent / f"gridsfm_benchmark_{datetime.now():%Y%m%d_%H%M%S_%f}.csv"
 
     if gridsfm_device == "mps" and not torch.backends.mps.is_available():
         raise RuntimeError("gridsfm_device='mps' but MPS is unavailable in the installed PyTorch.")
@@ -285,9 +260,12 @@ def main() -> None:
         gridsfm_model = load_model(str(gridsfm_checkpoint), device=gridsfm_device)
     model_load_seconds = time.perf_counter() - model_load_start
     print(f"GridSFM checkpoint load: {model_load_seconds:.3f} s ({gridsfm_device})", flush=True)
-    print("Case | Buses | Base PF warm-up/s | Base PF/s | GridSFM/s | Dispatch PF/s | "
-          "V vs base MAE/pu | Pg vs base MAE/MW | Pfrom vs base MAE/MW | "
-          "SFM feasibility | Base PF | Dispatch PF", flush=True)
+    model_load_start = time.perf_counter()
+    gridfm_task, gridfm_args, gridfm_normalizer = load_gridfm()
+    print(f"GridFM checkpoint load: {time.perf_counter() - model_load_start:.3f} s (cpu)", flush=True)
+    print("GridFM: case500_goc tiny power-flow model; benchmark grids differ from its training grid.", flush=True)
+    print("Case | Buses | AC PF/s | AC mismatch/pu | Linear PF/s | Linear AC mismatch/pu | "
+          "GridSFM/s | GridSFM mismatch/pu | GridFM/s | GridFM mismatch/pu", flush=True)
 
     benchmark_rows: list[dict[str, Any]] = list()
     for grid_path in matpower_cases:
@@ -295,6 +273,9 @@ def main() -> None:
             result_row = run_one_matpower_case(
                 grid_path=grid_path,
                 model=gridsfm_model,
+                gridfm_task=gridfm_task,
+                gridfm_args=gridfm_args,
+                gridfm_normalizer=gridfm_normalizer,
             )
         except Exception as error:
             result_row = {"grid": str(grid_path), "status": "error", "error": str(error)}
@@ -302,29 +283,30 @@ def main() -> None:
         if result_row["status"] in ("ok", "veragrid_base_pf_nonconverged"):
             print(
                 f"{grid_path.name} | {result_row['buses']} | "
-                f"{result_row['veragrid_pf_warmup_seconds']:.3f} | "
                 f"{result_row['veragrid_pf_seconds']:.3f} | "
+                f"{result_row['veragrid_mismatch_pu']:.3g} | "
+                f"{result_row['linear_pf_seconds']:.3f} | "
+                f"{result_row['linear_ac_mismatch_pu']:.3g} | "
                 f"{result_row['gridsfm_seconds']:.3f} | "
-                f"{result_row['gridsfm_dispatch_pf_seconds']:.3f} | "
-                f"{result_row['bus_voltage_mae_pu']:.5g} | "
-                f"{result_row['generator_p_mae_mw']:.4g} | "
-                f"{result_row['branch_from_p_mae_mw']:.4g} | "
-                f"{result_row['gridsfm_feasibility']:.3f} | "
-                f"{result_row['veragrid_pf_converged']} | "
-                f"{result_row['gridsfm_dispatch_pf_converged']}"
+                f"{result_row['gridsfm_mismatch_pu']:.3g} | "
+                f"{result_row['gridfm_pf_seconds']:.3f} | "
+                f"{result_row['gridfm_mismatch_pu']:.3g}"
             , flush=True)
         else:
             print(f"{grid_path.name} | ERROR | {result_row.get('error', 'unknown error')}", flush=True)
 
-    if csv_output_path is not None:
-        fieldnames: list[str] = list(dict.fromkeys(key for row in benchmark_rows for key in row))
-        with csv_output_path.open("w", newline="", encoding="utf-8") as output_file:
-            writer = csv.DictWriter(output_file, fieldnames=fieldnames)
-            writer.writeheader()
-            writer.writerows(benchmark_rows)
-        print(f"Saved {len(benchmark_rows)} rows to {csv_output_path}", flush=True)
-    else:
-        pass
+    results: pd.DataFrame = pd.DataFrame(benchmark_rows)
+    display_results: pd.DataFrame = results.reindex(columns=[
+        "grid", "buses", "veragrid_pf_seconds", "veragrid_mismatch_pu",
+        "linear_pf_seconds", "linear_ac_mismatch_pu",
+        "gridsfm_seconds", "gridsfm_mismatch_pu", "gridfm_pf_seconds", "gridfm_mismatch_pu",
+        "veragrid_pf_converged", "status", "error",
+    ]).dropna(axis=1, how="all")
+    display_results["grid"] = [Path(grid).name for grid in results["grid"]]
+    print("\nBenchmark results:\n", display_results.set_index("grid").to_string(float_format="{:.4g}".format),
+          sep="", flush=True)
+    results.to_csv(csv_output_path, index=False)
+    print(f"Saved {len(results)} rows to {csv_output_path}", flush=True)
 
 
 if __name__ == "__main__":

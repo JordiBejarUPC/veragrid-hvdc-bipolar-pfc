@@ -1074,7 +1074,7 @@ def get_shunt_data(
                 data.qmin[ii] = elm.Bmin
                 data.qmax[ii] = elm.Bmax
 
-            data.step[ii] = elm.step
+            data.step[ii] = int(elm.get_step_at(t_idx, scn_idx=scn_idx))
             data.g_steps.insert(i=ii, x=np.insert(np.cumsum(elm.g_steps), 0, 0))
             data.b_steps.insert(i=ii, x=np.insert(np.cumsum(elm.b_steps), 0, 0))
 
@@ -1097,7 +1097,7 @@ def get_shunt_data(
                 # controller (step 0 = neutral/off, step k = first k blocks on).
                 cum_b = np.insert(np.cumsum(elm.b_steps), 0, 0.0)
                 cum_g = np.insert(np.cumsum(elm.g_steps), 0, 0.0)
-                s = elm.step if 0 <= elm.step < len(cum_b) else 0
+                s = data.step[ii] if 0 <= data.step[ii] < len(cum_b) else 0
                 data.Y[ii] += complex(cum_g[s], cum_b[s])
 
             if elm.control_mode == ShuntControlMode.QVDroop and data.active[ii]:
@@ -1119,8 +1119,9 @@ def get_shunt_data(
                     # The droop sets B from the control voltage and keeps it in [Bmin, Bmax]; the bus stays PQ.
                     if (not np.all(np.isfinite((elm.Qdroop, elm.Bmin, elm.Bmax, data.vset[ii])))
                             or elm.Qdroop <= 0.0 or elm.Bmin > elm.Bmax or data.vset[ii] <= 0.0):
-                        raise ValueError('Shunt Q-V droop requires a positive Qdroop, Bmin <= Bmax and a positive Vset: '
-                                         + elm.name)
+                        raise ValueError(
+                            'Shunt Q-V droop requires a positive Qdroop, Bmin <= Bmax and a positive Vset: '
+                            + elm.name)
                     if elm.bus.is_dc:
                         raise ValueError('Shunt Q-V droop requires an AC bus: ' + elm.name)
                     if fill_three_phase and not (elm.phA and elm.phB and elm.phC):
@@ -1135,7 +1136,7 @@ def get_shunt_data(
                 if elm.conn == ShuntConnectionType.GroundedStar:
                     pattern: np.ndarray = np.eye(3, dtype=complex)
                 elif elm.conn in (ShuntConnectionType.Delta, ShuntConnectionType.FloatingStar):
-                    pattern = fortescue_012_to_abc(0j, 1+0j, 1+0j)
+                    pattern = fortescue_012_to_abc(0j, 1 + 0j, 1 + 0j)
                 else:
                     raise ValueError('Controllable shunt does not support an explicit neutral in ABC: '
                                      + elm.name)
@@ -1155,7 +1156,7 @@ def get_shunt_data(
                 if elm.control_mode == ShuntControlMode.Locked:
                     phase_y: np.ndarray = np.array((elm.get_Ya_at(t_idx, scn_idx=scn_idx),
                                                     elm.get_Yb_at(t_idx, scn_idx=scn_idx),
-                                                   elm.get_Yc_at(t_idx, scn_idx=scn_idx)))
+                                                    elm.get_Yc_at(t_idx, scn_idx=scn_idx)))
                     # Preserve explicit phase data, excluding the historical constructor defaults.
                     if np.any(phase_y) and not np.all(phase_y == complex(1e-20, 1e-20)):
                         if elm.conn == ShuntConnectionType.GroundedStar:
@@ -1171,7 +1172,7 @@ def get_shunt_data(
                 else:
                     pass
                 data.Y3_star[4 * ii + 1:4 * ii + 4, 1:4] = (
-                    block * data.active[ii] / (1000.0 if elm.use_kw else 1.0))
+                        block * data.active[ii] / (1000.0 if elm.use_kw else 1.0))
 
             if elm.control_mode == ShuntControlMode.Continuous and data.active[ii]:
                 if elm.control_bus is not None:
@@ -1815,7 +1816,11 @@ def get_branch_data(
                            t_idx=t_idx,
                            scn_idx=scn_idx)
 
-        data.R[ii] = elm.R_corrected if apply_temperature else elm.R
+        if apply_temperature:
+            data.R[ii] = elm.R * (1.0 + elm.alpha * (elm.get_temp_oper_at(t_idx, scn_idx) - elm.temp_base))
+
+        else:
+            data.R[ii] = elm.R
 
         if branch_tolerance_mode == BranchImpedanceMode.Lower:
             data.R[ii] *= (1 - elm.tolerance / 100.0)
@@ -1890,7 +1895,11 @@ def get_branch_data(
                            t_idx=t_idx,
                            scn_idx=scn_idx)
 
-        data.R[ii] = elm.R_corrected if apply_temperature else elm.R
+        if apply_temperature:
+            data.R[ii] = elm.R * (1.0 + elm.alpha * (elm.get_temp_oper_at(t_idx, scn_idx) - elm.temp_base))
+
+        else:
+            data.R[ii] = elm.R
 
         if branch_tolerance_mode == BranchImpedanceMode.Lower:
             data.R[ii] *= (1 - elm.tolerance / 100.0)
@@ -1925,7 +1934,11 @@ def get_branch_data(
                                  control_taps_phase=control_taps_phase,
                                  logger=logger)
 
-        data.R[ii] = elm.R_corrected if apply_temperature else elm.R
+        if apply_temperature:
+            data.R[ii] = elm.R * (1.0 + elm.alpha * (elm.get_temp_oper_at(t_idx, scn_idx) - elm.temp_base))
+
+        else:
+            data.R[ii] = elm.R
 
         if branch_tolerance_mode == BranchImpedanceMode.Lower:
             data.R[ii] *= (1 - elm.tolerance / 100.0)
@@ -1997,7 +2010,11 @@ def get_branch_data(
                                      control_taps_phase=control_taps_phase,
                                      logger=logger)
 
-            data.R[ii] = elm.R_corrected if apply_temperature else elm.R
+            if apply_temperature:
+                data.R[ii] = elm.R * (1.0 + elm.alpha * (elm.get_temp_oper_at(t_idx, scn_idx) - elm.temp_base))
+
+            else:
+                data.R[ii] = elm.R
 
             if branch_tolerance_mode == BranchImpedanceMode.Lower:
                 data.R[ii] *= (1 - elm.tolerance / 100.0)
@@ -2107,7 +2124,11 @@ def get_branch_data(
                            t_idx=t_idx,
                            scn_idx=scn_idx)
 
-        data.R[ii] = elm.R_corrected if apply_temperature else elm.R
+        if apply_temperature:
+            data.R[ii] = elm.R * (1.0 + elm.alpha * (elm.get_temp_oper_at(t_idx, scn_idx) - elm.temp_base))
+
+        else:
+            data.R[ii] = elm.R
 
         if branch_tolerance_mode == BranchImpedanceMode.Lower:
             data.R[ii] *= (1 - elm.tolerance / 100.0)
@@ -2517,7 +2538,7 @@ def get_vsc_data(
             remote_q_requested = True
             data.remote_q_branch_original_idx[ii] = branch_dict.get(control1_dev, -1)
         elif (data.control2_int[ii] == ConverterControlType.Qac.idx()
-                and control2_dev is not None and not isinstance(control2_dev, Bus)):
+              and control2_dev is not None and not isinstance(control2_dev, Bus)):
             remote_q_requested = True
             data.remote_q_branch_original_idx[ii] = branch_dict.get(control2_dev, -1)
         else:
@@ -3307,3 +3328,269 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
             nc.active_branch_data.any_pf_control = True
 
     return nc
+
+
+def update_numerical_circuit_at(nc: NumericalCircuit,
+                                circuit: MultiCircuit,
+                                t_idx: Union[int, None] = None,
+                                scn_idx: int = 0,
+                                # Other properties from before
+                                apply_temperature: bool = False,
+                                branch_tolerance_mode=BranchImpedanceMode.Specified,
+                                opf_results: VALID_OPF_RESULTS | None = None,
+                                use_stored_guess: bool = False,
+                                bus_dict: Union[Dict[Bus, int], None] = None,
+                                areas_dict: Union[Dict[Area, int], None] = None,
+                                control_taps_modules: bool = True,
+                                control_taps_phase: bool = True,
+                                control_remote_voltage: bool = True,
+                                fill_gep: bool = False,
+                                fill_three_phase: bool = False,
+                                consider_grounded_buses: bool = False,
+                                logger: Logger = Logger()) -> None:
+    """
+    Compile a NumericalCircuit from a MultiCircuit
+    :param nc: NumericalCircuit to be updated
+    :param circuit: MultiCircuit instance
+    :param t_idx: time step from the time series to gather data from, if None the snapshot is used
+    :param scn_idx: Index of the scenario (only for t_idx != None)
+    :param apply_temperature: apply the branch temperature correction
+    :param branch_tolerance_mode: Branch tolerance mode
+    :param opf_results:(optional) OptimalPowerFlowResults instance
+    :param use_stored_guess: use the storage voltage guess?
+    :param bus_dict (optional) Dict[Bus, int] dictionary
+    :param areas_dict (optional) Dict[Area, int] dictionary
+    :param control_taps_modules: control taps modules?
+    :param control_taps_phase: control taps phase?
+    :param control_remote_voltage: control remote voltage?
+    :param fill_gep: fill generation expansion planning parameters?
+    :param fill_three_phase: Populate three-phase device and coupling data.
+    :param consider_grounded_buses: Consider the is_grounded bus state
+    :param logger: Logger instance
+    :return: NumericalCircuit instance
+    """
+
+    # if any valid time index is specified, then the data is compiled from the time series
+    time_series = t_idx is not None
+
+    bus_voltage_used = np.zeros(circuit.get_bus_number(), dtype=bool)
+
+    if bus_dict is None:
+        bus_dict = {bus: i for i, bus in enumerate(circuit.buses)}
+
+    if areas_dict is None:
+        areas_dict = {elm: i for i, elm in enumerate(circuit.areas)}
+
+    get_bus_data(
+        bus_data=nc.bus_data,  # filled here
+        circuit=circuit,
+        t_idx=t_idx,
+        scn_idx=scn_idx,
+        areas_dict=areas_dict,
+        use_stored_guess=use_stored_guess,
+        consider_grounded_buses=consider_grounded_buses,
+        logger=logger,
+    )
+
+    gen_dict = get_generator_data(
+        data=nc.generator_data,  # filled here
+        circuit=circuit,
+        bus_dict=bus_dict,
+        bus_data=nc.bus_data,
+        t_idx=t_idx,
+        scn_idx=scn_idx,
+        time_series=time_series,
+        bus_voltage_used=bus_voltage_used,
+        logger=logger,
+        opf_results=opf_results,
+        control_remote_voltage=control_remote_voltage,
+        use_stored_guess=use_stored_guess,
+        fill_three_phase=fill_three_phase
+    )
+
+    get_battery_data(
+        data=nc.battery_data,  # filled here
+        circuit=circuit,
+        bus_dict=bus_dict,
+        bus_data=nc.bus_data,
+        t_idx=t_idx,
+        scn_idx=scn_idx,
+        time_series=time_series,
+        bus_voltage_used=bus_voltage_used,
+        logger=logger,
+        opf_results=opf_results,
+        control_remote_voltage=control_remote_voltage,
+        fill_three_phase=fill_three_phase
+    )
+
+    get_shunt_data(
+        data=nc.shunt_data,  # filled here
+        circuit=circuit,
+        bus_dict=bus_dict,
+        bus_voltage_used=bus_voltage_used,
+        bus_data=nc.bus_data,
+        t_idx=t_idx,
+        scn_idx=scn_idx,
+        logger=logger,
+        use_stored_guess=use_stored_guess,
+        control_remote_voltage=control_remote_voltage,
+        fill_three_phase=fill_three_phase
+    )
+
+    get_load_data(
+        data=nc.load_data,
+        circuit=circuit,
+        bus_dict=bus_dict,
+        bus_voltage_used=bus_voltage_used,
+        bus_data=nc.bus_data,
+        t_idx=t_idx,
+        scn_idx=scn_idx,
+        logger=logger,
+        use_stored_guess=use_stored_guess,
+        opf_results=opf_results,
+        fill_three_phase=fill_three_phase
+    )
+
+    branch_dict = get_branch_data(
+        data=nc.passive_branch_data,
+        ctrl_data=nc.active_branch_data,
+        circuit=circuit,
+        t_idx=t_idx,
+        scn_idx=scn_idx,
+        bus_dict=bus_dict,
+        bus_data=nc.bus_data,
+        bus_voltage_used=bus_voltage_used,
+        apply_temperature=apply_temperature,
+        branch_tolerance_mode=branch_tolerance_mode,
+        opf_results=opf_results,
+        use_stored_guess=use_stored_guess,
+        control_taps_modules=control_taps_modules,
+        control_taps_phase=control_taps_phase,
+        fill_three_phase=fill_three_phase
+    )
+
+    get_vsc_data(
+        data=nc.vsc_data,
+        circuit=circuit,
+        t_idx=t_idx,
+        scn_idx=scn_idx,
+        bus_dict=bus_dict,
+        branch_dict=branch_dict,
+        bus_data=nc.bus_data,
+        bus_voltage_used=bus_voltage_used,
+        opf_results=opf_results,
+        use_stored_guess=use_stored_guess,
+        control_remote_voltage=control_remote_voltage,
+    )
+
+    get_hvdc_data(
+        data=nc.hvdc_data,
+        circuit=circuit,
+        t_idx=t_idx,
+        scn_idx=scn_idx,
+        bus_dict=bus_dict,
+        bus_data=nc.bus_data,
+        bus_voltage_used=bus_voltage_used,
+        opf_results=opf_results,
+        use_stored_guess=use_stored_guess,
+        logger=logger
+    )
+
+    if not fill_three_phase and not use_stored_guess:
+        _initialize_bus_angles_from_branch_shifts(
+            nc.bus_data, nc.passive_branch_data, nc.active_branch_data, nc.vsc_data)
+
+    if len(circuit.fluid_nodes) > 0:
+        plant_dict = get_fluid_node_data(
+            data=nc.fluid_node_data,
+            circuit=circuit,
+            t_idx=t_idx,
+            scn_idx=scn_idx,
+            logger=logger,
+        )
+
+        get_fluid_turbine_data(
+            data=nc.fluid_turbine_data,
+            circuit=circuit,
+            plant_dict=plant_dict,
+            gen_dict=gen_dict,
+            t_idx=t_idx,
+            scn_idx=scn_idx,
+            logger=logger,
+        )
+        nc.nfluidturbine = nc.fluid_turbine_data.nelm
+
+        get_fluid_pump_data(
+            data=nc.fluid_pump_data,
+            circuit=circuit,
+            plant_dict=plant_dict,
+            gen_dict=gen_dict,
+            t_idx=t_idx,
+            scn_idx=scn_idx,
+            logger=logger,
+        )
+        nc.nfluidpump = nc.fluid_pump_data.nelm
+
+        get_fluid_p2x_data(
+            data=nc.fluid_p2x_data,
+            circuit=circuit,
+            plant_dict=plant_dict,
+            gen_dict=gen_dict,
+            t_idx=t_idx,
+            scn_idx=scn_idx,
+            logger=logger,
+        )
+        nc.nfluidp2x = nc.fluid_p2x_data.nelm
+
+        get_fluid_path_data(
+            data=nc.fluid_path_data,
+            circuit=circuit,
+            plant_dict=plant_dict,
+            t_idx=t_idx,
+            scn_idx=scn_idx,
+            logger=logger,
+        )
+
+    if fill_gep:
+
+        # formulate the investment
+        gen_dict = {elm.idtag: (idx, elm) for idx, elm in enumerate(circuit.generators)}
+        batt_dict = {elm.idtag: (idx, elm) for idx, elm in enumerate(circuit.batteries)}
+
+        for investment in circuit.investments:
+
+            # search in generators
+            data = gen_dict.get(investment.device_idtag, None)
+            if data is not None:
+                idx, elm = data
+
+                if investment.CAPEX != 0.0:  # overwrite the base capex
+                    nc.generator_data.capex[idx] = investment.CAPEX
+
+                nc.generator_data.is_candidate[idx] = True
+                nc.generator_data.discount_rate[idx] = (
+                    investment.group.discount_rate if investment.group is not None else 0.0
+                )
+            else:
+
+                # search in batteries
+                data = batt_dict.get(investment.device_idtag, None)
+                if data is not None:
+                    idx, elm = data
+
+                    if investment.CAPEX != 0.0:  # overwrite the base capex
+                        nc.battery_data.capex[idx] = investment.CAPEX
+
+                    nc.battery_data.is_candidate[idx] = True
+                    nc.battery_data.discount_rate[idx] = (
+                        investment.group.discount_rate if investment.group is not None else 0.0
+                    )
+                else:
+                    logger.add_error("Could not find investment device", value=investment.device_idtag)
+
+    nc.bus_dict = bus_dict
+    nc.consolidate_information()
+
+    if nc.active_branch_data.any_pf_control is False:
+        if nc.vsc_data.nelm > 0:
+            nc.active_branch_data.any_pf_control = True

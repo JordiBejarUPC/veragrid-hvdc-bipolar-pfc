@@ -623,13 +623,25 @@ class WireInTower:
 
         self.device_type = DeviceType.WireDevice
 
-    def __eq__(self, other: "WireInTower"):
-        return (self.wire == other.wire
-                and self.xpos == other.xpos
-                and self.ypos == other.ypos
-                and self.phase == other.phase
-                and self.circuit_index == other.circuit_index
-                and self.name == other.name)
+    def __eq__(self, other: object) -> bool:
+        """Compare tower relationships, identifying referenced wires by ID.
+
+        :param other: Object to compare.
+        :return: Whether the relationships describe the same wire and placement.
+        """
+        if isinstance(other, WireInTower):
+            if self.wire is None or other.wire is None:
+                same_wire: bool = self.wire is other.wire
+            else:
+                same_wire = self.wire.idtag == other.wire.idtag
+            return (same_wire
+                    and self.xpos == other.xpos
+                    and self.ypos == other.ypos
+                    and self.phase == other.phase
+                    and self.circuit_index == other.circuit_index
+                    and self.name == other.name)
+        else:
+            return False
 
     def set_phase(self, phase: int):
         """

@@ -17,7 +17,7 @@ from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import g
 from VeraGridEngine.enumerations import ParamPowerFlowReferenceType
 
 ROOT = Path(__file__).resolve().parents[4]
-NATIVE = ROOT/'trunk/power_factory_validation/dgs_contract_variants/genstat_static_matrix_20261110/native'
+NATIVE = ROOT/'src/tests/data/grids/DGS/native_genstat_static_matrix_pf2024_20261110'
 CASES = json.loads((NATIVE/'trajectory_manifest.json').read_text())['cases']
 
 

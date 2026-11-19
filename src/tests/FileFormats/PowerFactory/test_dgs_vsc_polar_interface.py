@@ -19,7 +19,7 @@ from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmvsc_two_level_block
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_vsc_interfaces import add_native_vsc_polar_interface
 
-DATA = Path(__file__).resolve().parents[4] / 'trunk/power_factory_validation/dgs_contract_variants/data/native_vsc_measurements_pf2024'
+DATA = Path(__file__).resolve().parents[4] / 'src/tests/data/grids/DGS/native_vsc_measurements_pf2024'
 
 
 @pytest.mark.parametrize('frequency_in_hz', [False, True])

@@ -207,7 +207,7 @@ def test_dfig_voltage_controller_is_connected_on_both_sides() -> None:
 
     :return: None.
     """
-    path: Path = Path(__file__).resolve().parents[4] / 'trunk/dynamics/DFIG_RMS_v5_Export.dgs'
+    path: Path = Path(__file__).resolve().parents[4] / 'src/tests/data/grids/DGS/DFIG_RMS_v5_Export.dgs'
     if not path.is_file():
         pytest.skip('Local PowerFactory DFIG export is unavailable')
     else:

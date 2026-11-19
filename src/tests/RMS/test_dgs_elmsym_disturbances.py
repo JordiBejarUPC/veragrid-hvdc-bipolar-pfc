@@ -12,7 +12,7 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, Expr, Var, get_expression_vars
 from VeraGridEngine.enumerations import DynamicSimulationMode
-from trunk.power_factory_validation.elmsym_validation_20261110.validate_elmsym import run
+from tests.RMS.dgs_elmsym_validation import run
 
 
 class SynchronousScenario(Enum):

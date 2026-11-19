@@ -1385,7 +1385,8 @@ def multi_island_pf(multi_circuit: MultiCircuit,
                     t: Union[int, None] = None,
                     logger: Logger = Logger(),
                     bus_dict: Union[Dict[Bus, int], None] = None,
-                    areas_dict: Union[Dict[Area, int], None] = None) -> PowerFlowResults:
+                    areas_dict: Union[Dict[Area, int], None] = None,
+                    numerical_circuit: NumericalCircuit | None = None) -> PowerFlowResults:
     """
     Multiple islands power flow (this is the most generic power flow function)
     :param multi_circuit: MultiCircuit instance
@@ -1396,26 +1397,30 @@ def multi_island_pf(multi_circuit: MultiCircuit,
     :param logger: list of events to add to
     :param bus_dict: Dus object to index dictionary
     :param areas_dict: Area to area index dictionary
+    :param numerical_circuit: Optional precompiled circuit; topology reduction may modify it.
     :return: PowerFlowResults instance
     """
 
-    nc = compile_numerical_circuit_at(
-        circuit=multi_circuit,
-        t_idx=t,
-        scn_idx=scn_idx,
-        apply_temperature=options.apply_temperature_correction,
-        branch_tolerance_mode=options.branch_impedance_tolerance_mode,
-        opf_results=opf_results,
-        use_stored_guess=options.use_stored_guess,
-        bus_dict=bus_dict,
-        areas_dict=areas_dict,
-        control_taps_modules=options.control_taps_modules,
-        control_taps_phase=options.control_taps_phase,
-        control_remote_voltage=options.control_remote_voltage,
-        logger=logger,
-        fill_three_phase=False,  # This worker is only for positive sequence
-        consider_grounded_buses=len(multi_circuit.vsc_devices) > 0
-    )
+    if numerical_circuit is None:
+        nc: NumericalCircuit = compile_numerical_circuit_at(
+            circuit=multi_circuit,
+            t_idx=t,
+            scn_idx=scn_idx,
+            apply_temperature=options.apply_temperature_correction,
+            branch_tolerance_mode=options.branch_impedance_tolerance_mode,
+            opf_results=opf_results,
+            use_stored_guess=options.use_stored_guess,
+            bus_dict=bus_dict,
+            areas_dict=areas_dict,
+            control_taps_modules=options.control_taps_modules,
+            control_taps_phase=options.control_taps_phase,
+            control_remote_voltage=options.control_remote_voltage,
+            logger=logger,
+            fill_three_phase=False,
+            consider_grounded_buses=len(multi_circuit.vsc_devices) > 0
+        )
+    else:
+        nc = numerical_circuit
 
     res = multi_island_pf_nc(nc=nc, options=options, logger=logger)
 

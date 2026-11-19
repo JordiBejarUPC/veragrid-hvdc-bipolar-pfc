@@ -174,8 +174,8 @@ class OptimalPowerFlowDriver(TimeSeriesDriverTemplate):
             self.results.generator_shedding = opf_vars.gen_vars.shedding[0, :]
             self.results.generator_reserve = opf_vars.gen_vars.reserve[0, :]
 
-            self.results.Sf = opf_vars.branch_vars.flows[0, :]
-            self.results.St = -opf_vars.branch_vars.flows[0, :]
+            self.results.Sf = opf_vars.branch_vars.flows[0, :] + 0.5 * opf_vars.branch_vars.losses[0, :]
+            self.results.St = -opf_vars.branch_vars.flows[0, :] + 0.5 * opf_vars.branch_vars.losses[0, :]
             self.results.overloads = (opf_vars.branch_vars.flow_slacks_pos[0, :]
                                       - opf_vars.branch_vars.flow_slacks_neg[0, :])
             self.results.loading = opf_vars.branch_vars.loading[0, :]

@@ -15,6 +15,9 @@ from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
 from VeraGridEngine.Simulations.OPF.opf_ts_results import OptimalPowerFlowTimeSeriesResults
 import VeraGridEngine.Simulations.PowerFlow.power_flow_worker as pf_worker
 from VeraGridEngine.Compilers.circuit_to_pgm import pgm_pf
+from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
+from VeraGridEngine.Compilers.update_data import update_numerical_circuit_at
+from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Compilers.Gslv.activation import GSLV_AVAILABLE, GSLV_UNAVAILABLE_REASON
 from VeraGridEngine.Compilers.Gslv.Simulations.power_flow import gslv_pf, translate_gslv_pf_time_series_results
 from VeraGridEngine.basic_structures import IntVec
@@ -128,6 +131,8 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
         # compile dictionaries once for speed
         bus_dict = {bus: i for i, bus in enumerate(self.grid.buses)}
         areas_dict = {elm: i for i, elm in enumerate(self.grid.areas)}
+        nc: NumericalCircuit | None = None
+        previous_has_opf: bool = False
         self.report_progress(0.0)
         for it, t in enumerate(time_indices):
 
@@ -141,6 +146,34 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             else:
                 opf_results = self.opf_time_series_results
 
+            if self.options.use_numerical_circuit_update:
+                # A topology reduction or a change in OPF override mode requires a fresh circuit.
+                if nc is None or nc.topology_performed or previous_has_opf != (opf_results is not None):
+                    nc = compile_numerical_circuit_at(
+                        circuit=self.grid, t_idx=t, scn_idx=self.scn_idx,
+                        apply_temperature=self.options.apply_temperature_correction,
+                        branch_tolerance_mode=self.options.branch_impedance_tolerance_mode,
+                        opf_results=opf_results, use_stored_guess=self.options.use_stored_guess,
+                        bus_dict=bus_dict, areas_dict=areas_dict,
+                        control_taps_modules=self.options.control_taps_modules,
+                        control_taps_phase=self.options.control_taps_phase,
+                        control_remote_voltage=self.options.control_remote_voltage,
+                        consider_grounded_buses=len(self.grid.vsc_devices) > 0,
+                        logger=self.logger)
+                else:
+                    update_numerical_circuit_at(
+                        nc=nc, circuit=self.grid, t_idx=t, scn_idx=self.scn_idx,
+                        apply_temperature=self.options.apply_temperature_correction,
+                        branch_tolerance_mode=self.options.branch_impedance_tolerance_mode,
+                        opf_results=opf_results, use_stored_guess=self.options.use_stored_guess,
+                        control_taps_modules=self.options.control_taps_modules,
+                        control_taps_phase=self.options.control_taps_phase,
+                        control_remote_voltage=self.options.control_remote_voltage,
+                        logger=self.logger)
+                previous_has_opf = opf_results is not None
+            else:
+                nc = None
+
             # run power flow
             pf_res = pf_worker.multi_island_pf(multi_circuit=self.grid,
                                                t=t,
@@ -148,7 +181,8 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                                                options=self.options,
                                                opf_results=opf_results,
                                                bus_dict=bus_dict,
-                                               areas_dict=areas_dict)
+                                               areas_dict=areas_dict,
+                                               numerical_circuit=nc)
 
             # Copy the complete snapshot payload so every time-series result table stays in sync.
             time_series_results.set_at(it, pf_res)

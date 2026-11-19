@@ -27,6 +27,7 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         "verbose",
         "solver",
         "time_grouping",
+        "use_numerical_circuit_update",
         "zonal_grouping",
         "mip_solver",
         "power_flow_options",
@@ -66,6 +67,7 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         GCProp(key="verbose", tpe=int),
         GCProp(key="solver", tpe=SolverType),
         GCProp(key="time_grouping", tpe=TimeGrouping),
+        GCProp(key="use_numerical_circuit_update", tpe=bool),
         GCProp(key="zonal_grouping", tpe=ZonalGrouping),
         GCProp(key="mip_solver", tpe=MIPSolvers),
         GCProp(key="dispatch_mode", tpe=OpfDispatchMode),
@@ -130,12 +132,14 @@ class OptimalPowerFlowOptions(OptionsTemplate):
                  robust: bool = False,
                  mip_framework: MIPFramework = MIPFramework.PuLP,
                  sddp_cuts: List[SddpCut] | None = None,
-                 sddp_discount_factor: float = 1.0):
+                 sddp_discount_factor: float = 1.0,
+                 use_numerical_circuit_update: bool = True):
         """
         Optimal power flow options
         :param verbose:
         :param solver:
         :param time_grouping:
+        :param use_numerical_circuit_update: Reuse numerical data between time steps when possible.
         :param zonal_grouping:
         :param mip_solver:
         :param power_flow_options:
@@ -169,6 +173,8 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         self.solver = solver
 
         self.time_grouping = time_grouping
+
+        self.use_numerical_circuit_update: bool = use_numerical_circuit_update
 
         self.zonal_grouping = zonal_grouping
 

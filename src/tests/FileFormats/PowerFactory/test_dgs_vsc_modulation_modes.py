@@ -15,9 +15,9 @@ from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs impo
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_vsc_interfaces import get_native_vsc_modulation_factor
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DynamicSimulationMode
-from trunk.power_factory_validation.dgs_contract_variants.compare_exports import read_rows_by_path
+from tests.FileFormats.PowerFactory.dgs_export_rows import read_rows_by_path
 
-DATA = Path(__file__).resolve().parents[4] / 'trunk/power_factory_validation/dgs_contract_variants/data/native_vsc_modulation_pf2024'
+DATA = Path(__file__).resolve().parents[4] / 'src/tests/data/grids/DGS/native_vsc_modulation_pf2024'
 MANIFEST = json.loads((DATA/'manifest.json').read_text())
 
 

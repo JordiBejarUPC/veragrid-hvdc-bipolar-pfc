@@ -23,7 +23,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DynamicSimulationMode, RmsPhysicalMeterKind, VarPowerFlowReferenceType
 
-DATA = Path(__file__).resolve().parents[4] / 'trunk/power_factory_validation/dgs_contract_variants/data/native_vsc_measurements_pf2024'
+DATA = Path(__file__).resolve().parents[4] / 'src/tests/data/grids/DGS/native_vsc_measurements_pf2024'
 
 
 def test_native_export_retains_measurement_instances_and_original_bytes():

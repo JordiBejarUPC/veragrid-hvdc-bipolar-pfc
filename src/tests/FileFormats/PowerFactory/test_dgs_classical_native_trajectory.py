@@ -6,8 +6,8 @@ from typing import Any
 import numpy as np
 
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from trunk.power_factory_validation.dynamic_parity_20261113.summarize_parity import read_trace, channel_errors
-from trunk.power_factory_validation.dynamic_parity_20261113.validate_synchronous import validate_export
+from tests.FileFormats.PowerFactory.dgs_synchronous_parity import read_trace, channel_errors
+from tests.FileFormats.PowerFactory.dgs_synchronous_parity import validate_export
 
 
 def test_classical_model_selector_and_native_fault_response(tmp_path: Path) -> None:
@@ -16,7 +16,7 @@ def test_classical_model_selector_and_native_fault_response(tmp_path: Path) -> N
     :param tmp_path: Isolated simulation result directory.
     :return: None.
     """
-    directory: Path = Path(__file__).resolve().parents[4] / 'trunk/power_factory_validation/dynamic_parity_20261113/classical_native'
+    directory: Path = Path(__file__).resolve().parents[4] / 'src/tests/data/grids/DGS/native_dynamic_parity_pf2024_20261113/classical_native'
     source: DgsCircuit = DgsCircuit()
     path: Path = directory / 'syn_classical_contract.dgs'
     source.parse_dgs(str(path))
