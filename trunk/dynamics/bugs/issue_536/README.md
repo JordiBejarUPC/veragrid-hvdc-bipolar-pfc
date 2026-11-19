@@ -39,7 +39,7 @@ consistent with disabling reactive-limit control. The script does not force
 clipping or emulate old code: issue #536 does not reproduce on this checkout.
 An affected revision should print an unallocated-Q mismatch instead.
 
-This case is separate from the parent folder's `control_q=True` local-load bug.
+This case is separate from the [PV Q-limit/local-load case](../pv_q_limit_local_load/README.md).
 
 ## Exact attached script and shunt extension
 
@@ -49,27 +49,5 @@ scenarios reconstruct Qbus = 52.547620127 MVAr with zero mismatch. Its final
 assertion fails because it expects the historical mismatch to occur. The
 `control_q=True` scenario also balances, within 4.5e-9 MVAr.
 
-The original attachment contains generators, not shunts. Run the additional
-shunt check with:
-
-```bash
-.venv/bin/python trunk/dynamics/bugs/issue_536/check_shunt_q_reporting.py
-```
-
-With reactive-limit control disabled:
-
-| Shunt mode | Required Q injection (MVAr) | Reported Q injection (MVAr) | Missing Q (MVAr) |
-| --- | ---: | ---: | ---: |
-| Locked | 19.379472598 | 19.379472596 | approximately zero |
-| QV droop | 19.379472598 | 19.379472596 | approximately zero |
-| Continuous voltage control | 145.207200878 | 24.200000000 | 121.007200878 |
-
-All three PF runs report convergence. Shunt results use consumption-positive
-signs, so the table negates `results.shunt_q[0]`. The required injection is
-independently calculated as line terminal Q plus the local load consumption.
-
-The continuous case holds 1.1 pu voltage but reports only the original
-susceptance contribution, 20 * 1.1^2 = 24.2 MVAr. Its actual voltage-controller
-contribution is not reconstructed in the shunt result. This is a distinct
-shunt reporting gap; the generator-only conclusion above does not cover it.
-The saved `continuous_shunt_q_reporting.veragrid` contains that example.
+The separate continuous-shunt reporting case is documented in
+[continuous_shunt_q_reporting](../continuous_shunt_q_reporting/README.md).

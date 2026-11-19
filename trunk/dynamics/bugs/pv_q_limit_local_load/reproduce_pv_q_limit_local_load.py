@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 
 # Resolve this checkout so the example also runs without an installed engine.
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "src"))
 
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Branches.line import Line

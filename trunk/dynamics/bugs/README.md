@@ -1,30 +1,15 @@
-# Reactive-limit handling with a local load
+# Power-flow reactive-power cases
 
-Run from the repository root:
+Each folder isolates a different mechanism. Run scripts from the repository root.
 
-```bash
-.venv/bin/python trunk/dynamics/bugs/reproduce_pv_q_limit_local_load.py
-```
+| Folder | Mechanism | Switch reduction | Reactive-limit control |
+| --- | --- | --- | --- |
+| [pv_q_limit_local_load](pv_q_limit_local_load/README.md) | PV-to-PQ switching must preserve local load Q | No | Enabled |
+| [merged_bus_q_allocation](merged_bus_q_allocation/README.md) | Generator Q allocation must gather loads and droop injections on merged nodes | Control cases with and without switches | Disabled |
+| [issue_536](issue_536/README.md) | Unconstrained generator/battery Q must not be clipped during reporting | No | Disabled |
+| [continuous_shunt_q_reporting](continuous_shunt_q_reporting/README.md) | Continuous voltage-shunt output must include its solved control contribution | No | Disabled |
 
-The script creates two buses, one line, a reference generator, a PV generator
-and a local load. It saves the loaded case as `pv_q_limit_local_load.veragrid`.
-
-The PV generator requests 1.1 pu voltage and has Q limits of -10 to +20 MVAr.
-Its active output is 10 MW; the load consumes 40 MW and 30 MVAr.
-The script explicitly selects Newton–Raphson with reactive-limit control enabled.
-For GUI reproduction, open the saved grid and select those same PF options.
-
-At the upper Q limit, the expected net injection at the loaded bus is:
-
-```text
-Qgenerator - Qload = 20 - 30 = -10 MVAr
-```
-
-On the affected code, PF reports convergence but the line terminal and reported
-bus injection are +20 MVAr. Device powers therefore leave a 30 MVAr mismatch.
-The zero-reactive-load control case balances correctly.
-
-The script compares the line terminal flow with device powers independently of
-the reported aggregate bus power. After a fix, both cases should print BALANCED.
-This example establishes the local-load/limit bug; it does not establish the
-cause of every reactive-power discrepancy in the GB model or issue #536.
+The merged-bus allocation case is additional coverage beyond commit
+`98200aa26c`. Its disabled Q-limit control separates result allocation from
+PV-to-PQ equation switching. A converged run alone is insufficient: check the
+physical balance reconstructed from device powers and line-terminal flow.
