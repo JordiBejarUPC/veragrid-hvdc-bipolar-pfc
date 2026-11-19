@@ -12,6 +12,7 @@ from VeraGridEngine.Simulations.Derivatives.ac_jacobian import create_J_vc_csc
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (compute_fx_error,
                                                                                     power_flow_post_process_nonlinear)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls import (control_q_inside_method,
+                                                                                     get_reactive_power_control_contributions,
                                                                                      DiscreteShuntControlState,
                                                                                      QvDroopControlState,
                                                                                      compute_slack_distribution)
@@ -218,11 +219,13 @@ class PfBasicFormulation(PfFormulationTemplate):
                 # check and adjust the reactive power
                 # this function passes pv buses to pq when the limits are violated,
                 # but not pq to pv because that is unstable
-                changed, pv, pq, pqv, p = control_q_inside_method(self.Scalc, self.S0,
-                                                                  self.pv, self.pq,
-                                                                  self.pqv, self.p,
-                                                                  self.Qmin,
-                                                                  self.Qmax)
+                fixed_q: Vec
+                voltage_q: Vec
+                fixed_q, voltage_q = get_reactive_power_control_contributions(
+                    self.nc, self.Vm, self.I0, self.Y0, np.zeros(self.nc.nbus, dtype=float))
+                changed, pv, pq, pqv, p = control_q_inside_method(
+                    self.Scalc, self.S0, self.pv, self.pq, self.pqv, self.p,
+                    self.Qmin, self.Qmax, fixed_q, voltage_q, self.nc.bus_data.voltage_control_bus_idx)
 
                 if len(changed) > 0:
                     any_change = True

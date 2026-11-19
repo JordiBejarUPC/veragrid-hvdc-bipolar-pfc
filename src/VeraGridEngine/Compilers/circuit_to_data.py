@@ -98,10 +98,12 @@ def set_bus_control_voltage(i: int,
             bus_data.set_bus_mode(j, BusMode.PQV_tpe)
             # bus_data.bus_types[i] = BusMode.P_tpe.value  # local bus to P type
             bus_data.set_bus_mode(i, BusMode.P_tpe)
+            bus_data.voltage_control_bus_idx[i] = j
         else:
             # local voltage control
             # bus_data.bus_types[i] = BusMode.PV_tpe.value  # set as PV
             bus_data.set_bus_mode(i, BusMode.PV_tpe)
+            bus_data.voltage_control_bus_idx[i] = i
 
     controlled_bus_idx = j if remote_control and j > -1 and j != i else i
 
@@ -402,6 +404,27 @@ def get_bus_data(bus_data: BusData,
     return None
 
 
+def accumulate_load_like_reactive_injections(
+        data: LoadData, device_index: int, bus_data: BusData, bus_index: int,
+) -> None:
+    """Compile fixed reactive contributions before equipment-Q allocation.
+
+    :param data: Load-like powers, currents and admittances in load convention.
+    :param device_index: Device row after activity and unit conversion are resolved.
+    :param bus_data: Receiving original-bus reactive contribution arrays.
+    :param bus_index: Physical connection bus, including PV and remote-control buses.
+    :return: None.
+    """
+    if data.active[device_index]:
+        # Negating consumption-positive storage gives the injected Q that
+        # must be removed before checking or sharing equipment reactive power.
+        bus_data.q_fixed[bus_index] -= data.S[device_index].imag
+        bus_data.ii_fixed[bus_index] -= data.I[device_index].imag
+        bus_data.b_fixed[bus_index] -= data.Y[device_index].imag
+    else:
+        pass
+
+
 def get_load_data(data: LoadData,
                   circuit: MultiCircuit,
                   bus_dict: Dict[Bus, int],
@@ -641,11 +664,8 @@ def get_load_data(data: LoadData,
                 data.Y[ii] /= 1000.0
                 data.cost[ii] /= 1000.0
 
-            # reactive power sharing data
-            if data.active[ii]:
-                bus_data.q_fixed[i] -= data.S[ii].imag
-                bus_data.ii_fixed[i] -= data.I[ii].imag
-                bus_data.b_fixed[i] -= data.Y[ii].imag
+            accumulate_load_like_reactive_injections(
+                data=data, device_index=ii, bus_data=bus_data, bus_index=i)
 
         # data.C_bus_elm[i, ii] = 1
         ii += 1
@@ -757,14 +777,8 @@ def get_load_data(data: LoadData,
                 data.S[ii] /= 1000.0
                 data.cost[ii] /= 1000.0
 
-            # reactive power-sharing data
-            if data.active[ii]:
-                if data.q_droop[ii] > 0.0:
-                    bus_data.q_fixed[i] -= data.S[ii].imag
-                else:
-                    bus_data.q_fixed[i] += data.S[ii].imag
-                # bus_data.ii_fixed[i] += data.I[ii].imag
-                # bus_data.b_fixed[i] += data.Y[ii].imag
+            accumulate_load_like_reactive_injections(
+                data=data, device_index=ii, bus_data=bus_data, bus_index=i)
 
         # data.C_bus_elm[i, ii] = 1
         ii += 1
@@ -835,11 +849,8 @@ def get_load_data(data: LoadData,
                 data.S[ii] /= 1000.0
                 data.cost[ii] /= 1000.0
 
-            # reactive power-sharing data
-            if data.active[ii]:
-                bus_data.q_fixed[i] += data.S[ii].imag
-                bus_data.ii_fixed[i] += data.I[ii].imag
-                bus_data.b_fixed[i] += data.Y[ii].imag
+            accumulate_load_like_reactive_injections(
+                data=data, device_index=ii, bus_data=bus_data, bus_index=i)
 
         # data.C_bus_elm[i, ii] = 1
         ii += 1
@@ -886,11 +897,8 @@ def get_load_data(data: LoadData,
                 data.I[ii] /= 1000.0
                 data.cost[ii] /= 1000.0
 
-                # reactive power-sharing data
-            if data.active[ii]:
-                bus_data.q_fixed[i] += data.S[ii].imag
-                bus_data.ii_fixed[i] += data.I[ii].imag
-                bus_data.b_fixed[i] += data.Y[ii].imag
+            accumulate_load_like_reactive_injections(
+                data=data, device_index=ii, bus_data=bus_data, bus_index=i)
 
         # data.C_bus_elm[i, ii] = 1
         ii += 1

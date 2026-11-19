@@ -16,8 +16,7 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
     compute_fx_error, power_flow_post_process_nonlinear_3ph, floating_star_currents, floating_star_powers,
     asynchronous_gen_currents, asynchronous_impedance, active_power_mismatch, solve_slip
 )
-from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls import (control_q_inside_method,
-                                                                                     compute_slack_distribution)
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls import compute_slack_distribution
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (compute_current,
                                                                                     compute_power,
@@ -3272,27 +3271,9 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             else:
                 any_change = False
 
-            # update Q limits control
-            if self.options.control_Q and (len(self.pv) + len(self.p)) > 0:
-
-                # check and adjust the reactive power
-                # this function passes pv buses to pq when the limits are violated,
-                # but not pq to pv because that is unstable
-                changed, pv, pq, pqv, p = control_q_inside_method(self.Scalc,
-                                                                  self.S0,
-                                                                  self.pv, self.pq,
-                                                                  self.pqv, self.p,
-                                                                  self.Qmin,
-                                                                  self.Qmax)
-
-                if len(changed) > 0:
-                    any_change = True
-
-                    # update the bus type lists
-                    self.update_bus_types(pq=pq, pv=pv, pqv=pqv, p=p)
-
-                    # the composition of x may have changed, so recompute
-                    x = self.var2x()
+            # PositiveSequenceControl limits the equipment-Q unknown directly.
+            # Keep phase load KCL intact; a second balanced-net-Q transition
+            # would overwrite S0 without changing these current-injection laws.
 
             # update Slack control
             if self.options.distributed_slack:

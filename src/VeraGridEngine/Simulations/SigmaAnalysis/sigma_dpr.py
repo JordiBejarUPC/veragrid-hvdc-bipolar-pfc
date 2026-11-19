@@ -25,7 +25,8 @@ from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls import (DiscreteShuntControlState,
                                                                                      QvDroopControlState,
                                                                                      compute_slack_distribution,
-                                                                                     control_q_inside_method)
+                                                                                     control_q_inside_method,
+                                                                                     get_reactive_power_control_contributions)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.helm_dpr import (DprAdmittanceControlView,
                                                                             DprCoefficientPath,
                                                                             DprSegmentResult,
@@ -387,6 +388,12 @@ def sigma_dpr(nc: NumericalCircuit,
         if norm_f < controls_tol:
             if control_q and Qmin is not None and Qmax is not None and (len(active_pv) + len(active_p)) > 0:
                 Scalc_pu: CxVec = cf.compute_power(active_Ybus, path.V)
+                fixed_q: Vec
+                voltage_q: Vec
+                zero_injection: CxVec = np.zeros(nc.nbus, dtype=complex)
+                fixed_q, voltage_q = get_reactive_power_control_contributions(
+                    nc, np.abs(path.V), zero_injection, zero_injection, np.zeros(nc.nbus, dtype=float))
+                fixed_q += active_S0.imag - S0.imag
                 changed, active_pv, active_pq, active_pqv, active_p = control_q_inside_method(
                     Scalc=Scalc_pu,
                     S0=active_S0,
@@ -395,7 +402,10 @@ def sigma_dpr(nc: NumericalCircuit,
                     pqv=active_pqv,
                     p=active_p,
                     Qmin=Qmin,
-                    Qmax=Qmax
+                    Qmax=Qmax,
+                    Qfixed=fixed_q,
+                    Qvoltage=voltage_q,
+                    voltage_control_bus=nc.bus_data.voltage_control_bus_idx
                 )
                 controls_pending = len(changed) > 0
             else:

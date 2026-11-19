@@ -1263,6 +1263,27 @@ class NumericalCircuit:
                         # preserve the control status and controlled set-points on the surviving bus
                         self.bus_data.propagate_controls(chosen_idx=i0, other_idx=sub_island)
 
+            # A regulator can move onto another electrical node, and its
+            # controlled voltage may be remote. Retain both ends of that pair.
+            original_control_targets: IntVec = self.bus_data.voltage_control_bus_idx.copy()
+            self.bus_data.voltage_control_bus_idx[:] = self.__bus_map_arr
+            source_index: int
+            for source_index in range(self.nbus):
+                if (self.bus_data.is_p_controlled[source_index]
+                        and not self.bus_data.is_q_controlled[source_index]):
+                    self.bus_data.voltage_control_bus_idx[self.__bus_map_arr[source_index]] = (
+                        self.__bus_map_arr[original_control_targets[source_index]])
+                else:
+                    pass
+
+            # Gather physical-bus fixed contributions before island slicing,
+            # so loads behind switches remain part of their electrical node.
+            fixed_contribution: Vec
+            for fixed_contribution in (self.bus_data.q_fixed,
+                                       self.bus_data.ii_fixed, self.bus_data.b_fixed):
+                fixed_contribution[:] = np.bincount(
+                    self.__bus_map_arr, weights=fixed_contribution, minlength=self.nbus)
+
             # remap
             self.passive_branch_data.remap(self.__bus_map_arr)
             self.active_branch_data.remap(self.__bus_map_arr)

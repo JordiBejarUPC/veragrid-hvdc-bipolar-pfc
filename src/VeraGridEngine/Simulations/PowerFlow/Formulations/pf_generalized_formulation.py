@@ -15,6 +15,7 @@ import VeraGridEngine.Simulations.Derivatives.csc_derivatives as deriv
 from VeraGridEngine.Utils.NumericalMethods.common import find_closest_number, make_complex
 from VeraGridEngine.Utils.Sparse.csc2 import (CSC, CxCSC, scipy_to_mat, sp_slice, csc_stack_2d_ff)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls import (control_q_for_generalized_method,
+                                                                                     get_reactive_power_control_contributions,
                                                                                      DiscreteShuntControlState,
                                                                                      QvDroopControlState,
                                                                                      compute_slack_distribution)
@@ -1535,11 +1536,18 @@ class PfGeneralizedFormulation(PfFormulationTemplate):
 
                 # check and adjust the reactive power
                 # only update once, from voltage regulated to PQ injection
-                i_k_vm = np.setdiff1d(np.arange(self.nc.nbus), self.i_u_vm)
-                pv = np.intersect1d(i_k_vm, self.i_k_p)
-                changed, i_u_vm, i_k_q = control_q_for_generalized_method(self.Scalc, self.S0,
-                                                                          pv, self.i_u_vm, self.i_k_q,
-                                                                          self.Qmin, self.Qmax)
+                # Eligible equipment buses have specified P and free Q;
+                # this includes both local PV and remote-regulating P buses.
+                free_q: IntVec = np.setdiff1d(np.arange(self.nc.nbus), self.i_k_q)
+                pv = np.intersect1d(free_q, self.i_k_p)
+                fixed_q: Vec
+                voltage_q: Vec
+                fixed_q, voltage_q = get_reactive_power_control_contributions(
+                    self.nc, self.Vm, self.I0, self.Y0,
+                    np.zeros(self.nc.nbus, dtype=float))
+                changed, i_u_vm, i_k_q = control_q_for_generalized_method(
+                    self.Scalc, self.S0, pv, self.i_u_vm, self.i_k_q,
+                    self.Qmin, self.Qmax, fixed_q, voltage_q, self.nc.bus_data.voltage_control_bus_idx)
 
                 if len(changed) > 0:
                     any_change = True

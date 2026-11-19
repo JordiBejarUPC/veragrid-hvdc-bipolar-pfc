@@ -128,6 +128,7 @@ class BusData:
         "substations",
         "q_shared_total",
         "q_fixed",
+        "voltage_control_bus_idx",
         "ii_fixed",
         "b_fixed",
         "original_idx",
@@ -167,6 +168,8 @@ class BusData:
         # This is the fixed amount of Q that is Subtrated from Qbus to compute
         # the Q of each generator, battery and shunt controlling
         self.q_fixed = np.zeros(nbus, dtype=float)
+        # Location of the voltage target owned by each local Q regulator.
+        self.voltage_control_bus_idx: IntVec = np.arange(nbus, dtype=int)
         self.ii_fixed = np.zeros(nbus, dtype=float)  # same concept, but imag current from loads
         self.b_fixed = np.zeros(nbus, dtype=float)  # same concept, but susceptance from shunts
 
@@ -207,6 +210,11 @@ class BusData:
 
         data.q_shared_total = self.q_shared_total[elm_idx]
         data.q_fixed = self.q_fixed[elm_idx]
+        local_lookup: IntVec = np.full(self.nbus, -1, dtype=int)
+        local_lookup[elm_idx] = np.arange(len(elm_idx), dtype=int)
+        local_targets: IntVec = local_lookup[self.voltage_control_bus_idx[elm_idx]]
+        data.voltage_control_bus_idx = np.where(
+            local_targets >= 0, local_targets, np.arange(len(elm_idx), dtype=int))
         data.ii_fixed = self.ii_fixed[elm_idx]
         data.b_fixed = self.b_fixed[elm_idx]
 
@@ -256,6 +264,7 @@ class BusData:
 
         data.q_shared_total = self.q_shared_total.copy()
         data.q_fixed = self.q_fixed.copy()
+        data.voltage_control_bus_idx = self.voltage_control_bus_idx.copy()
         data.ii_fixed = self.ii_fixed.copy()
         data.b_fixed = self.b_fixed.copy()
 
