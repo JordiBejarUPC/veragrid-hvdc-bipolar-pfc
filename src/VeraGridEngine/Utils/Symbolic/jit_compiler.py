@@ -1175,6 +1175,9 @@ class SubexpressionAnalyzer:
         # hash would follow the random variable uids, change the generated source in every process
         # and defeat the content-addressed numba disk cache.
         candidates.sort(key=_get_cse_candidate_benefit, reverse=True)
+        # A subexpression is strictly simpler than any expression containing it, so numbering by complexity
+        # (stable on benefit) defines every nested temporary before the temporaries that read it.
+        candidates.sort(key=self._get_candidate_complexity)
         temp_vars: Dict[str, str] = dict()
         for i, (_, expr_hash) in enumerate(candidates):
             temp_vars[expr_hash] = f"_t{i}"
@@ -1301,6 +1304,15 @@ class SubexpressionAnalyzer:
                 pass
             expression_names[id(node)] = temporary
         return assignments[:assignment_count], expression_names
+
+    def _get_candidate_complexity(self, candidate: Tuple[int, str]) -> int:
+        """
+        Return the complexity of one CSE candidate.
+
+        :param candidate: Pair ``(benefit, expression_hash)``.
+        :return: Complexity of the candidate expression.
+        """
+        return self.expr_complexity[candidate[1]]
 
     def _count_subexpressions(self, node: Expr)->None:
         if isinstance(node, (Const, Var)):
@@ -1478,8 +1490,11 @@ class SymbolicToPythonVisitor:
         :return: Python code string representation of the node.
         :rtype: str
         """
-        # 1. CSE (Common Subexpression Elimination) Check
-        if self.analyzer is not None and self.cse_map is not None and not self.in_cse_def:
+        # 1. CSE (Common Subexpression Elimination) Check. Only the root of a CSE definition is spelled out;
+        # its nested subexpressions reuse the temporaries already defined before it.
+        if self.in_cse_def:
+            self.in_cse_def = False
+        elif self.analyzer is not None and self.cse_map is not None:
             if not isinstance(node, (Var, Const)):
                 h: str = self.analyzer.hash_expr(node)
                 if h in self.cse_map:
@@ -1933,8 +1948,10 @@ class ADVisitor(SymbolicToPythonVisitor):
         """
         Dispatches node processing for Automatic Differentiation using explicit type matching.
         """
-        # 1. CSE Check
-        if self.analyzer is not None and self.cse_map is not None and not self.in_cse_def:
+        # 1. CSE Check. Only the root of a CSE definition is spelled out.
+        if self.in_cse_def:
+            self.in_cse_def = False
+        elif self.analyzer is not None and self.cse_map is not None:
             if not isinstance(node, (Var, Const)):
                 h_hash: str = self.analyzer.hash_expr(node)
                 if h_hash in self.cse_map:
