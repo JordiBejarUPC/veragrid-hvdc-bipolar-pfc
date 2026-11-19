@@ -23,6 +23,8 @@ def test_static_generator_droop_seed_uses_solved_voltage():
     grid.add_static_generator(bus=bus, api_obj=device)
     problem = object.__new__(RmsProblemTemplate)
     problem.grid = grid
+    problem.t_idx = None
+    problem.scn_idx = 0
     problem.power_flow_results = SimpleNamespace(voltage=np.array([0.98 + 0j]))
 
     injection = problem.get_static_generator_injection_data(device, {bus: 0})

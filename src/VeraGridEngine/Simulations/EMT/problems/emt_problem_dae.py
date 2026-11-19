@@ -1312,6 +1312,8 @@ class EmtProblemDae(EmtProblemTemplate):
       - Initializes PF-based guesses AND evaluates mdl.init_eqs explicitly (Explicit init).
     """
     __slots__ = (
+        "t_idx",
+        "scn_idx",
         "logger",
         "options",
         "power_flow_results",
@@ -1358,7 +1360,9 @@ class EmtProblemDae(EmtProblemTemplate):
                  pf_results: PowerFlowResults | None = None,
                  progress_signal: DummySignal | None = None,
                  progress_text: DummySignal | None = None,
-                 logger: Logger | None = None) -> None:
+                 logger: Logger | None = None,
+                 t_idx: int | None = None,
+                 scn_idx: int = 0) -> None:
         """
         Initializes the EMT Problem by parsing the grid and passing the
         resulting mathematical block to the BaseProblem constructor.
@@ -1369,11 +1373,15 @@ class EmtProblemDae(EmtProblemTemplate):
         :param progress_signal: progress_signal
         :param progress_text: progress_text
         :param logger: Optional logger owned by the simulation driver.
+        :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
+        :param scn_idx: Scenario column matching the power-flow result.
         """
         # Structural collection can emit diagnostics before the base problem is
         # constructed. Keep the supplied owner or create one for default callers.
         self.logger: Logger = Logger() if logger is None else logger
         self.grid = grid
+        self.t_idx: int | None = t_idx
+        self.scn_idx: int = scn_idx
         self.options: EmtOptions = options
         # This constructor initializes devices, so resolve selection before assembly.
         sparse_solver_backend_provider: SparseLinearSolverBackendProvider = resolve_emt_sparse_solver_backend_provider(
@@ -4131,6 +4139,8 @@ class EmtProblemDae(EmtProblemTemplate):
             mdl=br_working_mdl,
             problem_mapping=static_parameter_values_mapping,
             logger=self.logger,
+            t_idx=self.t_idx,
+            scn_idx=self.scn_idx,
         )
 
         if branch.device_type == DeviceType.VscDevice:
@@ -4825,6 +4835,8 @@ class EmtProblemDae(EmtProblemTemplate):
             mdl=inj_working_mdl,
             problem_mapping=static_parameter_values_mapping,
             logger=self.logger,
+            t_idx=self.t_idx,
+            scn_idx=self.scn_idx,
         )
         self._assign_event_mapping_value_if_present(
             mdl=inj_working_mdl,
@@ -5194,7 +5206,7 @@ class EmtProblemDae(EmtProblemTemplate):
             generator_battery_count_same_bus[bus_idx] = 0
         for inj in injection_devices:
             bus_idx_local: int = bus_dict[inj.bus]
-            if inj.active:
+            if inj.get_active_at(self.t_idx, scn_idx=self.scn_idx):
                 if inj.device_type == DeviceType.GeneratorDevice:
                     generator_battery_count_same_bus[bus_idx_local] += 1
                 elif inj.device_type == DeviceType.BatteryDevice:
@@ -5251,6 +5263,8 @@ class EmtProblemDae(EmtProblemTemplate):
                     mdl=mapped_injection.emt_model,
                     problem_mapping=static_parameter_values_mapping,
                     logger=self.logger,
+                    t_idx=self.t_idx,
+                    scn_idx=self.scn_idx,
                 )
             else:
                 pass
@@ -5876,17 +5890,26 @@ class EmtProblemDae(EmtProblemTemplate):
         uses totals split equally across ABC. Consumption is negative injection.
         """
         if self.power_flow_results_3ph is not None:
-            active_power, reactive_power = get_load_power_phase_values_pu_abc(load, self.grid.Sbase)
-            current_real, current_imag = get_load_current_phase_values_pu_abc(load, self.grid.Sbase)
-            conductance, susceptance = get_load_impedance_phase_values_pu_abc(load, self.grid.Sbase)
+            active_power, reactive_power = get_load_power_phase_values_pu_abc(load, self.grid.Sbase, t_idx=self.t_idx, scn_idx=self.scn_idx)
+            current_real, current_imag = get_load_current_phase_values_pu_abc(load, self.grid.Sbase, t_idx=self.t_idx, scn_idx=self.scn_idx)
+            conductance, susceptance = get_load_impedance_phase_values_pu_abc(load, self.grid.Sbase, t_idx=self.t_idx, scn_idx=self.scn_idx)
             constant_power = active_power + 1j * reactive_power
             current_coefficient = current_real - 1j * current_imag
             impedance_coefficient = conductance - 1j * susceptance
         else:
             phase_base = 3.0 * self.grid.Sbase
-            constant_power = np.full(3, complex(load.P, load.Q) / phase_base)
-            current_coefficient = np.full(3, complex(load.Ir, -load.Ii) / phase_base)
-            impedance_coefficient = np.full(3, complex(load.G, -load.B) / phase_base)
+            constant_power = np.full(3, complex(
+                load.get_P_at(self.t_idx, scn_idx=self.scn_idx),
+                load.get_Q_at(self.t_idx, scn_idx=self.scn_idx),
+            ) / phase_base)
+            current_coefficient = np.full(3, complex(
+                load.get_Ir_at(self.t_idx, scn_idx=self.scn_idx),
+                -load.get_Ii_at(self.t_idx, scn_idx=self.scn_idx),
+            ) / phase_base)
+            impedance_coefficient = np.full(3, complex(
+                load.get_G_at(self.t_idx, scn_idx=self.scn_idx),
+                -load.get_B_at(self.t_idx, scn_idx=self.scn_idx),
+            ) / phase_base)
 
         voltages = self._get_bus_voltage_vector(bus_index)
         power_vector = _zero_ac_power_vector()
@@ -5911,12 +5934,12 @@ class EmtProblemDae(EmtProblemTemplate):
         conductance: np.ndarray
         susceptance: np.ndarray
         if self.power_flow_results_3ph is not None:
-            conductance, susceptance = get_shunt_phase_values_pu_abc(shunt, self.grid.Sbase)
+            conductance, susceptance = get_shunt_phase_values_pu_abc(shunt, self.grid.Sbase, t_idx=self.t_idx, scn_idx=self.scn_idx)
         else:
             unit_scale: float = 1000.0 if shunt.use_kw else 1.0
             phase_base: float = 3.0 * self.grid.Sbase * unit_scale
-            conductance = np.full(3, float(shunt.G) / phase_base)
-            susceptance = np.full(3, float(shunt.B) / phase_base)
+            conductance = np.full(3, float(shunt.get_G_at(self.t_idx, scn_idx=self.scn_idx)) / phase_base)
+            susceptance = np.full(3, float(shunt.get_B_at(self.t_idx, scn_idx=self.scn_idx)) / phase_base)
 
         voltages: np.ndarray = self._get_bus_voltage_vector(bus_index)
         power_vector: np.ndarray = _zero_ac_power_vector()
@@ -6017,8 +6040,8 @@ class EmtProblemDae(EmtProblemTemplate):
             else:
                 return False
             if (
-                    generator.get_active_at(None, scn_idx=0)
-                    and generator.get_control_mode_prof_at(None, scn_idx=0) == GeneratorControlMode.V
+                    generator.get_active_at(self.t_idx, scn_idx=self.scn_idx)
+                    and generator.get_control_mode_prof_at(self.t_idx, scn_idx=self.scn_idx) == GeneratorControlMode.V
                     and (generator.control_bus is None or generator.control_bus is bus)
                     and generator.conn == ShuntConnectionType.GroundedStar
                     and not generator.use_reactive_power_curve and not generator.use_kw
@@ -6026,10 +6049,10 @@ class EmtProblemDae(EmtProblemTemplate):
                 pass
             else:
                 return False
-            scheduled_p[row] = generator.get_P_at(None, scn_idx=0)
-            qmin[row] = generator.get_Qmin_at(None, scn_idx=0)
-            qmax[row] = generator.get_Qmax_at(None, scn_idx=0)
-            vset[row] = generator.get_Vset_at(None, scn_idx=0)
+            scheduled_p[row] = generator.get_P_at(self.t_idx, scn_idx=self.scn_idx)
+            qmin[row] = generator.get_Qmin_at(self.t_idx, scn_idx=self.scn_idx)
+            qmax[row] = generator.get_Qmax_at(self.t_idx, scn_idx=self.scn_idx)
+            vset[row] = generator.get_Vset_at(self.t_idx, scn_idx=self.scn_idx)
             if (
                     np.isfinite(scheduled_p[row]) and np.isfinite(qmin[row])
                     and np.isfinite(qmax[row]) and qmin[row] <= qmax[row]
@@ -6302,6 +6325,8 @@ class EmtProblemDae(EmtProblemTemplate):
                         grid=grid, power_flow_results=self.power_flow_results,
                         injection=injection, bus_dict=bus_dict,
                         generator_index=generator_index, battery_index=battery_index,
+                        t_idx=self.t_idx,
+                        scn_idx=self.scn_idx,
                     )
                     if injection.bus.is_dc:
                         operating_point.set_dc_seed(injection_index, float(device_power.real))
@@ -6312,7 +6337,7 @@ class EmtProblemDae(EmtProblemTemplate):
             else:
                 phase_power: np.ndarray = np.zeros(4, dtype=np.complex128)
 
-                if injection.active:
+                if injection.get_active_at(self.t_idx, scn_idx=self.scn_idx):
                     if injection.device_type == DeviceType.GeneratorDevice:
                         # Source powers are assigned after all fixed injections
                         # have been removed from the solved bus target.
@@ -6330,12 +6355,16 @@ class EmtProblemDae(EmtProblemTemplate):
                         phase_p_abc, phase_q_abc = get_load_power_phase_values_pu_abc(
                             load=injection,
                             Sbase=grid.Sbase,
+                            t_idx=self.t_idx,
+                            scn_idx=self.scn_idx,
                         )
                         phase_power[1:4] = phase_p_abc + 1.0j * phase_q_abc
                     elif injection.device_type == DeviceType.ExternalGridDevice:
                         phase_p_abc, phase_q_abc = get_load_power_phase_values_pu_abc(
                             load=injection,
                             Sbase=grid.Sbase,
+                            t_idx=self.t_idx,
+                            scn_idx=self.scn_idx,
                         )
                         phase_power[1:4] = -(phase_p_abc + 1.0j * phase_q_abc)
                     elif injection.device_type == DeviceType.ShuntDevice:
@@ -6354,6 +6383,8 @@ class EmtProblemDae(EmtProblemTemplate):
                         current_real_abc, current_imaginary_abc = get_current_injection_phase_values_pu_abc(
                             current_injection=injection,
                             Sbase=grid.Sbase,
+                            t_idx=self.t_idx,
+                            scn_idx=self.scn_idx,
                         )
                         voltage_vector: np.ndarray = self._get_bus_voltage_vector(bus_index)
                         phase_index: int = 1
@@ -6409,14 +6440,14 @@ class EmtProblemDae(EmtProblemTemplate):
             generator: INJECTION_DEVICE_TYPES = generators[generator_index]
             generator_unit_scale: float = 1000.0 if generator.use_kw else 1.0
             generator_bus_indices[generator_index] = int(bus_dict[generator.bus])
-            generator_p_min[generator_index] = float(generator.Pmin) / generator_unit_scale / (3.0 * sbase)
-            generator_p_max[generator_index] = float(generator.Pmax) / generator_unit_scale / (3.0 * sbase)
-            generator_q_min[generator_index] = float(generator.Qmin) / generator_unit_scale / (3.0 * sbase)
-            generator_q_max[generator_index] = float(generator.Qmax) / generator_unit_scale / (3.0 * sbase)
-            generator_status[generator_index] = bool(generator.active and not generator.bus.is_dc)
+            generator_p_min[generator_index] = float(generator.get_Pmin_at(self.t_idx, scn_idx=self.scn_idx)) / generator_unit_scale / (3.0 * sbase)
+            generator_p_max[generator_index] = float(generator.get_Pmax_at(self.t_idx, scn_idx=self.scn_idx)) / generator_unit_scale / (3.0 * sbase)
+            generator_q_min[generator_index] = float(generator.get_Qmin_at(self.t_idx, scn_idx=self.scn_idx)) / generator_unit_scale / (3.0 * sbase)
+            generator_q_max[generator_index] = float(generator.get_Qmax_at(self.t_idx, scn_idx=self.scn_idx)) / generator_unit_scale / (3.0 * sbase)
+            generator_status[generator_index] = bool(generator.get_active_at(self.t_idx, scn_idx=self.scn_idx) and not generator.bus.is_dc)
             if self.power_flow_results is None:
-                generator_p_base[generator_index] = float(generator.P) / generator_unit_scale / (3.0 * sbase)
-                generator_q_base[generator_index] = float(generator.Q) / generator_unit_scale / (3.0 * sbase)
+                generator_p_base[generator_index] = float(generator.get_P_at(self.t_idx, scn_idx=self.scn_idx)) / generator_unit_scale / (3.0 * sbase)
+                generator_q_base[generator_index] = float(generator.get_Q_at(self.t_idx, scn_idx=self.scn_idx)) / generator_unit_scale / (3.0 * sbase)
             else:
                 generator_p_base[generator_index] = (
                         float(self.power_flow_results.gen_p[generator_index]) / (3.0 * sbase)
@@ -6439,14 +6470,14 @@ class EmtProblemDae(EmtProblemTemplate):
             battery: INJECTION_DEVICE_TYPES = batteries[battery_index]
             battery_unit_scale: float = 1000.0 if battery.use_kw else 1.0
             battery_bus_indices[battery_index] = int(bus_dict[battery.bus])
-            battery_p_min[battery_index] = float(battery.Pmin) / battery_unit_scale / (3.0 * sbase)
-            battery_p_max[battery_index] = float(battery.Pmax) / battery_unit_scale / (3.0 * sbase)
-            battery_q_min[battery_index] = float(battery.Qmin) / battery_unit_scale / (3.0 * sbase)
-            battery_q_max[battery_index] = float(battery.Qmax) / battery_unit_scale / (3.0 * sbase)
-            battery_status[battery_index] = bool(battery.active and not battery.bus.is_dc)
+            battery_p_min[battery_index] = float(battery.get_Pmin_at(self.t_idx, scn_idx=self.scn_idx)) / battery_unit_scale / (3.0 * sbase)
+            battery_p_max[battery_index] = float(battery.get_Pmax_at(self.t_idx, scn_idx=self.scn_idx)) / battery_unit_scale / (3.0 * sbase)
+            battery_q_min[battery_index] = float(battery.get_Qmin_at(self.t_idx, scn_idx=self.scn_idx)) / battery_unit_scale / (3.0 * sbase)
+            battery_q_max[battery_index] = float(battery.get_Qmax_at(self.t_idx, scn_idx=self.scn_idx)) / battery_unit_scale / (3.0 * sbase)
+            battery_status[battery_index] = bool(battery.get_active_at(self.t_idx, scn_idx=self.scn_idx) and not battery.bus.is_dc)
             if self.power_flow_results is None:
-                battery_p_base[battery_index] = float(battery.P) / battery_unit_scale / (3.0 * sbase)
-                battery_q_base[battery_index] = float(battery.Q) / battery_unit_scale / (3.0 * sbase)
+                battery_p_base[battery_index] = float(battery.get_P_at(self.t_idx, scn_idx=self.scn_idx)) / battery_unit_scale / (3.0 * sbase)
+                battery_q_base[battery_index] = float(battery.get_Q_at(self.t_idx, scn_idx=self.scn_idx)) / battery_unit_scale / (3.0 * sbase)
             else:
                 battery_p_base[battery_index] = (
                         float(self.power_flow_results.battery_p[battery_index]) / (3.0 * sbase)
@@ -7943,7 +7974,7 @@ class EmtProblemDae(EmtProblemTemplate):
                         if self.event_params_values[seed_index] > 0.5:
                             self._set_runtime_parameter_value_by_uid(
                                 uid=closed_mode.uid,
-                                value=1.0 if branch.active else 0.0,
+                                value=1.0 if branch.get_active_at(self.t_idx, scn_idx=self.scn_idx) else 0.0,
                             )
 
     def _initialize_mode_event_state(self) -> None:

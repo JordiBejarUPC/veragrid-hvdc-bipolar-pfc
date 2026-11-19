@@ -27,7 +27,9 @@ def build_emt_problem(grid: MultiCircuit,
                       pf_results: PowerFlowResults | None = None,
                       pf_results_3ph: PowerFlowResults3Ph | None = None,
                       progress_signal: DummySignal | None = None,
-                      logger: Logger | None = None) -> EmtProblemDae:
+                      logger: Logger | None = None,
+                      t_idx: int | None = None,
+                      scn_idx: int = 0) -> EmtProblemDae:
     """
     Build the EMT problem implementation selected in the simulation options.
 
@@ -37,6 +39,8 @@ def build_emt_problem(grid: MultiCircuit,
     :param pf_results_3ph: Optional three-phase power-flow initialization results.
     :param progress_signal: Optional signal used to publish numeric progress.
     :param logger: Optional logger owned by the simulation driver.
+    :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: Configured EMT problem ready to be passed to a solver.
     """
     if options.problem_type in EMT_PROBLEM_CLASS_MAP:
@@ -50,5 +54,7 @@ def build_emt_problem(grid: MultiCircuit,
         pf_results=pf_results,
         pf_results_3ph =pf_results_3ph,
         progress_signal=progress_signal,
-        logger=logger
+        logger=logger,
+        t_idx=t_idx,
+        scn_idx=scn_idx,
     )

@@ -272,7 +272,9 @@ class RmsProblemDae(RmsProblemTemplate):
                  pf_results: PowerFlowResults,
                  progress_signal: DummySignal | None = None,
                  progress_text: DummySignal | None = None,
-                 logger: Logger | None = None):
+                 logger: Logger | None = None,
+                 t_idx: int | None = None,
+                 scn_idx: int = 0):
         """
 
         :param grid: MultiCircuit
@@ -281,13 +283,16 @@ class RmsProblemDae(RmsProblemTemplate):
         :progress_signal: DummySignal
         :progress_text: DummySignal
         :param logger: Optional logger owned by the simulation driver.
+        :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
+        :param scn_idx: Scenario column matching the power-flow result.
         """
         super().__init__(progress_signal=progress_signal,
                          progress_text=progress_text,
                          sparse_solver=options.sparse_solver,
                          logger=logger,
                          use_block_string_cache=options.use_block_string_cache,
-                         block_string_cache_path=options.block_string_cache_path)
+                         block_string_cache_path=options.block_string_cache_path,
+                         t_idx=t_idx, scn_idx=scn_idx)
 
         # The driver owns the logger. Direct problem construction may remain
         # silent without changing any numerical mapping behavior.
@@ -454,12 +459,11 @@ class RmsProblemDae(RmsProblemTemplate):
                 # Such a value is not an electrical operating point. Use the
                 # bus's stored voltage guess, which is the same source used to
                 # seed a power-flow island before it is solved.
-                # RMS initialization is a snapshot read, so ``t_idx=None``
-                # ignores this required scenario argument.
+                # Use the selected operating point for the fallback voltage.
                 operating_voltage: complex = complex(
                     elm.get_voltage_guess_at(
-                        t_idx=None,
-                        scn_idx=0,
+                        t_idx=self.t_idx,
+                        scn_idx=self.scn_idx,
                         use_stored_guess=True,
                     )
                 )
@@ -497,7 +501,7 @@ class RmsProblemDae(RmsProblemTemplate):
                                                             device=elm,
                                                             mdl=elm.rms_model,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self.logger)
+                                                            logger=self.logger, t_idx=self.t_idx, scn_idx=self.scn_idx)
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
                 register_rms_fmu_cs_device(self, elm, elm.rms_model)
@@ -659,7 +663,7 @@ class RmsProblemDae(RmsProblemTemplate):
                                                             device=elm,
                                                             mdl=mdl,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self.logger)
+                                                            logger=self.logger, t_idx=self.t_idx, scn_idx=self.scn_idx)
 
 
                 St_vsc = self.power_flow_results.St_vsc / self.grid.Sbase
@@ -926,7 +930,7 @@ class RmsProblemDae(RmsProblemTemplate):
         injection_init_data = self.get_injection_init_data(bus_dict=bus_dict)
 
         for elm in grid.get_injection_devices_iter():
-            if not elm.active and not isinstance(elm, Load):
+            if not elm.get_active_at(self.t_idx, scn_idx=self.scn_idx) and not isinstance(elm, Load):
                 # Other out-of-service injections may own controller states;
                 # omit those subsystems rather than initializing them at zero.
                 continue
@@ -951,6 +955,8 @@ class RmsProblemDae(RmsProblemTemplate):
                     mdl=elm.rms_model,
                     problem_mapping=self._static_parameters_values_mapping,
                     logger=self.logger,
+                    t_idx=self.t_idx,
+                    scn_idx=self.scn_idx,
                 )
                 self._seed_unresolved_generator_shell_from_power_flow(elm.rms_model, Sdev)
 
@@ -1200,7 +1206,7 @@ class RmsProblemDae(RmsProblemTemplate):
                         )
                     )
                     self._algebraic_eq_source_ids.append(None)
-                    if elm.active:
+                    if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
                         if self.logger is not None:
                             self.logger.add_warning("Isolated active bus", device=elm.name, value=i)
                         else:
@@ -1225,7 +1231,7 @@ class RmsProblemDae(RmsProblemTemplate):
                         self._algebraic_eq_source_ids.extend(
                             None for equation in boundary_equations)
                         if self.logger is not None:
-                            if elm.active:
+                            if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
                                 self.logger.add_warning("Isolated active bus", device=elm.name, value=i)
                             else:
                                 self.logger.add_info(
@@ -2366,7 +2372,7 @@ class RmsProblemDae(RmsProblemTemplate):
         edges: List[Tuple[int, int, Var, Var, Var, Var]] = []
 
         for device in self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True):
-            if not device.active:
+            if not device.get_active_at(self.t_idx, scn_idx=self.scn_idx):
                 continue
             mapping = device.rms_model.external_mapping
             # The template publishes forest membership by typed reference; it

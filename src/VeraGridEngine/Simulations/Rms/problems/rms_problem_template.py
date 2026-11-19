@@ -453,6 +453,8 @@ class RmsProblemTemplate(ABC):
     FMI adapters; non-empty lists keep the backward-Euler integrator on fresh Jacobians).
     """
     __slots__ = (
+        "t_idx",
+        "scn_idx",
         "_is_initialized",
         "_sparse_solver_backend_provider",
         "_requested_sparse_solver",
@@ -474,15 +476,21 @@ class RmsProblemTemplate(ABC):
                  sparse_solver: SparseSolver | None = None,
                  logger: Logger | None = None,
                  use_block_string_cache: bool = True,
-                 block_string_cache_path: str | None = None) -> None:
+                 block_string_cache_path: str | None = None,
+                 t_idx: int | None = None,
+                 scn_idx: int = 0) -> None:
         """Bind selection before a concrete constructor can initialize devices.
 
         :param progress_signal: Existing numeric progress sink.
         :param progress_text: Existing text progress sink.
         :param sparse_solver: Selected LU enum, or None for an unconfigured generic problem.
         :param logger: Existing owner of availability/fallback diagnostics.
+        :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
+        :param scn_idx: Scenario column matching the power-flow result.
         :return: None.
         """
+        self.t_idx: int | None = t_idx
+        self.scn_idx: int = scn_idx
         self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None
         self._requested_sparse_solver: SparseSolver | None = sparse_solver
         if sparse_solver is not None:
@@ -1146,7 +1154,7 @@ class RmsProblemTemplate(ABC):
         return NotImplementedError("get_dt_value")
 
     def get_generator_injection_data(self, i: int, elm: ALL_DEV_TYPES) -> complex:
-        if elm.active:
+        if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             # The power-flow worker already allocates the solved slack-bus
             # active and reactive power among its individual generators (and
             # batteries) in gen_p/gen_q.  Using the aggregate Sbus here would
@@ -1161,35 +1169,35 @@ class RmsProblemTemplate(ABC):
             return complex(0.0, 0.0)
 
     def get_battery_injection_data(self, i: int, elm: ALL_DEV_TYPES) -> complex:
-        if elm.active:
+        if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             return complex(self.power_flow_results.battery_p[i], self.power_flow_results.battery_q[i]) / self.grid.Sbase
         else:
             return complex(0.0, 0.0)
 
     def get_load_injection_data(self, elm: ALL_DEV_TYPES, bus_dict: Dict[Bus, int]) -> complex:
-        if elm.active:
+        if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             bus_index = bus_dict[elm.bus]
             Vm = abs(self.power_flow_results.voltage[bus_index])
             scale = 1000.0 if elm.use_kw else 1.0
-            S0 = -elm.get_S_at(None, scn_idx=0) / scale / self.grid.Sbase
-            I0 = -elm.get_I_at(None, scn_idx=0) / scale / self.grid.Sbase
-            Y0 = -elm.get_Y_at(None, scn_idx=0) / scale / self.grid.Sbase
+            S0 = -elm.get_S_at(self.t_idx, scn_idx=self.scn_idx) / scale / self.grid.Sbase
+            I0 = -elm.get_I_at(self.t_idx, scn_idx=self.scn_idx) / scale / self.grid.Sbase
+            Y0 = -elm.get_Y_at(self.t_idx, scn_idx=self.scn_idx) / scale / self.grid.Sbase
             return S0 + np.conj(I0 + Y0 * Vm) * Vm
         else:
             return complex(0.0, 0.0)
 
     def get_external_grid_injection_data(self, elm: ALL_DEV_TYPES) -> complex:
-        if elm.active:
+        if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             scale = 1000.0 if elm.use_kw else 1.0
-            return -elm.get_S_at(None, scn_idx=0) / scale / self.grid.Sbase
+            return -elm.get_S_at(self.t_idx, scn_idx=self.scn_idx) / scale / self.grid.Sbase
         else:
             return complex(0.0, 0.0)
 
     def get_static_generator_injection_data(self, elm: StaticGenerator,
                                             bus_dict: Dict[Bus, int]) -> complex:
-        if elm.active:
+        if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             scale = 1000.0 if elm.use_kw else 1.0
-            reference = elm.get_S_at(None, scn_idx=0) / scale / self.grid.Sbase
+            reference = elm.get_S_at(self.t_idx, scn_idx=self.scn_idx) / scale / self.grid.Sbase
             if elm.control_mode == StaticGeneratorControlMode.QVDroop and elm.droop > 0.0:
                 voltage = self.power_flow_results.voltage[bus_dict[elm.bus]]
                 return static_generator_droop_power(
@@ -1201,14 +1209,14 @@ class RmsProblemTemplate(ABC):
             return complex(0.0, 0.0)
 
     def get_shunt_injection_data(self, elm: ALL_DEV_TYPES, bus_dict: Dict[Bus, int]) -> complex:
-        if elm.active:
+        if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             bus_index = bus_dict[elm.bus]
             Vbus = self.power_flow_results.voltage[bus_index]
             scale = 1000.0 if elm.use_kw else 1.0
             # The RMS problem stores power injected into the bus. A shunt
             # admittance consumes ``V * conj(Y * V)``, so its network injection
             # is the negative of that consumed complex power.
-            return -Vbus * np.conj((elm.get_Y_at(None, scn_idx=0) / scale / self.grid.Sbase) * Vbus)
+            return -Vbus * np.conj((elm.get_Y_at(self.t_idx, scn_idx=self.scn_idx) / scale / self.grid.Sbase) * Vbus)
         else:
             return complex(0.0, 0.0)
 
@@ -1222,7 +1230,7 @@ class RmsProblemTemplate(ABC):
         :return: Injected complex power in system per unit.
         """
         injection: complex = self.get_shunt_injection_data(elm=elm, bus_dict=bus_dict)
-        if elm.active:
+        if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             if shunt_index is None:
                 shunt_index = len(self.grid.shunts) + self.grid.controllable_shunts.index(elm)
             else:
@@ -1243,11 +1251,11 @@ class RmsProblemTemplate(ABC):
         """
         # Only continuous voltage control lacks an explicit per-shunt output.
         # Fixed and droop devices retain their existing initialization paths.
-        selected: bool = any(elm.active and elm.control_mode == ShuntControlMode.Continuous
+        selected: bool = any(elm.get_active_at(self.t_idx, scn_idx=self.scn_idx) and elm.control_mode == ShuntControlMode.Continuous
                              and not elm.bus.is_slack for elm in self.grid.controllable_shunts)
         if selected:
             nc: NumericalCircuit = compile_numerical_circuit_at(
-                circuit=self.grid, bus_dict=bus_dict, logger=Logger())
+                circuit=self.grid, t_idx=self.t_idx, scn_idx=self.scn_idx, bus_dict=bus_dict, logger=Logger())
             indices: np.ndarray = np.flatnonzero(
                 nc.shunt_data.active
                 & (nc.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx())
@@ -1289,13 +1297,13 @@ class RmsProblemTemplate(ABC):
             affected: np.ndarray = np.zeros(nc.nbus, dtype=bool)
             affected[shunt_bus] = True
             for i, elm in enumerate(self.grid.generators):
-                if affected[nc.generator_data.bus_idx[i]] and elm.active:
+                if affected[nc.generator_data.bus_idx[i]] and elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
                     initial: complex = injection_init_data[elm.idtag]
                     injection_init_data[elm.idtag] = complex(initial.real, generator_q[i] / nc.Sbase)
                 else:
                     pass
             for i, elm in enumerate(self.grid.batteries):
-                if affected[nc.battery_data.bus_idx[i]] and elm.active:
+                if affected[nc.battery_data.bus_idx[i]] and elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
                     initial = injection_init_data[elm.idtag]
                     injection_init_data[elm.idtag] = complex(initial.real, battery_q[i] / nc.Sbase)
                 else:
@@ -1312,11 +1320,11 @@ class RmsProblemTemplate(ABC):
             pass
 
     def get_current_injection_data(self, elm: ALL_DEV_TYPES, bus_dict: Dict[Bus, int]) -> complex:
-        if elm.active:
+        if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             bus_index = bus_dict[elm.bus]
             Vbus = self.power_flow_results.voltage[bus_index]
             scale = 1000.0 if elm.use_kw else 1.0
-            return -Vbus * np.conj(elm.get_I_at(None, scn_idx=0) / scale / self.grid.Sbase)
+            return -Vbus * np.conj(elm.get_I_at(self.t_idx, scn_idx=self.scn_idx) / scale / self.grid.Sbase)
         else:
             return complex(0.0, 0.0)
 

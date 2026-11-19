@@ -35,7 +35,9 @@ def build_rms_problem(grid: MultiCircuit,
                       options: RmsOptions,
                       pf_results: PowerFlowResults,
                       progress_signal: DummySignal | None = None,
-                      logger: Logger | None = None) -> RmsProblemTemplate:
+                      logger: Logger | None = None,
+                      t_idx: int | None = None,
+                      scn_idx: int = 0) -> RmsProblemTemplate:
     """
     Build the RMS problem implementation selected in the simulation options.
 
@@ -44,6 +46,8 @@ def build_rms_problem(grid: MultiCircuit,
     :param pf_results: Power-flow results used to initialize the RMS problem.
     :param progress_signal: Optional signal used to publish numeric progress.
     :param logger: Optional logger owned by the simulation driver.
+    :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
+    :param scn_idx: Scenario column matching the power-flow result.
     :return: Configured RMS problem ready for numerical integration.
     """
     if options.problem_type in RMS_PROBLEM_CLASS_MAP:
@@ -57,4 +61,6 @@ def build_rms_problem(grid: MultiCircuit,
         pf_results=pf_results,
         progress_signal=progress_signal,
         logger=logger,
+        t_idx=t_idx,
+        scn_idx=scn_idx,
     )
