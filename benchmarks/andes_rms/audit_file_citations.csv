@@ -386,7 +386,7 @@ protection_relays/vtgtpat.py,False
 renewable_controls/__init__.py,False
 renewable_controls/colib_gfm_rms_templates.py,True
 renewable_controls/current_source_host.py,True
-renewable_controls/dera1_active_power.py,False
+renewable_controls/dera1_active_power.py,True
 renewable_controls/dera1_controller.py,True
 renewable_controls/dera1_current_limit.py,True
 renewable_controls/dera1_generator.py,False

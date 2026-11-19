@@ -25,6 +25,7 @@ from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode, TimeS
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
 from VeraGridEngine.Topology.detect_substations import detect_substations, detect_facilities
+from VeraGridEngine.Simulations.Sddp.sddp_inflow_generator import fit_and_generate_par_inflow_scenarios
 from VeraGrid.Gui.Analysis.object_plot_analysis import object_histogram_analysis
 from VeraGrid.Gui.messages import yes_no_question, warning_msg, info_msg
 from VeraGrid.Gui.Main.SubClasses.Model.diagrams import DIAGRAM_WIDGETS, DiagramsMain
@@ -41,7 +42,7 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidg
 from VeraGrid.Gui.GridReduce.grid_reduce import GridReduceDialogue
 from VeraGrid.Gui.SubstationDesigner.substation_designer import SubstationDesigner
 from VeraGrid.Gui.general_dialogues import (LogsDialogue, CustomQuestionDialogue, CheckListDialogue,
-                                            NewConnectedDeviceDialogue, DeviceSelectorDialogue)
+                                            NewConnectedDeviceDialogue, DeviceSelectorDialogue, InputNumberDialogue)
 from VeraGrid.Gui.DeviceEditors.device_editor_factory import build_device_editor_dialog
 from VeraGrid.Gui.Icons.icon_associations import device_type_icons
 
@@ -390,7 +391,8 @@ class DataBaseTableMain(DiagramsMain):
                                             gc_prop=gc_prop,
                                             table_view=self.ui.associationsTableView,
                                             t_idx=self.get_db_slider_index(),
-                                            scn_idx=self.get_time_series_scn_idx())
+                                            scn_idx=self.get_time_series_scn_idx(),
+                                            decimals=8 if dev_type == DeviceType.ScenarioDevice else 2)
 
                     self.ui.associationsTableView.setModel(mdl)
                 else:
@@ -2532,6 +2534,40 @@ class DataBaseTableMain(DiagramsMain):
         if ok:
             detect_facilities(grid=self.circuit)
 
+    def generate_par_scenarios(self) -> None:
+        """Generate inflow scenarios and transition devices for the current circuit.
+
+        :return: None.
+        """
+        if not self.circuit.has_time_series or self.circuit.time_profile is None:
+            self.show_warning_toast(self.tr("The grid has no time series to fit PAR(p) scenarios"))
+        elif len(self.circuit.fluid_nodes) == 0:
+            self.show_warning_toast(self.tr("The grid has no fluid nodes to generate inflow scenarios"))
+        else:
+            dialog: InputNumberDialogue = InputNumberDialogue(
+                min_value=1, max_value=100, default_value=3, is_int=True,
+                title=self.tr("Generate PAR(p) scenarios"),
+                text=self.tr("Number of scenarios. Existing scenarios, transitions and scenario profiles will be replaced."),
+                w=600,
+            )
+            exec_dialog_safely(dialog)
+            if dialog.is_accepted:
+                n_scenarios: int = int(dialog.value)
+                stage_length: int = int(self.ui.sddp_stage_length_spinBox.value())
+                period: int = stage_length if stage_length > 1 else 24
+                fit_and_generate_par_inflow_scenarios(
+                    grid=self.circuit,
+                    n_scenarios=n_scenarios,
+                    ar_order=1,
+                    period=period,
+                    random_seed=int(self.ui.sddp_random_seed_spinBox.value()),
+                )
+                self.update_time_series_scenario_combo_box()
+                self.view_objects_data()
+                self.show_info_toast(self.tr("Generated {} PAR(1) hydro inflow scenarios").format(n_scenarios))
+            else:
+                pass
+
     def show_objects_context_menu(self, pos: QtCore.QPoint):
         """
         Show diagrams list view context menu
@@ -2622,6 +2658,14 @@ class DataBaseTableMain(DiagramsMain):
                               text=self.tr("Assign to profile"),
                               icon_path=":/Icons/icons/assign_to_profile.png",
                               function_ptr=self.assign_to_profile)
+
+            if elm_type == DeviceType.ScenarioDevice:
+                gf.add_menu_entry(menu=context_menu,
+                                  text=self.tr("Generate PAR(p) inflow scenarios"),
+                                  icon_path=":/Icons/icons/sddp.png",
+                                  function_ptr=self.generate_par_scenarios)
+            else:
+                pass
 
             if elm_type == DeviceType.BranchGroupDevice:
                 gf.add_menu_entry(menu=context_menu,

@@ -164,6 +164,36 @@ def get_storage_bounds(grid: MultiCircuit) -> Tuple[Vec, Vec, Vec, Vec]:
     return batt_min, batt_max, fluid_min, fluid_max
 
 
+def build_scenario_transition_matrix(grid: MultiCircuit) -> Mat | None:
+    """Build and validate the stage transition matrix from circuit devices.
+
+    :param grid: Circuit containing ordered scenarios and their transition associations.
+    :return: Transition matrix, or None for independent scenarios.
+    """
+    scenarios = grid.get_scenarios()
+    if not any(len(scenario.transition_probabilities) for scenario in scenarios):
+        return None
+    else:
+        scenario_indices: Dict[str, int] = {scenario.idtag: index for index, scenario in enumerate(scenarios)}
+        matrix: Mat = np.zeros((len(scenarios), len(scenarios)), dtype=float)
+        for from_idx, scenario in enumerate(scenarios):
+            for association in scenario.transition_probabilities:
+                if association.api_object is None:
+                    raise ValueError("Scenario transition has no destination")
+                else:
+                    to_idx: int | None = scenario_indices.get(association.api_object.idtag, None)
+                    if to_idx is None:
+                        raise ValueError("Scenario transition references a scenario outside the circuit")
+                    elif not np.isfinite(association.value) or not 0.0 <= association.value <= 1.0:
+                        raise ValueError("Scenario transition probability must be between 0 and 1")
+                    else:
+                        matrix[from_idx, to_idx] = association.value
+        if not np.allclose(matrix.sum(axis=1), 1.0, rtol=0.0, atol=1e-8):
+            raise ValueError("Scenario transition probabilities must sum to 1 for each scenario")
+        else:
+            return matrix
+
+
 def get_normalized_transition_matrix(
     transition_matrix: Union[Mat, None],
     base_probs: Vec,
@@ -858,8 +888,9 @@ class SddpDriver(TimeSeriesDriverTemplate):
         base_probs: Vec = get_normalized_scenario_probabilities(grid=self.grid)
         use_markov: bool
         trans_mat: Mat
+        transition_matrix: Mat | None = build_scenario_transition_matrix(self.grid)
         use_markov, trans_mat = get_normalized_transition_matrix(
-            transition_matrix=self.options.transition_matrix,
+            transition_matrix=transition_matrix,
             base_probs=base_probs,
         )
 
