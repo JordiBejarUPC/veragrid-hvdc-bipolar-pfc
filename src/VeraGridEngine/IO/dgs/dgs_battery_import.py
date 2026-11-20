@@ -38,7 +38,7 @@ def add_native_battery(source: ElmBattery, grid: MultiCircuit, terminal: Bus,
     setpoint: float = float(source.uset)
     resistance: float = float(source.Ri)
     inductance: float = float(source.Li)
-    if nominal <= 0. or setpoint <= 0. or resistance < 0. or inductance < 0. or (resistance == 0. and inductance > 0.):
+    if nominal <= 0. or setpoint <= 0. or resistance < 0. or inductance < 0.:
         logger.add_error('Unsupported native battery voltage or R/L contract', device=source.loc_name)
         return
     else:
@@ -46,7 +46,7 @@ def add_native_battery(source: ElmBattery, grid: MultiCircuit, terminal: Bus,
     parameter: Var
     source_bus: Bus = terminal
     voltage: float = nominal * setpoint / terminal.Vnom
-    if resistance > 0.:
+    if resistance > 0. or inductance > 0.:
         # A physical internal bus retains the voltage drop in both solvers.
         # The artificial bus is an exact circuit realization, not a fitted load.
         source_bus = Bus(name=source.loc_name + ' internal', idtag=source.ID + ':internal',
