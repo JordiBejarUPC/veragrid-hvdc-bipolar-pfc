@@ -2163,7 +2163,7 @@ class ElmDcibi(DGSElement):
     """Retain a two-terminal native DC current source without solved targets."""
 
     __slots__ = ('ID', 'OP', 'loc_name', 'for_name', 'fold_id', 'outserv',
-                 'Inom', 'isetp', 'Gi', 'Ci')
+                 'Inom', 'isetp', 'Gi', 'Ci', 'iBlock', 'c_pmod')
     element_type = 'ElmDcibi'
     properties_list = [
         DgsProperty('FID', 'a:40', 'Unique identifier', py_name='ID'),
@@ -2176,6 +2176,8 @@ class ElmDcibi(DGSElement):
         DgsProperty('isetp', 'r', 'Configured current in pu', py_name='isetp', optional=True),
         DgsProperty('Gi', 'r', 'Internal conductance in S', py_name='Gi', optional=True),
         DgsProperty('Ci', 'r', 'Internal capacitance in uF', py_name='Ci', optional=True),
+        DgsProperty('iBlock', 'i', 'Block if part of isolated area', py_name='iBlock', optional=True),
+        DgsProperty('c_pmod', 'p', 'Optional current-input composite model', py_name='c_pmod', optional=True),
     ]
 
     def __init__(self) -> None:
@@ -2193,6 +2195,8 @@ class ElmDcibi(DGSElement):
         self.isetp: float | None = None
         self.Gi: float | None = None
         self.Ci: float | None = None
+        self.iBlock: int | None = None
+        self.c_pmod: str | None = None
 
 
 class ElmValve(DGSElement):
