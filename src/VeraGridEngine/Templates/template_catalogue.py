@@ -1533,6 +1533,8 @@ def _build_procedural_logic_entry(
             delay=0.0,
             reset_delay=None,
             name=retained_modes[0].name,
+            monitored_var_uid=input_variables[0].uid,
+            mode_var_uid=retained_modes[0].uid,
         )
     elif logic_tpe == ProceduralLogicType.StartupHandover:
         logic_entry = startup_handover(
@@ -1579,6 +1581,14 @@ def _build_procedural_logic_entry(
             valve_voltage_var_name=input_variables[0].name,
             valve_current_var_name=input_variables[1].name,
             name=retained_modes[0].name,
+            mode_var_uid=retained_modes[0].uid,
+            valve_type_var_uid=parameter_variables[0].uid,
+            gate_var_uid=parameter_variables[1].uid,
+            antiparallel_var_uid=parameter_variables[2].uid,
+            voltage_eps_var_uid=parameter_variables[3].uid,
+            current_eps_var_uid=parameter_variables[4].uid,
+            valve_voltage_var_uid=input_variables[0].uid,
+            valve_current_var_uid=input_variables[1].uid,
         )
     elif logic_tpe == ProceduralLogicType.ThreePhaseCarrierPwm:
         logic_entry = ThreePhaseCarrierPwmLogic(
@@ -1591,6 +1601,14 @@ def _build_procedural_logic_entry(
             omega_sw_var_name=parameter_variables[0].name,
             carrier_phase_var_name=parameter_variables[1].name,
             name="three_phase_carrier_pwm",
+            mod_a_var_uid=input_variables[0].uid,
+            mod_b_var_uid=input_variables[1].uid,
+            mod_c_var_uid=input_variables[2].uid,
+            gate_a_mode_var_uid=retained_modes[0].uid,
+            gate_b_mode_var_uid=retained_modes[1].uid,
+            gate_c_mode_var_uid=retained_modes[2].uid,
+            omega_sw_var_uid=parameter_variables[0].uid,
+            carrier_phase_var_uid=parameter_variables[1].uid,
         )
     elif logic_tpe == ProceduralLogicType.ThreePhaseCarrierSampledModulation:
         logic_entry = ThreePhaseCarrierSampledModulationLogic(
@@ -1603,6 +1621,14 @@ def _build_procedural_logic_entry(
             omega_sw_var_name=parameter_variables[0].name,
             carrier_phase_var_name=parameter_variables[1].name,
             name="three_phase_carrier_sampled_modulation",
+            mod_a_var_uid=input_variables[0].uid,
+            mod_b_var_uid=input_variables[1].uid,
+            mod_c_var_uid=input_variables[2].uid,
+            sample_a_mode_var_uid=retained_modes[0].uid,
+            sample_b_mode_var_uid=retained_modes[1].uid,
+            sample_c_mode_var_uid=retained_modes[2].uid,
+            omega_sw_var_uid=parameter_variables[0].uid,
+            carrier_phase_var_uid=parameter_variables[1].uid,
         )
     else:
         raise ValueError(f"Unsupported procedural block type '{logic_tpe.value}'")
