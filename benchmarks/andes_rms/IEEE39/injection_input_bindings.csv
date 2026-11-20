@@ -1,0 +1,121 @@
+device,block,signal,reference,input_binding,bus_binding,same_symbol,match
+30_1,ieee39_gen_1,Vm,Vm,vrs[188],vrs[188],True,True
+30_1,ieee39_gen_1,Va,Va,vrs[189],vrs[189],True,True
+30_1,ieee39_gen_1 GENROU,Vm,Vm,vrs[188],vrs[188],True,True
+30_1,ieee39_gen_1 GENROU,Va,Va,vrs[189],vrs[189],True,True
+31_1,ieee39_gen_2,Vm,Vm,vrs[190],vrs[190],True,True
+31_1,ieee39_gen_2,Va,Va,vrs[191],vrs[191],True,True
+31_1,ieee39_gen_2 GENROU,Vm,Vm,vrs[190],vrs[190],True,True
+31_1,ieee39_gen_2 GENROU,Va,Va,vrs[191],vrs[191],True,True
+32_1,ieee39_gen_3,Vm,Vm,vrs[192],vrs[192],True,True
+32_1,ieee39_gen_3,Va,Va,vrs[193],vrs[193],True,True
+32_1,ieee39_gen_3 GENROU,Vm,Vm,vrs[192],vrs[192],True,True
+32_1,ieee39_gen_3 GENROU,Va,Va,vrs[193],vrs[193],True,True
+33_1,ieee39_gen_4,Vm,Vm,vrs[194],vrs[194],True,True
+33_1,ieee39_gen_4,Va,Va,vrs[195],vrs[195],True,True
+33_1,ieee39_gen_4 GENROU,Vm,Vm,vrs[194],vrs[194],True,True
+33_1,ieee39_gen_4 GENROU,Va,Va,vrs[195],vrs[195],True,True
+34_1,ieee39_gen_5,Vm,Vm,vrs[196],vrs[196],True,True
+34_1,ieee39_gen_5,Va,Va,vrs[197],vrs[197],True,True
+34_1,ieee39_gen_5 GENROU,Vm,Vm,vrs[196],vrs[196],True,True
+34_1,ieee39_gen_5 GENROU,Va,Va,vrs[197],vrs[197],True,True
+35_1,ieee39_gen_6,Vm,Vm,vrs[198],vrs[198],True,True
+35_1,ieee39_gen_6,Va,Va,vrs[199],vrs[199],True,True
+35_1,ieee39_gen_6 GENROU,Vm,Vm,vrs[198],vrs[198],True,True
+35_1,ieee39_gen_6 GENROU,Va,Va,vrs[199],vrs[199],True,True
+36_1,ieee39_gen_7,Vm,Vm,vrs[200],vrs[200],True,True
+36_1,ieee39_gen_7,Va,Va,vrs[201],vrs[201],True,True
+36_1,ieee39_gen_7 GENROU,Vm,Vm,vrs[200],vrs[200],True,True
+36_1,ieee39_gen_7 GENROU,Va,Va,vrs[201],vrs[201],True,True
+37_1,ieee39_gen_8,Vm,Vm,vrs[202],vrs[202],True,True
+37_1,ieee39_gen_8,Va,Va,vrs[203],vrs[203],True,True
+37_1,ieee39_gen_8 GENROU,Vm,Vm,vrs[202],vrs[202],True,True
+37_1,ieee39_gen_8 GENROU,Va,Va,vrs[203],vrs[203],True,True
+38_1,ieee39_gen_9,Vm,Vm,vrs[204],vrs[204],True,True
+38_1,ieee39_gen_9,Va,Va,vrs[205],vrs[205],True,True
+38_1,ieee39_gen_9 GENROU,Vm,Vm,vrs[204],vrs[204],True,True
+38_1,ieee39_gen_9 GENROU,Va,Va,vrs[205],vrs[205],True,True
+39_1,ieee39_gen_10,Vm,Vm,vrs[206],vrs[206],True,True
+39_1,ieee39_gen_10,Va,Va,vrs[207],vrs[207],True,True
+39_1,ieee39_gen_10 GENROU,Vm,Vm,vrs[206],vrs[206],True,True
+39_1,ieee39_gen_10 GENROU,Va,Va,vrs[207],vrs[207],True,True
+3_1,,Vm,Vm,vrs[134],vrs[134],True,True
+3_1,,Va,Va,vrs[135],vrs[135],True,True
+3_1,ieee39_load_1,Vm,Vm,vrs[134],vrs[134],True,True
+3_1,ieee39_load_1,Va,Va,vrs[135],vrs[135],True,True
+4_1,,Vm,Vm,vrs[136],vrs[136],True,True
+4_1,,Va,Va,vrs[137],vrs[137],True,True
+4_1,ieee39_load_2,Vm,Vm,vrs[136],vrs[136],True,True
+4_1,ieee39_load_2,Va,Va,vrs[137],vrs[137],True,True
+7_1,,Vm,Vm,vrs[142],vrs[142],True,True
+7_1,,Va,Va,vrs[143],vrs[143],True,True
+7_1,ieee39_load_3,Vm,Vm,vrs[142],vrs[142],True,True
+7_1,ieee39_load_3,Va,Va,vrs[143],vrs[143],True,True
+8_1,,Vm,Vm,vrs[144],vrs[144],True,True
+8_1,,Va,Va,vrs[145],vrs[145],True,True
+8_1,ieee39_load_4,Vm,Vm,vrs[144],vrs[144],True,True
+8_1,ieee39_load_4,Va,Va,vrs[145],vrs[145],True,True
+12_1,,Vm,Vm,vrs[152],vrs[152],True,True
+12_1,,Va,Va,vrs[153],vrs[153],True,True
+12_1,ieee39_load_5,Vm,Vm,vrs[152],vrs[152],True,True
+12_1,ieee39_load_5,Va,Va,vrs[153],vrs[153],True,True
+15_1,,Vm,Vm,vrs[158],vrs[158],True,True
+15_1,,Va,Va,vrs[159],vrs[159],True,True
+15_1,ieee39_load_6,Vm,Vm,vrs[158],vrs[158],True,True
+15_1,ieee39_load_6,Va,Va,vrs[159],vrs[159],True,True
+16_1,,Vm,Vm,vrs[160],vrs[160],True,True
+16_1,,Va,Va,vrs[161],vrs[161],True,True
+16_1,ieee39_load_7,Vm,Vm,vrs[160],vrs[160],True,True
+16_1,ieee39_load_7,Va,Va,vrs[161],vrs[161],True,True
+18_1,,Vm,Vm,vrs[164],vrs[164],True,True
+18_1,,Va,Va,vrs[165],vrs[165],True,True
+18_1,ieee39_load_8,Vm,Vm,vrs[164],vrs[164],True,True
+18_1,ieee39_load_8,Va,Va,vrs[165],vrs[165],True,True
+20_1,,Vm,Vm,vrs[168],vrs[168],True,True
+20_1,,Va,Va,vrs[169],vrs[169],True,True
+20_1,ieee39_load_9,Vm,Vm,vrs[168],vrs[168],True,True
+20_1,ieee39_load_9,Va,Va,vrs[169],vrs[169],True,True
+21_1,,Vm,Vm,vrs[170],vrs[170],True,True
+21_1,,Va,Va,vrs[171],vrs[171],True,True
+21_1,ieee39_load_10,Vm,Vm,vrs[170],vrs[170],True,True
+21_1,ieee39_load_10,Va,Va,vrs[171],vrs[171],True,True
+23_1,,Vm,Vm,vrs[174],vrs[174],True,True
+23_1,,Va,Va,vrs[175],vrs[175],True,True
+23_1,ieee39_load_11,Vm,Vm,vrs[174],vrs[174],True,True
+23_1,ieee39_load_11,Va,Va,vrs[175],vrs[175],True,True
+24_1,,Vm,Vm,vrs[176],vrs[176],True,True
+24_1,,Va,Va,vrs[177],vrs[177],True,True
+24_1,ieee39_load_12,Vm,Vm,vrs[176],vrs[176],True,True
+24_1,ieee39_load_12,Va,Va,vrs[177],vrs[177],True,True
+25_1,,Vm,Vm,vrs[178],vrs[178],True,True
+25_1,,Va,Va,vrs[179],vrs[179],True,True
+25_1,ieee39_load_13,Vm,Vm,vrs[178],vrs[178],True,True
+25_1,ieee39_load_13,Va,Va,vrs[179],vrs[179],True,True
+26_1,,Vm,Vm,vrs[180],vrs[180],True,True
+26_1,,Va,Va,vrs[181],vrs[181],True,True
+26_1,ieee39_load_14,Vm,Vm,vrs[180],vrs[180],True,True
+26_1,ieee39_load_14,Va,Va,vrs[181],vrs[181],True,True
+27_1,,Vm,Vm,vrs[182],vrs[182],True,True
+27_1,,Va,Va,vrs[183],vrs[183],True,True
+27_1,ieee39_load_15,Vm,Vm,vrs[182],vrs[182],True,True
+27_1,ieee39_load_15,Va,Va,vrs[183],vrs[183],True,True
+28_1,,Vm,Vm,vrs[184],vrs[184],True,True
+28_1,,Va,Va,vrs[185],vrs[185],True,True
+28_1,ieee39_load_16,Vm,Vm,vrs[184],vrs[184],True,True
+28_1,ieee39_load_16,Va,Va,vrs[185],vrs[185],True,True
+29_1,,Vm,Vm,vrs[186],vrs[186],True,True
+29_1,,Va,Va,vrs[187],vrs[187],True,True
+29_1,ieee39_load_17,Vm,Vm,vrs[186],vrs[186],True,True
+29_1,ieee39_load_17,Va,Va,vrs[187],vrs[187],True,True
+31_1,,Vm,Vm,vrs[190],vrs[190],True,True
+31_1,,Va,Va,vrs[191],vrs[191],True,True
+31_1,ieee39_load_18,Vm,Vm,vrs[190],vrs[190],True,True
+31_1,ieee39_load_18,Va,Va,vrs[191],vrs[191],True,True
+39_1,,Vm,Vm,vrs[206],vrs[206],True,True
+39_1,,Va,Va,vrs[207],vrs[207],True,True
+39_1,ieee39_load_19,Vm,Vm,vrs[206],vrs[206],True,True
+39_1,ieee39_load_19,Va,Va,vrs[207],vrs[207],True,True
+IEEE39 fixed shunt 4,,Vm,Vm,vrs[136],vrs[136],True,True
+IEEE39 fixed shunt 4,,Va,Va,vrs[137],vrs[137],True,True
+IEEE39 fixed shunt 5,,Vm,Vm,vrs[138],vrs[138],True,True
+IEEE39 fixed shunt 5,,Va,Va,vrs[139],vrs[139],True,True

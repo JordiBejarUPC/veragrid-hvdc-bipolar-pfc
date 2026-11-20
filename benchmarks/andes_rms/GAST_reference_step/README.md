@@ -1,0 +1,15 @@
+# GAST reference step
+
+Run `.venv/bin/python benchmarks/andes_rms/GAST_reference_step/run_comparison.py` from the repository root. The script adds GAST to the first Kundur GENCLS in each engine and saves the ANDES input and `kundur_gast_reference_step.veragrid`. It applies a +0.05 pu system-base reference step at 0.2 s and runs 2 s of fixed-step backward Euler at 0.01 s. The 900 MVA turbine-to-100 MVA system-base parameter conversions and ANDES auxiliary-input scaling are explicit in the script.
+
+Both simulations converge. The three ANDES GAST states directly map to the three coupled VeraGrid states, with maximum errors of `1.106e-8`, `4.209e-9` and `1.503e-10` pu away from the event instant. The saved CSVs and plot record the trajectories and mapping. This small step leaves valve and thermal limits inactive; it does not verify other configurations.
+
+The script also runs `thermal_limit`: at system-base AT=7.001 pu, the saved ANDES selector inputs show the thermal input becomes active. Both runs converge, and all three directly mapped states agree at saved floating-point precision away from the event instant. The CSV includes both ANDES selector inputs and the VeraGrid selected demand.
+
+The separate `valve_limit` and `valve_limit_fine` cases set the valve maximum to 7.02 pu. ANDES converges, but VeraGrid stops near the upper bound with a reported nonlinear convergence failure at 0.01 s and 0.001 s steps. The status CSVs, logs, partial paired trajectories and complete ANDES trajectories record these failures; the state metrics cover only the returned VeraGrid interval. The cases do not establish a successful limit trajectory.
+
+`check_valve_step_residual.py` evaluates the actual VeraGrid valve equation around the upper bound, fixing the preceding valve and command to their last returned 0.01 s-case values. The free backward-Euler root lies above the bound and the stopped-derivative root below it, so neither satisfies its own branch condition. The saved residual CSV, summary and plot show this scalar discontinuity. ANDES additionally projects the limited state to the bound. This frozen-input diagnostic is consistent with the failure but does not by itself prove the coupled system has no root.
+
+The saved `lower_valve_limit` case mirrors the experiment with a 6.98 pu lower bound and a -0.05 pu step. ANDES converges while VeraGrid reports nonconvergence at 0.25 s with the valve at 6.981055 pu. The extended residual script finds the reversed frozen-input gap: its free root is 6.978237 pu while the stopped root remains 6.981055 pu. The `.veragrid` case, ANDES input and complete trajectory, partial comparison, status, log and lower-bound residual plot are saved.
+
+`inventory_directional_stops.py` searches the RMS source tree for direct calls to the same helper and explicitly bounded `ControlRealization` calls. The saved CSV lists 211 candidate call sites in 140 files. This is a syntax-based navigation aid: calls can be conditional or inactive, aliases and wrappers can be missed, and no other assembled model's convergence is inferred from this list.

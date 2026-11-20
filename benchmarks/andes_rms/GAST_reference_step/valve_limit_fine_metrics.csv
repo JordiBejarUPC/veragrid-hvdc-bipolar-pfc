@@ -1,0 +1,4 @@
+andes_state,veragrid_state,max_abs_error
+LAG_y,ValvePu_GAST,2.540190280342358e-13
+LG2_y,FuelFlowPu_GAST,1.509903313490213e-14
+LG3_y,ExhaustTemperaturePu_GAST,0.0

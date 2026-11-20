@@ -1,0 +1,31 @@
+metric,value
+engine,ANDES
+andes_version,0.0.0+unknown
+case,NPCC140
+scenario,base
+case_path,/home/santi/Git/GitHub/andes/andes/cases/npcc/npcc.xlsx
+solver,Backward Euler
+newton_jacobian,honest: refreshed each iteration
+algebraic_residual_scaling,disabled
+fixed_step,True
+adaptive_step_reduction,False
+time_step_s,1.000000000000e-03
+simulation_time_s,1.000000000000e+00
+integration_tolerance,1.000000000000e-06
+perturbation,base
+perturbed_state,omega GENROU 22
+speed_perturbation_pu,1.000000000000e-04
+event_type,base
+event_time_s,2.000000000000e-01
+event_state_step_pu,1.000000000000e-04
+event_target_state,omega GENROU 22
+sample_count,1001
+state_count,382
+algebraic_count,1362
+power_flow_source,second warm solve
+case_file_events,disabled before applying the selected benchmark scenario
+disabled_event_models,Toggle:2
+well_initialized,True
+converged,True
+andes_raw_run_converged,True
+requested_grid_complete,True

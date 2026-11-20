@@ -881,11 +881,7 @@ class MultiCircuit(Assets):
             if pr != 'diagrams':
                 setattr(cpy, pr, copy.deepcopy(getattr(self, pr), copy_memo))
 
-        cpy._scenarios = list()
-        for scenario in self._scenarios:
-            cpy._scenarios.append(
-                dev.StochasticScenario(name=scenario.name, probability=scenario.probability, idtag=scenario.idtag)
-            )
+        cpy._scenarios = [scenario.copy() for scenario in self._scenarios]
 
         cpy.rebind_internal_device_references()
 

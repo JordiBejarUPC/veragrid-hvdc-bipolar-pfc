@@ -1,0 +1,11 @@
+/home/santi/.andes/pycode/EXAC1.py:103: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y*INT_y - vf0], [-FEX_y + select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),greater(IN, 1),__trues], [__ones,1 - 0.577*IN,sqrt(0.75 - IN**2),1.732 - 1.732*IN,__zeros,__zeros], default=nan)], [-IN*INT_y + KC*XadIfd]])
+/home/santi/.andes/pycode/EXAC1.py:107: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y, INT_y, 0], [0, -1, select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__zeros,-0.577*__ones,-IN/sqrt(0.75 - IN**2),-1.732*__ones,__zeros], default=nan)], [-IN, 0, -INT_y]])
+Compiled states: 57 algebraics: 308
+Compiled algebraic equations: 308
+Initialized: True Converged: True Returned times: [0.   0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09 0.1 ]
+Maximum machine-state initial mismatch: 0.0
+ANDES time range: 0.01 0.1 points: 11
+Maximum state drift over 0.1 s: 0.011430750061113937
+Maximum state error: 0.004246758680248153

@@ -192,7 +192,7 @@ cuts_df = driver.results.cuts_to_dataframe()
 
 ## 6. Implemented Production Capabilities & Roadmap
 
-1. **Markov-Chain Scenario Transition Matrices (`SddpOptions.transition_matrix`):**
+1. **Markov-Chain Scenario Transition Associations:**
    - Implemented: Supports stage-to-stage Markov transition matrices $P \in \mathbb{R}^{\Omega \times \Omega}$ with state-conditional Benders cut families `results.scenario_stage_cuts[scn][stage]`.
 2. **Terminal Boundary Conditions & Cyclic Horizon (`terminal_water_value`, `terminal_battery_value`, `cyclic_horizon`):**
    - Implemented: Supports explicit terminal salvage values and cyclic wrap-around of Stage-0 marginal storage subgradients to Stage $S-1$.
@@ -203,7 +203,7 @@ cuts_df = driver.results.cuts_to_dataframe()
 5. **Opportunity-Cost Bid Curve Export (`SddpResults.to_bid_curves`, `ResultTypes.SddpBidCurves`):**
    - Implemented: Converts `stage_cuts[s]` into piecewise-constant opportunity-cost bid blocks in $\text{currency}/\text{MWh}$ across storage fill levels for all hydro reservoirs and batteries.
 6. **Periodic Autoregressive $\text{PAR}(p)$ & Markov Regime Inflow Scenario Generator (`fit_and_generate_par_inflow_scenarios`):**
-   - Implemented: Fits seasonal means, standard deviations, and periodic autoregressive $\text{PAR}(p)$ parameters to historical or baseline reservoir inflows, generates synthetic hydrological regime trajectories (`grid.scenarios` and 2D `FluidNode.inflow_prof`), and returns a calibrated row-stochastic Markov transition matrix.
+   - Implemented: Fits seasonal means, standard deviations, and periodic autoregressive $\text{PAR}(p)$ parameters to historical or baseline reservoir inflows, generates synthetic hydrological regime trajectories (`grid.scenarios` and 2D `FluidNode.inflow_prof`), and creates scenario transition associations using an assumed persistence model.
 7. **Cascaded Multi-Reservoir Hydraulic Delay (`SddpOptions.path_delay_steps`):**
    - Implemented: Supports integer time-step river transport delays $\tau_{\text{delay}} \ge 0$ per `FluidPath` in `add_hydro_formulation()` and across SDDP stages.
 8. **Benders Cut JSON Persistence & Warm-Starting (`save_cuts_json`, `load_cuts_from_json`, `SddpOptions.initial_cuts`):**

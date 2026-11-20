@@ -1,0 +1,6 @@
+andes_state,max_abs_error,mapping
+F1_y,4.982645443701687e-10,coupled state
+F2_x,3.029913717383752e-10,coupled algebraic observer
+F3_y,0.0,coupled state
+F4_y,0.0,coupled state
+F5_y,0.0,coupled state

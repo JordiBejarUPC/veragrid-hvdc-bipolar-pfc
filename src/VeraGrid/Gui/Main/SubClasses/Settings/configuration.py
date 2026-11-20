@@ -591,8 +591,6 @@ class ConfigurationMain(ResultsMain):
                 "cyclic_horizon": self.ui.sddp_cyclic_horizon_checkBox,
                 "prune_cuts": self.ui.sddp_prune_cuts_checkBox,
                 "use_cuts_in_opf": self.ui.sddp_use_cuts_in_opf_checkBox,
-                "opf_cut_stage": self.ui.sddp_opf_cut_stage_spinBox,
-                "par_scenarios": self.ui.sddp_par_scenarios_spinBox,
             },
             "continuation_power_flow": {
                 "max_iterations": self.ui.vs_max_iterations_spinBox,

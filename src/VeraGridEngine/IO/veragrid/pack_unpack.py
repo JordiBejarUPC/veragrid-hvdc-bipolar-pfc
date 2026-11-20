@@ -1588,6 +1588,7 @@ def parse_object_type_from_json(template_elm: ALL_DEV_TYPES,
     # dictionary to be filled with this type of objects
     devices_dict: Dict[str, ALL_DEV_TYPES] = dict()
     parsed_devices: List[ALL_DEV_TYPES] = list()
+    deferred_associations: list[tuple[ALL_DEV_TYPES, GCProp, list]] = list()
     tpe_key = template_elm.device_type.value
     obj_num = len(data_list)
     for obj_i, json_entry in enumerate(data_list):
@@ -1824,12 +1825,15 @@ def parse_object_type_from_json(template_elm: ALL_DEV_TYPES,
 
                                     # get the list of associations
                                     associations = elm.get_snapshot_value(gc_prop)
-                                    associations.parse(
-                                        data=property_value,
-                                        elements_dict=elements_dict_by_type.get(associations.device_type, {}),
-                                        logger=logger,
-                                        elm_name=elm.name
-                                    )
+                                    if associations.device_type == template_elm.device_type:
+                                        deferred_associations.append((elm, gc_prop, property_value))
+                                    else:
+                                        associations.parse(
+                                            data=property_value,
+                                            elements_dict=elements_dict_by_type.get(associations.device_type, {}),
+                                            logger=logger,
+                                            elm_name=elm.name
+                                        )
 
                                 elif gc_prop.tpe == SubObjectType.MergeInformation:
                                     # set the value directly
@@ -2004,6 +2008,12 @@ def parse_object_type_from_json(template_elm: ALL_DEV_TYPES,
         # save the element in the dictionary for later
         devices_dict[elm.idtag] = elm
         parsed_devices.append(elm)
+    # Same-type targets are available only after every object has been created.
+    same_type_devices = dict(elements_dict_by_type.get(template_elm.device_type, {}))
+    same_type_devices.update(devices_dict)
+    for owner, prop, association_data in deferred_associations:
+        associations = owner.get_snapshot_value(prop)
+        associations.parse(data=association_data, elements_dict=same_type_devices, logger=logger, elm_name=owner.name)
     return parsed_devices, devices_dict
 
 
@@ -2772,6 +2782,23 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
     else:
         resolved_project_directory = Path(project_directory)
     _resolve_circuit_fmu_paths(circuit, resolved_project_directory)
+
+    # Migrate files saved with separate scenario transition devices.
+    if model_data is not None:
+        legacy_transitions = model_data.get("scenario_transition", list())
+        scenario_by_id = {scenario.idtag: scenario for scenario in circuit.scenarios}
+        for transition in legacy_transitions:
+            source = scenario_by_id.get(transition.get("scenario_from"), None)
+            destination = scenario_by_id.get(transition.get("scenario_to"), None)
+            if source is not None and destination is not None:
+                if source.transition_probabilities.at_key(destination.idtag) is None:
+                    source.transition_probabilities.add_object(destination, float(transition.get("probability", 0.0)))
+                else:
+                    logger.add_error("Duplicate legacy scenario transition", device=source.idtag, value=destination.idtag)
+            else:
+                logger.add_error("Legacy scenario transition references a missing scenario", value=str(transition))
+    else:
+        pass
 
     # Enable auto updates internally only after everything has been filled
     for elm in circuit.get_all_elements_iter():

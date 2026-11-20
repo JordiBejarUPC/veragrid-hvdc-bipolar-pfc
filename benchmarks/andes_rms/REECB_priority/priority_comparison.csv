@@ -1,0 +1,3 @@
+priority,andes_active_ceiling,andes_reactive_ceiling,veragrid_active_output,veragrid_iqmin_variable
+0,0.8,1.0,1.0,0.8
+1,1.0,0.8,1.0,0.8

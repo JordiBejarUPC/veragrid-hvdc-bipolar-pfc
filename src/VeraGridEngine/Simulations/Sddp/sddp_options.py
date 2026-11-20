@@ -5,8 +5,7 @@
 from __future__ import annotations
 
 from typing import Dict, List, Tuple, Union
-import numpy as np
-from VeraGridEngine.basic_structures import IntVec, Mat
+from VeraGridEngine.basic_structures import IntVec
 from VeraGridEngine.Simulations.Sddp.sddp_cut import SddpCut
 from VeraGridEngine.enumerations import (
     DeviceType,
@@ -45,7 +44,6 @@ class SddpOptions(OptionsTemplate):
         "cyclic_horizon",
         "prune_cuts",
         "max_cuts_per_stage",
-        "transition_matrix",
         "initial_cuts",
         "path_delay_steps",
         "random_seed",
@@ -95,7 +93,6 @@ class SddpOptions(OptionsTemplate):
         cyclic_horizon: bool = False,
         prune_cuts: bool = True,
         max_cuts_per_stage: int = 100,
-        transition_matrix: Union[Mat, None] = None,
         initial_cuts: Union[List[List[SddpCut]], None] = None,
         path_delay_steps: Union[Dict[int, int], IntVec, None] = None,
         random_seed: int = 42,
@@ -122,7 +119,6 @@ class SddpOptions(OptionsTemplate):
         :param cyclic_horizon: If True, wraps Stage-0 Benders cuts around as terminal cuts at Stage S-1.
         :param prune_cuts: If True, prunes dominated Benders cuts when a stage exceeds max_cuts_per_stage.
         :param max_cuts_per_stage: Maximum number of Benders cuts retained per stage when prune_cuts is True.
-        :param transition_matrix: Optional (n_scenarios, n_scenarios) Markov transition matrix P[w_prev, w_next].
         :param random_seed: Seed for reproducible Monte Carlo scenario sampling in forward passes.
         :param verbose: Verbosity level.
         :param opf_options: Optional embedded OptimalPowerFlowOptions instance.
@@ -147,10 +143,6 @@ class SddpOptions(OptionsTemplate):
         self.cyclic_horizon: bool = bool(cyclic_horizon)
         self.prune_cuts: bool = bool(prune_cuts)
         self.max_cuts_per_stage: int = int(max(1, max_cuts_per_stage))
-        if transition_matrix is not None:
-            self.transition_matrix: Union[Mat, None] = np.array(transition_matrix, dtype=float, copy=True)
-        else:
-            self.transition_matrix = None
         if initial_cuts is not None:
             self.initial_cuts: Union[List[List[SddpCut]], None] = [list(stage_c) for stage_c in initial_cuts]
         else:

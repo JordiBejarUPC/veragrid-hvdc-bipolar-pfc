@@ -1,0 +1,4 @@
+check,entries,max_metric_difference,rmse_metric_difference
+original_all,708,1.000088900582341e-12,1.9723244264896884e-13
+retry_direct,507,1.000088900582341e-12,1.9733117609155347e-13
+retry_meters,58,0.0,0.0

@@ -1,0 +1,6 @@
+theta0_degrees,andes_initialized_theta_rad,andes_pitch_lag_output,andes_pitch_residual,andes_power_residual,veragrid_power_correction,andes_initialization_test_ok
+0.0,0.0,0.0,0.0,0.0,-0.0,True
+0.5,0.008726646259971648,0.0,-0.5,0.004287168775039147,-0.0,False
+1.0,0.017453292519943295,0.0,-1.0,0.017148675100156587,-0.0,False
+2.0,0.03490658503988659,0.0,-2.0,0.06859470040062635,-0.0,False
+5.0,0.08726646259971647,0.0,-5.0,0.4287168775039147,-0.0,False

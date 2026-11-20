@@ -1,0 +1,8 @@
+Template device type: Generator attached device type: Load
+External mapping: {Vm: Vm, P: PLoadPu_IEEL, Q: QLoadPu_IEEL}
+Input shares bus voltage: True
+Compiled states: 56 algebraics: 298
+Output UIDs included: [True, True]
+Initialized: True Converged: True Returned times: [0.   0.01 0.02 0.03 0.04 0.05 0.06 0.07 0.08 0.09 0.1 ]
+Max voltage error: 1.5047662627054592e-07
+Max power errors: [0.00000004 0.00000001]

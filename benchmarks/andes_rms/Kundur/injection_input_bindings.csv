@@ -1,0 +1,17 @@
+device,block,signal,reference,input_binding,bus_binding,same_symbol,match
+Gen1,,Vm,Vm,vrs[8],vrs[8],True,True
+Gen1,,Va,Va,vrs[9],vrs[9],True,True
+Gen2,,Vm,Vm,vrs[10],vrs[10],True,True
+Gen2,,Va,Va,vrs[11],vrs[11],True,True
+Gen3,,Vm,Vm,vrs[12],vrs[12],True,True
+Gen3,,Va,Va,vrs[13],vrs[13],True,True
+Gen4,,Vm,Vm,vrs[14],vrs[14],True,True
+Gen4,,Va,Va,vrs[15],vrs[15],True,True
+load1,,Vm,Vm,vrs[20],vrs[20],True,True
+load1,,Va,Va,vrs[21],vrs[21],True,True
+load1,Load rms template,Vm,Vm,vrs[20],vrs[20],True,True
+load1,Load rms template,Va,Va,vrs[21],vrs[21],True,True
+load2,,Vm,Vm,vrs[24],vrs[24],True,True
+load2,,Va,Va,vrs[25],vrs[25],True,True
+load2,Load rms template,Vm,Vm,vrs[24],vrs[24],True,True
+load2,Load rms template,Va,Va,vrs[25],vrs[25],True,True

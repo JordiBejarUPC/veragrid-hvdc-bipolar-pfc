@@ -1,0 +1,5 @@
+metric,value
+algebraic_equations,4
+algebraic_unknowns,5
+sample_jacobian_rank,4
+unowned_outputs,"iac, phi_ac"
