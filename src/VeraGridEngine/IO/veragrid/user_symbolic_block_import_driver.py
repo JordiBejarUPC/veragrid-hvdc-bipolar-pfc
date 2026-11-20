@@ -10,11 +10,9 @@ import zipfile
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
-from VeraGridEngine.IO.veragrid.user_symbolic_block_io import (
-    import_symbolic_templates_from_circuit,
-    import_user_symbolic_blocks,
-)
+from VeraGridEngine.enumerations import DynamicSimulationMode, FileType
+from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
+from VeraGridEngine.IO.veragrid.user_symbolic_block_io import import_symbolic_templates_from_circuit
 from VeraGridEngine.Simulations.driver_template import DriverTemplate
 
 
@@ -23,34 +21,21 @@ class UserSymbolicBlockImportDriver(DriverTemplate):
 
     __slots__ = (
         "file_name",
-        "mode",
-        "device_type",
-        "template_name",
     )
 
     def __init__(
             self,
             file_name: str,
             circuit: MultiCircuit,
-            mode: DynamicSimulationMode,
-            device_type: DeviceType = DeviceType.NoDevice,
-            template_name: str | None = None,
     ) -> None:
-        """Store the archive and target circuit for one synchronous import.
+        """Store one self-describing archive and its destination circuit.
 
-        :param file_name: Source symbolic-only ``.vgblock`` archive path.
+        :param file_name: Source VeraGrid-backed ``.vgblock`` archive path.
         :param circuit: Circuit receiving the imported reusable templates.
-        :param mode: RMS or EMT domain selected by the caller.
-        :param device_type: Compatible physical device type, or ``NoDevice``
-            when importing a reusable component.
-        :param template_name: Optional replacement name for a single-root archive.
         :return: None.
         """
         super().__init__(grid=circuit)
         self.file_name: str = file_name
-        self.mode: DynamicSimulationMode = mode
-        self.device_type: DeviceType = device_type
-        self.template_name: str | None = template_name
 
     def run(self) -> list[RmsModelTemplate | EmtModelTemplate]:
         """Import the archive and retain all diagnostics in this driver.
@@ -60,22 +45,60 @@ class UserSymbolicBlockImportDriver(DriverTemplate):
 
         :return: User symbolic templates added to the target circuit.
         """
-        imported_templates: list[RmsModelTemplate | EmtModelTemplate]
+        imported_templates: list[RmsModelTemplate | EmtModelTemplate] = list()
         try:
-            imported_templates = import_user_symbolic_blocks(
+            # The extension is intentionally not registered as a general project
+            # format, so this dedicated importer must select the VeraGrid parser.
+            file_open: FileOpen = FileOpen(
                 file_name=self.file_name,
-                circuit=self.grid,
-                mode=self.mode,
-                logger=self.logger,
-                device_type=self.device_type,
-                template_name=self.template_name,
+                options=FileOpenOptions(file_type=FileType.VeraGrid),
             )
+            source_circuit: MultiCircuit | None = file_open.open()
+            self.logger += file_open.logger
         except (KeyError, OSError, RuntimeError, TypeError, ValueError, zipfile.BadZipFile) as error:
             self.logger.add_error(
                 msg="The user symbolic block archive could not be imported",
                 value=str(error),
             )
-            imported_templates = list()
+            source_circuit = None
+
+        if source_circuit is not None and self.logger.error_count() == 0:
+            template_count: int = (
+                len(source_circuit.rms_models)
+                + len(source_circuit.emt_models)
+            )
+            circuit_device_count: int = (
+                source_circuit.get_all_elements_number()
+                - template_count
+                - source_circuit.get_scenarios_number()
+            )
+            diagram_count: int = len(source_circuit.diagrams)
+            if template_count != 1:
+                self.logger.add_error(
+                    msg="A user symbolic block archive must contain exactly one template",
+                    value=template_count,
+                    expected_value=1,
+                )
+            elif circuit_device_count != 0:
+                self.logger.add_error(
+                    msg="A user symbolic block archive cannot contain circuit devices",
+                    value=circuit_device_count,
+                    expected_value=0,
+                )
+            elif diagram_count != 0:
+                self.logger.add_error(
+                    msg="A user symbolic block archive cannot contain circuit diagrams",
+                    value=diagram_count,
+                    expected_value=0,
+                )
+            else:
+                imported_templates = import_symbolic_templates_from_circuit(
+                    source_circuit=source_circuit,
+                    target_circuit=self.grid,
+                    target_mode=None,
+                )
+        else:
+            pass
         return imported_templates
 
 

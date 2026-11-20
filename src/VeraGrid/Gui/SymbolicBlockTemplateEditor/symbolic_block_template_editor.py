@@ -18,9 +18,8 @@ from VeraGrid.Gui.SymbolicBlockTemplateEditor.symbolic_block_template_editor_ui 
 )
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
-from VeraGridEngine.Devices.Dynamic.template_classification import classify_dynamic_template_block
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode, DynamicTemplateCategory
+from VeraGridEngine.enumerations import DynamicSimulationMode
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.veragrid.user_symbolic_block_import_driver import (
     SymbolicTemplateCircuitImportDriver,
@@ -31,11 +30,9 @@ from VeraGridEngine.IO.veragrid.user_symbolic_block_import_driver import (
 class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
     """Configure and import symbolic templates from VeraGrid archives.
 
-    A ``.vgblock`` is loaded into an isolated preview circuit so its domain,
-    imported names and device compatibility can be selected without modifying
-    the open project. A ``.veragrid`` preserves the RMS and EMT metadata of its
-    existing templates. Both sources are copied into the target factory only
-    after the user accepts the dialog.
+    Both ``.vgblock`` and ``.veragrid`` sources are loaded into isolated
+    circuits. Their template metadata is preserved and their symbolic graphs
+    are copied into the target factory only after the user accepts the dialog.
     """
 
     __slots__ = (
@@ -77,8 +74,7 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         self._is_user_block_archive: bool = False
         self._imported_templates: list[RmsModelTemplate | EmtModelTemplate] = list()
 
-        # The archive remains domain-neutral. The combo configures only the
-        # target template objects created when the user accepts the import.
+        # Domain controls remain available for the unified editable table phase.
         self.ui.domainComboBox.addItem(self.tr("RMS"), DynamicSimulationMode.RMS)
         self.ui.domainComboBox.addItem(self.tr("EMT"), DynamicSimulationMode.EMT)
         self.ui.domainComboBox.setEnabled(False)
@@ -146,10 +142,7 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
             pass
 
     def _load_user_block_archive(self, file_name: str) -> None:
-        """Parse a domain-neutral block archive into a temporary circuit.
-
-        RMS is used only as the preview container. The selected target domain
-        is applied later when the isolated graph is copied to the open circuit.
+        """Open one self-describing block archive into a temporary circuit.
 
         :param file_name: Selected ``.vgblock`` path.
         :return: None.
@@ -158,7 +151,6 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         preview_driver: UserSymbolicBlockImportDriver = UserSymbolicBlockImportDriver(
             file_name=file_name,
             circuit=preview_circuit,
-            mode=DynamicSimulationMode.RMS,
         )
         preview_templates: list[RmsModelTemplate | EmtModelTemplate] = preview_driver.run()
 
@@ -180,61 +172,24 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
             self._is_user_block_archive = True
             self.ui.sourcePathLineEdit.setText(file_name)
             self.ui.sourceTypeValueLabel.setText(self.tr("VeraGrid symbolic block archive"))
-            self.ui.domainComboBox.setEnabled(True)
-            self.ui.blockNameLineEdit.setText(preview_template.name)
-            self.ui.blockNameLineEdit.setEnabled(True)
-
-            # Every imported symbolic block remains reusable in the dynamic
-            # library. A physical device type additionally exposes a structurally
-            # complete model to compatible static-device template selectors.
-            self.ui.deviceTypeComboBox.clear()
-            self.ui.deviceTypeComboBox.addItem(self.tr("Non-device"), DeviceType.NoDevice)
-            template_category: DynamicTemplateCategory = classify_dynamic_template_block(
-                block=preview_template.block,
-            )
-            if template_category is DynamicTemplateCategory.DEVICE:
-                supported_device_types: tuple[DeviceType, ...] = (
-                    DeviceType.BusDevice,
-                    DeviceType.LoadDevice,
-                    DeviceType.StaticGeneratorDevice,
-                    DeviceType.ControllableShuntDevice,
-                    DeviceType.CurrentInjectionDevice,
-                    DeviceType.GeneratorDevice,
-                    DeviceType.BatteryDevice,
-                    DeviceType.ShuntDevice,
-                    DeviceType.ExternalGridDevice,
-                    DeviceType.LineDevice,
-                    DeviceType.SwitchDevice,
-                    DeviceType.Transformer2WDevice,
-                    DeviceType.WindingDevice,
-                    DeviceType.Transformer3WDevice,
-                    DeviceType.HVDCLineDevice,
-                    DeviceType.VscDevice,
-                    DeviceType.UpfcDevice,
-                    DeviceType.SeriesReactanceDevice,
-                    DeviceType.DCLineDevice,
-                )
-                supported_device_type: DeviceType
-                for supported_device_type in supported_device_types:
-                    self.ui.deviceTypeComboBox.addItem(
-                        supported_device_type.value,
-                        supported_device_type,
-                    )
-                self.ui.deviceTypeComboBox.setToolTip(
-                    self.tr(
-                        "Non-device keeps the model in the dynamic library only. "
-                        "Selecting a device type also exposes it to compatible device "
-                        "template selectors."
-                    )
-                )
+            stored_mode: DynamicSimulationMode
+            if isinstance(preview_template, RmsModelTemplate):
+                stored_mode = DynamicSimulationMode.RMS
             else:
-                self.ui.deviceTypeComboBox.setToolTip(
-                    self.tr(
-                        "This block has no physical network interface, so it can only "
-                        "be imported as a non-device reusable model."
-                    )
-                )
-            self.ui.deviceTypeComboBox.setEnabled(True)
+                stored_mode = DynamicSimulationMode.EMT
+            stored_mode_index: int = self.ui.domainComboBox.findData(stored_mode)
+            self.ui.domainComboBox.setCurrentIndex(stored_mode_index)
+            self.ui.domainComboBox.setEnabled(False)
+            self.ui.blockNameLineEdit.setText(preview_template.name)
+            self.ui.blockNameLineEdit.setEnabled(False)
+
+            # The archive template already owns its complete import metadata.
+            self.ui.deviceTypeComboBox.clear()
+            self.ui.deviceTypeComboBox.addItem(
+                preview_template.tpe.value,
+                preview_template.tpe,
+            )
+            self.ui.deviceTypeComboBox.setEnabled(False)
             self.ui.templatesTableWidget.clearContents()
             self.ui.templatesTableWidget.setRowCount(0)
             self.ui.templatesTableWidget.setVisible(False)
@@ -428,47 +383,11 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
                 )
                 return
 
-            template_name: str = self.ui.blockNameLineEdit.text().strip()
-            if len(template_name) > 0:
-                pass
-            else:
-                warning_msg(
-                    text=self.tr("The imported symbolic block requires a name."),
-                    title=self.tr("Symbolic template import"),
-                )
-                return
-
-            selected_mode: DynamicSimulationMode | None = self.ui.domainComboBox.currentData()
-            if (
-                    isinstance(selected_mode, DynamicSimulationMode)
-                    and selected_mode in (DynamicSimulationMode.RMS, DynamicSimulationMode.EMT)
-            ):
-                pass
-            else:
-                warning_msg(
-                    text=self.tr("Select an RMS or EMT target domain."),
-                    title=self.tr("Symbolic template import"),
-                )
-                return
-
-            selected_device_type: DeviceType | None = self.ui.deviceTypeComboBox.currentData()
-            if isinstance(selected_device_type, DeviceType):
-                pass
-            else:
-                warning_msg(
-                    text=self.tr("Select a valid device type."),
-                    title=self.tr("Symbolic template import"),
-                )
-                return
-
-            # The canonical archive importer applies the selected metadata while
-            # rebuilding the block directly in the open circuit factory.
+            # Reopen through the dedicated driver so the archive metadata is
+            # preserved and the block receives destination-factory identities.
             import_driver = UserSymbolicBlockImportDriver(
                 file_name=self._source_file_name,
                 circuit=self._target_circuit,
-                mode=selected_mode,
-                device_type=selected_device_type,
-                template_name=template_name,
             )
         else:
             import_driver = SymbolicTemplateCircuitImportDriver(

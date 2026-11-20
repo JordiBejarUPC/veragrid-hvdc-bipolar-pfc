@@ -49,9 +49,11 @@ from VeraGridEngine.enumerations import BlockType
 from VeraGridEngine.enumerations import DynamicSimulationMode
 from VeraGridEngine.enumerations import DynEditorGraphicsModes
 from VeraGridEngine.enumerations import DeviceType
+from VeraGridEngine.enumerations import FileType
 from VeraGridEngine.enumerations import InternationalStandardModel
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
-from VeraGridEngine.IO.veragrid.user_symbolic_block_io import export_user_symbolic_blocks
+from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
+from VeraGridEngine.IO.veragrid.user_symbolic_block_io import export_user_symbolic_template
 from VeraGridEngine.Templates.device_template_materialization import build_dynamic_library_device_template
 from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
 
@@ -934,11 +936,37 @@ def test_user_symbolic_archive_preserves_internal_signal_pair(tmp_path: Path) ->
     )
 
     archive_path: Path = tmp_path / "signal_pair.vgblock"
-    export_user_symbolic_blocks(
+    source_template: RmsModelTemplate = RmsModelTemplate(name=source_block.name)
+    source_template.comment = "Signal-pair persistence fixture"
+    source_template.block = source_block
+    export_user_symbolic_template(
         file_name=str(archive_path),
-        blocks=list((source_block,)),
+        template=source_template,
         source_var_factory=vf1,
     )
+
+    # The .vgblock uses the complete VeraGrid contract while containing only
+    # one RMS template and no electrical-network devices.
+    archive_open: FileOpen = FileOpen(
+        file_name=str(archive_path),
+        options=FileOpenOptions(file_type=FileType.VeraGrid),
+    )
+    archive_circuit: MultiCircuit | None = archive_open.open()
+    assert archive_open.logger.error_count() == 0
+    assert archive_circuit is not None
+    assert len(archive_circuit.rms_models) == 1
+    assert len(archive_circuit.emt_models) == 0
+    assert archive_circuit.get_all_elements_number() == (
+        len(archive_circuit.rms_models)
+        + len(archive_circuit.emt_models)
+        + archive_circuit.get_scenarios_number()
+    )
+    assert len(archive_circuit.diagrams) == 0
+    assert len(archive_circuit.buses) == 0
+    assert len(archive_circuit.lines) == 0
+    assert len(archive_circuit.loads) == 0
+    assert archive_circuit.rms_models[0].comment == source_template.comment
+    assert archive_circuit.rms_models[0].is_user_defined
 
     # Import into a different circuit so persisted identities must be remapped
     # while the pair still resolves to one destination-factory variable.
@@ -946,7 +974,6 @@ def test_user_symbolic_archive_preserves_internal_signal_pair(tmp_path: Path) ->
     import_driver: UserSymbolicBlockImportDriver = UserSymbolicBlockImportDriver(
         file_name=str(archive_path),
         circuit=circuit,
-        mode=DynamicSimulationMode.RMS,
     )
     imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
     assert import_driver.logger.error_count() == 0
@@ -954,6 +981,7 @@ def test_user_symbolic_archive_preserves_internal_signal_pair(tmp_path: Path) ->
     assert isinstance(imported_templates[0], RmsModelTemplate)
     imported_template: RmsModelTemplate = imported_templates[0]
     assert imported_template.is_user_defined
+    assert imported_template.comment == source_template.comment
 
     restored_from_block: Block | None = None
     restored_to_block: Block | None = None
@@ -1032,6 +1060,51 @@ def test_user_symbolic_archive_preserves_internal_signal_pair(tmp_path: Path) ->
     application.processEvents()
 
 
+def test_user_symbolic_archive_stores_emt_template_metadata(tmp_path: Path) -> None:
+    """Store an EMT template without requiring import-time domain metadata.
+
+    :param tmp_path: Pytest-owned archive directory.
+    :return: None.
+    """
+    source_var_factory: VarFactory = VarFactory()
+    source_block: Block = Block(name="EMT reusable model")
+    source_template: EmtModelTemplate = EmtModelTemplate(name="EMT reusable model")
+    source_template.code = "EMT_USER_MODEL"
+    source_template.comment = "Portable EMT symbolic template"
+    source_template.tpe = DeviceType.LoadDevice
+    source_template.block = source_block
+    archive_path: Path = tmp_path / "emt_model.vgblock"
+
+    export_user_symbolic_template(
+        file_name=str(archive_path),
+        template=source_template,
+        source_var_factory=source_var_factory,
+    )
+
+    archive_open: FileOpen = FileOpen(
+        file_name=str(archive_path),
+        options=FileOpenOptions(file_type=FileType.VeraGrid),
+    )
+    archive_circuit: MultiCircuit | None = archive_open.open()
+    assert archive_open.logger.error_count() == 0
+    assert archive_circuit is not None
+    assert len(archive_circuit.rms_models) == 0
+    assert len(archive_circuit.emt_models) == 1
+    assert archive_circuit.get_all_elements_number() == (
+        len(archive_circuit.rms_models)
+        + len(archive_circuit.emt_models)
+        + archive_circuit.get_scenarios_number()
+    )
+    assert len(archive_circuit.diagrams) == 0
+    stored_template: EmtModelTemplate = archive_circuit.emt_models[0]
+    assert stored_template.name == source_template.name
+    assert stored_template.code == source_template.code
+    assert stored_template.comment == source_template.comment
+    assert stored_template.tpe is source_template.tpe
+    assert stored_template.is_user_defined
+    assert stored_template.block.name == source_block.name
+
+
 def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> None:
     """Wrap the complete selected subgraph in one decomposable user template.
 
@@ -1078,19 +1151,20 @@ def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> N
     assert len(exported_root.diagram.node_data) == 2
     assert len(exported_root.diagram.con_data) == 1
 
-    # Exercise the production BlockSaver and BlockParser archive path. One
-    # wrapper root must import as one template with the internal edge intact.
+    # Exercise the normal VeraGrid archive path. One wrapper root must import
+    # as one template with the internal edge intact.
     archive_path: Path = tmp_path / "connected_user_model.vgblock"
-    export_user_symbolic_blocks(
+    source_template: RmsModelTemplate = RmsModelTemplate(name=exported_root.name)
+    source_template.block = exported_root
+    export_user_symbolic_template(
         file_name=str(archive_path),
-        blocks=list((exported_root,)),
+        template=source_template,
         source_var_factory=editor.var_factory,
     )
     destination_circuit: MultiCircuit = MultiCircuit()
     import_driver: UserSymbolicBlockImportDriver = UserSymbolicBlockImportDriver(
         file_name=str(archive_path),
         circuit=destination_circuit,
-        mode=DynamicSimulationMode.RMS,
     )
     imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
     assert import_driver.logger.error_count() == 0
@@ -1303,22 +1377,21 @@ def test_catalogue_template_user_archive_preserves_dynamic_model_contract(
     assert source_contract_kind is not None
     assert source_contract_config is not None
 
-    # Export the materialized catalogue graph through the same symbolic-only
+    # Export the materialized catalogue template through the self-contained
     # archive used by the GUI and API, without retaining its Python builder.
     archive_path: Path = tmp_path / "catalogue_contract.vgblock"
-    export_user_symbolic_blocks(
+    export_user_symbolic_template(
         file_name=str(archive_path),
-        blocks=list((catalogue_template.block,)),
+        template=catalogue_template,
         source_var_factory=source_circuit.var_factory,
     )
 
-    # Importing in RMS mode turns the graph into a user template while keeping
-    # the structural choices required by the General Structure editor.
+    # Import the stored RMS template while keeping the structural choices
+    # required by the General Structure editor.
     destination_circuit: MultiCircuit = MultiCircuit()
     import_driver: UserSymbolicBlockImportDriver = UserSymbolicBlockImportDriver(
         file_name=str(archive_path),
         circuit=destination_circuit,
-        mode=DynamicSimulationMode.RMS,
     )
     imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
     assert import_driver.logger.error_count() == 0

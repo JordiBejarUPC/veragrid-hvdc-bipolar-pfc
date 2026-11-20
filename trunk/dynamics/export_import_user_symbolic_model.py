@@ -8,22 +8,20 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.enumerations import DynamicSimulationMode
-from VeraGridEngine.IO.veragrid import export_user_symbolic_blocks, import_user_symbolic_blocks
+from VeraGridEngine.IO.veragrid import export_user_symbolic_template
+from VeraGridEngine.IO.veragrid.user_symbolic_block_import_driver import UserSymbolicBlockImportDriver
 from VeraGridEngine.Templates.Rms.load_characteristics.load1_rms_template import get_load1_rms_template
 
 
 def main() -> None:
     """Create, export and import one RMS user symbolic model.
 
-    The archive is domain-neutral. ``DynamicSimulationMode.RMS`` is supplied
-    only during import, exactly as an API caller would select its destination
-    library.
+    The archive stores the RMS template metadata and its symbolic block inside
+    an otherwise empty VeraGrid circuit.
 
     :return: None.
     """
@@ -34,27 +32,24 @@ def main() -> None:
         name="Reusable load model",
     )
 
-    # Export only the symbolic block graph to the portable VeraGrid archive.
+    # Export the complete self-describing template to the portable archive.
     archive_path: Path = Path.cwd() / "reusable_load_model.vgblock"
-    export_user_symbolic_blocks(
+    export_user_symbolic_template(
         file_name=str(archive_path),
-        blocks=list((source_template.block,)),
+        template=source_template,
         source_var_factory=source_var_factory,
     )
 
-    # Import into an unrelated circuit. The importer remaps every symbolic UID
-    # into the destination circuit factory and registers one user template.
+    # Import into an unrelated circuit without supplying metadata separately.
     destination_circuit: MultiCircuit = MultiCircuit()
-    logger: Logger = Logger()
-    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_user_symbolic_blocks(
+    import_driver: UserSymbolicBlockImportDriver = UserSymbolicBlockImportDriver(
         file_name=str(archive_path),
         circuit=destination_circuit,
-        mode=DynamicSimulationMode.RMS,
-        logger=logger,
     )
+    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
 
-    if logger.has_logs():
-        print(logger)
+    if import_driver.logger.has_logs():
+        print(import_driver.logger)
     else:
         pass
 

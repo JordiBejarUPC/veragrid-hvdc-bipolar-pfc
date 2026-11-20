@@ -5,27 +5,15 @@
 
 from __future__ import annotations
 
-import json
-import zipfile
-
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
-from VeraGridEngine.Devices.Dynamic.template_classification import classify_dynamic_template_block
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Devices.types import VERAGRID_FILE_TYPE
-from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode, DynamicTemplateCategory
-from VeraGridEngine.IO.veragrid.generic_io_functions import CustomJSONizer
-from VeraGridEngine.IO.veragrid.zip_interface import get_frames_from_zip
+from VeraGridEngine.enumerations import DynamicSimulationMode
+from VeraGridEngine.IO.veragrid.zip_interface import save_veragrid_data_to_zip
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic_io import (
-    BlockParser,
-    BlockSaver,
-    PersistedRecord,
-    PersistedValue,
-    duplicate_block_across_factories,
-)
+from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block_across_factories
 
 
 def import_symbolic_templates_from_circuit(
@@ -112,259 +100,65 @@ def import_symbolic_templates_from_circuit(
     return imported_templates
 
 
-def export_user_symbolic_blocks(
+def export_user_symbolic_template(
         file_name: str,
-        blocks: list[Block],
+        template: RmsModelTemplate | EmtModelTemplate,
         source_var_factory: VarFactory,
 ) -> None:
-    """Export independent reusable blocks to a symbolic-only VeraGrid archive.
+    """Export one symbolic template through the normal VeraGrid file contract.
 
-    The selected blocks are duplicated before serialization so normalization
-    performed by :class:`BlockSaver` cannot modify the open editor model. The
-    resulting archive contains only the standard ``symbolic_data`` members and
-    can therefore be imported in either dynamic simulation mode.
+    The archive owns an otherwise empty :class:`MultiCircuit` containing one
+    RMS or EMT template. Its block is duplicated into the archive circuit
+    factory so saving cannot modify the open editor graph and reopening can use
+    the same parser as every ``.veragrid`` project.
 
-    :param file_name: Destination ``.vgblock`` archive path.
-    :param blocks: Root blocks selected for export.
-    :param source_var_factory: Factory owning the selected symbolic graphs.
+    :param file_name: Destination ``.vgblock`` path.
+    :param template: Complete RMS or EMT template selected for export.
+    :param source_var_factory: Factory owning ``template.block``.
     :return: None.
-    :raises ValueError: If no root block is selected.
+    :raises RuntimeError: If normal VeraGrid persistence reports an error.
+    :raises TypeError: If ``template`` is not an RMS or EMT template.
     """
-    if len(blocks) > 0:
-        pass
-    else:
-        raise ValueError("At least one block is required for export")
-
-    # Build a closed symbolic package detached from the editor and circuit.
-    temporary_var_factory: VarFactory = VarFactory()
-    block_saver: BlockSaver = BlockSaver(var_factory=temporary_var_factory)
-    source_block: Block
-    isolated_block: Block
-    for source_block in blocks:
-        isolated_block = duplicate_block_across_factories(
-            block=source_block,
-            source_var_factory=source_var_factory,
-            target_var_factory=temporary_var_factory,
-            copy_diagram=True,
-        )
-        block_saver.save_block(blk=isolated_block)
-
-    # Use the same six symbolic sections written by a normal VeraGrid project.
-    symbolic_members: tuple[
-        tuple[
-            str,
-            list[PersistedRecord]
-            | dict[int, list[dict[str, str | int]]]
-            | dict[int, PersistedRecord],
-        ],
-        ...,
-    ] = (
-        ("vars", block_saver.get_vars_to_save()),
-        ("consts", block_saver.get_const_to_save()),
-        ("diff_vars", block_saver.get_diff_vars_to_save()),
-        ("shared_references", block_saver.get_shared_references_to_save()),
-        ("connections", block_saver.get_connections_to_save()),
-        ("blocks", block_saver.get_blocks()),
+    # The archive circuit owns the persisted graph and contains no network data.
+    archive_circuit: MultiCircuit = MultiCircuit(name=template.name)
+    archive_block: Block = duplicate_block_across_factories(
+        block=template.block,
+        source_var_factory=source_var_factory,
+        target_var_factory=archive_circuit.var_factory,
+        copy_diagram=True,
     )
 
-    # Store each JSON payload under the established VeraGrid ZIP member name.
-    zip_file: zipfile.ZipFile
-    with zipfile.ZipFile(file_name, "w", zipfile.ZIP_DEFLATED) as zip_file:
-        member_name: str
-        member_data: (
-            list[PersistedRecord]
-            | dict[int, list[dict[str, str | int]]]
-            | dict[int, PersistedRecord]
-        )
-        for member_name, member_data in symbolic_members:
-            zip_file.writestr(
-                "symbolic_data/" + member_name + ".symbolic",
-                json.dumps(member_data, indent=4, cls=CustomJSONizer),
-            )
+    # Preserve the template metadata while making the archive provenance explicit.
+    if isinstance(template, RmsModelTemplate):
+        archive_rms_template: RmsModelTemplate = RmsModelTemplate(name=template.name)
+        archive_rms_template.code = template.code
+        archive_rms_template.comment = template.comment
+        archive_rms_template.tpe = template.tpe
+        archive_rms_template.block = archive_block
+        archive_rms_template.is_user_defined = True
+        archive_circuit.add_rms_model(obj=archive_rms_template)
+    elif isinstance(template, EmtModelTemplate):
+        archive_emt_template: EmtModelTemplate = EmtModelTemplate(name=template.name)
+        archive_emt_template.code = template.code
+        archive_emt_template.comment = template.comment
+        archive_emt_template.tpe = template.tpe
+        archive_emt_template.block = archive_block
+        archive_emt_template.is_user_defined = True
+        archive_circuit.add_emt_model(obj=archive_emt_template)
+    else:
+        raise TypeError("A user symbolic archive requires an RMS or EMT template")
+
+    # Reuse the normal VeraGrid persistence contract with no sessions or extra JSON.
+    logger: Logger = Logger()
+    save_veragrid_data_to_zip(
+        filename_zip=file_name,
+        circuit=archive_circuit,
+        sessions_data=list(),
+        json_files=dict(),
+        logger=logger,
+    )
+    if logger.error_count() == 0:
+        pass
+    else:
+        raise RuntimeError(str(logger))
     return None
-
-
-def import_user_symbolic_blocks(
-        file_name: str,
-        circuit: MultiCircuit,
-        mode: DynamicSimulationMode,
-        logger: Logger,
-        device_type: DeviceType = DeviceType.NoDevice,
-        template_name: str | None = None,
-) -> list[RmsModelTemplate | EmtModelTemplate]:
-    """Import reusable blocks into one circuit template collection.
-
-    The archive is parsed in a temporary factory and every root block is then
-    duplicated into ``circuit.var_factory``. Persisted UIDs therefore never
-    collide with an existing project or with a second import of the same file.
-
-    :param file_name: Source symbolic-only ``.vgblock`` archive path.
-    :param circuit: Circuit receiving the materialized templates.
-    :param mode: Dynamic domain assigned by the API caller or active editor.
-    :param logger: Caller-owned logger receiving rejected-archive diagnostics.
-    :param device_type: Compatible physical device type, or ``NoDevice`` for a
-        reusable component that must not appear in static device selectors.
-    :param template_name: Optional replacement name for a single-root archive.
-    :return: User symbolic templates added to the circuit.
-    """
-    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = list()
-
-    # Reject an invalid domain before reading or modifying the destination.
-    if mode in (DynamicSimulationMode.RMS, DynamicSimulationMode.EMT):
-        pass
-    else:
-        logger.add_error(msg="User symbolic blocks require RMS or EMT mode")
-        return imported_templates
-
-    if isinstance(device_type, DeviceType):
-        pass
-    else:
-        logger.add_error(msg="User symbolic blocks require a valid device type")
-        return imported_templates
-
-    if template_name is None or len(template_name.strip()) > 0:
-        pass
-    else:
-        logger.add_error(msg="User symbolic block template name cannot be empty")
-        return imported_templates
-
-    archive_data: VERAGRID_FILE_TYPE
-    archive_json_files: dict[str, PersistedValue]
-    has_multiverse_data: bool
-    archive_data, archive_json_files, has_multiverse_data = get_frames_from_zip(
-        file_name_zip=file_name,
-        logger=logger,
-    )
-
-    # A user-block archive must not contain project, GUI, or multiverse data.
-    if has_multiverse_data:
-        logger.add_error(msg="A user symbolic block archive cannot contain multiverse data")
-        return imported_templates
-    else:
-        pass
-
-    if len(archive_json_files) > 0:
-        logger.add_error(msg="A user symbolic block archive cannot contain project JSON files")
-        return imported_templates
-    else:
-        pass
-
-    if (
-            "model_data" not in archive_data
-            or not isinstance(archive_data["model_data"], dict)
-            or len(archive_data["model_data"]) > 0
-    ):
-        logger.add_error(msg="A user symbolic block archive cannot contain model data")
-        return imported_templates
-    else:
-        pass
-
-    if (
-            "diagrams" not in archive_data
-            or not isinstance(archive_data["diagrams"], list)
-            or len(archive_data["diagrams"]) > 0
-    ):
-        logger.add_error(msg="A user symbolic block archive cannot contain project diagrams")
-        return imported_templates
-    else:
-        pass
-
-    if "symbolic_data" in archive_data and isinstance(archive_data["symbolic_data"], dict):
-        required_members: tuple[str, ...] = (
-            "vars",
-            "consts",
-            "diff_vars",
-            "shared_references",
-            "connections",
-            "blocks",
-        )
-        symbolic_data_is_complete: bool = True
-        required_member_name: str
-        for required_member_name in required_members:
-            if required_member_name in archive_data["symbolic_data"]:
-                pass
-            else:
-                symbolic_data_is_complete = False
-    else:
-        symbolic_data_is_complete = False
-
-    if symbolic_data_is_complete:
-        pass
-    else:
-        logger.add_error(msg="The user symbolic block archive has incomplete symbolic data")
-        return imported_templates
-
-    # Parse persisted identities away from the circuit before allocating fresh ones.
-    temporary_var_factory: VarFactory = VarFactory()
-    block_parser: BlockParser = BlockParser(
-        var_factory=temporary_var_factory,
-        logger=logger,
-    )
-    parsed_root_blocks: list[Block] = block_parser.parse(
-        data=archive_data["symbolic_data"],
-    )
-
-    if len(parsed_root_blocks) > 0:
-        pass
-    else:
-        logger.add_error(msg="The user symbolic block archive contains no root blocks")
-        return imported_templates
-
-    if template_name is None or len(parsed_root_blocks) == 1:
-        pass
-    else:
-        logger.add_error(
-            msg="A replacement template name requires a single-root user symbolic block archive",
-        )
-        return imported_templates
-
-    # Materialize each archive root as one generic reusable circuit template.
-    parsed_root_block: Block
-    circuit_block: Block
-    template: RmsModelTemplate | EmtModelTemplate
-    for parsed_root_block in parsed_root_blocks:
-        template_category: DynamicTemplateCategory = classify_dynamic_template_block(
-            block=parsed_root_block,
-        )
-        invalid_device_contract: bool = (
-            device_type is not DeviceType.NoDevice
-            and template_category is not DynamicTemplateCategory.DEVICE
-        )
-        if invalid_device_contract:
-            logger.add_error(
-                msg="A reusable component cannot be imported as a complete device model",
-                device=parsed_root_block.name,
-                device_class="Symbolic block archive",
-            )
-        else:
-            circuit_block = duplicate_block_across_factories(
-                block=parsed_root_block,
-                source_var_factory=temporary_var_factory,
-                target_var_factory=circuit.var_factory,
-                copy_diagram=True,
-            )
-            imported_template_name: str = (
-                parsed_root_block.name if template_name is None else template_name.strip()
-            )
-
-            if mode == DynamicSimulationMode.RMS:
-                rms_template: RmsModelTemplate = RmsModelTemplate(name=imported_template_name)
-                rms_template.tpe = device_type
-                rms_template.block = circuit_block
-                rms_template.is_user_defined = True
-                circuit.add_rms_model(obj=rms_template)
-                template = rms_template
-            elif mode == DynamicSimulationMode.EMT:
-                emt_template: EmtModelTemplate = EmtModelTemplate(name=imported_template_name)
-                emt_template.tpe = device_type
-                emt_template.block = circuit_block
-                emt_template.is_user_defined = True
-                circuit.add_emt_model(obj=emt_template)
-                template = emt_template
-            else:
-                logger.add_error(msg="User symbolic blocks require RMS or EMT mode")
-                return imported_templates
-
-            imported_templates.append(template)
-
-    return imported_templates

@@ -131,7 +131,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic_io import (
     duplicate_block,
     duplicate_block_across_factories,
 )
-from VeraGridEngine.IO.veragrid.user_symbolic_block_io import export_user_symbolic_blocks
+from VeraGridEngine.IO.veragrid.user_symbolic_block_io import export_user_symbolic_template
 from VeraGridEngine.Utils.procedural_logic import (
     clone_procedural_logic_entries,
     IeeeCigreDllSignalBinding,
@@ -6270,12 +6270,31 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-        # The canvas blocks belong to the editor's isolated working factory,
-        # not to the persistent circuit factory used by imported templates.
+        # Wrap the packaged graph in the current editor domain. Device type and
+        # comment will be configured by the export metadata dialog in its phase.
+        exported_template: RmsModelTemplate | EmtModelTemplate
+        if self.mode == DynamicSimulationMode.RMS:
+            exported_rms_template: RmsModelTemplate = RmsModelTemplate(name=model_name)
+            exported_rms_template.block = exported_block
+            exported_rms_template.is_user_defined = True
+            exported_template = exported_rms_template
+        elif self.mode == DynamicSimulationMode.EMT:
+            exported_emt_template: EmtModelTemplate = EmtModelTemplate(name=model_name)
+            exported_emt_template.block = exported_block
+            exported_emt_template.is_user_defined = True
+            exported_template = exported_emt_template
+        else:
+            self.toast_manager.show_error_toast(
+                self.tr("User symbolic templates require an RMS or EMT editor."),
+            )
+            return
+
+        # The canvas block belongs to the editor factory; the exporter copies
+        # it into the empty circuit stored by the self-describing archive.
         try:
-            export_user_symbolic_blocks(
+            export_user_symbolic_template(
                 file_name=file_name,
-                blocks=list((exported_block,)),
+                template=exported_template,
                 source_var_factory=self.var_factory,
             )
         except (KeyError, OSError, RuntimeError, TypeError, ValueError) as error:
