@@ -22,12 +22,10 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
 from VeraGridEngine.IO.file_open import FileOpen
+from VeraGridEngine.IO.veragrid import convert_symbolic_template_domain
 from VeraGridEngine.IO.veragrid.symbolic_template_import_driver import (
     SymbolicTemplateCircuitImportDriver,
     UserSymbolicTemplateImportDriver,
-)
-from VeraGridEngine.IO.veragrid.user_symbolic_block_io import (
-    convert_symbolic_template_domain,
 )
 
 

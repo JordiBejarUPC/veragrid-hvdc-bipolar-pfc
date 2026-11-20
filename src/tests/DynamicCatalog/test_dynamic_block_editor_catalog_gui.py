@@ -62,7 +62,7 @@ from VeraGridEngine.enumerations import InternationalStandardModel
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
 from VeraGridEngine.IO.file_save import FileSave
-from VeraGridEngine.IO.veragrid.user_symbolic_block_io import export_user_symbolic_template
+from VeraGridEngine.IO.veragrid import export_user_symbolic_template
 from VeraGridEngine.Templates.device_template_materialization import build_dynamic_library_device_template
 from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
 
