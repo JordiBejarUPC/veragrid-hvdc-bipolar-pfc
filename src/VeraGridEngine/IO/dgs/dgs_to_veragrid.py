@@ -7417,7 +7417,8 @@ def _add_elmsind_series_reactances(dgs_grid: DgsCircuit,
                                    typsind_raw_dict: Dict[str, TypSind],
                                    logger: Logger,
                                    baseMVA: float,
-                                   branch_group_by_id: Dict[str, dev.BranchGroup]) -> None:
+                                   branch_group_by_id: Dict[str, dev.BranchGroup],
+                                   switch_by_cubic_id: Dict[str, StaSwitch]) -> None:
     """
     Add elmsind series reactances.
 
@@ -7430,6 +7431,7 @@ def _add_elmsind_series_reactances(dgs_grid: DgsCircuit,
     :param logger: logger parameter.
     :param baseMVA: baseMVA parameter.
     :param branch_group_by_id: branch_group_by_id parameter.
+    :param switch_by_cubic_id: Cubicle switches by cubicle identifier.
     :return: Function result.
     """
     for elmsind in dgs_grid.elmsinds:
@@ -7443,6 +7445,11 @@ def _add_elmsind_series_reactances(dgs_grid: DgsCircuit,
             logger=logger,
             sbase_mva=baseMVA
         )
+        # A cubicle breaker disconnects the physical reactor even when its
+        # own out-of-service flag remains clear in the DGS equipment row.
+        _apply_cubicle_switch_state(device=reactance, element_id=elmsind.ID,
+                                    cubics_by_objid=cubics_by_objid,
+                                    switch_by_cubic_id=switch_by_cubic_id)
         fold_id = _ref_id(elmsind.fold_id)
         if fold_id is not None and fold_id != "":
             branch_group = branch_group_by_id.get(fold_id)
@@ -9273,6 +9280,7 @@ def dgs_to_circuit(path: str,
         logger=logger,
         baseMVA=baseMVA,
         branch_group_by_id=branch_group_by_id,
+        switch_by_cubic_id=switch_by_cubic_id,
     )
     _add_elmtr2_transformers(
         dgs_grid=dgs_grid,

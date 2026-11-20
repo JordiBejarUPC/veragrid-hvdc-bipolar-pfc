@@ -1885,10 +1885,17 @@ class ElmSind(DGSElement):
         "typ_id",
         "ucn",
         "Sn",
+        "Curn",
+        "systp",
         "uk",
+        "ukr",
         "Pcu",
+        "Zd",
         "rrea",
         "xrea",
+        "lrea",
+        "R0toR1",
+        "X0toX1",
         "Rin",
         "initial_resistance_column_declared",
         "outserv",
@@ -1907,10 +1914,17 @@ class ElmSind(DGSElement):
 
         DgsProperty('ucn', 'r', 'Rated Voltage in kV', py_name='ucn'),
         DgsProperty('Sn', 'r', 'Rated Power in MVA', py_name='Sn'),
+        DgsProperty('Curn', 'r', 'Rated Current in kA', py_name='Curn', optional=True),
+        DgsProperty('systp', 'i', 'AC, DC or AC/BI system type', py_name='systp', optional=True),
         DgsProperty('uk', 'r', 'Short-Circuit Voltage uk in %', py_name='uk'),
+        DgsProperty('ukr', 'r', 'Real part of short-circuit voltage in %', py_name='ukr', optional=True),
         DgsProperty('Pcu', 'r', 'Copper Losses in kW', py_name='Pcu'),
+        DgsProperty('Zd', 'r', 'Absolute impedance in Ohm', py_name='Zd', optional=True),
         DgsProperty('rrea', 'r', 'Series resistance in Ohm', py_name='rrea', optional=True),
         DgsProperty('xrea', 'r', 'Series reactance in Ohm', py_name='xrea', optional=True),
+        DgsProperty('lrea', 'r', 'Series inductance in mH', py_name='lrea', optional=True),
+        DgsProperty('R0toR1', 'r', 'Zero-to-positive resistance ratio', py_name='R0toR1', optional=True),
+        DgsProperty('X0toX1', 'r', 'Zero-to-positive reactance ratio', py_name='X0toX1', optional=True),
         DgsProperty(
             's:Rin',
             'r',
@@ -1932,10 +1946,17 @@ class ElmSind(DGSElement):
 
         self.ucn: float = 0.0
         self.Sn: float = 0.0
+        self.Curn: float | None = None
+        self.systp: int | None = None
         self.uk: float = 0.0
+        self.ukr: float | None = None
         self.Pcu: float = 0.0
+        self.Zd: float | None = None
         self.rrea: float | None = None
         self.xrea: float | None = None
+        self.lrea: float | None = None
+        self.R0toR1: float | None = None
+        self.X0toX1: float | None = None
         self.Rin: float | None = None
         self.initial_resistance_column_declared: bool = False
 
