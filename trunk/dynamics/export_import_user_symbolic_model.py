@@ -13,7 +13,9 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.veragrid import export_user_symbolic_template
-from VeraGridEngine.IO.veragrid.user_symbolic_block_import_driver import UserSymbolicBlockImportDriver
+from VeraGridEngine.IO.veragrid.symbolic_template_import_driver import (
+    UserSymbolicTemplateImportDriver,
+)
 from VeraGridEngine.Templates.Rms.load_characteristics.load1_rms_template import get_load1_rms_template
 
 
@@ -42,7 +44,7 @@ def main() -> None:
 
     # Import into an unrelated circuit without supplying metadata separately.
     destination_circuit: MultiCircuit = MultiCircuit()
-    import_driver: UserSymbolicBlockImportDriver = UserSymbolicBlockImportDriver(
+    import_driver: UserSymbolicTemplateImportDriver = UserSymbolicTemplateImportDriver(
         file_name=str(archive_path),
         circuit=destination_circuit,
     )

@@ -21,9 +21,9 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import DynamicSimulationMode
 from VeraGridEngine.IO.file_open import FileOpen
-from VeraGridEngine.IO.veragrid.user_symbolic_block_import_driver import (
+from VeraGridEngine.IO.veragrid.symbolic_template_import_driver import (
     SymbolicTemplateCircuitImportDriver,
-    UserSymbolicBlockImportDriver,
+    UserSymbolicTemplateImportDriver,
 )
 
 
@@ -39,10 +39,8 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         "ui",
         "_target_circuit",
         "_project_directory",
-        "_source_file_name",
         "_source_circuit",
         "_source_templates",
-        "_is_user_block_archive",
         "_imported_templates",
     )
 
@@ -68,10 +66,8 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         self.ui.setupUi(self)
         self._target_circuit: MultiCircuit = circuit
         self._project_directory: str | None = project_directory
-        self._source_file_name: str | None = None
         self._source_circuit: MultiCircuit | None = None
         self._source_templates: list[RmsModelTemplate | EmtModelTemplate] = list()
-        self._is_user_block_archive: bool = False
         self._imported_templates: list[RmsModelTemplate | EmtModelTemplate] = list()
 
         # Domain controls remain available for the unified editable table phase.
@@ -148,7 +144,7 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         :return: None.
         """
         preview_circuit: MultiCircuit = MultiCircuit(name="Symbolic block import preview")
-        preview_driver: UserSymbolicBlockImportDriver = UserSymbolicBlockImportDriver(
+        preview_driver: UserSymbolicTemplateImportDriver = UserSymbolicTemplateImportDriver(
             file_name=file_name,
             circuit=preview_circuit,
         )
@@ -167,9 +163,7 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         if len(preview_templates) == 1 and preview_driver.logger.error_count() == 0:
             preview_template: RmsModelTemplate | EmtModelTemplate = preview_templates[0]
             self._source_circuit = preview_circuit
-            self._source_file_name = file_name
             self._source_templates = preview_templates
-            self._is_user_block_archive = True
             self.ui.sourcePathLineEdit.setText(file_name)
             self.ui.sourceTypeValueLabel.setText(self.tr("VeraGrid symbolic block archive"))
             stored_mode: DynamicSimulationMode
@@ -258,9 +252,7 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
 
         if source_circuit is not None and len(source_templates) > 0:
             self._source_circuit = source_circuit
-            self._source_file_name = file_name
             self._source_templates = source_templates
-            self._is_user_block_archive = False
             self.ui.sourcePathLineEdit.setText(file_name)
             self.ui.sourceTypeValueLabel.setText(self.tr("VeraGrid project templates"))
             self.ui.domainComboBox.setEnabled(False)
@@ -323,10 +315,8 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
 
         :return: None.
         """
-        self._source_file_name = None
         self._source_circuit = None
         self._source_templates = list()
-        self._is_user_block_archive = False
         self.ui.sourcePathLineEdit.clear()
         self.ui.sourceTypeValueLabel.setText(self.tr("No file selected"))
         self.ui.domainComboBox.setEnabled(False)
@@ -372,29 +362,13 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         else:
             pass
 
-        import_driver: UserSymbolicBlockImportDriver | SymbolicTemplateCircuitImportDriver
-        if self._is_user_block_archive:
-            if self._source_file_name is not None:
-                pass
-            else:
-                warning_msg(
-                    text=self.tr("Select a symbolic block archive before importing."),
-                    title=self.tr("Symbolic template import"),
-                )
-                return
-
-            # Reopen through the dedicated driver so the archive metadata is
-            # preserved and the block receives destination-factory identities.
-            import_driver = UserSymbolicBlockImportDriver(
-                file_name=self._source_file_name,
-                circuit=self._target_circuit,
-            )
-        else:
-            import_driver = SymbolicTemplateCircuitImportDriver(
-                source_circuit=self._source_circuit,
-                target_circuit=self._target_circuit,
-                target_mode=None,
-            )
+        # Both source formats are committed from their isolated staged circuit.
+        # This avoids reopening a .vgblock after the user has reviewed it.
+        import_driver: SymbolicTemplateCircuitImportDriver = SymbolicTemplateCircuitImportDriver(
+            source_circuit=self._source_circuit,
+            target_circuit=self._target_circuit,
+            target_mode=None,
+        )
 
         imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()
         if import_driver.logger.error_count() > 0 or import_driver.logger.warning_count() > 0:

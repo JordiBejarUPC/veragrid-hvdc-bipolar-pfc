@@ -15,8 +15,8 @@ import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
 import VeraGridEngine.api as gce
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
-from VeraGridEngine.IO.veragrid.user_symbolic_block_import_driver import (
-    UserSymbolicBlockImportDriver,
+from VeraGridEngine.IO.veragrid.symbolic_template_import_driver import (
+    UserSymbolicTemplateImportDriver,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties import DynamicBlockPropertiesDialog
 from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import DynamicEditorDocument
@@ -971,7 +971,7 @@ def test_user_symbolic_archive_preserves_internal_signal_pair(tmp_path: Path) ->
     # Import into a different circuit so persisted identities must be remapped
     # while the pair still resolves to one destination-factory variable.
     circuit: MultiCircuit = MultiCircuit()
-    import_driver: UserSymbolicBlockImportDriver = UserSymbolicBlockImportDriver(
+    import_driver: UserSymbolicTemplateImportDriver = UserSymbolicTemplateImportDriver(
         file_name=str(archive_path),
         circuit=circuit,
     )
@@ -1162,7 +1162,7 @@ def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> N
         source_var_factory=editor.var_factory,
     )
     destination_circuit: MultiCircuit = MultiCircuit()
-    import_driver: UserSymbolicBlockImportDriver = UserSymbolicBlockImportDriver(
+    import_driver: UserSymbolicTemplateImportDriver = UserSymbolicTemplateImportDriver(
         file_name=str(archive_path),
         circuit=destination_circuit,
     )
@@ -1389,7 +1389,7 @@ def test_catalogue_template_user_archive_preserves_dynamic_model_contract(
     # Import the stored RMS template while keeping the structural choices
     # required by the General Structure editor.
     destination_circuit: MultiCircuit = MultiCircuit()
-    import_driver: UserSymbolicBlockImportDriver = UserSymbolicBlockImportDriver(
+    import_driver: UserSymbolicTemplateImportDriver = UserSymbolicTemplateImportDriver(
         file_name=str(archive_path),
         circuit=destination_circuit,
     )

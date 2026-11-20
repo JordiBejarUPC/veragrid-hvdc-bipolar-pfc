@@ -16,8 +16,8 @@ from VeraGridEngine.IO.veragrid.user_symbolic_block_io import import_symbolic_te
 from VeraGridEngine.Simulations.driver_template import DriverTemplate
 
 
-class UserSymbolicBlockImportDriver(DriverTemplate):
-    """Run one user symbolic block import while owning its diagnostic logger."""
+class UserSymbolicTemplateImportDriver(DriverTemplate):
+    """Import one self-describing symbolic template archive."""
 
     __slots__ = (
         "file_name",
@@ -57,7 +57,7 @@ class UserSymbolicBlockImportDriver(DriverTemplate):
             self.logger += file_open.logger
         except (KeyError, OSError, RuntimeError, TypeError, ValueError, zipfile.BadZipFile) as error:
             self.logger.add_error(
-                msg="The user symbolic block archive could not be imported",
+                msg="The user symbolic template archive could not be imported",
                 value=str(error),
             )
             source_circuit = None
@@ -75,19 +75,19 @@ class UserSymbolicBlockImportDriver(DriverTemplate):
             diagram_count: int = len(source_circuit.diagrams)
             if template_count != 1:
                 self.logger.add_error(
-                    msg="A user symbolic block archive must contain exactly one template",
+                    msg="A user symbolic template archive must contain exactly one template",
                     value=template_count,
                     expected_value=1,
                 )
             elif circuit_device_count != 0:
                 self.logger.add_error(
-                    msg="A user symbolic block archive cannot contain circuit devices",
+                    msg="A user symbolic template archive cannot contain circuit devices",
                     value=circuit_device_count,
                     expected_value=0,
                 )
             elif diagram_count != 0:
                 self.logger.add_error(
-                    msg="A user symbolic block archive cannot contain circuit diagrams",
+                    msg="A user symbolic template archive cannot contain circuit diagrams",
                     value=diagram_count,
                     expected_value=0,
                 )
