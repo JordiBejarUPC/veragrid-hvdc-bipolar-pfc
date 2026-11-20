@@ -3089,7 +3089,14 @@ class ElmTr2(DGSElement):
         "iIntTapCtrl",
         "Tctrl",
         "Kqctrl",
+        "Kpctrl",
         "imldc",
+        "psetp",
+        "psp_low",
+        "psp_up",
+        "qsetp",
+        "qsp_low",
+        "qsp_up",
         "i_cont",
         "i_rem",
         "p_rem",
@@ -3103,7 +3110,14 @@ class ElmTr2(DGSElement):
         DgsProperty('iIntTapCtrl', 'i', 'Use integrated RMS tap controller', py_name='iIntTapCtrl', optional=True),
         DgsProperty('Tctrl', 'r', 'Tap controller time constant in seconds', py_name='Tctrl', optional=True),
         DgsProperty('Kqctrl', 'r', 'Tap sensitivity in tap per MVAr', py_name='Kqctrl', optional=True),
+        DgsProperty('Kpctrl', 'r', 'Tap sensitivity in tap per MW', py_name='Kpctrl', optional=True),
         DgsProperty('imldc', 'a:8', 'Native tap control mode: V, P or Q', py_name='imldc', optional=True),
+        DgsProperty('psetp', 'r', 'Active-power setpoint in MW', py_name='psetp', optional=True),
+        DgsProperty('psp_low', 'r', 'Lower active-power bound in MW', py_name='psp_low', optional=True),
+        DgsProperty('psp_up', 'r', 'Upper active-power bound in MW', py_name='psp_up', optional=True),
+        DgsProperty('qsetp', 'r', 'Reactive-power setpoint in MVAr', py_name='qsetp', optional=True),
+        DgsProperty('qsp_low', 'r', 'Lower reactive-power bound in MVAr', py_name='qsp_low', optional=True),
+        DgsProperty('qsp_up', 'r', 'Upper reactive-power bound in MVAr', py_name='qsp_up', optional=True),
         DgsProperty('i_cont', 'i', 'Continuous rather than discrete tap adjustment', py_name='i_cont', optional=True),
         DgsProperty('i_rem', 'i', 'Use remote controlled node', py_name='i_rem', optional=True),
         DgsProperty('p_rem', 'p', 'Remote controlled terminal', py_name='p_rem', optional=True),
@@ -3146,7 +3160,14 @@ class ElmTr2(DGSElement):
         self.iIntTapCtrl: int = 0
         self.Tctrl: float = 0.5
         self.Kqctrl: float = 0.1
+        self.Kpctrl: float = 0.1
         self.imldc: str = "V"
+        self.psetp: float = 0.0
+        self.psp_low: float = 0.0
+        self.psp_up: float = 0.0
+        self.qsetp: float = 0.0
+        self.qsp_low: float = 0.0
+        self.qsp_up: float = 0.0
         self.i_cont: int = 0
         self.i_rem: int = 0
         self.p_rem: str = ""

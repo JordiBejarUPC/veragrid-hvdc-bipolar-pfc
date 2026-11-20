@@ -32,6 +32,12 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
             for disturbed in (False, True):
                 records.append((record, disturbed, False, .001))
                 identifiers.append(record['label'] + ('_fault' if disturbed else '_baseline'))
+                if record['label'] in ('tap_hv', 'tap_lv', 'tap_remote'):
+                    # Reopen representative local, reversed, and remote controllers.
+                    records.append((record, disturbed, True, .001))
+                    identifiers.append(record['label'] + ('_fault' if disturbed else '_baseline') + '_reopened')
+                else:
+                    pass
         metafunc.parametrize('native_case,disturbed,reopen,step', records, ids=identifiers)
     else:
         pass
