@@ -7287,19 +7287,14 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                 # equipment without one receives a native algebraic fallback;
                 # preassigning it would prevent later controller activation.
                 template: RmsModelTemplate
-                if elmsvs.i_ctrl == 2:
-                    # The load mapping converts consumption-positive Q to the
-                    # injection-positive power used by the RMS equations.
-                    template = get_load_rms_template(
-                        vfactory=grid.var_factory,
-                        name="DGS native SVC fixed reactive power")
-                else:
-                    # Voltage-controlled SVCs without a dynamic controller hold
-                    # the susceptance established by their power-flow solution.
-                    template = get_voltage_dependent_power_rms_template(
-                        vfactory=grid.var_factory,
-                        voltage_model=VoltageDependentPowerModel.ConstantImpedance,
-                        name="DGS native SVC held susceptance")
+                # Native RMS holds the susceptance established at the load-flow
+                # operating point, including when load flow used a Q target.
+                # Its reactive power therefore follows the squared bus voltage
+                # during a disturbance unless an active controller supplies it.
+                template = get_voltage_dependent_power_rms_template(
+                    vfactory=grid.var_factory,
+                    voltage_model=VoltageDependentPowerModel.ConstantImpedance,
+                    name="DGS native SVC held susceptance")
                 template.tpe = shunt.device_type
                 shunt.rms_template = template
                 grid.add_rms_model(template)

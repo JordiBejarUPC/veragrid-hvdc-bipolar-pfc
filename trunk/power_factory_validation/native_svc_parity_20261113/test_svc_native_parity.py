@@ -46,7 +46,7 @@ def test_native_svc_fault_workflow(label: str, tmp_path: Path) -> None:
 
 
 def test_native_svc_q_control_save_reload(tmp_path: Path) -> None:
-    """Preserve the native Q target using the existing static-generator format.
+    """Preserve the native Q target through the consumption-positive load host.
 
     :param tmp_path: Temporary saved-grid directory.
     :return: None.
@@ -55,12 +55,12 @@ def test_native_svc_q_control_save_reload(tmp_path: Path) -> None:
     grid: gce.MultiCircuit = dgs_to_circuit(
         str(native), use_dynamic_information=True,
         dynamic_simulation_mode=DynamicSimulationMode.RMS)
-    assert len(grid.static_generators) == 1
+    assert len(grid.loads) == 1
     assert len(grid.controllable_shunts) == 0
     filename: Path = tmp_path / 'native_svc_q.veragrid'
     gce.save_file(grid, str(filename))
     loaded: gce.MultiCircuit = gce.open_file(str(filename))
-    assert loaded.static_generators[0].Q == pytest.approx(5.)
+    assert loaded.loads[0].Q == pytest.approx(-5.)
     result: gce.PowerFlowResults = gce.power_flow(loaded)
     assert result.converged
     assert result.St[0].imag == pytest.approx(5., abs=1e-5)
