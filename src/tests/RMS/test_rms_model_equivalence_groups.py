@@ -7,11 +7,13 @@ from __future__ import annotations
 
 from typing import Dict, List, Tuple
 
+import pytest
+
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Utils.rms_models_types import build_equivalence_classes_dict
 from VeraGridEngine.Utils.Symbolic.block import Block, compare_n_blocks_structurally
-from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 
 
 def _machine(name: str, reference: Var | None) -> Tuple[Block, Dict[str, Var]]:
@@ -82,3 +84,109 @@ def test_switch_models_have_an_equivalence_class() -> None:
     classes, _, _, _ = build_equivalence_classes_dict(grid)
 
     assert switch.rms_model.uid in classes
+
+
+def _limiters(name: str, uids: Dict[str, int]) -> Tuple[Block, List[List[Var]]]:
+    """Two identical limiter children (same names, different parameter gains) reading one input.
+
+    :param name: Model name.
+    :param uids: Fixed variable uids by role (u, out, ya, yb, ka, kb).
+    :return: The model and, per sibling position, its output and gain variables.
+    """
+    u: Var = Var("u", uid=uids["u"])
+    out: Var = Var("out", uid=uids["out"])
+    siblings: List[List[Var]] = list()
+    children: List[Block] = list()
+    tag: str
+    for tag in ("a", "b"):
+        y: Var = Var("y", uid=uids["y" + tag])
+        k: Var = Var("y_max", uid=uids["k" + tag])
+        children.append(Block(name="Limiter", algebraic_vars=[y], algebraic_eqs=[y - u * k],
+                              parameters={k: Const(2.0 if tag == "a" else 5.0)}))
+        siblings.append([y, k])
+    model: Block = Block(name=name, algebraic_vars=[u, out],
+                         algebraic_eqs=[u - 1.0, out - siblings[0][0] - siblings[1][0]], children=children)
+    return model, siblings
+
+
+def _inline(name: str, gains: Tuple[float, float]) -> Block:
+    """Two gain children whose gains are inline constants of their equations.
+
+    :param name: Model name.
+    :param gains: Gain of the first and of the second sibling.
+    :return: The model.
+    """
+    u: Var = Var("u")
+    out: Var = Var("out")
+    children: List[Block] = list()
+    outputs: List[Var] = list()
+    gain: float
+    for gain in gains:
+        y: Var = Var("y")
+        children.append(Block(name="Gain", algebraic_vars=[y], algebraic_eqs=[y - u * Const(gain)]))
+        outputs.append(y)
+    return Block(name=name, algebraic_vars=[u, out], algebraic_eqs=[u - 1.0, out - outputs[0] - outputs[1]],
+                 children=children)
+
+
+def _commuted(name: str, swap: bool) -> Block:
+    """Two parameters with the same name and role, multiplied in either stored order.
+
+    :param name: Model name.
+    :param swap: Multiply k2 * k1 instead of k1 * k2 (same structural hash).
+    :return: The model.
+    """
+    k1: Var = Var("k")
+    k2: Var = Var("k")
+    y0: Var = Var("y0")
+    y1: Var = Var("y1")
+    first = (k2 * k1) if swap else (k1 * k2)
+    return Block(name=name, algebraic_vars=[y0, y1], algebraic_eqs=[y0 - first, y1 - (k1 - 1.0)],
+                 parameters={k1: Const(2.0), k2: Const(3.0)})
+
+
+REP = dict(u=1001, out=1002, ya=1003, yb=1004, ka=1005, kb=1006)
+MEMBER_CROSSED = dict(u=2001, out=2002, ya=2003, yb=2004, ka=2006, kb=2005)  # smaller gain uid on the SECOND sibling
+MEMBER_ORDERED = dict(u=2001, out=2002, ya=2003, yb=2004, ka=2005, kb=2006)
+
+
+@pytest.mark.parametrize("member_uids", [MEMBER_CROSSED, MEMBER_ORDERED], ids=["crossed_uids", "ordered_uids"])
+def test_siblings_pair_position_by_position(member_uids: Dict[str, int]) -> None:
+    """The vectorized problems scatter representative row k to member row k, so sibling k pairs with sibling k."""
+    rep, rep_siblings = _limiters("A", REP)
+    member, member_siblings = _limiters("B", member_uids)
+
+    groups, alignments = compare_n_blocks_structurally([rep, member], by_class=True)
+
+    assert groups == {rep.uid: [member.uid]}
+    mapping: Dict[int, int] = {source: targets[0] for source, targets in alignments[rep.uid].items()}
+    rep_vars: List[Var]
+    member_vars: List[Var]
+    for rep_vars, member_vars in zip(rep_siblings, member_siblings):
+        assert [mapping[var.uid] for var in rep_vars] == [var.uid for var in member_vars]
+
+
+def test_swapped_inline_constants_form_their_own_class() -> None:
+    """Same multiset of equations, but member equation k is not representative equation k."""
+    rep: Block = _inline("A", (2.0, 5.0))
+    member: Block = _inline("B", (5.0, 2.0))
+
+    groups, _ = compare_n_blocks_structurally([rep, member], by_class=True)
+
+    assert groups == {rep.uid: [], member.uid: []}
+
+
+def test_commuted_operands_form_their_own_class() -> None:
+    """A stored operand order that differs keeps the member out of the class, even when the math agrees.
+
+    k1*k2 and k2'*k1' are equal values, so sharing the class would also be correct; the positional walk is
+    deliberately conservative: it pairs k1 -> k2' at e0, meets k1 against k1' at e1, and rejects instead of
+    searching. The cost is one extra class, never a misaligned row. Names, roles and hashes agree at every leaf,
+    so this case pins the forward-pair rule.
+    """
+    rep: Block = _commuted("A", swap=False)
+    member: Block = _commuted("B", swap=True)
+
+    groups, _ = compare_n_blocks_structurally([rep, member], by_class=True)
+
+    assert groups == {rep.uid: [], member.uid: []}
