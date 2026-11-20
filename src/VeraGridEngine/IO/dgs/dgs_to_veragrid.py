@@ -1865,6 +1865,24 @@ def _apply_tr3_winding_tap_data(
         )
 
 
+def _refer_tr3_winding_impedance_to_tap(winding: dev.Winding) -> None:
+    """Refer a native three-winding star impedance to its selected tap.
+
+    :param winding: Physical star winding after its native tap has been applied.
+    :return: None.
+    """
+    tap_module: float = float(winding.tap_module)
+    if tap_module > 0.0:
+        # PowerFactory's winding impedance is given on the tapped voltage
+        # base. The fixed circuit base therefore requires the inverse square
+        # ratio; the same correction applies to copper loss and reactance.
+        impedance_factor: float = 1.0 / (tap_module * tap_module)
+        winding.R *= impedance_factor
+        winding.X *= impedance_factor
+    else:
+        pass
+
+
 def _fill_tr4w_simple_values(trafo4w: dev.TransformerNW,
                              nominal_voltages: Tuple[float, float, float, float],
                              nominal_powers: Tuple[float, float, float, float],
@@ -2699,6 +2717,12 @@ def convert_dgs_to_transformer3w(tr3: ElmTr3,
         step_percent=float(template.du3tp_l),
         phase_angle_deg=float(template.ph3tr_l)
     )
+
+    # Each native winding uses its own tap voltage base before the three
+    # impedances meet at the internal star bus.
+    winding: dev.Winding
+    for winding in (trafo3w.winding1, trafo3w.winding2, trafo3w.winding3):
+        _refer_tr3_winding_impedance_to_tap(winding=winding)
 
     _apply_tr3_winding_connection_data(
         winding=trafo3w.winding1,
