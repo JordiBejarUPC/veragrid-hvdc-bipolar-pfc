@@ -199,7 +199,7 @@ class Ui_mainWindow(object):
         self.actionImport_symbolic_blocks = QAction(mainWindow)
         self.actionImport_symbolic_blocks.setObjectName(u"actionImport_symbolic_blocks")
         symbolic_blocks_icon = QIcon()
-        symbolic_blocks_icon.addFile(u":/Icons/icons/import.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        symbolic_blocks_icon.addFile(u":/Icons/icons/import_symbolic.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.actionImport_symbolic_blocks.setIcon(symbolic_blocks_icon)
         self.actionImport_IEEE_CIGRE_DLL = QAction(mainWindow)
         self.actionImport_IEEE_CIGRE_DLL.setObjectName(u"actionImport_IEEE_CIGRE_DLL")

@@ -11848,7 +11848,7 @@ QProgressBar::chunk{
   <action name="actionImport_symbolic_blocks">
    <property name="icon">
     <iconset resource="../Icons/icons.qrc">
-     <normaloff>:/Icons/icons/import.png</normaloff>:/Icons/icons/import.png</iconset>
+     <normaloff>:/Icons/icons/import_symbolic.png</normaloff>:/Icons/icons/import_symbolic.png</iconset>
    </property>
    <property name="text">
     <string>Symbolic blocks...</string>
