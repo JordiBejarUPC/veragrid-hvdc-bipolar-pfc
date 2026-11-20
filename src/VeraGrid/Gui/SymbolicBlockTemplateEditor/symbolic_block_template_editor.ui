@@ -61,51 +61,7 @@
         </property>
        </widget>
       </item>
-      <item row="2" column="0">
-       <widget class="QLabel" name="domainLabel">
-        <property name="text">
-         <string>Target domain</string>
-        </property>
-       </widget>
-      </item>
-      <item row="2" column="1">
-       <widget class="QComboBox" name="domainComboBox"/>
-      </item>
-      <item row="3" column="0">
-       <widget class="QLabel" name="blockNameLabel">
-        <property name="text">
-         <string>Block name</string>
-        </property>
-       </widget>
-      </item>
-      <item row="3" column="1">
-       <widget class="QLineEdit" name="blockNameLineEdit"/>
-      </item>
-      <item row="4" column="0">
-       <widget class="QLabel" name="deviceTypeLabel">
-        <property name="text">
-         <string>Device type</string>
-        </property>
-       </widget>
-      </item>
-      <item row="4" column="1">
-       <widget class="QComboBox" name="deviceTypeComboBox">
-        <property name="toolTip">
-         <string>Non-device templates are available from the dynamic library. Selecting a device type also makes the template available to compatible device template selectors.</string>
-        </property>
-       </widget>
-      </item>
      </layout>
-    </widget>
-   </item>
-   <item>
-    <widget class="QLabel" name="instructionsLabel">
-     <property name="text">
-      <string/>
-     </property>
-     <property name="wordWrap">
-      <bool>true</bool>
-     </property>
     </widget>
    </item>
    <item>
@@ -114,13 +70,13 @@
       <bool>true</bool>
      </property>
      <property name="selectionMode">
-      <enum>QAbstractItemView::SelectionMode::NoSelection</enum>
+      <enum>QAbstractItemView::SelectionMode::SingleSelection</enum>
      </property>
      <property name="editTriggers">
-      <set>QAbstractItemView::EditTrigger::NoEditTriggers</set>
+      <set>QAbstractItemView::EditTrigger::DoubleClicked|QAbstractItemView::EditTrigger::EditKeyPressed|QAbstractItemView::EditTrigger::SelectedClicked</set>
      </property>
      <property name="columnCount">
-      <number>3</number>
+      <number>4</number>
      </property>
      <column>
       <property name="text">
@@ -137,16 +93,11 @@
        <string>Device type</string>
       </property>
      </column>
-    </widget>
-   </item>
-   <item>
-    <widget class="QWidget" name="emptyAreaWidget">
-     <property name="sizePolicy">
-      <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
-       <horstretch>0</horstretch>
-       <verstretch>0</verstretch>
-      </sizepolicy>
-     </property>
+     <column>
+      <property name="text">
+       <string>Comment</string>
+      </property>
+     </column>
     </widget>
    </item>
    <item>

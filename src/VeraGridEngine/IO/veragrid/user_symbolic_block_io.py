@@ -16,10 +16,44 @@ from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block_across_factories
 
 
+def convert_symbolic_template_domain(
+        template: RmsModelTemplate | EmtModelTemplate,
+        target_mode: DynamicSimulationMode,
+) -> RmsModelTemplate | EmtModelTemplate:
+    """Create a template wrapper for another symbolic simulation domain.
+
+    The symbolic block remains owned by the source circuit factory. The final
+    import duplicates that graph exactly once into the destination factory;
+    this function only changes the RMS or EMT template wrapper.
+
+    :param template: Source template whose symbolic graph and metadata are preserved.
+    :param target_mode: RMS or EMT domain requested for the configured template.
+    :return: New domain-specific wrapper referencing the original symbolic block.
+    :raises ValueError: If the requested domain is neither RMS nor EMT.
+    """
+    converted_template: RmsModelTemplate | EmtModelTemplate
+    if target_mode is DynamicSimulationMode.RMS:
+        converted_template = RmsModelTemplate(name=template.name)
+    elif target_mode is DynamicSimulationMode.EMT:
+        converted_template = EmtModelTemplate(name=template.name)
+    else:
+        raise ValueError("Symbolic templates require RMS or EMT target mode")
+
+    # Metadata belongs to the reusable template, while the block remains in
+    # the source factory until the destination import is committed.
+    converted_template.code = template.code
+    converted_template.comment = template.comment
+    converted_template.tpe = template.tpe
+    converted_template.block = template.block
+    converted_template.is_user_defined = template.is_user_defined
+    return converted_template
+
+
 def import_symbolic_templates_from_circuit(
         source_circuit: MultiCircuit,
         target_circuit: MultiCircuit,
         target_mode: DynamicSimulationMode | None = None,
+        source_templates: list[RmsModelTemplate | EmtModelTemplate] | None = None,
 ) -> list[RmsModelTemplate | EmtModelTemplate]:
     """Copy portable symbolic templates between independent circuits.
 
@@ -32,6 +66,8 @@ def import_symbolic_templates_from_circuit(
     :param target_circuit: Open circuit receiving independent template copies.
     :param target_mode: Optional domain applied to every source template. ``None``
         preserves the RMS and EMT collections of a loaded VeraGrid project.
+    :param source_templates: Optional ordered template selection configured by
+        the caller. ``None`` imports both source-circuit template collections.
     :return: Symbolic templates registered in the target circuit.
     """
     imported_templates: list[RmsModelTemplate | EmtModelTemplate] = list()
@@ -41,61 +77,54 @@ def import_symbolic_templates_from_circuit(
     else:
         raise ValueError("Symbolic templates require RMS or EMT target mode")
 
-    # RMS and EMT collections are traversed independently so their domain is
-    # preserved without storing or inferring a mode in the symbolic archive.
-    source_rms_template: RmsModelTemplate
-    for source_rms_template in source_circuit.rms_models:
-        target_rms_block: Block = duplicate_block_across_factories(
-            block=source_rms_template.block,
-            source_var_factory=source_circuit.var_factory,
-            target_var_factory=target_circuit.var_factory,
-            copy_diagram=True,
-        )
-        if target_mode is DynamicSimulationMode.EMT:
-            target_emt_template: EmtModelTemplate = EmtModelTemplate(name=source_rms_template.name)
-            target_emt_template.code = source_rms_template.code
-            target_emt_template.comment = source_rms_template.comment
-            target_emt_template.tpe = source_rms_template.tpe
-            target_emt_template.block = target_rms_block
-            target_emt_template.is_user_defined = True
-            target_circuit.add_emt_model(obj=target_emt_template)
-            imported_templates.append(target_emt_template)
-        else:
-            target_rms_template: RmsModelTemplate = RmsModelTemplate(name=source_rms_template.name)
-            target_rms_template.code = source_rms_template.code
-            target_rms_template.comment = source_rms_template.comment
-            target_rms_template.tpe = source_rms_template.tpe
-            target_rms_template.block = target_rms_block
-            target_rms_template.is_user_defined = True
-            target_circuit.add_rms_model(obj=target_rms_template)
-            imported_templates.append(target_rms_template)
+    # A configured selection retains row order. Normal archive imports build
+    # the same typed sequence from the two source-circuit collections.
+    templates_to_import: list[RmsModelTemplate | EmtModelTemplate]
+    if source_templates is None:
+        templates_to_import = list()
+        source_rms_template: RmsModelTemplate
+        for source_rms_template in source_circuit.rms_models:
+            templates_to_import.append(source_rms_template)
+        source_emt_template: EmtModelTemplate
+        for source_emt_template in source_circuit.emt_models:
+            templates_to_import.append(source_emt_template)
+    else:
+        templates_to_import = source_templates
 
-    source_emt_template: EmtModelTemplate
-    for source_emt_template in source_circuit.emt_models:
-        target_emt_block: Block = duplicate_block_across_factories(
-            block=source_emt_template.block,
+    source_template: RmsModelTemplate | EmtModelTemplate
+    for source_template in templates_to_import:
+        target_block: Block = duplicate_block_across_factories(
+            block=source_template.block,
             source_var_factory=source_circuit.var_factory,
             target_var_factory=target_circuit.var_factory,
             copy_diagram=True,
         )
-        if target_mode is DynamicSimulationMode.RMS:
-            converted_rms_template: RmsModelTemplate = RmsModelTemplate(name=source_emt_template.name)
-            converted_rms_template.code = source_emt_template.code
-            converted_rms_template.comment = source_emt_template.comment
-            converted_rms_template.tpe = source_emt_template.tpe
-            converted_rms_template.block = target_emt_block
-            converted_rms_template.is_user_defined = True
-            target_circuit.add_rms_model(obj=converted_rms_template)
-            imported_templates.append(converted_rms_template)
+
+        # A global target mode remains supported until the driver-cleanup
+        # phase. Configured table rows already carry their selected wrapper.
+        import_mode: DynamicSimulationMode
+        if target_mode is not None:
+            import_mode = target_mode
+        elif isinstance(source_template, RmsModelTemplate):
+            import_mode = DynamicSimulationMode.RMS
+        elif isinstance(source_template, EmtModelTemplate):
+            import_mode = DynamicSimulationMode.EMT
         else:
-            preserved_emt_template: EmtModelTemplate = EmtModelTemplate(name=source_emt_template.name)
-            preserved_emt_template.code = source_emt_template.code
-            preserved_emt_template.comment = source_emt_template.comment
-            preserved_emt_template.tpe = source_emt_template.tpe
-            preserved_emt_template.block = target_emt_block
-            preserved_emt_template.is_user_defined = True
-            target_circuit.add_emt_model(obj=preserved_emt_template)
-            imported_templates.append(preserved_emt_template)
+            raise TypeError("A symbolic import requires RMS or EMT templates")
+
+        target_template: RmsModelTemplate | EmtModelTemplate = convert_symbolic_template_domain(
+            template=source_template,
+            target_mode=import_mode,
+        )
+        target_template.block = target_block
+        target_template.is_user_defined = True
+        if isinstance(target_template, RmsModelTemplate):
+            target_circuit.add_rms_model(obj=target_template)
+        elif isinstance(target_template, EmtModelTemplate):
+            target_circuit.add_emt_model(obj=target_template)
+        else:
+            raise TypeError("A symbolic import requires RMS or EMT templates")
+        imported_templates.append(target_template)
 
     return imported_templates
 

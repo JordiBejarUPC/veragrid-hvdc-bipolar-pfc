@@ -107,6 +107,7 @@ class SymbolicTemplateCircuitImportDriver(DriverTemplate):
 
     __slots__ = (
         "source_circuit",
+        "source_templates",
         "target_mode",
     )
 
@@ -115,6 +116,7 @@ class SymbolicTemplateCircuitImportDriver(DriverTemplate):
             source_circuit: MultiCircuit,
             target_circuit: MultiCircuit,
             target_mode: DynamicSimulationMode | None = None,
+            source_templates: list[RmsModelTemplate | EmtModelTemplate] | None = None,
     ) -> None:
         """Store two independent circuits for one atomic template transfer.
 
@@ -122,11 +124,14 @@ class SymbolicTemplateCircuitImportDriver(DriverTemplate):
         :param target_circuit: Open circuit receiving independent copies.
         :param target_mode: Optional RMS or EMT domain assigned to every source
             template. ``None`` preserves the source circuit collections.
+        :param source_templates: Optional ordered templates configured by an
+            import editor. ``None`` imports both source-circuit collections.
         :return: None.
         """
         super().__init__(grid=target_circuit)
         self.source_circuit: MultiCircuit = source_circuit
         self.target_mode: DynamicSimulationMode | None = target_mode
+        self.source_templates: list[RmsModelTemplate | EmtModelTemplate] | None = source_templates
 
     def run(self) -> list[RmsModelTemplate | EmtModelTemplate]:
         """Copy source templates and retain diagnostics in the driver logger.
@@ -139,6 +144,7 @@ class SymbolicTemplateCircuitImportDriver(DriverTemplate):
                 source_circuit=self.source_circuit,
                 target_circuit=self.grid,
                 target_mode=self.target_mode,
+                source_templates=self.source_templates,
             )
         except (KeyError, RuntimeError, TypeError, ValueError) as error:
             self.logger.add_error(

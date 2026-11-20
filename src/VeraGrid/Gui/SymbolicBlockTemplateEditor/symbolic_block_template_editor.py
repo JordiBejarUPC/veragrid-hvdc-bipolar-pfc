@@ -8,10 +8,11 @@ from __future__ import annotations
 from pathlib import Path
 import zipfile
 
-from PySide6 import QtWidgets
+from PySide6 import QtCore, QtWidgets
 
 from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 from VeraGrid.Gui.general_dialogues import LogsDialogue
+from VeraGrid.Gui.gui_functions import ComboDelegate
 from VeraGrid.Gui.messages import error_msg, warning_msg
 from VeraGrid.Gui.SymbolicBlockTemplateEditor.symbolic_block_template_editor_ui import (
     Ui_SymbolicBlockTemplateEditor,
@@ -19,12 +20,77 @@ from VeraGrid.Gui.SymbolicBlockTemplateEditor.symbolic_block_template_editor_ui 
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.enumerations import DynamicSimulationMode
+from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.veragrid.symbolic_template_import_driver import (
     SymbolicTemplateCircuitImportDriver,
     UserSymbolicTemplateImportDriver,
 )
+from VeraGridEngine.IO.veragrid.user_symbolic_block_io import (
+    convert_symbolic_template_domain,
+)
+
+
+class SymbolicTemplateComboDelegate(ComboDelegate):
+    """Edit typed symbolic-template values while displaying their labels.
+
+    ``QTableWidgetItem`` shares its display and edit storage. Symbolic template
+    enums therefore live in ``UserRole`` while the normal cell keeps a plain
+    label in ``DisplayRole``.
+    """
+
+    __slots__ = tuple()
+
+    def setEditorData(
+            self,
+            editor: QtWidgets.QComboBox,
+            index: QtCore.QModelIndex,
+    ) -> None:
+        """Select the editor entry matching the typed value stored in the cell.
+
+        :param editor: Temporary combo box used to edit the table cell.
+        :param index: Model index whose typed value is being edited.
+        :return: None.
+        """
+        editor.blockSignals(True)
+        selected_value: DynamicSimulationMode | DeviceType | None = index.data(
+            QtCore.Qt.ItemDataRole.UserRole,
+        )
+        if selected_value in self.objects:
+            editor.setCurrentIndex(self.objects.index(selected_value))
+        else:
+            editor.setCurrentIndex(0)
+        editor.blockSignals(False)
+
+    def setModelData(
+            self,
+            editor: QtWidgets.QComboBox,
+            model: QtCore.QAbstractItemModel,
+            index: QtCore.QModelIndex,
+    ) -> None:
+        """Store both the selected enum and its normal visible label.
+
+        :param editor: Temporary combo box containing the selected entry.
+        :param model: Table model receiving the selected value.
+        :param index: Model index being updated.
+        :return: None.
+        """
+        selected_index: int = editor.currentIndex()
+        if 0 <= selected_index < len(self.objects):
+            selected_value: DynamicSimulationMode | DeviceType = self.objects[selected_index]
+            selected_label: str = self.object_names[selected_index]
+            model.setData(
+                index,
+                selected_value,
+                QtCore.Qt.ItemDataRole.UserRole,
+            )
+            model.setData(
+                index,
+                selected_label,
+                QtCore.Qt.ItemDataRole.DisplayRole,
+            )
+        else:
+            pass
 
 
 class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
@@ -42,11 +108,36 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         "_source_circuit",
         "_source_templates",
         "_imported_templates",
+        "_domain_delegate",
+        "_device_type_delegate",
     )
 
     _DOMAIN_COLUMN: int = 0
     _NAME_COLUMN: int = 1
     _DEVICE_TYPE_COLUMN: int = 2
+    _COMMENT_COLUMN: int = 3
+
+    _SUPPORTED_DEVICE_TYPES: tuple[DeviceType, ...] = (
+        DeviceType.BusDevice,
+        DeviceType.LoadDevice,
+        DeviceType.StaticGeneratorDevice,
+        DeviceType.ControllableShuntDevice,
+        DeviceType.CurrentInjectionDevice,
+        DeviceType.GeneratorDevice,
+        DeviceType.BatteryDevice,
+        DeviceType.ShuntDevice,
+        DeviceType.ExternalGridDevice,
+        DeviceType.LineDevice,
+        DeviceType.SwitchDevice,
+        DeviceType.Transformer2WDevice,
+        DeviceType.WindingDevice,
+        DeviceType.Transformer3WDevice,
+        DeviceType.HVDCLineDevice,
+        DeviceType.VscDevice,
+        DeviceType.UpfcDevice,
+        DeviceType.SeriesReactanceDevice,
+        DeviceType.DCLineDevice,
+    )
 
     def __init__(
             self,
@@ -69,19 +160,26 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         self._source_circuit: MultiCircuit | None = None
         self._source_templates: list[RmsModelTemplate | EmtModelTemplate] = list()
         self._imported_templates: list[RmsModelTemplate | EmtModelTemplate] = list()
+        domain_modes: list[DynamicSimulationMode] = list(
+            (DynamicSimulationMode.RMS, DynamicSimulationMode.EMT),
+        )
+        domain_names: list[str] = list((self.tr("RMS"), self.tr("EMT")))
+        self._domain_delegate: SymbolicTemplateComboDelegate = SymbolicTemplateComboDelegate(
+            parent=self.ui.templatesTableWidget,
+            objects=domain_modes,
+            object_names=domain_names,
+        )
+        self._device_type_delegate: SymbolicTemplateComboDelegate | None = None
 
-        # Domain controls remain available for the unified editable table phase.
-        self.ui.domainComboBox.addItem(self.tr("RMS"), DynamicSimulationMode.RMS)
-        self.ui.domainComboBox.addItem(self.tr("EMT"), DynamicSimulationMode.EMT)
-        self.ui.domainComboBox.setEnabled(False)
-        self.ui.blockNameLineEdit.setEnabled(False)
-        self.ui.deviceTypeComboBox.setEnabled(False)
+        # Delegates create combo boxes only while a cell is being edited. The
+        # native table therefore paints every resting cell and its grid lines.
         self.ui.templatesTableWidget.horizontalHeader().setSectionResizeMode(
             QtWidgets.QHeaderView.ResizeMode.Stretch,
         )
-        self.ui.templatesTableWidget.setVisible(False)
-        self.ui.emptyAreaWidget.setVisible(True)
-        self.ui.instructionsLabel.setVisible(False)
+        self.ui.templatesTableWidget.setItemDelegateForColumn(
+            self._DOMAIN_COLUMN,
+            self._domain_delegate,
+        )
         self.ui.statusLabel.setVisible(False)
         import_button: QtWidgets.QPushButton | None = self.ui.buttonBox.button(
             QtWidgets.QDialogButtonBox.StandardButton.Ok,
@@ -93,6 +191,7 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
             pass
 
         self.ui.browsePushButton.clicked.connect(self._browse_source_file)
+        self.ui.templatesTableWidget.itemChanged.connect(self._update_status_counts)
         self.ui.buttonBox.accepted.connect(self._accept_import)
         self.ui.buttonBox.rejected.connect(self.reject)
 
@@ -161,38 +260,12 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
             pass
 
         if len(preview_templates) == 1 and preview_driver.logger.error_count() == 0:
-            preview_template: RmsModelTemplate | EmtModelTemplate = preview_templates[0]
-            self._source_circuit = preview_circuit
-            self._source_templates = preview_templates
-            self.ui.sourcePathLineEdit.setText(file_name)
-            self.ui.sourceTypeValueLabel.setText(self.tr("VeraGrid symbolic block archive"))
-            stored_mode: DynamicSimulationMode
-            if isinstance(preview_template, RmsModelTemplate):
-                stored_mode = DynamicSimulationMode.RMS
-            else:
-                stored_mode = DynamicSimulationMode.EMT
-            stored_mode_index: int = self.ui.domainComboBox.findData(stored_mode)
-            self.ui.domainComboBox.setCurrentIndex(stored_mode_index)
-            self.ui.domainComboBox.setEnabled(False)
-            self.ui.blockNameLineEdit.setText(preview_template.name)
-            self.ui.blockNameLineEdit.setEnabled(False)
-
-            # The archive template already owns its complete import metadata.
-            self.ui.deviceTypeComboBox.clear()
-            self.ui.deviceTypeComboBox.addItem(
-                preview_template.tpe.value,
-                preview_template.tpe,
+            self._stage_source(
+                file_name=file_name,
+                source_type_text=self.tr("VeraGrid symbolic template archive"),
+                source_circuit=preview_circuit,
+                source_templates=preview_templates,
             )
-            self.ui.deviceTypeComboBox.setEnabled(False)
-            self.ui.templatesTableWidget.clearContents()
-            self.ui.templatesTableWidget.setRowCount(0)
-            self.ui.templatesTableWidget.setVisible(False)
-            self.ui.emptyAreaWidget.setVisible(True)
-            self.ui.instructionsLabel.clear()
-            self.ui.instructionsLabel.setVisible(False)
-            self.ui.statusLabel.clear()
-            self.ui.statusLabel.setVisible(False)
-            self._set_import_enabled(enabled=True)
         else:
             if len(preview_templates) > 1 and preview_driver.logger.error_count() == 0:
                 warning_msg(
@@ -236,11 +309,7 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
             pass
 
         source_templates: list[RmsModelTemplate | EmtModelTemplate] = list()
-        rms_template_count: int = 0
-        emt_template_count: int = 0
         if source_circuit is not None and file_open.logger.error_count() == 0:
-            rms_template_count = len(source_circuit.rms_models)
-            emt_template_count = len(source_circuit.emt_models)
             source_rms_template: RmsModelTemplate
             for source_rms_template in source_circuit.rms_models:
                 source_templates.append(source_rms_template)
@@ -251,64 +320,177 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
             pass
 
         if source_circuit is not None and len(source_templates) > 0:
-            self._source_circuit = source_circuit
-            self._source_templates = source_templates
-            self.ui.sourcePathLineEdit.setText(file_name)
-            self.ui.sourceTypeValueLabel.setText(self.tr("VeraGrid project templates"))
-            self.ui.domainComboBox.setEnabled(False)
-            self.ui.blockNameLineEdit.clear()
-            self.ui.blockNameLineEdit.setEnabled(False)
-            self.ui.deviceTypeComboBox.clear()
-            self.ui.deviceTypeComboBox.setEnabled(False)
-
-            # Project metadata is informative here: names, domains and device
-            # compatibility are copied exactly as stored in the source circuit.
-            self.ui.templatesTableWidget.clearContents()
-            self.ui.templatesTableWidget.setRowCount(len(source_templates))
-            row: int
-            template: RmsModelTemplate | EmtModelTemplate
-            for row, template in enumerate(source_templates):
-                domain_text: str
-                if isinstance(template, RmsModelTemplate):
-                    domain_text = DynamicSimulationMode.RMS.name
-                else:
-                    domain_text = DynamicSimulationMode.EMT.name
-                self.ui.templatesTableWidget.setItem(
-                    row,
-                    self._DOMAIN_COLUMN,
-                    QtWidgets.QTableWidgetItem(domain_text),
-                )
-                self.ui.templatesTableWidget.setItem(
-                    row,
-                    self._NAME_COLUMN,
-                    QtWidgets.QTableWidgetItem(template.name),
-                )
-                self.ui.templatesTableWidget.setItem(
-                    row,
-                    self._DEVICE_TYPE_COLUMN,
-                    QtWidgets.QTableWidgetItem(template.tpe.value),
-                )
-            self.ui.templatesTableWidget.setVisible(True)
-            self.ui.emptyAreaWidget.setVisible(False)
-            self.ui.instructionsLabel.clear()
-            self.ui.instructionsLabel.setVisible(False)
-            self.ui.statusLabel.setVisible(True)
-            self.ui.statusLabel.setText(
-                self.tr(
-                    "{rms_count} RMS templates and {emt_count} EMT templates "
-                    "will be imported."
-                ).format(
-                    rms_count=rms_template_count,
-                    emt_count=emt_template_count,
-                )
+            self._stage_source(
+                file_name=file_name,
+                source_type_text=self.tr("VeraGrid project templates"),
+                source_circuit=source_circuit,
+                source_templates=source_templates,
             )
-            self._set_import_enabled(enabled=True)
         else:
             warning_msg(
                 text=self.tr("The selected VeraGrid project contains no RMS or EMT templates."),
                 title=self.tr("Symbolic template import"),
             )
             self._clear_staged_source()
+
+    def _stage_source(
+            self,
+            file_name: str,
+            source_type_text: str,
+            source_circuit: MultiCircuit,
+            source_templates: list[RmsModelTemplate | EmtModelTemplate],
+    ) -> None:
+        """Display one validated source through the common template table.
+
+        :param file_name: Selected archive path shown to the user.
+        :param source_type_text: Human-readable source format description.
+        :param source_circuit: Isolated circuit owning the staged templates.
+        :param source_templates: Templates to display and later import.
+        :return: None.
+        """
+        self._source_circuit = source_circuit
+        self._source_templates = source_templates
+        self.ui.sourcePathLineEdit.setText(file_name)
+        self.ui.sourceTypeValueLabel.setText(source_type_text)
+
+        # The device delegate includes normal symbolic device families plus
+        # uncommon values already present in legacy VeraGrid projects.
+        device_types: list[DeviceType] = list((DeviceType.NoDevice,))
+        supported_device_type: DeviceType
+        for supported_device_type in self._SUPPORTED_DEVICE_TYPES:
+            device_types.append(supported_device_type)
+        template: RmsModelTemplate | EmtModelTemplate
+        for template in source_templates:
+            if template.tpe in device_types:
+                pass
+            else:
+                device_types.append(template.tpe)
+        device_type_names: list[str] = list()
+        device_type: DeviceType
+        for device_type in device_types:
+            if device_type is DeviceType.NoDevice:
+                device_type_names.append(self.tr("Non-device"))
+            else:
+                device_type_names.append(device_type.value)
+
+        self.ui.templatesTableWidget.setItemDelegateForColumn(
+            self._DEVICE_TYPE_COLUMN,
+            None,
+        )
+        if self._device_type_delegate is not None:
+            self._device_type_delegate.deleteLater()
+        else:
+            pass
+        self._device_type_delegate = SymbolicTemplateComboDelegate(
+            parent=self.ui.templatesTableWidget,
+            objects=device_types,
+            object_names=device_type_names,
+        )
+        self.ui.templatesTableWidget.setItemDelegateForColumn(
+            self._DEVICE_TYPE_COLUMN,
+            self._device_type_delegate,
+        )
+
+        # Enum values live in the items' user role. Delegates expose them as
+        # temporary combo boxes while the normal table paints resting cells.
+        previous_signals_blocked: bool = self.ui.templatesTableWidget.blockSignals(True)
+        self.ui.templatesTableWidget.clearContents()
+        self.ui.templatesTableWidget.setRowCount(0)
+        self.ui.templatesTableWidget.setRowCount(len(source_templates))
+        row: int
+        for row, template in enumerate(source_templates):
+            source_mode: DynamicSimulationMode
+            if isinstance(template, RmsModelTemplate):
+                source_mode = DynamicSimulationMode.RMS
+            else:
+                source_mode = DynamicSimulationMode.EMT
+            domain_item: QtWidgets.QTableWidgetItem = QtWidgets.QTableWidgetItem(
+                str(source_mode),
+            )
+            domain_item.setData(QtCore.Qt.ItemDataRole.UserRole, source_mode)
+            self.ui.templatesTableWidget.setItem(
+                row,
+                self._DOMAIN_COLUMN,
+                domain_item,
+            )
+
+            self.ui.templatesTableWidget.setItem(
+                row,
+                self._NAME_COLUMN,
+                QtWidgets.QTableWidgetItem(template.name),
+            )
+
+            device_type_text: str
+            if template.tpe is DeviceType.NoDevice:
+                device_type_text = self.tr("Non-device")
+            else:
+                device_type_text = template.tpe.value
+            device_type_item: QtWidgets.QTableWidgetItem = QtWidgets.QTableWidgetItem(
+                device_type_text,
+            )
+            device_type_item.setData(QtCore.Qt.ItemDataRole.UserRole, template.tpe)
+            device_type_item.setToolTip(
+                self.tr(
+                    "Non-device templates remain available from the dynamic library. "
+                    "A device type also makes the template available to compatible "
+                    "device template selectors.",
+                ),
+            )
+            self.ui.templatesTableWidget.setItem(
+                row,
+                self._DEVICE_TYPE_COLUMN,
+                device_type_item,
+            )
+
+            self.ui.templatesTableWidget.setItem(
+                row,
+                self._COMMENT_COLUMN,
+                QtWidgets.QTableWidgetItem(template.comment),
+            )
+
+        self.ui.templatesTableWidget.blockSignals(previous_signals_blocked)
+        self._update_status_counts()
+        self.ui.statusLabel.setVisible(True)
+        self._set_import_enabled(enabled=True)
+
+    def _update_status_counts(
+            self,
+            _changed_item: QtWidgets.QTableWidgetItem | None = None,
+    ) -> None:
+        """Refresh RMS and EMT counts from the current row selections.
+
+        :param _changed_item: Table item supplied by the Qt change signal.
+        :return: None.
+        """
+        rms_template_count: int = 0
+        emt_template_count: int = 0
+        row: int
+        for row in range(self.ui.templatesTableWidget.rowCount()):
+            domain_item: QtWidgets.QTableWidgetItem | None = (
+                self.ui.templatesTableWidget.item(row, self._DOMAIN_COLUMN)
+            )
+            if domain_item is not None:
+                selected_mode: DynamicSimulationMode | None = domain_item.data(
+                    QtCore.Qt.ItemDataRole.UserRole,
+                )
+                if selected_mode is DynamicSimulationMode.RMS:
+                    rms_template_count += 1
+                elif selected_mode is DynamicSimulationMode.EMT:
+                    emt_template_count += 1
+                else:
+                    pass
+            else:
+                pass
+
+        self.ui.statusLabel.setText(
+            self.tr(
+                "{rms_count} RMS templates and {emt_count} EMT templates "
+                "will be imported."
+            ).format(
+                rms_count=rms_template_count,
+                emt_count=emt_template_count,
+            ),
+        )
 
     def _clear_staged_source(self) -> None:
         """Discard a failed or obsolete preview without touching the target.
@@ -319,20 +501,99 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         self._source_templates = list()
         self.ui.sourcePathLineEdit.clear()
         self.ui.sourceTypeValueLabel.setText(self.tr("No file selected"))
-        self.ui.domainComboBox.setEnabled(False)
-        self.ui.blockNameLineEdit.clear()
-        self.ui.blockNameLineEdit.setEnabled(False)
-        self.ui.deviceTypeComboBox.clear()
-        self.ui.deviceTypeComboBox.setEnabled(False)
+        previous_signals_blocked: bool = self.ui.templatesTableWidget.blockSignals(True)
         self.ui.templatesTableWidget.clearContents()
         self.ui.templatesTableWidget.setRowCount(0)
-        self.ui.templatesTableWidget.setVisible(False)
-        self.ui.emptyAreaWidget.setVisible(True)
-        self.ui.instructionsLabel.clear()
-        self.ui.instructionsLabel.setVisible(False)
+        self.ui.templatesTableWidget.blockSignals(previous_signals_blocked)
         self.ui.statusLabel.clear()
         self.ui.statusLabel.setVisible(False)
         self._set_import_enabled(enabled=False)
+
+    def _collect_configured_templates(
+            self,
+    ) -> list[RmsModelTemplate | EmtModelTemplate] | None:
+        """Build typed template wrappers from the editable table rows.
+
+        The source blocks remain in their isolated circuit factory. Conversion
+        changes only the wrapper domain; the import driver later performs the
+        single graph duplication into the open circuit.
+
+        :return: Configured templates in row order, or ``None`` for invalid UI state.
+        """
+        configured_templates: list[RmsModelTemplate | EmtModelTemplate] = list()
+        table_row_count: int = self.ui.templatesTableWidget.rowCount()
+        if table_row_count == len(self._source_templates):
+            pass
+        else:
+            warning_msg(
+                text=self.tr("The symbolic template table is inconsistent with its source."),
+                title=self.tr("Symbolic template import"),
+            )
+            return None
+
+        row: int
+        for row in range(table_row_count):
+            source_template: RmsModelTemplate | EmtModelTemplate = self._source_templates[row]
+            domain_item: QtWidgets.QTableWidgetItem | None = (
+                self.ui.templatesTableWidget.item(row, self._DOMAIN_COLUMN)
+            )
+            device_type_item: QtWidgets.QTableWidgetItem | None = (
+                self.ui.templatesTableWidget.item(row, self._DEVICE_TYPE_COLUMN)
+            )
+            name_item: QtWidgets.QTableWidgetItem | None = (
+                self.ui.templatesTableWidget.item(row, self._NAME_COLUMN)
+            )
+            comment_item: QtWidgets.QTableWidgetItem | None = (
+                self.ui.templatesTableWidget.item(row, self._COMMENT_COLUMN)
+            )
+            if (
+                    domain_item is not None
+                    and device_type_item is not None
+                    and name_item is not None
+                    and comment_item is not None
+            ):
+                selected_mode: DynamicSimulationMode | None = domain_item.data(
+                    QtCore.Qt.ItemDataRole.UserRole,
+                )
+                selected_device_type: DeviceType | None = device_type_item.data(
+                    QtCore.Qt.ItemDataRole.UserRole,
+                )
+                if (
+                        isinstance(selected_mode, DynamicSimulationMode)
+                        and isinstance(selected_device_type, DeviceType)
+                ):
+                    configured_name: str = name_item.text().strip()
+                    if len(configured_name) > 0:
+                        configured_template: RmsModelTemplate | EmtModelTemplate = (
+                            convert_symbolic_template_domain(
+                                template=source_template,
+                                target_mode=selected_mode,
+                            )
+                        )
+                        configured_template.name = configured_name
+                        configured_template.tpe = selected_device_type
+                        configured_template.comment = comment_item.text().strip()
+                        configured_templates.append(configured_template)
+                    else:
+                        warning_msg(
+                            text=self.tr("Every symbolic template requires a name."),
+                            title=self.tr("Symbolic template import"),
+                        )
+                        return None
+                else:
+                    warning_msg(
+                        text=self.tr("Select a valid domain and device type for every template."),
+                        title=self.tr("Symbolic template import"),
+                    )
+                    return None
+            else:
+                warning_msg(
+                    text=self.tr("The symbolic template table contains an invalid row."),
+                    title=self.tr("Symbolic template import"),
+                )
+                return None
+
+        return configured_templates
 
     def _set_import_enabled(self, enabled: bool) -> None:
         """Enable or disable the dialog import action.
@@ -362,12 +623,21 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         else:
             pass
 
+        configured_templates: list[RmsModelTemplate | EmtModelTemplate] | None = (
+            self._collect_configured_templates()
+        )
+        if configured_templates is None:
+            return
+        else:
+            pass
+
         # Both source formats are committed from their isolated staged circuit.
-        # This avoids reopening a .vgblock after the user has reviewed it.
+        # The configured typed wrappers carry the independent row selections.
         import_driver: SymbolicTemplateCircuitImportDriver = SymbolicTemplateCircuitImportDriver(
             source_circuit=self._source_circuit,
             target_circuit=self._target_circuit,
             target_mode=None,
+            source_templates=configured_templates,
         )
 
         imported_templates: list[RmsModelTemplate | EmtModelTemplate] = import_driver.run()

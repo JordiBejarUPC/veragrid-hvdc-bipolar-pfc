@@ -19,6 +19,10 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.user_symbolic_template_export_dialog
     UserSymbolicTemplateExportDialog,
 )
 from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely
+from VeraGrid.Gui.SymbolicBlockTemplateEditor.symbolic_block_template_editor import (
+    SymbolicBlockTemplateEditorDialog,
+)
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.veragrid.symbolic_template_import_driver import (
     UserSymbolicTemplateImportDriver,
 )
@@ -57,6 +61,7 @@ from VeraGridEngine.enumerations import FileType
 from VeraGridEngine.enumerations import InternationalStandardModel
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
+from VeraGridEngine.IO.file_save import FileSave
 from VeraGridEngine.IO.veragrid.user_symbolic_block_io import export_user_symbolic_template
 from VeraGridEngine.Templates.device_template_materialization import build_dynamic_library_device_template
 from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
@@ -1149,6 +1154,192 @@ def test_user_symbolic_export_metadata_respects_the_block_contract() -> None:
 
     delete_dialog_safely(dialog=component_dialog)
     delete_dialog_safely(dialog=device_dialog)
+    application.processEvents()
+
+
+def test_symbolic_template_import_editor_configures_both_archive_formats(
+        tmp_path: Path,
+) -> None:
+    """Display and independently configure both symbolic archive formats.
+
+    :param tmp_path: Pytest-owned directory for both VeraGrid archives.
+    :return: None.
+    """
+    application: QtWidgets.QApplication = _get_app()
+
+    # A .vgblock is a normal VeraGrid archive containing exactly one template.
+    block_var_factory: VarFactory = VarFactory()
+    block_template: RmsModelTemplate = get_load_rms_template(
+        vfactory=block_var_factory,
+        name="Portable RMS load",
+    )
+    block_template.comment = "One reusable load model"
+    block_archive_path: Path = tmp_path / "portable_load.vgblock"
+    export_user_symbolic_template(
+        file_name=str(block_archive_path),
+        template=block_template,
+        source_var_factory=block_var_factory,
+    )
+    block_dialog: SymbolicBlockTemplateEditorDialog = SymbolicBlockTemplateEditorDialog(
+        circuit=MultiCircuit(name="Block import target"),
+    )
+    block_dialog._load_user_block_archive(file_name=str(block_archive_path))
+
+    assert block_dialog.ui.templatesTableWidget.columnCount() == 4
+    assert block_dialog.ui.templatesTableWidget.rowCount() == 1
+    assert block_dialog.ui.templatesTableWidget.cellWidget(0, 0) is None
+    assert block_dialog.ui.templatesTableWidget.cellWidget(0, 2) is None
+    block_domain_item: QtWidgets.QTableWidgetItem | None = (
+        block_dialog.ui.templatesTableWidget.item(0, 0)
+    )
+    block_name_item: QtWidgets.QTableWidgetItem | None = (
+        block_dialog.ui.templatesTableWidget.item(0, 1)
+    )
+    block_device_item: QtWidgets.QTableWidgetItem | None = (
+        block_dialog.ui.templatesTableWidget.item(0, 2)
+    )
+    block_comment_item: QtWidgets.QTableWidgetItem | None = (
+        block_dialog.ui.templatesTableWidget.item(0, 3)
+    )
+    assert block_domain_item is not None
+    assert block_name_item is not None
+    assert block_device_item is not None
+    assert block_comment_item is not None
+    assert block_domain_item.text() == "RMS"
+    assert block_domain_item.data(QtCore.Qt.ItemDataRole.UserRole) is DynamicSimulationMode.RMS
+    assert block_name_item.text() == block_template.name
+    assert block_device_item.text() == block_template.tpe.value
+    assert block_device_item.data(QtCore.Qt.ItemDataRole.UserRole) is block_template.tpe
+    assert block_comment_item.text() == block_template.comment
+    assert block_dialog.ui.statusLabel.text() == (
+        "1 RMS templates and 0 EMT templates will be imported."
+    )
+
+    # A project source uses the same columns while preserving collection order
+    # and metadata for every stored RMS and EMT template.
+    project_circuit: MultiCircuit = MultiCircuit(name="Template source project")
+    project_rms_template: RmsModelTemplate = get_load_rms_template(
+        vfactory=project_circuit.var_factory,
+        name="Project RMS load",
+    )
+    project_rms_template.code = "PROJECT_RMS"
+    project_rms_template.comment = "RMS project template"
+    project_emt_template: EmtModelTemplate = EmtModelTemplate(name="Project EMT source")
+    project_emt_template.code = "PROJECT_EMT"
+    project_emt_template.tpe = DeviceType.VscDevice
+    project_emt_template.comment = "EMT project template"
+    project_emt_template.block = Block(name=project_emt_template.name)
+    project_circuit.add_rms_model(obj=project_rms_template)
+    project_circuit.add_emt_model(obj=project_emt_template)
+    project_path: Path = tmp_path / "template_source.veragrid"
+    project_save_logger: Logger = FileSave(
+        circuit=project_circuit,
+        file_name=str(project_path),
+    ).save()
+    assert project_save_logger.error_count() == 0
+
+    project_target_circuit: MultiCircuit = MultiCircuit(name="Project import target")
+    project_dialog: SymbolicBlockTemplateEditorDialog = SymbolicBlockTemplateEditorDialog(
+        circuit=project_target_circuit,
+    )
+    project_dialog._load_veragrid_project(file_name=str(project_path))
+    assert project_dialog.ui.templatesTableWidget.rowCount() == 2
+    rms_domain_item: QtWidgets.QTableWidgetItem | None = (
+        project_dialog.ui.templatesTableWidget.item(0, 0)
+    )
+    rms_name_item: QtWidgets.QTableWidgetItem | None = (
+        project_dialog.ui.templatesTableWidget.item(0, 1)
+    )
+    rms_device_item: QtWidgets.QTableWidgetItem | None = (
+        project_dialog.ui.templatesTableWidget.item(0, 2)
+    )
+    rms_comment_item: QtWidgets.QTableWidgetItem | None = (
+        project_dialog.ui.templatesTableWidget.item(0, 3)
+    )
+    emt_domain_item: QtWidgets.QTableWidgetItem | None = (
+        project_dialog.ui.templatesTableWidget.item(1, 0)
+    )
+    emt_name_item: QtWidgets.QTableWidgetItem | None = (
+        project_dialog.ui.templatesTableWidget.item(1, 1)
+    )
+    emt_device_item: QtWidgets.QTableWidgetItem | None = (
+        project_dialog.ui.templatesTableWidget.item(1, 2)
+    )
+    emt_comment_item: QtWidgets.QTableWidgetItem | None = (
+        project_dialog.ui.templatesTableWidget.item(1, 3)
+    )
+    assert rms_domain_item is not None
+    assert rms_name_item is not None
+    assert rms_device_item is not None
+    assert rms_comment_item is not None
+    assert emt_domain_item is not None
+    assert emt_name_item is not None
+    assert emt_device_item is not None
+    assert emt_comment_item is not None
+    assert rms_domain_item.data(QtCore.Qt.ItemDataRole.UserRole) is DynamicSimulationMode.RMS
+    assert rms_comment_item.text() == project_rms_template.comment
+    assert emt_domain_item.data(QtCore.Qt.ItemDataRole.UserRole) is DynamicSimulationMode.EMT
+    assert emt_name_item.text() == project_emt_template.name
+    assert emt_device_item.data(QtCore.Qt.ItemDataRole.UserRole) is project_emt_template.tpe
+    assert emt_comment_item.text() == project_emt_template.comment
+    assert project_dialog.ui.statusLabel.text() == (
+        "1 RMS templates and 1 EMT templates will be imported."
+    )
+
+    # Configure each row independently and cross-convert both domains. The
+    # driver must preserve row order while registering the proper target type.
+    rms_domain_item.setData(
+        QtCore.Qt.ItemDataRole.UserRole,
+        DynamicSimulationMode.EMT,
+    )
+    rms_domain_item.setText("EMT")
+    rms_device_item.setData(
+        QtCore.Qt.ItemDataRole.UserRole,
+        DeviceType.GeneratorDevice,
+    )
+    rms_device_item.setText(DeviceType.GeneratorDevice.value)
+    rms_name_item.setText("Converted EMT generator")
+    rms_comment_item.setText("Converted from the RMS project row")
+    emt_domain_item.setData(
+        QtCore.Qt.ItemDataRole.UserRole,
+        DynamicSimulationMode.RMS,
+    )
+    emt_domain_item.setText("RMS")
+    emt_device_item.setData(
+        QtCore.Qt.ItemDataRole.UserRole,
+        DeviceType.LoadDevice,
+    )
+    emt_device_item.setText(DeviceType.LoadDevice.value)
+    emt_name_item.setText("Converted RMS load")
+    emt_comment_item.setText("Converted from the EMT project row")
+    project_dialog._accept_import()
+
+    imported_templates: list[RmsModelTemplate | EmtModelTemplate] = (
+        project_dialog.get_imported_templates()
+    )
+    assert project_dialog.result() == QtWidgets.QDialog.DialogCode.Accepted
+    assert len(imported_templates) == 2
+    assert isinstance(imported_templates[0], EmtModelTemplate)
+    assert isinstance(imported_templates[1], RmsModelTemplate)
+    assert imported_templates[0].name == "Converted EMT generator"
+    assert imported_templates[0].code == project_rms_template.code
+    assert imported_templates[0].tpe is DeviceType.GeneratorDevice
+    assert imported_templates[0].comment == "Converted from the RMS project row"
+    assert imported_templates[0].is_user_defined
+    assert imported_templates[0].block is not project_rms_template.block
+    assert imported_templates[0].block.name == project_rms_template.block.name
+    assert imported_templates[1].name == "Converted RMS load"
+    assert imported_templates[1].code == project_emt_template.code
+    assert imported_templates[1].tpe is DeviceType.LoadDevice
+    assert imported_templates[1].comment == "Converted from the EMT project row"
+    assert imported_templates[1].is_user_defined
+    assert imported_templates[1].block is not project_emt_template.block
+    assert imported_templates[1].block.name == project_emt_template.block.name
+    assert len(project_target_circuit.rms_models) == 1
+    assert len(project_target_circuit.emt_models) == 1
+
+    delete_dialog_safely(dialog=block_dialog)
+    delete_dialog_safely(dialog=project_dialog)
     application.processEvents()
 
 
