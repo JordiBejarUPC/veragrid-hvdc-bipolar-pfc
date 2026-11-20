@@ -102,6 +102,9 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.BlockProperties.dynamic_block_proper
     DynamicBlockPropertiesDialog,
     resolve_block_documentation_url,
 )
+from VeraGrid.Gui.DynamicModelEditor.Editor.user_symbolic_template_export_dialog import (
+    UserSymbolicTemplateExportDialog,
+)
 from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely, is_dialog_available
 from VeraGrid.Gui.general_dialogues import DeviceSelectorPanel
 from VeraGrid.Gui.DynamicModelEditor.Plots.dynamic_plots_handler import (
@@ -6235,14 +6238,50 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
+        # Build the symbolic package first because its typed boundary controls
+        # which device classifications are valid in the metadata dialog. The
+        # final model name is applied after the user chooses the destination.
+        temporary_model_name: str = "user_model"
+        exported_block: Block | None = self.build_user_symbolic_export_block(
+            selected_blocks=selected_blocks,
+            name=temporary_model_name,
+        )
+        if exported_block is None:
+            self.toast_manager.show_warning_toast(
+                self.tr("Select at least one reusable block to export."),
+            )
+            return
+        else:
+            pass
+
+        # Metadata belongs to the template stored by the archive. Capture it
+        # before constructing the domain-specific wrapper so both domains use
+        # the same export contract.
+        metadata_dialog: UserSymbolicTemplateExportDialog = UserSymbolicTemplateExportDialog(
+            block=exported_block,
+            preferred_device_type=self.api_object.device_type,
+            parent=self,
+        )
+        metadata_result: int = exec_dialog_safely(dialog=metadata_dialog)
+        if metadata_result != QtWidgets.QDialog.DialogCode.Accepted:
+            return
+        else:
+            pass
+        selected_device_type: DeviceType = metadata_dialog.get_device_type()
+        template_comment: str = metadata_dialog.get_comment()
+
+        # Ask for the destination only after the user has confirmed what the
+        # archive represents. This keeps metadata configuration as the first
+        # visible export step.
         file_name: str
-        _selected_filter: str
-        file_name, _selected_filter = QtWidgets.QFileDialog.getSaveFileName(
+        selected_filter: str
+        file_name, selected_filter = QtWidgets.QFileDialog.getSaveFileName(
             self,
             self.tr("Export user symbolic block models"),
             "",
             self.tr("VeraGrid user block archives (*.vgblock)"),
         )
+        del selected_filter
         archive_suffix: str = ".vgblock"
         if len(file_name) == 0:
             return
@@ -6254,24 +6293,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         archive_file_name: str = Path(file_name).name
         model_name: str = archive_file_name[:-len(archive_suffix)]
         if len(model_name) == 0:
-            model_name = "user_model"
+            model_name = temporary_model_name
         else:
             pass
+        exported_block.name = model_name
 
-        exported_block: Block | None = self.build_user_symbolic_export_block(
-            selected_blocks=selected_blocks,
-            name=model_name,
-        )
-        if exported_block is None:
-            self.toast_manager.show_warning_toast(
-                self.tr("Select at least one reusable block to export."),
-            )
-            return
-        else:
-            pass
-
-        # Wrap the packaged graph in the current editor domain. Device type and
-        # comment will be configured by the export metadata dialog in its phase.
+        # Wrap the packaged graph in the current editor domain while retaining
+        # the user-provided metadata on the reusable template itself.
         exported_template: RmsModelTemplate | EmtModelTemplate
         if self.mode == DynamicSimulationMode.RMS:
             exported_rms_template: RmsModelTemplate = RmsModelTemplate(name=model_name)
@@ -6288,6 +6316,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 self.tr("User symbolic templates require an RMS or EMT editor."),
             )
             return
+        exported_template.tpe = selected_device_type
+        exported_template.comment = template_comment
 
         # The canvas block belongs to the editor factory; the exporter copies
         # it into the empty circuit stored by the self-describing archive.

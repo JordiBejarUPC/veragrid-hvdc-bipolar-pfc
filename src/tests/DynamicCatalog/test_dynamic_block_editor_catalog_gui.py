@@ -15,6 +15,10 @@ import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
 import VeraGridEngine.api as gce
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
+from VeraGrid.Gui.DynamicModelEditor.Editor.user_symbolic_template_export_dialog import (
+    UserSymbolicTemplateExportDialog,
+)
+from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely
 from VeraGridEngine.IO.veragrid.symbolic_template_import_driver import (
     UserSymbolicTemplateImportDriver,
 )
@@ -1103,6 +1107,49 @@ def test_user_symbolic_archive_stores_emt_template_metadata(tmp_path: Path) -> N
     assert stored_template.tpe is source_template.tpe
     assert stored_template.is_user_defined
     assert stored_template.block.name == source_block.name
+
+
+def test_user_symbolic_export_metadata_respects_the_block_contract() -> None:
+    """Offer device families only when the symbolic root has a device boundary.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = _get_app()
+
+    # A pure control component cannot be attached as a complete device model,
+    # even when export starts from a device editor.
+    component_dialog: UserSymbolicTemplateExportDialog = UserSymbolicTemplateExportDialog(
+        block=Block(name="Reusable controller"),
+        preferred_device_type=DeviceType.LoadDevice,
+    )
+    assert component_dialog.ui.deviceTypeComboBox.count() == 1
+    assert component_dialog.ui.deviceTypeComboBox.currentData() is DeviceType.NoDevice
+
+    # A load block declares canonical power-flow references. The active device
+    # family is therefore available and selected without matching by name.
+    device_template: RmsModelTemplate = get_load_rms_template(
+        vfactory=VarFactory(),
+        name="Reusable load",
+    )
+    device_dialog: UserSymbolicTemplateExportDialog = UserSymbolicTemplateExportDialog(
+        block=device_template.block,
+        preferred_device_type=DeviceType.LoadDevice,
+    )
+    assert device_dialog.ui.deviceTypeComboBox.count() > 1
+    assert device_dialog.ui.deviceTypeComboBox.currentData() is DeviceType.LoadDevice
+    device_dialog.ui.commentPlainTextEdit.setPlainText("  Portable load model  ")
+    export_button: QtWidgets.QPushButton | None = device_dialog.ui.buttonBox.button(
+        QtWidgets.QDialogButtonBox.StandardButton.Ok,
+    )
+    assert export_button is not None
+    export_button.click()
+    assert device_dialog.result() == QtWidgets.QDialog.DialogCode.Accepted
+    assert device_dialog.get_device_type() is DeviceType.LoadDevice
+    assert device_dialog.get_comment() == "Portable load model"
+
+    delete_dialog_safely(dialog=component_dialog)
+    delete_dialog_safely(dialog=device_dialog)
+    application.processEvents()
 
 
 def test_selected_blocks_export_as_one_composite_user_model(tmp_path: Path) -> None:
