@@ -636,7 +636,6 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         import_driver: SymbolicTemplateCircuitImportDriver = SymbolicTemplateCircuitImportDriver(
             source_circuit=self._source_circuit,
             target_circuit=self._target_circuit,
-            target_mode=None,
             source_templates=configured_templates,
         )
 

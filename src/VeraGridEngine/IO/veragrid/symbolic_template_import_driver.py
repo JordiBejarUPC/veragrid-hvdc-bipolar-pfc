@@ -10,7 +10,7 @@ import zipfile
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.enumerations import DynamicSimulationMode, FileType
+from VeraGridEngine.enumerations import FileType
 from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
 from VeraGridEngine.IO.veragrid.user_symbolic_block_io import import_symbolic_templates_from_circuit
 from VeraGridEngine.Simulations.driver_template import DriverTemplate
@@ -95,7 +95,6 @@ class UserSymbolicTemplateImportDriver(DriverTemplate):
                 imported_templates = import_symbolic_templates_from_circuit(
                     source_circuit=source_circuit,
                     target_circuit=self.grid,
-                    target_mode=None,
                 )
         else:
             pass
@@ -108,29 +107,24 @@ class SymbolicTemplateCircuitImportDriver(DriverTemplate):
     __slots__ = (
         "source_circuit",
         "source_templates",
-        "target_mode",
     )
 
     def __init__(
             self,
             source_circuit: MultiCircuit,
             target_circuit: MultiCircuit,
-            target_mode: DynamicSimulationMode | None = None,
             source_templates: list[RmsModelTemplate | EmtModelTemplate] | None = None,
     ) -> None:
         """Store two independent circuits for one atomic template transfer.
 
         :param source_circuit: Temporarily loaded circuit providing templates.
         :param target_circuit: Open circuit receiving independent copies.
-        :param target_mode: Optional RMS or EMT domain assigned to every source
-            template. ``None`` preserves the source circuit collections.
         :param source_templates: Optional ordered templates configured by an
             import editor. ``None`` imports both source-circuit collections.
         :return: None.
         """
         super().__init__(grid=target_circuit)
         self.source_circuit: MultiCircuit = source_circuit
-        self.target_mode: DynamicSimulationMode | None = target_mode
         self.source_templates: list[RmsModelTemplate | EmtModelTemplate] | None = source_templates
 
     def run(self) -> list[RmsModelTemplate | EmtModelTemplate]:
@@ -143,7 +137,6 @@ class SymbolicTemplateCircuitImportDriver(DriverTemplate):
             imported_templates = import_symbolic_templates_from_circuit(
                 source_circuit=self.source_circuit,
                 target_circuit=self.grid,
-                target_mode=self.target_mode,
                 source_templates=self.source_templates,
             )
         except (KeyError, RuntimeError, TypeError, ValueError) as error:

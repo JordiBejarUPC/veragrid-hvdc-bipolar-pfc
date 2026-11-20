@@ -52,7 +52,6 @@ def convert_symbolic_template_domain(
 def import_symbolic_templates_from_circuit(
         source_circuit: MultiCircuit,
         target_circuit: MultiCircuit,
-        target_mode: DynamicSimulationMode | None = None,
         source_templates: list[RmsModelTemplate | EmtModelTemplate] | None = None,
 ) -> list[RmsModelTemplate | EmtModelTemplate]:
     """Copy portable symbolic templates between independent circuits.
@@ -64,18 +63,11 @@ def import_symbolic_templates_from_circuit(
 
     :param source_circuit: Loaded circuit providing RMS and EMT templates.
     :param target_circuit: Open circuit receiving independent template copies.
-    :param target_mode: Optional domain applied to every source template. ``None``
-        preserves the RMS and EMT collections of a loaded VeraGrid project.
     :param source_templates: Optional ordered template selection configured by
         the caller. ``None`` imports both source-circuit template collections.
     :return: Symbolic templates registered in the target circuit.
     """
     imported_templates: list[RmsModelTemplate | EmtModelTemplate] = list()
-
-    if target_mode in (None, DynamicSimulationMode.RMS, DynamicSimulationMode.EMT):
-        pass
-    else:
-        raise ValueError("Symbolic templates require RMS or EMT target mode")
 
     # A configured selection retains row order. Normal archive imports build
     # the same typed sequence from the two source-circuit collections.
@@ -100,21 +92,19 @@ def import_symbolic_templates_from_circuit(
             copy_diagram=True,
         )
 
-        # A global target mode remains supported until the driver-cleanup
-        # phase. Configured table rows already carry their selected wrapper.
-        import_mode: DynamicSimulationMode
-        if target_mode is not None:
-            import_mode = target_mode
-        elif isinstance(source_template, RmsModelTemplate):
-            import_mode = DynamicSimulationMode.RMS
+        # Each configured wrapper carries its own domain, so mixed RMS and EMT
+        # imports retain the independent choice made for every table row.
+        source_mode: DynamicSimulationMode
+        if isinstance(source_template, RmsModelTemplate):
+            source_mode = DynamicSimulationMode.RMS
         elif isinstance(source_template, EmtModelTemplate):
-            import_mode = DynamicSimulationMode.EMT
+            source_mode = DynamicSimulationMode.EMT
         else:
             raise TypeError("A symbolic import requires RMS or EMT templates")
 
         target_template: RmsModelTemplate | EmtModelTemplate = convert_symbolic_template_domain(
             template=source_template,
-            target_mode=import_mode,
+            target_mode=source_mode,
         )
         target_template.block = target_block
         target_template.is_user_defined = True
