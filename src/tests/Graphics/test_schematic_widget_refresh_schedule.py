@@ -187,6 +187,24 @@ class _WindingWidgetStub:
         return "created-winding"
 
 
+class _CenterNodesItemStub:
+    """Visible scene item with a fixed bounding rectangle."""
+
+    __slots__ = ('_rect',)
+
+    def __init__(self, rect: QRectF) -> None:
+        """Store the item's scene bounds."""
+        self._rect: QRectF = QRectF(rect)
+
+    def isVisible(self) -> bool:
+        """Return whether the item contributes to the visible scene bounds."""
+        return True
+
+    def sceneBoundingRect(self) -> QRectF:
+        """Return the item's bounds in scene coordinates."""
+        return QRectF(self._rect)
+
+
 class _CenterNodesSceneStub:
     __slots__ = ("_rect", "set_rect_calls")
 
@@ -196,6 +214,10 @@ class _CenterNodesSceneStub:
 
     def itemsBoundingRect(self) -> QRectF:
         return QRectF(self._rect)
+
+    def items(self) -> list[_CenterNodesItemStub]:
+        """Return visible items for the scene bounds calculation."""
+        return [_CenterNodesItemStub(self._rect)]
 
     def setSceneRect(self, rect: QRectF) -> None:
         self.set_rect_calls.append(QRectF(rect))

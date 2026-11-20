@@ -5,7 +5,9 @@
 from __future__ import annotations
 from typing import Any, Dict, Iterable, List, TYPE_CHECKING, Tuple
 from VeraGridEngine.Devices.Diagrams.base_diagram import BaseDiagram
+from VeraGridEngine.Devices.Diagrams.diagram_group import DiagramGroup
 from VeraGridEngine.Devices.Diagrams.graphic_location import GraphicLocation
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Diagrams.schematic_layout import (build_default_branch_route,
                                                               build_explicit_attachment_slot_key,
                                                               copy_layout_metadata, get_attachment,
@@ -111,7 +113,7 @@ class SchematicDiagram(BaseDiagram):
     Diagram
     """
 
-    __slots__ = ()
+    __slots__ = ('_groups',)
 
     def __init__(self, idtag=None, name=''):
         """
@@ -124,6 +126,131 @@ class SchematicDiagram(BaseDiagram):
             name=name,
             diagram_type=DiagramType.Schematic
         )
+        self._groups: List[DiagramGroup] = list()
+
+    @property
+    def groups(self) -> Tuple[DiagramGroup, ...]:
+        """Return the group collection without exposing its mutable container."""
+        return tuple(self._groups)
+
+    def add_group(self, group: DiagramGroup) -> None:
+        """
+        Add a group to this diagram.
+
+        :param group: Group to add.
+        :return: None.
+        """
+        if group not in self._groups:
+            self._groups.append(group)
+        else:
+            pass
+
+    def remove_group(self, group: DiagramGroup) -> None:
+        """
+        Remove a group from this diagram if it is present.
+
+        :param group: Group to remove.
+        :return: None.
+        """
+        if group in self._groups:
+            self._groups.remove(group)
+        else:
+            pass
+
+    def copy(self, obj_dict: Dict[str, Dict[str, ALL_DEV_TYPES]] | None = None) -> "SchematicDiagram":
+        """
+        Copy the diagram and its independent group records.
+
+        :param obj_dict: Optional device lookup for the copied diagram.
+        :return: Diagram copy.
+        """
+        copied: SchematicDiagram = super().copy(obj_dict=obj_dict)
+        copied._groups = [group.copy() for group in self._groups]
+        return copied
+
+    def get_data_dict(self) -> Dict[str, Any]:
+        """Return the diagram and its group records for serialization."""
+        data: Dict[str, Any] = super().get_data_dict()
+        data['groups'] = [group.get_data_dict() for group in self.groups]
+        return data
+
+    def delete_device(self, device: ALL_DEV_TYPES) -> object | None:
+        """
+        Remove a bus from groups when its diagram location is deleted.
+
+        :param device: Device being removed from this diagram.
+        :return: Result of the underlying location removal.
+        """
+        if device is not None and device.device_type == DeviceType.BusDevice:
+            for group in list(self.groups):
+                if device.idtag in group.bus_ids:
+                    group.bus_ids.remove(device.idtag)
+                    if len(group.bus_ids) < 2:
+                        # A diagram can be edited without an open widget, so materialize
+                        # the remaining member's displacement before discarding its group.
+                        dx: float = group.x - group.anchor_x if group.collapsed else 0.0
+                        dy: float = group.y - group.anchor_y if group.collapsed else 0.0
+                        for category, points_group in self.data.items():
+                            for idtag, location in points_group.locations.items():
+                                if isinstance(location, GraphicLocation):
+                                    if category == DeviceType.BusDevice.value and idtag in group.bus_ids:
+                                        location.x += dx
+                                        location.y += dy
+                                    elif 'dock' in location.layout_metadata:
+                                        dock: Dict[str, Any] = get_dock(location)
+                                        if dock.get('owner_device_id', None) in group.bus_ids:
+                                            location.x += dx
+                                            location.y += dy
+                                            nexus_points: Any = dock.get('nexus_route_points', None)
+                                            if isinstance(nexus_points, list):
+                                                dock['nexus_route_points'] = [(point[0] + dx, point[1] + dy)
+                                                                              for point in nexus_points]
+                                                set_dock(location, dock)
+                                            else:
+                                                pass
+                                        else:
+                                            pass
+                                    else:
+                                        pass
+                                else:
+                                    pass
+                        self.remove_group(group)
+                    else:
+                        pass
+                else:
+                    pass
+        else:
+            pass
+        return super().delete_device(device)
+
+    def parse_data(self, data: Dict[str, Any], obj_dict: Dict[str, Dict[str, ALL_DEV_TYPES]],
+                   logger: Logger) -> None:
+        """
+        Restore groups after the ordinary device locations have been resolved.
+
+        :param data: Serialized diagram.
+        :param obj_dict: Circuit objects indexed by device type and identifier.
+        :param logger: Destination for missing member warnings.
+        """
+        super().parse_data(data=data, obj_dict=obj_dict, logger=logger)
+        self._groups = list()
+        buses: Dict[str, ALL_DEV_TYPES] = obj_dict.get(DeviceType.BusDevice.value, dict())
+        for record in data.get('groups', list()):
+            group: DiagramGroup = DiagramGroup(name=record['name'], bus_ids=record['bus_ids'],
+                                               x=record['x'], y=record['y'],
+                                               diameter=record.get('diameter', 120.0),
+                                               collapsed=record.get('collapsed', True),
+                                               idtag=record['idtag'],
+                                               anchor_x=record.get('anchor_x', record['x']),
+                                               anchor_y=record.get('anchor_y', record['y']),
+                                               color=record.get('color', None))
+            self.add_group(group)
+            for bus_id in group.bus_ids:
+                if buses.get(bus_id, None) is None:
+                    logger.add_warning('Diagram group could not find bus', device=bus_id,
+                                       device_class=DeviceType.BusDevice.value, comment=group.name)
+                else:
+                    pass
 
     def update_xy(self, api_object: ALL_DEV_TYPES, x: int, y: int) -> None:
         """

@@ -499,6 +499,8 @@ class InjectionTemplateGraphicItem(GenericDiagramWidget, QGraphicsItemGroup):
         self.update_nexus(self.scenePos())
 
         self._editor.add_to_scene(self.nexus)
+        # The nexus is a separate scene item, so it must follow a hidden owner.
+        self.nexus.setVisible(self.isVisible())
 
     def get_rotation_origin_local_point(self) -> QPointF:
         """
@@ -1574,6 +1576,7 @@ class InjectionTemplateGraphicItem(GenericDiagramWidget, QGraphicsItemGroup):
 
         add_menu_entry(menu=menu,
                        text=translate_context_menu_text("Active"),
+                       icon_path=":/Icons/icons/schematic_active.png",
                        function_ptr=self.enable_disable_toggle,
                        checkeable=True,
                        checked_value=self.api_object.active)
@@ -1585,6 +1588,7 @@ class InjectionTemplateGraphicItem(GenericDiagramWidget, QGraphicsItemGroup):
 
         add_menu_entry(menu=menu,
                        text=translate_context_menu_text("Draw labels"),
+                       icon_path=":/Icons/icons/schematic_labels.png",
                        function_ptr=self.enable_disable_label_drawing,
                        checkeable=True,
                        checked_value=self.draw_labels)
@@ -1619,7 +1623,7 @@ class InjectionTemplateGraphicItem(GenericDiagramWidget, QGraphicsItemGroup):
         add_menu_entry(menu=menu,
                        text=translate_context_menu_text("Rotate 90"),
                        function_ptr=self.rotate_90,
-                       icon_path=":/Icons/icons/rotate.svg")
+                       icon_path=":/Icons/icons/rotate.png")
 
         menu.addSeparator()
 

@@ -234,10 +234,10 @@ def test_vsc_3term_context_menu_adds_rotate_entry_with_rotate_icon(override_attr
         :param checkeable: Unused check flag.
         :param checked_value: Unused check value.
         :param font_size: Unused font size.
-        :return: ``None``.
+        :return: Created menu action.
         """
         menu_entries.append((text, icon_path))
-        return None
+        return menu.addAction(text)
 
     def _fake_exec(menu: QtWidgets.QMenu, position: QPointF) -> None:
         """
@@ -254,7 +254,7 @@ def test_vsc_3term_context_menu_adds_rotate_entry_with_rotate_icon(override_attr
 
     graphic.contextMenuEvent(_ContextMenuEventStub())
 
-    assert ("Rotate 90", ":/Icons/icons/rotate.svg") in menu_entries
+    assert ("Rotate 90", ":/Icons/icons/rotate.png") in menu_entries
 
 
 def test_vsc_3term_redraw_preserves_saved_rotation() -> None:

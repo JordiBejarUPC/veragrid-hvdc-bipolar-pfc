@@ -7,6 +7,7 @@ import sys
 import os
 import numpy as np
 import shiboken6
+from sklearn.cluster import DBSCAN
 from typing import Any, List, Set, Dict, Union, Tuple, TYPE_CHECKING, Iterable, TypeVar
 from collections.abc import Callable
 from collections import defaultdict
@@ -18,7 +19,8 @@ from PySide6.QtGui import (QIcon, QPixmap, QImage, QPainter, QStandardItemModel,
                            QDragEnterEvent, QDragMoveEvent, QDragLeaveEvent, QDropEvent, QWheelEvent, QKeyEvent,
                            QMouseEvent,
                            QContextMenuEvent)
-from PySide6.QtWidgets import (QGraphicsView, QGraphicsScene, QGraphicsSceneMouseEvent, QGraphicsItem, QMenu)
+from PySide6.QtWidgets import (QGraphicsView, QGraphicsScene, QGraphicsSceneMouseEvent, QGraphicsItem, QMenu,
+                               QInputDialog)
 from PySide6.QtSvg import QSvgGenerator
 
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES, FLUID_TYPES, BRANCH_TYPES
@@ -44,6 +46,7 @@ from VeraGridEngine.Devices.Injections.external_grid import ExternalGrid
 from VeraGridEngine.Devices.Injections.current_injection import CurrentInjection
 from VeraGridEngine.Devices.Fluid import FluidNode, FluidPath
 from VeraGridEngine.Devices.Diagrams.schematic_diagram import SchematicDiagram
+from VeraGridEngine.Devices.Diagrams.diagram_group import DiagramGroup
 from VeraGridEngine.Devices.Diagrams.graphic_location import GraphicLocation
 from VeraGridEngine.Topology.VoltageLevels.vl_creation_common_functions import transform_bus_to_connectivity_grid
 from VeraGridEngine.enumerations import DeviceType, BusGraphicType, SchematicAutoRouteStyle
@@ -55,6 +58,8 @@ from VeraGridEngine.enumerations import TerminalType
 from VeraGrid.Gui.SubstationDesigner.voltage_level_conversion import VoltageLevelConversionWizard
 from VeraGrid.Gui.Diagrams.SchematicWidget.terminal_item import BarTerminalItem, RoundTerminalItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGraphicItem, INJECTION_GRAPHICS
+from VeraGrid.Gui.Diagrams.SchematicWidget.diagram_group_graphics import DiagramGroupGraphic
+from VeraGrid.Gui.Diagrams.SchematicWidget.grouping_dialog import GroupingDistanceDialog
 from VeraGrid.Gui.Diagrams.SchematicWidget.Fluid.fluid_node_graphics import FluidNodeGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Fluid.fluid_path_graphics import FluidPathGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics import LineGraphicItem
@@ -123,6 +128,19 @@ OPTIONAL_PORT = Union[BarTerminalItem, RoundTerminalItem, None]
 TERMINAL_OWNER_GRAPHICS = BusGraphicItem | FluidNodeGraphicItem
 _GRAPHIC_T = TypeVar("_GRAPHIC_T")
 _LINE_GRAPHIC_T = TypeVar("_LINE_GRAPHIC_T", bound=LineGraphicTemplateItem)
+
+
+def group_branch_sort_key(branch: LineGraphicTemplateItem) -> str:
+    """
+    Give parallel collapsed branches a stable drawing order.
+
+    :param branch: Branch graphic.
+    :return: Device identifier or connector identity.
+    """
+    if branch.api_object is None:
+        return str(id(branch))
+    else:
+        return branch.api_object.idtag
 
 
 class SchematicLibraryModel(QStandardItemModel):
@@ -381,6 +399,7 @@ class CustomGraphicsView(QGraphicsView):
         self.setInteractive(True)
         self.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._canvas_press_selection: List[QGraphicsItem] = list()
 
     @staticmethod
     def get_drag_mode_for_modifiers(modifiers: Qt.KeyboardModifiers) -> QGraphicsView.DragMode:
@@ -403,12 +422,30 @@ class CustomGraphicsView(QGraphicsView):
         Mouse press event
         :param event: QMouseEvent
         """
-        self.drag_mode = self.get_drag_mode_for_modifiers(event.modifiers())
+        self._canvas_press_selection = list()
+        if event.button() == Qt.MouseButton.RightButton:
+            self._canvas_press_selection = self.scene().selectedItems()
+        else:
+            pass
+        if event.button() == Qt.MouseButton.RightButton and self.itemAt(event.position().toPoint()) is None:
+            # An empty-space context click must not clear the selected objects.
+            event.accept()
+        else:
+            self.drag_mode = self.get_drag_mode_for_modifiers(event.modifiers())
+            self.setDragMode(self.drag_mode)
+            super().mousePressEvent(event)
+        for item in self._canvas_press_selection:
+            item.setSelected(True)
 
-        self.setDragMode(self.drag_mode)
-
-        # process the rest of the events
-        super().mousePressEvent(event)
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
+        """Restore the existing selection after Qt completes a right-click."""
+        super().mouseReleaseEvent(event)
+        for item in self._canvas_press_selection:
+            if shiboken6.isValid(item):
+                item.setSelected(True)
+            else:
+                pass
+        self._canvas_press_selection = list()
 
     def contextMenuEvent(self, event: QContextMenuEvent) -> None:
         """
@@ -753,6 +790,9 @@ class SchematicWidget(BaseDiagramWidget):
         self._saved_viewport_update_mode: QGraphicsView.ViewportUpdateMode | None = None
         self._settings_window: DiagramSettingsWindow | None = None
         self._layout_settings_window: LayoutSettingsWindow | None = None
+        self._group_graphics: Dict[str, DiagramGroupGraphic] = dict()
+        self._group_branches: Dict[str, set[LineGraphicTemplateItem]] = dict()
+        self._group_nodes: Dict[str, list[Transformer3WGraphicItem | TransformerNWGraphicItem | VscGraphicItem3Term]] = dict()
 
         if diagram is not None:
             self.draw()
@@ -776,6 +816,16 @@ class SchematicWidget(BaseDiagramWidget):
         gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"),
                           icon_path=":/Icons/icons/schematic.png",
                           function_ptr=self.new_schematic_from_selection)
+
+        gf.add_menu_entry(menu=menu, text=self.tr("Group selected buses"),
+                          icon_path=":/Icons/icons/schematic_group.png",
+                          function_ptr=self.group_selected_buses)
+        gf.add_menu_entry(menu=menu, text=self.tr("Automatically group buses"),
+                          icon_path=":/Icons/icons/schematic_auto_group.png",
+                          function_ptr=self.automatically_group_buses)
+        gf.add_menu_entry(menu=menu, text=self.tr("Ungroup all groups"),
+                          icon_path=":/Icons/icons/schematic_ungroup_all.png",
+                          function_ptr=self.ungroup_all_groups)
 
         gf.add_menu_entry(menu=menu, text=self.tr("Zoom in"),
                           icon_path=":/Icons/icons/zoom_in.png",
@@ -814,10 +864,13 @@ class SchematicWidget(BaseDiagramWidget):
                           icon_path=":/Icons/icons/undo.png",
                           function_ptr=self.rotate_diagram)
 
-        branch_style_menu: QMenu = menu.addMenu(QIcon(":/Icons/icons/move_bus.png"), self.tr("Branches drawing style"))
+        branch_style_menu: QMenu = gf.add_sub_menu(menu=menu, text=self.tr("Branches drawing style"),
+                                                  icon_path=":/Icons/icons/move_bus.png")
         gf.add_menu_entry(menu=branch_style_menu, text=self.tr("Reticular"),
+                          icon_path=":/Icons/icons/schematic_route_reticular.png",
                           function_ptr=self.set_reticular_branch_style)
         gf.add_menu_entry(menu=branch_style_menu, text=self.tr("Straight"),
+                          icon_path=":/Icons/icons/schematic_route_straight.png",
                           function_ptr=self.set_straight_branch_style)
 
         gf.add_menu_entry(menu=menu, text=self.tr("Disable all results tags"),
@@ -872,6 +925,14 @@ class SchematicWidget(BaseDiagramWidget):
     def new_schematic_from_selection(self) -> None:
         """Create and register a schematic containing this schematic's selected devices."""
         diagram: SchematicDiagram = self.create_schematic_from_selection()
+        self.open_new_schematic(diagram)
+
+    def open_new_schematic(self, diagram: SchematicDiagram) -> None:
+        """
+        Open and register a newly created schematic.
+
+        :param diagram: Diagram to add to the project.
+        """
         diagram_widget: SchematicWidget = SchematicWidget(
             gui=self.gui,
             diagram=diagram,
@@ -880,6 +941,97 @@ class SchematicWidget(BaseDiagramWidget):
         )
         self.gui.add_diagram_widget_and_diagram(diagram_widget=diagram_widget, diagram=diagram)
         self.gui.set_diagrams_list_view()
+
+    def new_schematic_from_group(self, group: DiagramGroup) -> None:
+        """
+        Open a separate schematic containing the group's internal equipment.
+
+        :param group: Group to copy.
+        """
+        self.open_new_schematic(self.create_schematic_from_group(group))
+
+    def create_schematic_from_group(self, group: DiagramGroup) -> SchematicDiagram:
+        """
+        Copy the group's expanded layout into a separate diagram.
+
+        :param group: Collapsed group to copy.
+        :return: Independent schematic containing the group's internal devices.
+        """
+        diagram: SchematicDiagram = SchematicDiagram(name=group.name)
+        dx: float = group.x - group.anchor_x
+        dy: float = group.y - group.anchor_y
+        members: set[str] = set(group.bus_ids)
+
+        # Copy member geometry and injection routes without changing the original diagram.
+        for _, bus, graphic in self.get_buses():
+            if bus.idtag in members:
+                location: GraphicLocation | None = self.diagram.query_point(bus)
+                if location is not None:
+                    copied_location: GraphicLocation = location.copy()
+                    copied_location.x += dx
+                    copied_location.y += dy
+                    diagram.set_point(device=bus, location=copied_location)
+                else:
+                    pass
+                for child in graphic.get_associated_shunt_graphics():
+                    child_location: GraphicLocation | None = self.diagram.query_point(child.api_object)
+                    if child_location is not None:
+                        copied_location = child_location.copy()
+                        copied_location.x += dx
+                        copied_location.y += dy
+                        diagram.set_point(device=child.api_object, location=copied_location)
+                        dock: Dict[str, Any] = diagram.get_dock(child.api_object)
+                        nexus_points: Any = dock.get('nexus_route_points', None)
+                        if isinstance(nexus_points, list) and nexus_points:
+                            dock['nexus_route_points'] = [(point[0] + dx, point[1] + dy) for point in nexus_points]
+                            diagram.set_dock(child.api_object, dock)
+                        else:
+                            pass
+                    else:
+                        pass
+            else:
+                pass
+
+        # Multi-terminal devices are internal only when all their terminals belong to this group.
+        for node in self._group_nodes.get(group.idtag, list()):
+            node_location: GraphicLocation | None = self.diagram.query_point(node.api_object)
+            if node_location is not None:
+                copied_location = node_location.copy()
+                copied_location.x += dx
+                copied_location.y += dy
+                if isinstance(node, VscGraphicItem3Term):
+                    connections: Any = copied_location.layout_metadata.get('vsc_terminal_connections', None)
+                    if isinstance(connections, dict):
+                        for connection in connections.values():
+                            if isinstance(connection, dict) and isinstance(connection.get('points', None), list):
+                                connection['points'] = [(point[0] + dx, point[1] + dy) for point in connection['points']]
+                            else:
+                                pass
+                    else:
+                        pass
+                else:
+                    pass
+                diagram.set_point(device=node.api_object, location=copied_location)
+            else:
+                pass
+
+        # Boundary branches are omitted because their other bus is not in the new diagram.
+        for branch in self._group_branches.get(group.idtag, set()):
+            if branch.group_from is group and branch.group_to is group and branch.api_object is not None:
+                branch_location: GraphicLocation | None = self.diagram.query_point(branch.api_object)
+                if branch_location is None:
+                    branch_location = GraphicLocation(api_object=branch.api_object)
+                else:
+                    branch_location = branch_location.copy()
+                diagram.set_point(device=branch.api_object, location=branch_location)
+                points: List[Tuple[float, float]] = diagram.get_branch_route_points(branch.api_object)
+                if points:
+                    diagram.sync_branch_route_points(branch.api_object, [(x + dx, y + dy) for x, y in points])
+                else:
+                    pass
+            else:
+                pass
+        return diagram
 
     def expand_and_center_nodes(self) -> None:
         """Expand schematic node distances and recenter the resulting view."""
@@ -1326,6 +1478,10 @@ class SchematicWidget(BaseDiagramWidget):
         if success:
             self.add_to_scene(conn_line)
             conn_line.setZValue(-1)
+            if self.diagram.groups and not self.is_loading_diagram():
+                self.refresh_diagram_groups()
+            else:
+                pass
             return True
 
         # Revert terminal callbacks when the connection is rejected.
@@ -1651,6 +1807,10 @@ class SchematicWidget(BaseDiagramWidget):
             for idtag, graphic in graphics_dict.items():
                 graphic.arrange_children()
 
+        if self.diagram is not None:
+            self.refresh_diagram_groups()
+        else:
+            pass
         self.schedule_branch_callbacks_after_draw()
 
     def suspend_viewport_updates_for_loading(self) -> None:
@@ -2168,6 +2328,371 @@ class SchematicWidget(BaseDiagramWidget):
                 pass
         return lst
 
+    def group_selected_buses(self) -> None:
+        """Create a collapsed group from the buses selected in this diagram."""
+        selected: List[Tuple[int, Bus, BusGraphicItem]] = self.get_selected_buses()
+        selected_ids: set[str] = {bus.idtag for _, bus, _ in selected}
+        existing_ids: set[str] = {bus_id for group in self.diagram.groups for bus_id in group.bus_ids}
+        if len(selected_ids) < 2:
+            warning_msg(self.tr('Select at least two buses to create a group.'))
+        elif selected_ids.intersection(existing_ids):
+            warning_msg(self.tr('A bus can only belong to one diagram group.'))
+        else:
+            name, accepted = QInputDialog.getText(self, self.tr('Group buses'), self.tr('Group name:'))
+            if accepted and name.strip():
+                self.add_bus_group(name=name.strip(), buses=selected)
+                self.refresh_diagram_groups()
+            else:
+                pass
+
+    def add_bus_group(self, name: str, buses: List[Tuple[int, Bus, BusGraphicItem]]) -> None:
+        """
+        Add a group sized to half the selected buses' bounding area.
+
+        :param name: Group name.
+        :param buses: Bus graphics belonging to the group.
+        """
+        bounds: QRectF = buses[0][2].sceneBoundingRect()
+        for _, _, graphic in buses[1:]:
+            bounds = bounds.united(graphic.sceneBoundingRect())
+        diameter: float = max(80.0, float(np.sqrt(2.0 * bounds.width() * bounds.height() / np.pi)))
+        group: DiagramGroup = DiagramGroup(name=name, bus_ids=[bus.idtag for _, bus, _ in buses],
+                                           x=bounds.center().x(), y=bounds.center().y(), diameter=diameter)
+        self.diagram.add_group(group)
+
+    def automatically_group_buses(self) -> None:
+        """Cluster the diagram's ungrouped buses by their schematic positions."""
+        existing_ids: set[str] = {bus_id for group in self.diagram.groups for bus_id in group.bus_ids}
+        buses: List[Tuple[int, Bus, BusGraphicItem]] = [entry for entry in self.get_buses()
+                                                       if entry[1].idtag not in existing_ids and entry[2].isVisible()]
+        if len(buses) < 2:
+            self.gui.show_warning_toast(self.tr('At least two ungrouped buses are needed.'))
+        else:
+            dialog: GroupingDistanceDialog = GroupingDistanceDialog(self)
+            if exec_dialog_safely(dialog=dialog):
+                distance: float = float(dialog.distance.value())
+            else:
+                return
+            # DBSCAN groups nearby buses and leaves isolated buses visible.
+            positions: np.ndarray = np.empty((len(buses), 2), dtype=float)
+            for index, (_, _, graphic) in enumerate(buses):
+                center: QPointF = graphic.sceneBoundingRect().center()
+                positions[index, :] = (center.x(), center.y())
+            labels: np.ndarray = DBSCAN(eps=distance, min_samples=2).fit_predict(positions)
+            existing_names: set[str] = {group.name for group in self.diagram.groups}
+            group_number: int = 1
+            for label in np.unique(labels):
+                if label >= 0:
+                    name: str = self.tr('Group {number}').format(number=group_number)
+                    while name in existing_names:
+                        group_number += 1
+                        name = self.tr('Group {number}').format(number=group_number)
+                    self.add_bus_group(name=name, buses=[buses[int(index)] for index in np.flatnonzero(labels == label)])
+                    existing_names.add(name)
+                    group_number += 1
+                else:
+                    pass
+            if np.any(labels >= 0):
+                self.refresh_diagram_groups()
+            else:
+                self.gui.show_warning_toast(self.tr('No ungrouped buses are close enough to form a group.'))
+
+    def ungroup_all_groups(self) -> None:
+        """Restore every group and remove its group record from the diagram."""
+        groups: Tuple[DiagramGroup, ...] = self.diagram.groups
+        for group in groups:
+            self.expand_diagram_group(group=group, remove=True, refresh=False)
+        if groups:
+            self.refresh_diagram_groups()
+            self.schedule_branch_callbacks_after_draw()
+        else:
+            pass
+
+    def collapse_selected_group(self) -> None:
+        """Collapse an expanded group identified by its selected member buses."""
+        selected_ids: set[str] = {bus.idtag for _, bus, _ in self.get_selected_buses()}
+        matches: list[DiagramGroup] = [group for group in self.diagram.groups
+                                       if not group.collapsed and selected_ids and
+                                       selected_ids.issubset(set(group.bus_ids))]
+        if len(matches) == 1:
+            group: DiagramGroup = matches[0]
+            members: list[BusGraphicItem] = [graphic for _, bus, graphic in self.get_buses()
+                                             if bus.idtag in group.bus_ids]
+            if members:
+                group.x = sum(graphic.sceneBoundingRect().center().x() for graphic in members) / len(members)
+                group.y = sum(graphic.sceneBoundingRect().center().y() for graphic in members) / len(members)
+                group.anchor_x = group.x
+                group.anchor_y = group.y
+                self._group_graphics[group.idtag].setPos(group.x, group.y)
+            else:
+                pass
+            group.collapsed = True
+            self.refresh_diagram_groups()
+        else:
+            warning_msg(self.tr('Select buses belonging to one expanded group.'))
+
+    def ungroup_selected_buses(self) -> None:
+        """Remove the expanded group identified by its selected buses."""
+        selected_ids: set[str] = {bus.idtag for _, bus, _ in self.get_selected_buses()}
+        matches: list[DiagramGroup] = [group for group in self.diagram.groups
+                                       if not group.collapsed and selected_ids and
+                                       selected_ids.issubset(set(group.bus_ids))]
+        if len(matches) == 1:
+            self.diagram.remove_group(matches[0])
+            self.refresh_diagram_groups()
+        else:
+            warning_msg(self.tr('Select buses belonging to one expanded group.'))
+
+    def delete_element_utility_function(self, device: ALL_DEV_TYPES, propagate: bool = True,
+                                        graphic_object: ALL_GRAPHICS | None = None) -> None:
+        """
+        Restore a moved group before deleting one of its members.
+
+        :param device: Device being removed.
+        :param propagate: Also remove the device from other diagrams.
+        :param graphic_object: Optional existing graphic.
+        """
+        group: DiagramGroup | None = None
+        if device.device_type == DeviceType.BusDevice:
+            for candidate in self.diagram.groups:
+                if device.idtag in candidate.bus_ids:
+                    group = candidate
+                else:
+                    pass
+        else:
+            pass
+        was_collapsed: bool = group is not None and group.collapsed
+        if was_collapsed and group is not None:
+            self.expand_diagram_group(group=group, remove=False)
+        else:
+            pass
+        super().delete_element_utility_function(device=device, propagate=propagate, graphic_object=graphic_object)
+        if group is not None and group in self.diagram.groups and was_collapsed:
+            group.collapsed = True
+        else:
+            pass
+        if group is not None or self.diagram.groups:
+            self.refresh_diagram_groups()
+        else:
+            pass
+
+    def refresh_diagram_groups(self) -> None:
+        """Rebuild group visibility and temporary branch endpoints from engine data."""
+        active_ids: set[str] = {group.idtag for group in self.diagram.groups}
+        for group_id in list(self._group_graphics):
+            if group_id not in active_ids:
+                self._remove_from_scene(self._group_graphics.pop(group_id))
+            else:
+                pass
+        for group in self.diagram.groups:
+            graphic: DiagramGroupGraphic | None = self._group_graphics.get(group.idtag, None)
+            if graphic is None:
+                graphic = DiagramGroupGraphic(editor=self, group=group)
+                self._group_graphics[group.idtag] = graphic
+                self.add_to_scene(graphic)
+            else:
+                pass
+            graphic.refresh_label()
+            graphic.setVisible(group.collapsed)
+
+        by_bus: Dict[str, DiagramGroup] = {bus_id: group for group in self.diagram.groups if group.collapsed
+                                           for bus_id in group.bus_ids}
+        branches: set[LineGraphicTemplateItem] = set()
+        for _, bus, graphic in self.get_buses():
+            visible: bool = bus.idtag not in by_bus
+            graphic.setVisible(visible)
+            for child in graphic.get_associated_shunt_graphics():
+                child.setVisible(visible)
+                child.nexus.setVisible(visible)
+            branches.update(graphic.get_associated_branch_graphics())
+
+        # A multi-terminal symbol belongs inside a group only when every terminal
+        # is connected to a bus in the same group.
+        node_groups: Dict[QGraphicsItem, DiagramGroup] = dict()
+        self._group_nodes = {group.idtag: list() for group in self.diagram.groups}
+        for node in self.items():
+            if isinstance(node, (Transformer3WGraphicItem, TransformerNWGraphicItem, VscGraphicItem3Term)):
+                connections = node.get_associated_widgets()
+                expected: int = 3 if isinstance(node, VscGraphicItem3Term) else len(connections)
+                member_groups: list[DiagramGroup] = list()
+                for connection in connections:
+                    if isinstance(connection, LineGraphicTemplateItem):
+                        from_owner = connection.get_terminal_from_parent()
+                        to_owner = connection.get_terminal_to_parent()
+                        bus_owner = from_owner if isinstance(from_owner, BusGraphicItem) else to_owner
+                        if isinstance(bus_owner, BusGraphicItem):
+                            member_group: DiagramGroup | None = by_bus.get(bus_owner.api_object.idtag, None)
+                            if member_group is not None:
+                                member_groups.append(member_group)
+                            else:
+                                pass
+                        else:
+                            pass
+                    else:
+                        pass
+                if expected >= 2 and len(member_groups) == expected and all(group is member_groups[0]
+                                                                              for group in member_groups):
+                    node_groups[node] = member_groups[0]
+                    self._group_nodes[member_groups[0].idtag].append(node)
+                    node.setVisible(False)
+                else:
+                    node.setVisible(True)
+            else:
+                pass
+
+        self._group_branches = {group.idtag: set() for group in self.diagram.groups}
+        parallel: Dict[Tuple[str, str], List[LineGraphicTemplateItem]] = dict()
+        for branch in branches:
+            from_owner = branch.get_terminal_from_parent()
+            to_owner = branch.get_terminal_to_parent()
+            branch.group_from = by_bus.get(from_owner.api_object.idtag, None) if isinstance(from_owner, BusGraphicItem) else node_groups.get(from_owner, None)
+            branch.group_to = by_bus.get(to_owner.api_object.idtag, None) if isinstance(to_owner, BusGraphicItem) else node_groups.get(to_owner, None)
+            branch.group_offset = 0.0
+            if branch.group_from is not None:
+                self._group_branches[branch.group_from.idtag].add(branch)
+            else:
+                pass
+            if branch.group_to is not None:
+                self._group_branches[branch.group_to.idtag].add(branch)
+            else:
+                pass
+            branch.setVisible(branch.group_from is None or branch.group_from is not branch.group_to)
+            if (branch.group_from is not None or branch.group_to is not None) and branch.isVisible():
+                from_id: str = branch.group_from.idtag if branch.group_from is not None else str(id(from_owner))
+                to_id: str = branch.group_to.idtag if branch.group_to is not None else str(id(to_owner))
+                key: Tuple[str, str] = (min(from_id, to_id), max(from_id, to_id))
+                if key not in parallel:
+                    parallel[key] = list()
+                else:
+                    pass
+                parallel[key].append(branch)
+            else:
+                pass
+
+        for key, parallel_branches in parallel.items():
+            parallel_branches.sort(key=group_branch_sort_key)
+            for index, branch in enumerate(parallel_branches):
+                from_owner = branch.get_terminal_from_parent()
+                from_id = branch.group_from.idtag if branch.group_from is not None else str(id(from_owner))
+                direction: float = 1.0 if from_id == key[0] else -1.0
+                branch.group_offset = direction * (index - (len(parallel_branches) - 1) * 0.5) * 24.0
+        for branch in branches:
+            branch.redraw()
+
+    def refresh_group_branches(self, group: DiagramGroup) -> None:
+        """
+        Redraw boundary branches after a group circle moves.
+
+        :param group: Group whose position changed.
+        """
+        branches: set[LineGraphicTemplateItem] = self._group_branches.get(group.idtag, set())
+        for branch in branches:
+            if shiboken6.isValid(branch) and (branch.group_from is not None or branch.group_to is not None):
+                branch.redraw()
+            else:
+                pass
+
+    def expand_diagram_group(self, group: DiagramGroup, remove: bool, refresh: bool = True) -> None:
+        """
+        Restore members at the circle's translated position.
+
+        :param group: Persistent group to expand.
+        :param remove: Remove the group after expansion.
+        :param refresh: Refresh the scene after expansion.
+        """
+        dx: float = group.x - group.anchor_x
+        dy: float = group.y - group.anchor_y
+        members: set[str] = set(group.bus_ids)
+        branches: set[LineGraphicTemplateItem] = set()
+        was_loading: bool = self._is_loading_diagram
+        self._is_loading_diagram = True
+        try:
+            # Internal multi-terminal symbols travel with their member buses.
+            for node in self._group_nodes.get(group.idtag, list()):
+                node_location: GraphicLocation | None = self.diagram.query_point(node.api_object)
+                if node_location is not None:
+                    node_location.x += dx
+                    node_location.y += dy
+                    if isinstance(node, VscGraphicItem3Term):
+                        connections: Any = node_location.layout_metadata.get('vsc_terminal_connections', None)
+                        if isinstance(connections, dict):
+                            for connection_metadata in connections.values():
+                                if isinstance(connection_metadata, dict):
+                                    points = connection_metadata.get('points', None)
+                                    if isinstance(points, list):
+                                        connection_metadata['points'] = [(point[0] + dx, point[1] + dy)
+                                                                         for point in points]
+                                    else:
+                                        pass
+                                else:
+                                    pass
+                        else:
+                            pass
+                    else:
+                        pass
+                    node.setPos(node_location.x, node_location.y)
+                else:
+                    pass
+            for _, bus, graphic in self.get_buses():
+                if bus.idtag in members:
+                    # Injection positions and manual nexus elbows are stored in scene coordinates.
+                    for child in graphic.get_associated_shunt_graphics():
+                        child_location = self.diagram.query_point(child.api_object)
+                        if child_location is not None:
+                            child_location.x += dx
+                            child_location.y += dy
+                        else:
+                            pass
+                        dock: Dict[str, Any] = self.diagram.get_dock(child.api_object)
+                        nexus_points: Any = dock.get('nexus_route_points', None)
+                        if isinstance(nexus_points, list) and nexus_points:
+                            dock['nexus_route_points'] = [(point[0] + dx, point[1] + dy) for point in nexus_points]
+                            self.diagram.set_dock(child.api_object, dock)
+                        else:
+                            pass
+                    location = self.diagram.query_point(bus)
+                    if location is not None:
+                        location.x += dx
+                        location.y += dy
+                        graphic.set_position(location.x, location.y)
+                    else:
+                        pass
+                    branches.update(graphic.get_associated_branch_graphics())
+                else:
+                    pass
+            for branch in branches:
+                if branch.group_from is group and branch.group_to is group and branch.api_object is not None:
+                    points: List[Tuple[float, float]] = self.diagram.get_branch_route_points(branch.api_object)
+                    if points:
+                        self.diagram.sync_branch_route_points(branch.api_object, [(x + dx, y + dy) for x, y in points])
+                        branch.load_route_points_from_diagram()
+                    else:
+                        pass
+                else:
+                    pass
+        finally:
+            self._is_loading_diagram = was_loading
+        group.anchor_x = group.x
+        group.anchor_y = group.y
+        group.collapsed = False
+        if remove:
+            self.diagram.remove_group(group)
+        else:
+            pass
+        if refresh:
+            self.refresh_diagram_groups()
+            self.schedule_branch_callbacks_after_draw()
+        else:
+            pass
+
+    def expand_groups_for_geometry_change(self) -> None:
+        """Materialize moved groups before a command changes member geometry."""
+        for group in self.diagram.groups:
+            if group.collapsed:
+                self.expand_diagram_group(group=group, remove=False)
+            else:
+                pass
+
     def get_buses(self) -> List[Tuple[int, Bus, BusGraphicItem]]:
         """
         Get all the buses
@@ -2652,6 +3177,7 @@ class SchematicWidget(BaseDiagramWidget):
         :param factor: expansion factor (i.e 1.1 to expand, 0.9 to get closer)
         :return: None.
         """
+        self.expand_groups_for_geometry_change()
         min_x: float = float(sys.maxsize)
         min_y: float = float(sys.maxsize)
         max_x: float = float(-sys.maxsize)
@@ -2811,13 +3337,22 @@ class SchematicWidget(BaseDiagramWidget):
         """
 
         if elements is None:
-            boundaries: QRectF = self.diagram_scene.itemsBoundingRect()
-
-            if boundaries.isNull():
+            visible_bounds: QRectF | None = None
+            for item in self.diagram_scene.items():
+                if item.isVisible():
+                    item_bounds: QRectF = item.sceneBoundingRect()
+                    if visible_bounds is None:
+                        visible_bounds = item_bounds
+                    else:
+                        visible_bounds = visible_bounds.united(item_bounds)
+                else:
+                    pass
+            if visible_bounds is None or visible_bounds.isNull():
                 return
             else:
                 pass
 
+            boundaries: QRectF = visible_bounds
             mx: float = boundaries.width() * margin_factor
             my: float = boundaries.height() * margin_factor
             boundaries.adjust(-mx, -my, mx, my)
@@ -2837,13 +3372,28 @@ class SchematicWidget(BaseDiagramWidget):
         found_any: bool = False
 
         elements_s: set = set(elements)
+        for group in self.diagram.groups:
+            if group.collapsed and any(isinstance(element, Bus) and element.idtag in group.bus_ids
+                                       for element in elements):
+                group_graphic: DiagramGroupGraphic | None = self._group_graphics.get(group.idtag, None)
+                if group_graphic is not None and group_graphic.isVisible():
+                    group_bounds: QRectF = group_graphic.sceneBoundingRect()
+                    min_x = min(min_x, group_bounds.left())
+                    min_y = min(min_y, group_bounds.top())
+                    max_x = max(max_x, group_bounds.right())
+                    max_y = max(max_y, group_bounds.bottom())
+                    found_any = True
+                else:
+                    pass
+            else:
+                pass
         for item in self.diagram_scene.items():
             if isinstance(item, (BusGraphicItem,
                                  FluidNodeGraphicItem,
                                  Transformer3WGraphicItem,
                                  TransformerNWGraphicItem)):
 
-                if item.api_object in elements_s:
+                if item.isVisible() and item.api_object in elements_s:
                     x: float = item.pos().x()
                     y: float = item.pos().y()
 
@@ -2888,8 +3438,28 @@ class SchematicWidget(BaseDiagramWidget):
         # Initialize boundaries
         min_x = min_y = max_x = max_y = None
 
-        # for device_type, graphics_dict in self.graphics_manager.graphic_dict.items():
-        #     for idtag, graphic in graphics_dict.items():
+        # Hidden equipment is represented by its group's visible circle.
+        hidden_groups: Dict[str, DiagramGroup] = dict()
+        for group in self.diagram.groups:
+            if group.collapsed:
+                for bus_id in group.bus_ids:
+                    hidden_groups[bus_id] = group
+                for node in self._group_nodes.get(group.idtag, list()):
+                    hidden_groups[node.api_object.idtag] = group
+                for branch in self._group_branches.get(group.idtag, set()):
+                    if branch.group_from is group and branch.group_to is group and branch.api_object is not None:
+                        hidden_groups[branch.api_object.idtag] = group
+                    else:
+                        pass
+            else:
+                pass
+        for _, bus, graphic in self.get_buses():
+            group = hidden_groups.get(bus.idtag, None)
+            if group is not None:
+                for child in graphic.get_associated_shunt_graphics():
+                    hidden_groups[child.api_object.idtag] = group
+            else:
+                pass
 
         for key, points_group in self.diagram.data.items():
             for idTag, location in points_group.locations.items():
@@ -2901,10 +3471,18 @@ class SchematicWidget(BaseDiagramWidget):
                             search_text in str(location.api_object.idtag).lower()):
 
                         # Calculate boundaries
-                        left = location.x
-                        right = location.x + location.w
-                        top = location.y
-                        bottom = location.y + location.h
+                        group_graphic: DiagramGroupGraphic | None = None
+                        group = hidden_groups.get(location.api_object.idtag, None)
+                        if group is not None:
+                            group_graphic = self._group_graphics.get(group.idtag, None)
+                        else:
+                            pass
+                        if group_graphic is not None:
+                            bounds: QRectF = group_graphic.sceneBoundingRect()
+                            left, right, top, bottom = bounds.left(), bounds.right(), bounds.top(), bounds.bottom()
+                        else:
+                            left, right = location.x, location.x + location.w
+                            top, bottom = location.y, location.y + location.h
 
                         if min_x is None or left < min_x:
                             min_x = left
@@ -2914,6 +3492,21 @@ class SchematicWidget(BaseDiagramWidget):
                             max_x = right
                         if max_y is None or bottom > max_y:
                             max_y = bottom
+
+        # Group names have no circuit device, so include their visible circles directly.
+        for group in self.diagram.groups:
+            if group.collapsed and search_text in group.name.lower():
+                group_graphic = self._group_graphics.get(group.idtag, None)
+                if group_graphic is not None:
+                    bounds = group_graphic.sceneBoundingRect()
+                    min_x = bounds.left() if min_x is None else min(min_x, bounds.left())
+                    max_x = bounds.right() if max_x is None else max(max_x, bounds.right())
+                    min_y = bounds.top() if min_y is None else min(min_y, bounds.top())
+                    max_y = bounds.bottom() if max_y is None else max(max_y, bounds.bottom())
+                else:
+                    pass
+            else:
+                pass
 
         # After all matching elements have been processed
 
@@ -2930,6 +3523,7 @@ class SchematicWidget(BaseDiagramWidget):
         Automatic layout of the nodes
         """
 
+        self.expand_groups_for_geometry_change()
         nx_graph, node_like_api_objects = self.diagram.build_graph()
         calculated_positions: Dict[int, np.ndarray] = calculate_schematic_layout(graph=nx_graph, sel=sel)
 
@@ -2969,6 +3563,8 @@ class SchematicWidget(BaseDiagramWidget):
         :return Logger object
         """
 
+        self.expand_groups_for_geometry_change()
+
         # Project the coordinates for *every* bus in the circuit (not only the
         # ones present in this diagram) so that diagrams created afterwards
         # already use the projected x, y. The engine method also falls back to
@@ -2994,6 +3590,8 @@ class SchematicWidget(BaseDiagramWidget):
         Returns:
             list of tuples: The rotated points.
         """
+
+        self.expand_groups_for_geometry_change()
 
         # get the buses info
         buses_info_list = self.get_buses()
@@ -3264,6 +3862,10 @@ class SchematicWidget(BaseDiagramWidget):
                 self.update_diagram_element(device=branch, x=0, y=0, w=0, h=0, r=0,
                                             draw_labels=graphic_object.draw_labels,
                                             graphic_object=graphic_object)
+                if self.diagram.groups and not self.is_loading_diagram():
+                    self.refresh_diagram_groups()
+                else:
+                    pass
                 return graphic_object
             else:
                 # print("Branch's ports were not found in the diagram :(")
@@ -3437,6 +4039,10 @@ class SchematicWidget(BaseDiagramWidget):
                                             r=r,
                                             draw_labels=graphic_object.draw_labels,
                                             graphic_object=graphic_object)
+                if self.diagram.groups and not self.is_loading_diagram():
+                    self.refresh_diagram_groups()
+                else:
+                    pass
             else:
                 # Find ports for the terminals
                 from_port = self.find_port(bus=elm.bus_to)
@@ -4300,6 +4906,9 @@ class SchematicWidget(BaseDiagramWidget):
         """
         super().clear()
         self.diagram_scene.clear()
+        self._group_graphics.clear()
+        self._group_branches.clear()
+        self._group_nodes.clear()
 
     def recolour_mode(self) -> None:
         """
@@ -4315,6 +4924,8 @@ class SchematicWidget(BaseDiagramWidget):
             for idtag, graphic_object in graphics_dict.items():
                 if graphic_object is not None:
                     graphic_object.recolour_mode()
+        for group_graphic in self._group_graphics.values():
+            group_graphic.recolour_mode()
 
     def set_big_bus_marker(self, buses: List[Bus], color: QColor):
         """
@@ -6980,6 +7591,7 @@ class SchematicWidget(BaseDiagramWidget):
         """
         Consolidate the graphic elements' x, y coordinates into the API DB values
         """
+        self.expand_groups_for_geometry_change()
         for i, bus, bus_graphics in self.get_buses():
             bus.x = bus_graphics.x()
             bus.y = bus_graphics.y()
@@ -6988,6 +7600,7 @@ class SchematicWidget(BaseDiagramWidget):
         """
         Reset coordinates to the stored ones in the DataBase
         """
+        self.expand_groups_for_geometry_change()
         for i, bus, bus_graphics in self.get_buses():
             bus_graphics.set_position(bus.x, bus.y)
 

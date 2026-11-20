@@ -159,6 +159,10 @@ class _ExpansionWidgetStub:
         """
         self.limits = (min_x, max_x, min_y, max_y)
 
+    def expand_groups_for_geometry_change(self) -> None:
+        """The expansion fixture has no collapsed groups to materialize."""
+        pass
+
 
 def test_expansion_keeps_fluid_node_offset_from_visible_bus() -> None:
     """

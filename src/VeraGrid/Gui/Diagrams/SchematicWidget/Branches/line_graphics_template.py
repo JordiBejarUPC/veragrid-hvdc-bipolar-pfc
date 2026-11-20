@@ -28,9 +28,10 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.terminal_item import BarTerminalItem,
 from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Fluid.fluid_node_graphics import FluidNodeGraphicItem
 from VeraGrid.Gui.messages import yes_no_question
-from VeraGrid.Gui.gui_functions import translate_context_menu_text
+from VeraGrid.Gui.gui_functions import add_menu_entry, add_sub_menu, translate_context_menu_text
 
 from VeraGridEngine.Devices.Diagrams.schematic_layout import build_default_branch_route
+from VeraGridEngine.Devices.Diagrams.diagram_group import DiagramGroup
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Substation.busbar import BusBar
 from VeraGridEngine.Devices.Branches.line import Line
@@ -1167,6 +1168,10 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
             "to": EndpointAlignmentHandleItem(parent_branch=self, endpoint="to"),
         }
         self._route_edit_active: bool = False
+        # Group endpoints are a transient view; the real terminal attachments stay intact.
+        self.group_from: DiagramGroup | None = None
+        self.group_to: DiagramGroup | None = None
+        self.group_offset: float = 0.0
 
         self.pos1: QPointF = QPointF(0.0, 0.0)
         self.pos2: QPointF = QPointF(0.0, 0.0)
@@ -1348,6 +1353,38 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         """
         start_point: QPointF = self.get_endpoint_anchor(endpoint="from")
         end_point: QPointF = self.get_endpoint_anchor(endpoint="to")
+        if self.group_from is not None or self.group_to is not None:
+            if self.group_from is not None:
+                start_point = QPointF(self.group_from.x, self.group_from.y)
+            else:
+                pass
+            if self.group_to is not None:
+                end_point = QPointF(self.group_to.x, self.group_to.y)
+            else:
+                pass
+            direction: QPointF = end_point - start_point
+            length: float = (direction.x() ** 2 + direction.y() ** 2) ** 0.5
+            if length > 0.0:
+                direction /= length
+            else:
+                direction = QPointF(1.0, 0.0)
+            if self.group_from is not None:
+                start_point += direction * (self.group_from.diameter * 0.5)
+            else:
+                pass
+            if self.group_to is not None:
+                end_point -= direction * (self.group_to.diameter * 0.5)
+            else:
+                pass
+            if self.group_offset != 0.0:
+                midpoint: QPointF = (start_point + end_point) * 0.5
+                midpoint += QPointF(-direction.y(), direction.x()) * self.group_offset
+                return [(start_point.x(), start_point.y()), (midpoint.x(), midpoint.y()),
+                        (end_point.x(), end_point.y())]
+            else:
+                return [(start_point.x(), start_point.y()), (end_point.x(), end_point.y())]
+        else:
+            pass
         start = (start_point.x(), start_point.y())
         end = (end_point.x(), end_point.y())
 
@@ -1466,16 +1503,22 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         if self.api_object is None:
             if self.is_vsc3_terminal_connection():
                 current_route_style = self.get_branch_auto_route_style()
-                route_style_menu = menu.addMenu(translate_context_menu_text("Auto route style"))
-                reticular_action = route_style_menu.addAction(translate_context_menu_text("Reticular"))
-                straight_action = route_style_menu.addAction(translate_context_menu_text("Straight"))
+                route_style_menu = add_sub_menu(menu=menu, text="Auto route style",
+                                                icon_path=":/Icons/icons/move_bus.png")
+                reticular_action = add_menu_entry(menu=route_style_menu, text="Reticular",
+                                                   icon_path=":/Icons/icons/schematic_route_reticular.png")
+                straight_action = add_menu_entry(menu=route_style_menu, text="Straight",
+                                                  icon_path=":/Icons/icons/schematic_route_straight.png")
             else:
                 return
         else:
             current_route_style = self.get_branch_auto_route_style()
-            route_style_menu = menu.addMenu(translate_context_menu_text("Auto route style"))
-            reticular_action = route_style_menu.addAction(translate_context_menu_text("Reticular"))
-            straight_action = route_style_menu.addAction(translate_context_menu_text("Straight"))
+            route_style_menu = add_sub_menu(menu=menu, text="Auto route style",
+                                            icon_path=":/Icons/icons/move_bus.png")
+            reticular_action = add_menu_entry(menu=route_style_menu, text="Reticular",
+                                               icon_path=":/Icons/icons/schematic_route_reticular.png")
+            straight_action = add_menu_entry(menu=route_style_menu, text="Straight",
+                                              icon_path=":/Icons/icons/schematic_route_straight.png")
 
         reticular_action.setCheckable(True)
         straight_action.setCheckable(True)
@@ -1831,7 +1874,8 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         editable_vertex_indexes = self.get_editable_vertex_indexes(points=points)
         handle_index: int
 
-        can_edit_polyline: bool = self.can_edit_route_geometry()
+        can_edit_polyline: bool = (self.group_from is None and self.group_to is None
+                                   and self.can_edit_route_geometry())
 
         while len(self._route_handles) < len(editable_indexes):
             self._route_handles.append(RouteSegmentHandleItem(parent_branch=self, segment_index=0))
@@ -1873,7 +1917,8 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         for endpoint_key, handle in self._endpoint_handles.items():
             anchor_point = self.get_endpoint_anchor(endpoint=endpoint_key)
             handle.setPos(anchor_point)
-            handle.setVisible(self.is_route_edit_active() and self.can_edit_endpoint_alignment(endpoint=endpoint_key))
+            handle.setVisible(self.is_route_edit_active() and self.group_from is None and self.group_to is None
+                              and self.can_edit_endpoint_alignment(endpoint=endpoint_key))
 
     def itemChange(self, change, value):
         """
@@ -1931,7 +1976,9 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         """
         Persist the currently rendered route without changing route kind or lock metadata.
         """
-        if self.api_object is None:
+        if self.group_from is not None or self.group_to is not None:
+            return
+        elif self.api_object is None:
             if self.is_vsc3_terminal_connection():
                 return
             else:
@@ -2091,7 +2138,9 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
 
         :return: ``True`` when blue/yellow route handles may be shown.
         """
-        if self.api_object is not None:
+        if self.group_from is not None or self.group_to is not None:
+            return False
+        elif self.api_object is not None:
             return True
         elif self.is_vsc3_terminal_connection():
             return True
@@ -2111,7 +2160,9 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         """
         owner_graphic = self.get_endpoint_owner_graphic(endpoint=endpoint)
 
-        if isinstance(owner_graphic, BusGraphicItem):
+        if self.group_from is not None or self.group_to is not None:
+            return False
+        elif isinstance(owner_graphic, BusGraphicItem):
             return True
         elif isinstance(owner_graphic, FluidNodeGraphicItem):
             return True
@@ -2401,7 +2452,11 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
             self.prepareGeometryChange()
 
             # Set position
-            self.setLine(QLineF(self.pos1, self.pos2))
+            if self.group_from is not None or self.group_to is not None:
+                points: list[tuple[float, float]] = self.get_render_points()
+                self.setLine(QLineF(QPointF(*points[0]), QPointF(*points[-1])))
+            else:
+                self.setLine(QLineF(self.pos1, self.pos2))
             self.sync_route_points_to_diagram()
             self._rendered_path = self._build_render_path()
             self._route_item.setPath(self._rendered_path)
