@@ -133,17 +133,50 @@ class SchematicDiagram(BaseDiagram):
         """Return the group collection without exposing its mutable container."""
         return tuple(self._groups)
 
-    def add_group(self, group: DiagramGroup) -> None:
+    def add_group(self, group: DiagramGroup) -> bool:
         """
         Add a group to this diagram.
 
         :param group: Group to add.
-        :return: None.
+        :return: Whether the group was added.
         """
-        if group not in self._groups:
+        ids: set[str] = {item.idtag for item in self._groups}
+        assigned: set[str] = {child_id for item in self._groups for child_id in item.child_group_ids}
+        existing_buses: set[str] = {bus_id for item in self._groups for bus_id in item.bus_ids}
+        children: set[str] = set(group.child_group_ids)
+        if (group.idtag not in ids and len(children) == len(group.child_group_ids)
+                and children.issubset(ids) and not children.intersection(assigned)
+                and not existing_buses.intersection(group.bus_ids) and len(set(group.bus_ids)) == len(group.bus_ids)):
             self._groups.append(group)
+            return True
         else:
-            pass
+            return False
+
+    def get_group_bus_ids(self, group: DiagramGroup) -> set[str]:
+        """
+        Resolve the buses in a group and all of its descendants.
+
+        :param group: Root group.
+        :return: Bus identifiers belonging to its subtree.
+        """
+        by_id: Dict[str, DiagramGroup] = {item.idtag: item for item in self._groups}
+        pending: List[DiagramGroup] = [group]
+        visited: set[str] = set()
+        buses: set[str] = set()
+        while pending:
+            current: DiagramGroup = pending.pop()
+            if current.idtag not in visited:
+                visited.add(current.idtag)
+                buses.update(current.bus_ids)
+                for child_id in current.child_group_ids:
+                    child: DiagramGroup | None = by_id.get(child_id, None)
+                    if child is not None:
+                        pending.append(child)
+                    else:
+                        pass
+            else:
+                pass
+        return buses
 
     def remove_group(self, group: DiagramGroup) -> None:
         """
@@ -153,6 +186,14 @@ class SchematicDiagram(BaseDiagram):
         :return: None.
         """
         if group in self._groups:
+            # Ungrouping an inner group promotes its immediate contents to its parent.
+            for parent in self._groups:
+                if group.idtag in parent.child_group_ids:
+                    parent.child_group_ids.remove(group.idtag)
+                    parent.child_group_ids.extend(group.child_group_ids)
+                    parent.bus_ids.extend(group.bus_ids)
+                else:
+                    pass
             self._groups.remove(group)
         else:
             pass
@@ -185,11 +226,17 @@ class SchematicDiagram(BaseDiagram):
             for group in list(self.groups):
                 if device.idtag in group.bus_ids:
                     group.bus_ids.remove(device.idtag)
-                    if len(group.bus_ids) < 2:
+                    if len(group.bus_ids) + len(group.child_group_ids) < 2:
                         # A diagram can be edited without an open widget, so materialize
                         # the remaining member's displacement before discarding its group.
                         dx: float = group.x - group.anchor_x if group.collapsed else 0.0
                         dy: float = group.y - group.anchor_y if group.collapsed else 0.0
+                        for child in self._groups:
+                            if child.idtag in group.child_group_ids:
+                                child.x += dx
+                                child.y += dy
+                            else:
+                                pass
                         for category, points_group in self.data.items():
                             for idtag, location in points_group.locations.items():
                                 if isinstance(location, GraphicLocation):
@@ -243,14 +290,34 @@ class SchematicDiagram(BaseDiagram):
                                                idtag=record['idtag'],
                                                anchor_x=record.get('anchor_x', record['x']),
                                                anchor_y=record.get('anchor_y', record['y']),
-                                               color=record.get('color', None))
-            self.add_group(group)
+                                               color=record.get('color', None),
+                                               child_group_ids=record.get('child_group_ids', None))
+            self._groups.append(group)
             for bus_id in group.bus_ids:
                 if buses.get(bus_id, None) is None:
                     logger.add_warning('Diagram group could not find bus', device=bus_id,
                                        device_class=DeviceType.BusDevice.value, comment=group.name)
                 else:
                     pass
+
+        # Validate links after all records are loaded, regardless of file order.
+        groups_by_id: Dict[str, DiagramGroup] = {group.idtag: group for group in self._groups}
+        parents: Dict[str, str] = dict()
+        for group in self._groups:
+            valid_children: List[str] = list()
+            for child_id in group.child_group_ids:
+                child: DiagramGroup | None = groups_by_id.get(child_id, None)
+                ancestor: str | None = group.idtag
+                seen: set[str] = set()
+                while ancestor is not None and ancestor not in seen and ancestor != child_id:
+                    seen.add(ancestor)
+                    ancestor = parents.get(ancestor, None)
+                if child is None or child_id in parents or ancestor == child_id:
+                    logger.add_warning('Invalid diagram group child', device=child_id, comment=group.name)
+                else:
+                    parents[child_id] = group.idtag
+                    valid_children.append(child_id)
+            group.child_group_ids = valid_children
 
     def update_xy(self, api_object: ALL_DEV_TYPES, x: int, y: int) -> None:
         """

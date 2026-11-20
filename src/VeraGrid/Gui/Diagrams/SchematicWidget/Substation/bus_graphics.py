@@ -807,7 +807,9 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         @param event:
         @return:
         """
-        if self.isSelected() and len(self._editor.get_selected_buses()) >= 2:
+        selected_groups: int = sum(1 for graphic in self._editor._group_graphics.values()
+                                   if graphic.isVisible() and graphic.isSelected())
+        if self.isSelected() and len(self._editor.get_selected_buses()) + selected_groups >= 2:
             self._editor.show_diagram_context_menu(global_position=event.screenPos())
             return
         else:

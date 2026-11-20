@@ -9,11 +9,12 @@ from typing import Any
 class DiagramGroup:
     """Persistent schematic representation of a group of buses."""
 
-    __slots__ = ('idtag', 'name', 'bus_ids', 'x', 'y', 'diameter', 'anchor_x', 'anchor_y', 'collapsed', 'color')
+    __slots__ = ('idtag', 'name', 'bus_ids', 'child_group_ids', 'x', 'y', 'diameter', 'anchor_x', 'anchor_y', 'collapsed', 'color')
 
     def __init__(self, name: str, bus_ids: list[str], x: float, y: float,
                  diameter: float = 120.0, collapsed: bool = True, idtag: str | None = None,
-                 anchor_x: float | None = None, anchor_y: float | None = None, color: str | None = None) -> None:
+                 anchor_x: float | None = None, anchor_y: float | None = None, color: str | None = None,
+                 child_group_ids: list[str] | None = None) -> None:
         """
         Create a group independently of its graphical representation.
 
@@ -27,10 +28,12 @@ class DiagramGroup:
         :param anchor_x: Circle x coordinate when members were last visible.
         :param anchor_y: Circle y coordinate when members were last visible.
         :param color: Optional circle fill colour in hexadecimal form.
+        :param child_group_ids: Identifiers of immediate child groups.
         """
         self.idtag: str = uuid.uuid4().hex if idtag is None else idtag
         self.name: str = name
         self.bus_ids: list[str] = list(bus_ids)
+        self.child_group_ids: list[str] = list() if child_group_ids is None else list(child_group_ids)
         self.x: float = x
         self.y: float = y
         self.diameter: float = diameter
@@ -44,10 +47,11 @@ class DiagramGroup:
         return {'idtag': self.idtag, 'name': self.name, 'bus_ids': list(self.bus_ids),
                 'x': self.x, 'y': self.y, 'diameter': self.diameter,
                 'anchor_x': self.anchor_x, 'anchor_y': self.anchor_y, 'collapsed': self.collapsed,
-                'color': self.color}
+                'color': self.color, 'child_group_ids': list(self.child_group_ids)}
 
     def copy(self) -> 'DiagramGroup':
         """Copy the group without sharing its mutable member list."""
         return DiagramGroup(name=self.name, bus_ids=self.bus_ids, x=self.x, y=self.y,
                             diameter=self.diameter, collapsed=self.collapsed, idtag=self.idtag,
-                            anchor_x=self.anchor_x, anchor_y=self.anchor_y, color=self.color)
+                            anchor_x=self.anchor_x, anchor_y=self.anchor_y, color=self.color,
+                            child_group_ids=self.child_group_ids)

@@ -791,6 +791,107 @@ def test_group_collapse_move_and_expand(qt_app: QtWidgets.QApplication) -> None:
     widget.close()
 
 
+def test_nested_group_move_save_and_ungroup(qt_app: QtWidgets.QApplication, tmp_path: Path) -> None:
+    """Nested groups preserve inner circles, branch topology, and translated layouts."""
+    grid: MultiCircuit = MultiCircuit()
+    buses: list[Bus] = [grid.add_bus(Bus(name=f'bus {index}')) for index in range(4)]
+    lines: list[Line] = [grid.add_line(Line(bus_from=buses[index], bus_to=buses[index + 1])) for index in range(3)]
+    diagram: SchematicDiagram = SchematicDiagram(name='nested')
+    for index, bus in enumerate(buses):
+        diagram.update_graphic_location(api_object=bus, x=100 + index * 300, y=100, w=180, h=40)
+    for line in lines:
+        diagram.update_graphic_location(api_object=line)
+    grid.add_diagram(diagram)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.show()
+    qt_app.processEvents()
+    widget.set_selected_buses(buses[:2])
+    driver: _GroupNameDialogDriver = _GroupNameDialogDriver()
+    QtCore.QTimer.singleShot(0, driver.accept)
+    widget.group_selected_buses()
+    child: DiagramGroup = diagram.groups[0]
+    child_circle = widget._group_graphics[child.idtag]
+    child_circle.setPos(child.x + 20, child.y + 10)
+    child_circle.setSelected(True)
+    widget.set_selected_buses([buses[2]])
+    QtCore.QTimer.singleShot(0, driver.accept)
+    widget.group_selected_buses()
+    assert len(diagram.groups) == 2
+    parent: DiagramGroup = diagram.groups[1]
+    assert parent.child_group_ids == [child.idtag] and parent.bus_ids == [buses[2].idtag]
+    assert not child_circle.isVisible()
+    assert not widget.graphics_manager.query(lines[0]).isVisible()
+    assert not widget.graphics_manager.query(lines[1]).isVisible()
+    assert widget.graphics_manager.query(lines[2]).isVisible()
+    parent_circle = widget._group_graphics[parent.idtag]
+    parent_circle.setPos(parent.x + 50, parent.y + 25)
+    copied: SchematicDiagram = widget.create_schematic_from_group(parent)
+    assert len(copied.groups) == 1 and copied.groups[0].idtag == child.idtag
+    assert copied.query_point(buses[2]).x == 750
+    copied_widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=copied)
+    copied_widget.show()
+    qt_app.processEvents()
+    copied_widget.ungroup_all_groups()
+    assert [copied.query_point(bus).x for bus in buses[:3]] == [170, 470, 750]
+    assert diagram.query_point(buses[0]).x == 100
+    copied_widget.close()
+    output: Path = tmp_path / 'nested.veragrid'
+    assert not FileSave(circuit=grid, file_name=str(output)).save().has_errors()
+    loaded: MultiCircuit = FileOpen(str(output)).open()
+    restored: SchematicDiagram = loaded.diagrams[0]
+    assert restored.groups[1].child_group_ids == [restored.groups[0].idtag]
+    loaded_widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(loaded), diagram=restored)
+    loaded_widget.show()
+    qt_app.processEvents()
+    restored_child: DiagramGroup = restored.groups[0]
+    restored_parent: DiagramGroup = restored.groups[1]
+    old_child_x: float = restored_child.x
+    loaded_widget.expand_diagram_group(restored_parent, remove=True)
+    qt_app.processEvents()
+    assert restored_child in restored.groups and restored_child.collapsed
+    assert loaded_widget._group_graphics[restored_child.idtag].isVisible()
+    assert restored_child.x == old_child_x + 50
+    assert restored.query_point(loaded.buses[2]).x == 750
+    assert loaded_widget.graphics_manager.query(loaded.lines[1]).isVisible()
+    loaded_widget.expand_diagram_group(restored_child, remove=True)
+    qt_app.processEvents()
+    assert not restored.groups
+    assert [restored.query_point(bus).x for bus in loaded.buses] == [170, 470, 750, 1000]
+    assert all(loaded_widget.graphics_manager.query(line).isVisible() for line in loaded.lines)
+    loaded_widget.close()
+    widget.close()
+
+
+def test_ungroup_all_nested_groups_with_internal_converter(qt_app: QtWidgets.QApplication) -> None:
+    """Nested displacements reach internal converter geometry and saved routes once."""
+    grid: MultiCircuit = MultiCircuit()
+    buses: list[Bus] = [grid.add_bus(Bus(name=f'bus {index}', is_dc=index < 2)) for index in range(5)]
+    converter: VSC = VSC(bus_from=buses[0], bus_to=buses[2], bus_dc_n=buses[1])
+    grid.add_vsc(converter)
+    diagram: SchematicDiagram = SchematicDiagram(name='nested converter')
+    for index, bus in enumerate(buses):
+        diagram.update_graphic_location(api_object=bus, x=index * 300, y=100, w=180, h=40)
+    location: GraphicLocation = diagram.update_graphic_location(api_object=converter, x=300, y=300, w=80, h=80)
+    location.layout_metadata['vsc_terminal_connections'] = {
+        'ac': {'points': [(1, 2), (3, 4)], 'kind': 'manual-polyline', 'locked': True}}
+    child: DiagramGroup = DiagramGroup(name='child', bus_ids=[bus.idtag for bus in buses[:3]], x=300, y=100)
+    parent: DiagramGroup = DiagramGroup(name='parent', bus_ids=[buses[3].idtag], child_group_ids=[child.idtag], x=500, y=100)
+    root: DiagramGroup = DiagramGroup(name='root', bus_ids=[buses[4].idtag], child_group_ids=[parent.idtag], x=700, y=100)
+    assert diagram.add_group(child) and diagram.add_group(parent) and diagram.add_group(root)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.show()
+    qt_app.processEvents()
+    child.x += 10
+    parent.x += 20
+    widget._group_graphics[root.idtag].setPos(root.x + 30, root.y)
+    widget.ungroup_all_groups()
+    assert not diagram.groups
+    assert [diagram.query_point(bus).x for bus in buses] == [60, 360, 660, 950, 1230]
+    assert location.x == 360
+    assert location.layout_metadata['vsc_terminal_connections']['ac']['points'] == [(61, 2), (63, 4)]
+    widget.close()
+
+
 def test_collapse_restores_manual_routes_and_attachments(qt_app: QtWidgets.QApplication) -> None:
     """Collapse and expansion without movement preserve saved manual routing."""
     grid: MultiCircuit = MultiCircuit()
@@ -910,6 +1011,31 @@ def test_deleting_member_dissolves_moved_group(qt_app: QtWidgets.QApplication) -
     assert diagram.query_point(second).x == 450
     assert diagram.query_point(second).y == 120
     assert widget.graphics_manager.query(second).isVisible()
+    widget.close()
+
+
+def test_deleting_nested_member_preserves_remaining_layout(qt_app: QtWidgets.QApplication) -> None:
+    """Dissolving a nested group promotes its survivor without losing movement."""
+    grid: MultiCircuit = MultiCircuit()
+    buses: list[Bus] = [grid.add_bus(Bus(name=f'bus {index}')) for index in range(3)]
+    diagram: SchematicDiagram = SchematicDiagram(name='nested deletion')
+    for index, bus in enumerate(buses):
+        diagram.update_graphic_location(api_object=bus, x=100 + index * 300, y=100, w=180, h=40)
+    child: DiagramGroup = DiagramGroup(name='child', bus_ids=[bus.idtag for bus in buses[:2]], x=300, y=100)
+    parent: DiagramGroup = DiagramGroup(name='parent', bus_ids=[buses[2].idtag], child_group_ids=[child.idtag], x=500, y=100)
+    assert diagram.add_group(child) and diagram.add_group(parent)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.show()
+    qt_app.processEvents()
+    child.x += 20
+    widget._group_graphics[parent.idtag].setPos(parent.x + 50, parent.y)
+    graphic: BusGraphicItem = widget.graphics_manager.query(buses[0])
+    widget.delete_element_utility_function(device=buses[0], propagate=False, graphic_object=graphic)
+    assert diagram.groups == (parent,)
+    assert buses[1].idtag in parent.bus_ids
+    widget.ungroup_all_groups()
+    assert diagram.query_point(buses[1]).x == 470
+    assert diagram.query_point(buses[2]).x == 750
     widget.close()
 
 

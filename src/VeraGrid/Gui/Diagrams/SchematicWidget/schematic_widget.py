@@ -960,16 +960,42 @@ class SchematicWidget(BaseDiagramWidget):
         diagram: SchematicDiagram = SchematicDiagram(name=group.name)
         dx: float = group.x - group.anchor_x
         dy: float = group.y - group.anchor_y
-        members: set[str] = set(group.bus_ids)
+        members: set[str] = self.diagram.get_group_bus_ids(group)
+        children: Dict[str, DiagramGroup] = {child.idtag: child for child in self.diagram.groups
+                                            if child.idtag in group.child_group_ids}
+        child_by_bus: Dict[str, str] = dict()
+        for child in children.values():
+            for bus_id in self.diagram.get_group_bus_ids(child):
+                child_by_bus[bus_id] = child.idtag
+        child_by_node: Dict[QGraphicsItem, str] = dict()
+        for node in self._group_nodes.get(group.idtag, list()):
+            owners: set[str] = set()
+            for connection in node.get_associated_widgets():
+                if isinstance(connection, LineGraphicTemplateItem):
+                    from_owner = connection.get_terminal_from_parent()
+                    to_owner = connection.get_terminal_to_parent()
+                    bus_owner = from_owner if isinstance(from_owner, BusGraphicItem) else to_owner
+                    if isinstance(bus_owner, BusGraphicItem):
+                        owners.add(child_by_bus.get(bus_owner.api_object.idtag, ''))
+                    else:
+                        pass
+                else:
+                    pass
+            if len(owners) == 1 and '' not in owners:
+                child_by_node[node] = next(iter(owners))
+            else:
+                pass
 
         # Copy member geometry and injection routes without changing the original diagram.
         for _, bus, graphic in self.get_buses():
             if bus.idtag in members:
                 location: GraphicLocation | None = self.diagram.query_point(bus)
+                bus_dx: float = 0.0 if bus.idtag in child_by_bus else dx
+                bus_dy: float = 0.0 if bus.idtag in child_by_bus else dy
                 if location is not None:
                     copied_location: GraphicLocation = location.copy()
-                    copied_location.x += dx
-                    copied_location.y += dy
+                    copied_location.x += bus_dx
+                    copied_location.y += bus_dy
                     diagram.set_point(device=bus, location=copied_location)
                 else:
                     pass
@@ -977,13 +1003,13 @@ class SchematicWidget(BaseDiagramWidget):
                     child_location: GraphicLocation | None = self.diagram.query_point(child.api_object)
                     if child_location is not None:
                         copied_location = child_location.copy()
-                        copied_location.x += dx
-                        copied_location.y += dy
+                        copied_location.x += bus_dx
+                        copied_location.y += bus_dy
                         diagram.set_point(device=child.api_object, location=copied_location)
                         dock: Dict[str, Any] = diagram.get_dock(child.api_object)
                         nexus_points: Any = dock.get('nexus_route_points', None)
                         if isinstance(nexus_points, list) and nexus_points:
-                            dock['nexus_route_points'] = [(point[0] + dx, point[1] + dy) for point in nexus_points]
+                            dock['nexus_route_points'] = [(point[0] + bus_dx, point[1] + bus_dy) for point in nexus_points]
                             diagram.set_dock(child.api_object, dock)
                         else:
                             pass
@@ -996,15 +1022,17 @@ class SchematicWidget(BaseDiagramWidget):
         for node in self._group_nodes.get(group.idtag, list()):
             node_location: GraphicLocation | None = self.diagram.query_point(node.api_object)
             if node_location is not None:
+                node_dx: float = 0.0 if node in child_by_node else dx
+                node_dy: float = 0.0 if node in child_by_node else dy
                 copied_location = node_location.copy()
-                copied_location.x += dx
-                copied_location.y += dy
+                copied_location.x += node_dx
+                copied_location.y += node_dy
                 if isinstance(node, VscGraphicItem3Term):
                     connections: Any = copied_location.layout_metadata.get('vsc_terminal_connections', None)
                     if isinstance(connections, dict):
                         for connection in connections.values():
                             if isinstance(connection, dict) and isinstance(connection.get('points', None), list):
-                                connection['points'] = [(point[0] + dx, point[1] + dy) for point in connection['points']]
+                                connection['points'] = [(point[0] + node_dx, point[1] + node_dy) for point in connection['points']]
                             else:
                                 pass
                     else:
@@ -1018,6 +1046,11 @@ class SchematicWidget(BaseDiagramWidget):
         # Boundary branches are omitted because their other bus is not in the new diagram.
         for branch in self._group_branches.get(group.idtag, set()):
             if branch.group_from is group and branch.group_to is group and branch.api_object is not None:
+                from_owner = branch.get_terminal_from_parent()
+                to_owner = branch.get_terminal_to_parent()
+                from_child: str | None = child_by_bus.get(from_owner.api_object.idtag, None) if isinstance(from_owner, BusGraphicItem) else child_by_node.get(from_owner, None)
+                to_child: str | None = child_by_bus.get(to_owner.api_object.idtag, None) if isinstance(to_owner, BusGraphicItem) else child_by_node.get(to_owner, None)
+                deferred: bool = from_child is not None and from_child == to_child
                 branch_location: GraphicLocation | None = self.diagram.query_point(branch.api_object)
                 if branch_location is None:
                     branch_location = GraphicLocation(api_object=branch.api_object)
@@ -1025,10 +1058,41 @@ class SchematicWidget(BaseDiagramWidget):
                     branch_location = branch_location.copy()
                 diagram.set_point(device=branch.api_object, location=branch_location)
                 points: List[Tuple[float, float]] = diagram.get_branch_route_points(branch.api_object)
-                if points:
+                if points and not deferred:
                     diagram.sync_branch_route_points(branch.api_object, [(x + dx, y + dy) for x, y in points])
                 else:
                     pass
+            else:
+                pass
+        descendants: set[str] = set(group.child_group_ids)
+        pending: List[str] = list(group.child_group_ids)
+        groups_by_id: Dict[str, DiagramGroup] = {item.idtag: item for item in self.diagram.groups}
+        while pending:
+            descendant: DiagramGroup | None = groups_by_id.get(pending.pop(), None)
+            if descendant is not None:
+                for child_id in descendant.child_group_ids:
+                    if child_id not in descendants:
+                        descendants.add(child_id)
+                        pending.append(child_id)
+                    else:
+                        pass
+            else:
+                pass
+        remaining: List[DiagramGroup] = [item.copy() for item in self.diagram.groups if item.idtag in descendants]
+        while remaining:
+            previous_count: int = len(remaining)
+            for child in list(remaining):
+                if diagram.add_group(child):
+                    if child.idtag in children:
+                        child.x += dx
+                        child.y += dy
+                    else:
+                        pass
+                    remaining.remove(child)
+                else:
+                    pass
+            if len(remaining) == previous_count:
+                break
             else:
                 pass
         return diagram
@@ -2329,36 +2393,50 @@ class SchematicWidget(BaseDiagramWidget):
         return lst
 
     def group_selected_buses(self) -> None:
-        """Create a collapsed group from the buses selected in this diagram."""
+        """Create a collapsed group from selected buses and group circles."""
         selected: List[Tuple[int, Bus, BusGraphicItem]] = self.get_selected_buses()
+        selected_groups: List[DiagramGroupGraphic] = [graphic for graphic in self._group_graphics.values()
+                                                        if graphic.isVisible() and graphic.isSelected()]
         selected_ids: set[str] = {bus.idtag for _, bus, _ in selected}
         existing_ids: set[str] = {bus_id for group in self.diagram.groups for bus_id in group.bus_ids}
-        if len(selected_ids) < 2:
-            warning_msg(self.tr('Select at least two buses to create a group.'))
+        if len(selected_ids) + len(selected_groups) < 2:
+            warning_msg(self.tr('Select at least two buses or groups to create a group.'))
         elif selected_ids.intersection(existing_ids):
             warning_msg(self.tr('A bus can only belong to one diagram group.'))
         else:
             name, accepted = QInputDialog.getText(self, self.tr('Group buses'), self.tr('Group name:'))
             if accepted and name.strip():
-                self.add_bus_group(name=name.strip(), buses=selected)
+                self.add_bus_group(name=name.strip(), buses=selected, groups=selected_groups)
                 self.refresh_diagram_groups()
             else:
                 pass
 
-    def add_bus_group(self, name: str, buses: List[Tuple[int, Bus, BusGraphicItem]]) -> None:
+    def add_bus_group(self, name: str, buses: List[Tuple[int, Bus, BusGraphicItem]],
+                      groups: List[DiagramGroupGraphic] | None = None) -> None:
         """
         Add a group sized to half the selected buses' bounding area.
 
         :param name: Group name.
         :param buses: Bus graphics belonging to the group.
+        :param groups: Immediate child group graphics.
         """
-        bounds: QRectF = buses[0][2].sceneBoundingRect()
-        for _, _, graphic in buses[1:]:
+        graphics: List[QGraphicsItem] = [graphic for _, _, graphic in buses]
+        if groups is not None:
+            graphics.extend(groups)
+        else:
+            pass
+        bounds: QRectF = graphics[0].sceneBoundingRect()
+        for graphic in graphics[1:]:
             bounds = bounds.united(graphic.sceneBoundingRect())
         diameter: float = max(80.0, float(np.sqrt(2.0 * bounds.width() * bounds.height() / np.pi)))
         group: DiagramGroup = DiagramGroup(name=name, bus_ids=[bus.idtag for _, bus, _ in buses],
-                                           x=bounds.center().x(), y=bounds.center().y(), diameter=diameter)
-        self.diagram.add_group(group)
+                                           x=bounds.center().x(), y=bounds.center().y(), diameter=diameter,
+                                           child_group_ids=[graphic.group.idtag for graphic in groups]
+                                           if groups is not None else None)
+        if self.diagram.add_group(group):
+            pass
+        else:
+            warning_msg(self.tr('Could not create the group because its members are already grouped.'))
 
     def automatically_group_buses(self) -> None:
         """Cluster the diagram's ungrouped buses by their schematic positions."""
@@ -2399,14 +2477,13 @@ class SchematicWidget(BaseDiagramWidget):
 
     def ungroup_all_groups(self) -> None:
         """Restore every group and remove its group record from the diagram."""
-        groups: Tuple[DiagramGroup, ...] = self.diagram.groups
-        for group in groups:
-            self.expand_diagram_group(group=group, remove=True, refresh=False)
-        if groups:
-            self.refresh_diagram_groups()
-            self.schedule_branch_callbacks_after_draw()
-        else:
-            pass
+        while self.diagram.groups:
+            child_ids: set[str] = {child_id for group in self.diagram.groups for child_id in group.child_group_ids}
+            roots: List[DiagramGroup] = [group for group in self.diagram.groups if group.idtag not in child_ids]
+            if roots:
+                self.expand_diagram_group(group=roots[0], remove=True)
+            else:
+                break
 
     def collapse_selected_group(self) -> None:
         """Collapse an expanded group identified by its selected member buses."""
@@ -2479,6 +2556,19 @@ class SchematicWidget(BaseDiagramWidget):
     def refresh_diagram_groups(self) -> None:
         """Rebuild group visibility and temporary branch endpoints from engine data."""
         active_ids: set[str] = {group.idtag for group in self.diagram.groups}
+        parents: Dict[str, DiagramGroup] = {child_id: group for group in self.diagram.groups
+                                            for child_id in group.child_group_ids}
+        visible_owner: Dict[str, DiagramGroup] = dict()
+        for group in self.diagram.groups:
+            current: DiagramGroup | None = group
+            seen: set[str] = set()
+            while current is not None and current.idtag not in seen:
+                seen.add(current.idtag)
+                if current.collapsed:
+                    visible_owner[group.idtag] = current
+                else:
+                    pass
+                current = parents.get(current.idtag, None)
         for group_id in list(self._group_graphics):
             if group_id not in active_ids:
                 self._remove_from_scene(self._group_graphics.pop(group_id))
@@ -2493,10 +2583,10 @@ class SchematicWidget(BaseDiagramWidget):
             else:
                 pass
             graphic.refresh_label()
-            graphic.setVisible(group.collapsed)
+            graphic.setVisible(group.collapsed and visible_owner.get(group.idtag, None) is group)
 
-        by_bus: Dict[str, DiagramGroup] = {bus_id: group for group in self.diagram.groups if group.collapsed
-                                           for bus_id in group.bus_ids}
+        by_bus: Dict[str, DiagramGroup] = {bus_id: visible_owner[group.idtag] for group in self.diagram.groups
+                                           if group.idtag in visible_owner for bus_id in group.bus_ids}
         branches: set[LineGraphicTemplateItem] = set()
         for _, bus, graphic in self.get_buses():
             visible: bool = bus.idtag not in by_bus
@@ -2603,14 +2693,46 @@ class SchematicWidget(BaseDiagramWidget):
         dx: float = group.x - group.anchor_x
         dy: float = group.y - group.anchor_y
         members: set[str] = set(group.bus_ids)
-        branches: set[LineGraphicTemplateItem] = set()
+        branches: set[LineGraphicTemplateItem] = set(self._group_branches.get(group.idtag, set()))
+        child_by_bus: Dict[str, str] = dict()
+        children: Dict[str, DiagramGroup] = {child.idtag: child for child in self.diagram.groups
+                                            if child.idtag in group.child_group_ids}
+        for child in children.values():
+            for bus_id in self.diagram.get_group_bus_ids(child):
+                child_by_bus[bus_id] = child.idtag
+        child_by_node: Dict[QGraphicsItem, str] = dict()
+        for node in self._group_nodes.get(group.idtag, list()):
+            owners: set[str] = set()
+            for connection in node.get_associated_widgets():
+                if isinstance(connection, LineGraphicTemplateItem):
+                    from_owner = connection.get_terminal_from_parent()
+                    to_owner = connection.get_terminal_to_parent()
+                    bus_owner = from_owner if isinstance(from_owner, BusGraphicItem) else to_owner
+                    if isinstance(bus_owner, BusGraphicItem):
+                        owners.add(child_by_bus.get(bus_owner.api_object.idtag, ''))
+                    else:
+                        pass
+                else:
+                    pass
+            if len(owners) == 1 and '' not in owners:
+                child_by_node[node] = next(iter(owners))
+            else:
+                pass
         was_loading: bool = self._is_loading_diagram
         self._is_loading_diagram = True
         try:
+            # Child circles carry their pending displacement until they are ungrouped.
+            for child in children.values():
+                child_graphic: DiagramGroupGraphic | None = self._group_graphics.get(child.idtag, None)
+                if child_graphic is not None:
+                    child_graphic.setPos(child.x + dx, child.y + dy)
+                else:
+                    child.x += dx
+                    child.y += dy
             # Internal multi-terminal symbols travel with their member buses.
             for node in self._group_nodes.get(group.idtag, list()):
                 node_location: GraphicLocation | None = self.diagram.query_point(node.api_object)
-                if node_location is not None:
+                if node_location is not None and node not in child_by_node:
                     node_location.x += dx
                     node_location.y += dy
                     if isinstance(node, VscGraphicItem3Term):
@@ -2661,7 +2783,12 @@ class SchematicWidget(BaseDiagramWidget):
                 else:
                     pass
             for branch in branches:
-                if branch.group_from is group and branch.group_to is group and branch.api_object is not None:
+                from_owner = branch.get_terminal_from_parent()
+                to_owner = branch.get_terminal_to_parent()
+                from_child: str | None = child_by_bus.get(from_owner.api_object.idtag, None) if isinstance(from_owner, BusGraphicItem) else child_by_node.get(from_owner, None)
+                to_child: str | None = child_by_bus.get(to_owner.api_object.idtag, None) if isinstance(to_owner, BusGraphicItem) else child_by_node.get(to_owner, None)
+                deferred: bool = from_child is not None and from_child == to_child
+                if branch.group_from is group and branch.group_to is group and branch.api_object is not None and not deferred:
                     points: List[Tuple[float, float]] = self.diagram.get_branch_route_points(branch.api_object)
                     if points:
                         self.diagram.sync_branch_route_points(branch.api_object, [(x + dx, y + dy) for x, y in points])
@@ -2687,9 +2814,24 @@ class SchematicWidget(BaseDiagramWidget):
 
     def expand_groups_for_geometry_change(self) -> None:
         """Materialize moved groups before a command changes member geometry."""
-        for group in self.diagram.groups:
-            if group.collapsed:
-                self.expand_diagram_group(group=group, remove=False)
+        by_id: Dict[str, DiagramGroup] = {group.idtag: group for group in self.diagram.groups}
+        children: set[str] = {child_id for group in self.diagram.groups for child_id in group.child_group_ids}
+        pending: List[DiagramGroup] = [group for group in self.diagram.groups if group.idtag not in children]
+        visited: set[str] = set()
+        while pending:
+            group: DiagramGroup = pending.pop()
+            if group.idtag not in visited:
+                visited.add(group.idtag)
+                if group.collapsed:
+                    self.expand_diagram_group(group=group, remove=False)
+                else:
+                    pass
+                for child_id in group.child_group_ids:
+                    child: DiagramGroup | None = by_id.get(child_id, None)
+                    if child is not None:
+                        pending.append(child)
+                    else:
+                        pass
             else:
                 pass
 
@@ -3373,7 +3515,7 @@ class SchematicWidget(BaseDiagramWidget):
 
         elements_s: set = set(elements)
         for group in self.diagram.groups:
-            if group.collapsed and any(isinstance(element, Bus) and element.idtag in group.bus_ids
+            if group.collapsed and any(isinstance(element, Bus) and element.idtag in self.diagram.get_group_bus_ids(group)
                                        for element in elements):
                 group_graphic: DiagramGroupGraphic | None = self._group_graphics.get(group.idtag, None)
                 if group_graphic is not None and group_graphic.isVisible():
@@ -3441,8 +3583,9 @@ class SchematicWidget(BaseDiagramWidget):
         # Hidden equipment is represented by its group's visible circle.
         hidden_groups: Dict[str, DiagramGroup] = dict()
         for group in self.diagram.groups:
-            if group.collapsed:
-                for bus_id in group.bus_ids:
+            graphic: DiagramGroupGraphic | None = self._group_graphics.get(group.idtag, None)
+            if group.collapsed and graphic is not None and graphic.isVisible():
+                for bus_id in self.diagram.get_group_bus_ids(group):
                     hidden_groups[bus_id] = group
                 for node in self._group_nodes.get(group.idtag, list()):
                     hidden_groups[node.api_object.idtag] = group
@@ -3497,6 +3640,17 @@ class SchematicWidget(BaseDiagramWidget):
         for group in self.diagram.groups:
             if group.collapsed and search_text in group.name.lower():
                 group_graphic = self._group_graphics.get(group.idtag, None)
+                if group_graphic is not None and not group_graphic.isVisible():
+                    for visible_group in self.diagram.groups:
+                        visible_graphic: DiagramGroupGraphic | None = self._group_graphics.get(visible_group.idtag, None)
+                        if (visible_graphic is not None and visible_graphic.isVisible()
+                                and self.diagram.get_group_bus_ids(group).issubset(
+                                    self.diagram.get_group_bus_ids(visible_group))):
+                            group_graphic = visible_graphic
+                        else:
+                            pass
+                else:
+                    pass
                 if group_graphic is not None:
                     bounds = group_graphic.sceneBoundingRect()
                     min_x = bounds.left() if min_x is None else min(min_x, bounds.left())

@@ -100,7 +100,8 @@ class DiagramGroupGraphic(QGraphicsEllipseItem):
         self.label.setFont(font)
         metrics: QFontMetrics = QFontMetrics(self.label.font())
         name: str = metrics.elidedText(self.group.name, Qt.TextElideMode.ElideRight, int(width - 8.0))
-        self.label.setPlainText(f'{name}\n{len(self.group.bus_ids)} buses')
+        bus_count: int = len(self.editor.diagram.get_group_bus_ids(self.group))
+        self.label.setPlainText(f'{name}\n{bus_count} buses')
         self.label.setTextWidth(width)
         options: QTextOption = self.label.document().defaultTextOption()
         options.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -125,6 +126,13 @@ class DiagramGroupGraphic(QGraphicsEllipseItem):
 
     def contextMenuEvent(self, event: QGraphicsSceneContextMenuEvent) -> None:
         """Offer ungrouping and creation of a separate schematic."""
+        selected_groups: int = sum(1 for graphic in self.editor._group_graphics.values()
+                                   if graphic.isVisible() and graphic.isSelected())
+        if self.isSelected() and selected_groups + len(self.editor.get_selected_buses()) >= 2:
+            self.editor.show_diagram_context_menu(global_position=event.screenPos())
+            return
+        else:
+            pass
         menu: QMenu = QMenu()
         rename_action = add_menu_entry(menu=menu, text=self.editor.tr('Rename'),
                                        icon_path=':/Icons/icons/schematic_group_rename.png')
