@@ -5603,7 +5603,22 @@ def convert_dgs_to_asm_generator(elmasm: ElmAsm,
 
     if elmasm.i_mot in (0, 1):  # Both roles use signed network injections.
 
-        if elmasm.idfig in (0, 2):  # The single-cage PF Q law depends on resistance/slip.
+        if elmasm.bustp == 'PQ':
+            # A native PQ machine fixes its load-flow P and Q. The slip-based
+            # asynchronous Q law applies only to an AS-controlled machine;
+            # applying it here discards the exported setpoints and can fail
+            # before the network equations are solved.
+            pq_power: float = float(elmasm.pgini) if elmasm.i_mot == 0 else -float(elmasm.pgini)
+            pq_reactive_power: float = float(elmasm.qgini) if elmasm.i_mot == 0 else -float(elmasm.qgini)
+            gen = dev.Generator(name=name,
+                                idtag=generator_idtag,
+                                P=pq_power,
+                                Q=pq_reactive_power,
+                                control_mode=GeneratorControlMode.Q,
+                                active=(elmasm.outserv == 0),
+                                is_static_generator=True)
+
+        elif elmasm.idfig in (0, 2):  # The single-cage PF Q law depends on resistance/slip.
 
             if elmasm.bustp == 'AS' and elmasm.pmode == 0:  # Finally, check the bus type and the power input mode
 

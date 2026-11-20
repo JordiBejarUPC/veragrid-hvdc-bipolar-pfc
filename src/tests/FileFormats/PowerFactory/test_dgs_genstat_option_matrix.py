@@ -2,11 +2,16 @@
 import hashlib
 import json
 from pathlib import Path
+from typing import Any
+
+import numpy as np
 import pytest
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.enumerations import DynamicSimulationMode
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_block
+from trunk.power_factory_validation.dgs_contract_variants.compare_genstat_trajectories import (
+    compare, read_trace, run_veragrid)
 
 ROOT = Path(__file__).resolve().parents[4]
 NATIVE = ROOT/'trunk/power_factory_validation/dgs_contract_variants/genstat_option_matrix_20261110/native'
@@ -63,3 +68,46 @@ def test_ppc_mode_exports_use_the_same_source_equations():
         equations = sorted((d.loc_name, d.equations_raw) for d in source.blkdefs)
         signatures.append(hashlib.sha256(json.dumps(equations, sort_keys=True).encode()).hexdigest())
     assert len(set(signatures)) == 1
+
+
+def test_native_genstat_corrected_operating_point_and_reference_step(tmp_path: Path) -> None:
+    """Match native initialization and response using complete line parameters.
+
+    :param tmp_path: Directory for the newly computed RMS traces.
+    :return: None.
+    """
+    corrected_native: Path = ROOT / 'trunk/power_factory_validation/dgs_contract_variants/genstat_static_matrix_20261110/native'
+    manifest: dict[str, Any] = json.loads((corrected_native / 'trajectory_manifest.json').read_text())
+    case: dict[str, Any] = next(row for row in manifest['cases']
+                                if row['label'] == 'ppc_mode0_source0_delay0_vq1')
+    baseline_report: dict[str, Any]
+    baseline_trace: dict[str, Any]
+    baseline_report, baseline_trace = run_veragrid(corrected_native, case, 'baseline', tmp_path, .001)
+    assert baseline_report['passed']
+    pre_event: np.ndarray = baseline_trace['time_s'] <= float(case['event']['time_s'])
+    for channel, tolerance in (('generator_p_mw', 1e-7), ('generator_q_mvar', 1e-7),
+                               ('generator_voltage_pu', 1e-8), ('poi_voltage_pu', 1e-8)):
+        values: np.ndarray = baseline_trace[channel][pre_event]
+        assert float(np.max(np.abs(values - values[0]))) < tolerance
+
+    # Compare the same absolute event value after checking that the corrected
+    # native export and imported network start at the same operating point.
+    disturbed_report: dict[str, Any]
+    disturbed_trace: dict[str, Any]
+    disturbed_report, disturbed_trace = run_veragrid(corrected_native, case, 'disturbance', tmp_path, .001)
+    assert disturbed_report['passed']
+
+    native_baseline: dict[str, Any] = read_trace(corrected_native / case['runs'][0]['file'])
+    native_disturbance: dict[str, Any] = read_trace(corrected_native / case['runs'][1]['file'])
+    metrics: dict[str, Any] = compare(native_disturbance, disturbed_trace,
+                                      native_baseline, baseline_trace, float(case['event']['time_s']))
+    assert abs(metrics['generator_p_mw']['initial_offset']) < 1e-6
+    assert abs(metrics['generator_q_mvar']['initial_offset']) < 1e-6
+    assert abs(metrics['generator_voltage_pu']['initial_offset']) < 1e-6
+    assert abs(metrics['poi_voltage_pu']['initial_offset']) < 1e-7
+    assert abs(metrics['poi_q_pu']['initial_offset']) < 5e-6
+    assert abs(metrics['mode_reference_pu']['initial_offset']) < 5e-6
+    assert metrics['generator_p_mw']['response_max_error'] < 7e-4
+    assert metrics['generator_q_mvar']['response_max_error'] < 5e-5
+    assert metrics['generator_voltage_pu']['response_max_error'] < 5e-6
+    assert metrics['poi_voltage_pu']['response_max_error'] < 5e-7
