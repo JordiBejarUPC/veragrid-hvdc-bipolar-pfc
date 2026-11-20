@@ -1567,6 +1567,10 @@ class ElmVscmono(DGSElement):
         "i_mod",
         "iVIsource",
         "iVacMax",
+        "Rac",
+        "Lac",
+        "Rdc",
+        "Ldc",
         "Pmmax",
         "Kd",
         "Td",
@@ -1615,6 +1619,10 @@ class ElmVscmono(DGSElement):
         DgsProperty("i_mod", "i", "Native modulation selector", py_name="i_mod", optional=True),
         DgsProperty("iVIsource", "i", "Independent AC and DC voltage/current source model", py_name="iVIsource", optional=True),
         DgsProperty("iVacMax", "i", "Consider modulation index limit", py_name="iVacMax", optional=True),
+        DgsProperty("Rac", "r", "Independent AC source resistance in ohm", py_name="Rac", optional=True),
+        DgsProperty("Lac", "r", "Independent AC source inductance in mH", py_name="Lac", optional=True),
+        DgsProperty("Rdc", "r", "Independent DC source resistance in ohm", py_name="Rdc", optional=True),
+        DgsProperty("Ldc", "r", "Independent DC source inductance in mH", py_name="Ldc", optional=True),
         DgsProperty("Pmmax", "r", "Maximum PWM factor", py_name="Pmmax", optional=True),
         DgsProperty("Kd", "r", "Integrated current controller d-axis proportional gain", py_name="Kd", optional=True),
         DgsProperty("Td", "r", "Integrated current controller d-axis integration time constant", py_name="Td", optional=True),
@@ -1678,6 +1686,10 @@ class ElmVscmono(DGSElement):
         self.i_mod: int | None = None
         self.iVIsource: int | None = None
         self.iVacMax: int | None = None
+        self.Rac: float | None = None
+        self.Lac: float | None = None
+        self.Rdc: float | None = None
+        self.Ldc: float | None = None
         self.Pmmax: float | None = None
         self.Kd: float | None = None
         self.Td: float | None = None

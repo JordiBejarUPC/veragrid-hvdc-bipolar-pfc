@@ -405,6 +405,91 @@ def build_dgs_elmsvs_block(
     )
 
 
+def build_dgs_elmvscmono_independent_current_block(
+        system_base_mva: float,
+        equipment_base_mva: float,
+        dc_converter_base_kv: float,
+        dc_bus_base_kv: float,
+        dc_resistance_ohm: float,
+        dc_inductance_mh: float,
+) -> Block:
+    """Build independent AC current and DC R/L voltage sources.
+
+    :param system_base_mva: Network power base in MVA.
+    :param equipment_base_mva: AC current-command power base in MVA.
+    :param dc_converter_base_kv: Native controller DC voltage base in kV.
+    :param dc_bus_base_kv: Network DC voltage base in kV.
+    :param dc_resistance_ohm: Native DC source series resistance in ohm.
+    :param dc_inductance_mh: Native DC source series inductance in mH.
+    :return: Decoupled AC current and DC dynamic voltage-source block.
+    """
+    _validate_native_parameters((system_base_mva, equipment_base_mva,
+                                 dc_converter_base_kv, dc_bus_base_kv,
+                                 dc_inductance_mh), (dc_resistance_ohm,))
+    vdc: Var = Var('Vdc', reference=VarPowerFlowReferenceType.Vf_dc)
+    vm: Var = Var('Vm', reference=VarPowerFlowReferenceType.Vmt)
+    va: Var = Var('Va', reference=VarPowerFlowReferenceType.Vat)
+    id_ref: Var = Var('id_ref')
+    iq_ref: Var = Var('iq_ref')
+    cosref: Var = Var('cosref')
+    sinref: Var = Var('sinref')
+    source_voltage: Var = Var('uDC_in')
+    current_d: Var = Var('id')
+    current_q: Var = Var('iq')
+    controller_voltage: Var = Var('uDC')
+    pdc: Var = Var('Pdc', reference=VarPowerFlowReferenceType.Pf)
+    pac: Var = Var('Pac', reference=VarPowerFlowReferenceType.Pt)
+    qac: Var = Var('Qac', reference=VarPowerFlowReferenceType.Qt)
+    iac: Var = Var('Iac', reference=VarPowerFlowReferenceType.Im)
+    idc: Var = Var('Idc_network', reference=VarPowerFlowReferenceType.Idc)
+    ac_gain: float = equipment_base_mva / system_base_mva
+    dc_gain: float = dc_bus_base_kv / dc_converter_base_kv
+    dc_resistance_pu: float = dc_resistance_ohm * system_base_mva / (dc_bus_base_kv * dc_bus_base_kv)
+    dc_inductance_pu_seconds: float = dc_inductance_mh * 1e-3 * system_base_mva / (dc_bus_base_kv * dc_bus_base_kv)
+    voltage_d: Expr = vm * (sym.cos(va) * cosref + sym.sin(va) * sinref)
+    voltage_q: Expr = vm * (-sym.cos(va) * sinref + sym.sin(va) * cosref)
+    voltage_squared: Expr = vm * vm + 1e-12
+    # A connected id/iq pair directly sets the AC current. Its terminal
+    # powers have no place in the DC voltage-source state equation.
+    initial: dict[Var, Expr] = dict(((id_ref, -(voltage_d * pac + voltage_q * qac) /
+                                     (ac_gain * voltage_squared)),
+                                    (iq_ref, -(voltage_q * pac - voltage_d * qac) /
+                                     (ac_gain * voltage_squared)),
+                                    (cosref, sym.cos(va)), (sinref, sym.sin(va)),
+                                    (idc, pdc / (vdc + 1e-12)),
+                                    (source_voltage, dc_gain * (vdc - dc_resistance_pu * idc)),
+                                    (current_d, id_ref), (current_q, iq_ref),
+                                    (controller_voltage, vdc * dc_gain),
+                                    (iac, sym.sqrt(current_d * current_d + current_q * current_q + 1e-12)
+                                     * ac_gain)))
+    outputs: list[Var] = list((current_d, current_q, controller_voltage, pdc,
+                              pac, qac, iac, idc))
+    return Block(
+        name='ElmVscmono independent AC/DC sources',
+        in_vars=list((vdc, vm, va, id_ref, iq_ref, cosref, sinref, source_voltage)),
+        out_vars=outputs,
+        state_vars=list((idc,)),
+        state_eqs=list(((vdc - source_voltage / dc_gain - dc_resistance_pu * idc)
+                         / dc_inductance_pu_seconds,)),
+        algebraic_vars=list((current_d, current_q, controller_voltage, pdc, pac, qac, iac)),
+        algebraic_eqs=list((current_d - id_ref, current_q - iq_ref,
+                             controller_voltage - vdc * dc_gain,
+                             pdc - vdc * idc,
+                             pac + ac_gain * (voltage_d * current_d + voltage_q * current_q),
+                             qac + ac_gain * (voltage_q * current_d - voltage_d * current_q),
+                             iac - sym.sqrt(current_d * current_d + current_q * current_q + 1e-12) * ac_gain)),
+        init_eqs=initial, post_init_seed_eqs=dict(initial),
+        external_mapping=dict(((VarPowerFlowReferenceType.Vf_dc, vdc),
+                               (VarPowerFlowReferenceType.Vmt, vm),
+                               (VarPowerFlowReferenceType.Vat, va),
+                               (VarPowerFlowReferenceType.Pf, pdc),
+                               (VarPowerFlowReferenceType.Pt, pac),
+                               (VarPowerFlowReferenceType.Qt, qac),
+                               (VarPowerFlowReferenceType.Idc, idc),
+                               (VarPowerFlowReferenceType.Im, iac))),
+    )
+
+
 def build_dgs_elmvscmono_block(
         system_base_mva: float,
         equipment_base_mva: float,
