@@ -36,7 +36,7 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.injections_template_graphi
 from VeraGrid.Gui.DeviceEditors.device_editor_factory import build_device_editor_dialog
 from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 from VeraGrid.Gui.general_dialogues import DeleteDialogue
-from VeraGrid.Gui.messages import yes_no_question, info_msg
+from VeraGrid.Gui.messages import yes_no_question, info_msg, warning_msg
 from VeraGrid.Gui.object_model import ObjectsModel
 from VeraGrid.Gui.Diagrams.PictureSettings.picture_settings_window import PictureSettingsWindow
 from VeraGrid.Gui.Diagrams.VideoSettings.video_settings_window import VideoSettingsWindow
@@ -515,6 +515,16 @@ class BaseDiagramWidget(QSplitter):
         :param delete_from_db: Delete the element also from the database?
         :return: True if managed to delete_with_dialogue the object
         """
+        if delete_from_db and device is not None:
+            blockers: List[ALL_DEV_TYPES] = self.circuit.get_element_deletion_blockers(device)
+            if blockers:
+                warning_msg(self.tr('The element is still referenced by: {names}').format(
+                    names=', '.join(blocker.name for blocker in blockers)), self.tr('Element in use'))
+                return False
+            else:
+                pass
+        else:
+            pass
         if graphic_object is not None and device is not None:
 
             # Unregister this object from other objects that have references of it
@@ -643,12 +653,32 @@ class BaseDiagramWidget(QSplitter):
             exec_dialog_safely(dialog=dlg)
 
             if dlg.is_accepted:
+                blocked: List[ALL_DEV_TYPES] = list()
+                if dlg.delete_from_db:
+                    for device in extended_lst:
+                        for blocker in self.circuit.get_element_deletion_blockers(device):
+                            if blocker not in blocked:
+                                blocked.append(blocker)
+                            else:
+                                pass
+                else:
+                    pass
+                if blocked:
+                    warning_msg(self.tr('The element is still referenced by: {names}').format(
+                        names=', '.join(blocker.name for blocker in blocked)), self.tr('Element in use'))
+                    return False, False
+                else:
+                    pass
+                removed: bool = False
                 for device in extended_lst:
-                    self.remove_element(device=device,
-                                        graphic_object=self.graphics_manager.query(elm=device),
-                                        delete_from_db=dlg.delete_from_db)
+                    if self.remove_element(device=device,
+                                           graphic_object=self.graphics_manager.query(elm=device),
+                                           delete_from_db=dlg.delete_from_db):
+                        removed = True
+                    else:
+                        pass
 
-                return True, dlg.delete_from_db
+                return removed, dlg.delete_from_db if removed else False
             else:
                 return False, False
         else:

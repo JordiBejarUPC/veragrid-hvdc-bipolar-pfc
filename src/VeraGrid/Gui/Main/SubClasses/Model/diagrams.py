@@ -24,6 +24,7 @@ from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Simulations import PowerFlowResults, ContinuationPowerFlowResults, PowerFlowTimeSeriesResults
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_ts_results_3ph import PowerFlowTimeSeriesResults3Ph
+from VeraGridEngine.Simulations.ProtectionCoordination.protection_sequence_driver import ProtectionSequenceResults
 from VeraGridEngine.Simulations.StateEstimation.state_estimation_results import StateEstimationResults
 from VeraGridEngine.Utils.progress_bar import print_progress_bar
 from VeraGridEngine.basic_structures import Logger
@@ -40,6 +41,7 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import (SchematicWid
                                                                     generate_schematic_diagram,
                                                                     make_vicinity_diagram,
                                                                     make_diagram_from_buses)
+from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget, generate_map_diagram
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
 from VeraGrid.Gui.Diagrams.SchematicWidget.diagram_bus_selection_dialogue import DiagramBusSelectorDialogue
@@ -1848,6 +1850,42 @@ class DiagramsMain(ServerMain):
             else:
                 if allow_popups:
                     self.show_warning_toast(f"{current_study_label} " + self.tr(" only has values for the snapshot"))
+
+        elif normalized_current_study == SimulationTypes.ProtectionSequence_run:
+            self.default_colouring(t_idx=None, diagram_widget=diagram_widget, cmap=cmap,
+                                   use_flow_based_width=False, min_branch_width=min_branch_width,
+                                   max_branch_width=max_branch_width, min_bus_width=min_bus_width,
+                                   max_bus_width=max_bus_width)
+            sequence_results = self.session.get_results(SimulationTypes.ProtectionSequence_run)
+            if isinstance(diagram_widget, SchematicWidget) and isinstance(sequence_results, ProtectionSequenceResults):
+                switches: dict[str, dev.Switch] = {switch.idtag: switch for switch in self.circuit.switch_devices}
+                for index, idtag in enumerate(sequence_results.switch_idtags):
+                    switch: dev.Switch | None = switches.get(idtag, None)
+                    if switch is not None and index < len(sequence_results.switch_states):
+                        graphic = diagram_widget.graphics_manager.query(switch)
+                        if isinstance(graphic, LineGraphicTemplateItem):
+                            states = sequence_results.switch_states[index]
+                            closed: int = int(np.count_nonzero(states))
+                            if closed == 3:
+                                color: QtGui.QColor = QtGui.QColor('#16833d')
+                                style: QtCore.Qt.PenStyle = QtCore.Qt.PenStyle.SolidLine
+                            elif closed == 0:
+                                color = QtGui.QColor('#c52a2a')
+                                style = QtCore.Qt.PenStyle.DotLine
+                            else:
+                                color = QtGui.QColor('#d07700')
+                                style = QtCore.Qt.PenStyle.DashLine
+                            graphic.set_colour(color, max(2, min_branch_width), style)
+                            phase_labels: list[str] = [self.tr('closed') if value else self.tr('open')
+                                                       for value in states]
+                            graphic.setToolTipText(self.tr('Final switch state: A {0}, B {1}, C {2}').format(
+                                phase_labels[0], phase_labels[1], phase_labels[2]))
+                        else:
+                            pass
+                    else:
+                        pass
+            else:
+                pass
 
         elif normalized_current_study == sim.OptimalPowerFlowDriver.tpe:
             if t_idx is None:

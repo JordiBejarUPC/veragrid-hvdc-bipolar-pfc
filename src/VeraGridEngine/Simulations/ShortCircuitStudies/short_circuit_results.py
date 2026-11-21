@@ -16,6 +16,13 @@ class ShortCircuitResults(ResultsTemplate):
     LOCAL_RESULTS_DECLARATIONS = (
         ResultsProperty(name='bus_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='branch_names', tpe=StrVec, old_names=list(), expandable=False),
+        ResultsProperty(name='branch_idtags', tpe=StrVec, old_names=list(), expandable=False),
+        ResultsProperty(name='fault_idtags', tpe=StrVec, old_names=list(), expandable=False),
+        ResultsProperty(name='snapshot_signature', tpe=StrVec, old_names=list(), expandable=False),
+        ResultsProperty(name='sequence_prefault_signature', tpe=StrVec, old_names=list(), expandable=False),
+        ResultsProperty(name='phase_prefault_signature', tpe=StrVec, old_names=list(), expandable=False),
+        ResultsProperty(name='bus_fault_study', tpe=IntVec, old_names=list(), expandable=False),
+        ResultsProperty(name='fault_solved', tpe=IntVec, old_names=list(), expandable=False),
         ResultsProperty(name='hvdc_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='sc_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='bus_types', tpe=IntVec, old_names=list(), expandable=False),
@@ -113,6 +120,13 @@ class ShortCircuitResults(ResultsTemplate):
         "bus_types",
         "bus_names",
         "branch_names",
+        "branch_idtags",
+        "fault_idtags",
+        "snapshot_signature",
+        "sequence_prefault_signature",
+        "phase_prefault_signature",
+        "bus_fault_study",
+        "fault_solved",
         "hvdc_names",
         "sc_names",
         "Sbus1",
@@ -332,6 +346,13 @@ class ShortCircuitResults(ResultsTemplate):
         self.bus_types = bus_types
         self.bus_names = bus_names
         self.branch_names = branch_names
+        self.branch_idtags = np.full(m, '', dtype=object)
+        self.fault_idtags = np.full(nsc, '', dtype=object)
+        self.snapshot_signature = np.array([''], dtype=object)
+        self.sequence_prefault_signature = np.array([''], dtype=object)
+        self.phase_prefault_signature = np.array([''], dtype=object)
+        self.bus_fault_study = np.array([0], dtype=int)
+        self.fault_solved: IntVec = np.zeros(nsc, dtype=int)
         self.hvdc_names = hvdc_names
         self.sc_names = sc_names
 

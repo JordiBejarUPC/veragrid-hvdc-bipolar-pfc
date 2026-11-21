@@ -114,6 +114,7 @@ class LineGraphicItem(LineGraphicTemplateItem):
         """
         if self.api_object is not None:
             menu = QMenu()
+
             menu.addSection(translate_context_menu_text("Line"))
 
             add_menu_entry(menu=menu,
@@ -222,6 +223,8 @@ class LineGraphicItem(LineGraphicTemplateItem):
                            text=translate_context_menu_text("Switch"),
                            function_ptr=self.to_switch,
                            icon_path=":/Icons/icons/switch.png")
+
+            self.add_protection_menu(menu)
 
             menu.exec(event.screenPos())
         else:

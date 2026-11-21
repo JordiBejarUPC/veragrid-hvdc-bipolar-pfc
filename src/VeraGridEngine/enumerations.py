@@ -3109,6 +3109,10 @@ class DeviceType(Enum):
     RemedialActionGroupDevice = 'Remedial action Group'
 
     ShortCircuitEvent = 'Short circuit event'
+    OvercurrentRelayDevice = 'Overcurrent relay'
+    FuseDevice = 'Fuse'
+    RecloserDevice = 'Recloser'
+    ProtectionCoordinationPairDevice = 'Protection coordination pair'
 
     InvestmentDevice = 'Investment'
     InvestmentsGroupDevice = 'Investments Group'
@@ -3193,12 +3197,86 @@ class DeviceType(Enum):
         return list(enum_item.value for enum_item in cls)
 
 
+class ProtectionTimeMode(Enum):
+    """Time characteristic used by an overcurrent element."""
+    Definite = 'Definite time'
+    Inverse = 'Inverse time'
+    IECStandard = 'IEC standard inverse'
+    IECVery = 'IEC very inverse'
+    IECExtreme = 'IEC extremely inverse'
+    IECLong = 'IEC long-time inverse'
+    IECShort = 'IEC short-time inverse'
+    IEEEModerate = 'IEEE moderately inverse'
+    IEEEVery = 'IEEE very inverse'
+    IEEEExtreme = 'IEEE extremely inverse'
+
+    def __str__(self) -> str:
+        """Return the serialized timing mode.
+
+        :return: Mode value.
+        """
+        return str(self.value)
+
+
+class ProtectionResetMode(Enum):
+    """Reset behavior of an inverse-time overcurrent element."""
+    Instantaneous = 'Instantaneous reset'
+    Electromechanical = 'Electromechanical reset'
+
+    def __str__(self) -> str:
+        """Return the serialized reset mode.
+
+        :return: Reset mode value.
+        """
+        return str(self.value)
+
+
+class RecloseVoltageMode(Enum):
+    """Phase-voltage criterion for voltage-supervised reclosing."""
+    AnyPhase = 'Any phase'
+    AllPhases = 'All phases'
+
+    def __str__(self) -> str:
+        """Return the serialized voltage criterion.
+
+        :return: Criterion value.
+        """
+        return str(self.value)
+
+
+class DistanceCharacteristic(Enum):
+    """Distance relay operating characteristic."""
+    Rectangle = 'Rectangular'
+    Mho = 'Mho'
+
+    def __str__(self) -> str:
+        """Return the serialized characteristic.
+
+        :return: Characteristic value.
+        """
+        return str(self.value)
+
+
+class ProtectionCurvePreset(Enum):
+    """Tabulated time-current curves available in protection editors."""
+    Fast = 'Fast (A)'
+    Delayed = 'Delayed (D)'
+    FuseT = 'T-link fuse'
+    FuseK = 'K-link fuse'
+    ModerateInverse = 'Moderately inverse'
+    VeryInverse = 'Very inverse'
+    ExtremelyInverse = 'Extremely inverse'
+    Definite = 'Definite time (tabulated)'
+
+
 class SubObjectType(Enum):
     """
     Types of objects that act as complicated variable types
     """
     Profile = "Profile"
     GeneratorQCurve = 'Generator Q curve'
+    TimeCurrentCurve = 'Time current curve'
+    TimeVoltageCurve = 'Time voltage curve'
     LineLocations = 'Line locations'
     TapChanger = 'Tap changer'
     Array = "Array"
@@ -3329,6 +3407,8 @@ class StudyResultsType(Enum):
     OptimalPowerFlow = 'PowerFlow'
     OptimalPowerFlowTimeSeries = 'PowerFlowTimeSeries'
     ShortCircuit = 'ShortCircuit'
+    ProtectionCoordination = 'ProtectionCoordination'
+    ProtectionSequence = 'ProtectionSequence'
     ContinuationPowerFlow = 'ContinuationPowerFlow'
     ContingencyAnalysis = 'ContingencyAnalysis'
     ContingencyAnalysisTimeSeries = 'ContingencyAnalysisTimeSeries'
@@ -4338,6 +4418,20 @@ class ResultTypes(Enum):
     # BranchReactiveLossesC = 'Branch reactive losses (C)'
 
     ShortCircuitInfo = 'Short-circuit information'
+    ProtectionCoordinationReport = 'Protection coordination report'
+    ProtectionFusePhaseReport = 'Fuse phase predictions (unchanged fault)'
+    ProtectionFusePairReport = 'Fuse-pair phase coordination'
+    ProtectionNegativeSequenceReport = 'Negative-sequence protection'
+    ProtectionVoltageReport = 'Voltage protection'
+    ProtectionPowerReport = 'Reverse power protection'
+    ProtectionNegativeVoltageReport = 'Negative-sequence voltage protection'
+    ProtectionDirectionalReport = 'Directional overcurrent protection'
+    ProtectionDistanceReport = 'Distance protection'
+    ProtectionDistanceZonesReport = 'Distance zone operation'
+    ProtectionSensitivityReport = 'Protection pickup assessment'
+    ProtectionSequenceReport = 'Protection operation sequence'
+    ProtectionSequenceFinalState = 'Protection sequence final fault state'
+    ProtectionSequenceSwitchStates = 'Protection sequence final switch states'
 
     # classifiers
     SystemResults = 'System'
@@ -4435,6 +4529,8 @@ class SimulationTypes(Enum):
     PowerFlowTimeSeries3ph_run = 'Power flow time series 3ph'
     StateEstimation_run = 'State estimation'
     ShortCircuit_run = 'Short circuit'
+    ProtectionCoordination_run = 'Protection coordination'
+    ProtectionSequence_run = 'Protection operation sequence'
     MonteCarlo_run = 'Monte Carlo'
     PowerFlowTimeSeries_run = 'Power flow time series'
     ClusteringAnalysis_run = 'Clustering Analysis'

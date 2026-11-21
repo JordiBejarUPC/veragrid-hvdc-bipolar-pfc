@@ -824,7 +824,7 @@ class Ui_mainWindow(object):
 
         icon95 = QIcon()
         icon95.addFile(u":/Icons/icons/tree.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.tabWidget_6.addItem(self.tab_17, icon95, u"Scenarios")
+        self.tabWidget_6.addItem(self.tab_17, icon95, u"Multiverse")
         self.tab = QWidget()
         self.tab.setObjectName(u"tab")
         self.tab.setGeometry(QRect(0, 0, 400, 387))
@@ -837,7 +837,7 @@ class Ui_mainWindow(object):
 
         self.verticalLayout.addWidget(self.combinationsTreeView)
 
-        self.tabWidget_6.addItem(self.tab, icon46, u"Variations")
+        self.tabWidget_6.addItem(self.tab, icon46, u"Results variations")
 
         self.verticalLayout_2.addWidget(self.tabWidget_6)
 
@@ -1339,7 +1339,7 @@ class Ui_mainWindow(object):
         self.toolBox_3.setMinimumSize(QSize(240, 0))
         self.toolBox_3Page1 = QWidget()
         self.toolBox_3Page1.setObjectName(u"toolBox_3Page1")
-        self.toolBox_3Page1.setGeometry(QRect(0, 0, 281, 523))
+        self.toolBox_3Page1.setGeometry(QRect(0, 0, 98, 85))
         self.verticalLayout_28 = QVBoxLayout(self.toolBox_3Page1)
         self.verticalLayout_28.setObjectName(u"verticalLayout_28")
         self.verticalLayout_28.setContentsMargins(0, 0, 6, 0)
@@ -1362,7 +1362,7 @@ class Ui_mainWindow(object):
         self.toolBox_3.addItem(self.toolBox_3Page1, icon108, u"Results")
         self.toolBox_3Page2 = QWidget()
         self.toolBox_3Page2.setObjectName(u"toolBox_3Page2")
-        self.toolBox_3Page2.setGeometry(QRect(0, 0, 86, 88))
+        self.toolBox_3Page2.setGeometry(QRect(0, 0, 98, 88))
         self.verticalLayout_44 = QVBoxLayout(self.toolBox_3Page2)
         self.verticalLayout_44.setObjectName(u"verticalLayout_44")
         self.verticalLayout_44.setContentsMargins(0, 0, 6, 0)
@@ -5796,11 +5796,11 @@ class Ui_mainWindow(object):
         self.tab_17.setToolTip(QCoreApplication.translate("mainWindow", u"Scenarios selection and control", None))
 #endif // QT_CONFIG(tooltip)
         self.activeScenarioLabel.setText(QCoreApplication.translate("mainWindow", u"...", None))
-        self.tabWidget_6.setItemText(self.tabWidget_6.indexOf(self.tab_17), QCoreApplication.translate("mainWindow", u"Scenarios", None))
+        self.tabWidget_6.setItemText(self.tabWidget_6.indexOf(self.tab_17), QCoreApplication.translate("mainWindow", u"Multiverse", None))
 #if QT_CONFIG(tooltip)
         self.tab.setToolTip(QCoreApplication.translate("mainWindow", u"Results variations control", None))
 #endif // QT_CONFIG(tooltip)
-        self.tabWidget_6.setItemText(self.tabWidget_6.indexOf(self.tab), QCoreApplication.translate("mainWindow", u"Variations", None))
+        self.tabWidget_6.setItemText(self.tabWidget_6.indexOf(self.tab), QCoreApplication.translate("mainWindow", u"Results variations", None))
 #if QT_CONFIG(tooltip)
         self.available_results_to_color_comboBox.setToolTip(QCoreApplication.translate("mainWindow", u"Available results", None))
 #endif // QT_CONFIG(tooltip)

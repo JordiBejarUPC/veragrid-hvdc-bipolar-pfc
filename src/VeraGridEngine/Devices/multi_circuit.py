@@ -847,6 +847,7 @@ class MultiCircuit(Assets):
                 'time_profile',
                 'contingencies',
                 'contingency_groups',
+                'short_circuit_event',
                 'investments',
                 'investments_groups',
                 'technologies',
@@ -882,6 +883,10 @@ class MultiCircuit(Assets):
                 setattr(cpy, pr, copy.deepcopy(getattr(self, pr), copy_memo))
 
         cpy._scenarios = [scenario.copy() for scenario in self._scenarios]
+        cpy._overcurrent_relays = copy.deepcopy(self._overcurrent_relays, copy_memo)
+        cpy._fuses = copy.deepcopy(self._fuses, copy_memo)
+        cpy._reclosers = copy.deepcopy(self._reclosers, copy_memo)
+        cpy._protection_coordination_pairs = copy.deepcopy(self._protection_coordination_pairs, copy_memo)
 
         cpy.rebind_internal_device_references()
 
@@ -996,12 +1001,16 @@ class MultiCircuit(Assets):
 
         return logger
 
-    def convert_line_to_hvdc(self, line: dev.Line) -> dev.HvdcLine:
+    def convert_line_to_hvdc(self, line: dev.Line) -> dev.HvdcLine | None:
         """
         Convert a line to HVDC, this is the GUI way to create HVDC objects
         :param line: Line instance
         :return: HvdcLine
         """
+        if line not in self.lines or self.get_element_deletion_blockers(line):
+            return None
+        else:
+            pass
         hvdc = dev.HvdcLine(bus_from=line.bus_from,
                             bus_to=line.bus_to,
                             name='HVDC Line',
@@ -1020,12 +1029,16 @@ class MultiCircuit(Assets):
 
         return hvdc
 
-    def convert_line_to_transformer(self, line: dev.Line) -> dev.Transformer2W:
+    def convert_line_to_transformer(self, line: dev.Line) -> dev.Transformer2W | None:
         """
         Convert a line to Transformer
         :param line: Line instance
         :return: Transformer2W
         """
+        if line not in self.lines or self.get_element_deletion_blockers(line):
+            return None
+        else:
+            pass
         transformer = dev.Transformer2W(bus_from=line.bus_from,
                                         bus_to=line.bus_to,
                                         name='Transformer',
@@ -1093,12 +1106,16 @@ class MultiCircuit(Assets):
 
         return batt
 
-    def convert_line_to_vsc(self, line: dev.Line) -> dev.VSC:
+    def convert_line_to_vsc(self, line: dev.Line) -> dev.VSC | None:
         """
         Convert a line to voltage source converter
         :param line: Line instance
         :return: Nothing
         """
+        if line not in self.lines or self.get_element_deletion_blockers(line):
+            return None
+        else:
+            pass
         vsc = dev.VSC(bus_from=line.bus_from,
                       bus_to=line.bus_to,
                       name='VSC',
@@ -1116,12 +1133,16 @@ class MultiCircuit(Assets):
 
         return vsc
 
-    def convert_line_to_upfc(self, line: dev.Line) -> dev.UPFC:
+    def convert_line_to_upfc(self, line: dev.Line) -> dev.UPFC | None:
         """
         Convert a line to voltage source converter
         :param line: Line instance
         :return: UPFC
         """
+        if line not in self.lines or self.get_element_deletion_blockers(line):
+            return None
+        else:
+            pass
         upfc = dev.UPFC(bus_from=line.bus_from,
                         bus_to=line.bus_to,
                         name='UPFC',
@@ -1141,12 +1162,16 @@ class MultiCircuit(Assets):
 
         return upfc
 
-    def convert_line_to_series_reactance(self, line: dev.Line) -> dev.SeriesReactance:
+    def convert_line_to_series_reactance(self, line: dev.Line) -> dev.SeriesReactance | None:
         """
         Convert a line to voltage source converter
         :param line: Line instance
         :return: SeriesReactance
         """
+        if line not in self.lines or self.get_element_deletion_blockers(line):
+            return None
+        else:
+            pass
         series_reactance = dev.SeriesReactance(bus_from=line.bus_from,
                                                bus_to=line.bus_to,
                                                name='Series reactance',
@@ -1167,12 +1192,16 @@ class MultiCircuit(Assets):
 
         return series_reactance
 
-    def convert_line_to_switch(self, line: dev.Line) -> dev.Switch:
+    def convert_line_to_switch(self, line: dev.Line) -> dev.Switch | None:
         """
         Convert a line to voltage source converter
         :param line: Line instance
         :return: SeriesReactance
         """
+        if line not in self.lines or self.get_element_deletion_blockers(line):
+            return None
+        else:
+            pass
         series_reactance = dev.Switch(bus_from=line.bus_from,
                                       bus_to=line.bus_to,
                                       name='Switch',

@@ -114,6 +114,8 @@ class SwitchGraphicItem(LineGraphicTemplateItem):
             add_menu_entry(menu=menu, text="Delete",
                            icon_path=":/Icons/icons/delete3.png", function_ptr=self.delete)
 
+            self.add_protection_menu(menu)
+
             menu.exec_(event.screenPos())
         else:
             pass

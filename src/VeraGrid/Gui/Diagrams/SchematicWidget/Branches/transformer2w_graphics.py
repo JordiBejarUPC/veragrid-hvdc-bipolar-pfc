@@ -169,6 +169,8 @@ class TransformerGraphicItem(LineGraphicTemplateItem):
                            function_ptr=self.change_bus,
                            icon_path=":/Icons/icons/move_bus.png")
 
+            self.add_protection_menu(menu)
+
             menu.exec_(event.screenPos())
 
         else:

@@ -611,12 +611,14 @@ class ResultsTemplate(metaclass=ResultsTemplateMeta):
                         array = np.asarray(stored_data)
 
                 vector_like_types = (Vec, IntVec, StrVec, BoolVec, CxVec)
+                curr_value = getattr(self, res_prop.name)
 
                 if (
                         isinstance(array, np.ndarray)
                         and array.ndim == 2
                         and array.shape[1] == 1
                         and res_prop.tpe in vector_like_types
+                        and np.ndim(curr_value) == 1
                 ):
                     # if there is only one column, convert to array directly
                     array = array[:, 0]
@@ -635,8 +637,6 @@ class ResultsTemplate(metaclass=ResultsTemplateMeta):
                     array = pd.to_datetime(np.asarray(array).reshape(-1))
                 else:
                     pass
-
-                curr_value = getattr(self, res_prop.name)
 
                 if isinstance(curr_value, (np.ndarray, pd.Index)):
 

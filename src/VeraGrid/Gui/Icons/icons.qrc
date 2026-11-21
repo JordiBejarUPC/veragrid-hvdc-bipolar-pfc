@@ -1,5 +1,15 @@
 <RCC>
   <qresource prefix="Icons">
+    <file>icons/protection.png</file>
+    <file>icons/protection_relay.png</file>
+    <file>icons/protection_fuse.png</file>
+    <file>icons/protection_recloser.png</file>
+    <file>icons/protection_coordination.png</file>
+    <file>icons/protection_sequence.png</file>
+    <file>icons/protection_current_curve.png</file>
+    <file>icons/protection_voltage_curve.png</file>
+    <file>icons/protection_directional.png</file>
+    <file>icons/protection_distance.png</file>
     <file>icons/schematic_group.png</file>
     <file>icons/schematic_auto_group.png</file>
     <file>icons/schematic_ungroup.png</file>

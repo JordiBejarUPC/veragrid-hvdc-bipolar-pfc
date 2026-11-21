@@ -129,6 +129,10 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'contingency_group': dev.ContingencyGroup(),
         'contingency': dev.Contingency(),
         'short_circuit_definition': dev.ShortCircuitEvent(),
+        'overcurrent_relay': dev.OvercurrentRelayDevice(),
+        'fuse': dev.FuseDevice(),
+        'recloser': dev.RecloserDevice(),
+        'protection_coordination_pair': dev.ProtectionCoordinationPair(),
 
         'remedial_action_group': dev.RemedialActionGroup(),
         'remedial_action': dev.RemedialAction(),
@@ -844,6 +848,9 @@ def veragrid_object_to_json(elm: ALL_DEV_TYPES,
         elif prop.tpe == SubObjectType.GeneratorQCurve:
             data[name] = obj.to_list()
 
+        elif prop.tpe in (SubObjectType.TimeCurrentCurve, SubObjectType.TimeVoltageCurve):
+            data[name] = obj.to_list()
+
         elif prop.tpe == SubObjectType.LineLocations:
             data[name] = obj.to_list()
 
@@ -1345,7 +1352,7 @@ def parse_object_type_from_dataframe(
 
                         elif isinstance(gc_prop.tpe, SubObjectType):
 
-                            if gc_prop.tpe == SubObjectType.GeneratorQCurve:
+                            if gc_prop.tpe in (SubObjectType.GeneratorQCurve, SubObjectType.TimeCurrentCurve, SubObjectType.TimeVoltageCurve):
                                 q_curve: devices.GeneratorQCurve = elm.get_snapshot_value(gc_prop)
 
                                 if isinstance(property_value, str):
@@ -1737,6 +1744,13 @@ def parse_object_type_from_json(template_elm: ALL_DEV_TYPES,
                                         q_curve.parse(json.loads(property_value))
                                     else:
                                         q_curve.parse(data=property_value)
+
+                                elif gc_prop.tpe in (SubObjectType.TimeCurrentCurve, SubObjectType.TimeVoltageCurve):
+                                    curve = elm.get_snapshot_value(prop=gc_prop)
+                                    if isinstance(property_value, str):
+                                        curve.parse(json.loads(property_value))
+                                    else:
+                                        curve.parse(property_value)
 
                                 elif gc_prop.tpe == SubObjectType.LineLocations:
 
@@ -2673,7 +2687,10 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
         DeviceType.RemedialActionDevice,
         DeviceType.RmsEventDevice,
         DeviceType.EmtEventDevice,
-        DeviceType.ShortCircuitEvent
+        DeviceType.ShortCircuitEvent,
+        DeviceType.OvercurrentRelayDevice,
+        DeviceType.FuseDevice,
+        DeviceType.RecloserDevice
     ]:
         elms = circuit.get_elements_by_type(device_type=dtype)
 

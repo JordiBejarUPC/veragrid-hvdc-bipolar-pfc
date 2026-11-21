@@ -66,7 +66,6 @@ class SeriesReactanceGraphicItem(LineGraphicTemplateItem):
         """
         if self.api_object is not None:
             menu = QMenu()
-
             pe = add_menu_entry(menu=menu, text="Enable/Disable", icon_path=":/Icons/icons/schematic_active.png")
             pe_icon = QIcon()
             if self.api_object.active:
@@ -113,6 +112,8 @@ class SeriesReactanceGraphicItem(LineGraphicTemplateItem):
             menu.addSeparator()
             self.add_auto_route_style_menu(menu=menu)
 
+
+            self.add_protection_menu(menu)
 
             menu.exec_(event.screenPos())
         else:

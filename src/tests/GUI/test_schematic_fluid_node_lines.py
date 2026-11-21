@@ -12,6 +12,7 @@ from PySide6 import QtTest
 from PySide6 import QtWidgets
 
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics import LineGraphicItem
+from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Fluid.fluid_node_graphics import FluidNodeGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
@@ -19,6 +20,7 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.grouping_dialog import GroupingDistan
 from VeraGrid.Gui.Diagrams.graphics_manager import ALL_GRAPHICS
 from VeraGrid.Gui.Icons import icons_rc
 from VeraGridEngine.Devices.Branches.line import Line
+from VeraGridEngine.Devices.Branches.switch import Switch
 from VeraGridEngine.Devices.Branches.transformer3w import Transformer3W
 from VeraGridEngine.Devices.Branches.transformerNw import TransformerNW
 from VeraGridEngine.Devices.Branches.vsc import VSC
@@ -28,12 +30,19 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.vsc_graphics_3term import Vs
 from VeraGridEngine.Devices.Fluid.fluid_node import FluidNode
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
+from VeraGridEngine.Devices.Protection.relay_device import OvercurrentRelayDevice
+from VeraGridEngine.Devices.Protection.fuse import FuseDevice
+from VeraGridEngine.Devices.Protection.coordination_pair import ProtectionCoordinationPair
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Diagrams.diagram_group import DiagramGroup
 from VeraGridEngine.Devices.Diagrams.schematic_diagram import SchematicDiagram
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.file_save import FileSave
-from VeraGridEngine.enumerations import SchematicAutoRouteStyle
+from VeraGridEngine.enumerations import SchematicAutoRouteStyle, DeviceType
+from VeraGrid.Gui.DeviceEditors.RelayDeviceEditor.relay_device_editor import RelayDeviceEditor
+from VeraGrid.Gui.DeviceEditors.FuseDeviceEditor.fuse_device_editor import FuseDeviceEditor
+from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
+from VeraGrid.Gui.general_dialogues import DeleteDialogue
 
 
 class _DiagramGuiStub:
@@ -41,7 +50,7 @@ class _DiagramGuiStub:
     Minimal GUI object required by ``SchematicWidget``.
     """
 
-    __slots__ = ("circuit", "new_diagram", "new_widget", "__weakref__")
+    __slots__ = ("circuit", "new_diagram", "new_widget", "widgets", "__weakref__")
 
     def __init__(self, circuit: MultiCircuit) -> None:
         """
@@ -53,6 +62,34 @@ class _DiagramGuiStub:
         self.circuit: MultiCircuit = circuit
         self.new_diagram: SchematicDiagram | None = None
         self.new_widget: SchematicWidget | None = None
+        self.widgets: list[SchematicWidget] = list()
+
+    def refresh_schematic_protection(self) -> None:
+        """Refresh registered schematic branch indicators.
+
+        :return: None.
+        """
+        for widget in self.widgets:
+            for branch in self.circuit.get_branches(add_vsc=False, add_hvdc=False, add_switch=True):
+                graphic = widget.graphics_manager.query(branch)
+                if isinstance(graphic, LineGraphicItem):
+                    graphic.refresh_protection_markers()
+                else:
+                    pass
+
+    def get_db_object_selected_type(self) -> DeviceType | None:
+        """Return the database selection for the protection refresh.
+
+        :return: No database selection in this schematic fixture.
+        """
+        return None
+
+    def view_objects_data(self) -> None:
+        """Provide the database refresh used by the schematic.
+
+        :return: None.
+        """
+        pass
 
     def get_diagram_slider_index(self) -> int | None:
         """Return the current time index for a newly opened diagram."""
@@ -210,6 +247,508 @@ class _GroupMenuDriver:
             menu.close()
         else:
             pass
+
+
+class _RelayEditorDriver:
+    """Fill and close the relay editor opened from the schematic."""
+
+    __slots__ = ()
+
+    def apply(self) -> None:
+        """Enter a curve point and close the active relay editor.
+
+        :return: None.
+        """
+        dialog = QtWidgets.QApplication.activeModalWidget()
+        assert isinstance(dialog, RelayDeviceEditor)
+        dialog.add_curve_point()
+        dialog.phase_table.setItem(0, 0, QtWidgets.QTableWidgetItem('1'))
+        dialog.phase_table.setItem(0, 1, QtWidgets.QTableWidgetItem('2'))
+        dialog.apply_curves()
+        dialog.accept()
+
+
+class _FuseEditorDriver:
+    """Fill and close the fuse editor opened from the schematic."""
+
+    __slots__ = ()
+
+    def apply(self) -> None:
+        """Enter a fuse curve and accept the editor.
+
+        :return: None.
+        """
+        dialog = QtWidgets.QApplication.activeModalWidget()
+        assert isinstance(dialog, FuseDeviceEditor)
+        dialog.add_curve_point()
+        dialog.curve_table.setItem(0, 0, QtWidgets.QTableWidgetItem('1'))
+        dialog.curve_table.setItem(0, 1, QtWidgets.QTableWidgetItem('3'))
+        dialog.apply_curve()
+        dialog.accept()
+
+
+class _ProtectionMarkerEditorDriver:
+    """Move a relay to the other terminal using its marker's editor."""
+
+    __slots__ = ()
+
+    def apply(self) -> None:
+        """Edit the name and monitored terminal through the properties model.
+
+        :return: None.
+        """
+        dialog = QtWidgets.QApplication.activeModalWidget()
+        assert isinstance(dialog, RelayDeviceEditor)
+        name_row: int = dialog.properties_model.attributes.index('name')
+        terminal_row: int = dialog.properties_model.attributes.index('terminal_to')
+        assert dialog.properties_model.setData(dialog.properties_model.index(name_row, 0), 'renamed relay',
+                                               QtCore.Qt.ItemDataRole.EditRole)
+        assert dialog.properties_model.setData(dialog.properties_model.index(terminal_row, 0),
+                                               QtCore.Qt.CheckState.Checked,
+                                               QtCore.Qt.ItemDataRole.CheckStateRole)
+        dialog.accept()
+
+
+class _RecloserEditorDriver:
+    """Configure fast and delayed recloser curves through the schematic."""
+
+    __slots__ = ()
+
+    def apply(self) -> None:
+        """Edit and apply both phase characteristics.
+
+        :return: None.
+        """
+        dialog = QtWidgets.QApplication.activeModalWidget()
+        assert isinstance(dialog, RelayDeviceEditor)
+        reset_row: int = dialog.properties_model.attributes.index('reset_time')
+        assert dialog.properties_model.setData(dialog.properties_model.index(reset_row, 0), 3.25,
+                                               QtCore.Qt.ItemDataRole.EditRole)
+        for attribute in ('directional_enabled', 'distance_enabled'):
+            row: int = dialog.properties_model.attributes.index(attribute)
+            assert dialog.properties_model.setData(dialog.properties_model.index(row, 0),
+                                                   QtCore.Qt.CheckState.Checked, QtCore.Qt.ItemDataRole.CheckStateRole)
+        dialog.add_curve_point()
+        dialog.phase_table.setItem(0, 0, QtWidgets.QTableWidgetItem('1'))
+        dialog.phase_table.setItem(0, 1, QtWidgets.QTableWidgetItem('0.2'))
+        dialog.curve_selector.setCurrentIndex(2)
+        dialog.add_curve_point()
+        assert dialog.phase_delayed_table is not None
+        dialog.phase_delayed_table.setItem(0, 0, QtWidgets.QTableWidgetItem('1'))
+        dialog.phase_delayed_table.setItem(0, 1, QtWidgets.QTableWidgetItem('0.6'))
+        dialog.apply_curves()
+        assert not dialog.curve_error.text()
+        dialog.accept()
+
+
+def test_schematic_add_relay_and_save(qt_app: QtWidgets.QApplication, tmp_path: Path) -> None:
+    """Add and edit a relay through a branch menu, then reload the project.
+
+    :param qt_app: Qt application.
+    :param tmp_path: Project output directory.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    bus_from: Bus = grid.add_bus(Bus(name='from', Vnom=20.0))
+    bus_to: Bus = grid.add_bus(Bus(name='to', Vnom=20.0))
+    line: Line = grid.add_line(Line(name='feeder', bus_from=bus_from, bus_to=bus_to))
+    diagram: SchematicDiagram = SchematicDiagram(name='protection')
+    diagram.update_graphic_location(api_object=bus_from, x=0, y=0, w=180, h=40)
+    diagram.update_graphic_location(api_object=bus_to, x=300, y=0, w=180, h=40)
+    diagram.update_graphic_location(api_object=line)
+    grid.add_diagram(diagram)
+    gui: _DiagramGuiStub = _DiagramGuiStub(grid)
+    widget: SchematicWidget = SchematicWidget(gui=gui, diagram=diagram)
+    second_diagram: SchematicDiagram = SchematicDiagram(name='second protection view')
+    second_diagram.update_graphic_location(api_object=bus_from, x=0, y=0, w=180, h=40)
+    second_diagram.update_graphic_location(api_object=bus_to, x=300, y=0, w=180, h=40)
+    second_diagram.update_graphic_location(api_object=line)
+    grid.add_diagram(second_diagram)
+    second_widget: SchematicWidget = SchematicWidget(gui=gui, diagram=second_diagram)
+    gui.widgets.extend((widget, second_widget))
+    widget.show()
+    second_widget.show()
+    qt_app.processEvents()
+    graphic = widget.graphics_manager.query(line)
+    assert isinstance(graphic, LineGraphicItem)
+    menu: QtWidgets.QMenu = QtWidgets.QMenu()
+    graphic.add_protection_menu(menu)
+    for label in ('Add overcurrent relay', 'Add fuse', 'Add recloser'):
+        assert not next(item for item in menu.actions() if item.text() == label).icon().isNull()
+    action = next(item for item in menu.actions() if item.text() == 'Add overcurrent relay')
+    driver: _RelayEditorDriver = _RelayEditorDriver()
+    QtCore.QTimer.singleShot(0, driver.apply)
+    action.trigger()
+    relays = grid.get_elements_by_type(DeviceType.OvercurrentRelayDevice)
+    assert len(relays) == 1
+    assert relays[0].device is line
+    assert relays[0].phase_curve.to_list() == [[1.0, 2.0]]
+    assert graphic._protection_markers[0].isVisible()
+    assert len(graphic._protection_markers) == 1
+    second_graphic = second_widget.graphics_manager.query(line)
+    assert isinstance(second_graphic, LineGraphicItem)
+    assert second_graphic._protection_markers[0].isVisible()
+    marker = graphic._protection_markers[0]
+    view = widget.editor_graphics_view
+    view.centerOn(marker)
+    qt_app.processEvents()
+    position: QtCore.QPoint = view.mapFromScene(marker.mapToScene(marker.boundingRect().center()))
+    marker_driver: _ProtectionMarkerEditorDriver = _ProtectionMarkerEditorDriver()
+    QtCore.QTimer.singleShot(0, marker_driver.apply)
+    QtTest.QTest.mouseDClick(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=position)
+    qt_app.processEvents()
+    assert relays[0].name == 'renamed relay'
+    assert relays[0].terminal_to
+    assert graphic._protection_markers[0].device.terminal_to
+    assert second_graphic._protection_markers[0].device.terminal_to
+    assert 'renamed relay' in second_graphic._protection_markers[0].toolTip()
+    relays[0].negative_enabled = True
+    graphic.refresh_protection_markers()
+    assert graphic._protection_markers[0].toPlainText() == 'renamed relay\n51 / 46'
+    relays[0].phase_enabled = False
+    graphic.refresh_protection_markers()
+    assert graphic._protection_markers[0].toPlainText() == 'renamed relay\n46'
+    relays[0].phase_enabled = True
+    graphic.refresh_protection_markers()
+    fuse_action = next(item for item in menu.actions() if item.text() == 'Add fuse')
+    fuse_driver: _FuseEditorDriver = _FuseEditorDriver()
+    QtCore.QTimer.singleShot(0, fuse_driver.apply)
+    fuse_action.trigger()
+    fuses = grid.get_elements_by_type(DeviceType.FuseDevice)
+    assert len(fuses) == 1
+    assert fuses[0].device is line
+    assert fuses[0].curve.to_list() == [[1.0, 3.0]]
+    assert any(item.device is fuses[0] and 'Fuse' in item.toPlainText() for item in graphic._protection_markers)
+    recloser_action = next(item for item in menu.actions() if item.text() == 'Add recloser')
+    recloser_driver: _RecloserEditorDriver = _RecloserEditorDriver()
+    QtCore.QTimer.singleShot(0, recloser_driver.apply)
+    recloser_action.trigger()
+    reclosers = grid.get_elements_by_type(DeviceType.RecloserDevice)
+    assert len(reclosers) == 1
+    assert reclosers[0].reset_time == 3.25
+    assert reclosers[0].phase_delayed_curve.to_list() == [[1.0, 0.6]]
+    assert len(graphic._protection_markers) == 3
+    assert len(second_graphic._protection_markers) == 3
+    assert any(item.device is reclosers[0] and '79' in item.toPlainText() and '67' in item.toPlainText() and '21' in item.toPlainText() for item in graphic._protection_markers)
+    reclosers[0].active = False
+    gui.refresh_schematic_protection()
+    assert 'inactive' in next(item for item in graphic._protection_markers if item.device is reclosers[0]).toolTip().lower()
+    reclosers[0].active = True
+    gui.refresh_schematic_protection()
+    for device in (relays[0], fuses[0], reclosers[0]):
+        assert diagram.query_point(device) is not None
+        assert second_diagram.query_point(device) is not None
+    second_marker = next(item for item in second_graphic._protection_markers if item.device is relays[0])
+    second_view = second_widget.editor_graphics_view
+    second_view.centerOn(second_marker)
+    qt_app.processEvents()
+    drag_start: QtCore.QPoint = second_view.mapFromScene(second_marker.mapToScene(second_marker.boundingRect().center()))
+    QtTest.QTest.mousePress(second_view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=drag_start)
+    QtTest.QTest.mouseMove(second_view.viewport(), drag_start + QtCore.QPoint(45, 30), delay=20)
+    QtTest.QTest.mouseRelease(second_view.viewport(), QtCore.Qt.MouseButton.LeftButton,
+                              pos=drag_start + QtCore.QPoint(45, 30))
+    qt_app.processEvents()
+    assert diagram.query_point(relays[0]).x != second_diagram.query_point(relays[0]).x
+    output: Path = tmp_path / 'schematic_protection.veragrid'
+    assert not FileSave(grid, str(output)).save().has_errors()
+    restored: MultiCircuit = FileOpen(str(output)).open()
+    restored_relay = restored.get_elements_by_type(DeviceType.OvercurrentRelayDevice)[0]
+    assert restored_relay.device.idtag == line.idtag
+    assert restored_relay.phase_curve.to_list() == [[1.0, 2.0]]
+    assert restored_relay.negative_enabled
+    restored_fuse = restored.get_elements_by_type(DeviceType.FuseDevice)[0]
+    assert restored_fuse.device.idtag == line.idtag
+    assert restored_fuse.curve.to_list() == [[1.0, 3.0]]
+    restored_recloser = restored.get_elements_by_type(DeviceType.RecloserDevice)[0]
+    assert restored_recloser.device.idtag == line.idtag
+    assert restored_recloser.reset_time == 3.25
+    assert restored_recloser.phase_delayed_curve.to_list() == [[1.0, 0.6]]
+    assert restored_recloser.directional_enabled and restored_recloser.distance_enabled
+    for index, original_diagram in enumerate((diagram, second_diagram)):
+        for original, loaded in ((relays[0], restored_relay), (fuses[0], restored_fuse),
+                                 (reclosers[0], restored_recloser)):
+            original_location = original_diagram.query_point(original)
+            restored_location = restored.diagrams[index].query_point(loaded)
+            assert restored_location is not None
+            assert (restored_location.x, restored_location.y) == (original_location.x, original_location.y)
+    restored_widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(restored), diagram=restored.diagrams[0])
+    restored_widget.show()
+    qt_app.processEvents()
+    restored_graphic = restored_widget.graphics_manager.query(restored_relay.device)
+    assert isinstance(restored_graphic, LineGraphicItem)
+    assert len(restored_graphic._protection_markers) == 3
+    assert any(item.device is restored_recloser and '79' in item.toPlainText() for item in restored_graphic._protection_markers)
+    assert any(item.device is restored_fuse and 'Fuse' in item.toPlainText() for item in restored_graphic._protection_markers)
+    restored_second: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(restored), diagram=restored.diagrams[1])
+    restored_second.show()
+    qt_app.processEvents()
+    restored_second_graphic = restored_second.graphics_manager.query(restored_relay.device)
+    assert isinstance(restored_second_graphic, LineGraphicItem)
+    for index, branch_graphic in enumerate((restored_graphic, restored_second_graphic)):
+        assert len(branch_graphic._protection_markers) == 3
+        for item in branch_graphic._protection_markers:
+            restored_location = restored.diagrams[index].query_point(item.device)
+            point, segment = branch_graphic.get_route_sample(0.82 if item.device.terminal_to else 0.18)
+            assert abs(item.pos().x() - point.x() - restored_location.x) < 0.01
+            assert abs(item.pos().y() - point.y() - restored_location.y) < 0.01
+    restored_second.close()
+    restored_widget.close()
+    second_widget.close()
+    widget.close()
+
+
+class _ProtectionDeletionDialogDriver:
+    """Respond to the schematic protection deletion dialogs."""
+
+    __slots__ = ('button', 'message')
+
+    def __init__(self, button: QtWidgets.QMessageBox.StandardButton) -> None:
+        """Choose the message box response.
+
+        :param button: Response to click.
+        :return: None.
+        """
+        self.button: QtWidgets.QMessageBox.StandardButton = button
+        self.message: str = ''
+
+    def respond(self) -> None:
+        """Respond to the current modal question or warning.
+
+        :return: None.
+        """
+        dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+        assert isinstance(dialog, QtWidgets.QMessageBox)
+        self.message = dialog.text()
+        dialog.button(self.button).click()
+
+
+class _BlockedBranchDeletionDriver:
+    """Confirm database deletion and dismiss the expected protection warning."""
+
+    __slots__ = ('response',)
+
+    def __init__(self) -> None:
+        """Prepare the warning response.
+
+        :return: None.
+        """
+        self.response: _ProtectionDeletionDialogDriver = _ProtectionDeletionDialogDriver(
+            QtWidgets.QMessageBox.StandardButton.Ok)
+
+    def accept(self) -> None:
+        """Request database deletion from the active schematic dialog.
+
+        :return: None.
+        """
+        dialog = QtWidgets.QApplication.activeModalWidget()
+        assert isinstance(dialog, DeleteDialogue)
+        dialog.delete_from_db_check.setChecked(True)
+        QtCore.QTimer.singleShot(0, self.response.respond)
+        dialog.accept_click()
+
+
+class _ProtectionSelectionDialogDriver:
+    """Choose one protection device and confirm its deletion."""
+
+    __slots__ = ('name', 'response')
+
+    def __init__(self, name: str) -> None:
+        """Select a device by its displayed name.
+
+        :param name: Name of the device to delete.
+        :return: None.
+        """
+        self.name: str = name
+        self.response: _ProtectionDeletionDialogDriver = _ProtectionDeletionDialogDriver(
+            QtWidgets.QMessageBox.StandardButton.Yes)
+
+    def select(self) -> None:
+        """Select the intended device before answering the confirmation.
+
+        :return: None.
+        """
+        dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+        assert isinstance(dialog, QtWidgets.QInputDialog)
+        combo: QtWidgets.QComboBox | None = dialog.findChild(QtWidgets.QComboBox)
+        assert combo is not None
+        for index in range(combo.count()):
+            if combo.itemText(index).startswith(self.name + ' ('):
+                combo.setCurrentIndex(index)
+            else:
+                pass
+        QtCore.QTimer.singleShot(0, self.response.respond)
+        dialog.accept()
+
+
+def test_schematic_delete_protection_respects_pair_and_confirmation(
+        qt_app: QtWidgets.QApplication, tmp_path: Path) -> None:
+    """Protect referenced devices, allow cancellation, and persist deletion.
+
+    :param qt_app: Qt application.
+    :param tmp_path: Project output directory.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    bus_from: Bus = grid.add_bus(Bus(name='from', Vnom=20.0))
+    bus_to: Bus = grid.add_bus(Bus(name='to', Vnom=20.0))
+    line: Line = grid.add_line(Line(name='feeder', bus_from=bus_from, bus_to=bus_to))
+    relay: OvercurrentRelayDevice = OvercurrentRelayDevice(device=line, name='feeder relay')
+    backup: FuseDevice = FuseDevice(name='backup')
+    pair: ProtectionCoordinationPair = ProtectionCoordinationPair(primary=relay, backup=backup, name='grading')
+    grid.add_element(relay)
+    grid.add_element(backup)
+    grid.add_element(pair)
+    diagram: SchematicDiagram = SchematicDiagram(name='protection')
+    diagram.update_graphic_location(api_object=bus_from, x=0, y=0, w=180, h=40)
+    diagram.update_graphic_location(api_object=bus_to, x=300, y=0, w=180, h=40)
+    diagram.update_graphic_location(api_object=line)
+    grid.add_diagram(diagram)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.show()
+    qt_app.processEvents()
+    graphic = widget.graphics_manager.query(line)
+    assert isinstance(graphic, LineGraphicItem)
+    # Deleting a protected branch or its bus must preserve both the model and its graphic.
+    grid.delete_line(line)
+    grid.delete_branch(line)
+    grid.delete_bus(bus_from, delete_associated=True)
+    grid.delete_buses([bus_from, bus_to], delete_associated=True)
+    assert line in grid.lines and bus_from in grid.buses and bus_to in grid.buses
+    response: _ProtectionDeletionDialogDriver = _ProtectionDeletionDialogDriver(QtWidgets.QMessageBox.StandardButton.Ok)
+    QtCore.QTimer.singleShot(0, response.respond)
+    assert not widget.remove_element(device=line, graphic_object=graphic, delete_from_db=True)
+    assert 'feeder relay' in response.message
+    assert widget.graphics_manager.query(line) is graphic
+    bus_graphic = widget.graphics_manager.query(bus_from)
+    response = _ProtectionDeletionDialogDriver(QtWidgets.QMessageBox.StandardButton.Ok)
+    QtCore.QTimer.singleShot(0, response.respond)
+    assert not widget.remove_element(device=bus_from, graphic_object=bus_graphic, delete_from_db=True)
+    assert 'feeder relay' in response.message
+    assert widget.graphics_manager.query(bus_from) is bus_graphic and line in grid.lines
+    deletion: _BlockedBranchDeletionDriver = _BlockedBranchDeletionDriver()
+    QtCore.QTimer.singleShot(0, deletion.accept)
+    assert widget.delete_with_dialogue(selected=[bus_graphic], delete_from_db=True) == (False, False)
+    assert 'feeder relay' in deletion.response.message
+    assert bus_from in grid.buses and line in grid.lines
+    assert widget.graphics_manager.query(bus_from) is bus_graphic
+    assert widget.graphics_manager.query(line) is graphic
+    assert grid.convert_line_to_transformer(line) is None
+    assert grid.convert_line_to_switch(line) is None
+    assert grid.convert_line_to_series_reactance(line) is None
+    assert grid.convert_line_to_hvdc(line) is None
+    assert grid.convert_line_to_vsc(line) is None
+    assert grid.convert_line_to_upfc(line) is None
+    assert len(grid.lines) == 1 and not grid.transformers2w and not grid.switch_devices
+    assert not grid.series_reactances and not grid.hvdc_lines and not grid.vsc_devices and not grid.upfc_devices
+    response = _ProtectionDeletionDialogDriver(QtWidgets.QMessageBox.StandardButton.Ok)
+    QtCore.QTimer.singleShot(0, response.respond)
+    widget.convert_line_to_switch(line, graphic)
+    assert 'feeder relay' in response.message
+    assert widget.graphics_manager.query(line) is graphic and line in grid.lines
+    menu: QtWidgets.QMenu = QtWidgets.QMenu()
+    graphic.add_protection_menu(menu)
+    action = next(item for item in menu.actions() if item.text() == 'Delete protection device')
+    response = _ProtectionDeletionDialogDriver(QtWidgets.QMessageBox.StandardButton.Ok)
+    QtCore.QTimer.singleShot(0, response.respond)
+    action.trigger()
+    assert 'grading' in response.message
+    assert relay in grid.get_elements_by_type(DeviceType.OvercurrentRelayDevice)
+    grid.delete_element(pair)
+    response = _ProtectionDeletionDialogDriver(QtWidgets.QMessageBox.StandardButton.No)
+    QtCore.QTimer.singleShot(0, response.respond)
+    action.trigger()
+    assert relay in grid.get_elements_by_type(DeviceType.OvercurrentRelayDevice)
+    response = _ProtectionDeletionDialogDriver(QtWidgets.QMessageBox.StandardButton.Yes)
+    QtCore.QTimer.singleShot(0, response.respond)
+    action.trigger()
+    assert not grid.get_elements_by_type(DeviceType.OvercurrentRelayDevice)
+    assert not graphic._protection_markers
+    output: Path = tmp_path / 'deleted_protection.veragrid'
+    assert not FileSave(grid, str(output)).save().has_errors()
+    restored: MultiCircuit = FileOpen(str(output)).open()
+    assert not restored.get_elements_by_type(DeviceType.OvercurrentRelayDevice)
+    replacement: OvercurrentRelayDevice = OvercurrentRelayDevice(device=line, name='replacement')
+    second_fuse: FuseDevice = FuseDevice(device=line, name='feeder fuse')
+    grid.add_element(replacement)
+    grid.add_element(second_fuse)
+    graphic.redraw()
+    menu = QtWidgets.QMenu()
+    graphic.add_protection_menu(menu)
+    action = next(item for item in menu.actions() if item.text() == 'Delete protection device')
+    selector: _ProtectionSelectionDialogDriver = _ProtectionSelectionDialogDriver('feeder fuse')
+    QtCore.QTimer.singleShot(0, selector.select)
+    action.trigger()
+    assert second_fuse not in grid.get_elements_by_type(DeviceType.FuseDevice)
+    assert replacement in grid.get_elements_by_type(DeviceType.OvercurrentRelayDevice)
+    assert len(graphic._protection_markers) == 1
+    assert graphic._protection_markers[0].device is replacement
+    grid.delete_element(replacement)
+    widget.convert_line_to_switch(line, graphic)
+    assert line not in grid.lines and len(grid.switch_devices) == 1
+    widget.close()
+
+
+def test_schematic_protection_changes_refresh_database(qt_app: QtWidgets.QApplication) -> None:
+    """Create, edit, and delete a relay while its database table is open.
+
+    :param qt_app: Qt application.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    bus_from: Bus = grid.add_bus(Bus(name='from', Vnom=20.0))
+    bus_to: Bus = grid.add_bus(Bus(name='to', Vnom=20.0))
+    line: Line = grid.add_line(Line(name='feeder', bus_from=bus_from, bus_to=bus_to))
+    diagram: SchematicDiagram = SchematicDiagram(name='protection')
+    diagram.update_graphic_location(api_object=bus_from, x=0, y=0, w=180, h=40)
+    diagram.update_graphic_location(api_object=bus_to, x=300, y=0, w=180, h=40)
+    diagram.update_graphic_location(api_object=line)
+    grid.add_diagram(diagram)
+    gui: VeraGridMainGUI = VeraGridMainGUI()
+    gui.circuit = grid
+    gui.setup_objects_tree()
+    tree = gui.ui.dataStructuresTreeView
+    tree_model = tree.model()
+    selected: QtCore.QModelIndex = QtCore.QModelIndex()
+    for group_row in range(tree_model.rowCount()):
+        group_index: QtCore.QModelIndex = tree_model.index(group_row, 0)
+        for device_row in range(tree_model.rowCount(group_index)):
+            candidate: QtCore.QModelIndex = tree_model.index(device_row, 0, group_index)
+            if candidate.data(QtCore.Qt.ItemDataRole.UserRole) == DeviceType.OvercurrentRelayDevice:
+                selected = candidate
+            else:
+                pass
+    assert selected.isValid()
+    tree.selectionModel().select(selected, QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect)
+    gui.view_objects_data()
+    assert gui.ui.dataStructureTableView.model().rowCount() == 0
+    widget: SchematicWidget = SchematicWidget(gui=gui, diagram=diagram)
+    gui.diagram_widgets_list.append(widget)
+    widget.show()
+    qt_app.processEvents()
+    graphic = widget.graphics_manager.query(line)
+    assert isinstance(graphic, LineGraphicItem)
+    try:
+        driver: _RelayEditorDriver = _RelayEditorDriver()
+        QtCore.QTimer.singleShot(0, driver.apply)
+        graphic.add_overcurrent_relay()
+        assert gui.ui.dataStructureTableView.model().rowCount() == 1
+        marker_driver: _ProtectionMarkerEditorDriver = _ProtectionMarkerEditorDriver()
+        QtCore.QTimer.singleShot(0, marker_driver.apply)
+        graphic._protection_markers[0].edit_device()
+        model = gui.ui.dataStructureTableView.model()
+        assert model.rowCount() == 1
+        assert any(model.index(0, column).data() == 'renamed relay' for column in range(model.columnCount()))
+        response: _ProtectionDeletionDialogDriver = _ProtectionDeletionDialogDriver(QtWidgets.QMessageBox.StandardButton.Yes)
+        QtCore.QTimer.singleShot(0, response.respond)
+        graphic._protection_markers[0].delete_device()
+        assert gui.ui.dataStructureTableView.model().rowCount() == 0
+        assert not grid.get_elements_by_type(DeviceType.OvercurrentRelayDevice)
+    finally:
+        gui.diagram_widgets_list.remove(widget)
+        widget.close()
+        gui.circuit = MultiCircuit()
+        gui.close()
+        gui.deleteLater()
 
 
 def test_group_selected_buses_and_ungroup(qt_app: QtWidgets.QApplication) -> None:
@@ -1492,3 +2031,111 @@ def test_schematic_draws_existing_fluid_node_to_bus_lines(qt_app: QtWidgets.QApp
     for line in fluid_lines:
         line_graphic: ALL_GRAPHICS | None = widget.graphics_manager.query(elm=line)
         assert isinstance(line_graphic, LineGraphicItem)
+
+
+def test_protection_symbols_show_individual_devices_and_follow_breaker(qt_app: QtWidgets.QApplication,
+                                                                      tmp_path: Path) -> None:
+    """Show distinct devices, their monitored terminal and a moving controlled breaker.
+
+    :param qt_app: Qt application fixture.
+    :param tmp_path: Temporary project directory.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    source: Bus = grid.add_bus(Bus(name='Source', Vnom=20.0))
+    middle: Bus = grid.add_bus(Bus(name='Middle', Vnom=20.0))
+    end: Bus = grid.add_bus(Bus(name='End', Vnom=20.0))
+    feeder: Line = grid.add_line(Line(name='Feeder', bus_from=source, bus_to=middle))
+    breaker: Switch = grid.add_switch(Switch(name='Breaker', bus_from=middle, bus_to=end))
+    first: OvercurrentRelayDevice = OvercurrentRelayDevice(name='First', device=feeder, breaker=breaker)
+    second: OvercurrentRelayDevice = OvercurrentRelayDevice(name='Second', device=feeder, breaker=breaker)
+    grid.add_element(first)
+    grid.add_element(second)
+    diagram: SchematicDiagram = SchematicDiagram(name='Protections')
+    diagram.update_graphic_location(api_object=source, x=0, y=0, w=100, h=30)
+    diagram.update_graphic_location(api_object=middle, x=300, y=0, w=100, h=30)
+    diagram.update_graphic_location(api_object=end, x=600, y=0, w=100, h=30)
+    diagram.update_graphic_location(api_object=feeder)
+    diagram.update_graphic_location(api_object=breaker)
+    grid.add_diagram(diagram)
+    gui: _DiagramGuiStub = _DiagramGuiStub(grid)
+    widget: SchematicWidget = SchematicWidget(gui=gui, diagram=diagram)
+    gui.widgets.append(widget)
+    widget.show()
+    qt_app.processEvents()
+    feeder_graphic = widget.graphics_manager.query(feeder)
+    breaker_graphic = widget.graphics_manager.query(breaker)
+    assert isinstance(feeder_graphic, LineGraphicItem)
+    assert isinstance(breaker_graphic, LineGraphicTemplateItem)
+    assert len(feeder_graphic._protection_markers) == 2
+    marker = feeder_graphic._protection_markers[0]
+    assert marker.device is first
+    assert feeder_graphic._protection_markers[1].device is second
+    assert marker.pos() != feeder_graphic._protection_markers[1].pos()
+    assert marker.target is breaker_graphic and marker.trip_line.isVisible()
+    assert 'Feeder' in marker.toolTip() and 'Breaker' in marker.toolTip()
+    view = widget.editor_graphics_view
+    view.centerOn(marker)
+    qt_app.processEvents()
+    start: QtCore.QPoint = view.mapFromScene(marker.mapToScene(marker.boundingRect().center()))
+    old_position: QtCore.QPointF = marker.pos()
+    QtTest.QTest.mousePress(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=start)
+    QtTest.QTest.mouseMove(view.viewport(), start + QtCore.QPoint(70, 50), delay=20)
+    QtTest.QTest.mouseRelease(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=start + QtCore.QPoint(70, 50))
+    qt_app.processEvents()
+    assert marker.pos() != old_position
+    sensed_point, segment = feeder_graphic.get_route_sample(0.18)
+    assert (marker.mapToParent(marker.sensing_line.line().p2()) - sensed_point).manhattanLength() < 0.01
+    saved_location = diagram.query_point(first)
+    assert saved_location is not None
+    source_graphic = widget.graphics_manager.query(source)
+    assert isinstance(source_graphic, BusGraphicItem)
+    source_graphic.setPos(source_graphic.pos() + QtCore.QPointF(30, 20))
+    qt_app.processEvents()
+    sensed_point, segment = feeder_graphic.get_route_sample(0.18)
+    assert abs(marker.pos().x() - sensed_point.x() - saved_location.x) < 0.01
+    assert abs(marker.pos().y() - sensed_point.y() - saved_location.y) < 0.01
+    moved_position: QtCore.QPointF = marker.pos()
+    feeder_graphic.redraw()
+    assert marker.pos() == moved_position
+    output: Path = tmp_path / 'protection_symbol_position.veragrid'
+    assert not FileSave(grid, str(output)).save().has_errors()
+    restored: MultiCircuit = FileOpen(str(output)).open()
+    restored_first = restored.get_elements_by_type(DeviceType.OvercurrentRelayDevice)[0]
+    restored_location = restored.diagrams[0].query_point(restored_first)
+    assert restored_location is not None
+    assert restored_location.x == saved_location.x and restored_location.y == saved_location.y
+    restored_widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(restored), diagram=restored.diagrams[0])
+    restored_widget.show()
+    qt_app.processEvents()
+    restored_graphic = restored_widget.graphics_manager.query(restored.lines[0])
+    assert isinstance(restored_graphic, LineGraphicItem)
+    restored_marker = next(item for item in restored_graphic._protection_markers if item.device is restored_first)
+    restored_point, segment = restored_graphic.get_route_sample(0.18)
+    assert abs(restored_marker.pos().x() - restored_point.x() - saved_location.x) < 0.01
+    assert abs(restored_marker.pos().y() - restored_point.y() - saved_location.y) < 0.01
+    restored_widget.close()
+    before: QtCore.QPointF = marker.trip_line.line().p2()
+    end_graphic = widget.graphics_manager.query(end)
+    assert isinstance(end_graphic, BusGraphicItem)
+    end_graphic.setPos(end_graphic.pos() + QtCore.QPointF(0, 100))
+    qt_app.processEvents()
+    assert marker.trip_line.line().p2() != before
+    first.breaker = None
+    feeder_graphic.refresh_protection_markers()
+    assert marker.target is None and not marker.trip_line.isVisible()
+    assert marker not in breaker_graphic._protection_trip_links
+    view = widget.editor_graphics_view
+    view.centerOn(marker)
+    qt_app.processEvents()
+    position: QtCore.QPoint = view.mapFromScene(marker.mapToScene(marker.boundingRect().center()))
+    QtTest.QTest.mouseClick(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=position)
+    assert marker.isSelected()
+    response: _ProtectionDeletionDialogDriver = _ProtectionDeletionDialogDriver(QtWidgets.QMessageBox.StandardButton.Yes)
+    QtCore.QTimer.singleShot(0, response.respond)
+    marker.delete_device()
+    assert first not in grid.get_elements_by_type(DeviceType.OvercurrentRelayDevice)
+    assert diagram.query_point(first) is None
+    assert len(feeder_graphic._protection_markers) == 1
+    assert feeder_graphic._protection_markers[0].device is second
+    widget.close()

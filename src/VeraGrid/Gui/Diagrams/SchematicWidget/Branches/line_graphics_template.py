@@ -11,7 +11,8 @@ from PySide6.QtGui import (QPen, QCursor, QPixmap, QBrush, QColor, QTransform, Q
                            QPainter, QPainterPath, QPainterPathStroker)
 from PySide6.QtWidgets import (QGraphicsLineItem, QGraphicsRectItem, QGraphicsPolygonItem,
                                QGraphicsEllipseItem, QGraphicsSceneMouseEvent, QGraphicsTextItem,
-                               QGraphicsPathItem, QStyleOptionGraphicsItem, QWidget, QMenu)
+                               QGraphicsPathItem, QGraphicsSceneContextMenuEvent,
+                               QStyleOptionGraphicsItem, QWidget, QMenu, QInputDialog)
 from VeraGrid.Gui.Diagrams.generic_graphics import (ACTIVE, DEACTIVATED, OTHER, GenericDiagramWidget, TRANSPARENT,
                                                     WHITE, DraggableLabelItem)
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.route_geometry import (merge_route_with_endpoints,
@@ -27,10 +28,14 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.slot_geometry import (Schema
 from VeraGrid.Gui.Diagrams.SchematicWidget.terminal_item import BarTerminalItem, RoundTerminalItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Fluid.fluid_node_graphics import FluidNodeGraphicItem
-from VeraGrid.Gui.messages import yes_no_question
+from VeraGrid.Gui.messages import yes_no_question, warning_msg
 from VeraGrid.Gui.gui_functions import add_menu_entry, add_sub_menu, translate_context_menu_text
+from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
+from VeraGrid.Gui.DeviceEditors.RelayDeviceEditor.relay_device_editor import RelayDeviceEditor
+from VeraGrid.Gui.DeviceEditors.FuseDeviceEditor.fuse_device_editor import FuseDeviceEditor
 
 from VeraGridEngine.Devices.Diagrams.schematic_layout import build_default_branch_route
+from VeraGridEngine.Devices.Diagrams.graphic_location import GraphicLocation
 from VeraGridEngine.Devices.Diagrams.diagram_group import DiagramGroup
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Substation.busbar import BusBar
@@ -46,7 +51,11 @@ from VeraGridEngine.Devices.Branches.hvdc_line import HvdcLine
 from VeraGridEngine.Devices.Fluid.fluid_node import FluidNode
 from VeraGridEngine.Devices.Fluid.fluid_path import FluidPath
 from VeraGridEngine.Devices.types import BRANCH_TYPES
-from VeraGridEngine.enumerations import SchematicAutoRouteStyle, SchematicRouteKind, SwitchGraphicType
+from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
+from VeraGridEngine.Devices.Protection.relay_device import OvercurrentRelayDevice
+from VeraGridEngine.Devices.Protection.fuse import FuseDevice
+from VeraGridEngine.Devices.Protection.recloser import RecloserDevice
+from VeraGridEngine.enumerations import SchematicAutoRouteStyle, SchematicRouteKind, SwitchGraphicType, DeviceType
 
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
@@ -1092,6 +1101,147 @@ class EndpointAlignmentHandleItem(QGraphicsEllipseItem):
         event.accept()
 
 
+class ProtectionMarkerItem(QGraphicsTextItem):
+    """A selectable protection device with sensing and trip connections."""
+
+    def __init__(self, parent_branch: LineGraphicTemplateItem,
+                 device: OvercurrentRelayDevice | FuseDevice) -> None:
+        """Create a symbol for one device.
+
+        :param parent_branch: Monitored branch graphic.
+        :param device: Protection device represented by this symbol.
+        :return: None.
+        """
+        QGraphicsTextItem.__init__(self, parent_branch)
+        self.parent_branch: LineGraphicTemplateItem = parent_branch
+        self.device: OvercurrentRelayDevice | FuseDevice = device
+        self.target: LineGraphicTemplateItem | None = None
+        self.sensing_line: QGraphicsLineItem = QGraphicsLineItem(self)
+        self.trip_line: QGraphicsLineItem = QGraphicsLineItem(self)
+        self.sensing_line.setPen(QPen(QColor('#398bc1'), 1.5, Qt.PenStyle.DotLine))
+        self.trip_line.setPen(QPen(QColor('#e88a28'), 1.5, Qt.PenStyle.DashLine))
+        self.sensing_line.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+        self.trip_line.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+        self.sensing_line.setZValue(-1)
+        self.trip_line.setZValue(-1)
+        self.setAcceptedMouseButtons(Qt.MouseButton.LeftButton | Qt.MouseButton.RightButton)
+        self.setCursor(QCursor(Qt.CursorShape.PointingHandCursor))
+        self.setFlag(self.GraphicsItemFlag.ItemIsSelectable, True)
+        self.setFlag(self.GraphicsItemFlag.ItemIsMovable, True)
+        self.setZValue(10)
+
+    def paint(self, painter: QPainter, option: QStyleOptionGraphicsItem, widget: QWidget | None = None) -> None:
+        """Draw an opaque relay box around the device's function labels.
+
+        :param painter: Scene painter.
+        :param option: Item painting options.
+        :param widget: Optional painting widget.
+        :return: None.
+        """
+        painter.save()
+        painter.setPen(QPen(QColor('#3b5368') if self.device.active else QColor('#888888'), 1.5))
+        painter.setBrush(QBrush(QColor('white')))
+        painter.drawRoundedRect(self.boundingRect(), 3.0, 3.0)
+        painter.restore()
+        QGraphicsTextItem.paint(self, painter, option, widget)
+
+    def update_connections(self) -> None:
+        """Update sensing and trip lines after either branch moves.
+
+        :return: None.
+        """
+        point: QPointF
+        segment: tuple[tuple[float, float], tuple[float, float]]
+        point, segment = self.parent_branch.get_route_sample(0.82 if self.device.terminal_to else 0.18)
+        rect: QRectF = self.boundingRect()
+        self.sensing_line.setLine(QLineF(QPointF(rect.width() / 2.0, rect.height()), self.mapFromParent(point)))
+        if self.target is not None and self.target.pos1 is not None and self.target.pos2 is not None:
+            target_point, segment = self.target.get_route_sample(0.5)
+            target_local: QPointF = self.mapFromItem(self.target, target_point)
+            self.trip_line.setLine(QLineF(QPointF(rect.width(), rect.height() / 2.0), target_local))
+            self.trip_line.show()
+        else:
+            self.trip_line.hide()
+
+    def set_target(self, target: LineGraphicTemplateItem | None) -> None:
+        """Observe the controlled switch graphic while it is visible.
+
+        :param target: Switch graphic, or None if it is absent from the diagram.
+        :return: None.
+        """
+        if self.target is not target:
+            if self.target is not None and self in self.target._protection_trip_links:
+                self.target._protection_trip_links.remove(self)
+            else:
+                pass
+            self.target = target
+            if target is not None:
+                target._protection_trip_links.append(self)
+            else:
+                pass
+        else:
+            pass
+        self.update_connections()
+
+    def mouseDoubleClickEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        """Open this particular device's editor.
+
+        :param event: Scene double-click event.
+        :return: None.
+        """
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.edit_device()
+            event.accept()
+        else:
+            QGraphicsTextItem.mouseDoubleClickEvent(self, event)
+
+    def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
+        """Move the tag, saving its offset from the monitored terminal.
+
+        :param event: Scene mouse event.
+        :return: None.
+        """
+        QGraphicsTextItem.mouseMoveEvent(self, event)
+        point: QPointF
+        segment: tuple[tuple[float, float], tuple[float, float]]
+        point, segment = self.parent_branch.get_route_sample(0.82 if self.device.terminal_to else 0.18)
+        offset: QPointF = self.pos() - point
+        diagram = self.parent_branch.editor.diagram
+        if diagram is not None:
+            diagram.update_graphic_location(api_object=self.device, x=offset.x(), y=offset.y())
+        else:
+            pass
+        self.update_connections()
+
+    def contextMenuEvent(self, event: QGraphicsSceneContextMenuEvent) -> None:
+        """Show actions for this particular device.
+
+        :param event: Scene context-menu event.
+        :return: None.
+        """
+        menu: QMenu = QMenu()
+        add_menu_entry(menu=menu, text=self.parent_branch.tr('Edit protection device'),
+                       icon_path=':/Icons/icons/edit.png', function_ptr=self.edit_device)
+        add_menu_entry(menu=menu, text=self.parent_branch.tr('Delete protection device'),
+                       icon_path=':/Icons/icons/delete.png', function_ptr=self.delete_device)
+        menu.exec(event.screenPos())
+        event.accept()
+
+    def edit_device(self) -> None:
+        """Edit this symbol's protection device.
+
+        :return: None.
+        """
+        self.parent_branch.edit_protection_device(self.device)
+
+    def delete_device(self) -> None:
+        """Delete this symbol's protection device, subject to references.
+
+        :return: None.
+        """
+        self.parent_branch.delete_protection_device_selected(self.device)
+
+
 class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
     """
     LineGraphicItem
@@ -1156,6 +1306,9 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         self._route_item = QGraphicsPathItem(parent=self)
         self._route_item.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
         self._route_item.setFlag(self.GraphicsItemFlag.ItemIsSelectable, False)
+        # Individual symbols remain attached to their monitored branch.
+        self._protection_markers: list[ProtectionMarkerItem] = list()
+        self._protection_trip_links: list[ProtectionMarkerItem] = list()
         # Render the branch stroke below symbols/arrows so converter/transformer
         # glyphs are not visually traversed by the line.
         self._route_item.setZValue(-5)
@@ -2197,6 +2350,354 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         else:
             return False
 
+    def add_protection_menu(self, menu: QMenu) -> None:
+        """Add relay actions to a supported branch's schematic context menu.
+
+        :param menu: Branch context menu.
+        :return: None.
+        """
+        if isinstance(self.api_object, BranchParent):
+            menu.addSeparator()
+            add_menu_entry(menu=menu, text=self.tr('Add overcurrent relay'),
+                           icon_path=':/Icons/icons/protection_relay.png', function_ptr=self.add_overcurrent_relay)
+            add_menu_entry(menu=menu, text=self.tr('Add fuse'),
+                           icon_path=':/Icons/icons/protection_fuse.png', function_ptr=self.add_fuse)
+            add_menu_entry(menu=menu, text=self.tr('Add recloser'),
+                           icon_path=':/Icons/icons/protection_recloser.png', function_ptr=self.add_recloser)
+            relays: list[OvercurrentRelayDevice] = self.editor.circuit.get_elements_by_type(DeviceType.OvercurrentRelayDevice)
+            if any(relay.device is self.api_object for relay in relays):
+                add_menu_entry(menu=menu, text=self.tr('Edit overcurrent relay'),
+                               icon_path=':/Icons/icons/protection_relay.png', function_ptr=self.edit_overcurrent_relay)
+            else:
+                pass
+            reclosers: list[RecloserDevice] = self.editor.circuit.get_elements_by_type(DeviceType.RecloserDevice)
+            if any(recloser.device is self.api_object for recloser in reclosers):
+                add_menu_entry(menu=menu, text=self.tr('Edit recloser'),
+                               icon_path=':/Icons/icons/protection_recloser.png', function_ptr=self.edit_recloser)
+            else:
+                pass
+            fuses: list[FuseDevice] = self.editor.circuit.get_elements_by_type(DeviceType.FuseDevice)
+            if any(fuse.device is self.api_object for fuse in fuses):
+                add_menu_entry(menu=menu, text=self.tr('Edit fuse'),
+                               icon_path=':/Icons/icons/protection_fuse.png', function_ptr=self.edit_fuse)
+            else:
+                pass
+            if (any(relay.device is self.api_object for relay in relays)
+                    or any(fuse.device is self.api_object for fuse in fuses)
+                    or any(recloser.device is self.api_object for recloser in reclosers)):
+                add_menu_entry(menu=menu, text=self.tr('Delete protection device'),
+                               icon_path=':/Icons/icons/delete.png', function_ptr=self.delete_protection_device)
+            else:
+                pass
+        else:
+            pass
+
+    def delete_protection_device(self) -> None:
+        """Delete a selected protection device if no coordination pair uses it.
+
+        :return: None.
+        """
+        self.delete_protection_at_terminal(None)
+
+    def select_protection_device(self, terminal_to: bool | None) -> OvercurrentRelayDevice | FuseDevice | None:
+        """Choose a protection device on this branch or a specified terminal.
+
+        :param terminal_to: Terminal filter, or None for the whole branch.
+        :return: Selected device, or None when selection is canceled.
+        """
+        matches: list[OvercurrentRelayDevice | FuseDevice] = list()
+        for device_type in (DeviceType.OvercurrentRelayDevice, DeviceType.FuseDevice, DeviceType.RecloserDevice):
+            for device in self.editor.circuit.get_elements_by_type(device_type):
+                if (isinstance(device, (OvercurrentRelayDevice, FuseDevice)) and device.device is self.api_object
+                        and (terminal_to is None or device.terminal_to == terminal_to)):
+                    matches.append(device)
+                else:
+                    pass
+        selected_device: OvercurrentRelayDevice | FuseDevice | None = None
+        if len(matches) == 1:
+            selected_device = matches[0]
+        elif len(matches) > 1:
+            labels: list[str] = [f'{device.name} ({device.idtag})' for device in matches]
+            selected: str
+            accepted: bool
+            selected, accepted = QInputDialog.getItem(self.editor, self.tr('Select protection device'),
+                                                      self.tr('Device'), labels, 0, False)
+            if accepted and selected in labels:
+                selected_device = matches[labels.index(selected)]
+            else:
+                pass
+        else:
+            pass
+        return selected_device
+
+    def edit_protection_at_terminal(self, terminal_to: bool) -> None:
+        """Edit a selected device attached to one branch terminal.
+
+        :param terminal_to: True for the to terminal.
+        :return: None.
+        """
+        selected_device: OvercurrentRelayDevice | FuseDevice | None = self.select_protection_device(terminal_to)
+        self.edit_protection_device(selected_device)
+
+    def edit_protection_device(self, selected_device: OvercurrentRelayDevice | FuseDevice | None) -> None:
+        """Open a specific protection device.
+
+        :param selected_device: Device to edit, or None.
+        :return: None.
+        """
+        if isinstance(selected_device, FuseDevice):
+            fuse_dialog: FuseDeviceEditor = FuseDeviceEditor(api_object=selected_device, circuit=self.editor.circuit)
+            exec_dialog_safely(dialog=fuse_dialog)
+            self.refresh_protection_views()
+        elif isinstance(selected_device, OvercurrentRelayDevice):
+            relay_dialog: RelayDeviceEditor = RelayDeviceEditor(api_object=selected_device, circuit=self.editor.circuit)
+            exec_dialog_safely(dialog=relay_dialog)
+            self.refresh_protection_views()
+        else:
+            pass
+
+    def delete_protection_at_terminal(self, terminal_to: bool | None) -> None:
+        """Delete a protection device, respecting coordination references.
+
+        :param terminal_to: Terminal filter, or None for the whole branch.
+        :return: None.
+        """
+        selected_device: OvercurrentRelayDevice | FuseDevice | None = self.select_protection_device(terminal_to)
+        self.delete_protection_device_selected(selected_device)
+
+    def delete_protection_device_selected(self, selected_device: OvercurrentRelayDevice | FuseDevice | None) -> None:
+        """Delete a specific protection device after checking references.
+
+        :param selected_device: Device to delete, or None.
+        :return: None.
+        """
+        if selected_device is not None:
+            blockers = self.editor.circuit.get_element_deletion_blockers(selected_device)
+            if len(blockers) > 0:
+                names: str = ', '.join(blocker.name for blocker in blockers)
+                warning_msg(self.tr('The element is still referenced by: {names}').format(names=names),
+                            self.tr('Element in use'))
+            elif yes_no_question(self.tr('Delete {name}?').format(name=selected_device.name),
+                                 self.tr('Delete'), parent=self.editor):
+                self.editor.circuit.delete_element(selected_device)
+                self.refresh_protection_views()
+            else:
+                pass
+        else:
+            pass
+
+    def refresh_protection_views(self) -> None:
+        """Refresh open schematic indicators and the relevant database table.
+
+        :return: None.
+        """
+        self.redraw()
+        self.editor.gui.refresh_schematic_protection()
+        selected_type: DeviceType | None = self.editor.gui.get_db_object_selected_type()
+        if selected_type in (DeviceType.OvercurrentRelayDevice, DeviceType.FuseDevice, DeviceType.RecloserDevice):
+            self.editor.gui.view_objects_data()
+        else:
+            pass
+
+    def add_overcurrent_relay(self) -> None:
+        """Create a relay for the branch and open its editor.
+
+        :return: None.
+        """
+        if isinstance(self.api_object, BranchParent):
+            relay: OvercurrentRelayDevice = OvercurrentRelayDevice(device=self.api_object,
+                                                                   name=f'{self.api_object.name} relay')
+            self.editor.circuit.add_element(relay)
+            dialog: RelayDeviceEditor = RelayDeviceEditor(api_object=relay, circuit=self.editor.circuit)
+            exec_dialog_safely(dialog=dialog)
+            self.refresh_protection_views()
+        else:
+            pass
+
+    def refresh_protection_markers(self) -> None:
+        """Show one symbol per device and connect it to its monitored terminal and breaker.
+
+        :return: None.
+        """
+        devices: list[OvercurrentRelayDevice | FuseDevice] = list()
+        for device_type in (DeviceType.OvercurrentRelayDevice, DeviceType.RecloserDevice, DeviceType.FuseDevice):
+            for device in self.editor.circuit.get_elements_by_type(device_type):
+                if device.device is self.api_object:
+                    devices.append(device)
+                else:
+                    pass
+        for marker in self._protection_markers[:]:
+            if marker.device not in devices:
+                marker.set_target(None)
+                self._protection_markers.remove(marker)
+                if marker.scene() is not None:
+                    marker.scene().removeItem(marker)
+                else:
+                    pass
+                marker.setParentItem(None)
+            else:
+                pass
+        for device in devices:
+            marker: ProtectionMarkerItem | None = next((item for item in self._protection_markers
+                                                        if item.device is device), None)
+            if marker is None:
+                marker = ProtectionMarkerItem(self, device)
+                self._protection_markers.append(marker)
+            else:
+                pass
+            functions: list[str] = list()
+            if isinstance(device, FuseDevice):
+                functions.append('Fuse')
+            else:
+                if isinstance(device, RecloserDevice):
+                    functions.append('79')
+                else:
+                    pass
+                for code, enabled in (('50', device.phase_enabled and device.phase_instantaneous > 0.0),
+                                      ('51', device.phase_enabled),
+                                      ('50N', device.ground_enabled and device.ground_instantaneous > 0.0),
+                                      ('51N', device.ground_enabled), ('46', device.negative_enabled), ('27', device.undervoltage_enabled),
+                                      ('59', device.overvoltage_enabled), ('32R', device.reverse_power_enabled),
+                                      ('47', device.negative_voltage_enabled), ('67', device.directional_enabled),
+                                      ('21', device.distance_enabled)):
+                    if enabled:
+                        functions.append(code)
+                    else:
+                        pass
+                if not functions:
+                    functions.append('Relay')
+                else:
+                    pass
+            marker.setPlainText(device.name + '\n' + ' / '.join(functions))
+            marker.setDefaultTextColor(QColor('#243e54') if device.active else QColor('#888888'))
+            breaker_name: str = device.breaker.name if device.breaker is not None else self.tr('Not assigned')
+            marker.setToolTip(self.tr('Device: {name}\nMonitors: {branch} ({terminal})\nControlled switch: {breaker}{inactive}').format(
+                name=device.name, branch=self.api_object.name,
+                terminal=self.tr('to') if device.terminal_to else self.tr('from'), breaker=breaker_name,
+                inactive='' if device.active else self.tr('\nInactive')))
+            point: QPointF
+            segment: tuple[tuple[float, float], tuple[float, float]]
+            point, segment = self.get_route_sample(0.82 if device.terminal_to else 0.18)
+            index: int = sum(1 for item in self._protection_markers[:self._protection_markers.index(marker)]
+                             if item.device.terminal_to == device.terminal_to)
+            location = self.editor.diagram.query_point(device) if self.editor.diagram is not None else None
+            if isinstance(location, GraphicLocation):
+                marker.setPos(point + QPointF(location.x, location.y))
+            else:
+                offset: QPointF = QPointF(-marker.boundingRect().width() / 2.0,
+                                          -60.0 - (index + 1) * marker.boundingRect().height())
+                marker.setPos(point + offset)
+                if self.editor.diagram is not None:
+                    self.editor.diagram.update_graphic_location(api_object=device, x=offset.x(), y=offset.y())
+                else:
+                    pass
+            target = self.editor.graphics_manager.query(device.breaker) if device.breaker is not None else None
+            marker.set_target(target if isinstance(target, LineGraphicTemplateItem) else None)
+            marker.show()
+
+    def edit_overcurrent_relay(self) -> None:
+        """Choose and edit one of the relays monitoring this branch.
+
+        :return: None.
+        """
+        relays: list[OvercurrentRelayDevice] = self.editor.circuit.get_elements_by_type(DeviceType.OvercurrentRelayDevice)
+        matches: list[OvercurrentRelayDevice] = [relay for relay in relays if relay.device is self.api_object]
+        if len(matches) == 1:
+            dialog: RelayDeviceEditor = RelayDeviceEditor(api_object=matches[0], circuit=self.editor.circuit)
+            exec_dialog_safely(dialog=dialog)
+        elif len(matches) > 1:
+            labels: list[str] = [f'{relay.name} ({relay.idtag})' for relay in matches]
+            selected: str
+            accepted: bool
+            selected, accepted = QInputDialog.getItem(self.editor, self.tr('Select relay'), self.tr('Relay'),
+                                                      labels, 0, False)
+            if accepted and selected in labels:
+                dialog = RelayDeviceEditor(api_object=matches[labels.index(selected)], circuit=self.editor.circuit)
+                exec_dialog_safely(dialog=dialog)
+            else:
+                pass
+        else:
+            pass
+        self.refresh_protection_views()
+
+    def add_fuse(self) -> None:
+        """Create a fuse for this branch and open its editor.
+
+        :return: None.
+        """
+        if isinstance(self.api_object, BranchParent):
+            fuse: FuseDevice = FuseDevice(device=self.api_object, name=f'{self.api_object.name} fuse')
+            self.editor.circuit.add_element(fuse)
+            dialog: FuseDeviceEditor = FuseDeviceEditor(api_object=fuse, circuit=self.editor.circuit)
+            exec_dialog_safely(dialog=dialog)
+            self.refresh_protection_views()
+        else:
+            pass
+
+    def add_recloser(self) -> None:
+        """Create a recloser for this branch and open its editor.
+
+        :return: None.
+        """
+        if isinstance(self.api_object, BranchParent):
+            recloser: RecloserDevice = RecloserDevice(device=self.api_object, name=f'{self.api_object.name} recloser')
+            self.editor.circuit.add_element(recloser)
+            dialog: RelayDeviceEditor = RelayDeviceEditor(api_object=recloser, circuit=self.editor.circuit)
+            exec_dialog_safely(dialog=dialog)
+            self.refresh_protection_views()
+        else:
+            pass
+
+    def edit_recloser(self) -> None:
+        """Choose and edit a recloser monitoring this branch.
+
+        :return: None.
+        """
+        reclosers: list[RecloserDevice] = self.editor.circuit.get_elements_by_type(DeviceType.RecloserDevice)
+        matches: list[RecloserDevice] = [recloser for recloser in reclosers if recloser.device is self.api_object]
+        if len(matches) == 1:
+            dialog: RelayDeviceEditor = RelayDeviceEditor(api_object=matches[0], circuit=self.editor.circuit)
+            exec_dialog_safely(dialog=dialog)
+        elif len(matches) > 1:
+            labels: list[str] = [f'{recloser.name} ({recloser.idtag})' for recloser in matches]
+            selected: str
+            accepted: bool
+            selected, accepted = QInputDialog.getItem(self.editor, self.tr('Select recloser'), self.tr('Recloser'),
+                                                      labels, 0, False)
+            if accepted and selected in labels:
+                dialog = RelayDeviceEditor(api_object=matches[labels.index(selected)], circuit=self.editor.circuit)
+                exec_dialog_safely(dialog=dialog)
+            else:
+                pass
+        else:
+            pass
+        self.refresh_protection_views()
+
+    def edit_fuse(self) -> None:
+        """Choose and edit a fuse monitoring the branch.
+
+        :return: None.
+        """
+        fuses: list[FuseDevice] = self.editor.circuit.get_elements_by_type(DeviceType.FuseDevice)
+        matches: list[FuseDevice] = [fuse for fuse in fuses if fuse.device is self.api_object]
+        if len(matches) == 1:
+            dialog: FuseDeviceEditor = FuseDeviceEditor(api_object=matches[0], circuit=self.editor.circuit)
+            exec_dialog_safely(dialog=dialog)
+        elif len(matches) > 1:
+            labels: list[str] = [f'{fuse.name} ({fuse.idtag})' for fuse in matches]
+            selected: str
+            accepted: bool
+            selected, accepted = QInputDialog.getItem(self.editor, self.tr('Select fuse'), self.tr('Fuse'),
+                                                      labels, 0, False)
+            if accepted and selected in labels:
+                dialog = FuseDeviceEditor(api_object=matches[labels.index(selected)], circuit=self.editor.circuit)
+                exec_dialog_safely(dialog=dialog)
+            else:
+                pass
+        else:
+            pass
+        self.refresh_protection_views()
+
     def contextMenuEvent(self, event) -> None:
         """
         Show a lightweight route-style menu for VSC terminal connector lines.
@@ -2477,6 +2978,9 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
                     self.symbol.redraw()
 
             self.refresh_route_handles()
+            self.refresh_protection_markers()
+            for marker in self._protection_trip_links:
+                marker.update_connections()
 
     def set_pen(self, pen, scale: float = 1.0):
         """

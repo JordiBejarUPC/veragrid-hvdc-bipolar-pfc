@@ -78,6 +78,7 @@ Contents
     md_source/optimal_power_flow.md
     md_source/sddp.md
     md_source/short_circuit.md
+    md_source/protection_coordination.md
     md_source/stochastic_power_flow.md
     md_source/continuation_power_flow.md
     md_source/sigma_analysis.md

@@ -836,7 +836,16 @@ def __multi_island_pf_nc_complete_support(nc: NumericalCircuit,
         indices = island.get_simulation_indices()
         Sbus_base = island.get_power_injections_pu()
 
-        if len(indices.vd) > 0:
+        if (island.nbus == 1 and island.nbr == 0 and island.nhvdc == 0 and island.nvsc == 0
+                and len(indices.vd) == 1):
+            # An isolated reference bus has no network equations to solve.
+            results.voltage[island.bus_data.original_idx] = island.bus_data.Vbus
+            results.Sbus[island.bus_data.original_idx] = (np.abs(island.bus_data.Vbus) ** 2
+                                                          * np.conj(island.get_Yshunt_bus_pu()) * island.Sbase)
+            report: ConvergenceReport = ConvergenceReport()
+            report.add(method=SolverType.NoSolver, converged=True, error=0.0, elapsed=0.0, iterations=0)
+            results.convergence_reports.append(report)
+        elif len(indices.vd) > 0:
 
             # call the numerical methods
             solution, report = __solve_island_complete_support(
@@ -926,7 +935,16 @@ def __multi_island_pf_nc_limited_support(nc: NumericalCircuit,
         Sbus_base = island.get_power_injections_pu()
         indices = island.get_simulation_indices(Sbus=Sbus_base)
 
-        if len(indices.vd) > 0:
+        if (island.nbus == 1 and island.nbr == 0 and island.nhvdc == 0 and island.nvsc == 0
+                and len(indices.vd) == 1):
+            # An isolated reference bus has no network equations to solve.
+            results.voltage[island.bus_data.original_idx] = island.bus_data.Vbus
+            results.Sbus[island.bus_data.original_idx] = (np.abs(island.bus_data.Vbus) ** 2
+                                                          * np.conj(island.get_Yshunt_bus_pu()) * island.Sbase)
+            report: ConvergenceReport = ConvergenceReport()
+            report.add(method=SolverType.NoSolver, converged=True, error=0.0, elapsed=0.0, iterations=0)
+            results.convergence_reports.append(report)
+        elif len(indices.vd) > 0:
 
             # call the numerical methods
             solution, report = __solve_island_limited_support(

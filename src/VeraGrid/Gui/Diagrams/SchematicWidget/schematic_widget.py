@@ -4460,6 +4460,19 @@ class SchematicWidget(BaseDiagramWidget):
             print("Branch's fluid nodes were not found in the diagram :(")
             return None
 
+    def report_blocked_line_conversion(self, line: Line) -> None:
+        """Explain why a line cannot be converted.
+
+        :param line: Line whose conversion was rejected.
+        :return: None.
+        """
+        blockers: list[ALL_DEV_TYPES] = self.circuit.get_element_deletion_blockers(line)
+        if blockers:
+            warning_msg(self.tr('The line is still referenced by: {names}').format(
+                names=', '.join(blocker.name for blocker in blockers)), self.tr('Element in use'))
+        else:
+            warning_msg(self.tr('The line is no longer in the circuit.'), self.tr('Cannot convert line'))
+
     def convert_line_to_hvdc(self, line: Line, line_graphic: LineGraphicItem):
         """
         Convert a line to HVDC, this is the GUI way to create HVDC objects
@@ -4468,6 +4481,11 @@ class SchematicWidget(BaseDiagramWidget):
         :return: Nothing
         """
         hvdc = self.circuit.convert_line_to_hvdc(line)
+        if hvdc is None:
+            self.report_blocked_line_conversion(line)
+            return
+        else:
+            pass
         self.diagram.copy_layout_state(source_api_object=line, target_api_object=hvdc)
 
         # add device to the schematic
@@ -4495,6 +4513,11 @@ class SchematicWidget(BaseDiagramWidget):
         :return: Nothing
         """
         transformer = self.circuit.convert_line_to_transformer(line)
+        if transformer is None:
+            self.report_blocked_line_conversion(line)
+            return
+        else:
+            pass
         self.diagram.copy_layout_state(source_api_object=line, target_api_object=transformer)
 
         # add device to the schematic
@@ -4523,6 +4546,11 @@ class SchematicWidget(BaseDiagramWidget):
         :return: Nothing
         """
         vsc = self.circuit.convert_line_to_vsc(line)
+        if vsc is None:
+            self.report_blocked_line_conversion(line)
+            return
+        else:
+            pass
         self.diagram.copy_layout_state(source_api_object=line, target_api_object=vsc)
 
         # add device to the schematic
@@ -4549,6 +4577,11 @@ class SchematicWidget(BaseDiagramWidget):
         :return: Nothing
         """
         upfc = self.circuit.convert_line_to_upfc(line)
+        if upfc is None:
+            self.report_blocked_line_conversion(line)
+            return
+        else:
+            pass
         self.diagram.copy_layout_state(source_api_object=line, target_api_object=upfc)
 
         # add device to the schematic
@@ -4576,6 +4609,11 @@ class SchematicWidget(BaseDiagramWidget):
         :return: Nothing
         """
         series_reactance = self.circuit.convert_line_to_series_reactance(line)
+        if series_reactance is None:
+            self.report_blocked_line_conversion(line)
+            return
+        else:
+            pass
         self.diagram.copy_layout_state(source_api_object=line, target_api_object=series_reactance)
 
         # add device to the schematic
@@ -4603,6 +4641,11 @@ class SchematicWidget(BaseDiagramWidget):
         :return: Nothing
         """
         switch = self.circuit.convert_line_to_switch(line)
+        if switch is None:
+            self.report_blocked_line_conversion(line)
+            return
+        else:
+            pass
         self.diagram.copy_layout_state(source_api_object=line, target_api_object=switch)
 
         # add device to the schematic
