@@ -3113,6 +3113,9 @@ class DeviceType(Enum):
     FuseDevice = 'Fuse'
     RecloserDevice = 'Recloser'
     ProtectionCoordinationPairDevice = 'Protection coordination pair'
+    ProtectionSequenceCaseDevice = 'Protection sequence case'
+    ProtectionDeviceGroupDevice = 'Protection device group'
+    ProtectionGroupMemberDevice = 'Protection group member'
 
     InvestmentDevice = 'Investment'
     InvestmentsGroupDevice = 'Investments Group'
@@ -4418,6 +4421,7 @@ class ResultTypes(Enum):
     # BranchReactiveLossesC = 'Branch reactive losses (C)'
 
     ShortCircuitInfo = 'Short-circuit information'
+    ProtectionCoordinationCasesReport = 'Protection coordination cases'
     ProtectionCoordinationReport = 'Protection coordination report'
     ProtectionFusePhaseReport = 'Fuse phase predictions (unchanged fault)'
     ProtectionFusePairReport = 'Fuse-pair phase coordination'
@@ -4429,6 +4433,7 @@ class ResultTypes(Enum):
     ProtectionDistanceReport = 'Distance protection'
     ProtectionDistanceZonesReport = 'Distance zone operation'
     ProtectionSensitivityReport = 'Protection pickup assessment'
+    ProtectionSequenceCasesReport = 'Protection sequence cases'
     ProtectionSequenceReport = 'Protection operation sequence'
     ProtectionSequenceFinalState = 'Protection sequence final fault state'
     ProtectionSequenceSwitchStates = 'Protection sequence final switch states'

@@ -125,7 +125,8 @@ def recalculate_after_opening(driver: ShortCircuitDriver, switches: list[Switch]
         raise ValueError('A successful base short-circuit study is required')
     elif driver.results.snapshot_signature[0] != short_circuit_snapshot_signature(driver.grid):
         raise ValueError('The electrical snapshot has changed; rerun the base fault study')
-    elif any(event.method != MethodShortCircuit.sequences for event in driver.grid.short_circuit_event):
+    elif any(event.method != MethodShortCircuit.sequences for index, event in enumerate(driver.grid.short_circuit_event)
+             if fault_index is None or index == fault_index):
         raise ValueError('Switching scenarios currently support sequence faults only')
     elif any(switch not in driver.grid.switch_devices or not switch.active for switch in switches):
         raise ValueError('Each requested switch must be closed and belong to the studied circuit')
@@ -157,7 +158,8 @@ def recalculate_after_opening(driver: ShortCircuitDriver, switches: list[Switch]
         else:
             fault: ShortCircuitDriver = ShortCircuitDriver(grid=scenario, options=deepcopy(driver.options),
                                                             pf_options=deepcopy(driver.pf_options),
-                                                            pf_results=power_flow.results, pf_results3ph=None)
+                                                            pf_results=power_flow.results, pf_results3ph=None,
+                                                            fault_indices=[fault_index] if fault_index is not None else None)
             if solve_fault and (fault_index is None or not fault_is_deenergized(fault, fault_index)):
                 fault.run()
                 if fault.logger.has_errors():
@@ -191,7 +193,8 @@ def recalculate_after_pole_switching(
         raise ValueError('A successful base short-circuit study is required')
     elif driver.results.snapshot_signature[0] != short_circuit_snapshot_signature(driver.grid):
         raise ValueError('The electrical snapshot has changed; rerun the base fault study')
-    elif any(event.method != MethodShortCircuit.phases for event in driver.grid.short_circuit_event):
+    elif any(event.method != MethodShortCircuit.phases for index, event in enumerate(driver.grid.short_circuit_event)
+             if fault_index is None or index == fault_index):
         raise ValueError('Pole switching requires phase-domain fault events')
     elif len({switch.idtag for switch, poles in switches}) != len(switches):
         raise ValueError('Each switch may be specified only once')
@@ -226,7 +229,8 @@ def recalculate_after_pole_switching(
         else:
             fault: ShortCircuitDriver = ShortCircuitDriver(grid=scenario, options=deepcopy(driver.options),
                                                             pf_options=deepcopy(driver.pf_options),
-                                                            pf_results=None, pf_results3ph=power_flow.results)
+                                                            pf_results=None, pf_results3ph=power_flow.results,
+                                                            fault_indices=[fault_index] if fault_index is not None else None)
             if solve_fault and (fault_index is None or not fault_is_deenergized(fault, fault_index)):
                 fault.run()
                 if fault.logger.has_errors():

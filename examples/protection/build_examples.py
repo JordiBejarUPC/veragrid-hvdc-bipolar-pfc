@@ -8,7 +8,7 @@ from pathlib import Path
 
 from VeraGridEngine.api import (Bus, FaultType, FileSave, FuseDevice, Generator, Line, MultiCircuit,
                                 OvercurrentRelayDevice, ProtectionCoordinationPair, RecloserDevice,
-                                ShortCircuitEvent, Switch)
+                                ShortCircuitEvent, Switch, ProtectionSequenceCase)
 from VeraGridEngine.Devices.Diagrams.schematic_diagram import SchematicDiagram
 from VeraGridEngine.enumerations import MethodShortCircuit, PhasesShortCircuit, ProtectionTimeMode
 
@@ -70,6 +70,8 @@ def make_relay_feeder() -> MultiCircuit:
                                                    r_fault=0.01))
     grid.add_short_circuit_event(ShortCircuitEvent(name='Junction phase-ground', device=junction,
                                                    fault_type=FaultType.LG, r_fault=0.01))
+    for event in grid.short_circuit_event:
+        grid.add_element(ProtectionSequenceCase(name=f'{event.name} permanent', fault=event))
     add_schematic(grid, 'Relay coordination feeder')
     return grid
 
@@ -121,6 +123,10 @@ def make_fuse_recloser_feeder() -> MultiCircuit:
     grid.add_short_circuit_event(ShortCircuitEvent(name='Three-phase fault', device=end, fault_type=FaultType.LLLG,
                                                    method=MethodShortCircuit.phases, phases=PhasesShortCircuit.abc,
                                                    r_fault=0.01))
+    for event in grid.short_circuit_event:
+        grid.add_element(ProtectionSequenceCase(name=f'{event.name} permanent', fault=event))
+    grid.add_element(ProtectionSequenceCase(name='Phase A temporary 0.30 s', fault=grid.short_circuit_event[0],
+                                            temporary_fault=True, clearing_time=0.3))
     add_schematic(grid, 'Fuse and recloser feeder')
     return grid
 

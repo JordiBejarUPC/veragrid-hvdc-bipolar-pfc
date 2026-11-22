@@ -22,6 +22,7 @@ from VeraGridEngine.Devices.Protection.relay_device import OvercurrentRelayDevic
 from VeraGridEngine.Devices.Protection.fuse import FuseDevice
 from VeraGridEngine.Devices.Protection.recloser import RecloserDevice
 from VeraGridEngine.Devices.Protection.coordination_pair import ProtectionCoordinationPair
+from VeraGridEngine.Devices.Protection.sequence_case import ProtectionSequenceCase, ProtectionDeviceGroup, ProtectionGroupMember
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.admittance_matrix import AdmittanceMatrix
 from VeraGridEngine.Devices.multiverse import MultiVerse, ScenarioNode

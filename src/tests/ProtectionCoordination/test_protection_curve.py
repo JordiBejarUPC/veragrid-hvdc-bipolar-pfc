@@ -616,16 +616,17 @@ def test_reduced_switch_monitor_sums_junction_currents(method: MethodShortCircui
     voltage_result = evaluate_device_fault(loop_fault, voltage_relay, 0)
     assert voltage_result.undervoltage_time == pytest.approx(0.1)
     assert voltage_result.minimum_voltage_pu is not None
-    assert np.isnan(voltage_result.phase_current_a) and np.isnan(voltage_result.ground_current_a)
-    assert np.isnan(voltage_result.negative_current_a)
+    assert voltage_result.phase_current_a == 0.0 and voltage_result.ground_current_a == 0.0
+    assert voltage_result.negative_current_a == 0.0 and not voltage_result.current_available
     normal_voltage = evaluate_prefault_device(loop_fault, voltage_relay)
     assert normal_voltage.undervoltage_time == pytest.approx(0.1)
-    assert np.isnan(normal_voltage.phase_current_a)
+    assert normal_voltage.phase_current_a == 0.0 and not normal_voltage.current_available
     voltage_study: ProtectionCoordinationDriver = ProtectionCoordinationDriver(
         loop_fault, [CoordinationPair(voltage_relay, backup, 0.3)])
     voltage_study.run()
     assert not voltage_study.logger.has_errors(), str(voltage_study.logger)
-    assert np.isnan(voltage_study.results.mdl(ResultTypes.ProtectionCoordinationReport).data[0, 0])
+    assert voltage_study.results.mdl(ResultTypes.ProtectionCoordinationReport).data[0, 0] == 0.0
+    assert not voltage_study.results.values_valid[0, 0]
     assert voltage_study.coordination_results[0].margin == pytest.approx(0.65)
     voltage_sequence: ProtectionSequenceDriver = ProtectionSequenceDriver(loop_fault, [voltage_relay], 0)
     voltage_sequence.run()
@@ -1045,7 +1046,7 @@ def test_relay_on_solved_grid(tmp_path: Path) -> None:
     assert study.coordination_results[0].margin == pytest.approx(0.35)
     assert study.coordination_results[0].coordinated is True
     table = study.results.mdl(ResultTypes.ProtectionCoordinationReport)
-    assert table.data.shape == (1, 9)
+    assert table.data.shape == (1, 10)
     assert table.data[0, 6] == pytest.approx(0.35)
     assert table.data[0, 8] == 1.0
     grid.delete_element(primary_device)
@@ -1575,12 +1576,13 @@ def test_fuse_phase_predictions_for_balanced_and_unbalanced_faults() -> None:
     for phase in range(3):
         expected_time: float | None = current_curve_operating_time(fuse.curve, expected[phase] / fuse.rated_current)
         if expected_time is None:
-            assert np.isnan(report.data[0, 3 * phase + 1:3 * phase + 3]).all()
+            assert np.all(report.data[0, 3 * phase + 1:3 * phase + 3] == 0.0)
+            assert not study.results.fuse_values_valid[0, 3 * phase + 1:3 * phase + 3].any()
         else:
             assert report.data[0, 3 * phase + 1] == pytest.approx(expected_time)
             assert report.data[0, 3 * phase + 2] == pytest.approx(expected_time + fuse.delay)
-    assert np.isnan(report.data[0, [1, 4, 7]]).any()
-    assert np.isfinite(report.data[0, [1, 4, 7]]).any()
+    assert not study.results.fuse_values_valid[0, [1, 4, 7]].all()
+    assert study.results.fuse_values_valid[0, [1, 4, 7]].any()
     assert np.allclose(report.data[1, [0, 3, 6]], report.data[1, 0])
     backup.ground_enabled = True
     backup.ground_pickup = 0.01
@@ -1596,7 +1598,7 @@ def test_fuse_phase_predictions_for_balanced_and_unbalanced_faults() -> None:
     for phase, name in enumerate(('A', 'B', 'C')):
         phase_points: list[ProtectionFaultPoint] = [point for point in points
                                                     if point.label == f'ground | fuse phase {name} clearing']
-        if np.isnan(report.data[0, 3 * phase + 1]):
+        if not study.results.fuse_values_valid[0, 3 * phase + 1]:
             assert len(phase_points) == 0
         else:
             assert len(phase_points) == 1
@@ -1658,7 +1660,7 @@ def test_fuse_phase_predictions_for_balanced_and_unbalanced_faults() -> None:
     assert phase_result.coordinated is True
     assert min(time for time in phase_result.backup.melting_times if time is not None) - latest < 0.0
     phase_report = phase_study.results.mdl(ResultTypes.ProtectionFusePairReport)
-    assert phase_report.data.shape == (6, 7)
+    assert phase_report.data.shape == (6, 8)
     paired_rows: np.ndarray = np.isfinite(phase_report.data[:3, 2])
     assert np.allclose(phase_report.data[:3, 2][paired_rows], margin)
     assert np.all(phase_report.data[:3, 4][paired_rows] == 1.0)
@@ -1671,7 +1673,7 @@ def test_fuse_phase_predictions_for_balanced_and_unbalanced_faults() -> None:
     assert conservative.coordination_results[0].phase_margins is None
     assert conservative.coordination_results[0].margin == pytest.approx(
         coordination_margin(conservative.coordination_results[0].primary, conservative.coordination_results[0].backup))
-    assert conservative.results.mdl(ResultTypes.ProtectionFusePairReport).data.shape == (0, 7)
+    assert conservative.results.mdl(ResultTypes.ProtectionFusePairReport).data.shape == (0, 8)
     by_phase.terminal_to = False
     unmatched: FuseDevice = FuseDevice(device=branch, name='unmatched fuse', rated_current=float(max(expected) * 10))
     unmatched.curve.parse([[1.0, 1.0]])
@@ -1699,8 +1701,10 @@ def test_fuse_phase_predictions_for_balanced_and_unbalanced_faults() -> None:
     assert not sensitivity.logger.has_errors(), str(sensitivity.logger)
     pickup_report = sensitivity.results.mdl(ResultTypes.ProtectionSensitivityReport)
     assert pickup_report.data[[0, 2, 4]].tolist() == [[1.0, 0.0], [0.0, 1.0], [0.0, 0.0]]
-    assert np.isnan(sensitivity.results.values[[0, 2, 4], 6]).all()
-    assert np.isnan(sensitivity.results.values[[0, 2, 4], 8]).all()
+    assert np.all(sensitivity.results.values[[0, 2, 4], 6] == 0.0)
+    assert np.all(sensitivity.results.values[[0, 2, 4], 8] == 0.0)
+    assert not sensitivity.results.values_valid[[0, 2, 4], 6].any()
+    assert not sensitivity.results.values_valid[[0, 2, 4], 8].any()
 
 
 def test_switching_scenario_recalculates_without_mutating_original() -> None:

@@ -104,7 +104,7 @@ def evaluate_fuse_fault(driver: ShortCircuitDriver, fuse: FuseDevice, fault_inde
             phase_times.append(operating_time)
             clearing_times.append(fuse_total_clearing_time(fuse, current_a, operating_time))
         return FuseFaultResult(measured.phase_current_a, measured.ground_current_a,
-                               tuple(phase_currents), tuple(phase_times), tuple(clearing_times))
+                               tuple(phase_currents), tuple(phase_times), tuple(clearing_times), measured.current_available)
 
 
 def evaluate_device_fault(driver: ShortCircuitDriver, device: OvercurrentRelayDevice,
@@ -194,7 +194,7 @@ def evaluate_prefault_device(driver: ShortCircuitDriver, device: OvercurrentRela
             clearing: list[float | None] = [fuse_total_clearing_time(device, current, time)
                                             for current, time in zip(phase_currents, melting)]
             return FuseFaultResult(measured.phase_current_a, measured.ground_current_a,
-                                   phase_currents, tuple(melting), tuple(clearing))
+                                   phase_currents, tuple(melting), tuple(clearing), measured.current_available)
         elif isinstance(device, OvercurrentRelayDevice):
             measured = apply_voltage_protection(driver, device, measured, None)
             measured = apply_reverse_power_protection(driver, device, relay, measured, None)
@@ -763,11 +763,12 @@ class RelayFaultResult:
                  "negative_current_a", "negative_time", "minimum_voltage_pu", "maximum_voltage_pu",
                  "undervoltage_time", "overvoltage_time", "active_power_kw", "reverse_power_time",
                  "negative_voltage_pu", "negative_voltage_time", "directional_currents_a", "directional_times",
-                 "distance_impedances", "distance_times", "distance_zone2_times", "distance_zone3_times")
+                 "distance_impedances", "distance_times", "distance_zone2_times", "distance_zone3_times", "current_available")
 
     def __init__(self, phase_current_a: float, ground_current_a: float, phase_time: float | None,
                  ground_time: float | None, clearing_time: float | None,
-                 negative_current_a: float = 0.0, negative_time: float | None = None) -> None:
+                 negative_current_a: float = 0.0, negative_time: float | None = None,
+                 current_available: bool = True) -> None:
         """Store evaluated currents and times.
 
         :param phase_current_a: Largest phase current in amperes.
@@ -777,8 +778,10 @@ class RelayFaultResult:
         :param clearing_time: Earliest operating time plus breaker time, or None.
         :param negative_current_a: Negative-sequence current in amperes.
         :param negative_time: Negative-sequence operating time, or None.
+        :param current_available: Whether current measurements are available.
         :return: None.
         """
+        self.current_available: bool = current_available
         self.phase_current_a: float = phase_current_a
         self.ground_current_a: float = ground_current_a
         self.phase_time: float | None = phase_time
@@ -809,7 +812,7 @@ class FuseFaultResult(RelayFaultResult):
 
     def __init__(self, phase_current_a: float, ground_current_a: float,
                  phase_currents_a: tuple[float, ...], melting_times: tuple[float | None, ...],
-                 clearing_times: tuple[float | None, ...]) -> None:
+                 clearing_times: tuple[float | None, ...], current_available: bool = True) -> None:
         """Record all three phase predictions and the first operation.
 
         :param phase_current_a: Largest phase current in amperes.
@@ -817,13 +820,14 @@ class FuseFaultResult(RelayFaultResult):
         :param phase_currents_a: Phase A, B and C currents in amperes.
         :param melting_times: Phase melting times, or None below pickup.
         :param clearing_times: Phase clearing times, including additional delay.
+        :param current_available: Whether current measurements are available.
         :return: None.
         """
         operating: list[float] = [time for time in melting_times if time is not None]
         clearing: list[float] = [time for time in clearing_times if time is not None]
         RelayFaultResult.__init__(self, phase_current_a, ground_current_a,
                                   min(operating) if operating else None, None,
-                                  min(clearing) if clearing else None)
+                                  min(clearing) if clearing else None, current_available=current_available)
         self.phase_currents_a: tuple[float, ...] = phase_currents_a
         self.melting_times: tuple[float | None, ...] = melting_times
         self.clearing_times: tuple[float | None, ...] = clearing_times
@@ -903,8 +907,8 @@ def evaluate_currents(relay: OvercurrentRelay, phase_current: float, ground_curr
         return RelayFaultResult(phase_current, ground_current, phase_time, ground_time, clearing_time,
                                 negative_current, negative_time)
     else:
-        return RelayFaultResult(float('nan'), float('nan'), phase_time, ground_time, clearing_time,
-                                float('nan'), negative_time)
+        return RelayFaultResult(0.0, 0.0, phase_time, ground_time, clearing_time,
+                                0.0, negative_time, current_available=False)
 
 
 def coordination_primary_clearing_time(primary: RelayFaultResult) -> float | None:

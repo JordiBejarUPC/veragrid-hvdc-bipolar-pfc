@@ -6,9 +6,10 @@
 
 from VeraGridEngine.api import (Bus, FaultType, Generator, Line, MultiCircuit, OvercurrentRelayDevice,
                                 PowerFlowDriver, PowerFlowOptions, ResultTypes, ShortCircuitDriver,
-                                ShortCircuitEvent, ShortCircuitOptions, Switch)
+                                ShortCircuitEvent, ShortCircuitOptions, Switch,
+                                ProtectionCoordinationPair, ProtectionSequenceCase)
 from VeraGridEngine.Simulations.ProtectionCoordination.protection_coordination_driver import (
-    CoordinationPair, ProtectionCoordinationDriver)
+    ProtectionCoordinationDriver)
 from VeraGridEngine.Simulations.ProtectionCoordination.protection_sequence_driver import ProtectionSequenceDriver
 
 
@@ -42,7 +43,13 @@ def main() -> None:
         phase_pickup=100.0, phase_delay=0.6, breaker_time=0.05)
     grid.add_element(primary)
     grid.add_element(backup)
-    grid.add_short_circuit_event(ShortCircuitEvent(name='Feeder fault', device=fault_bus, fault_type=FaultType.LLLG))
+    event: ShortCircuitEvent = ShortCircuitEvent(name='Feeder fault', device=fault_bus, fault_type=FaultType.LLLG)
+    grid.add_short_circuit_event(event)
+    grid.add_element(ProtectionCoordinationPair(name='Primary and backup', primary=primary, backup=backup,
+                                                 minimum_margin=0.3))
+    grid.add_element(ProtectionSequenceCase(name='Permanent fault', fault=event))
+    grid.add_element(ProtectionSequenceCase(name='Temporary fault', fault=event,
+                                            temporary_fault=True, clearing_time=0.1))
 
     options: PowerFlowOptions = PowerFlowOptions(control_q=False)
     power_flow: PowerFlowDriver = PowerFlowDriver(grid, options)
@@ -58,10 +65,9 @@ def main() -> None:
     else:
         pass
 
-    pair: CoordinationPair = CoordinationPair(primary, backup, minimum_margin=0.3)
-    coordination: ProtectionCoordinationDriver = ProtectionCoordinationDriver(fault, [pair])
+    coordination: ProtectionCoordinationDriver = ProtectionCoordinationDriver(fault)
     coordination.run()
-    sequence: ProtectionSequenceDriver = ProtectionSequenceDriver(fault, [primary, backup], fault_index=0)
+    sequence: ProtectionSequenceDriver = ProtectionSequenceDriver(fault)
     sequence.run()
     print(coordination.results.mdl(ResultTypes.ProtectionCoordinationReport).to_df())
     print(sequence.results.mdl(ResultTypes.ProtectionSequenceReport).to_df())

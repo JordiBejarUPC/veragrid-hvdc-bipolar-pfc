@@ -1859,8 +1859,18 @@ class DiagramsMain(ServerMain):
             sequence_results = self.session.get_results(SimulationTypes.ProtectionSequence_run)
             if isinstance(diagram_widget, SchematicWidget) and isinstance(sequence_results, ProtectionSequenceResults):
                 switches: dict[str, dev.Switch] = {switch.idtag: switch for switch in self.circuit.switch_devices}
+                selected_cases = self.ui.combinationsTreeView.selectedIndexes()
+                selected_id: str = selected_cases[0].data(QtCore.Qt.ItemDataRole.UserRole) if selected_cases else ''
+                case_matches: list[int] = [index for index, case_id in enumerate(sequence_results.case_idtags)
+                                           if case_id == selected_id]
+                case_index: int = (case_matches[0] if case_matches else
+                                   (0 if not selected_cases and len(sequence_results.case_names) <= 1 else -1))
                 for index, idtag in enumerate(sequence_results.switch_idtags):
-                    switch: dev.Switch | None = switches.get(idtag, None)
+                    if (len(sequence_results.switch_case_indices) > index
+                            and sequence_results.switch_case_indices[index] != case_index):
+                        switch: dev.Switch | None = None
+                    else:
+                        switch = switches.get(idtag, None)
                     if switch is not None and index < len(sequence_results.switch_states):
                         graphic = diagram_widget.graphics_manager.query(switch)
                         if isinstance(graphic, LineGraphicTemplateItem):
@@ -4092,6 +4102,9 @@ class DiagramsMain(ServerMain):
                                       min_bus_width=min_bus_width,
                                       max_bus_width=max_bus_width,
                                       sc_index=sel_idx)
+
+                elif current_study == SimulationTypes.ProtectionSequence_run:
+                    self.colour_diagrams()
 
                 elif current_study == sim.InvestmentsEvaluationDriver.tpe:
                     # delegate to the dedicated handler so this dispatcher stays small

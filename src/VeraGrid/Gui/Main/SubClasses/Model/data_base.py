@@ -1720,6 +1720,15 @@ class DataBaseTableMain(DiagramsMain):
             elif elm_type == DeviceType.ProtectionCoordinationPairDevice:
                 self.circuit.add_element(dev.ProtectionCoordinationPair())
 
+            elif elm_type == DeviceType.ProtectionSequenceCaseDevice:
+                self.circuit.add_element(dev.ProtectionSequenceCase())
+
+            elif elm_type == DeviceType.ProtectionDeviceGroupDevice:
+                self.circuit.add_element(dev.ProtectionDeviceGroup())
+
+            elif elm_type == DeviceType.ProtectionGroupMemberDevice:
+                self.circuit.add_element(dev.ProtectionGroupMember())
+
             elif elm_type in (DeviceType.OvercurrentRelayDevice, DeviceType.FuseDevice, DeviceType.RecloserDevice):
                 # Select a concrete monitored branch so the relay can be evaluated immediately.
                 relay_types: Tuple[DeviceType, ...] = (DeviceType.LineDevice, DeviceType.Transformer2WDevice,
@@ -2664,6 +2673,14 @@ class DataBaseTableMain(DiagramsMain):
                               text=self.tr("Edit"),
                               icon_path=":/Icons/icons/edit.png",
                               function_ptr=self.launch_object_editor)
+
+            if elm_type == DeviceType.ProtectionCoordinationPairDevice:
+                gf.add_menu_entry(menu=context_menu,
+                                  text=self.tr("Edit coordination pairs and plots"),
+                                  icon_path=":/Icons/icons/protection_coordination.png",
+                                  function_ptr=self.open_protection_coordination_editor)
+            else:
+                pass
 
             gf.add_menu_entry(menu=context_menu,
                               text=self.tr("Add"),

@@ -405,6 +405,18 @@
                        <string>Multiverse</string>
                       </attribute>
                       <layout class="QVBoxLayout" name="verticalLayout_48">
+                       <property name="leftMargin">
+                        <number>4</number>
+                       </property>
+                       <property name="topMargin">
+                        <number>1</number>
+                       </property>
+                       <property name="rightMargin">
+                        <number>4</number>
+                       </property>
+                       <property name="bottomMargin">
+                        <number>0</number>
+                       </property>
                        <item>
                         <widget class="QTreeView" name="multiverseTreeView">
                          <property name="frameShape">
@@ -479,13 +491,13 @@
                       </attribute>
                       <layout class="QVBoxLayout" name="verticalLayout">
                        <property name="leftMargin">
-                        <number>0</number>
+                        <number>4</number>
                        </property>
                        <property name="topMargin">
-                        <number>0</number>
+                        <number>1</number>
                        </property>
                        <property name="rightMargin">
-                        <number>0</number>
+                        <number>4</number>
                        </property>
                        <property name="bottomMargin">
                         <number>1</number>
@@ -1573,8 +1585,8 @@
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>98</width>
-                 <height>85</height>
+                 <width>281</width>
+                 <height>523</height>
                 </rect>
                </property>
                <attribute name="icon">
@@ -1984,6 +1996,54 @@
                     </widget>
                    </item>
                   </layout>
+                 </widget>
+                </item>
+               </layout>
+              </widget>
+              <widget class="QWidget" name="protectionResultsTab">
+               <attribute name="icon">
+                <iconset resource="../Icons/icons.qrc">
+                 <normaloff>:/Icons/icons/protection.png</normaloff>:/Icons/icons/protection.png</iconset>
+               </attribute>
+               <attribute name="title">
+                <string>Protections</string>
+               </attribute>
+               <layout class="QVBoxLayout" name="protectionResultsLayout">
+                <item>
+                 <widget class="QSplitter" name="protectionResultsSplitter">
+                  <property name="orientation">
+                   <enum>Qt::Orientation::Horizontal</enum>
+                  </property>
+                  <widget class="QTreeView" name="protectionResultsTreeView">
+                   <property name="toolTip">
+                    <string>Select a case or report to inspect its results</string>
+                   </property>
+                   <property name="headerHidden">
+                    <bool>true</bool>
+                   </property>
+                  </widget>
+                  <widget class="QSplitter" name="protectionDetailsSplitter">
+                   <property name="orientation"><enum>Qt::Orientation::Vertical</enum></property>
+                   <widget class="QWidget" name="protectionPlotPage">
+                    <layout class="QVBoxLayout" name="protectionPlotLayout">
+                     <property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property>
+                     <item>
+                      <layout class="QHBoxLayout" name="protectionPlotToolbarLayout">
+                       <item><widget class="QToolButton" name="protectionPlotSaveButton"><property name="toolTip"><string>Save plot as PNG or SVG</string></property><property name="icon"><iconset resource="../Icons/icons.qrc"><normaloff>:/Icons/icons/save.png</normaloff>:/Icons/icons/save.png</iconset></property></widget></item>
+                       <item><widget class="QToolButton" name="protectionPlotZoomInButton"><property name="toolTip"><string>Zoom in</string></property><property name="icon"><iconset resource="../Icons/icons.qrc"><normaloff>:/Icons/icons/zoom_in.png</normaloff>:/Icons/icons/zoom_in.png</iconset></property></widget></item>
+                       <item><widget class="QToolButton" name="protectionPlotZoomOutButton"><property name="toolTip"><string>Zoom out</string></property><property name="icon"><iconset resource="../Icons/icons.qrc"><normaloff>:/Icons/icons/zoom_out.png</normaloff>:/Icons/icons/zoom_out.png</iconset></property></widget></item>
+                       <item><widget class="QToolButton" name="protectionPlotResetButton"><property name="toolTip"><string>Reset zoom and show the full plot</string></property><property name="icon"><iconset resource="../Icons/icons.qrc"><normaloff>:/Icons/icons/redo.png</normaloff>:/Icons/icons/redo.png</iconset></property></widget></item>
+                       <item><spacer name="protectionPlotToolbarSpacer"><property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
+                      </layout>
+                     </item>
+                     <item><widget class="QWidget" name="protectionChartContainer"><layout class="QVBoxLayout" name="protectionChartLayout"><property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property></layout></widget></item>
+                    </layout>
+                   </widget>
+                   <widget class="QTableView" name="protectionResultsTableView">
+                    <property name="toolTip"><string>Details of the selected protection result</string></property>
+                    <property name="alternatingRowColors"><bool>true</bool></property>
+                   </widget>
+                  </widget>
                  </widget>
                 </item>
                </layout>

@@ -133,6 +133,9 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'fuse': dev.FuseDevice(),
         'recloser': dev.RecloserDevice(),
         'protection_coordination_pair': dev.ProtectionCoordinationPair(),
+        'protection_device_group': dev.ProtectionDeviceGroup(),
+        'protection_group_member': dev.ProtectionGroupMember(),
+        'protection_sequence_case': dev.ProtectionSequenceCase(),
 
         'remedial_action_group': dev.RemedialActionGroup(),
         'remedial_action': dev.RemedialAction(),

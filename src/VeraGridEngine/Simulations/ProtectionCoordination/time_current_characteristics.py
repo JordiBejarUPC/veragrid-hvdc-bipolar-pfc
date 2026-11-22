@@ -23,10 +23,11 @@ from VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_driver import 
 class ProtectionCharacteristic:
     """A protection element with its current referred to a common voltage."""
 
-    __slots__ = ('label', 'element', 'current_scale', 'delay', 'pickup_element')
+    __slots__ = ('label', 'element', 'current_scale', 'delay', 'pickup_element', 'primary')
 
     def __init__(self, label: str, element: OvercurrentElement | NegativeSequenceElement,
-                 current_scale: float, delay: float, pickup_element: OvercurrentElement | None = None) -> None:
+                 current_scale: float, delay: float, pickup_element: OvercurrentElement | None = None,
+                 primary: bool = False) -> None:
         """Record the element and its current and time conversions.
 
         :param label: Identification for the graph legend.
@@ -34,6 +35,7 @@ class ProtectionCharacteristic:
         :param current_scale: Device current divided by reference-side current.
         :param delay: Breaker or fuse clearing time to add to the operating time.
         :param pickup_element: Optional melting element that gates clearing.
+        :param primary: Whether the element belongs to the primary device.
         :return: None.
         """
         self.label: str = label
@@ -41,6 +43,7 @@ class ProtectionCharacteristic:
         self.current_scale: float = current_scale
         self.delay: float = delay
         self.pickup_element: OvercurrentElement | None = pickup_element
+        self.primary: bool = primary
 
     def operating_time(self, reference_current: float) -> float | None:
         """Evaluate a current on the reference side using the study algorithm.
@@ -215,7 +218,7 @@ def coordination_characteristics(primary: OvercurrentRelayDevice | FuseDevice,
                                                                     if clearing and device.clearing_curve.to_list() else None)
                         characteristics.append(ProtectionCharacteristic(
                             f'{device.name} {role}', fuse_element, current_scale, device.delay if clearing else 0.0,
-                            pickup_element))
+                            pickup_element, primary=clearing))
                         if device.clearing_curve.to_list():
                             other_curve = device.curve if clearing else device.clearing_curve
                             other_element: OvercurrentElement = OvercurrentElement(device.rated_current, curve=other_curve)
@@ -224,7 +227,7 @@ def coordination_characteristics(primary: OvercurrentRelayDevice | FuseDevice,
                             other_role: str = 'minimum melting' if clearing else 'total clearing'
                             characteristics.append(ProtectionCharacteristic(
                                 f'{device.name} {other_role}', other_element, current_scale,
-                                0.0 if clearing else device.delay, other_pickup))
+                                0.0 if clearing else device.delay, other_pickup, primary=clearing))
                         else:
                             pass
                 else:
@@ -250,14 +253,14 @@ def coordination_characteristics(primary: OvercurrentRelayDevice | FuseDevice,
                             if element is not None:
                                 characteristics.append(ProtectionCharacteristic(
                                     f'{device.name} {stage}{suffix} {role}', element, current_scale,
-                                    device.breaker_time if clearing else 0.0))
+                                    device.breaker_time if clearing else 0.0, primary=clearing))
                             else:
                                 pass
                     negative: NegativeSequenceElement | None = device_negative_element(device)
                     if negative is not None:
                         characteristics.append(ProtectionCharacteristic(
                             f'{device.name} negative sequence {role}', negative, current_scale,
-                            device.breaker_time if clearing else 0.0))
+                            device.breaker_time if clearing else 0.0, primary=clearing))
                     else:
                         pass
             if len(characteristics) == 0:

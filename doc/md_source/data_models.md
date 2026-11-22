@@ -936,6 +936,31 @@
 |color            |str             |    |False    |         |Color to paint                                          |False      |       |
 
 
+### FuseDevice
+
+|      name       |    class_type    |unit|mandatory|max_chars|                       descriptions                        |has_profile|comment|
+|-----------------|------------------|----|---------|---------|-----------------------------------------------------------|-----------|-------|
+|idtag            |str               |    |False    |         |Unique ID                                                  |False      |       |
+|name             |str               |    |False    |         |Name of the device.                                        |False      |       |
+|code             |str               |    |False    |         |Secondary ID                                               |False      |       |
+|rdfid            |str               |    |False    |         |RDF ID for further compatibility                           |False      |       |
+|action           |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.     |False      |       |
+|selected_to_merge|bool              |    |False    |         |Whether this object should be applied during diff merge.   |False      |       |
+|comment          |str               |    |False    |         |User comment                                               |False      |       |
+|diff_changes     |MergeInformation  |    |False    |         |                                                           |False      |       |
+|device_idtag     |str               |    |False    |         |Unique ID                                                  |False      |       |
+|tpe              |enum DeviceType   |    |False    |         |Device type                                                |False      |       |
+|device_name      |str               |    |False    |         |Device name                                                |False      |       |
+|device           |PhysicalDeviceType|    |False    |         |Device name                                                |False      |       |
+|terminal_to      |bool              |    |False    |         |Monitor the to terminal                                    |False      |       |
+|rated_current    |float             |A   |False    |         |Current multiplier for the fuse curve                      |False      |       |
+|delay            |float             |s   |False    |         |Additional clearing delay                                  |False      |       |
+|curve            |Time current curve|    |False    |         |Minimum melting time-current curve                         |False      |       |
+|clearing_curve   |Time current curve|    |False    |         |Total clearing time-current curve; empty uses melting curve|False      |       |
+|breaker          |Switch            |    |False    |         |Controlled switch                                          |False      |       |
+|active           |bool              |    |False    |         |Fuse enabled                                               |False      |       |
+
+
 ### Generator
 
 |          name          |       class_type        | unit  |mandatory|max_chars|                                            descriptions                                            |has_profile|comment|
@@ -1416,6 +1441,101 @@
 |region           |Region          |    |False    |         |Substation region, alternatively this can be obtained from the municipality|False      |       |
 
 
+### OvercurrentRelayDevice
+
+|            name             |        class_type         |unit|mandatory|max_chars|                                 descriptions                                 |has_profile|comment|
+|-----------------------------|---------------------------|----|---------|---------|------------------------------------------------------------------------------|-----------|-------|
+|idtag                        |str                        |    |False    |         |Unique ID                                                                     |False      |       |
+|name                         |str                        |    |False    |         |Name of the device.                                                           |False      |       |
+|code                         |str                        |    |False    |         |Secondary ID                                                                  |False      |       |
+|rdfid                        |str                        |    |False    |         |RDF ID for further compatibility                                              |False      |       |
+|action                       |enum ActionType            |    |False    |         |Object action to perform. Only used for model merging.                        |False      |       |
+|selected_to_merge            |bool                       |    |False    |         |Whether this object should be applied during diff merge.                      |False      |       |
+|comment                      |str                        |    |False    |         |User comment                                                                  |False      |       |
+|diff_changes                 |MergeInformation           |    |False    |         |                                                                              |False      |       |
+|device_idtag                 |str                        |    |False    |         |Unique ID                                                                     |False      |       |
+|tpe                          |enum DeviceType            |    |False    |         |Device type                                                                   |False      |       |
+|device_name                  |str                        |    |False    |         |Device name                                                                   |False      |       |
+|device                       |PhysicalDeviceType         |    |False    |         |Device name                                                                   |False      |       |
+|terminal_to                  |bool                       |    |False    |         |Monitor the to terminal instead of from                                       |False      |       |
+|phase_enabled                |bool                       |    |False    |         |Enable phase protection                                                       |False      |       |
+|phase_pickup                 |float                      |A   |False    |         |Phase pickup current                                                          |False      |       |
+|phase_delay                  |float                      |s   |False    |         |Phase operating time                                                          |False      |       |
+|ground_enabled               |bool                       |    |False    |         |Enable ground protection                                                      |False      |       |
+|ground_pickup                |float                      |A   |False    |         |Residual pickup current                                                       |False      |       |
+|ground_delay                 |float                      |s   |False    |         |Ground operating time                                                         |False      |       |
+|breaker                      |Switch                     |    |False    |         |Controlled circuit breaker                                                    |False      |       |
+|breaker_time                 |float                      |s   |False    |         |Breaker clearing time                                                         |False      |       |
+|active                       |bool                       |    |False    |         |Relay enabled                                                                 |False      |       |
+|phase_mode                   |enum ProtectionTimeMode    |    |False    |         |Phase timing mode                                                             |False      |       |
+|ground_mode                  |enum ProtectionTimeMode    |    |False    |         |Ground timing mode                                                            |False      |       |
+|phase_curve                  |Time current curve         |    |False    |         |Phase time-current curve                                                      |False      |       |
+|ground_curve                 |Time current curve         |    |False    |         |Ground time-current curve                                                     |False      |       |
+|phase_time_multiplier        |float                      |    |False    |         |Phase curve time multiplier                                                   |False      |       |
+|ground_time_multiplier       |float                      |    |False    |         |Ground curve time multiplier                                                  |False      |       |
+|phase_instantaneous          |float                      |A   |False    |         |Phase instantaneous pickup; zero disables                                     |False      |       |
+|ground_instantaneous         |float                      |A   |False    |         |Ground instantaneous pickup; zero disables                                    |False      |       |
+|negative_enabled             |bool                       |    |False    |         |Enable negative-sequence current protection (46)                              |False      |       |
+|negative_pickup              |float                      |A   |False    |         |Negative-sequence pickup current                                              |False      |       |
+|negative_base_current        |float                      |A   |False    |         |I-squared-t base current                                                      |False      |       |
+|negative_i2t                 |float                      |s   |False    |         |Negative-sequence I-squared-t limit in per-unit squared seconds               |False      |       |
+|negative_delay               |float                      |s   |False    |         |Fixed delay; zero uses I-squared-t timing                                     |False      |       |
+|undervoltage_enabled         |bool                       |    |False    |         |Enable undervoltage protection (27)                                           |False      |       |
+|undervoltage_pickup          |float                      |p.u.|False    |         |Undervoltage pickup voltage                                                   |False      |       |
+|undervoltage_delay           |float                      |s   |False    |         |Undervoltage operating time when no curve is set                              |False      |       |
+|undervoltage_curve           |Time voltage curve         |    |False    |         |Stepped undervoltage characteristic; overrides pickup and delay when populated|False      |       |
+|overvoltage_enabled          |bool                       |    |False    |         |Enable overvoltage protection (59)                                            |False      |       |
+|overvoltage_pickup           |float                      |p.u.|False    |         |Overvoltage pickup voltage                                                    |False      |       |
+|overvoltage_delay            |float                      |s   |False    |         |Overvoltage operating time when no curve is set                               |False      |       |
+|overvoltage_curve            |Time voltage curve         |    |False    |         |Stepped overvoltage characteristic; overrides pickup and delay when populated |False      |       |
+|reverse_power_enabled        |bool                       |    |False    |         |Enable reverse active power protection (32R)                                  |False      |       |
+|reverse_power_pickup         |float                      |kW  |False    |         |Reverse active power pickup at monitored terminal                             |False      |       |
+|reverse_power_delay          |float                      |s   |False    |         |Reverse active power operating time                                           |False      |       |
+|negative_voltage_enabled     |bool                       |    |False    |         |Enable negative-sequence voltage protection (47)                              |False      |       |
+|negative_voltage_pickup      |float                      |p.u.|False    |         |Negative-sequence voltage pickup on terminal base                             |False      |       |
+|negative_voltage_delay       |float                      |s   |False    |         |Negative-sequence voltage operating time                                      |False      |       |
+|directional_enabled          |bool                       |    |False    |         |Enable directional phase overcurrent protection (67)                          |False      |       |
+|directional_low_angle        |float                      |deg |False    |         |Low-current trip-line tilt angle                                              |False      |       |
+|directional_high_angle       |float                      |deg |False    |         |High-current trip-line tilt angle                                             |False      |       |
+|directional_low_current      |float                      |A   |False    |         |Low-current resistive trip setting                                            |False      |       |
+|directional_high_current     |float                      |A   |False    |         |High-current trip setting; zero disables                                      |False      |       |
+|directional_magnitude        |float                      |A   |False    |         |Current magnitude boundary; zero disables                                     |False      |       |
+|directional_delay            |float                      |s   |False    |         |Outer-region delay; zero uses phase curve if populated                        |False      |       |
+|directional_inner_delay      |float                      |s   |False    |         |Inner-region delay; negative disables, zero uses inner curve if populated     |False      |       |
+|directional_inner_pickup     |float                      |A   |False    |         |Inner-region curve current multiplier                                         |False      |       |
+|directional_inner_multiplier |float                      |    |False    |         |Inner-region curve time multiplier                                            |False      |       |
+|directional_power_blocking   |bool                       |    |False    |         |Block directional operation when positive-sequence active power is forward    |False      |       |
+|directional_inner_curve      |Time current curve         |    |False    |         |Inner directional region time-current curve                                   |False      |       |
+|distance_enabled             |bool                       |    |False    |         |Enable distance protection (21)                                               |False      |       |
+|distance_z1_magnitude        |float                      |Ω   |False    |         |Positive-sequence reach impedance magnitude                                   |False      |       |
+|distance_z1_angle            |float                      |deg |False    |         |Positive-sequence reach impedance angle                                       |False      |       |
+|distance_z0_magnitude        |float                      |Ω   |False    |         |Zero-sequence reach impedance magnitude                                       |False      |       |
+|distance_z0_angle            |float                      |deg |False    |         |Zero-sequence reach impedance angle                                           |False      |       |
+|distance_phase_reach         |float                      |p.u.|False    |         |Phase-loop reach multiplier                                                   |False      |       |
+|distance_ground_reach        |float                      |p.u.|False    |         |Ground-loop reach multiplier                                                  |False      |       |
+|distance_reverse             |bool                       |    |False    |         |Reverse the distance protection direction                                     |False      |       |
+|distance_delay               |float                      |s   |False    |         |Distance protection operating delay                                           |False      |       |
+|distance_zone2_enabled       |bool                       |    |False    |         |Enable distance zone 2                                                        |False      |       |
+|distance_zone2_phase_reach   |float                      |p.u.|False    |         |Zone 2 phase-loop reach multiplier                                            |False      |       |
+|distance_zone2_ground_reach  |float                      |p.u.|False    |         |Zone 2 ground-loop reach multiplier                                           |False      |       |
+|distance_zone2_reverse       |bool                       |    |False    |         |Reverse distance zone 2 direction                                             |False      |       |
+|distance_zone2_delay         |float                      |s   |False    |         |Distance zone 2 operating delay                                               |False      |       |
+|distance_zone3_enabled       |bool                       |    |False    |         |Enable distance zone 3                                                        |False      |       |
+|distance_zone3_phase_reach   |float                      |p.u.|False    |         |Zone 3 phase-loop reach multiplier                                            |False      |       |
+|distance_zone3_ground_reach  |float                      |p.u.|False    |         |Zone 3 ground-loop reach multiplier                                           |False      |       |
+|distance_zone3_reverse       |bool                       |    |False    |         |Reverse distance zone 3 direction                                             |False      |       |
+|distance_zone3_delay         |float                      |s   |False    |         |Distance zone 3 operating delay                                               |False      |       |
+|distance_characteristic      |enum DistanceCharacteristic|    |False    |         |Zone 1 distance characteristic                                                |False      |       |
+|distance_zone2_characteristic|enum DistanceCharacteristic|    |False    |         |Zone 2 distance characteristic                                                |False      |       |
+|distance_zone3_characteristic|enum DistanceCharacteristic|    |False    |         |Zone 3 distance characteristic                                                |False      |       |
+|phase_reset_mode             |enum ProtectionResetMode   |    |False    |         |Phase inverse-time element reset behavior                                     |False      |       |
+|ground_reset_mode            |enum ProtectionResetMode   |    |False    |         |Ground inverse-time element reset behavior                                    |False      |       |
+|phase_reset_time             |float                      |s   |False    |         |Phase full-travel reset time at zero current; zero uses IEC/IEEE value        |False      |       |
+|ground_reset_time            |float                      |s   |False    |         |Ground full-travel reset time at zero current; zero uses IEC/IEEE value       |False      |       |
+|phase_reset_curve            |Time current curve         |    |False    |         |Phase full-travel reset curve below pickup                                    |False      |       |
+|ground_reset_curve           |Time current curve         |    |False    |         |Ground full-travel reset curve below pickup                                   |False      |       |
+
+
 ### OverheadLineType
 
 |          name          |    class_type     |    unit    |mandatory|max_chars|                                  descriptions                                  |has_profile|comment|
@@ -1528,6 +1648,74 @@
 |sigma            |float             |    |False    |         |Uncertainty of the measurement                          |True       |       |
 
 
+### ProtectionCoordinationPair
+
+|      name       |    class_type    |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str               |    |False    |         |Unique ID                                               |False      |       |
+|name             |str               |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str               |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str               |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType   |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool              |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str               |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation  |    |False    |         |                                                        |False      |       |
+|primary          |PhysicalDeviceType|    |False    |         |Primary protection device                               |False      |       |
+|backup           |PhysicalDeviceType|    |False    |         |Backup protection device                                |False      |       |
+|minimum_margin   |float             |s   |False    |         |Minimum grading margin                                  |False      |       |
+|active           |bool              |    |False    |         |Include in coordination studies                         |False      |       |
+
+
+### ProtectionDeviceGroup
+
+|      name       |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str             |    |False    |         |Unique ID                                               |False      |       |
+|name             |str             |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str             |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str             |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation|    |False    |         |                                                        |False      |       |
+
+
+### ProtectionGroupMember
+
+|      name       |      class_type       |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|-----------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str                    |    |False    |         |Unique ID                                               |False      |       |
+|name             |str                    |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str                    |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str                    |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType        |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool                   |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str                    |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation       |    |False    |         |                                                        |False      |       |
+|group            |Protection device group|    |False    |         |Protection device group                                 |False      |       |
+|device           |PhysicalDeviceType     |    |False    |         |Protection device                                       |False      |       |
+|active           |bool                   |    |False    |         |Include this device in the group                        |False      |       |
+
+
+### ProtectionSequenceCase
+
+|      name       |      class_type       |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|-----------------|-----------------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag            |str                    |    |False    |         |Unique ID                                               |False      |       |
+|name             |str                    |    |False    |         |Name of the device.                                     |False      |       |
+|code             |str                    |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid            |str                    |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action           |enum ActionType        |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge|bool                   |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment          |str                    |    |False    |         |User comment                                            |False      |       |
+|diff_changes     |MergeInformation       |    |False    |         |                                                        |False      |       |
+|fault            |Short circuit event    |    |False    |         |Short-circuit event                                     |False      |       |
+|group            |Protection device group|    |False    |         |Device group; empty uses all active protections         |False      |       |
+|temporary_fault  |bool                   |    |False    |         |Fault clears at the configured time                     |False      |       |
+|clearing_time    |float                  |s   |False    |         |Time at which a temporary fault disappears              |False      |       |
+|active           |bool                   |    |False    |         |Include this case in sequence studies                   |False      |       |
+
+
 ### PtMeasurement
 
 |      name       |    class_type    |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
@@ -1626,6 +1814,116 @@
 |device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
 |value            |float             |    |False    |         |Value of the measurement                                |True       |       |
 |sigma            |float             |    |False    |         |Uncertainty of the measurement                          |True       |       |
+
+
+### RecloserDevice
+
+|            name             |        class_type         |unit|mandatory|max_chars|                                 descriptions                                 |has_profile|comment|
+|-----------------------------|---------------------------|----|---------|---------|------------------------------------------------------------------------------|-----------|-------|
+|idtag                        |str                        |    |False    |         |Unique ID                                                                     |False      |       |
+|name                         |str                        |    |False    |         |Name of the device.                                                           |False      |       |
+|code                         |str                        |    |False    |         |Secondary ID                                                                  |False      |       |
+|rdfid                        |str                        |    |False    |         |RDF ID for further compatibility                                              |False      |       |
+|action                       |enum ActionType            |    |False    |         |Object action to perform. Only used for model merging.                        |False      |       |
+|selected_to_merge            |bool                       |    |False    |         |Whether this object should be applied during diff merge.                      |False      |       |
+|comment                      |str                        |    |False    |         |User comment                                                                  |False      |       |
+|diff_changes                 |MergeInformation           |    |False    |         |                                                                              |False      |       |
+|device_idtag                 |str                        |    |False    |         |Unique ID                                                                     |False      |       |
+|tpe                          |enum DeviceType            |    |False    |         |Device type                                                                   |False      |       |
+|device_name                  |str                        |    |False    |         |Device name                                                                   |False      |       |
+|device                       |PhysicalDeviceType         |    |False    |         |Device name                                                                   |False      |       |
+|terminal_to                  |bool                       |    |False    |         |Monitor the to terminal instead of from                                       |False      |       |
+|phase_enabled                |bool                       |    |False    |         |Enable phase protection                                                       |False      |       |
+|phase_pickup                 |float                      |A   |False    |         |Phase pickup current                                                          |False      |       |
+|phase_delay                  |float                      |s   |False    |         |Phase operating time                                                          |False      |       |
+|ground_enabled               |bool                       |    |False    |         |Enable ground protection                                                      |False      |       |
+|ground_pickup                |float                      |A   |False    |         |Residual pickup current                                                       |False      |       |
+|ground_delay                 |float                      |s   |False    |         |Ground operating time                                                         |False      |       |
+|breaker                      |Switch                     |    |False    |         |Controlled circuit breaker                                                    |False      |       |
+|breaker_time                 |float                      |s   |False    |         |Breaker clearing time                                                         |False      |       |
+|active                       |bool                       |    |False    |         |Relay enabled                                                                 |False      |       |
+|phase_mode                   |enum ProtectionTimeMode    |    |False    |         |Phase timing mode                                                             |False      |       |
+|ground_mode                  |enum ProtectionTimeMode    |    |False    |         |Ground timing mode                                                            |False      |       |
+|phase_curve                  |Time current curve         |    |False    |         |Phase time-current curve                                                      |False      |       |
+|ground_curve                 |Time current curve         |    |False    |         |Ground time-current curve                                                     |False      |       |
+|phase_time_multiplier        |float                      |    |False    |         |Phase curve time multiplier                                                   |False      |       |
+|ground_time_multiplier       |float                      |    |False    |         |Ground curve time multiplier                                                  |False      |       |
+|phase_instantaneous          |float                      |A   |False    |         |Phase instantaneous pickup; zero disables                                     |False      |       |
+|ground_instantaneous         |float                      |A   |False    |         |Ground instantaneous pickup; zero disables                                    |False      |       |
+|negative_enabled             |bool                       |    |False    |         |Enable negative-sequence current protection (46)                              |False      |       |
+|negative_pickup              |float                      |A   |False    |         |Negative-sequence pickup current                                              |False      |       |
+|negative_base_current        |float                      |A   |False    |         |I-squared-t base current                                                      |False      |       |
+|negative_i2t                 |float                      |s   |False    |         |Negative-sequence I-squared-t limit in per-unit squared seconds               |False      |       |
+|negative_delay               |float                      |s   |False    |         |Fixed delay; zero uses I-squared-t timing                                     |False      |       |
+|undervoltage_enabled         |bool                       |    |False    |         |Enable undervoltage protection (27)                                           |False      |       |
+|undervoltage_pickup          |float                      |p.u.|False    |         |Undervoltage pickup voltage                                                   |False      |       |
+|undervoltage_delay           |float                      |s   |False    |         |Undervoltage operating time when no curve is set                              |False      |       |
+|undervoltage_curve           |Time voltage curve         |    |False    |         |Stepped undervoltage characteristic; overrides pickup and delay when populated|False      |       |
+|overvoltage_enabled          |bool                       |    |False    |         |Enable overvoltage protection (59)                                            |False      |       |
+|overvoltage_pickup           |float                      |p.u.|False    |         |Overvoltage pickup voltage                                                    |False      |       |
+|overvoltage_delay            |float                      |s   |False    |         |Overvoltage operating time when no curve is set                               |False      |       |
+|overvoltage_curve            |Time voltage curve         |    |False    |         |Stepped overvoltage characteristic; overrides pickup and delay when populated |False      |       |
+|reverse_power_enabled        |bool                       |    |False    |         |Enable reverse active power protection (32R)                                  |False      |       |
+|reverse_power_pickup         |float                      |kW  |False    |         |Reverse active power pickup at monitored terminal                             |False      |       |
+|reverse_power_delay          |float                      |s   |False    |         |Reverse active power operating time                                           |False      |       |
+|negative_voltage_enabled     |bool                       |    |False    |         |Enable negative-sequence voltage protection (47)                              |False      |       |
+|negative_voltage_pickup      |float                      |p.u.|False    |         |Negative-sequence voltage pickup on terminal base                             |False      |       |
+|negative_voltage_delay       |float                      |s   |False    |         |Negative-sequence voltage operating time                                      |False      |       |
+|directional_enabled          |bool                       |    |False    |         |Enable directional phase overcurrent protection (67)                          |False      |       |
+|directional_low_angle        |float                      |deg |False    |         |Low-current trip-line tilt angle                                              |False      |       |
+|directional_high_angle       |float                      |deg |False    |         |High-current trip-line tilt angle                                             |False      |       |
+|directional_low_current      |float                      |A   |False    |         |Low-current resistive trip setting                                            |False      |       |
+|directional_high_current     |float                      |A   |False    |         |High-current trip setting; zero disables                                      |False      |       |
+|directional_magnitude        |float                      |A   |False    |         |Current magnitude boundary; zero disables                                     |False      |       |
+|directional_delay            |float                      |s   |False    |         |Outer-region delay; zero uses phase curve if populated                        |False      |       |
+|directional_inner_delay      |float                      |s   |False    |         |Inner-region delay; negative disables, zero uses inner curve if populated     |False      |       |
+|directional_inner_pickup     |float                      |A   |False    |         |Inner-region curve current multiplier                                         |False      |       |
+|directional_inner_multiplier |float                      |    |False    |         |Inner-region curve time multiplier                                            |False      |       |
+|directional_power_blocking   |bool                       |    |False    |         |Block directional operation when positive-sequence active power is forward    |False      |       |
+|directional_inner_curve      |Time current curve         |    |False    |         |Inner directional region time-current curve                                   |False      |       |
+|distance_enabled             |bool                       |    |False    |         |Enable distance protection (21)                                               |False      |       |
+|distance_z1_magnitude        |float                      |Ω   |False    |         |Positive-sequence reach impedance magnitude                                   |False      |       |
+|distance_z1_angle            |float                      |deg |False    |         |Positive-sequence reach impedance angle                                       |False      |       |
+|distance_z0_magnitude        |float                      |Ω   |False    |         |Zero-sequence reach impedance magnitude                                       |False      |       |
+|distance_z0_angle            |float                      |deg |False    |         |Zero-sequence reach impedance angle                                           |False      |       |
+|distance_phase_reach         |float                      |p.u.|False    |         |Phase-loop reach multiplier                                                   |False      |       |
+|distance_ground_reach        |float                      |p.u.|False    |         |Ground-loop reach multiplier                                                  |False      |       |
+|distance_reverse             |bool                       |    |False    |         |Reverse the distance protection direction                                     |False      |       |
+|distance_delay               |float                      |s   |False    |         |Distance protection operating delay                                           |False      |       |
+|distance_zone2_enabled       |bool                       |    |False    |         |Enable distance zone 2                                                        |False      |       |
+|distance_zone2_phase_reach   |float                      |p.u.|False    |         |Zone 2 phase-loop reach multiplier                                            |False      |       |
+|distance_zone2_ground_reach  |float                      |p.u.|False    |         |Zone 2 ground-loop reach multiplier                                           |False      |       |
+|distance_zone2_reverse       |bool                       |    |False    |         |Reverse distance zone 2 direction                                             |False      |       |
+|distance_zone2_delay         |float                      |s   |False    |         |Distance zone 2 operating delay                                               |False      |       |
+|distance_zone3_enabled       |bool                       |    |False    |         |Enable distance zone 3                                                        |False      |       |
+|distance_zone3_phase_reach   |float                      |p.u.|False    |         |Zone 3 phase-loop reach multiplier                                            |False      |       |
+|distance_zone3_ground_reach  |float                      |p.u.|False    |         |Zone 3 ground-loop reach multiplier                                           |False      |       |
+|distance_zone3_reverse       |bool                       |    |False    |         |Reverse distance zone 3 direction                                             |False      |       |
+|distance_zone3_delay         |float                      |s   |False    |         |Distance zone 3 operating delay                                               |False      |       |
+|distance_characteristic      |enum DistanceCharacteristic|    |False    |         |Zone 1 distance characteristic                                                |False      |       |
+|distance_zone2_characteristic|enum DistanceCharacteristic|    |False    |         |Zone 2 distance characteristic                                                |False      |       |
+|distance_zone3_characteristic|enum DistanceCharacteristic|    |False    |         |Zone 3 distance characteristic                                                |False      |       |
+|phase_reset_mode             |enum ProtectionResetMode   |    |False    |         |Phase inverse-time element reset behavior                                     |False      |       |
+|ground_reset_mode            |enum ProtectionResetMode   |    |False    |         |Ground inverse-time element reset behavior                                    |False      |       |
+|phase_reset_time             |float                      |s   |False    |         |Phase full-travel reset time at zero current; zero uses IEC/IEEE value        |False      |       |
+|ground_reset_time            |float                      |s   |False    |         |Ground full-travel reset time at zero current; zero uses IEC/IEEE value       |False      |       |
+|phase_reset_curve            |Time current curve         |    |False    |         |Phase full-travel reset curve below pickup                                    |False      |       |
+|ground_reset_curve           |Time current curve         |    |False    |         |Ground full-travel reset curve below pickup                                   |False      |       |
+|fast_shots                   |int                        |    |False    |         |Number of fast shots                                                          |False      |       |
+|reclose_count                |int                        |    |False    |         |Number of reclose attempts (maximum four)                                     |False      |       |
+|reset_time                   |float                      |s   |False    |         |Closed time below pickup before shot counter resets                           |False      |       |
+|interval_1                   |float                      |s   |False    |         |First reclose interval                                                        |False      |       |
+|interval_2                   |float                      |s   |False    |         |Second reclose interval                                                       |False      |       |
+|interval_3                   |float                      |s   |False    |         |Third reclose interval                                                        |False      |       |
+|interval_4                   |float                      |s   |False    |         |Fourth reclose interval                                                       |False      |       |
+|phase_delayed_curve          |Time current curve         |    |False    |         |Delayed phase curve                                                           |False      |       |
+|ground_delayed_curve         |Time current curve         |    |False    |         |Delayed ground curve                                                          |False      |       |
+|phase_delayed_multiplier     |float                      |    |False    |         |Delayed phase time multiplier                                                 |False      |       |
+|ground_delayed_multiplier    |float                      |    |False    |         |Delayed ground time multiplier                                                |False      |       |
+|voltage_reclose_enabled      |bool                       |    |False    |         |Require voltage restoration before reclosing                                  |False      |       |
+|voltage_reclose_bus          |Bus                        |    |False    |         |Voltage supervision bus; empty uses monitored terminal                        |False      |       |
+|voltage_reclose_threshold    |float                      |p.u.|False    |         |Minimum restored phase voltage for reclosing                                  |False      |       |
+|voltage_reclose_mode         |enum RecloseVoltageMode    |    |False    |         |Require voltage on any or all phases                                          |False      |       |
 
 
 ### Region
@@ -2007,17 +2305,18 @@
 
 ### StochasticScenario
 
-|      name       |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
-|-----------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
-|idtag            |str             |    |False    |         |Unique ID                                               |False      |       |
-|name             |str             |    |False    |         |Name of the device.                                     |False      |       |
-|code             |str             |    |False    |         |Secondary ID                                            |False      |       |
-|rdfid            |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
-|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
-|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
-|comment          |str             |    |False    |         |User comment                                            |False      |       |
-|diff_changes     |MergeInformation|    |False    |         |                                                        |False      |       |
-|probability      |float           |p.u.|False    |         |Probability assigned to this stochastic trajectory.     |False      |       |
+|          name          |   class_type   |unit|mandatory|max_chars|                      descriptions                      |has_profile|comment|
+|------------------------|----------------|----|---------|---------|--------------------------------------------------------|-----------|-------|
+|idtag                   |str             |    |False    |         |Unique ID                                               |False      |       |
+|name                    |str             |    |False    |         |Name of the device.                                     |False      |       |
+|code                    |str             |    |False    |         |Secondary ID                                            |False      |       |
+|rdfid                   |str             |    |False    |         |RDF ID for further compatibility                        |False      |       |
+|action                  |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.  |False      |       |
+|selected_to_merge       |bool            |    |False    |         |Whether this object should be applied during diff merge.|False      |       |
+|comment                 |str             |    |False    |         |User comment                                            |False      |       |
+|diff_changes            |MergeInformation|    |False    |         |                                                        |False      |       |
+|transition_probabilities|AssociationsList|p.u.|False    |         |Conditional probabilities for the next scenario.        |False      |       |
+|probability             |float           |p.u.|False    |         |Probability assigned to this stochastic trajectory.     |False      |       |
 
 
 ### Substation
@@ -2107,6 +2406,9 @@
 |normal_open             |bool                  |     |False    |         |Normal position of the switch                                                                                                                                                                                                            |False      |       |
 |rated_current           |float                 |kA   |False    |         |Rated current of the switch device.                                                                                                                                                                                                      |False      |       |
 |graphic_type            |enum SwitchGraphicType|     |False    |         |Graphic to use in the schematic.                                                                                                                                                                                                         |False      |       |
+|phase_a_closed          |bool                  |     |False    |         |Phase A pole closed                                                                                                                                                                                                                      |False      |       |
+|phase_b_closed          |bool                  |     |False    |         |Phase B pole closed                                                                                                                                                                                                                      |False      |       |
+|phase_c_closed          |bool                  |     |False    |         |Phase C pole closed                                                                                                                                                                                                                      |False      |       |
 
 
 ### Technology
@@ -17019,7 +17321,7 @@ No table info.
 |       name        |    class_type     |unit|mandatory|max_chars|profiles|default_value|multiplicity|                           descriptions                            |comment|
 |-------------------|-------------------|----|---------|--------:|--------|-------------|------------|-------------------------------------------------------------------|-------|
 |ConductingEquipment|ConductingEquipment|    |True     |    65536|SV      |             |            |The conducting equipment associated with the status state variable.|       |
-|inService          |bool               |    |True     |    65536|OP      |             |            |The in service status as a result of topology processing.          |       |
+|inService          |bool               |    |True     |    65536|SV      |             |            |The in service status as a result of topology processing.          |       |
 
 
 ### SvTapStep
@@ -18320,13 +18622,13 @@ No table info.
 
 |          name          |       class_type       |unit|mandatory|max_chars|profiles|default_value|multiplicity|descriptions|comment|
 |------------------------|------------------------|----|---------|--------:|--------|-------------|------------|------------|-------|
-|description             |str                     |    |False    |    65536|DY      |             |            |            |       |
-|mRID                    |str                     |    |False    |    65536|DY      |             |            |            |       |
-|name                    |str                     |    |False    |    65536|DY      |             |            |            |       |
-|enabled                 |bool                    |    |False    |    65536|DY      |             |            |            |       |
-|RemoteInputSignal       |RemoteInputSignal       |    |False    |    65536|DY      |             |            |            |       |
-|ExcitationSystemDynamics|ExcitationSystemDynamics|    |False    |    65536|DY      |             |            |            |       |
-|tr                      |Seconds                 |    |False    |    65536|DY      |             |            |            |       |
+|description             |str                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|mRID                    |str                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|name                    |str                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|enabled                 |bool                    |    |False    |    65536|DY      |             |NaN         |            |       |
+|RemoteInputSignal       |RemoteInputSignal       |    |False    |    65536|DY      |             |NaN         |            |       |
+|ExcitationSystemDynamics|ExcitationSystemDynamics|    |False    |    65536|DY      |             |NaN         |            |       |
+|tr                      |Seconds                 |    |False    |    65536|DY      |             |NaN         |            |       |
 |GenICompensationForGenJ |GenICompensationForGenJ |    |False    |    65536|DY      |             |2..n        |            |       |
 
 
@@ -18732,15 +19034,15 @@ No table info.
 
 |         name          |      class_type       |unit|mandatory|max_chars|profiles|default_value|multiplicity|descriptions|comment|
 |-----------------------|-----------------------|----|---------|--------:|--------|-------------|------------|------------|-------|
-|description            |str                    |    |False    |    65536|DY      |             |            |            |       |
-|mRID                   |str                    |    |False    |    65536|DY      |             |            |            |       |
-|name                   |str                    |    |False    |    65536|DY      |             |            |            |       |
-|imax                   |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|imaxdip                |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|mdfslim                |bool                   |    |False    |    65536|DY      |             |            |            |       |
-|mqpri                  |bool                   |    |False    |    65536|DY      |             |            |            |       |
-|tufilt                 |Seconds                |    |False    |    65536|DY      |             |            |            |       |
-|WindTurbineType3or4IEC |WindTurbineType3or4IEC |    |False    |    65536|DY      |             |            |            |       |
+|description            |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
+|mRID                   |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
+|name                   |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
+|imax                   |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|imaxdip                |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|mdfslim                |bool                   |    |False    |    65536|DY      |             |NaN         |            |       |
+|mqpri                  |bool                   |    |False    |    65536|DY      |             |NaN         |            |       |
+|tufilt                 |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
+|WindTurbineType3or4IEC |WindTurbineType3or4IEC |    |False    |    65536|DY      |             |NaN         |            |       |
 |WindDynamicsLookupTable|WindDynamicsLookupTable|    |False    |    65536|DY      |             |2..n        |            |       |
 
 
@@ -18748,31 +19050,31 @@ No table info.
 
 |         name          |      class_type       |unit|mandatory|max_chars|profiles|default_value|multiplicity|descriptions|comment|
 |-----------------------|-----------------------|----|---------|--------:|--------|-------------|------------|------------|-------|
-|description            |str                    |    |False    |    65536|DY      |             |            |            |       |
-|mRID                   |str                    |    |False    |    65536|DY      |             |            |            |       |
-|name                   |str                    |    |False    |    65536|DY      |             |            |            |       |
-|dpmax                  |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|dtrisemaxlvrt          |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|kdtd                   |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|kip                    |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|kpp                    |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|mplvrt                 |bool                   |    |False    |    65536|DY      |             |            |            |       |
-|omegaoffset            |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|pdtdmax                |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|rramp                  |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|tdvs                   |Seconds                |    |False    |    65536|DY      |             |            |            |       |
-|temin                  |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|tomegafilt             |Seconds                |    |False    |    65536|DY      |             |            |            |       |
-|tpfilt                 |Seconds                |    |False    |    65536|DY      |             |            |            |       |
-|tpord                  |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|tufilt                 |Seconds                |    |False    |    65536|DY      |             |            |            |       |
-|tuscale                |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|twref                  |Seconds                |    |False    |    65536|DY      |             |            |            |       |
-|udvs                   |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|updip                  |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|wdtd                   |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|zeta                   |float                  |    |False    |    65536|DY      |             |            |            |       |
-|WindGenTurbineType3IEC |WindGenTurbineType3IEC |    |False    |    65536|DY      |             |            |            |       |
+|description            |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
+|mRID                   |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
+|name                   |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
+|dpmax                  |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|dtrisemaxlvrt          |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|kdtd                   |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|kip                    |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|kpp                    |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|mplvrt                 |bool                   |    |False    |    65536|DY      |             |NaN         |            |       |
+|omegaoffset            |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|pdtdmax                |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|rramp                  |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|tdvs                   |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
+|temin                  |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|tomegafilt             |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
+|tpfilt                 |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
+|tpord                  |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|tufilt                 |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
+|tuscale                |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|twref                  |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
+|udvs                   |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|updip                  |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|wdtd                   |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|zeta                   |float                  |    |False    |    65536|DY      |             |NaN         |            |       |
+|WindGenTurbineType3IEC |WindGenTurbineType3IEC |    |False    |    65536|DY      |             |NaN         |            |       |
 |WindDynamicsLookupTable|WindDynamicsLookupTable|    |False    |    65536|DY      |             |2..n        |            |       |
 
 
@@ -18863,32 +19165,32 @@ No table info.
 
 |         name          |      class_type       |unit|mandatory|max_chars|profiles|default_value|multiplicity|descriptions|comment|
 |-----------------------|-----------------------|----|---------|--------:|--------|-------------|------------|------------|-------|
-|description            |str                    |    |False    |    65536|DY      |             |            |            |       |
-|mRID                   |str                    |    |False    |    65536|DY      |             |            |            |       |
-|name                   |str                    |    |False    |    65536|DY      |             |            |            |       |
-|kirr                   |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|komegafilt             |float                  |    |False    |    65536|DY      |             |            |            |       |
-|kpfilt                 |float                  |    |False    |    65536|DY      |             |            |            |       |
-|kprr                   |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|rmax                   |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|rmin                   |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|tomegafilt             |Seconds                |    |False    |    65536|DY      |             |            |            |       |
-|tpfilt                 |Seconds                |    |False    |    65536|DY      |             |            |            |       |
+|description            |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
+|mRID                   |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
+|name                   |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
+|kirr                   |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|komegafilt             |float                  |    |False    |    65536|DY      |             |NaN         |            |       |
+|kpfilt                 |float                  |    |False    |    65536|DY      |             |NaN         |            |       |
+|kprr                   |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|rmax                   |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|rmin                   |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|tomegafilt             |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
+|tpfilt                 |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
 |WindDynamicsLookupTable|WindDynamicsLookupTable|    |False    |    65536|DY      |             |2..n        |            |       |
-|WindGenTurbineType2IEC |WindGenTurbineType2IEC |    |False    |    65536|DY      |             |            |            |       |
+|WindGenTurbineType2IEC |WindGenTurbineType2IEC |    |False    |    65536|DY      |             |NaN         |            |       |
 
 
 ### WindDynamicsLookupTable
 
 |          name          |           class_type           |unit|mandatory|max_chars|profiles|default_value|multiplicity|descriptions|comment|
 |------------------------|--------------------------------|----|---------|--------:|--------|-------------|------------|------------|-------|
-|description             |str                             |    |False    |    65536|DY      |             |            |            |       |
-|mRID                    |str                             |    |False    |    65536|DY      |             |            |            |       |
-|name                    |str                             |    |False    |    65536|DY      |             |            |            |       |
-|input                   |float                           |    |False    |    65536|DY      |             |            |            |       |
-|lookupTableFunctionType |enum WindLookupTableFunctionKind|    |False    |    65536|DY      |             |            |            |       |
-|output                  |float                           |    |False    |    65536|DY      |             |            |            |       |
-|sequence                |int                             |    |False    |    65536|DY      |             |            |            |       |
+|description             |str                             |    |False    |    65536|DY      |             |NaN         |            |       |
+|mRID                    |str                             |    |False    |    65536|DY      |             |NaN         |            |       |
+|name                    |str                             |    |False    |    65536|DY      |             |NaN         |            |       |
+|input                   |float                           |    |False    |    65536|DY      |             |NaN         |            |       |
+|lookupTableFunctionType |enum WindLookupTableFunctionKind|    |False    |    65536|DY      |             |NaN         |            |       |
+|output                  |float                           |    |False    |    65536|DY      |             |NaN         |            |       |
+|sequence                |int                             |    |False    |    65536|DY      |             |NaN         |            |       |
 |WindContCurrLimIEC      |WindContCurrLimIEC              |    |False    |    65536|DY      |             |0..1        |            |       |
 |WindContPType3IEC       |WindContPType3IEC               |    |False    |    65536|DY      |             |0..1        |            |       |
 |WindContRotorRIEC       |WindContRotorRIEC               |    |False    |    65536|DY      |             |0..1        |            |       |
@@ -19108,21 +19410,21 @@ No table info.
 
 |         name          |      class_type       |unit|mandatory|max_chars|profiles|default_value|multiplicity|descriptions|comment|
 |-----------------------|-----------------------|----|---------|--------:|--------|-------------|------------|------------|-------|
-|description            |str                    |    |False    |    65536|DY      |             |            |            |       |
-|mRID                   |str                    |    |False    |    65536|DY      |             |            |            |       |
-|name                   |str                    |    |False    |    65536|DY      |             |            |            |       |
-|dprefmax               |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|dprefmin               |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|kiwpp                  |float                  |    |False    |    65536|DY      |             |            |            |       |
-|kpwpp                  |float                  |    |False    |    65536|DY      |             |            |            |       |
-|prefmax                |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|prefmin                |PU                     |    |False    |    65536|DY      |             |            |            |       |
-|tpft                   |Seconds                |    |False    |    65536|DY      |             |            |            |       |
-|tpfv                   |Seconds                |    |False    |    65536|DY      |             |            |            |       |
-|twpffilt               |Seconds                |    |False    |    65536|DY      |             |            |            |       |
-|twppfilt               |Seconds                |    |False    |    65536|DY      |             |            |            |       |
+|description            |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
+|mRID                   |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
+|name                   |str                    |    |False    |    65536|DY      |             |NaN         |            |       |
+|dprefmax               |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|dprefmin               |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|kiwpp                  |float                  |    |False    |    65536|DY      |             |NaN         |            |       |
+|kpwpp                  |float                  |    |False    |    65536|DY      |             |NaN         |            |       |
+|prefmax                |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|prefmin                |PU                     |    |False    |    65536|DY      |             |NaN         |            |       |
+|tpft                   |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
+|tpfv                   |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
+|twpffilt               |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
+|twppfilt               |Seconds                |    |False    |    65536|DY      |             |NaN         |            |       |
 |WindDynamicsLookupTable|WindDynamicsLookupTable|    |False    |    65536|DY      |             |1..n        |            |       |
-|WindPlantIEC           |WindPlantIEC           |    |False    |    65536|DY      |             |            |            |       |
+|WindPlantIEC           |WindPlantIEC           |    |False    |    65536|DY      |             |NaN         |            |       |
 
 
 ### WindPlantIEC

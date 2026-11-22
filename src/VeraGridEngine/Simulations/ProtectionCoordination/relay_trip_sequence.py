@@ -471,8 +471,8 @@ def simulate_phase_trips(driver: ShortCircuitDriver, fuses: list[FuseDevice], fa
         raise ValueError('Fault index is outside the study')
     elif fault_clear_time is not None and (not math.isfinite(fault_clear_time) or fault_clear_time < 0.0):
         raise ValueError('Fault clearing time must be finite and nonnegative')
-    elif any(event.method != MethodShortCircuit.phases for event in driver.grid.short_circuit_event):
-        raise ValueError('Fuse pole sequencing requires phase-domain faults')
+    elif driver.grid.short_circuit_event[fault_index].method != MethodShortCircuit.phases:
+        raise ValueError('Fuse pole sequencing requires a phase-domain fault')
     elif (len(fuses) + len(relay_devices) == 0 or len({fuse.idtag for fuse in fuses}) != len(fuses)
           or len({relay.idtag for relay in relay_devices}) != len(relay_devices)):
         raise ValueError('Choose distinct protection devices to simulate')

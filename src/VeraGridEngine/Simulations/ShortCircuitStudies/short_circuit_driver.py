@@ -36,6 +36,7 @@ class ShortCircuitDriver(DriverTemplate):
         "pf_options",
         "opf_results",
         "options",
+        "fault_indices",
     )
 
     name = 'Short Circuit'
@@ -46,7 +47,8 @@ class ShortCircuitDriver(DriverTemplate):
                  pf_options: PowerFlowOptions | None,
                  pf_results: PowerFlowResults | None,
                  pf_results3ph: PowerFlowResults3Ph | None,
-                 opf_results: OptimalPowerFlowResults | None = None):
+                 opf_results: OptimalPowerFlowResults | None = None,
+                 fault_indices: list[int] | None = None):
         """
         ShortCircuitDriver class constructor
         :param grid: MultiCircuit Object
@@ -54,6 +56,7 @@ class ShortCircuitDriver(DriverTemplate):
         :param pf_options: PowerFlowOptions
         :param pf_results: PowerFlowResults
         :param opf_results: OptimalPowerFlowResults
+        :param fault_indices: Optional subset of event indices to solve while retaining result identities.
         """
         # assert isinstance(pf_results, PowerFlowResults)
         DriverTemplate.__init__(self, grid=grid)
@@ -65,6 +68,14 @@ class ShortCircuitDriver(DriverTemplate):
 
         # Options to use
         self.options: ShortCircuitOptions | None = options
+        if fault_indices is None:
+            self.fault_indices: list[int] | None = None
+        elif (len(set(fault_indices)) != len(fault_indices)
+              or any(not isinstance(index, int) or isinstance(index, bool)
+                     or index < 0 or index >= len(grid.short_circuit_event) for index in fault_indices)):
+            raise ValueError('Fault indices must be distinct valid event indices')
+        else:
+            self.fault_indices = list(fault_indices)
 
         # declare an empty results object
         n = grid.get_bus_number()
@@ -478,7 +489,8 @@ class ShortCircuitDriver(DriverTemplate):
                                        and any((switch.phase_a_closed, switch.phase_b_closed, switch.phase_c_closed))
                                        and not all((switch.phase_a_closed, switch.phase_b_closed, switch.phase_c_closed))]
         if (len(partial_switches) > 0
-                and any(event.method != MethodShortCircuit.phases for event in grid.short_circuit_event)):
+                and any(event.method != MethodShortCircuit.phases for index, event in enumerate(grid.short_circuit_event)
+                        if self.fault_indices is None or index in self.fault_indices)):
             self.logger.add_error('Partially open switches require phase-domain faults',
                                   value=', '.join(partial_switches))
             self._is_running = False
@@ -538,7 +550,8 @@ class ShortCircuitDriver(DriverTemplate):
 
         bus_dict = grid.get_bus_index_dict()
 
-        for k_sc, sc_definition in enumerate(grid.short_circuit_event):
+        for k_sc, sc_definition in ((index, event) for index, event in enumerate(grid.short_circuit_event)
+                                    if self.fault_indices is None or index in self.fault_indices):
 
             self.report_text("Running " + sc_definition.name + "...")
 

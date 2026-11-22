@@ -887,6 +887,9 @@ class MultiCircuit(Assets):
         cpy._fuses = copy.deepcopy(self._fuses, copy_memo)
         cpy._reclosers = copy.deepcopy(self._reclosers, copy_memo)
         cpy._protection_coordination_pairs = copy.deepcopy(self._protection_coordination_pairs, copy_memo)
+        cpy._protection_device_groups = copy.deepcopy(self._protection_device_groups, copy_memo)
+        cpy._protection_group_members = copy.deepcopy(self._protection_group_members, copy_memo)
+        cpy._protection_sequence_cases = copy.deepcopy(self._protection_sequence_cases, copy_memo)
 
         cpy.rebind_internal_device_references()
 

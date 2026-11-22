@@ -659,7 +659,8 @@ class ObjectsModel(WrappableTableModel):
             return False, devices_by_type
 
         elif (len(self.objects) > 0 and self.objects[0].device_type == DeviceType.ProtectionCoordinationPairDevice
-              and prop_name in ('primary', 'backup')):
+              and prop_name in ('primary', 'backup')) or (len(self.objects) > 0
+              and self.objects[0].device_type == DeviceType.ProtectionGroupMemberDevice and prop_name == 'device'):
             devices_by_type = dict()
             for device_type in (DeviceType.OvercurrentRelayDevice, DeviceType.FuseDevice, DeviceType.RecloserDevice):
                 devices: List[ALL_DEV_TYPES] | None = self.dictionary_of_lists.get(device_type, None)

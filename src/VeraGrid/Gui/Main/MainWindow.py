@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
     QPushButton, QRadioButton, QSizePolicy, QSlider,
     QSpacerItem, QSpinBox, QSplitter, QTabWidget,
     QTableView, QTextEdit, QToolBar, QToolBox,
-    QTreeView, QVBoxLayout, QWidget)
+    QToolButton, QTreeView, QVBoxLayout, QWidget)
 from VeraGrid.Gui.Icons.icons_rc import *
 
 class Ui_mainWindow(object):
@@ -797,6 +797,7 @@ class Ui_mainWindow(object):
         self.tab_17.setGeometry(QRect(0, 0, 400, 387))
         self.verticalLayout_48 = QVBoxLayout(self.tab_17)
         self.verticalLayout_48.setObjectName(u"verticalLayout_48")
+        self.verticalLayout_48.setContentsMargins(4, 1, 4, 0)
         self.multiverseTreeView = QTreeView(self.tab_17)
         self.multiverseTreeView.setObjectName(u"multiverseTreeView")
         self.multiverseTreeView.setFrameShape(QFrame.Shape.NoFrame)
@@ -830,7 +831,7 @@ class Ui_mainWindow(object):
         self.tab.setGeometry(QRect(0, 0, 400, 387))
         self.verticalLayout = QVBoxLayout(self.tab)
         self.verticalLayout.setObjectName(u"verticalLayout")
-        self.verticalLayout.setContentsMargins(0, 0, 0, 1)
+        self.verticalLayout.setContentsMargins(4, 1, 4, 1)
         self.combinationsTreeView = QTreeView(self.tab)
         self.combinationsTreeView.setObjectName(u"combinationsTreeView")
         self.combinationsTreeView.setFrameShape(QFrame.Shape.NoFrame)
@@ -1339,7 +1340,7 @@ class Ui_mainWindow(object):
         self.toolBox_3.setMinimumSize(QSize(240, 0))
         self.toolBox_3Page1 = QWidget()
         self.toolBox_3Page1.setObjectName(u"toolBox_3Page1")
-        self.toolBox_3Page1.setGeometry(QRect(0, 0, 98, 85))
+        self.toolBox_3Page1.setGeometry(QRect(0, 0, 281, 523))
         self.verticalLayout_28 = QVBoxLayout(self.toolBox_3Page1)
         self.verticalLayout_28.setObjectName(u"verticalLayout_28")
         self.verticalLayout_28.setContentsMargins(0, 0, 6, 0)
@@ -1513,6 +1514,84 @@ class Ui_mainWindow(object):
         self.verticalLayout_40.addWidget(self.frame_5)
 
         self.resultsTabWidget.addTab(self.tab_7, icon84, "")
+        self.protectionResultsTab = QWidget()
+        self.protectionResultsTab.setObjectName(u"protectionResultsTab")
+        self.protectionResultsLayout = QVBoxLayout(self.protectionResultsTab)
+        self.protectionResultsLayout.setObjectName(u"protectionResultsLayout")
+        self.protectionResultsSplitter = QSplitter(self.protectionResultsTab)
+        self.protectionResultsSplitter.setObjectName(u"protectionResultsSplitter")
+        self.protectionResultsSplitter.setOrientation(Qt.Orientation.Horizontal)
+        self.protectionResultsTreeView = QTreeView(self.protectionResultsSplitter)
+        self.protectionResultsTreeView.setObjectName(u"protectionResultsTreeView")
+        self.protectionResultsTreeView.setHeaderHidden(True)
+        self.protectionResultsSplitter.addWidget(self.protectionResultsTreeView)
+        self.protectionDetailsSplitter = QSplitter(self.protectionResultsSplitter)
+        self.protectionDetailsSplitter.setObjectName(u"protectionDetailsSplitter")
+        self.protectionDetailsSplitter.setOrientation(Qt.Orientation.Vertical)
+        self.protectionPlotPage = QWidget(self.protectionDetailsSplitter)
+        self.protectionPlotPage.setObjectName(u"protectionPlotPage")
+        self.protectionPlotLayout = QVBoxLayout(self.protectionPlotPage)
+        self.protectionPlotLayout.setObjectName(u"protectionPlotLayout")
+        self.protectionPlotLayout.setContentsMargins(0, 0, 0, 0)
+        self.protectionPlotToolbarLayout = QHBoxLayout()
+        self.protectionPlotToolbarLayout.setObjectName(u"protectionPlotToolbarLayout")
+        self.protectionPlotSaveButton = QToolButton(self.protectionPlotPage)
+        self.protectionPlotSaveButton.setObjectName(u"protectionPlotSaveButton")
+        self.protectionPlotSaveButton.setIcon(icon18)
+
+        self.protectionPlotToolbarLayout.addWidget(self.protectionPlotSaveButton)
+
+        self.protectionPlotZoomInButton = QToolButton(self.protectionPlotPage)
+        self.protectionPlotZoomInButton.setObjectName(u"protectionPlotZoomInButton")
+        icon121 = QIcon()
+        icon121.addFile(u":/Icons/icons/zoom_in.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.protectionPlotZoomInButton.setIcon(icon121)
+
+        self.protectionPlotToolbarLayout.addWidget(self.protectionPlotZoomInButton)
+
+        self.protectionPlotZoomOutButton = QToolButton(self.protectionPlotPage)
+        self.protectionPlotZoomOutButton.setObjectName(u"protectionPlotZoomOutButton")
+        icon122 = QIcon()
+        icon122.addFile(u":/Icons/icons/zoom_out.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.protectionPlotZoomOutButton.setIcon(icon122)
+
+        self.protectionPlotToolbarLayout.addWidget(self.protectionPlotZoomOutButton)
+
+        self.protectionPlotResetButton = QToolButton(self.protectionPlotPage)
+        self.protectionPlotResetButton.setObjectName(u"protectionPlotResetButton")
+        icon123 = QIcon()
+        icon123.addFile(u":/Icons/icons/redo.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.protectionPlotResetButton.setIcon(icon123)
+
+        self.protectionPlotToolbarLayout.addWidget(self.protectionPlotResetButton)
+
+        self.protectionPlotToolbarSpacer = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
+
+        self.protectionPlotToolbarLayout.addItem(self.protectionPlotToolbarSpacer)
+
+
+        self.protectionPlotLayout.addLayout(self.protectionPlotToolbarLayout)
+
+        self.protectionChartContainer = QWidget(self.protectionPlotPage)
+        self.protectionChartContainer.setObjectName(u"protectionChartContainer")
+        self.protectionChartLayout = QVBoxLayout(self.protectionChartContainer)
+        self.protectionChartLayout.setObjectName(u"protectionChartLayout")
+        self.protectionChartLayout.setContentsMargins(0, 0, 0, 0)
+
+        self.protectionPlotLayout.addWidget(self.protectionChartContainer)
+
+        self.protectionDetailsSplitter.addWidget(self.protectionPlotPage)
+        self.protectionResultsTableView = QTableView(self.protectionDetailsSplitter)
+        self.protectionResultsTableView.setObjectName(u"protectionResultsTableView")
+        self.protectionResultsTableView.setAlternatingRowColors(True)
+        self.protectionDetailsSplitter.addWidget(self.protectionResultsTableView)
+        self.protectionResultsSplitter.addWidget(self.protectionDetailsSplitter)
+
+        self.protectionResultsLayout.addWidget(self.protectionResultsSplitter)
+
+        icon124 = QIcon()
+        icon124.addFile(u":/Icons/icons/protection.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.resultsTabWidget.addTab(self.protectionResultsTab, icon124, "")
         self.tab_5 = QWidget()
         self.tab_5.setObjectName(u"tab_5")
         self.verticalLayout_46 = QVBoxLayout(self.tab_5)
@@ -1553,9 +1632,9 @@ class Ui_mainWindow(object):
 
         self.addDynamicPlotButton = QPushButton(self.frame_3)
         self.addDynamicPlotButton.setObjectName(u"addDynamicPlotButton")
-        icon121 = QIcon()
-        icon121.addFile(u":/Icons/icons/plus (gray).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.addDynamicPlotButton.setIcon(icon121)
+        icon125 = QIcon()
+        icon125.addFile(u":/Icons/icons/plus (gray).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.addDynamicPlotButton.setIcon(icon125)
 
         self.horizontalLayout_15.addWidget(self.addDynamicPlotButton)
 
@@ -1625,9 +1704,9 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_46.addWidget(self.splitter_3)
 
-        icon122 = QIcon()
-        icon122.addFile(u":/Icons/icons/dyn_gray.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.resultsTabWidget.addTab(self.tab_5, icon122, "")
+        icon126 = QIcon()
+        icon126.addFile(u":/Icons/icons/dyn_gray.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.resultsTabWidget.addTab(self.tab_5, icon126, "")
         self.tab_14 = QWidget()
         self.tab_14.setObjectName(u"tab_14")
         self.verticalLayout_41 = QVBoxLayout(self.tab_14)
@@ -1737,9 +1816,9 @@ class Ui_mainWindow(object):
 
         self.runSourceCodeButton = QPushButton(self.frame_55)
         self.runSourceCodeButton.setObjectName(u"runSourceCodeButton")
-        icon123 = QIcon()
-        icon123.addFile(u":/Icons/icons/next.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.runSourceCodeButton.setIcon(icon123)
+        icon127 = QIcon()
+        icon127.addFile(u":/Icons/icons/next.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.runSourceCodeButton.setIcon(icon127)
 
         self.horizontalLayout_3.addWidget(self.runSourceCodeButton)
 
@@ -1789,9 +1868,9 @@ class Ui_mainWindow(object):
         self.horizontalLayout_11.setContentsMargins(0, 0, 0, 0)
         self.resetConsoleButton = QPushButton(self.frame_57)
         self.resetConsoleButton.setObjectName(u"resetConsoleButton")
-        icon124 = QIcon()
-        icon124.addFile(u":/Icons/icons/transform.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.resetConsoleButton.setIcon(icon124)
+        icon128 = QIcon()
+        icon128.addFile(u":/Icons/icons/transform.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.resetConsoleButton.setIcon(icon128)
 
         self.horizontalLayout_11.addWidget(self.resetConsoleButton)
 
@@ -1816,9 +1895,9 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_33.addWidget(self.consoleFrame)
 
-        icon125 = QIcon()
-        icon125.addFile(u":/Icons/icons/console.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.tabWidget_2.addTab(self.pythonConsoleTab, icon125, "")
+        icon129 = QIcon()
+        icon129.addFile(u":/Icons/icons/console.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.tabWidget_2.addTab(self.pythonConsoleTab, icon129, "")
         self.sourceCodeTab = QWidget()
         self.sourceCodeTab.setObjectName(u"sourceCodeTab")
         self.verticalLayout_39 = QVBoxLayout(self.sourceCodeTab)
@@ -1842,7 +1921,7 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_22.addWidget(self.frame_10)
 
-        self.mainTabWidget.addTab(self.main_console_tab, icon125, "")
+        self.mainTabWidget.addTab(self.main_console_tab, icon129, "")
         self.SettingsTab = QWidget()
         self.SettingsTab.setObjectName(u"SettingsTab")
         self.gridLayout_8 = QGridLayout(self.SettingsTab)
@@ -2197,9 +2276,9 @@ class Ui_mainWindow(object):
         self.find_automatic_precission_Button = QPushButton(self.frame_19)
         self.find_automatic_precission_Button.setObjectName(u"find_automatic_precission_Button")
         self.find_automatic_precission_Button.setMaximumSize(QSize(30, 16777215))
-        icon126 = QIcon()
-        icon126.addFile(u":/Icons/icons/calculator.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.find_automatic_precission_Button.setIcon(icon126)
+        icon130 = QIcon()
+        icon130.addFile(u":/Icons/icons/calculator.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.find_automatic_precission_Button.setIcon(icon130)
 
         self.gridLayout_22.addWidget(self.find_automatic_precission_Button, 8, 2, 1, 1)
 
@@ -5163,9 +5242,9 @@ class Ui_mainWindow(object):
         self.unlockButton = QPushButton(self.progress_frame)
         self.unlockButton.setObjectName(u"unlockButton")
         self.unlockButton.setMaximumSize(QSize(24, 16777215))
-        icon127 = QIcon()
-        icon127.addFile(u":/Icons/icons/unlock.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.unlockButton.setIcon(icon127)
+        icon131 = QIcon()
+        icon131.addFile(u":/Icons/icons/unlock.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.unlockButton.setIcon(icon131)
         self.unlockButton.setFlat(True)
 
         self.gridLayout_7.addWidget(self.unlockButton, 6, 4, 1, 1)
@@ -5992,6 +6071,25 @@ class Ui_mainWindow(object):
 #endif // QT_CONFIG(tooltip)
         self.plot_data_pushButton.setText("")
         self.resultsTabWidget.setTabText(self.resultsTabWidget.indexOf(self.tab_7), QCoreApplication.translate("mainWindow", u"Tables", None))
+#if QT_CONFIG(tooltip)
+        self.protectionResultsTreeView.setToolTip(QCoreApplication.translate("mainWindow", u"Select a case or report to inspect its results", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.protectionPlotSaveButton.setToolTip(QCoreApplication.translate("mainWindow", u"Save plot as PNG or SVG", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.protectionPlotZoomInButton.setToolTip(QCoreApplication.translate("mainWindow", u"Zoom in", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.protectionPlotZoomOutButton.setToolTip(QCoreApplication.translate("mainWindow", u"Zoom out", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.protectionPlotResetButton.setToolTip(QCoreApplication.translate("mainWindow", u"Reset zoom and show the full plot", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.protectionResultsTableView.setToolTip(QCoreApplication.translate("mainWindow", u"Details of the selected protection result", None))
+#endif // QT_CONFIG(tooltip)
+        self.resultsTabWidget.setTabText(self.resultsTabWidget.indexOf(self.protectionResultsTab), QCoreApplication.translate("mainWindow", u"Protections", None))
 #if QT_CONFIG(tooltip)
         self.search_dynamic_objects_lineEdit.setToolTip(QCoreApplication.translate("mainWindow", u"Type the search term", None))
 #endif // QT_CONFIG(tooltip)

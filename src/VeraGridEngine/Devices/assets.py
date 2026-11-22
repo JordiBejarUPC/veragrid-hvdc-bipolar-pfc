@@ -152,6 +152,9 @@ class Assets:
         '_fuses',
         '_reclosers',
         '_protection_coordination_pairs',
+        '_protection_sequence_cases',
+        '_protection_device_groups',
+        '_protection_group_members',
         '_investments',
         '_investments_groups',
         '_technologies',
@@ -343,6 +346,9 @@ class Assets:
         self._fuses: List[dev.FuseDevice] = list()
         self._reclosers: List[dev.RecloserDevice] = list()
         self._protection_coordination_pairs: List[dev.ProtectionCoordinationPair] = list()
+        self._protection_sequence_cases: List[dev.ProtectionSequenceCase] = list()
+        self._protection_device_groups: List[dev.ProtectionDeviceGroup] = list()
+        self._protection_group_members: List[dev.ProtectionGroupMember] = list()
 
         # investments
         self._investments: List[dev.Investment] = list()
@@ -480,6 +486,9 @@ class Assets:
                 dev.FuseDevice(),
                 dev.RecloserDevice(),
                 dev.ProtectionCoordinationPair(),
+                dev.ProtectionSequenceCase(),
+                dev.ProtectionDeviceGroup(),
+                dev.ProtectionGroupMember(),
             ],
             "Investments": [
                 dev.InvestmentsGroup(),
@@ -5923,16 +5932,19 @@ class Assets:
         """
         self._short_circuit_events.append(obj)
 
-    def delete_short_circuit_event(self, obj: dev.ShortCircuitEvent):
-        """
-        Delete ShortCircuitDefinition
-        :param obj: index
-        """
+    def delete_short_circuit_event(self, obj: dev.ShortCircuitEvent) -> None:
+        """Delete an unreferenced short-circuit event.
 
-        try:
-            self._short_circuit_events.remove(obj)
-        except ValueError:
+        :param obj: Event to remove.
+        :return: None.
+        """
+        if self.get_element_deletion_blockers(obj):
             pass
+        else:
+            try:
+                self._short_circuit_events.remove(obj)
+            except ValueError:
+                pass
 
     def get_short_circuit_event_names(self) -> StrVec:
         """
@@ -7027,7 +7039,29 @@ class Assets:
             consumer: dev.RmsModelTemplate | dev.EmtModelTemplate
             for consumer in self.get_manufacturer_native_consumers(obj):
                 blockers.append(consumer)
+        elif isinstance(obj, dev.ShortCircuitEvent):
+            for case in self._protection_sequence_cases:
+                if case.fault is obj:
+                    blockers.append(case)
+                else:
+                    pass
+        elif isinstance(obj, dev.ProtectionDeviceGroup):
+            for case in self._protection_sequence_cases:
+                if case.group is obj:
+                    blockers.append(case)
+                else:
+                    pass
+            for member in self._protection_group_members:
+                if member.group is obj:
+                    blockers.append(member)
+                else:
+                    pass
         elif isinstance(obj, (dev.OvercurrentRelayDevice, dev.FuseDevice)):
+            for member in self._protection_group_members:
+                if member.device is obj:
+                    blockers.append(member)
+                else:
+                    pass
             for pair in self._protection_coordination_pairs:
                 if pair.primary is obj or pair.backup is obj:
                     blockers.append(pair)
@@ -7037,6 +7071,11 @@ class Assets:
                               dev.Bus, dev.Transformer3W, dev.TransformerNW)):
             protected_branches: set[ALL_DEV_TYPES] = set()
             if isinstance(obj, dev.Bus):
+                for case in self._protection_sequence_cases:
+                    if case.fault is not None and case.fault.device is obj:
+                        blockers.append(case)
+                    else:
+                        pass
                 for branch_list in self.get_branch_lists(add_vsc=True, add_hvdc=True, add_switch=True):
                     for branch in branch_list:
                         if branch.bus_from is obj or branch.bus_to is obj:
@@ -8336,6 +8375,15 @@ class Assets:
         elif device_type == DeviceType.ProtectionCoordinationPairDevice:
             return self._protection_coordination_pairs
 
+        elif device_type == DeviceType.ProtectionSequenceCaseDevice:
+            return self._protection_sequence_cases
+
+        elif device_type == DeviceType.ProtectionDeviceGroupDevice:
+            return self._protection_device_groups
+
+        elif device_type == DeviceType.ProtectionGroupMemberDevice:
+            return self._protection_group_members
+
         elif device_type == DeviceType.OvercurrentRelayDevice:
             return self._overcurrent_relays
 
@@ -8826,6 +8874,15 @@ class Assets:
         elif device_type == DeviceType.ProtectionCoordinationPairDevice:
             self._protection_coordination_pairs = devices
 
+        elif device_type == DeviceType.ProtectionSequenceCaseDevice:
+            self._protection_sequence_cases = devices
+
+        elif device_type == DeviceType.ProtectionDeviceGroupDevice:
+            self._protection_device_groups = devices
+
+        elif device_type == DeviceType.ProtectionGroupMemberDevice:
+            self._protection_group_members = devices
+
         elif device_type == DeviceType.Technology:
             self._technologies = devices
 
@@ -9210,6 +9267,12 @@ class Assets:
             self._reclosers.append(obj)
         elif obj.device_type == DeviceType.ProtectionCoordinationPairDevice:
             self._protection_coordination_pairs.append(obj)
+        elif obj.device_type == DeviceType.ProtectionSequenceCaseDevice:
+            self._protection_sequence_cases.append(obj)
+        elif obj.device_type == DeviceType.ProtectionDeviceGroupDevice:
+            self._protection_device_groups.append(obj)
+        elif obj.device_type == DeviceType.ProtectionGroupMemberDevice:
+            self._protection_group_members.append(obj)
         else:
             raise Exception('Element type not understood ' + str(obj.device_type))
 
@@ -9389,6 +9452,12 @@ class Assets:
                 self._reclosers.remove(obj)
         elif obj.device_type == DeviceType.ProtectionCoordinationPairDevice:
             self._protection_coordination_pairs.remove(obj)
+        elif obj.device_type == DeviceType.ProtectionSequenceCaseDevice:
+            self._protection_sequence_cases.remove(obj)
+        elif obj.device_type == DeviceType.ProtectionDeviceGroupDevice:
+            self._protection_device_groups.remove(obj)
+        elif obj.device_type == DeviceType.ProtectionGroupMemberDevice:
+            self._protection_group_members.remove(obj)
 
         elif obj.device_type == DeviceType.FluidTurbineDevice:
             self.delete_fluid_turbine(obj)
@@ -10007,6 +10076,19 @@ class Assets:
 
         elif elm_type == DeviceType.RecloserDevice:
             elm = dev.RecloserDevice()
+
+        elif elm_type == DeviceType.ProtectionSequenceCaseDevice:
+            elm = dev.ProtectionSequenceCase()
+
+        elif elm_type == DeviceType.ProtectionDeviceGroupDevice:
+            elm = dev.ProtectionDeviceGroup()
+
+        elif elm_type == DeviceType.ProtectionGroupMemberDevice:
+            elm = dev.ProtectionGroupMember()
+            dictionary_of_lists = {DeviceType.OvercurrentRelayDevice: self._overcurrent_relays,
+                                   DeviceType.FuseDevice: self._fuses,
+                                   DeviceType.RecloserDevice: self._reclosers,
+                                   DeviceType.ProtectionDeviceGroupDevice: self._protection_device_groups}
 
         elif elm_type == DeviceType.ProtectionCoordinationPairDevice:
             elm = dev.ProtectionCoordinationPair()

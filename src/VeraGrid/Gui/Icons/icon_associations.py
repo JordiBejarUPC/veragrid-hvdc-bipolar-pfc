@@ -69,6 +69,9 @@ device_type_icons = {
     DeviceType.FuseDevice.value: ":/Icons/icons/protection_fuse.png",
     DeviceType.RecloserDevice.value: ":/Icons/icons/protection_recloser.png",
     DeviceType.ProtectionCoordinationPairDevice.value: ":/Icons/icons/protection_coordination.png",
+    DeviceType.ProtectionSequenceCaseDevice.value: ":/Icons/icons/protection_sequence.png",
+    DeviceType.ProtectionDeviceGroupDevice.value: ":/Icons/icons/protection_relay.png",
+    DeviceType.ProtectionGroupMemberDevice.value: ":/Icons/icons/protection_relay.png",
 
     "Investments": ":/Icons/icons/investment_group.png",
     DeviceType.InvestmentsGroupDevice.value: ":/Icons/icons/investment_group.png",

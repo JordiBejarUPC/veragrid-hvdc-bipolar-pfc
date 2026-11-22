@@ -16,12 +16,13 @@ from VeraGrid.Gui.DeviceEditors.device_editor_factory import build_device_editor
 from VeraGrid.Gui.DeviceEditors.RelayDeviceEditor.relay_device_editor import RelayDeviceEditor, CurveNumberDelegate
 from VeraGrid.Gui.DeviceEditors.FuseDeviceEditor.fuse_device_editor import FuseDeviceEditor
 from VeraGrid.Gui.DeviceEditors.ProtectionCoordination.protection_coordination_dialog import ProtectionCoordinationDialog
-from VeraGrid.Gui.DeviceEditors.ProtectionSequence.protection_sequence_dialog import ProtectionSequenceDialog
 from VeraGrid.Gui.DeviceEditors.ProtectionCurve.protection_curve_dialog import ProtectionCurveDialog
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
 from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely
 from VeraGridEngine.Devices import (Bus, Line, Switch, MultiCircuit, OvercurrentRelayDevice, FuseDevice, RecloserDevice,
+                                    ProtectionSequenceCase, ProtectionCoordinationPair,
+                                    ProtectionDeviceGroup, ProtectionGroupMember,
                                     Generator, Battery)
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.file_save import FileSave
@@ -45,51 +46,6 @@ from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 from VeraGrid.Session.session import SimulationSession
 from VeraGridEngine.IO.veragrid.zip_interface import load_session_driver_objects
 from VeraGridEngine.api import save_file
-
-
-class _PairDialogDriver:
-    """Fill the pair dialog when opened by the main window."""
-
-    __slots__ = ()
-
-    def accept(self) -> None:
-        """Add the selected pair and start the study.
-
-        :return: None.
-        """
-        dialog = QtWidgets.QApplication.activeModalWidget()
-        assert isinstance(dialog, ProtectionCoordinationDialog)
-        dialog.add_pair()
-        dialog.ui.acceptButton.click()
-
-
-class _SequenceDialogDriver:
-    """Select the study devices in the sequence dialog."""
-
-    __slots__ = ('fault_clear_time',)
-
-    def __init__(self, fault_clear_time: float | None = None) -> None:
-        """Choose whether the dialog should specify a temporary fault.
-
-        :param fault_clear_time: Fault clearing time, or None for a permanent fault.
-        :return: None.
-        """
-        self.fault_clear_time: float | None = fault_clear_time
-
-    def accept(self) -> None:
-        """Select all displayed devices and start the sequence.
-
-        :return: None.
-        """
-        dialog = QtWidgets.QApplication.activeModalWidget()
-        assert isinstance(dialog, ProtectionSequenceDialog)
-        dialog.devices.selectAll()
-        if self.fault_clear_time is not None:
-            dialog.temporary_fault.setChecked(True)
-            dialog.clearing_time.setValue(self.fault_clear_time)
-        else:
-            pass
-        dialog.ui.acceptButton.click()
 
 
 class _UnexpectedMessageCloser:
@@ -694,8 +650,8 @@ def test_main_window_runs_fuse_pole_sequence(qt_app: QtWidgets.QApplication, tmp
     try:
         gui.circuit = grid
         gui.session.register(fault)
-        dialog_driver: _SequenceDialogDriver = _SequenceDialogDriver()
-        QtCore.QTimer.singleShot(0, dialog_driver.accept)
+        case: ProtectionSequenceCase = ProtectionSequenceCase(name='Fuse permanent', fault=grid.short_circuit_event[0])
+        grid.add_element(case)
         gui.protection_sequence_action.trigger()
         for attempt in range(2000):
             QtTest.QTest.qWait(25)
@@ -723,8 +679,8 @@ def test_main_window_runs_fuse_pole_sequence(qt_app: QtWidgets.QApplication, tmp
         assert 'A open, B closed, C closed' in fuse_graphic.toolTip()
         assert backup_graphic._route_item.pen().color().name() == '#16833d'
         assert switch.phase_a_closed and switch.phase_b_closed and switch.phase_c_closed
-        dialog_driver = _SequenceDialogDriver(fault_clear_time=0.1)
-        QtCore.QTimer.singleShot(0, dialog_driver.accept)
+        case.temporary_fault = True
+        case.clearing_time = 0.1
         gui.protection_sequence_action.trigger()
         for attempt in range(2000):
             QtTest.QTest.qWait(25)
@@ -735,11 +691,11 @@ def test_main_window_runs_fuse_pole_sequence(qt_app: QtWidgets.QApplication, tmp
             else:
                 pass
         assert isinstance(temporary, ProtectionSequenceDriver)
-        assert temporary.fault_clear_time == pytest.approx(0.1)
+        assert temporary.results.case_status.tolist() == ['success']
         temporary_report = temporary.results.mdl(ResultTypes.ProtectionSequenceReport)
         assert temporary_report.data[:, 0].tolist() == [0.1]
         assert 'fault clears' in temporary_report.index_c[0]
-        assert temporary.results.mdl(ResultTypes.ProtectionSequenceFinalState).data[:, 0].tolist() == [0.0, 0.0]
+        assert temporary.results.mdl(ResultTypes.ProtectionSequenceFinalState).data.tolist() == [[0.0, 0.0]]
     finally:
         close_protection_test_window(gui)
 
@@ -794,6 +750,8 @@ def test_later_trip_targets_survive_study_roundtrip(qt_app: QtWidgets.QApplicati
     assert restored.index_c.tolist() == report.index_c.tolist()
     assert restored.data[:, 0].tolist() == pytest.approx(report.data[:, 0].tolist())
     assert loaded.results.switch_idtags.tolist() == [breaker.idtag]
+    assert loaded.results.case_status.tolist() == ['legacy']
+    assert loaded.results.case_names.tolist() == ['Legacy sequence']
 
 
 def test_main_window_runs_coordination(qt_app: QtWidgets.QApplication, tmp_path: Path) -> None:
@@ -848,8 +806,9 @@ def test_main_window_runs_coordination(qt_app: QtWidgets.QApplication, tmp_path:
                                                  gui.protection_sequence_action]
         assert gui.short_circuit_menu_button.popupMode() == QtWidgets.QToolButton.ToolButtonPopupMode.MenuButtonPopup
         assert not gui.protection_coordination_action.icon().isNull()
-        dialog_driver: _PairDialogDriver = _PairDialogDriver()
-        QtCore.QTimer.singleShot(0, dialog_driver.accept)
+        relays = grid.get_elements_by_type(DeviceType.OvercurrentRelayDevice)
+        grid.add_element(ProtectionCoordinationPair(name='primary → backup', primary=relays[0], backup=relays[1]))
+        gui.view_objects_data()
         gui.protection_coordination_action.trigger()
         for attempt in range(2000):
             QtTest.QTest.qWait(25)
@@ -916,8 +875,7 @@ def test_main_window_runs_coordination(qt_app: QtWidgets.QApplication, tmp_path:
         assert 'backup | primary' in updated_report.index_c[0]
         updated_dialog.close()
         unexpected: _UnexpectedMessageCloser = _UnexpectedMessageCloser()
-        sequence_dialog: _SequenceDialogDriver = _SequenceDialogDriver()
-        QtCore.QTimer.singleShot(0, sequence_dialog.accept)
+        grid.add_element(ProtectionSequenceCase(name='Sequence', fault=grid.short_circuit_event[0]))
         gui.protection_sequence_action.trigger()
         for attempt in range(2000):
             QtTest.QTest.qWait(25)
@@ -936,7 +894,7 @@ def test_main_window_runs_coordination(qt_app: QtWidgets.QApplication, tmp_path:
         assert trace.data[:, 0].tolist() == [0.2, 0.25]
         assert 'phase time' in trace.index_c[0]
         final_state = sequence.results.mdl(ResultTypes.ProtectionSequenceFinalState)
-        assert final_state.data[:, 0].tolist() == [1.0, 1.0]
+        assert final_state.data.tolist() == [[1.0, 1.0]]
         assert ResultTypes.ProtectionSequenceFinalState in sequence.results.available_results[ResultTypes.SystemResults]
         assert breaker.active
         trace_path: Path = tmp_path / 'sequence.veragrid'
@@ -950,7 +908,7 @@ def test_main_window_runs_coordination(qt_app: QtWidgets.QApplication, tmp_path:
         assert isinstance(loaded_sequence, ProtectionSequenceDriver)
         assert loaded_sequence.results.mdl(ResultTypes.ProtectionSequenceReport).data[:, 0].tolist() == [0.2, 0.25]
         assert loaded_sequence.results.mdl(ResultTypes.ProtectionSequenceReport).index_c.tolist() == trace.index_c.tolist()
-        assert loaded_sequence.results.mdl(ResultTypes.ProtectionSequenceFinalState).data[:, 0].tolist() == [1.0, 1.0]
+        assert loaded_sequence.results.mdl(ResultTypes.ProtectionSequenceFinalState).data.tolist() == [[1.0, 1.0]]
         assert loaded_sequence.results.mdl(ResultTypes.ProtectionSequenceSwitchStates).data.tolist() == [[0.0, 0.0, 0.0]]
         assert loaded_sequence.results.switch_idtags.tolist() == [breaker.idtag]
     finally:
@@ -1174,6 +1132,8 @@ def test_protection_charts_follow_palette_changes(qt_app: QtWidgets.QApplication
     views.extend(dialogue.findChildren(ProtectionChartView))
     assert len(views) == 8
     original_palette: QtGui.QPalette = qt_app.palette()
+    original_stylesheet: str = qt_app.styleSheet()
+    qt_app.setStyleSheet('')
     dark_palette: QtGui.QPalette = QtGui.QPalette(original_palette)
     dark_palette.setColor(QtGui.QPalette.ColorRole.Window, QtGui.QColor('#242526'))
     dark_palette.setColor(QtGui.QPalette.ColorRole.Base, QtGui.QColor('#151617'))
@@ -1201,6 +1161,131 @@ def test_protection_charts_follow_palette_changes(qt_app: QtWidgets.QApplication
             assert all(axis.labelsBrush().color() == original_palette.color(QtGui.QPalette.ColorRole.Text)
                        for axis in view.chart().axes())
     finally:
+        qt_app.setStyleSheet(original_stylesheet)
         qt_app.setPalette(original_palette)
         delete_dialog_safely(dialogue)
         delete_dialog_safely(editor)
+
+
+def test_main_window_runs_declared_batches_without_prior_fault_study(qt_app: QtWidgets.QApplication) -> None:
+    """Run both stored protection batches directly and inspect the case selector.
+
+    :param qt_app: Qt application fixture.
+    :return: None.
+    """
+    path: Path = Path(__file__).resolve().parents[3] / 'examples/protection/fuse_recloser.veragrid'
+    grid: MultiCircuit = FileOpen(str(path)).open()
+    group: ProtectionDeviceGroup = ProtectionDeviceGroup(name='Database group')
+    grid.add_element(group)
+    member: ProtectionGroupMember = ProtectionGroupMember(group=group)
+    grid.add_element(member)
+    gui: VeraGridMainGUI = VeraGridMainGUI()
+    unexpected: _UnexpectedMessageCloser = _UnexpectedMessageCloser()
+    try:
+        gui.circuit = grid
+        gui.setup_objects_tree()
+        tree = gui.ui.dataStructuresTreeView
+        tree_model = tree.model()
+        case_index: QtCore.QModelIndex = QtCore.QModelIndex()
+        member_index: QtCore.QModelIndex = QtCore.QModelIndex()
+        for group_row in range(tree_model.rowCount()):
+            group_index = tree_model.index(group_row, 0)
+            for row in range(tree_model.rowCount(group_index)):
+                candidate = tree_model.index(row, 0, group_index)
+                if candidate.data(QtCore.Qt.ItemDataRole.UserRole) == DeviceType.ProtectionSequenceCaseDevice:
+                    case_index = candidate
+                elif candidate.data(QtCore.Qt.ItemDataRole.UserRole) == DeviceType.ProtectionGroupMemberDevice:
+                    member_index = candidate
+                else:
+                    pass
+        assert case_index.isValid() and member_index.isValid()
+        tree.selectionModel().select(case_index, QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect)
+        gui.view_objects_data()
+        assert gui.ui.dataStructureTableView.model().rowCount() == 3
+        objects_model, objects, selected_type = gui.get_selected_objects_model()
+        assert objects_model is not None
+        empty, choices = objects_model._get_delegate_objects_dict(objects_model.attributes.index('fault'))
+        assert not empty and grid.short_circuit_event[0] in choices[DeviceType.ShortCircuitEvent]
+        empty, choices = objects_model._get_delegate_objects_dict(objects_model.attributes.index('group'))
+        assert not empty and group in choices[DeviceType.ProtectionDeviceGroupDevice]
+        group_column: int = objects_model.attributes.index('group')
+        assert objects_model.setData(objects_model.index(0, group_column), group, QtCore.Qt.ItemDataRole.EditRole)
+        assert grid.get_elements_by_type(DeviceType.ProtectionSequenceCaseDevice)[0].group is group
+        assert objects_model.setData(objects_model.index(0, group_column), None, QtCore.Qt.ItemDataRole.EditRole)
+        tree.selectionModel().select(member_index, QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect)
+        objects_model, objects, selected_type = gui.get_selected_objects_model()
+        assert objects_model is not None
+        empty, choices = objects_model._get_delegate_objects_dict(objects_model.attributes.index('device'))
+        recloser = grid.get_elements_by_type(DeviceType.RecloserDevice)[0]
+        assert not empty and recloser in choices[DeviceType.RecloserDevice]
+        device_column: int = objects_model.attributes.index('device')
+        assert objects_model.setData(objects_model.index(0, device_column), recloser, QtCore.Qt.ItemDataRole.EditRole)
+        assert member.device is recloser
+        assert gui.session.short_circuit[0] is None
+        gui.protection_sequence_action.trigger()
+        for attempt in range(2000):
+            QtTest.QTest.qWait(25)
+            sequence = gui.session.get_driver(SimulationTypes.ProtectionSequence_run)
+            if (sequence is not None and SimulationTypes.ProtectionSequence_run in gui.available_results_dict
+                    and not gui.session.is_this_running(SimulationTypes.ProtectionSequence_run)):
+                break
+            else:
+                pass
+        assert isinstance(sequence, ProtectionSequenceDriver)
+        assert sequence.results.case_status.tolist() == ['success', 'success', 'success']
+        assert gui.session.short_circuit[0] is sequence.short_circuit
+        study_index: int = gui.ui.available_results_to_color_comboBox.findData(SimulationTypes.ProtectionSequence_run)
+        assert study_index >= 0
+        gui.ui.available_results_to_color_comboBox.setCurrentIndex(study_index)
+        gui.fill_combinations_tree(sequence)
+        model = gui.ui.combinationsTreeView.model()
+        assert model.rowCount() == 4
+        assert model.index(3, 0).data(QtCore.Qt.ItemDataRole.UserRole) == sequence.results.case_idtags[2]
+        schematic: SchematicWidget = gui.add_complete_bus_branch_diagram_now('Batch cases')
+        fuse_switch = next(switch for switch in grid.switch_devices if switch.name == 'Fuse switch')
+        fuse_graphic = schematic.graphics_manager.query(fuse_switch)
+        assert isinstance(fuse_graphic, LineGraphicTemplateItem)
+        selection = gui.ui.combinationsTreeView.selectionModel()
+        selection.select(model.index(1, 0), QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect)
+        gui.grid_colour_function(schematic, SimulationTypes.ProtectionSequence_run, None)
+        assert fuse_graphic._route_item.pen().color().name() == '#d07700'
+        selection.select(model.index(3, 0), QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect)
+        gui.grid_colour_function(schematic, SimulationTypes.ProtectionSequence_run, None)
+        assert fuse_graphic._route_item.pen().color().name() == '#16833d'
+        results_tree = gui.ui.results_treeView.model()
+        study_item = next(results_tree.item(row) for row in range(results_tree.rowCount())
+                          if results_tree.item(row).data(QtCore.Qt.ItemDataRole.UserRole) == SimulationTypes.ProtectionSequence_run)
+        assert study_item.rowCount() == 0
+        study_index = results_tree.indexFromItem(study_item)
+        gui.ui.results_treeView.setCurrentIndex(study_index)
+        gui.results_tree_view_click(study_index)
+        browser = gui.protection_results_handler
+        assert browser is not None and browser.plot is not None
+        temporary_case = browser.model.item(0).child(2)
+        browser.select(temporary_case.child(0).index())
+        assert gui.ui.protectionResultsTableView.model().rowCount() == int(np.count_nonzero(sequence.results.event_case_indices == 2))
+        assert 'sequence' in browser.plot.view.chart().title().lower()
+        gui.show()
+        qt_app.processEvents()
+        time_axis = browser.plot.view.chart().axes(QtCore.Qt.Orientation.Horizontal)[0]
+        original_span: float = time_axis.max() - time_axis.min()
+        gui.ui.protectionPlotZoomInButton.click()
+        assert time_axis.max() - time_axis.min() < original_span
+        gui.ui.protectionPlotResetButton.click()
+        assert np.isclose(time_axis.max() - time_axis.min(), original_span)
+        gui.protection_coordination_action.trigger()
+        for attempt in range(2000):
+            QtTest.QTest.qWait(25)
+            coordination = gui.session.get_driver(SimulationTypes.ProtectionCoordination_run)
+            if (coordination is not None and SimulationTypes.ProtectionCoordination_run in gui.available_results_dict
+                    and not gui.session.is_this_running(SimulationTypes.ProtectionCoordination_run)):
+                break
+            else:
+                pass
+        assert isinstance(coordination, ProtectionCoordinationDriver)
+        assert coordination.short_circuit is sequence.short_circuit
+        assert coordination.results.case_status.tolist() == ['success', 'success']
+        assert not unexpected.messages, unexpected.messages
+    finally:
+        unexpected.timer.stop()
+        close_protection_test_window(gui)
