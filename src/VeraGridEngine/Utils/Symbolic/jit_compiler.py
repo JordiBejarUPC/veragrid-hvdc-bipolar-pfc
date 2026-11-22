@@ -566,7 +566,7 @@ class GeneratedKernelCache:
     In-process cache for generated eager kernels keyed by structural signature.
     """
 
-    __slots__ = ["_residual_cache", "_ad_cache", "_matrix_cache"]
+    __slots__ = ["_residual_cache", "_ad_cache", "_matrix_cache", "_class_cache"]
 
     def __init__(self) -> None:
         """
@@ -578,6 +578,7 @@ class GeneratedKernelCache:
         self._residual_cache: Dict[str, GeneratedKernelCacheEntry] = dict()
         self._ad_cache: Dict[str, GeneratedKernelCacheEntry] = dict()
         self._matrix_cache: Dict[str, GeneratedKernelCacheEntry] = dict()
+        self._class_cache: Dict[str, GeneratedKernelCacheEntry] = dict()
 
     def get_entry(self, cache_kind: str, cache_key: str) -> GeneratedKernelCacheEntry | None:
         """
@@ -596,6 +597,8 @@ class GeneratedKernelCache:
             return self._ad_cache.get(cache_key, None)
         elif cache_kind == "matrix":
             return self._matrix_cache.get(cache_key, None)
+        elif cache_kind == "class":
+            return self._class_cache.get(cache_key, None)
         else:
             raise ValueError(f"Unknown generated-kernel cache kind: {cache_kind}")
 
@@ -618,6 +621,8 @@ class GeneratedKernelCache:
             self._ad_cache[cache_key] = entry
         elif cache_kind == "matrix":
             self._matrix_cache[cache_key] = entry
+        elif cache_kind == "class":
+            self._class_cache[cache_key] = entry
         else:
             raise ValueError(f"Unknown generated-kernel cache kind: {cache_kind}")
 
@@ -778,21 +783,26 @@ class _StructuralExpressionContext:
     """
     Bind structural variable occurrences during one expression fingerprint walk.
 
-    Runtime slots follow first occurrence, whereas parameter tokens retain
-    concrete identity because grouped kernels read a shared parameter vector.
-    This context is discarded after its ordered runtime variables are returned.
+    Runtime slots follow first occurrence. Parameter tokens retain concrete
+    identity because grouped equation kernels read a shared parameter vector,
+    unless parameters are slotted too: device-class kernels gather each
+    instance's parameters, so namesake devices with different parameter
+    entries share one signature. One context may span several expressions
+    (the equations of one device), keeping its slots consistent across them.
     """
 
     __slots__: Tuple[str, ...] = (
         "runtime_uids", "parameter_uids", "runtime_slots", "parameter_slots", "runtime_variables",
+        "slot_parameters", "parameter_variables",
     )
 
-    def __init__(self, runtime_uids: Set[int], parameter_uids: Set[int]) -> None:
+    def __init__(self, runtime_uids: Set[int], parameter_uids: Set[int], slot_parameters: bool = False) -> None:
         """
         Initialize expression-local binding lookups without copying the model.
 
         :param runtime_uids: UIDs belonging to the runtime state/algebraic vector.
         :param parameter_uids: UIDs belonging to the shared parameter vector.
+        :param slot_parameters: Whether parameters become first-occurrence slots like runtime variables.
         :return: None.
         """
         # Borrow the classification sets only for this traversal. The number of
@@ -802,6 +812,8 @@ class _StructuralExpressionContext:
         self.runtime_slots: Dict[int, str] = dict()
         self.parameter_slots: Dict[int, str] = dict()
         self.runtime_variables: List[Var] = list()
+        self.slot_parameters: bool = slot_parameters
+        self.parameter_variables: List[Var] = list()
 
     def fingerprint_variable(self, node: Var) -> str:
         """
@@ -826,9 +838,14 @@ class _StructuralExpressionContext:
         elif target_uid in self.parameter_uids:
             parameter_slot: str | None = self.parameter_slots.get(target_uid, None)
             if parameter_slot is None:
-                # Keep the original first-name-per-UID policy. Different global
-                # parameter entries must not normalize into a runtime placeholder.
-                parameter_slot = f"__PARAM_{node.name}_{target_uid}__"
+                if self.slot_parameters:
+                    # Gathered per instance: the slot is positional, the identity lives in the gather table.
+                    parameter_slot = f"__PSLOT_{len(self.parameter_slots)}__"
+                    self.parameter_variables.append(node)
+                else:
+                    # Keep the original first-name-per-UID policy. Different global
+                    # parameter entries must not normalize into a runtime placeholder.
+                    parameter_slot = f"__PARAM_{node.name}_{target_uid}__"
                 self.parameter_slots[target_uid] = parameter_slot
             else:
                 pass
@@ -2629,6 +2646,8 @@ class EagerKernelKind(Enum):
     Residual = "residual"
     AutomaticDifferentiation = "automatic_differentiation"
     MatrixVectorized = "matrix_vectorized"
+    ClassResidual = "class_residual"
+    ClassAutomaticDifferentiation = "class_automatic_differentiation"
 
 
 def _get_cse_sort_index(cse_item: Tuple[str, str]) -> int:
@@ -2663,6 +2682,44 @@ def _reset_symbolic_codegen_state(visitor: "SymbolicToPythonVisitor | ADVisitor"
         visitor.cse_has_dot = set()
     else:
         pass
+
+
+def _emit_cse_definitions(visitor: "SymbolicToPythonVisitor | ADVisitor",
+                          equations: List[Expr],
+                          indent: str) -> List[str]:
+    """
+    Bind the common subexpressions of some equations to a visitor and emit their definitions.
+
+    Definitions follow the analyzer's dependency order. An AD visitor also emits the directional
+    derivative of each temporary that has one and records it for later references.
+
+    :param visitor: Code-generation visitor that will later emit the equations themselves.
+    :param equations: Equations whose shared subexpressions become temporaries.
+    :param indent: Indentation of the emitted lines.
+    :return: Definition lines in emission order.
+    """
+    analyzer: SubexpressionAnalyzer = SubexpressionAnalyzer()
+    cse_map: Dict[str, str] = analyzer.analyze(equations)
+    visitor.analyzer = analyzer
+    visitor.cse_map = cse_map
+    visitor._str_cache = dict()
+    lines: List[str] = list()
+    expr_hash: str
+    var_name: str
+    for expr_hash, var_name in sorted(cse_map.items(), key=_get_cse_sort_index):
+        visitor.in_cse_def = True
+        code: Any = visitor.visit(analyzer.expr_objects[expr_hash])
+        visitor.in_cse_def = False
+        if isinstance(visitor, ADVisitor):
+            lines.append(f"{indent}{var_name} = {code[0]}")
+            if code[1] != "0.0":
+                lines.append(f"{indent}{var_name}_d = {code[1]}")
+                visitor.cse_has_dot.add(var_name)
+            else:
+                pass
+        else:
+            lines.append(f"{indent}{var_name} = {code}")
+    return lines
 
 
 class EagerEquationCompiler(EquationCompiler):
@@ -2759,6 +2816,38 @@ class EagerEquationCompiler(EquationCompiler):
                 float64_vector_tpe,
                 float64_vector_tpe,
             )
+        elif kernel_tpe == EagerKernelKind.ClassResidual:
+            # Template gathers: runtime columns, parameter columns and output rows, one row per instance. They
+            # are writable arrays, as the generated assemblers pass them, so the cached code is reused there.
+            gather_matrix_tpe: types.Array = types.Array(types.int32, 2, "C")
+            signature_tpe = types.void(
+                float64_vector_tpe,
+                float64_vector_tpe,
+                float64_vector_tpe,
+                float64_vector_tpe,
+                types.float64,
+                float64_vector_tpe,
+                float64_vector_tpe,
+                gather_matrix_tpe,
+                gather_matrix_tpe,
+                gather_matrix_tpe,
+            )
+        elif kernel_tpe == EagerKernelKind.ClassAutomaticDifferentiation:
+            float64_matrix_tpe: types.Array = types.Array(types.float64, 2, "C")
+            gather_matrix_tpe = types.Array(types.int32, 2, "C")
+            signature_tpe = types.void(
+                float64_vector_tpe,
+                float64_matrix_tpe,
+                float64_vector_tpe,
+                float64_vector_tpe,
+                float64_vector_tpe,
+                types.float64,
+                float64_matrix_tpe,
+                float64_vector_tpe,
+                gather_matrix_tpe,
+                gather_matrix_tpe,
+                gather_matrix_tpe,
+            )
         else:
             raise ValueError(f"Unsupported eager kernel kind: {kernel_tpe}")
 
@@ -2830,22 +2919,7 @@ class EagerEquationCompiler(EquationCompiler):
 
         # Common subexpressions are emitted first so the body performs direct writes only once.
         if use_cse:
-            analyzer: SubexpressionAnalyzer = SubexpressionAnalyzer()
-            cse_map: Dict[str, str] = analyzer.analyze(equations)
-            sorted_cse: List[Tuple[str, str]] = sorted(cse_map.items(), key=_get_cse_sort_index)
-
-            self.visitor.analyzer = analyzer
-            self.visitor.cse_map = cse_map
-            self.visitor._str_cache = dict()
-
-            for expr_hash, var_name in sorted_cse:
-                expr_obj: Expr = analyzer.expr_objects[expr_hash]
-                expr_code: str
-
-                self.visitor.in_cse_def = True
-                expr_code = self.visitor.visit(expr_obj)
-                self.visitor.in_cse_def = False
-                lines.append(f"    {var_name} = {expr_code}")
+            lines.extend(_emit_cse_definitions(self.visitor, equations, "    "))
         else:
             pass
 
@@ -2931,30 +3005,7 @@ class EagerEquationCompiler(EquationCompiler):
 
         # Emit CSE definitions first so both values and directional derivatives can be reused.
         if use_cse:
-            analyzer = SubexpressionAnalyzer()
-            cse_map = analyzer.analyze(equations)
-            sorted_cse = sorted(cse_map.items(), key=_get_cse_sort_index)
-
-            adv.analyzer = analyzer
-            adv.cse_map = cse_map
-            adv._str_cache = dict()
-
-            for expr_hash, var_name in sorted_cse:
-                expr_obj = analyzer.expr_objects[expr_hash]
-                expr_val: str
-                expr_dot: str
-
-                adv.in_cse_def = True
-                expr_val, expr_dot = adv.visit(expr_obj)
-                adv.in_cse_def = False
-
-                lines.append(f"    {var_name} = {expr_val}")
-
-                if expr_dot != "0.0":
-                    lines.append(f"    {var_name}_d = {expr_dot}")
-                    adv.cse_has_dot.add(var_name)
-                else:
-                    pass
+            lines.extend(_emit_cse_definitions(adv, equations, "    "))
         else:
             pass
 
@@ -3055,6 +3106,121 @@ class EagerEquationCompiler(EquationCompiler):
         )
 
         GENERATED_KERNEL_CACHE.set_entry("matrix", cache_key, GeneratedKernelCacheEntry(py_func, signature_tpe))
+        return py_func, signature_tpe
+
+    def compile_class_kernel(
+            self,
+            template_eqs: List[Expr],
+            runtime_vars: List[Var],
+            parameter_vars: List[Var],
+            automatic_differentiation: bool,
+            use_cse: bool = True,
+    ) -> Tuple[Callable, Signature]:
+        """
+        Compile one kernel that loops over every instance of a structural template.
+
+        The representative equations are written once with positional gathers: for instance ``k``
+        runtime column ``c`` reads ``states[indices[k, c]]``, parameter column ``c`` reads
+        ``params[param_indices[k, c]]`` and equation ``j`` writes ``data_out[rows[k, j]]``. The source
+        depends on the template only, not on how many instances share it, so the content-hash file
+        cache and Numba's cache reuse it across systems that share the template. The JVP kernel
+        receives the whole seed matrix and sweeps every color in one call.
+
+        :param template_eqs: Equations of the representative instance, in instance row order.
+        :param runtime_vars: Runtime gathers of the representative, in column order (structural slots).
+        :param parameter_vars: Parameter gathers of the representative, in column order (structural slots).
+        :param automatic_differentiation: Emit the colored forward-mode JVP instead of the residual.
+        :param use_cse: Whether to emit common subexpressions shared by the template equations.
+        :return: Pair ``(python_function, eager_signature)``.
+        :raises NotImplementedError: If derivative history uses a separate slot map (positional gathers
+            assume the runtime-order derivative history).
+        """
+        if len(self.diff_var_map) > 0:
+            raise NotImplementedError("Class kernels require the runtime-order derivative history")
+        else:
+            pass
+
+        # The visitors format these index expressions where they would format a scalar slot.
+        runtime_columns: Dict[int, str] = dict()
+        parameter_columns: Dict[int, str] = dict()
+        column: int
+        var_obj: Var
+        for column, var_obj in enumerate(runtime_vars):
+            runtime_uid: int = var_obj.uid if var_obj.base_var is None else var_obj.base_var.uid
+            if runtime_uid in runtime_columns:
+                pass
+            else:
+                runtime_columns[runtime_uid] = f"i[{column}]"
+        for column, var_obj in enumerate(parameter_vars):
+            parameter_columns[var_obj.uid] = f"p[{column}]"
+
+        kernel_tpe: EagerKernelKind = (EagerKernelKind.ClassAutomaticDifferentiation if automatic_differentiation
+                                       else EagerKernelKind.ClassResidual)
+        context: _StructuralExpressionContext = _StructuralExpressionContext(
+            set(runtime_columns.keys()), set(parameter_columns.keys()), slot_parameters=True)
+        fingerprints: List[str] = list(
+            _fingerprint_codegen_expr(eq, dict(), dict(), "", None, None, context) for eq in template_eqs)
+        cache_key: str = _build_codegen_cache_key("|".join(
+            [kernel_tpe.value, type(self.strategy).__name__, str(use_cse)] + fingerprints))
+        cache_entry: GeneratedKernelCacheEntry | None = GENERATED_KERNEL_CACHE.get_entry("class", cache_key)
+
+        if cache_entry is None:
+            pass
+        else:
+            return cache_entry.get_python_function(), cache_entry.get_signature_tpe()
+
+        visitor: SymbolicToPythonVisitor
+        if automatic_differentiation:
+            visitor = ADVisitor(runtime_columns, parameter_columns, self.strategy, diff_var_map=dict(),
+                                seeds_var="seeds")
+        else:
+            visitor = SymbolicToPythonVisitor(runtime_columns, parameter_columns, self.strategy, diff_var_map=dict())
+        _reset_symbolic_codegen_state(visitor)
+
+        canonical_func_name: str = f"eager_class_{'ad' if automatic_differentiation else 'res'}_{cache_key[:16]}"
+        lines: List[str] = list()
+        body_indent: str
+        if automatic_differentiation:
+            # One call sweeps every graph color: row c of seed_matrix seeds the JVP written to row c of jvp_out.
+            lines.append(f"def {canonical_func_name}(states, seed_matrix, params, history, d_history, h, jvp_out, "
+                         f"history2, indices, param_indices, rows):")
+            lines.append("    for c in range(seed_matrix.shape[0]):")
+            lines.append("        seeds = seed_matrix[c]")
+            lines.append("        data_out = jvp_out[c]")
+            body_indent = "            "
+        else:
+            lines.append(f"def {canonical_func_name}(states, params, history, d_history, h, data_out, history2, "
+                         f"indices, param_indices, rows):")
+            body_indent = "        "
+        lines.append(f"{body_indent[:-4]}for k in range(rows.shape[0]):")
+        lines.append(f"{body_indent}i = indices[k]")
+        lines.append(f"{body_indent}p = param_indices[k]")
+        lines.append(f"{body_indent}r = rows[k]")
+
+        # Temporaries are shared by all equations of the template, as in the system-wide kernels.
+        if use_cse:
+            lines.extend(_emit_cse_definitions(visitor, template_eqs, body_indent))
+        else:
+            pass
+
+        equation_index: int
+        equation: Expr
+        for equation_index, equation in enumerate(template_eqs):
+            equation_code: Any = visitor.visit(equation)
+            output_code: str = equation_code[1] if automatic_differentiation else equation_code
+            lines.append(f"{body_indent}data_out[r[{equation_index}]] = {output_code}")
+
+        py_func: Callable = _compile_to_file("\n".join(lines), canonical_func_name)
+        signature_tpe: Signature = self.generate_signature(
+            kernel_tpe=kernel_tpe,
+            n_variables=len(self.variables_objs),
+            n_parameters=len(self.parameters_objs),
+            nnz=len(template_eqs),
+            with_history2=True,
+        )
+
+        _reset_symbolic_codegen_state(visitor)
+        GENERATED_KERNEL_CACHE.set_entry("class", cache_key, GeneratedKernelCacheEntry(py_func, signature_tpe))
         return py_func, signature_tpe
 
 # ==============================================================================
