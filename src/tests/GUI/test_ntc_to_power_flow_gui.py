@@ -148,6 +148,7 @@ def run_ntc_to_power_flow_gui_flow(grid_path: str, bus_count: int, message_queue
         ntc: gce.OptimalNetTransferCapacityResults | None
         _, ntc = gui.session.optimal_net_transfer_capacity
         assert ntc is not None
+        ntc_driver, _ = gui.session.optimal_net_transfer_capacity
         message_queue.put("running the snapshot OPF")
         gui.ui.actionOPF.trigger()
         wait_for_simulation(gui=gui, app=app, simulation_type=SimulationTypes.OPF_run, timeout_s=180.0)
@@ -170,7 +171,15 @@ def run_ntc_to_power_flow_gui_flow(grid_path: str, bus_count: int, message_queue
         power_flow: gce.PowerFlowResults | None
         _, power_flow = gui.session.power_flow
         assert power_flow is not None
-        assert np.allclose(np.real(power_flow.Sf), np.real(np.asarray(ntc.Sf, dtype=complex)), atol=1e-3)
+        actual_flows: np.ndarray = np.real(power_flow.Sf)
+        expected_flows: np.ndarray = np.real(np.asarray(ntc.Sf, dtype=complex))
+        assert np.allclose(actual_flows, expected_flows, atol=1e-3), (
+            actual_flows, expected_flows, ntc.Sbus, ntc.dSbus, ntc.voltage,
+            ntc_driver.scn_idx, ntc_driver.options.skip_generation_limits,
+            ntc_driver.options.opf_options.mip_solver,
+            ntc_driver.options.opf_options.mip_framework,
+            ntc_driver.options.opf_options.solver,
+        )
 
         # time series: only the NTC is computed, so its results set every step without asking
         gui.ui.actionactivate_time_series.setChecked(True)

@@ -477,7 +477,7 @@ def test_dialog_to_coordination_report(qt_app: QtWidgets.QApplication, tmp_path:
     study.run()
     assert not study.logger.has_errors(), str(study.logger)
     report = study.results.mdl(ResultTypes.ProtectionCoordinationReport)
-    assert report.data.shape == (2, 9)
+    assert report.data.shape == (2, 10)
     assert report.data[0, 8] == 1.0
     fuse_report = study.results.mdl(ResultTypes.ProtectionFusePhaseReport)
     assert fuse_report.data.shape == (2, 9)
@@ -548,8 +548,10 @@ def test_dialog_to_coordination_report(qt_app: QtWidgets.QApplication, tmp_path:
     assert isinstance(legacy, ProtectionCoordinationDriver)
     legacy_report = legacy.results.mdl(ResultTypes.ProtectionCoordinationReport)
     assert 'rerun the study' in legacy_report.title
-    assert np.isnan(legacy_report.data[:, [4, 6, 8]]).all()
-    assert legacy.results.mdl(ResultTypes.ProtectionSensitivityReport).data.tolist() == pickup.data.tolist()
+    assert np.all(legacy_report.data[:, [4, 6, 8]] == 0.0)
+    legacy_pickup = legacy.results.mdl(ResultTypes.ProtectionSensitivityReport)
+    assert legacy_pickup.data[:, 0].tolist() == [0.0, 0.0]
+    assert legacy_pickup.data[:, 1].tolist() == pickup.data[:, 1].tolist()
     previous_data = stored.copy()
     previous_data['grading_version'] = np.array([2], dtype=int)
     previous_session: SimulationSession = SimulationSession()
@@ -560,7 +562,7 @@ def test_dialog_to_coordination_report(qt_app: QtWidgets.QApplication, tmp_path:
     assert isinstance(previous, ProtectionCoordinationDriver)
     previous_report = previous.results.mdl(ResultTypes.ProtectionCoordinationReport)
     assert 'rerun the study' in previous_report.title
-    assert np.isnan(previous_report.data[:, [4, 6, 8]]).all()
+    assert np.all(previous_report.data[:, [4, 6, 8]] == 0.0)
     other_fuse: FuseDevice = FuseDevice(device=branch, name='second fuse', rated_current=0.01)
     other_fuse.curve.parse([[1.0, 0.6], [2.0, 0.6]])
     grid.add_element(other_fuse)
@@ -570,7 +572,7 @@ def test_dialog_to_coordination_report(qt_app: QtWidgets.QApplication, tmp_path:
     phase_study.run()
     assert not phase_study.logger.has_errors(), str(phase_study.logger)
     phase_report = phase_study.results.mdl(ResultTypes.ProtectionFusePairReport)
-    assert phase_report.data.shape == (6, 7)
+    assert phase_report.data.shape == (6, 8)
     phase_output: Path = tmp_path / 'fuse_pair_results.veragrid'
     save_file(grid, str(phase_output), drivers_to_save=[phase_study.get_save_data()])
     phase_data = load_session_driver_objects(file_name_zip=str(phase_output), session_name=phase_study.name,
@@ -695,7 +697,7 @@ def test_main_window_runs_fuse_pole_sequence(qt_app: QtWidgets.QApplication, tmp
         temporary_report = temporary.results.mdl(ResultTypes.ProtectionSequenceReport)
         assert temporary_report.data[:, 0].tolist() == [0.1]
         assert 'fault clears' in temporary_report.index_c[0]
-        assert temporary.results.mdl(ResultTypes.ProtectionSequenceFinalState).data.tolist() == [[0.0, 0.0]]
+        assert temporary.results.mdl(ResultTypes.ProtectionSequenceFinalState).data.tolist() == [[1.0, 0.0, 0.0]]
     finally:
         close_protection_test_window(gui)
 
@@ -815,14 +817,14 @@ def test_main_window_runs_coordination(qt_app: QtWidgets.QApplication, tmp_path:
             driver = gui.session.get_driver(SimulationTypes.ProtectionCoordination_run)
             if (driver is not None
                     and SimulationTypes.ProtectionCoordination_run in gui.available_results_dict
-                    and driver.results.mdl(ResultTypes.ProtectionCoordinationReport).data.shape == (1, 9)
+                    and driver.results.mdl(ResultTypes.ProtectionCoordinationReport).data.shape == (1, 10)
                     and not gui.session.is_this_running(SimulationTypes.ProtectionCoordination_run)):
                 break
             else:
                 pass
         assert isinstance(driver, ProtectionCoordinationDriver)
         assert not driver.logger.has_errors(), str(driver.logger)
-        assert driver.results.mdl(ResultTypes.ProtectionCoordinationReport).data.shape == (1, 9)
+        assert driver.results.mdl(ResultTypes.ProtectionCoordinationReport).data.shape == (1, 10)
         assert gui.ui.dataStructureTableView.model().rowCount() == 1
         assert len(grid.get_elements_by_type(DeviceType.ProtectionCoordinationPairDevice)) == 1
         output: Path = tmp_path / 'coordination.veragrid'
@@ -894,7 +896,7 @@ def test_main_window_runs_coordination(qt_app: QtWidgets.QApplication, tmp_path:
         assert trace.data[:, 0].tolist() == [0.2, 0.25]
         assert 'phase time' in trace.index_c[0]
         final_state = sequence.results.mdl(ResultTypes.ProtectionSequenceFinalState)
-        assert final_state.data.tolist() == [[1.0, 1.0]]
+        assert final_state.data.tolist() == [[1.0, 1.0, 1.0]]
         assert ResultTypes.ProtectionSequenceFinalState in sequence.results.available_results[ResultTypes.SystemResults]
         assert breaker.active
         trace_path: Path = tmp_path / 'sequence.veragrid'
@@ -908,7 +910,7 @@ def test_main_window_runs_coordination(qt_app: QtWidgets.QApplication, tmp_path:
         assert isinstance(loaded_sequence, ProtectionSequenceDriver)
         assert loaded_sequence.results.mdl(ResultTypes.ProtectionSequenceReport).data[:, 0].tolist() == [0.2, 0.25]
         assert loaded_sequence.results.mdl(ResultTypes.ProtectionSequenceReport).index_c.tolist() == trace.index_c.tolist()
-        assert loaded_sequence.results.mdl(ResultTypes.ProtectionSequenceFinalState).data.tolist() == [[1.0, 1.0]]
+        assert loaded_sequence.results.mdl(ResultTypes.ProtectionSequenceFinalState).data.tolist() == [[1.0, 1.0, 1.0]]
         assert loaded_sequence.results.mdl(ResultTypes.ProtectionSequenceSwitchStates).data.tolist() == [[0.0, 0.0, 0.0]]
         assert loaded_sequence.results.switch_idtags.tolist() == [breaker.idtag]
     finally:

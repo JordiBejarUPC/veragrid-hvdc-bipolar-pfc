@@ -1656,21 +1656,21 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
         if self.api_object is None:
             if self.is_vsc3_terminal_connection():
                 current_route_style = self.get_branch_auto_route_style()
-                route_style_menu = add_sub_menu(menu=menu, text="Auto route style",
+                route_style_menu = add_sub_menu(menu=menu, text=translate_context_menu_text("Auto route style"),
                                                 icon_path=":/Icons/icons/move_bus.png")
-                reticular_action = add_menu_entry(menu=route_style_menu, text="Reticular",
+                reticular_action = add_menu_entry(menu=route_style_menu, text=translate_context_menu_text("Reticular"),
                                                    icon_path=":/Icons/icons/schematic_route_reticular.png")
-                straight_action = add_menu_entry(menu=route_style_menu, text="Straight",
+                straight_action = add_menu_entry(menu=route_style_menu, text=translate_context_menu_text("Straight"),
                                                   icon_path=":/Icons/icons/schematic_route_straight.png")
             else:
                 return
         else:
             current_route_style = self.get_branch_auto_route_style()
-            route_style_menu = add_sub_menu(menu=menu, text="Auto route style",
+            route_style_menu = add_sub_menu(menu=menu, text=translate_context_menu_text("Auto route style"),
                                             icon_path=":/Icons/icons/move_bus.png")
-            reticular_action = add_menu_entry(menu=route_style_menu, text="Reticular",
+            reticular_action = add_menu_entry(menu=route_style_menu, text=translate_context_menu_text("Reticular"),
                                                icon_path=":/Icons/icons/schematic_route_reticular.png")
-            straight_action = add_menu_entry(menu=route_style_menu, text="Straight",
+            straight_action = add_menu_entry(menu=route_style_menu, text=translate_context_menu_text("Straight"),
                                               icon_path=":/Icons/icons/schematic_route_straight.png")
 
         reticular_action.setCheckable(True)

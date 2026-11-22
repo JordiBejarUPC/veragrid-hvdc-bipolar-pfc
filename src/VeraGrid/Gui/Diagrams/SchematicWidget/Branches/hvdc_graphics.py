@@ -68,7 +68,7 @@ class HvdcGraphicItem(LineGraphicTemplateItem):
             menu = QMenu()
             menu.addSection(translate_context_menu_text("HVDC line"))
 
-            pe = add_menu_entry(menu=menu, text="Active", icon_path=":/Icons/icons/schematic_active.png")
+            pe = add_menu_entry(menu=menu, text=translate_context_menu_text("Active"), icon_path=":/Icons/icons/schematic_active.png")
             pe.setCheckable(True)
             pe.setChecked(self.api_object.active)
             pe.triggered.connect(self.enable_disable_toggle)

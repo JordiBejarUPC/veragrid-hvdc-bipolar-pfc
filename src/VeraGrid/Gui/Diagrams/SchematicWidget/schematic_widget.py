@@ -3552,8 +3552,17 @@ class SchematicWidget(BaseDiagramWidget):
                 pass
 
         if not found_any:
-            # Fall back to centering on all items when no specified elements match visible scene items
-            self.center_nodes(margin_factor=margin_factor, elements=None)
+            # Empty-scene stubs and scenes with no visible items have no
+            # bounds to fit. Use the scene's current bounds as a safe fallback.
+            visible_bounds: QRectF = self.diagram_scene.sceneRect()
+            if visible_bounds.isNull() or visible_bounds.isEmpty():
+                return
+            mx: float = visible_bounds.width() * margin_factor
+            my: float = visible_bounds.height() * margin_factor
+            visible_bounds.adjust(-mx, -my, mx, my)
+            self.diagram_scene.setSceneRect(visible_bounds)
+            self.editor_graphics_view.fitInView(visible_bounds, Qt.AspectRatioMode.KeepAspectRatio)
+            self.editor_graphics_view.scale(1.0, 1.0)
             return
         else:
             pass

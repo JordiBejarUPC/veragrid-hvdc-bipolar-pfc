@@ -66,7 +66,7 @@ class UpfcGraphicItem(LineGraphicTemplateItem):
         if self.api_object is not None:
             menu = QMenu()
 
-            pe = add_menu_entry(menu=menu, text="Enable/Disable", icon_path=":/Icons/icons/schematic_active.png")
+            pe = add_menu_entry(menu=menu, text=translate_context_menu_text("Enable/Disable"), icon_path=":/Icons/icons/schematic_active.png")
             pe_icon = QIcon()
             if self.api_object.active:
                 pe_icon.addPixmap(QPixmap(":/Icons/icons/uncheck_all.png"))
@@ -97,12 +97,12 @@ class UpfcGraphicItem(LineGraphicTemplateItem):
                            function_ptr=self.edit_dynamic_emt,
                            icon_path=":/Icons/icons/dyn_emt_edit.png")
 
-            add_menu_entry(menu=menu, text="Change bus",
+            add_menu_entry(menu=menu, text=translate_context_menu_text("Change bus"),
                            icon_path=":/Icons/icons/move_bus.png", function_ptr=self.change_bus)
 
             menu.addSeparator()
 
-            add_menu_entry(menu=menu, text="Delete",
+            add_menu_entry(menu=menu, text=translate_context_menu_text("Delete"),
                            icon_path=":/Icons/icons/delete3.png", function_ptr=self.delete)
 
             menu.addSeparator()
@@ -121,13 +121,13 @@ class UpfcGraphicItem(LineGraphicTemplateItem):
             self.add_auto_route_style_menu(menu=menu)
             menu.addSeparator()
 
-            add_menu_entry(menu=menu, text="Plot profiles",
+            add_menu_entry(menu=menu, text=translate_context_menu_text("Plot profiles"),
                            icon_path=":/Icons/icons/plot.png", function_ptr=self.plot_profiles)
 
-            add_menu_entry(menu=menu, text="Assign rate to profile",
+            add_menu_entry(menu=menu, text=translate_context_menu_text("Assign rate to profile"),
                            icon_path=":/Icons/icons/assign_to_profile.png", function_ptr=self.assign_rate_to_profile)
 
-            add_menu_entry(menu=menu, text="Assign active state to profile",
+            add_menu_entry(menu=menu, text=translate_context_menu_text("Assign active state to profile"),
                            icon_path=":/Icons/icons/assign_to_profile.png", function_ptr=self.assign_status_to_profile)
 
             menu.exec_(event.screenPos())

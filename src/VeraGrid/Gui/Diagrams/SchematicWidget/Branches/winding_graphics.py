@@ -75,7 +75,7 @@ class WindingGraphicItem(LineGraphicTemplateItem):
             menu = QMenu()
             menu.addSection(translate_context_menu_text("Winding"))
 
-            pe = add_menu_entry(menu=menu, text="Active", icon_path=":/Icons/icons/schematic_active.png")
+            pe = add_menu_entry(menu=menu, text=translate_context_menu_text("Active"), icon_path=":/Icons/icons/schematic_active.png")
             pe.setCheckable(True)
             pe.setChecked(self.api_object.active)
             pe.triggered.connect(self.enable_disable_toggle)
@@ -104,20 +104,20 @@ class WindingGraphicItem(LineGraphicTemplateItem):
 
             # menu.addSeparator()
 
-            add_menu_entry(menu=menu, text="Plot profiles",
+            add_menu_entry(menu=menu, text=translate_context_menu_text("Plot profiles"),
                            icon_path=":/Icons/icons/plot.png", function_ptr=self.plot_profiles)
 
-            add_menu_entry(menu=menu, text="Assign rate to profile",
+            add_menu_entry(menu=menu, text=translate_context_menu_text("Assign rate to profile"),
                            icon_path=":/Icons/icons/assign_to_profile.png", function_ptr=self.assign_rate_to_profile)
 
-            add_menu_entry(menu=menu, text="Assign active state to profile",
+            add_menu_entry(menu=menu, text=translate_context_menu_text("Assign active state to profile"),
                            icon_path=":/Icons/icons/assign_to_profile.png", function_ptr=self.assign_status_to_profile)
 
             menu.addSeparator()
             self.add_auto_route_style_menu(menu=menu)
             menu.addSeparator()
 
-            add_menu_entry(menu=menu, text="Delete",
+            add_menu_entry(menu=menu, text=translate_context_menu_text("Delete"),
                            icon_path=":/Icons/icons/delete3.png", function_ptr=self.delete)
 
             self.add_protection_menu(menu)
