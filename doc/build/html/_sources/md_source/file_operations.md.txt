@@ -55,6 +55,86 @@ Some additional file settings are found at the Settings>File tab:
 
 These are specially relevant for CGMES and raw/rawx formats.
 
+---
+
+## 0. Zero-to-Hero Guide: Importing, Exporting & Serving Grid Files
+
+This section walks you through VeraGrid's multi-format import/export architecture—from loading PSS/e, Matpower, PowerFactory, UCTE, or CGMES files into `MultiCircuit` to exporting results and communicating with `VeraGridServer`.
+
+### 0.1 Conceptual & Architectural Foundations
+
+#### Level 1 — Why Power-System File Exchange Is Challenging
+Real-world grid models arrive in dozens of incompatible formats—PSS/e `.raw`/`.rawx` (versions 29–35), Matpower `.m`, PowerFactory `.dgs`, UCTE, PSLF `.epc`, ANAREDE `.pwf`, Eurostag `.ech`/`.dta`, IIDM, Excel, and multi-file CIM 16 / CGMES 2.4.15 & 3.0 XML/ZIP archives—each with different conventions for per-unit bases, shunts, transformers, and time-series profiles.
+
+#### Level 2 — Core Architecture: Hub-and-Spoke Conversion via `MultiCircuit`
+VeraGrid uses a **hub-and-spoke** conversion model centered on its native `MultiCircuit` representation:
+
+| Format Family | Examples | Import / Export Behavior |
+| :--- | :--- | :--- |
+| **Native VeraGrid** | `.veragrid`, SQLite, HDF5, JSON, Excel, scenario, delta | Lossless native persistence of `MultiCircuit` and profiles (delta is read-only). |
+| **Standard Power-System** | PSS/e `raw`/`rawx` (v29–35), Matpower `.m`, UCTE, PowerFactory `.dgs`, PSLF `.epc`, ANAREDE `.pwf` | Parsed into `MultiCircuit`; `.dgs` and `.epc` exports/imports are not fully lossless. |
+| **CIM / CGMES** | CIM 16, CGMES 2.4.15 & 3.0 (`.xml` lists or `.zip`) | Multi-file XML/ZIP parsing; export uses `save_cgmes_file(...)` with a boundary set. |
+| **Optional Python Libraries** | PandaPower (`.p`), PyPSA (`.nc`, `.hdf5`) | Read-only (`.p`) or read/write (PyPSA) when `pandapower` / `pypsa` is installed. |
+
+- **Profile-aware export rule**: Formats supporting time-series exports follow a uniform convention: `t_idx=None` exports snapshot values, `t_idx=0, 1, ...` exports a single time step, and `BatchZip` exports one independent file per time step inside a ZIP archive.
+
+#### Level 3 — How VeraGrid Implements File I/O, CGMES & Result Export
+- **Unified Python entry points**: `gce.open_file(...)` accepts a single file path, a list of CGMES XML files, or a CGMES `.zip` archive; `gce.save_file(grid, path)` saves native and standard formats.
+- **CGMES-specific tooling**: For CGMES 2.4.15 / 3.0, `gce.save_cgmes_file(...)` takes a `cgmes_boundary_set_path`, `cgmes_version`, and optional `pf_results` (to populate the State Variables `SV` profile). For low-level inspection before conversion, `CgmesDataParser`, `CgmesCircuit`, and `Logger` expose raw assets such as `ACLineSegment_list`.
+- **Result archiving & remote server**: `gce.export_drivers(...)` and `gce.export_results(...)` package simulation outputs into a ZIP of CSV files, while `VeraGridServer` (`veragridserver` on `https://localhost:8000`) accepts JSON payloads via `gather_model_as_jsons_for_communication(...)` and `send_json_data(...)`.
+
+#### Level 4 — Common Pitfalls & Best Practices
+- **Optional dependencies for `.p` and `.nc`/PyPSA `.hdf5`**: All formats except PandaPower (`.p`) and PyPSA (`.nc`, `.hdf5`) are handled natively; install `pip install pandapower` or `pip install pypsa` if you need those readers.
+- **Non-lossless external conversions**: Formats such as PowerFactory `.dgs` and PSLF `.epc` are not fully lossless—always review the conversion logs dialog (or `logger.print()`) after import.
+- **CGMES boundary sets & `Settings > File`**: When importing or exporting CGMES or `raw`/`rawx`, check **Settings** $\rightarrow$ **File** in the GUI (and supply a valid boundary set for CGMES export).
+
+---
+
+### 0.2 Step-by-Step Practical Guide
+
+#### Step 1 — Prerequisites Checklist
+1. Verify your input format in the compatibility table above (and install `pandapower` or `pypsa` only if loading `.p` or `.nc`/PyPSA `.hdf5` files).
+2. For **CGMES** exports, locate your CGMES boundary set archive (`boundary.zip`).
+3. For **client-server** workflows, install `VeraGridServer` and start `veragridserver` (serves `https://localhost:8000`).
+
+#### Step 2 — Path A: Loading & Exporting in the VeraGrid GUI
+1. **Load a grid**: Drag and drop the grid file (or multiple CGMES XML/ZIP files) directly onto the VeraGrid window, or use the **Open** dialog.
+2. **Review conversion feedback**: Inspect the logs dialog (and the dedicated CGMES information window when loading CGMES). Adjust format-specific options in **Settings** $\rightarrow$ **File** if needed.
+3. **Save or export**: Save the converted model as a native `.veragrid` file for lossless future reloads, or export to any supported target format.
+
+#### Step 3 — Path B: Python File I/O, CGMES Export & Result Packaging
+```python
+import VeraGridEngine as gce
+
+# 1. Load a grid (single file, or list of CGMES XMLs / ZIP)
+grid = gce.open_file("path/to/grid.raw")
+# cgmes_grid = gce.open_file(["grid_EQ.xml", "grid_TP.xml", "grid_SV.xml", "boundary.zip"])
+
+# 2. Save in native VeraGrid format
+gce.save_file(grid, "converted_grid.veragrid")
+
+# 3. Run power flow and export to CGMES 2.4.15 (including SV profile)
+pf_results = gce.power_flow(grid)
+gce.save_cgmes_file(
+    grid=grid,
+    filename="exported_cgmes.zip",
+    cgmes_boundary_set_path="path/to/boundary_set.zip",
+    cgmes_version=gce.CGMESVersions.v2_4_15,
+    pf_results=pf_results,
+)
+
+# 4. Package simulation results into a ZIP of CSV files
+gce.export_results(results_list=[pf_results], file_name="pf_results.zip")
+```
+
+#### Step 4 — Verification & Next Steps
+| Check / Goal | Action | Expected Outcome |
+| :--- | :--- | :--- |
+| **Inspect conversion warnings** | Review GUI logs dialog or `logger.print()` (for `CgmesCircuit`) | Identifies any mapped/assumed parameters after import. |
+| **Verify round-trip integrity** | Re-open `converted_grid.veragrid` with `gce.open_file(...)` | Bus/branch counts and power-flow results match the imported state. |
+| **Explore raw CGMES assets** | Use `CgmesDataParser()` + `CgmesCircuit(...)` | Lets you inspect `ACLineSegment_list` before converting to `MultiCircuit`. |
+
+---
 
 ## API
 

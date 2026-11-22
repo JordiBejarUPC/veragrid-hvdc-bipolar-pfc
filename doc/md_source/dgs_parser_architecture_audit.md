@@ -46,7 +46,7 @@ El nombre visible de una variable no sustituye a ninguna de estas identidades. D
 
 La entrada usada por `FileOpen` es [`dgs_to_veragrid.dgs_to_circuit`](../../src/VeraGridEngine/IO/dgs/dgs_to_veragrid.py). El paquete también la exporta desde `dgs/__init__.py`. La función homónima de `dgs_parser.py` pertenece a otra implementación antigua y no es esta ruta.
 
-```mermaid
+```text
 flowchart TD
     A[FileOpen o llamada directa] --> B[dgs_to_veragrid.dgs_to_circuit]
     B --> C[DgsCircuit.parse_dgs]

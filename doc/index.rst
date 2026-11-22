@@ -1,5 +1,5 @@
 Welcome to VeraGrid's documentation!
-===================================
+====================================
 
 .. figure:: img/VeraGrid_banner.png
     :alt: VeraGrid banner

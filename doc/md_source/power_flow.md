@@ -85,8 +85,116 @@ For Holomorphic embedding this is not necessary.
 - **Apply impedance tolerances**:
 - **Add report**: Inspect the results looking for violations to report in the power flow logger.
 
+---
 
+## 0. Zero-to-Hero Guide: Power Flow
 
+This section takes you from the physical intuition of steady-state AC power balance and the Newton-Raphson Jacobian to configuring controls, running single-phase or three-phase power flows, and diagnosing convergence in VeraGrid.
+
+### 0.1 Academic & Physical Foundations
+
+#### Level 1 — Why Power Flow Is Needed (Steady-State Operating Point)
+Power flow (load flow) determines the steady-state AC operating point of an electrical grid—every bus voltage magnitude $|V_i|$ and phase angle $\theta_i$, plus branch power flows, currents, and losses—given fixed load demands and generator active-power/voltage schedules. Unlike a linear circuit with fixed current sources, power-grid loads and generators specify **complex power** $S = P + jQ$, making the nodal equations inherently **non-linear**. Solving them answers whether voltages stay within statutory bounds, whether lines/transformers exceed thermal ratings, and how much active and reactive power the slack bus(es) must supply to cover network losses.
+
+#### Level 2 — Core AC Network Formulation & Bus Classification
+Using the nodal admittance matrix $Y_{\text{bus}} = G + jB \in \mathbb{C}^{n \times n}$ and complex bus voltages $V_i = |V_i| e^{j\theta_i}$, the complex current injection at bus $i$ is $I_i = \sum_{k=1}^n Y_{ik} V_k$, and the net complex power injection is $S_i = V_i I_i^* = P_i + jQ_i$:
+
+$$
+P_i(V, \theta) = |V_i| \sum_{k=1}^{n} |V_k| \left( G_{ik} \cos\theta_{ik} + B_{ik} \sin\theta_{ik} \right), \qquad Q_i(V, \theta) = |V_i| \sum_{k=1}^{n} |V_k| \left( G_{ik} \sin\theta_{ik} + B_{ik} \cos\theta_{ik} \right)
+$$
+
+where $\theta_{ik} = \theta_i - \theta_k$. Every bus in the numerical model is classified into one of three types (determining which two quantities are known and which two are solved):
+- **PQ (Load bus):** $P_i^{\text{spec}}, Q_i^{\text{spec}}$ are fixed; $|V_i|, \theta_i$ are unknown.
+- **PV (Generator/Voltage-controlled bus):** $P_i^{\text{spec}}, |V_i|^{\text{spec}}$ are fixed; $\theta_i, Q_i$ are unknown (unless $Q_i$ hits $Q_{\min}$ or $Q_{\max}$ when **Control Q limits** is enabled, converting the bus to PQ).
+- **Slack / VD (Reference bus):** $|V_i|^{\text{spec}}, \theta_i^{\text{spec}}$ are fixed; $P_i, Q_i$ are solved to absorb system losses and any generation-load mismatch.
+
+#### Level 3 — Newton-Raphson & Solver Mechanics in VeraGrid
+In polar coordinates, the power mismatch vector $\Delta F(x) = [\Delta P_{\text{pvpq}}, \, \Delta Q_{\text{pq}}]^\top = 0$ is solved iteratively by linearizing around the current iterate $x^{(k)} = [\theta_{\text{pvpq}}, |V|_{\text{pq}}]^\top$ using the AC Jacobian $J = \partial F / \partial x$:
+
+$$
+\begin{bmatrix} \Delta P \\ \Delta Q \end{bmatrix}^{(k)} = \begin{bmatrix} J_{11} & J_{12} \\ J_{21} & J_{22} \end{bmatrix}^{(k)} \begin{bmatrix} \Delta \theta \\ \Delta |V| / |V| \end{bmatrix}^{(k)}, \qquad x^{(k+1)} = x^{(k)} + \alpha^{(k)} \Delta x^{(k)}
+$$
+
+VeraGrid provides multiple solvers tailored to different grid conditioning and modeling needs:
+- **Newton-Raphson (`SolverType.NR`) & variants:** Quadratic convergence near the solution. Includes Newton-Raphson in power, in current, **Iwamoto** (optimal step multiplier $\alpha^{(k)}$ for ill-conditioned grids), **Powell Dog-leg**, and **Levenberg-Marquardt** (damped trust-region steps controlled by **Trust radius**).
+- **Holomorphic Embedding & Fast-Decoupled / Gauss-Seidel:** Non-iterative analytical continuation (Holomorphic Embedding, no angle initialization needed) or decoupled $P\text{-}\theta / Q\text{-}V$ iterations for fast screening.
+- **Linear "AC" & "DC" Approximations:** Non-iterative linearizations (with or without voltage magnitudes) for rapid screening—note that linear solvers do not enforce generator $Q$ limits, tap changers, or converter controls.
+- **3-Phase Unbalanced (`3-phase` flag):** Solves full $abc$ phase-domain equations (including neutral wire $N$, Yg/ungrounded connections, and generator $Z_2, Z_0$ sequence impedances) for unbalanced distribution networks.
+
+#### Level 4 — Time-Series, Three-Phase Unbalanced & Outer Controls
+Real grids include discrete and continuous outer controls—**Control Q limits** (node-level PV-to-PQ switching), **Control tap module** / **Control tap phase** (transformer tap changers), **Control remote voltages**, **Distributed slack**, and **Orthogonalize controls** (snapping taps and non-linear shunts to discrete steps). Enabling **Initialize angles** seeds $\theta$ from a linear power flow, while **Retry with other methods is failed** automatically falls back across solvers if Newton-Raphson diverges.
+
+For multi-period studies, VeraGrid sweeps time steps into `PowerFlowTimeSeriesResults` (2D matrices `S`, `voltage`, `Sf`, `loading`, `losses` indexed by `time_array`). For unbalanced distribution feeders, enabling **3-phase** produces `PowerFlowResults3Ph` with phase-resolved `A/B/C/N` arrays—where batteries participate with fixed positive-sequence $P/Q$ or local $U_1$ voltage control (requiring finite nonzero $Z_2$, plus $Z_0$ for `Yg` sources).
+
+#### Level 5 — Convergence & Common Pitfalls
+
+| Pitfall / Symptom | Root Cause | Fix in VeraGrid |
+| :--- | :--- | :--- |
+| **Divergence on heavily loaded or radial grids** | Flat start ($1\angle 0^\circ$) outside NR basin of attraction | Enable **Initialize angles**, **Retry with other methods is failed**, or use Iwamoto / Levenberg-Marquardt / Holomorphic Embedding. |
+| **Generator $Q$ limits violated despite `Control Q limits`** | Multiple PV generators sharing the same bus | Node-level Q control repartitions per bus; use **AC-OPF** for exact multi-generator Q dispatch. |
+| **Oscillating tap changers or shunts** | Continuous vs. discrete step hunting | Enable **Orthogonalize controls** or check tap step bounds and deadbands. |
+| **Residual stalls at `1e-3` on micro/low-MW grids** | Fixed p.u. tolerance vs. tiny power injections | Enable **Automatic precision (find)** or adjust the **Tolerance** exponent. |
+
+---
+
+### 0.2 Step-by-Step Practical Guide
+
+#### Step 1 — Checklist of Required Grid Elements
+Before running a power flow, verify your `MultiCircuit` contains:
+1. **Connected Island(s) with Slack Reference**: At least one **Slack (VD)** bus per active island (or enable **Ignore single island nodes** to treat isolated 1-bus islands as blacked out).
+2. **Buses**: Valid nominal voltages (`Vnom > 0`); optionally set `Vm0` and `Va0` if using **Use initial guess**.
+3. **Loads & Generators**: Active/reactive loads ($P, Q$) and generators ($P$, $V_{\text{set}}$, and $Q_{\min} \le Q_{\max}$).
+4. **Branches & Controls**: Lines/transformers with valid series impedance ($R, X$), shunt susceptance ($B$), thermal ratings, and any active tap/converter control setpoints.
+
+#### Step 2 — Path A: Running Power Flow via the VeraGrid GUI
+1. **Open Power Flow Settings**: Navigate to the **Power flow** settings page (`Settings` $\rightarrow$ `Power flow`).
+2. **Select Solver & Numerical Settings**:
+   - Choose **Solver** (default: **Newton-Raphson in power**).
+   - Set **Tolerance** exponent (e.g., `4` for `1e-4` p.u. or enable **Automatic precision (find)**), **Max. Iterations**, and **Trust radius**.
+3. **Configure Control Flags**:
+   - Enable **Control Q limits**, **Control tap module**, **Control tap phase**, **Control remote voltages**, or **Distributed slack** as required by your study.
+   - Enable **Initialize angles** and **Retry with other methods is failed** for robust convergence; enable **Add report** to log limit violations.
+   - Check **3-phase** only when running unbalanced $abc$ distribution studies.
+4. **Run & Inspect**: Click the **Power Flow** button in the main toolbar, then inspect bus voltages (`Vm`, `Va`), branch `loading` and `losses`, and any logged violations.
+
+#### Step 3 — Path B: Complete Python API Workflow
+```python
+import VeraGridEngine as vg
+
+# 1. Load a grid file
+grid = vg.open_file("path/to/IEEE14_from_raw.veragrid")
+
+# 2. Quick one-liner with default Newton-Raphson options
+quick_res = vg.power_flow(grid)
+print("Quick PF Converged:", quick_res.converged, "Error:", quick_res.error)
+
+# 3. Explicit configuration with PowerFlowOptions + PowerFlowDriver
+options = vg.PowerFlowOptions(
+    solver_type=vg.SolverType.NR,
+    tolerance=1e-6,
+    max_iter=25,
+    control_q=True,
+    retry_with_other_methods=True,
+    verbose=False,
+)
+driver = vg.PowerFlowDriver(grid, options)
+driver.run()
+
+# 4. Inspect Bus and Branch DataFrames + raw result arrays
+res = driver.results
+print("Converged:", res.converged, "Error:", res.error)
+print(res.get_bus_df())
+print(res.get_branch_df())
+print("Max branch loading (%):", abs(res.loading).max() * 100.0)
+```
+
+#### Step 4 — Interpreting `PowerFlowResults`
+- **`res.converged` & `res.error`**: Always check `converged == True` and `error` below your tolerance before trusting bus/branch values.
+- **`res.voltage` & `res.Sbus`**: Complex bus voltages (in p.u., converted to `Vm` and `Va` degrees in `get_bus_df()`) and net bus complex power injections (in MVA).
+- **`res.Sf`, `res.St`, `res.loading`, `res.losses`**: From/to complex branch flows, per-unit branch loading against thermal ratings, and complex $I^2 Z$ losses (`Ploss`, `Qloss` in `get_branch_df()`).
+- **3-Phase & Time-Series Variants**: For time-series runs (`PowerFlowTimeSeriesResults`), arrays gain a time dimension (`voltage`, `Sf`, `loading` as `CxMat`); for 3-phase runs (`PowerFlowResults3Ph`), inspect phase-resolved fields (`voltage_A`, `voltage_B`, `voltage_C`, `voltage_N`, `loading_A/B/C`).
+
+---
 
 <!-- BEGIN RESULTS REGISTERED PROPERTIES -->
 

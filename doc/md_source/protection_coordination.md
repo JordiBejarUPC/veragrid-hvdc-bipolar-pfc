@@ -1,191 +1,122 @@
 # 🛡️ Protection Coordination
 
-Protection coordination studies how protective devices respond to faults and whether the device closest to a fault
-clears it before its backup operates. VeraGrid provides two complementary studies:
+Protection coordination studies how protective devices respond to faults and whether the device closest to a fault clears it before its backup operates. VeraGrid provides two complementary studies:
 
-- **Protection coordination** compares the active database primary/backup pairs for all declared short-circuit
-  events, using their calculated currents and voltages.
-- [Protection operation sequence](protection_sequence.md) runs every active database sequence case. Each case
-  simulates one fault independently, changing switches on a copied circuit and recalculating after switching.
+- **Protection coordination** compares all active database primary/backup pairs across all declared short-circuit events using their calculated fault currents and voltages.
+- [Protection operation sequence](protection_sequence.md) simulates each active sequence case independently over time, opening switches/poles and recalculating the network after switching.
 
-The two studies answer different questions. The first is useful for screening settings across many faults. The second
-shows how a specific fault, breaker openings, fuse pole operations and reclose attempts interact over time.
+The two studies answer different questions. Protection coordination screens settings and grading margins across many faults; operation sequences show how a specific fault, breaker openings, fuse pole operations, and reclose attempts interact over time.
+
+---
 
 ## From zero to hero: coordination on a 60-bus feeder
 
-This worked chapter starts with the network and device data, enters the B10 fault and coordination pair in VeraGrid, and interprets the calculated grading margins and time-current plot. The supplied project contains all entries; no prior protection-study experience is required. Its settings are illustrative, and several comparisons deliberately fail their grading criterion.
+This worked walkthrough starts from distribution-protection fundamentals and the 60-bus network data, enters the `B10` fault and coordination pair in VeraGrid, runs the study, and interprets the calculated grading margins and time-current (TCC) plot. No prior protection-study experience is required. Settings are illustrative, and several comparisons deliberately fail their grading criterion to highlight how to read the results.
 
-### The VeraGrid case study
-
-The accompanying VeraGrid project contains the complete network, protection settings and study cases used throughout this chapter. The examples use the graphical interface throughout.
+### 1. Opening the 60-bus case study
 
 1. Download the {download}`60-bus VeraGrid project <../../examples/protection/zero_to_hero_60.veragrid>` and note where you save it.
-2. Start VeraGrid. Use **File → Open** and select the downloaded `.veragrid` file.
-3. Open the schematic. Zoom and pan to explore the feeder; use the labelled map below to find the devices.
-4. Use **File → Save As** to make your own working copy. Keep the original so you can return to the supplied settings.
-5. Keep the project open while reading: the following sections refer to its schematic, device settings and study results.
+2. Start VeraGrid, choose **File → Open**, and select the downloaded `.veragrid` file.
+3. Open the schematic, zoom and pan to explore the feeder, and use the labelled map below to locate the devices.
+4. Use **File → Save As** to create your own working copy so you can always return to the original settings.
 
-The project includes saved results for the short-circuit, coordination and operation-sequence studies. To inspect them, go to **Results → Saved results in this file**, expand a session, right-click a study and select **Load results from disk**. The procedure for running the study is given alongside the worked results. After changing a setting, run the study again: the saved results still describe the original model.
+> **Saved results:** The project includes pre-computed results for the short-circuit, coordination, and operation-sequence studies. To inspect them without re-running, go to **Results → Saved results in this file**, expand a session, right-click a study, and select **Load results from disk**. Whenever you change a setting, run the study again—saved results always reflect the model at the time they were computed.
 
-### Fundamentals of distribution protection
+### 2. Fundamentals of distribution protection
 
-A **distribution feeder** carries electricity from a substation to loads along a network of lines. A **bus** represents an electrical connection point; a **branch** connects two buses. In the example, branches are represented by lines or switches. The feeder is **radial**: with the switches in their normal positions, each load has one path to the source.
+A **distribution feeder** carries electricity from a substation to loads along a network of lines. A **bus** represents an electrical connection point, and a **branch** connects two buses (lines or switches here). The feeder is **radial**: with all switches in their normal positions, each load has a single path to the source.
 
-This arrangement makes the position of a protective device particularly important. For a fault on a lateral, a device at the entrance to that lateral can disconnect the affected section while leaving the remainder of the feeder supplied. An upstream device may also detect the fault, but its operation generally disconnects a larger part of the network.
+Because the feeder is radial, device placement matters:
+- A device at the entrance of a lateral can disconnect a faulted lateral while keeping the rest of the feeder energized.
+- An upstream device may also sense the fault current, but operating it disconnects a much larger portion of the network.
 
-A **fault** is an unintended electrical connection. A phase-to-ground fault, for example, may occur when an energized conductor contacts the ground. Faults alter the currents and voltages throughout the network. Their magnitude depends on the source, the impedances between the source and fault, the fault impedance and the phases involved. Consequently, a three-phase fault and a phase-to-ground fault at the same bus need not produce the same current.
+A **fault** is an unintended electrical connection (for example, a phase-to-ground fault when an energized conductor contacts the ground). Fault current depends on the source, the impedances between the source and fault, the fault impedance, and the phases involved—so a three-phase fault and a phase-to-ground fault at the same bus generally produce different currents.
 
-A **protective relay** monitors electrical quantities and issues a trip command when its operating conditions are met. A **circuit breaker** receives that command and opens the circuit; the opening is not instantaneous, so breaker time must be included when estimating clearing time. A **fuse** interrupts current by melting and clearing the affected pole. A **recloser** combines protection and switching: after opening, it can close again following a specified interval. Reclosing can restore supply after a temporary fault, whereas a persistent fault may cause further operations.
+Four device concepts appear in this feeder:
+- **Protective relay:** Monitors electrical quantities and issues a trip command when its operating conditions are met.
+- **Circuit breaker:** Receives the trip command and opens the circuit; opening is not instantaneous, so **breaker time** must be added to relay operating time to get **clearing time**.
+- **Fuse:** Interrupts current by melting and clearing the affected pole.
+- **Recloser:** Combines protection and switching. After opening, it can close again following a specified **reclosing interval** to restore supply after a temporary fault, or perform further operations on a persistent fault.
 
-For a given fault, the device expected to clear it first provides **primary protection**. An upstream device may provide **backup protection** if the primary does not clear it. These are roles in a particular comparison: the same device may be primary for one fault and backup for another. **Selectivity** is the ability to isolate the faulted section while leaving as much of the network in service as practicable. Coordination of operating times is one part of achieving selectivity; a protection design also requires sensitivity, speed and equipment-duty checks. See the [SEL distribution-feeder protection discussion](https://cms-cdn.selinc.com/assets/Literature/Publications/Technical%20Papers/6941_AdaptiveCoordination_DK_20200610_Web2.pdf?v=20210325-213517) and the [U.S. Department of Energy distribution-system report](https://www.energy.gov/sites/prod/files/2017/01/f34/Electricity%20Distribution%20System%20Baseline%20Report.pdf) for further background.
+For a given fault, the device expected to clear it first provides **primary protection**, while an upstream device provides **backup protection** if the primary fails to clear. **Selectivity** is the ability to isolate only the faulted section while leaving as much of the network in service as practicable. Overcurrent elements begin responding above a **pickup** current, and an **inverse-time** characteristic operates faster at higher multiples of pickup. See the [SEL distribution-feeder protection paper](https://cms-cdn.selinc.com/assets/Literature/Publications/Technical%20Papers/6941_AdaptiveCoordination_DK_20200610_Web2.pdf?v=20210325-213517) and the [U.S. Department of Energy distribution-system report](https://www.energy.gov/sites/prod/files/2017/01/f34/Electricity%20Distribution%20System%20Baseline%20Report.pdf) for further background.
 
-An overcurrent element starts to respond when its measured current exceeds a **pickup** setting. An **inverse-time** characteristic generally operates faster at higher multiples of pickup. The time-current curves used later in this chapter make that relationship visible and allow the timing of two devices to be compared.
+### 3. Units, power, and the per-unit base
 
-### The 60-bus distribution system
+In VeraGrid's protection models:
+- **Device settings** use **primary amperes** ($\mathrm{A}$) for current and **seconds** ($\mathrm{s}$) for time.
+- **Network impedances** use **per unit** ($\mathrm{p.u.}$) on the system base.
 
-![Labelled 60-bus topology with switches and declared fault locations](figures/protection/hero_60_topology.png)
-
-The red stars mark the four faults considered in this chapter. The orange squares mark switches operated by protection devices. The map follows the connections in the project, although its drawing distances do not represent the electrical impedances.
-
-| Item | This project |
-|---|---:|
-| System base and nominal voltage | 100 MVA; 11 kV line-to-line |
-| Buses | **60**: 30 trunk buses `T00`–`T29` and three laterals of 10 buses each |
-| Source | One source generator at slack bus `T00` |
-| Branches | 53 lines and 6 closed, non-reduced switches: 59 branches total |
-| Loads | 59 balanced constant-impedance loads, one at each non-source bus |
-| Protection | Two relays, one recloser and three fuses |
-| Declared studies | Four faults, five coordination pairs and five sequence cases |
-
-The main feeder, or **trunk**, runs from `T00` to `T29`. Lateral A branches from `T06`, lateral B from `T13` and lateral C from `T20`. Each lateral contains ten buses.
-
-Trace the path from the source to `B10`: it passes through the head breaker, the mid recloser and the B fuse. For a fault at `B10`, both the recloser and fuse are therefore relevant to the supply path. By contrast, lateral A branches off before the mid recloser, so a fault at `A10` is not downstream of that recloser. This distinction will be important when interpreting the automatically generated comparisons.
-
-The project also contains an editable VeraGrid schematic. The following overview shows the complete feeder. Zoom in on the schematic to read the bus names and protection tags.
-
-![VeraGrid schematic overview of the 60-bus project](figures/protection/zero_to_hero_60/schematic_overview.png)
-
-The following detail shows the mid recloser and the fuse on lateral B. The coloured lines connect each protection tag to the branch it monitors and the switch it operates; they do not represent CT wiring.
-
-![VeraGrid schematic detail showing the mid recloser and lateral B fuse](figures/protection/zero_to_hero_60/schematic_detail.png)
-
-### Units, power and the per-unit base
-
-The device settings in this example use **primary amperes** for current and **seconds** for time. The network impedances are expressed in **per unit** (p.u.): each impedance is divided by a chosen base impedance. This allows quantities at a given voltage and power base to be compared consistently.
-
-For a three-phase system, the impedance and current bases are:
+For a three-phase system with line-to-line voltage base $V_{LL,\mathrm{base}}$ and apparent-power base $S_{3\phi,\mathrm{base}}$:
 
 $$
-Z_{\rm base}=\frac{V_{LL,\rm base}^2}{S_{3\phi,\rm base}},\qquad
-I_{\rm base}=\frac{S_{3\phi,\rm base}}{\sqrt{3}\,V_{LL,\rm base}}.
+Z_{\mathrm{base}} = \frac{V_{LL,\mathrm{base}}^2}{S_{3\phi,\mathrm{base}}}, \qquad
+I_{\mathrm{base}} = \frac{S_{3\phi,\mathrm{base}}}{\sqrt{3}\,V_{LL,\mathrm{base}}}.
 $$
 
-Here $V_{LL,\rm base}$ is the line-to-line voltage base and $S_{3\phi,\rm base}$ is the three-phase apparent-power base. With 11 kV and 100 MVA, the base impedance is $11^2/100=1.21\ \Omega$ and the base current is approximately $5{,}249\ \mathrm{A}$. For example, a line resistance of $0.030\ \Omega$ is $0.030/1.21\approx0.02479$ p.u. A value in ohms must therefore be converted before it is entered in a field expecting per-unit impedance.
+With $11\ \mathrm{kV}$ and $100\ \mathrm{MVA}$, $Z_{\mathrm{base}} = 11^2 / 100 = 1.21\ \Omega$ and $I_{\mathrm{base}} \approx 5{,}249\ \mathrm{A}$. For example, a $0.030\ \Omega$ line resistance is $0.030 / 1.21 \approx 0.02479\ \mathrm{p.u.}$, and the fault resistance in this project is `0.005 p.u.` ($\approx 0.00605\ \Omega$).
 
-The fault resistance in this project is `0.005 p.u.`, or approximately $0.00605\ \Omega$ on this base. For the tabulated relay curves, the horizontal coordinate is expressed as a **multiple of pickup**. For example, with a pickup of 100 A, a multiple of 5 represents 500 A. The plotted time-current diagram later converts these values to current in amperes.
-
-A useful three-phase approximation for a balanced load is
+For tabulated relay and fuse curves, the horizontal coordinate is a **multiple of pickup** (or rated current): with a $100\ \mathrm{A}$ pickup, a multiple of $5$ represents $500\ \mathrm{A}$. To estimate balanced load current:
 
 $$
 I \approx \frac{S_{3\phi}}{\sqrt{3}\,V_{LL}}.
 $$
 
-Here $S_{3\phi}$ is three-phase apparent power and $V_{LL}$ is line-to-line voltage. At 11 kV, 1 MVA corresponds to approximately 52.5 A. This relationship is useful for estimating balanced load current; fault current requires a short-circuit calculation. In practice, pickup settings must be assessed against load current, minimum fault current, measurement errors and equipment characteristics.
+At $11\ \mathrm{kV}$, $1\ \mathrm{MVA}$ corresponds to approximately $52.5\ \mathrm{A}$—useful for checking that pickups sit safely above normal load current.
 
-### Electrical representation of the feeder
+### 4. The 60-bus distribution system
 
-#### Buses and source equivalent
+![Labelled 60-bus topology with switches and declared fault locations](figures/protection/hero_60_topology.png)
 
-The supplied circuit has a 100 MVA system base. Find the 30 trunk buses `T00`–`T29` and the lateral buses `A01`–`A10`, `B01`–`B10` and `C01`–`C10` on the schematic. Each bus has a nominal voltage of 11 kV; **T00** is the slack bus, the voltage reference for the calculation.
+Red stars mark the four declared fault locations and orange squares mark the six switches operated by protection devices (drawing distances do not represent electrical impedances).
 
-Find the generator named **Grid source** at `T00`. Select it on the schematic or in the database to inspect its properties. Its sequence impedances, in p.u. on the system base, are:
+| Item | This project |
+|---|---|
+| System base and nominal voltage | $100\ \mathrm{MVA}$; $11\ \mathrm{kV}$ line-to-line |
+| Buses | **60**: 30 trunk buses (`T00`–`T29`) and three 10-bus laterals (`A01`–`A10`, `B01`–`B10`, `C01`–`C10`) |
+| Source | One source generator (`Grid source`) at slack bus `T00` |
+| Branches | 53 lines and 6 closed, non-reduced switches (59 branches total) |
+| Loads | 59 balanced constant-impedance loads, one at each non-source bus |
+| Protection | 2 relays, 1 recloser, and 3 fuses |
+| Declared studies | 4 faults, 5 coordination pairs, and 5 sequence cases |
 
-| Sequence | Resistance | Reactance |
-|---|---:|---:|
-| Positive (`R1`, `X1`) | 0.004 | 0.080 |
-| Negative (`R2`, `X2`) | 0.004 | 0.080 |
-| Zero (`R0`, `X0`) | 0.012 | 0.240 |
+The main trunk runs from `T00` to `T29`; lateral A taps off `T06`, lateral B off `T13`, and lateral C off `T20`. Tracing the path from `T00` to `B10` passes through the **Head breaker**, **Mid recloser switch**, and **Lateral B fuse switch**. By contrast, lateral A branches off before the mid recloser, so a fault at `A10` is not downstream of the mid recloser.
 
-The positive-, negative- and zero-sequence impedances describe the source's response to the components used to represent balanced and unbalanced conditions. The positive-sequence component is associated with a balanced three-phase system; negative and zero sequences are also needed when analyzing unbalanced faults, including the phase-to-ground examples in this chapter. Their values affect the calculated fault currents.
+![VeraGrid schematic overview of the 60-bus project](figures/protection/zero_to_hero_60/schematic_overview.png)
 
-The slack bus provides the voltage reference for the prefault power flow. The generator impedances represent a finite source impedance in the short-circuit calculation. They are a simplified equivalent for this chapter, rather than a detailed representation of a utility supply.
+Zooming in around the mid recloser and lateral B shows how VeraGrid links protection symbols:
 
-#### Lines and switches
+![VeraGrid schematic detail showing the mid recloser and lateral B fuse](figures/protection/zero_to_hero_60/schematic_detail.png)
 
-Follow the trunk and each lateral on the schematic. The six connections in the next table use a **switch**; the remaining connections are the 53 identical lines. Select a switch to inspect its properties.
+The **blue dotted** line connects each protection tag to the branch terminal it monitors; the **orange dashed** line connects it to the switch it operates (these are functional links, not CT wiring).
 
-| Edge | Switch | Controlled by |
-|---|---|---|
-| `T00` → `T01` | Head breaker | Head relay |
-| `T08` → `T09` | Mid recloser switch | Mid recloser |
-| `T16` → `T17` | Downstream breaker | Downstream relay |
-| `T06` → `A01` | Lateral A fuse switch | Lateral A fuse |
-| `T13` → `B01` | Lateral B fuse switch | Lateral B fuse |
-| `T20` → `C01` | Lateral C fuse switch | Lateral C fuse |
+#### Electrical representation
 
-Each switch is initially closed, with `R = 0.0001 p.u.`, `X = 0.0002 p.u.` and **reducible = false**. The switches have finite impedance and are retained in the network model, allowing the phase-domain study to represent individual fuse-pole operations. A switch connection does not include an additional 150 m line.
+- **Source (`Grid source` at slack bus `T00`):** `Vnom = 11 kV` on all 60 buses, with finite sequence impedances on the $100\ \mathrm{MVA}$ base: positive/negative `R1 = R2 = 0.004`, `X1 = X2 = 0.080` p.u.; zero `R0 = 0.012`, `X0 = 0.240` p.u.
+- **Switches (6 branches):** Initially closed with `R = 0.0001 p.u.`, `X = 0.0002 p.u.`, and **reducible = false** so the phase-domain sequence retains them for individual fuse-pole operations:
+  - `T00 → T01`: `Head breaker` (Head relay)
+  - `T08 → T09`: `Mid recloser switch` (Mid recloser)
+  - `T16 → T17`: `Downstream breaker` (Downstream relay)
+  - `T06 → A01`: `Lateral A fuse switch` (Lateral A fuse)
+  - `T13 → B01`: `Lateral B fuse switch` (Lateral B fuse)
+  - `T20 → C01`: `Lateral C fuse switch` (Lateral C fuse)
+- **Lines (53 branches):** Identical $0.15\ \mathrm{km}$ sections ($0.20 + j0.15\ \Omega/\mathrm{km}$ pos/neg; $0.60 + j0.45\ \Omega/\mathrm{km}$ zero), entered as **total per-unit values per line** (`length = 0.15 km`, zero shunts, `8 MVA` rating): `R1 = R2 = 0.0247934`, `X1 = X2 = 0.0185950`, `R0 = 0.0743802`, `X0 = 0.0557851` p.u.
+- **Loads (59 ZIP constant-impedance loads):** Only `G` and `B` are nonzero (`P = Q = I = 0`), totaling **2.13 MW and 0.764 MVAr at 1 p.u.** (trunk cycles `(0.035, -0.012)` to `(0.050, -0.018)` starting at `T01` with `(0.040, -0.014)`; laterals cycle `(0.025, -0.009)` to `(0.035, -0.013)` starting at `*01` with `(0.030, -0.011)`). As an optional check, a three-phase power flow with reactive-power control disabled converges with phase-A voltages around **0.9920–1.0000 p.u.**
 
-Each line represents 0.15 km. Its positive- and negative-sequence series impedance is $0.20+j0.15\ \Omega/\mathrm{km}$; its zero-sequence impedance is $0.60+j0.45\ \Omega/\mathrm{km}$. The saved line properties express those values as **total p.u. per line**, with `length = 0.15 km`, zero line shunts and an illustrative 8 MVA rating:
+You can inspect or edit all network data under **Model → Database** (set the property filter above the table to **All**).
 
-| Total per 0.15 km line | p.u. on 100 MVA, 11 kV |
-|---|---:|
-| `R1 = R2` | 0.0247934 |
-| `X1 = X2` | 0.0185950 |
-| `R0` | 0.0743802 |
-| `X0` | 0.0557851 |
+### 5. Protection devices and study setup
 
-The table gives **total** values for each line; do not multiply them by length a second time. The trunk contains 26 line sections and three switch connections; each lateral contains nine line sections and one fuse-switch connection.
+All six protection devices are already present in `zero_to_hero_60.veragrid` (double-click a tag on the schematic or open **Model → Database → Protection**):
 
-#### Load representation
-
-The circuit has one load at every bus except `T00`. Select a load on the schematic or in the database to inspect its properties. Each is represented by the constant-impedance component of a **ZIP load**: its demand decreases as voltage falls. This representation is useful in the phase-domain sequence when an individual pole becomes de-energized. The constant-power and constant-current components are zero.
-
-At 1 p.u. voltage, the trunk loads follow the four settings in the first table, starting at `T01` with row 2 and repeating after row 4. The lateral loads follow the second table, starting at `A01`, `B01` and `C01` with row 2 and repeating after row 3. `G` and `B` denote the conductance and susceptance components of the load.
-
-| Repeating trunk setting | G (MW at 1 p.u.) | B (MVAr at 1 p.u.) |
-|---|---:|---:|
-| 1 | 0.035 | -0.012 |
-| 2 | 0.040 | -0.014 |
-| 3 | 0.045 | -0.016 |
-| 4 | 0.050 | -0.018 |
-
-| Repeating lateral setting | G (MW at 1 p.u.) | B (MVAr at 1 p.u.) |
-|---|---:|---:|
-| 1 | 0.025 | -0.009 |
-| 2 | 0.030 | -0.011 |
-| 3 | 0.035 | -0.013 |
-
-The negative susceptance represents inductive demand under the convention used by the model. The loads consume a total of **2.13 MW and 0.764 MVAr at 1 p.u. voltage**; their actual demand changes with voltage. For example, `T01` has `G = 0.040` and `B = -0.014`. The `P` and `Q` fields are separate load components, so entering the same values there would add demand rather than duplicate the existing representation.
-
-As an optional check, run a three-phase power flow with reactive-power control disabled. For the supplied model, the calculation converges and phase-A voltage magnitudes are approximately **0.9920–1.0000 p.u.** Small differences may arise from solver settings. Convergence establishes that a prefault solution was obtained; it does not establish that the protection settings are adequate.
-
-#### Entering network properties in the database
-
-The supplied grid already contains the network. To see how its electrical data is entered, open **Model → Database**, select the object type in the tree and locate the named object in the table. The property filter above the table can be set to **All**. The table headers display property names with spaces; for example, a property referred to here as `bus_from` may appear as **bus from**.
-
-1. Select **Substation → Bus**. The `Vnom` field gives the nominal voltage in kV and the slack-bus option identifies the reference bus. For this feeder, the 60 buses have `Vnom` of 11 kV and only `T00` is the slack. A different slack selection changes the power-flow reference and must be considered when interpreting the prefault state.
-2. Select **Injections → Generator** and locate `Grid source`. Its bus reference is `T00`. Enter the positive-, negative- and zero-sequence resistance and reactance values from the source-impedance table above in their respective fields. The generator is the simplified source equivalent used in the fault calculation.
-3. Select **Branches → Line**. Each row connects a `bus from` to a `bus to`. For example, `T01-T02` connects those two trunk buses. Enter the total per-unit resistance and reactance values from the line-impedance table above, the length of 0.15 km, zero shunts and the 8 MVA rating. The line impedance determines part of the impedance between the source and a fault.
-4. Select **Branches → Switch** and inspect the six rows in the switch-connection table above. Their bus references place each switch in the current path; the resistance, reactance, active and reducible settings define how it is represented electrically. For example, `Lateral B fuse switch` connects `T13` to `B01`. The protection entered later refers to this switch by name.
-5. Select **Injections → Load** and locate a load by its name or bus. For example, `Load T01` is connected to `T01`, with `G = 0.040` and `B = -0.014`; its constant-power and constant-current components are zero. Enter the values for the other buses using the load patterns above. These values describe prefault demand and its voltage dependence, not the protection pickup settings.
-
-For a new model, buses can be added under **Substation → Bus**. Lines, generators and loads can be added under their respective types; the connection dialog requests the bus or buses to which the new object belongs. In the supplied project, edit the existing objects instead of adding duplicates. Save a working copy before changing the network, and rerun the studies after a change.
-
-### Protection devices and settings
-
-The six protection devices are already in the project. Double-click a protection tag on the schematic to open its editor, or find the device under **Database → Protection**. The tables below describe the settings you will see; there is nothing to enter before running the example. Each device monitors and operates the switch listed in the table of switch connections, using its from terminal.
-
-#### Relays and recloser
-
-| Device | Monitored and controlled switch | Phase pickup | Ground pickup | Breaker time |
+| Device | Monitored & controlled switch | Phase pickup | Ground pickup | Breaker time |
 |---|---|---:|---:|---:|
 | Head relay | Head breaker | 220 A | 80 A | 0.05 s |
 | Mid recloser | Mid recloser switch | 100 A | 45 A | 0.05 s |
 | Downstream relay | Downstream breaker | 60 A | 30 A | 0.05 s |
 
-Each relay and recloser has enabled phase and ground overcurrent elements. The phase element responds to phase current, while the ground element uses residual current to detect ground faults. Both use an **inverse-time** characteristic in this example. Their pickup currents differ, but the same tabulated points are used for the phase and ground curves of each device. The first column is a multiple of the respective pickup; the time multiplier is 1.
+Each relay/recloser has enabled phase and ground inverse-time elements sharing the following tabulated curve points (multiples of pickup, time multiplier `1`):
 
-| Multiple | Head relay time (s) | Mid recloser fast time (s) | Downstream relay time (s) |
+| Multiple | Head relay (s) | Mid recloser fast (s) | Downstream relay (s) |
 |---:|---:|---:|---:|
 | 1 | 12 | 6 | 7 |
 | 2 | 5 | 2 | 2.5 |
@@ -193,13 +124,9 @@ Each relay and recloser has enabled phase and ground overcurrent elements. The p
 | 10 | 1 | 0.2 | 0.3 |
 | 20 | 0.6 | 0.1 | 0.15 |
 
-The mid recloser also has **delayed phase and ground curves**. Their points are 1 times pickup at 10 s, 2 at 4 s, 5 at 1.2 s, 10 at 0.55 s and 20 at 0.3 s. The device is configured for one fast shot, followed by delayed operation if the fault persists. It permits two reclose attempts, with intervals of **0.5 s** and **1.5 s**; voltage supervision is disabled and the reset time is 15 s. Thus, if the configured conditions require repeated operation, the sequence can reach three openings before lockout.
+The **Mid recloser** also has **delayed** phase and ground curves (`1 → 10 s`, `2 → 4 s`, `5 → 1.2 s`, `10 → 0.55 s`, `20 → 0.3 s`), **1 fast shot**, **2 reclose attempts** (`interval_1 = 0.5 s`, `interval_2 = 1.5 s`), a `15 s` reset time, and voltage supervision disabled.
 
-Between the tabulated points, VeraGrid interpolates the curves logarithmically. Above the final point, it retains the final tabulated time. A curve must be interpreted together with its pickup, time multiplier, enabled elements, controlled switch and breaker time. Further details are given in the protection-model sections later in this document.
-
-#### Fuses
-
-Find **Lateral A fuse**, **Lateral B fuse** and **Lateral C fuse** on their respective fuse switches. Each has a rated current of 35 A, an additional clearing delay of 0.03 s and an active, initially closed controlled switch. These are their melting curves:
+**Lateral A fuse**, **Lateral B fuse**, and **Lateral C fuse** each have `rated_current = 35 A`, `delay = 0.03 s`, and an empty total-clearing curve (so clearing time = melting time + `0.03 s`):
 
 | Multiple of rated current | A and C melt time (s) | B melt time (s) |
 |---:|---:|---:|
@@ -209,234 +136,85 @@ Find **Lateral A fuse**, **Lateral B fuse** and **Lateral C fuse** on their resp
 | 10 | 0.16 | 0.30 |
 | 20 | 0.09 | 0.22 |
 
-No separate total-clearing curve is specified. In this model, fuse clearing time is the tabulated melting time plus the configured 0.03 s delay. Fuse B is deliberately slower than fuses A and C: for the B10 fault, the recloser's fast operation can interrupt the current before the fuse clears. This arrangement illustrates the principle of **fuse saving**; its use in a real network would require an assessment of the complete protection scheme.
+Lateral B fuse is deliberately slower than A and C so the mid recloser's fast shot can interrupt a temporary `B10` fault before the fuse melts (**fuse saving**).
 
-### Organizing a protection study in the database
+#### Walkthrough: configuring the `B10` coordination case
 
-The schematic shows where protection is connected; the database holds the objects and their study settings. In VeraGrid, open **Model → Database**. The object tree on the left lists device types, and selecting a type displays its objects in the table on the right. The search box above the tree can be used to find a type by name. If a property is not visible, check the property filter above the table and select **All**.
+On a working copy, inspect these existing database objects (use **Add new object** `+` only when creating new entries from scratch):
 
-The following organization is used in the example:
-
-| Database location | Object | Role in the B10 example |
-|---|---|---|
-| **Branches → Switch** | Mid recloser switch; Lateral B fuse switch | Network branches whose electrical and switching states are represented in the model |
-| **Protection → Recloser** | Mid recloser | Monitors the recloser switch and operates it according to the recloser settings |
-| **Protection → Fuse** | Lateral B fuse | Monitors and operates the B lateral fuse switch |
-| **Contingencies → Short circuit event** | B10 phase A-ground | Specifies the faulted bus, fault type, phases and impedance |
-| **Protection → Protection coordination pair** | B fuse / recloser | Refers to the fuse as primary and the recloser as backup, with a 0.30 s minimum margin |
-| **Protection → Protection sequence case** | B10 phase A-ground permanent; B10 temporary, clears at 0.30 s | Two cases referring to the same fault, with different assumptions about its duration |
-
-These are separate objects with separate purposes. The switch is part of the electrical network; the protection device monitors a branch and identifies the switch it operates. A fault event describes the disturbance. A coordination pair identifies two protection devices to compare, while a sequence case refers to a fault and describes the assumptions for a switching simulation. Changing one object can therefore affect several studies that refer to it.
-
-![VeraGrid database showing the five protection coordination pairs](figures/protection/zero_to_hero_60/database_coordination_pairs.png)
-
-The figure shows **Protection → Protection coordination pair** selected. Each row is one pair, with separate columns for its primary device, backup device, minimum margin and active state. The object identifier identifies a stored object; the names and references are more useful for following this example.
-
-#### Entering the B10 coordination data
-
-The B10 case provides a complete example of how the objects in the preceding table are connected. The supplied project already contains these entries. To follow the procedure without changing the reference case, open a working copy and inspect or edit the existing rows. The **Add new object** instructions below explain how the same data is entered when the objects do not yet exist; do not add a second copy of an object that is already present merely to follow the chapter. A new object has its own settings and may add another comparison or operation to the study.
-
-In the database, select an object type in the tree and edit its values in the table. The **Add new object** button is the plus button at the lower right of the database view. The interface displays spaces in property labels where this chapter sometimes uses underscores, such as **phase pickup** for `phase_pickup`. For fields that refer to another object, edit the field and choose the referenced object in the selector. Check the **active** box for entries that should participate in the studies. The editor opened from a schematic tag also provides the device properties and, for protection devices, the characteristic curves.
-
-##### Step 1: establish the network connections
-
-Before entering protection settings, locate `Mid recloser switch` between `T08` and `T09` and `Lateral B fuse switch` between `T13` and `B01`. The network and both switches are already present in the supplied grid. In **Model → Database → Branches → Switch**, their `bus from` and `bus to` references identify their positions in the feeder. Both are initially active and closed. Their resistance is 0.0001 p.u., reactance is 0.0002 p.u., and the reducible option is disabled, as described in the switch-connection table above.
-
-The position matters electrically. Fault current to `B10` passes through the mid recloser switch and then the B fuse switch. If a switch opens in the operation-sequence study, the network connections change and VeraGrid recalculates the resulting electrical state. A protection device therefore needs both a branch to **monitor** and a switch to **operate**. They happen to be the same switch for each device in this example, but the two references have different purposes.
-
-##### Step 2: enter the mid recloser
-
-1. In the database tree, select **Protection → Recloser**. If the device is not present, press **Add new object**, choose `Mid recloser switch` as its monitored branch, and accept the selector. In the supplied project, select the existing `Mid recloser` instead.
-2. Set or check its name and make sure it is active. Set the monitored `device` to `Mid recloser switch` and the controlled `breaker` to that same switch. Leave `terminal_to` unchecked, so the monitored end is the from terminal.
-3. Enable the phase and ground elements. Set `phase_pickup` to **100 A** and `ground_pickup` to **45 A**. Set both timing modes to **Inverse time** and their time multipliers to **1**. Set `breaker_time` to **0.05 s**.
-4. Set `fast_shots` to **1**, `reclose_count` to **2**, `interval_1` to **0.5 s**, `interval_2` to **1.5 s** and `reset_time` to **15 s**. Leave voltage reclosing supervision disabled.
-
-The phase pickup scales the phase-current characteristic; the ground pickup scales the residual-current characteristic. A curve point at a multiple of 5 therefore represents 500 A for the phase element and 225 A for the ground element. The breaker time is added after a trip command when the sequence determines the opening time. The reclose intervals govern later closing actions; they do not change the initial static time-current comparison.
-
-To enter the time-current curves, open the `Mid recloser` device editor and select its **Protection curves** tab. The dropdown chooses the characteristic being edited. In **Phase fast**, enter the five current/pickup and time pairs shown below; select **Ground fast** and enter the same pairs there. Use the **Add point** and **Remove selected** buttons as needed, then use **Apply curves** to store the changes.
-
-| Current / pickup | Fast time (s) | Delayed time (s) |
-|---:|---:|---:|
-| 1 | 6 | 10 |
-| 2 | 2 | 4 |
-| 5 | 0.5 | 1.2 |
-| 10 | 0.2 | 0.55 |
-| 20 | 0.1 | 0.3 |
-
-Then select **Phase delayed** and enter the delayed-time column; repeat for **Ground delayed** and apply the curves. The left-hand plot previews the selected table. Each row is a point on a time-current characteristic, with a current expressed as a multiple of the relevant pickup and an operating time in seconds. The first fast shot can interrupt a fault quickly; delayed operation provides a different characteristic for later shots.
+1. **Switches (`Branches → Switch`):** Confirm `Mid recloser switch` (`T08 → T09`) and `Lateral B fuse switch` (`T13 → B01`) are active, closed, non-reduced, with `R = 0.0001`, `X = 0.0002`.
+2. **Mid recloser (`Protection → Recloser`):** Select `Mid recloser` (`device` and `breaker` = `Mid recloser switch`, `terminal_to` unchecked, `phase_pickup = 100 A`, `ground_pickup = 45 A`, `breaker_time = 0.05 s`, `fast_shots = 1`, `reclose_count = 2`, `interval_1 = 0.5 s`, `interval_2 = 1.5 s`, `reset_time = 15 s`). Open its editor → **Protection curves** tab to inspect **Phase fast**, **Ground fast**, **Phase delayed**, and **Ground delayed** (click **Apply curves** after edits).
 
 ![VeraGrid recloser editor showing the phase fast curve and its table](figures/protection/zero_to_hero_60/recloser_curve_editor.png)
 
-##### Step 3: enter the lateral B fuse
-
-1. Select **Protection → Fuse**. If required, use **Add new object** and select `Lateral B fuse switch` as the monitored branch; otherwise select the existing `Lateral B fuse`.
-2. Check that its monitored `device` and controlled `breaker` both refer to `Lateral B fuse switch`, that `terminal_to` is unchecked and that the fuse is active. Set `rated_current` to **35 A** and `delay` to **0.03 s**.
-3. Open the fuse device editor from its schematic tag or object editor. In the protection-curve page, enter the **minimum melting** points from the B-fuse column in the fuse-curve table above: 1/3, 2/1, 5/0.50, 10/0.30 and 20/0.22, where each pair is current multiple/time in seconds. Apply the curve. Leave the separate total-clearing curve empty for this example.
-
-The rated current converts each horizontal curve value to amperes: for example, a multiple of 5 represents 175 A. With no separate total-clearing curve, the modeled fuse clearing time is its melting time plus the 0.03 s delay. For the B10 fault studied in the results below, this produces a clearing time of approximately 0.25 s.
-
-##### Step 4: define the fault
-
-1. Select **Contingencies → Short circuit event**. If the B10 event does not exist, press **Add new object**, select bus `B10` in the device selector, and accept it. Otherwise select the existing `B10 phase A-ground` row.
-2. Enter or verify the following values in the event row:
-
-| Field | B10 value | Purpose |
-|---|---|---|
-| `name` | B10 phase A-ground | Identifies the event in the studies and results |
-| `device` | B10 | The bus at which the fault is applied |
-| `fault_type` | `LG` | A phase-to-ground fault |
-| `method` | `phases` | Solves the fault with the phase-domain method |
-| `phases` | `a` | Applies the fault to phase A |
-| `r_fault` | 0.005 p.u. | Fault resistance on the circuit base |
-| `x_fault` | 0 p.u. | Fault reactance |
-| `constz` | checked | Linearizes constant-power and constant-current load components for the fault calculation; in this example those components are zero |
-| `active` | checked | Includes the event in the studies that use active faults |
-
-The phase-domain method preserves the phase distinction needed to follow the individual fuse poles. The fault impedance is part of the electrical model: changing it can change fault currents and, in turn, the protection operating times. The fault event specifies the disturbance; it does not by itself specify whether a sequence assumes the fault is temporary.
+3. **Lateral B fuse (`Protection → Fuse`):** Select `Lateral B fuse` (`device` and `breaker` = `Lateral B fuse switch`, `rated_current = 35 A`, `delay = 0.03 s`, minimum-melting points from the B-fuse column above).
+4. **Short-circuit event (`Contingencies → Short circuit event`):** Select `B10 phase A-ground` (`device = B10`, `fault_type = LG`, `method = phases`, `phases = a`, `r_fault = 0.005 p.u.`, `x_fault = 0 p.u.`, `constz` and `active` checked). The project defines four active bus faults in total: `A10 three-phase` (`LLLG`, `abc`), `B10 phase A-ground` (`LG`, `a`), `C10 phase A-ground` (`LG`, `a`), and `T29 three-phase` (`LLLG`, `abc`).
 
 ![VeraGrid database showing the example short-circuit events](figures/protection/zero_to_hero_60/database_fault_events.png)
 
-##### Step 5: create the coordination pair
+5. **Coordination pair (`Protection → Protection coordination pair`):** Select `B fuse / recloser` (`primary = Lateral B fuse`, `backup = Mid recloser`, `minimum_margin = 0.30 s`, `active` checked). The five active pairs in the project are:
 
-1. Select **Protection → Protection coordination pair**. If the pair is absent, use **Add new object**; otherwise select the existing `B fuse / recloser` row.
-2. Set the `name` to `B fuse / recloser`. Select `Lateral B fuse` for `primary` and `Mid recloser` for `backup`. Enter **0.30 s** for `minimum_margin` and check `active`.
-3. Save the project. The coordination-pair table below gives the equivalent primary and backup references for the other four pairs.
+| Pair name | Primary | Backup | Minimum margin |
+|---|---|---|---:|
+| `A fuse / head` | Lateral A fuse | Head relay | 0.30 s |
+| `B fuse / recloser` | Lateral B fuse | Mid recloser | 0.30 s |
+| `C fuse / downstream` | Lateral C fuse | Downstream relay | 0.30 s |
+| `Downstream / recloser` | Downstream relay | Mid recloser | 0.30 s |
+| `Recloser / head` | Mid recloser | Head relay | 0.30 s |
 
-The primary and backup fields assign roles **for this comparison**. For a fault on lateral B, the fuse is the local device and the upstream recloser is the device being compared as backup. The 0.30 s value is a grading criterion used to judge the calculated difference in times. Changing it changes the decision threshold; it does not alter either device's curve or switching behaviour.
+![VeraGrid database showing the five protection coordination pairs](figures/protection/zero_to_hero_60/database_coordination_pairs.png)
 
-A **fault definition** describes the location and type of a fault. A **sequence case** uses that fault and adds assumptions about what happens to it. For example, the same B10 fault is used in two cases: one where it remains present and another where it disappears after 0.30 s.
+### 6. Running and interpreting the coordination results
 
-The project contains four active bus faults. Inspect the short-circuit event definitions in the database: each uses the phase method, a fault resistance of 0.005 p.u. and zero fault reactance:
+1. On the **Short Circuit** toolbar dropdown (or **Simulations** menu), select **Protection coordination**.
+2. VeraGrid evaluates 4 active faults $\times$ 5 active pairs = **20 comparisons** (all 20 finish with execution status `success`).
+3. Open **Results → Protection coordination → Protections** tab. Expand a fault and select a pair to view its **Time-current diagram** above the table; select **Coordination** for numerical margins and **Availability (1 = available)** when checking whether a device picked up.
 
-| Name | Faulted bus | Fault type | Phases |
-|---|---|---|---|
-| A10 three-phase | `A10` | Three-phase to ground (`LLLG`) | `abc` |
-| B10 phase A-ground | `B10` | Phase to ground (`LG`) | `a` |
-| C10 phase A-ground | `C10` | Phase to ground (`LG`) | `a` |
-| T29 three-phase | `T29` | Three-phase to ground (`LLLG`) | `abc` |
+> **Important:** `success` means the calculation finished without solver errors—it does **not** mean the pair passed coordination. Unavailable times display as `0.000`, which does **not** mean instantaneous tripping; always check **Availability** and **Coordination determined**.
 
-The phase-domain method represents the three phases separately, allowing the study to follow an individual fuse pole. In each definition, the faulted device is a bus. The phase-to-ground cases use phase A; the three-phase cases involve A, B and C.
+#### Positive margin: `A10 three-phase → A fuse / head`
 
-#### Coordination pairs
+- A fuse phase current: `10,634 A`, clearing time: `0.12 s`
+- Head relay phase current: `10,692 A`, operating time: `0.60 s`
+- **Margin:** $0.60 - 0.12 = \mathbf{0.48\ s} \ge 0.30\ \mathrm{s}$ (**Coordinated**)
 
-In **Database → Protection**, open the **Protection coordination pairs** table. It contains these active pairs, each with a required minimum margin of 0.30 s:
+#### Negative margin: `B10 phase A-ground → B fuse / recloser`
 
-| Pair name | Primary | Backup |
-|---|---|---|
-| A fuse / head | Lateral A fuse | Head relay |
-| B fuse / recloser | Lateral B fuse | Mid recloser |
-| C fuse / downstream | Lateral C fuse | Downstream relay |
-| Downstream / recloser | Downstream relay | Mid recloser |
-| Recloser / head | Mid recloser | Head relay |
-
-These pairs specify which devices VeraGrid compares. The study evaluates every pair against every fault; the network topology must therefore be considered when judging whether a particular comparison is meaningful.
-
-### Protection coordination
-
-#### Principle of the calculation
-
-For each fault, VeraGrid calculates how the devices in each pair respond. For the comparisons in this example, it uses:
-
-$$
-\text{margin} = t_{\rm backup\ operation} - t_{\rm primary\ clearing}.
-$$
-
-For a relay used as the primary device, clearing time includes its operating time and breaker time. For a fuse, it is the modeled fuse clearing time. The backup term is the device's operating time; its breaker opening time is not added to this particular margin. A positive margin means the calculated backup operation occurs after primary clearing. The pair meets the specified criterion when the margin is at least **0.30 s**. Other reports provide fuse-pair and phase-specific comparisons; see the protection-model reference later in this document for their definitions.
-
-The comparison is called **static** because no breaker opens while the two times are compared. For example, the recloser’s first fast operation can be compared with the fuse’s response to the original fault. The sequence study is needed to examine subsequent opening and reclosing operations.
-
-#### Running the study in VeraGrid
-
-1. Open your working copy of the example project.
-2. On the **Short Circuit** toolbar dropdown, select **Protection coordination**. The same action is also in the simulation menu. There is no run-time fault selection: active database definitions are used.
-3. Wait for the study to finish and inspect its log and case statuses. Four faults × five pairs give **20 attempted comparisons**. In the supplied model all 20 have execution status `success`.
-4. In the Results tree select **Protection coordination**. In the **Protections** tab, expand a fault, then a pair. The time-current diagram appears above the table for the selected pair. Select **Coordination** for the numerical comparison. Use the individual result's **Availability** child when a value is uncertain.
-
-A `success` status means VeraGrid completed the calculation; it does not mean the pair passed the coordination check. Also look at the availability information in the result tree. An unavailable time is displayed as zero, but that zero does not mean the device tripped instantly or that the pair passed.
-
-#### Example: a positive coordination margin
-
-Select `A10 three-phase → A fuse / head`. For the supplied model, approximately:
-
-| Quantity | Result |
-|---|---:|
-| A fuse phase current | 10,634 A |
-| Head relay phase current | 10,692 A |
-| A fuse clearing time | 0.12 s |
-| Head relay operating time | 0.60 s |
-| Margin | $0.60 - 0.12 = 0.48$ s |
-| Required margin | 0.30 s |
-| Decision | Coordinated for this fault and these settings |
-
-For this fault, the backup relay operates 0.48 s after the fuse clears in the static comparison. Since 0.48 s exceeds the required 0.30 s, the pair meets the specified criterion. The devices measure slightly different currents because they are at different locations in the network. The result applies to this fault and these operating conditions; other faults and source conditions must also be examined.
-
-#### Example: a negative coordination margin
-
-Select `B10 phase A-ground → B fuse / recloser`. The B fuse sees approximately **4,670 A** and its modeled clearing time is **0.25 s**. The recloser's fast backup operation is **0.10 s**:
-
-$$
-0.10-0.25=-0.15\ \mathrm{s}<0.30\ \mathrm{s}.
-$$
-
-The pair therefore fails the 0.30 s grading check for the first shot. Here that is deliberate: the recloser is set to act before the fuse. Whether this fuse-saving arrangement is acceptable depends on what happens during the rest of the sequence, as well as on equipment limits and the design objectives. The [operation-sequence study](protection_sequence.md) examines the subsequent switching.
+- B fuse sees $\approx 4{,}670\ \mathrm{A}$ and clears in **0.25 s**; Mid recloser fast element operates in **0.10 s**.
+- **Margin:** $0.10 - 0.25 = \mathbf{-0.15\ s} < 0.30\ \mathrm{s}$ (not coordinated on the first shot—intentional for fuse saving).
 
 ![VeraGrid B10 time-current coordination plot](figures/protection/zero_to_hero_60/coordination_curve.png)
 
-The diagram uses logarithmic scales: current increases from left to right and operating time from bottom to top. Blue represents the B fuse clearing characteristic; orange represents the recloser's phase and ground characteristics. Solid and dashed lines distinguish the displayed curves. The markers identify the calculated operating points for the selected fault; hover over a marker to read its value. At this operating point, the fast recloser is below the fuse curve, consistent with its shorter operating time.
+On the logarithmic TCC plot, current increases left-to-right (referred to $11\ \mathrm{kV}$) and time increases bottom-to-top. Blue shows the B fuse clearing curve, orange shows the recloser phase/ground curves, and circular markers show the fault operating points (the fast recloser sits below the fuse curve at $4{,}670\ \mathrm{A}$).
 
-The title reports the calculated and required margins. Curves are saved with the study results, so editing a device later does not change the saved plot. For older results that do not contain curves, a labelled fallback uses the current settings.
-
-#### Additional comparisons
+#### Additional comparisons across the 60-bus feeder
 
 | Selected fault and pair | Primary clear (s) | Backup operate (s) | Margin (s) | Interpretation |
 |---|---:|---:|---:|---|
-| `C10` / C fuse–downstream | 0.12 | 0.15 | 0.03 | Both operate, but 0.03 s is less than 0.30 s |
-| `T29` / downstream–recloser | 0.20 | 0.10 | -0.10 | The fast upstream recloser acts before the downstream relay clears |
-| `B10` / recloser–head | 0.15 | 0.60 | 0.45 | The head provides the specified margin for this fault |
-| `B10` / A fuse–head | unavailable | 0.60 | unavailable | A is on a different lateral; this is not a meaningful pass |
+| `C10` / C fuse–downstream | 0.12 | 0.15 | 0.03 | Both operate, but $0.03\ \mathrm{s} < 0.30\ \mathrm{s}$ |
+| `T29` / downstream–recloser | 0.20 | 0.10 | -0.10 | Fast upstream recloser acts before downstream relay |
+| `B10` / recloser–head | 0.15 | 0.60 | 0.45 | Coordinated backup between recloser and head relay |
+| `B10` / A fuse–head | unavailable | 0.60 | unavailable | Lateral A is not on the `B10` fault path; not a valid pass |
 
-The study also evaluates the downstream relay against the B10 fault, although B10 is upstream of that relay. This illustrates why the current path and intended protection zone must be checked before interpreting a numerical comparison. A calculated response to current outside the intended zone does not establish that a device provides suitable backup. A practical study would also consider source-strength limits, fault resistances and network operating states beyond the four examples here.
+If you change the mid recloser's first reclose interval (`interval_1`) from `0.5 s` to `0.1 s` and rerun **Protection coordination**, the static margin for `B10` remains **$-0.15\ \mathrm{s}$** because reclosing occurs *after* the first opening. See [Protection operation sequence](protection_sequence.md) to follow how that interval change transforms the dynamic switching sequence.
 
-#### Effect of the reclosing interval on the static result
-
-The initial coordination result can also be compared with a run in which the mid recloser's first interval is reduced from 0.5 s to 0.1 s. In a working copy of the project, open the recloser editor from its schematic tag, change `interval_1` in the properties and rerun **Protection coordination**. Leave the fault, pickups and device curves unchanged. In the **Protections** results tab, open `B10 phase A-ground → B fuse / recloser → Coordination` for both runs:
-
-| Result | First interval 0.5 s | First interval 0.1 s |
-|---|---:|---:|
-| B fuse clearing time | 0.25 s | 0.25 s |
-| Recloser fast operating time | 0.10 s | 0.10 s |
-| Margin | −0.15 s | −0.15 s |
-| Required margin | 0.30 s | 0.30 s |
-
-The interval governs an action after the first opening. It does not change the initial fault current or the curves used in this comparison, so the calculated static margin is unchanged. The [operation-sequence chapter](protection_sequence.md) follows the subsequent switching for both intervals.
-
+---
 
 ## Example Projects
 
-Two native VeraGrid projects accompany this guide. Download a project and open the `.veragrid` file in VeraGrid:
+Native VeraGrid projects accompanying this guide:
 
-- {download}`Relay coordination feeder <../../examples/protection/relay_coordination.veragrid>` — two relays, a
-  stored primary/backup pair, a schematic and three sequence-domain faults.
-- {download}`Fuse and recloser feeder <../../examples/protection/fuse_recloser.veragrid>` — a fast/slow recloser, a
-  downstream fuse, a schematic and two phase-domain faults.
+- {download}`60-bus Zero-to-Hero feeder <../../examples/protection/zero_to_hero_60.veragrid>` — complete 60-bus feeder with relays, recloser, fuses, coordination pairs, and sequence cases.
+- {download}`Relay coordination feeder <../../examples/protection/relay_coordination.veragrid>` — two relays, a stored primary/backup pair, a schematic, and three sequence-domain faults.
+- {download}`Fuse and recloser feeder <../../examples/protection/fuse_recloser.veragrid>` — a fast/slow recloser, a downstream fuse, a schematic, and two phase-domain faults.
 
-The projects contain **settings, fault definitions and sequence cases**. Running a protection study prepares the
-required power-flow and short-circuit results when necessary. Their settings are illustrative and are not intended for a real installation. The examples
-can be regenerated with `examples/protection/build_examples.py` in the VeraGrid repository.
+Running a protection study prepares required power-flow and short-circuit prerequisites automatically when missing or stale. Settings are illustrative and can be regenerated with `examples/protection/build_examples.py` and `examples/protection/build_zero_to_hero_60.py`.
 
-This implementation is a **steady-state proof of concept**. Its devices, settings, drivers and user interface are
-native to VeraGrid. Some characteristics follow OpenDSS models and reference curves, but no OpenDSS installation or
-file import is involved. It is not an electromagnetic transient simulation or a complete model of any particular
-manufacturer's relay.
+> **Model scope:** This implementation is a **steady-state proof of concept**. Its devices, settings, drivers, and UI are native to VeraGrid (with some characteristics following OpenDSS reference curves, without requiring OpenDSS). It is not an electromagnetic transient simulation or a certified model of a particular manufacturer's relay.
 
 ## Protection and selectivity
 
-A fault produces currents and voltages different from the normal operating condition. A protective relay measures
-these quantities and, if its settings are met, issues a trip. A breaker then takes a further time to open. A fuse
-instead melts and interrupts current in the affected pole. A recloser can open a circuit and close it again after a
-configured interval to see whether the fault has disappeared.
-
-Consider a radial feeder with an upstream breaker and a downstream breaker:
+Consider a radial feeder with an upstream backup breaker and a downstream primary breaker:
 
 ```text
 Source ── Backup breaker ── feeder ── Primary breaker ── Fault
@@ -444,26 +222,16 @@ Source ── Backup breaker ── feeder ── Primary breaker ── Fault
          Backup relay                 Primary relay
 ```
 
-For a fault beyond the primary breaker, both relays may detect the fault. **Selectivity** means that the primary
-clears it first, leaving the upstream part of the feeder in service. The backup should operate if the primary fails to
-clear the fault. This is assessed over a range of fault locations and currents, not just at one selected operating
-point.
-
-For a comparison in VeraGrid, the grading margin is
+For a comparison in VeraGrid, the grading margin is:
 
 $$
 \Delta t = t_{\mathrm{backup,operate}} - t_{\mathrm{primary,clear}}.
 $$
 
-The primary clearing time includes its breaker opening time for a relay, or total clearing time for a fuse. The
-backup time is its trip time for a relay, or melting time for a fuse. The pair passes the configured minimum margin
-when $\Delta t$ is at least that margin. A negative margin means that, under the unchanged-fault comparison, the backup
-starts operating before the primary has cleared.
+- **Primary clearing time:** relay trip time plus `breaker_time`, or fuse total clearing time.
+- **Backup operating time:** relay trip time (without backup breaker time), or fuse minimum melting time.
 
-For example, if the primary trips at $0.20$ s and its breaker opens $0.05$ s later, its clearing time is $0.25$ s.
-If the backup trips at $0.60$ s, the margin is $0.60 - 0.25 = 0.35$ s. It passes a minimum requirement of $0.30$ s.
-The appropriate margin in an actual protection scheme depends on equipment and engineering requirements; VeraGrid
-compares against the value supplied by the user.
+The pair passes when $\Delta t \ge \text{minimum\_margin}$. For example, a primary tripping at $0.20\ \mathrm{s}$ with a $0.05\ \mathrm{s}$ breaker time ($0.25\ \mathrm{s}$ clearing) against a backup tripping at $0.60\ \mathrm{s}$ yields a $0.35\ \mathrm{s}$ margin, passing a $0.30\ \mathrm{s}$ requirement.
 
 ## The Protection Model
 
@@ -471,125 +239,73 @@ compares against the value supplied by the user.
 
 | Object | Purpose | Important references |
 |--------|---------|---------------------|
-| `OvercurrentRelayDevice` | Relay with current, voltage, power, directional and distance elements | Monitored branch and optional controlled switch |
+| `OvercurrentRelayDevice` | Relay with current, voltage, power, directional, and distance elements | Monitored branch and optional controlled switch |
 | `FuseDevice` | Per-phase minimum-melting and total-clearing characteristics | Monitored branch and optional controlled switch |
-| `RecloserDevice` | Relay with fast and delayed shots, reclosing and lockout | Monitored branch, controlled switch and optional voltage-supervision bus |
+| `RecloserDevice` | Relay with fast and delayed shots, reclosing, and lockout | Monitored branch, controlled switch, and optional voltage-supervision bus |
 | `ProtectionCoordinationPair` | Stored primary/backup relationship and required margin | Two distinct protection devices |
 
-The relay class name reflects its original overcurrent role. Its optional ANSI elements include 46, 27, 59, 32R, 47,
-67 and 21. A recloser inherits those relay settings and adds shot and reclose settings. Each device has an `active`
-setting; inactive devices are not offered as active participants in a study.
+`OvercurrentRelayDevice` supports optional ANSI elements 46, 27, 59, 47, 32R, 67, and 21 in addition to phase/ground overcurrent. `RecloserDevice` inherits those relay settings and adds shot and reclose settings. Inactive devices (`active = False`) do not participate in studies.
 
 ### Monitored branch and controlled switch
 
-The `device` reference identifies the branch whose terminal quantities are measured. `terminal_to=False` selects the
-from terminal and `terminal_to=True` selects the to terminal. The `breaker` reference identifies the switch operated
-by the device. These can be different branches. For example, a relay can measure a line and trip a switch connected
-to it.
-
-A static coordination comparison can evaluate a device without a controlled switch, but a switching sequence needs
-one for each selected device. Several ordinary relays may share a controlled breaker. A recloser or a fuse used in a
-sequence needs its own controlled switch. Choose the monitored terminal and current direction carefully, especially
-for reverse-power, directional and distance elements.
-
-Protection devices and stored pairs are saved with a native VeraGrid project. The application protects referenced
-objects from deletion: remove or reassign the protection reference before deleting a monitored branch, breaker or
-voltage-supervision bus. A coordination pair also prevents deletion of its primary or backup device until the pair is
-removed or changed.
+`device` identifies the monitored branch (`terminal_to = False` selects `from`; `True` selects `to`), and `breaker` identifies the controlled switch (which may be a different branch). Static coordination can evaluate a device without a controlled switch, whereas an [operation sequence](protection_sequence.md) requires one (ordinary relays may share a breaker; reclosers and fuses in a sequence require dedicated switches). VeraGrid prevents deleting referenced branches, switches, buses, or protection devices until references are removed.
 
 ### Curves are part of the device settings
 
-Time-current and time-voltage curves are embedded data in the owning device. They are edited in the device editor
-and saved with it. The curve points are not separate network devices or live measurements. Study calculations use
-those settings together with solved electrical quantities; they do not require state-estimation measurement devices.
+Time-current and time-voltage curves are embedded data in the owning device, edited in the device editor and saved with it. They do not require state-estimation measurement devices.
 
 ## Inputs and Electrical Quantities
 
 A coordination study requires:
-
-1. A circuit with source impedances, branch parameters, nominal voltages and the protection devices to be evaluated.
+1. A circuit with source impedances, branch parameters, nominal voltages, and protection devices.
 2. Suitable power-flow and short-circuit settings for the declared events.
-3. One or more short-circuit events.
-4. At least one primary/backup pair.
-
-The short-circuit calculations themselves are described in [Short-Circuit](short_circuit.md). Coordination supports
-solved sequence-domain and phase-domain **bus faults**. The phase-domain method is required to simulate individual
-fuse poles opening in an operation sequence.
-
-VeraGrid verifies that the fault results correspond to the current electrical snapshot and declared fault events.
-The batch reuses a matching short-circuit study or prepares the necessary power-flow and short-circuit studies when
-missing or stale. A failed or unsolved fault is not a valid coordination result; each case status and the study log
-record failures.
+3. One or more active short-circuit events (sequence-domain or phase-domain **bus faults**; phase-domain is required for per-pole fuse operation in sequences).
+4. At least one active `ProtectionCoordinationPair`.
 
 ### Current and voltage bases
 
-Current settings are primary amperes. For a three-phase system with base power $S_{\mathrm{base}}$ in MVA and terminal
-nominal line-to-line voltage $V_{\mathrm{nom}}$ in kV, the current base is
+Current settings are primary amperes:
 
 $$
 I_{\mathrm{base}} = \frac{1000 S_{\mathrm{base}}}{\sqrt{3}\,V_{\mathrm{nom}}}\quad\text{A}.
 $$
 
-At the monitored terminal, the reported phase current is the largest phase-current magnitude. The ground element
-uses the magnitude of the **phasor sum**, not the sum of magnitudes:
+At the monitored terminal, phase current is the largest phase magnitude and ground current is the magnitude of the **phasor sum**:
 
 $$
 I_{\mathrm{phase}} = \max(|I_a|, |I_b|, |I_c|), \qquad
 I_{\mathrm{residual}} = |I_a + I_b + I_c| = |3I_0|.
 $$
 
-Negative-sequence current is $|I_2|$. A balanced three-phase fault can have high phase current and nearly zero
-residual and negative-sequence current. Therefore, a ground or negative-sequence element should not be expected to
-operate simply because a phase element does.
-
-Voltage thresholds are per unit on the monitored terminal's voltage base. Distance reach impedances are in primary
-ohms; reverse active power is in kW. Time settings and reported operation times are in seconds.
+Negative-sequence current is $|I_2|$. Balanced three-phase faults have high phase current and nearly zero residual and negative-sequence current. Voltage thresholds are per unit on the terminal base; distance reaches are in primary ohms; reverse active power is in kW; and time settings/outputs are in seconds.
 
 ## Overcurrent Characteristics
 
-The relay has independently enabled phase and ground elements. Each has a pickup, a timing mode and its own
-settings. The trip decision is the earliest operating enabled element; breaker opening adds `breaker_time` to the
-relay trip time. The results retain the individual element times so that the cause of operation can be examined.
+Phase and ground elements are independently enabled; the relay trips on the earliest operating enabled element, and breaker opening adds `breaker_time`.
 
 ### Definite time and instantaneous elements
 
-For definite time, the corresponding element operates at its configured delay when its measured current is at or
-above pickup. Below pickup it does not operate. Phase and ground instantaneous pickups are optional: a zero setting
-disables the corresponding instantaneous element. The implementation uses a fixed $0.01$ s instantaneous element
-time and selects it if it is faster than the timed element. For a recloser, the instantaneous stage is used on the
-first shot.
+Definite-time elements operate at their configured delay at or above pickup. Optional phase and ground instantaneous pickups (`0` disables) use a fixed $0.01\ \mathrm{s}$ element time when faster than the timed element (applied on the first shot for a recloser).
 
 ### Tabulated inverse-time curves
 
-For a tabulated curve, the horizontal coordinate is the current multiple
+For $M = I / I_{\mathrm{pickup}}$, points must have strictly increasing positive multiples and positive times. Between $(M_1, t_1)$ and $(M_2, t_2)$, VeraGrid interpolates logarithmically:
 
 $$
-M = \frac{I}{I_{\mathrm{pickup}}}.
+\log t = \log t_1 + \frac{\log M - \log M_1}{\log M_2 - \log M_1}(\log t_2 - \log t_1),
 $$
 
-The points must have strictly increasing positive current multiples and positive times. Between two points
-$(M_1,t_1)$ and $(M_2,t_2)$, VeraGrid interpolates on logarithmic axes:
-
-$$
-\log t = \log t_1 + \frac{\log M - \log M_1}{\log M_2 - \log M_1}
-             (\log t_2 - \log t_1).
-$$
-
-The resulting time is multiplied by the element's time multiplier. Below the first point the curve does not operate;
-above its last point the last time is held. For example, the curve `[(1, 100), (10, 1)]` gives 10 s at
-$M=\sqrt{10}$. Presets can provide starting points, but they remain editable device settings and must be checked
-against the actual equipment curve.
+multiplied by the element's time multiplier (no operation below the first point; final time held above the last point).
 
 ### Analytical IEC and IEEE curves
 
-The analytical modes implement the form
+Analytical modes implement:
 
 $$
 t = T\left(\frac{A}{M^p - 1} + B\right), \qquad M > 1,
 $$
 
-where $T$ is the time multiplier or time dial. At or below pickup the analytical inverse element does not operate.
-The implemented coefficients are:
+where $T$ is the time multiplier/dial:
 
 | Mode | $A$ | $p$ | $B$ |
 |------|----:|----:|----:|
@@ -604,287 +320,104 @@ The implemented coefficients are:
 
 ### Reset and accumulated operation
 
-An operation sequence carries independent phase and ground operating fractions between changes in current. During
-an interval with a constant operating time $t_{\mathrm{op}}$, the fraction advances by
-$\Delta t/t_{\mathrm{op}}$. The stage trips when its fraction reaches one. If current changes after another breaker
-opens, the remaining fraction is evaluated using the new current and operating time.
-
-The phase and ground inverse stages can reset instantaneously or use an electromechanical reset model. The latter can
-use a user-supplied full-travel reset curve below pickup, a configured zero-current reset time, or the implemented
-IEC/IEEE reset value for an analytical curve. A tabulated inverse-time element needs a positive reset time or a reset
-curve; a definite-time element does not support electromechanical reset. The reset curve holds its nearest endpoint
-outside its tabulated range until pickup. This is a simplified integral timing model; it is not a detailed simulation
-of a physical relay mechanism.
+In an operation sequence, phase and ground stages carry independent operating fractions advancing by $\Delta t / t_{\mathrm{op}}$ and tripping at $1$. Stages can reset instantaneously or use an electromechanical reset model (via a reset curve, zero-current reset time, or IEC/IEEE analytical reset).
 
 ## Other Relay Elements
 
-Each element must be enabled and configured on the relay. Its operating time competes with other enabled elements.
-The table identifies the principal settings; the device editor exposes the full list.
-
 | Function | Settings and operating principle |
 |----------|----------------------------------|
-| **46: negative-sequence current** | `negative_pickup`, `negative_base_current`, `negative_i2t`, `negative_delay`. At or above pickup, a positive delay gives definite-time operation. A zero delay uses the $I_2^2t$ characteristic below. |
-| **27: undervoltage** | `undervoltage_pickup`, `undervoltage_delay` or `undervoltage_curve`. Uses the lowest monitored phase-voltage magnitude. |
-| **59: overvoltage** | `overvoltage_pickup`, `overvoltage_delay` or `overvoltage_curve`. Uses the highest monitored phase-voltage magnitude. |
-| **47: negative-sequence voltage** | `negative_voltage_pickup` and `negative_voltage_delay`. Operates at or above the $|V_2|$ pickup. |
-| **32R: reverse power** | `reverse_power_pickup` in kW and `reverse_power_delay`. Uses terminal active power with the implementation's entering-the-branch sign convention. |
-| **67: directional phase overcurrent** | Low and optional high current boundaries, angles, magnitude boundary, outer and inner timing settings, and optional forward-power blocking. |
-| **21: distance** | Positive- and zero-sequence impedance, phase and ground reach multipliers, direction, characteristic and delay; zones 2 and 3 are independently configurable. |
+| **46: negative-sequence current** | `negative_pickup`, `negative_base_current`, `negative_i2t`, `negative_delay`. Positive delay gives definite time; zero delay uses $I_2^2 t$. |
+| **27: undervoltage** | `undervoltage_pickup`, `undervoltage_delay` or `undervoltage_curve`. Uses lowest monitored phase-voltage magnitude. |
+| **59: overvoltage** | `overvoltage_pickup`, `overvoltage_delay` or `overvoltage_curve`. Uses highest monitored phase-voltage magnitude. |
+| **47: negative-sequence voltage** | `negative_voltage_pickup`, `negative_voltage_delay`. Operates at or above $|V_2|$ pickup. |
+| **32R: reverse power** | `reverse_power_pickup` (kW), `reverse_power_delay`. Uses entering-the-branch active power sign convention. |
+| **67: directional phase overcurrent** | Low/high boundaries, angles, magnitude boundary, outer/inner timing, and optional forward-power blocking. |
+| **21: distance** | Positive/zero-sequence impedance, phase/ground reaches, direction, Rectangular/Mho characteristic, and delay for Zones 1, 2, and 3. |
 
-### Negative-sequence current
+### Negative-sequence current (46)
 
-When the fixed delay is zero, the 46 element uses the configured base current $I_{\mathrm{base,46}}$ and limit $K$:
-
-$$
-t_{46} = K\left(\frac{I_{\mathrm{base,46}}}{|I_2|}\right)^2.
-$$
-
-It operates only at or above `negative_pickup`. $K$ is the configured per-unit-squared-seconds limit. This model
-assumes the measured negative-sequence current is constant over each interval between sequence events.
-
-### Voltage and reverse power
-
-With an empty voltage curve, undervoltage operates strictly below its pickup and overvoltage strictly above its pickup.
-With a populated curve, the table supplies **stepped** thresholds and delays and overrides the corresponding definite
-pickup and delay. For undervoltage, the first threshold strictly greater than the measured voltage is used; for
-overvoltage, the last threshold strictly less than it is used. The voltage plot displays the configured steps and,
-when available, markers from solved fault events.
-
-The 32R element sums the phase active powers at the monitored terminal and operates when the resulting power is less
-than the negative of its configured pickup. Its direction depends on which terminal is monitored. Verify the sign
-using the reported terminal power before relying on the setting.
-
-### Directional overcurrent
-
-The directional element evaluates each phase current relative to its phase voltage. The low boundary defines
-pickup; optional high-current and magnitude boundaries distinguish outer and inner operating regions. The regions
-can use fixed delays or configured time-current curves. The inner delay can disable the inner region. If enabled,
-positive-sequence forward-power blocking prevents operation when the calculated forward-power criterion is met. A
-phase with collapsed voltage is not directionally polarized by this model.
-
-Use **Plot directional** to inspect the boundaries and solved-fault markers. Boundary angle, sign convention, pickup
-and blocking must be checked together; a magnitude-only time-current plot does not describe this element.
-
-### Distance protection
-
-Distance elements calculate apparent impedance from voltage and current at the monitored terminal. The six loops
-are AG, BG, CG, AB, BC and CA. With $Z_1$ and $Z_0$ the configured positive- and zero-sequence impedances, the
-implemented ground compensation is
+With `negative_delay = 0` and $|I_2| \ge \text{negative\_pickup}$:
 
 $$
-k_0 = \frac{Z_0-Z_1}{3Z_1}, \qquad
-Z_{AG} = \frac{V_a}{I_a + k_0(I_a+I_b+I_c)}, \qquad
-Z_{AB} = \frac{V_a-V_b}{I_a-I_b}.
+t_{46} = K\left(\frac{I_{\mathrm{base,46}}}{|I_2|}\right)^2,
 $$
 
-The other loops follow the same pattern. Impedances are referred to primary ohms using the monitored terminal base.
-Very small loop currents are rejected to avoid numerical division noise. A configured zone trips after its delay if
-the loop falls within its characteristic:
+where $I_{\mathrm{base,46}}$ is `negative_base_current` and $K$ is `negative_i2t`.
 
-- **Rectangular:** the implemented resistance/reactance rectangle extends from zero to the configured complex reach.
-- **Mho:** the circle has diameter from zero to the configured complex reach.
+### Voltage (27/59) and reverse power (32R)
 
-Zone 1 is enabled by `distance_enabled`. Zones 2 and 3 can be enabled separately, with their own phase and ground
-reach multipliers, direction, delay and characteristic. **Plot distance** shows reaches and fault impedances; plotted
-trip times are element times, before breaker delay.
+With an empty voltage curve, 27 operates strictly below pickup and 59 strictly above pickup; a populated voltage curve provides **stepped** thresholds and delays that override definite settings. The 32R element sums phase active powers entering the monitored terminal and operates when power is less than $-\text{reverse\_power\_pickup}$.
 
-## Fuses
+### Directional overcurrent (67) and distance protection (21)
 
-A fuse monitors phase currents individually. Its `rated_current` scales the horizontal axis of its melting and
-clearing curves. A minimum-melting curve is required for inverse fuse operation; an optional total-clearing curve
-must cover the melting pickup and must not be faster than the melting curve. If the total-clearing curve is empty,
-clearing uses the melting time plus the fuse's additional `delay`.
+Directional 67 evaluates each phase current relative to its phase voltage (collapsed voltage is not polarized); use **Plot directional** to inspect boundaries and fault markers. Distance 21 computes apparent impedance for loops AG, BG, CG, AB, BC, CA in primary ohms:
 
-For example, with `rated_current = 100 A`, a curve point at a multiple of 4 is evaluated at 400 A. With a melting
-time of 0.20 s, total-clearing time of 0.28 s and extra delay of 0.02 s, the predicted pole clearing time is 0.30 s.
-A fuse-pair comparison uses primary total clearing against backup minimum melting, leaving room for the primary fuse
-to extinguish the fault before the backup starts melting.
+$$
+k_0 = \frac{Z_0 - Z_1}{3Z_1}, \qquad
+Z_{AG} = \frac{V_a}{I_a + k_0(I_a + I_b + I_c)}, \qquad
+Z_{AB} = \frac{V_a - V_b}{I_a - I_b}.
+$$
 
-In a phase-domain operation sequence, each pole accumulates melting independently. Once a pole melts, its clearing
-interval is latched using the current at melting; the corresponding pole of the controlled switch opens at clearing.
-The other poles can remain closed. A fuse-controlled switch must be active, initially closed on all poles,
-non-reduced and have finite nonzero impedance. Each fuse in the sequence needs a distinct switch.
+Zones 1, 2, and 3 trip after their configured delays inside **Rectangular** or **Mho** characteristics (**Plot distance** displays element reaches and fault impedances).
 
-## Reclosers
+## Fuses and Reclosers
 
-A recloser has the relay elements above plus a sequence of shots. `fast_shots` chooses how many initial shots use
-fast phase and ground settings; subsequent shots use delayed curves and multipliers where applicable. The first shot
-can also use the instantaneous elements. `reclose_count` permits up to four reclose attempts, with a separate open
-interval for each attempt. After an opening with no remaining attempt, the recloser reports **lockout** and remains
-open. `reset_time` is the uninterrupted closed time below pickup needed to reset the shot counter.
-
-A simplified sequence for a temporary fault might be:
-
-```text
-0.20 s  Relay trips
-0.25 s  Breaker opens
-0.50 s  Fault disappears
-0.75 s  Breaker recloses
-```
-
-The configured open interval is measured from opening in this example. With a permanent fault the recloser can trip
-again after reclosing. With a temporary fault, the subsequent operation depends on the actual configured fault-clear
-time, the recalculated circuit and the remaining element state.
-
-### Voltage-supervised reclosing
-
-When `voltage_reclose_enabled` is enabled, the open recloser waits until the selected bus meets
-`voltage_reclose_threshold` before starting the open interval. An empty `voltage_reclose_bus` uses the relay's
-monitored branch terminal. `RecloseVoltageMode.AnyPhase` requires any phase to meet the threshold;
-`RecloseVoltageMode.AllPhases` requires all three. If the condition is lost while the interval is running, the
-pending reclose is cancelled and the interval starts again after restoration. The event trace reports waiting and
-restoration.
-
-This supervision is evaluated from the recalculated steady-state scenario. It is not a synchronism-check, live-line /
-dead-bus scheme, or a simulation of relay voltage transformer transients.
-
-## Coordination Study
-
-### What is calculated
-
-For every active stored pair and every active declared short-circuit event, the driver evaluates both devices from the
-fault result and calculates their operating and clearing times. It then compares the primary clearing time with the
-backup operating or melting time. A successful case contributes one row labelled with its fault and pair. With $P$
-pairs and $F$ valid solved events there can be $P\times F$ rows. A case that cannot be evaluated is recorded in the case report and the study log; do not assume an absent numeric
-row passed.
-
-For two fuses monitoring the same branch terminal, the driver compares corresponding poles. If the two fuses do not
-pick up on corresponding phases, an aggregate coordination result is indeterminate. The phase-by-phase fuse-pair
-report gives the underlying operation and margins. For other pairs the reported comparison uses conservative
-device-level clearing and operating times.
-
-The coordination report assumes the **original fault conditions remain unchanged**. It does not open a primary
-breaker and then recalculate what the backup sees. It also cannot establish coordination for scenarios that were not
-modelled, such as a missing fault location or a different generation dispatch. Use an operation sequence for the
-time-ordered switching interaction and include representative network configurations in the study.
-
-### Interpreting the report
-
-| Column | Meaning |
-|--------|---------|
-| Primary and backup phase / ground | Maximum phase and residual current at each device, A |
-| Primary grading clear | Relay breaker clearing time or, for the conservative fuse fallback, the last operating fuse-pole clearing time, s |
-| Backup grading trip or fuse melt | Backup trip time or minimum melting time, s |
-| Margin | Backup operating time minus primary clearing time, s |
-| Required margin | User-specified minimum margin, s |
-| Coordinated | `1` when the calculated margin meets the requirement, `0` when it does not |
-
-An unavailable operating time or margin is stored as zero and is not a pass. It can mean that an element did not pick up, a corresponding fuse phase did not operate, or a result was unavailable. Check the availability flags, pickup assessment and element-specific reports.
-
-## Related study: operation sequence
-
-[Protection operation sequence](protection_sequence.md) evaluates declared event scenarios, switches protection
-on copied networks and recalculates after switching. It answers different questions from the static margins here.
+- **Fuses:** `rated_current` scales the melting and optional total-clearing curves (if total-clearing is empty, clearing = melting + `delay`). In phase-domain sequences, each pole melts and opens independently on a dedicated, active, initially closed, non-reduced, finite-impedance switch.
+- **Reclosers:** `fast_shots` sets fast initial shots before switching to delayed curves; `reclose_count` permits up to 4 open intervals (`interval_1`–`interval_4`) before **lockout**; `reset_time` resets the shot counter when closed below pickup. Optional `voltage_reclose_enabled` waits for `voltage_reclose_bus` (or monitored terminal) to satisfy `voltage_reclose_threshold` under `RecloseVoltageMode.AnyPhase` or `AllPhases`.
 
 ## Using the Interface
 
-### Create and edit protection devices
-
-1. Open or create the circuit and its schematic. Model the switches that devices should operate.
-2. Right-click a supported branch and select **Add overcurrent relay**, **Add fuse** or **Add recloser**. Alternatively,
-   use the **Protection** entries in the object database.
-3. Set the monitored branch and terminal, controlled switch and active state. Configure the required elements and
-   breaker time. For a recloser, configure the shots, intervals and any voltage-supervision settings.
-4. In the relay curve editor, choose a characteristic from the dropdown and enter its points. The plot previews
-   the table, including unapplied edits. Current curves use logarithmic current-multiple and time axes; voltage curves
-   show stepped voltage-time characteristics. Drag the separator to resize the plot and table. Optionally load a
-   preset, then apply the curves. Analytical timing modes are configured in the properties and are not previewed here.
-   Fuse melting and total clearing curves are separate tables.
-5. Save the circuit. Each protection device has its own labelled schematic symbol. Double-click it to edit the
-   device, or right-click it to edit or delete it. Drag a symbol to reposition it; the placement is saved per diagram
-   and follows its monitored terminal. The database also exposes the device properties.
-
-The blue dotted connection points to the monitored branch terminal; the orange dashed connection points to the
-controlled switch when it is present in the diagram. These are functional links, not electrical conductors or
-explicit current-transformer wiring. Hover over a symbol for its monitored branch, terminal and controlled switch.
-Inactive devices are shown in grey. Function numbers use IEEE C37.2 conventions; the boxes are VeraGrid symbols,
-not a claim of IEC 60617 compliance.
-
-The following screenshot is the schematic saved in the relay coordination example. The two switch symbols carry the
-primary and backup relays. The fault events are defined separately in the project.
+1. Model switches for devices that should operate, then right-click a branch to **Add overcurrent relay**, **Add fuse**, or **Add recloser** (or add via **Model → Database → Protection**).
+2. Configure monitored branch (`device`), `terminal_to`, controlled `breaker`, `active`, element pickups/delays, `breaker_time`, and curves in the **Protection curves** tab (**Apply curves** to save).
+3. Define active short-circuit events and **Protection coordination pairs** in **Model → Database** (use **Edit coordination pairs and plots** from the context menu for current, voltage, directional, or distance plots).
+4. Run **Protection coordination** from the **Short Circuit** toolbar dropdown or **Simulations** menu, and inspect results in the **Protections** tab.
 
 ![VeraGrid schematic of the relay coordination feeder](figures/protection/schematic.png)
 
-The relay editor below shows the primary relay's tabulated phase curve. The first column contains multiples of the
-relay pickup, not amperes; the second contains the corresponding operating times.
-
 ![VeraGrid relay editor showing the example phase curve](figures/protection/relay_editor.png)
 
-For phase-domain fuse operation, make the fuse switch non-reduced and set a finite nonzero impedance. An ideal or
-reduced switch cannot represent the individual-pole switching model used by that sequence.
-
-### Run and inspect coordination
-
-1. In the database, define short-circuit events, protection devices and **Protection coordination pairs**. Each
-   active pair specifies a primary, backup and minimum margin. The supplied relay example already contains a pair.
-2. Run **Protection coordination** from the Simulations menu or the Short Circuit toolbar dropdown. There is no
-   run-time case selection. The driver reuses a matching fault study or computes the necessary prerequisites.
-3. Inspect **Protection coordination cases** for success, skipped or failed cases, then inspect the coordination
-   and element-specific reports. The run evaluates every active pair against every declared fault; inactive faults are
-   recorded as skipped. Check the log and case report for errors.
-4. To edit pairs or inspect their curves, select the coordination-pair database table and choose **Edit coordination
-   pairs and plots** from its context menu. Use the plot buttons to inspect current, voltage, directional or distance
-   characteristics. Solved-fault markers are available when a matching short-circuit result exists.
-
 ![VeraGrid Short Circuit toolbar dropdown with protection studies](figures/protection/short_circuit_menu.png)
-
-The current-curve plot refers the pair's currents to a common nominal-voltage reference. Fault markers represent the
-first recloser shot in the static comparison.
 
 ![VeraGrid time-current plot with primary, backup and fault markers](figures/protection/time_current_curves.png)
 
 ![VeraGrid coordination report for the example faults](figures/protection/coordination_results.png)
 
-## Worked GUI Examples
+### Quick-start: two relays at three fault locations
 
-### Compare two relays at three fault locations
-
-1. Open `relay_coordination.veragrid`. It declares **End three-phase**, **End phase-ground** and **Junction
-   phase-ground** faults and the active **Primary relay → Backup relay** pair with a 0.30 s minimum margin.
-2. Run **Protection coordination**. All three cases are included automatically.
-3. Inspect **Protection coordination cases**, then **Protection coordination report**. With the supplied settings,
-   the feeder-end three-phase fault gives approximately 0.290 s primary clearing, 0.705 s backup operation and a
-   0.415 s margin. The feeder-end phase-to-ground margin is approximately 0.458 s.
-4. The junction fault is upstream of the primary breaker. The primary does not pick up, so a blank margin is not a
-   pass. Inspect the pickup and element-specific results.
-
-The numerical results depend on circuit data and solver settings. The [sequence example](protection_sequence.md)
-examines what happens after a switch actually opens.
+Open {download}`relay_coordination.veragrid <../../examples/protection/relay_coordination.veragrid>` and run **Protection coordination**:
+- **End three-phase:** $\approx 0.290\ \mathrm{s}$ primary clearing, $0.705\ \mathrm{s}$ backup operation $\rightarrow 0.415\ \mathrm{s}$ margin (passes $0.30\ \mathrm{s}$).
+- **End phase-ground:** $\approx 0.458\ \mathrm{s}$ margin (passes $0.30\ \mathrm{s}$).
+- **Junction phase-ground:** upstream of the primary breaker, so the primary does not pick up—verify via **Availability** rather than treating a zero margin as a pass.
 
 ## Results
 
 ### Coordination result tables
 
-`ProtectionCoordinationResults.mdl()` exposes these `ResultTypes`:
+`ProtectionCoordinationResults.mdl(result_type)` exposes:
 
 | Result type | Contents |
 |-------------|----------|
 | `ProtectionCoordinationCasesReport` | Status and diagnostic for every active pair/fault combination |
-| `ProtectionCoordinationReport` | Pair/fault currents, primary clearing, backup operation, margin and pass state |
-| `ProtectionFusePhaseReport` | Per-fuse A/B/C currents, melting and clearing times |
-| `ProtectionFusePairReport` | Per-phase primary clearing, backup melting and margin for comparable fuse pairs |
-| `ProtectionNegativeSequenceReport` | Primary and backup $I_2$ and 46 times |
+| `ProtectionCoordinationReport` | Pair/fault currents, primary clearing, backup operation, margin, and pass state |
+| `ProtectionFusePhaseReport` | Per-fuse A/B/C currents, melting, and clearing times |
+| `ProtectionFusePairReport` | Per-phase primary clearing, backup melting, and margin for comparable fuse pairs |
+| `ProtectionNegativeSequenceReport` | Primary and backup $|I_2|$ and 46 times |
 | `ProtectionVoltageReport` | Minimum and maximum phase voltages and 27/59 times |
 | `ProtectionPowerReport` | Terminal active power and 32R times |
-| `ProtectionNegativeVoltageReport` | $V_2$ and 47 times |
+| `ProtectionNegativeVoltageReport` | $|V_2|$ and 47 times |
 | `ProtectionDirectionalReport` | Per-phase current and 67 operation times |
 | `ProtectionDistanceReport` | Zone 1 loop impedances and times for both devices |
-| `ProtectionDistanceZonesReport` | Per-loop operation times for zones 1, 2 and 3 |
-| `ProtectionSensitivityReport` | Whether the primary and backup grading times are available |
+| `ProtectionDistanceZonesReport` | Per-loop operation times for zones 1, 2, and 3 |
+| `ProtectionSensitivityReport` | Whether primary and backup grading times are available |
 
-Each row is associated with a fault and device or pair. A case status of **success** means the calculation
-completed; it does not mean that coordination passed. Inspect the margin and **Coordinated** field separately.
-Unavailable quantities contain zero and their matching `*_valid` flag is false. A valid zero has its flag set to true. The coordination report also has a **Coordination determined** column; inspect it before interpreting the outcome. In the Protections tab, expand a report and select **Availability (1 = available)** to see its flags. Tables can be displayed in the GUI or converted with `mdl(result_type).to_df()`.
+Unavailable quantities are stored as `0.0` with their `*_valid` flag set to `False`; inspect **Availability (1 = available)** and **Coordination determined** before interpreting results. Tables convert to DataFrames via `mdl(result_type).to_df()`.
 
 ### Registered result properties
-
-The following arrays are registered for saved coordination results. `labels` align with the pair/fault rows; the fuse
-and phase-pair tables have their own labels. The `mdl()` result tables above provide named columns for these arrays.
 
 | Property | Contents |
 |----------|----------|
 | `labels`, `values` | Pair/fault labels and main coordination values |
-| `fuse_labels`, `fuse_values` | Fuse/fault labels and per-phase current, melting and clearing values |
+| `fuse_labels`, `fuse_values` | Fuse/fault labels and per-phase current, melting, and clearing values |
 | `phase_pair_labels`, `phase_pair_values` | Fuse-pair/fault/phase labels and coordination values |
 | `negative_values` | Negative-sequence current and 46 times |
 | `voltage_values` | Phase voltage extrema and 27/59 times |
@@ -892,17 +425,11 @@ and phase-pair tables have their own labels. The `mdl()` result tables above pro
 | `negative_voltage_values` | Negative-sequence voltage and 47 times |
 | `directional_values` | Phase currents and 67 times |
 | `distance_values`, `distance_zone_values` | Loop impedances and zone operation times |
-| `grading_version` | Version of the grading interpretation used for the saved report |
+| `grading_version` | Grading interpretation version for saved reports |
 
-`fault_idtags` and `pair_idtags` identify successful report rows; display labels abbreviate these IDs to eight characters. The `case_*` arrays retain every attempted pair and
-fault, its status and error. Older saved coordination reports may be labelled as legacy grading; rerun the study to
-obtain results under the current fuse-pole grading rules.
+`fault_idtags` and `pair_idtags` identify successful rows; `case_*` arrays retain every attempted pair/fault, its status, and any error.
 
 ## Python API
-
-The device classes are exposed through `VeraGridEngine.api`. The following example builds a feeder, declares a
-stored coordination pair and evaluates it. The driver also supports the lower-level explicit-pair API for existing
-callers. For sequence cases see the [sequence API](protection_sequence.md).
 
 ```python
 from VeraGridEngine.api import (
@@ -911,7 +438,7 @@ from VeraGridEngine.api import (
     ShortCircuitEvent, ShortCircuitOptions, Switch, ProtectionCoordinationPair,
 )
 from VeraGridEngine.Simulations.ProtectionCoordination.protection_coordination_driver import (
-    CoordinationPair, ProtectionCoordinationDriver,
+    ProtectionCoordinationDriver,
 )
 
 grid = MultiCircuit(name="Protected feeder", Sbase=100.0)
@@ -954,59 +481,37 @@ fault.run()
 if fault.logger.has_errors():
     raise RuntimeError(str(fault.logger))
 
-grid.add_element(ProtectionCoordinationPair(name="Primary and backup", primary=primary, backup=backup,
-                                             minimum_margin=0.3))
+grid.add_element(ProtectionCoordinationPair(
+    name="Primary and backup", primary=primary, backup=backup, minimum_margin=0.3
+))
 coordination = ProtectionCoordinationDriver(fault)
 coordination.run()
 if coordination.logger.has_errors():
     raise RuntimeError(str(coordination.logger))
 print(coordination.results.mdl(ResultTypes.ProtectionCoordinationReport).to_df())
-
 ```
 
-For this example the primary trips at 0.20 s and opens at 0.25 s. The unchanged-fault backup trip time is 0.60 s,
-so the comparison gives a 0.35 s margin. These values illustrate the configured definite-time settings; they are not recommended settings for
-an actual feeder.
-
-### Device configuration examples
-
-A tabulated phase curve uses multiples of the primary phase pickup. Set the timing mode before running the study:
+### Device configuration & single-device inspection
 
 ```python
-from VeraGridEngine.enumerations import ProtectionTimeMode
+from VeraGridEngine.api import FuseDevice, RecloserDevice
+from VeraGridEngine.enumerations import ProtectionTimeMode, RecloseVoltageMode
+from VeraGridEngine.Simulations.ProtectionCoordination.protection_coordination import evaluate_device_fault
 
+# Tabulated inverse-time curve (or IECStandard, IEEEVery, etc.)
 primary.phase_mode = ProtectionTimeMode.Inverse
-primary.phase_pickup = 200.0                 # A
+primary.phase_pickup = 200.0  # A
 primary.phase_time_multiplier = 0.5
 primary.phase_curve.parse([[1.0, 10.0], [2.0, 2.0], [10.0, 0.2]])
-```
 
-For an analytical curve, select a mode such as `ProtectionTimeMode.IECStandard` or `ProtectionTimeMode.IEEEVery`
-instead of `Inverse`. Phase and ground modes, pickup values, multipliers and curves are configured separately.
-
-A fuse can use the same kind of table, scaled by its rated current:
-
-```python
-from VeraGridEngine.api import FuseDevice
-
+# Fuse
 fuse = FuseDevice(name="Feeder fuse", device=primary_breaker, breaker=primary_breaker, rated_current=100.0)
 fuse.curve.parse([[1.0, 10.0], [2.0, 1.0], [10.0, 0.1]])
 fuse.clearing_curve.parse([[1.0, 12.0], [2.0, 1.2], [10.0, 0.15]])
 grid.add_element(fuse)
-```
 
-This creates settings only. A sequence including the fuse must use a solved phase-domain fault study and a
-non-reduced finite-impedance controlled switch. Do not select both this fuse and the example's primary relay with the
-same controlled switch in a sequence: fuse switches must be dedicated.
-
-A voltage-supervised recloser can be configured as follows:
-
-```python
-from VeraGridEngine.api import RecloserDevice
-from VeraGridEngine.enumerations import RecloseVoltageMode
-
-recloser = RecloserDevice(name="Feeder recloser", device=primary_breaker)
-recloser.breaker = primary_breaker
+# Voltage-supervised recloser
+recloser = RecloserDevice(name="Feeder recloser", device=primary_breaker, breaker=primary_breaker)
 recloser.phase_pickup = 150.0
 recloser.reclose_count = 2
 recloser.interval_1 = 0.5
@@ -1016,73 +521,17 @@ recloser.voltage_reclose_bus = junction
 recloser.voltage_reclose_threshold = 0.9
 recloser.voltage_reclose_mode = RecloseVoltageMode.AllPhases
 grid.add_element(recloser)
-```
 
-Use a dedicated switch for the recloser in an operation sequence. Configure temporary faults in persistent
-sequence cases as described in the [sequence guide](protection_sequence.md).
-
-To persist a primary/backup relationship, use `ProtectionCoordinationPair` and add it to the grid. The batch driver
-and GUI use these stored active pairs.
-The driver's `CoordinationPair` is a study input; adding one to a driver does not itself save a device pair in the
-project.
-
-```python
-from VeraGridEngine.api import ProtectionCoordinationPair
-
-stored_pair = ProtectionCoordinationPair(
-    name="Feeder primary and backup", primary=primary, backup=backup, minimum_margin=0.3,
-)
-grid.add_element(stored_pair)
-```
-
-### Inspect individual devices programmatically
-
-The evaluation helpers accept a completed fault study and a zero-based fault index:
-
-```python
-from VeraGridEngine.Simulations.ProtectionCoordination.protection_coordination import evaluate_device_fault
-
+# Single-device fault evaluation
 relay_result = evaluate_device_fault(fault, primary, fault_index=0)
 print(relay_result.phase_current_a, relay_result.ground_current_a, relay_result.clearing_time)
 ```
 
-`ProtectionCoordinationDriver.coordination_results` contains evaluated rows in memory. For portable saved reports,
-use the registered result tables. Sequence APIs and per-case event traces are documented in the
-[operation sequence guide](protection_sequence.md).
-
 ## Limitations and Troubleshooting
 
-- **Static versus switching:** a passing static margin assumes the original fault current remains unchanged. The
-  sequence is required to examine network changes after an opening or reclose.
-- **Study scope:** coordination evaluates each declared fault for every active pair. The sequence evaluates every active sequence
-  case, each referring to one fault. Neither automatically creates all possible fault locations or operating configurations.
-- **Fault and prefault data:** a successful, current bus-fault study and compatible power-flow results are required.
-  The batch prepares them when absent or stale. Check the case report and log when a pair/fault case fails.
-- **Switch modelling:** sequence devices require active controlled switches. Fuses require distinct, initially closed,
-  non-reduced finite-impedance switches; reclosers also require dedicated switches. Individual-pole fuse operation
-  requires the phase-domain method.
-- **Measurements:** currents are measured at the chosen terminal, on that terminal's primary base. Reduced branches
-  can make an individual branch current indeterminate; use a represented measurable branch or switch.
-- **Models:** the sequence is a succession of steady states with simplified element timing and reset. It does not
-  model waveform transients, breaker arcs in detail, communications, breaker failure, CT saturation, manufacturer
-  logic or all possible reclose supervision functions. Fuse arc duration is fixed from the current at melting.
-- **Voltage and power direction:** voltage thresholds are per unit; 32R is in kW and depends on terminal orientation.
-  Directional elements need usable polarizing voltage. Distance settings are primary ohms.
-- **Engineering review:** the preset curves and example settings illustrate the models. Verify inputs, curves, source
-  impedances, clearing times and results against the equipment and study requirements before using them for decisions.
-
-
-### Inspecting protection results
-
-Select the completed protection study in the results tree to open the **Protections** tab. Its left-hand tree organizes the study by case; coordination cases are grouped by fault and protection pair. Select a case to see its status and details below its plot. Expand the case and choose a report to change the table while retaining the plot. Drag the separators to resize the tree, plot and table. The plot toolbar saves PNG or SVG images, controls zoom and restores the full view.
-
-For coordination, expand a fault/pair case to inspect its grading result and electrical protection measurements. Failed and skipped cases remain visible with their diagnostics, but have no numerical comparison row. Fuse operation and fuse-phase coordination are available beneath each applicable fault and pair.
-
-
-### Time-current diagram in results
-
-In the **Protections** results tab, expand a fault and select its protection pair. The time-current diagram appears above the table. The logarithmic plot shows the primary and backup current characteristics, the selected fault's saved operating points, and the calculated and required grading margins when known. Primary relay points include breaker clearing time; backup relay points show operating time. Fuse points show the saved phase melting and clearing times. Currents are referred to the nominal voltage shown on the horizontal axis. Only positive, available values can appear on logarithmic axes.
-
-The study saves the sampled characteristics, reference voltages and fault operating points. Editing a device later therefore does not change a saved study plot. For historical studies that lack saved curves, the plot explicitly identifies its fallback to the current device settings; rerun the study to obtain a self-contained plot. Historical studies without saved stage times need a rerun to show relay fault points.
-
-![Selected fault and protection pair with a time-current result plot](figures/protection/zero_to_hero_60/coordination_curve.png)
+- **Static vs. switching:** A passing static margin assumes original fault currents remain unchanged. Use [Protection operation sequence](protection_sequence.md) to verify switching interactions.
+- **Study scope:** Coordination evaluates declared active faults against active pairs; it does not auto-generate unmodelled fault locations or operating dispatches.
+- **Fault and prefault data:** Requires converged power flow and valid bus-fault results; check `ProtectionCoordinationCasesReport` and the study log when a case fails.
+- **Switch modelling:** Sequence devices require active controlled switches; fuses require distinct, initially closed, non-reduced, finite-impedance switches and phase-domain faults for per-pole operation.
+- **Measurements:** Currents are measured at the selected terminal on its primary base; avoid monitoring reduced branches whose current may be indeterminate.
+- **Models & engineering review:** Steady-state sequence models do not simulate waveform transients, CT saturation, communications, or manufacturer-specific logic. Verify all inputs, curves, and results against equipment datasheets before field decisions.
