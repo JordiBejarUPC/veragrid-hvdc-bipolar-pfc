@@ -787,9 +787,16 @@ def test_rms_library_exposes_every_international_standard_descriptor() -> None:
     emt_editor.close()
 
 
-def test_rms_device_library_is_independent_of_host_device_type() -> None:
-    """Expose the same ordered RMS device catalogue for every editor host.
+@pytest.mark.parametrize(
+    "mode",
+    (DynamicSimulationMode.RMS, DynamicSimulationMode.EMT),
+)
+def test_device_library_is_independent_of_host_device_type(
+        mode: DynamicSimulationMode,
+) -> None:
+    """Expose the same ordered domain catalogue for every editor host.
 
+    :param mode: Dynamic simulation domain whose device catalogue is inspected.
     :return: None.
     """
     application: QtWidgets.QApplication = _get_app()
@@ -800,18 +807,18 @@ def test_rms_device_library_is_independent_of_host_device_type() -> None:
             DeviceType.LoadDevice,
             DeviceType.BatteryDevice,
     ):
-        rms_library: DynamicEditorLibrary = DynamicEditorLibrary(
+        dynamic_library: DynamicEditorLibrary = DynamicEditorLibrary(
             api_object=_ApiStub(device_type=device_type),
-            mode=DynamicSimulationMode.RMS,
+            mode=mode,
             templates_list=list(),
         )
         devices_root: QtCore.QModelIndex = _find_index_by_label(
-            rms_library.library_model,
+            dynamic_library.library_model,
             "Devices",
         )
         assert devices_root.isValid()
         device_labels: list[str] = _collect_leaf_labels(
-            rms_library.library_model,
+            dynamic_library.library_model,
             devices_root,
         )
         if reference_labels is None:

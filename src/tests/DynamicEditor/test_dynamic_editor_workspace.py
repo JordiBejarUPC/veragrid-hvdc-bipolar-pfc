@@ -15,8 +15,11 @@ from VeraGrid.Gui.DynamicModelEditor.Plots.dynamic_plots_page import DynamicPlot
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_window import DynamicEditorWorkspaceWindow
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_entries import DynamicEditorEntry
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_entries import build_dynamic_editor_entry
+from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_entries import get_templates_for_entry
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_session import DynamicEditorWorkspaceSession
+from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
+from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode, FmuTemplateDomain
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 
@@ -510,8 +513,8 @@ def test_workspace_refreshes_unified_fmu_catalogue_and_preserves_navigation() ->
     circuit.add_fmu_template(second_template)
     editor.ui.librarySearchLineEdit.setText("FMU")
 
-    # User-template imports originate in the nested editor toolbar and notify
-    # the session through the tab before every matching library is refreshed.
+    # Template imports notify the workspace session before every matching
+    # editor library is refreshed, without rebuilding the current page.
     editor.dynamicTemplateCatalogueChanged.emit(circuit)
 
     refreshed_editor = page.editor
@@ -560,6 +563,76 @@ def test_workspace_refreshes_unified_fmu_catalogue_and_preserves_navigation() ->
     )
     assert len(rebuilt_first_matches) == 1
     assert len(rebuilt_second_matches) == 1
-
-
     _reset_dynamic_editor_workspaces()
+
+
+def test_entry_templates_are_filtered_only_by_domain() -> None:
+    """Expose every same-domain template regardless of host device type.
+
+    :return: None.
+    """
+    circuit: gce.MultiCircuit = gce.MultiCircuit()
+
+    # Native and user-imported symbolic templates share the RMS/EMT circuit
+    # collections. Their physical device classification must not hide them.
+    rms_load: RmsModelTemplate = RmsModelTemplate(name="RMS load")
+    rms_load.tpe = DeviceType.LoadDevice
+    rms_generator: RmsModelTemplate = RmsModelTemplate(name="RMS generator")
+    rms_generator.tpe = DeviceType.GeneratorDevice
+    emt_load: EmtModelTemplate = EmtModelTemplate(name="EMT load")
+    emt_load.tpe = DeviceType.LoadDevice
+    emt_generator: EmtModelTemplate = EmtModelTemplate(name="EMT generator")
+    emt_generator.tpe = DeviceType.GeneratorDevice
+    circuit.add_rms_model(obj=rms_load)
+    circuit.add_rms_model(obj=rms_generator)
+    circuit.add_emt_model(obj=emt_load)
+    circuit.add_emt_model(obj=emt_generator)
+
+    # FMUs follow the same domain-only projection while retaining their own
+    # device metadata for later compatibility checks and attachment workflows.
+    rms_fmu: FmuTemplate = FmuTemplate(name="RMS generator FMU")
+    rms_fmu.tpe = DeviceType.GeneratorDevice
+    rms_fmu.domain = FmuTemplateDomain.RMS
+    emt_fmu: FmuTemplate = FmuTemplate(name="EMT load FMU")
+    emt_fmu.tpe = DeviceType.LoadDevice
+    emt_fmu.domain = FmuTemplateDomain.EMT
+    circuit.add_fmu_template(rms_fmu)
+    circuit.add_fmu_template(emt_fmu)
+
+    load_entry: DynamicEditorEntry = DynamicEditorEntry(
+        api_object=gce.Load(name="Load host"),
+        circuit=circuit,
+        available_modes=(DynamicSimulationMode.RMS, DynamicSimulationMode.EMT),
+        display_name="Load host",
+        type_label=DeviceType.LoadDevice.value,
+        key_base="load-host",
+    )
+    generator_entry: DynamicEditorEntry = DynamicEditorEntry(
+        api_object=gce.Generator(name="Generator host"),
+        circuit=circuit,
+        available_modes=(DynamicSimulationMode.RMS, DynamicSimulationMode.EMT),
+        display_name="Generator host",
+        type_label=DeviceType.GeneratorDevice.value,
+        key_base="generator-host",
+    )
+    expected_rms_templates: list[RmsModelTemplate | EmtModelTemplate | FmuTemplate] = list((
+        rms_load,
+        rms_generator,
+        rms_fmu,
+    ))
+    expected_emt_templates: list[RmsModelTemplate | EmtModelTemplate | FmuTemplate] = list((
+        emt_load,
+        emt_generator,
+        emt_fmu,
+    ))
+
+    entry: DynamicEditorEntry
+    for entry in (load_entry, generator_entry):
+        assert get_templates_for_entry(
+            entry=entry,
+            mode=DynamicSimulationMode.RMS,
+        ) == expected_rms_templates
+        assert get_templates_for_entry(
+            entry=entry,
+            mode=DynamicSimulationMode.EMT,
+        ) == expected_emt_templates
