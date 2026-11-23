@@ -754,7 +754,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
 
         print("starting to type models")
 
-        self.equivalence_dict, self.variables_equivalence_dict, self.block_composition_dict, self.reference_class_for_all_blocks_dict = build_equivalence_classes_dict(self.grid)
+        self.equivalence_dict, self.variables_equivalence_dict, self.block_composition_dict, self.reference_class_for_all_blocks_dict = build_equivalence_classes_dict(
+            self.grid, [elm for elm in self.grid.get_injection_devices_iter() if self.injection_takes_part(elm)])
         print("typing models done!")
         ######################################## Initialize devices ########################################
 
@@ -1161,6 +1162,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         injection_init_data = self.get_injection_init_data(bus_dict=self.bus_dict)
 
         for elm in grid.get_injection_devices_iter():
+            if not self.injection_takes_part(elm):
+                continue
             Sdev: complex = injection_init_data[elm.idtag]
 
             if elm.rms_model.empty():
