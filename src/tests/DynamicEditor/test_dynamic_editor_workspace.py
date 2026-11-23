@@ -455,7 +455,7 @@ def test_workspace_hosts_one_global_plots_tab_per_simulation_family() -> None:
 
 def test_workspace_refreshes_unified_fmu_catalogue_and_preserves_navigation() -> None:
     """
-    Verify initial and live FMU catalogue updates use one shared editor list.
+    Verify domain-wide FMU catalogue updates use one shared editor list.
 
     :return: None.
     """
@@ -471,10 +471,10 @@ def test_workspace_refreshes_unified_fmu_catalogue_and_preserves_navigation() ->
     first_template.domain = FmuTemplateDomain.RMS
     circuit.add_fmu_template(first_template)
 
-    wrong_device_template: FmuTemplate = FmuTemplate(name="Generator-only RMS FMU")
-    wrong_device_template.tpe = DeviceType.GeneratorDevice
-    wrong_device_template.domain = FmuTemplateDomain.RMS
-    circuit.add_fmu_template(wrong_device_template)
+    other_device_template: FmuTemplate = FmuTemplate(name="Generator-only RMS FMU")
+    other_device_template.tpe = DeviceType.GeneratorDevice
+    other_device_template.domain = FmuTemplateDomain.RMS
+    circuit.add_fmu_template(other_device_template)
     wrong_domain_template: FmuTemplate = FmuTemplate(name="Load EMT FMU")
     wrong_domain_template.tpe = DeviceType.LoadDevice
     wrong_domain_template.domain = FmuTemplateDomain.EMT
@@ -502,7 +502,7 @@ def test_workspace_refreshes_unified_fmu_catalogue_and_preserves_navigation() ->
         match_flags,
     )
     assert len(first_matches) == 1
-    assert editor.templates_list == [first_template]
+    assert editor.templates_list == [first_template, other_device_template]
 
     second_template: FmuTemplate = FmuTemplate(name="FMU after editor open")
     second_template.tpe = DeviceType.LoadDevice
@@ -517,7 +517,7 @@ def test_workspace_refreshes_unified_fmu_catalogue_and_preserves_navigation() ->
     refreshed_editor = page.editor
     assert refreshed_editor is editor
     assert refreshed_editor.ui.librarySearchLineEdit.text() == "FMU"
-    assert refreshed_editor.templates_list == [first_template, second_template]
+    assert refreshed_editor.templates_list == [first_template, other_device_template, second_template]
     second_start_index: QtCore.QModelIndex = refreshed_editor.library.library_model.index(0, 0)
     first_refreshed_matches: list[QtCore.QModelIndex] = refreshed_editor.library.library_model.match(
         second_start_index,
@@ -542,7 +542,7 @@ def test_workspace_refreshes_unified_fmu_catalogue_and_preserves_navigation() ->
     rebuilt_editor = page.editor
     assert rebuilt_editor is not None
     assert rebuilt_editor is not refreshed_editor
-    assert rebuilt_editor.templates_list == [first_template, second_template]
+    assert rebuilt_editor.templates_list == [first_template, other_device_template, second_template]
     rebuilt_start_index: QtCore.QModelIndex = rebuilt_editor.library.library_model.index(0, 0)
     rebuilt_first_matches: list[QtCore.QModelIndex] = rebuilt_editor.library.library_model.match(
         rebuilt_start_index,
