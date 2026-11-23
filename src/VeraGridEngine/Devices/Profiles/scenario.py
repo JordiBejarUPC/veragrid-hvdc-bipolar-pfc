@@ -7,7 +7,8 @@ from __future__ import annotations
 from typing import Tuple
 
 from VeraGridEngine.Devices.Parents.editable_device import EditableDevice, GCProp
-from VeraGridEngine.enumerations import DeviceType, PrpCat
+from VeraGridEngine.Devices.Associations.association import Associations
+from VeraGridEngine.enumerations import DeviceType, PrpCat, SubObjectType
 
 
 class StochasticScenario(EditableDevice):
@@ -15,9 +16,11 @@ class StochasticScenario(EditableDevice):
     Metadata for one circuit stochastic trajectory.
     """
 
-    __slots__ = ("_probability",)
+    __slots__ = ("_probability", "transition_probabilities")
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
+        GCProp(prop_name="transition_probabilities", units="p.u.", tpe=SubObjectType.Associations,
+               definition="Conditional probabilities for the next scenario.", display=False, cat=[PrpCat.TP]),
         GCProp(prop_name="probability", units="p.u.", tpe=float,
                definition="Probability assigned to this stochastic trajectory.", cat=[PrpCat.TP]),
     )
@@ -33,6 +36,7 @@ class StochasticScenario(EditableDevice):
         """
         EditableDevice.__init__(self, name=name, code="", idtag=idtag, device_type=DeviceType.ScenarioDevice)
         self.probability = probability
+        self.transition_probabilities: Associations = Associations(device_type=DeviceType.ScenarioDevice)
 
     @property
     def probability(self) -> float:

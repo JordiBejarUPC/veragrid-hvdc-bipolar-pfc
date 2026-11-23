@@ -1,0 +1,4 @@
+/home/santi/.andes/pycode/ESAC1A.py:125: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y*INT_y - vf0], [-FEX_y + select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__ones,1 - 0.577*IN,sqrt(0.75 - IN**2),1.732 - 1.732*IN,__zeros], default=nan)], [-IN*INT_y + KC*XadIfd]])
+/home/santi/.andes/pycode/ESAC1A.py:129: RuntimeWarning: invalid value encountered in sqrt
+  return array([[FEX_y, INT_y, 0], [0, -1, select([less_equal(IN, 0),less_equal(IN, 0.433),less_equal(IN, 0.75),less_equal(IN, 1),__trues], [__zeros,-0.577*__ones,-IN/sqrt(0.75 - IN**2),-1.732*__ones,__zeros], default=nan)], [-IN, 0, -INT_y]])

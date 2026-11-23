@@ -1,0 +1,9 @@
+metric,value
+andes_initial_torque,51.74761209853
+veragrid_initial_torque,51.74725462828
+initial_valve_difference,-0.0003574702500017679
+max_valve_difference,0.0003595988300020281
+max_difference_change_from_initial,2.128580000260172e-06
+min_andes_unclipped_rate,-0.006038261128854
+max_andes_unclipped_rate,0.01037656779317
+max_difference_equation_residual,1.7779790730356314e-11

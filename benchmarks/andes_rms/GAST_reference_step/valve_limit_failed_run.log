@@ -1,0 +1,11 @@
+reference_step maximum state errors: [1.1057852411511249e-08, 4.2088208473956e-09, 1.502771240780021e-10]
+Failed to converge at step 25 and n_iter is 1000
+Residual is 0.0030975784403418443
+Traceback (most recent call last):
+  File "/home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/GAST_reference_step/run_comparison.py", line 175, in <module>
+    main(Scenario.VALVE)
+    ~~~~^^^^^^^^^^^^^^^^
+  File "/home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/GAST_reference_step/run_comparison.py", line 97, in main
+    assert initialized and converged
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

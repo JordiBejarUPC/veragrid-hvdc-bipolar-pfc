@@ -1,0 +1,5 @@
+# Generated renewable active-current headroom
+
+Run `.venv/bin/python benchmarks/andes_rms/Generated_REEC_current_headroom/check_headroom.py` from the repository root. It evaluates the actual built `ipMaxPu` residuals in the generated PV current-source B, WT4A current-source and BESSCB current-source graphs with `Imax=1`, the wind voltage-table cap set to 1, the wind freeze branch inactive and battery SOC inside its allowed range. The PV residual uses a filtered reactive-current signal; the wind and battery residuals use reactive-current commands. All three give active-current ceiling 0.8 at their respective reactive signal 0.6. The sweep is saved as CSV and figure.
+
+This is consistent with the active-limit side of reactive-current priority. It does not establish the complete reactive-current limit, event behavior, signal mapping or overall priority of any assembled model. ANDES REECA1/REECB1 implement both priority branches; the comparison is source-level, not a direct ANDES run. No network `.veragrid` fixture applies.

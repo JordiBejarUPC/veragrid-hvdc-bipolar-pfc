@@ -1,0 +1,35 @@
+Template device type: Generator attached device type: Load
+External mapping: {}
+Input shares bus voltage: False
+Compiled states: 56 algebraics: 295
+Output UIDs included: [True, True]
+Traceback (most recent call last):
+  File "/home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/IEEL_ZIP_voltage/check_connected.py", line 71, in <module>
+    main()
+    ~~~~^^
+  File "/home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/IEEL_ZIP_voltage/check_connected.py", line 62, in main
+    problem.set_events_group(RmsEventsGroup(name='IEEL initialization'))
+    ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/santi/Git/eRoots/VeraGrid/src/VeraGridEngine/Simulations/Rms/problems/rms_problem_dae.py", line 1576, in set_events_group
+    self._rhs_algeb_fn = rms_compiler.compile_rhs(
+                         ~~~~~~~~~~~~~~~~~~~~~~~~^
+        self._algebraic_eqs, "rhs_algeb", self._algebraic_eq_source_ids)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/santi/Git/eRoots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/jit_compiler.py", line 3142, in compile_rhs
+    binding_digest: str = self.get_expression_binding_digest(equations[equation_index])
+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/santi/Git/eRoots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/jit_compiler.py", line 3109, in get_expression_binding_digest
+    return _stable_digest(self.get_expression_binding_fingerprint(expr))
+                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/home/santi/Git/eRoots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/jit_compiler.py", line 3086, in get_expression_binding_fingerprint
+    right_fp: str = self.get_expression_binding_fingerprint(node.right)
+                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+  File "/home/santi/Git/eRoots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/jit_compiler.py", line 3085, in get_expression_binding_fingerprint
+    left_fp: str = self.get_expression_binding_fingerprint(node.left)
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/home/santi/Git/eRoots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/jit_compiler.py", line 3085, in get_expression_binding_fingerprint
+    left_fp: str = self.get_expression_binding_fingerprint(node.left)
+                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/home/santi/Git/eRoots/VeraGrid/src/VeraGridEngine/Utils/Symbolic/jit_compiler.py", line 3073, in get_expression_binding_fingerprint
+    raise KeyError("Missing compiler name for symbolic variable " + str(node.uid))
+KeyError: 'Missing compiler name for symbolic variable 267398152366472179020029514563293541296'

@@ -1,0 +1,16 @@
+model,flag,state_uses,algebraic_uses,event_expression_uses
+WT4ACurrentSource,wtg.PQFlag_WT4ACurrentSource,0,0,0
+WT4ACurrentSource,wtg.wecc_reec.PQFlag_WT4ACurrentSource,0,0,0
+WT4ACurrentSource,wtg.wecc_reec.currentLimitsCalculation1.PQFlag_WT4ACurrentSource,0,0,0
+WT4BCurrentSource,wtg.PQFlag_WT4BCurrentSource,0,0,0
+WT4BCurrentSource,wtg.wecc_reec.PQFlag_WT4BCurrentSource,0,0,0
+WT4BCurrentSource,wtg.wecc_reec.currentLimitsCalculation1.PQFlag_WT4BCurrentSource,0,0,0
+WTG4ACurrentSource,wtg.PQFlag_WTG4ACurrentSource,0,0,0
+WTG4ACurrentSource,wtg.wecc_reec.PQFlag_WTG4ACurrentSource,0,0,0
+WTG4ACurrentSource,wtg.wecc_reec.currentLimitsCalculation1.PQFlag_WTG4ACurrentSource,0,0,0
+WTG4BCurrentSource,wtg.PQFlag_WTG4BCurrentSource,0,0,0
+WTG4BCurrentSource,wtg.wecc_reec.PQFlag_WTG4BCurrentSource,0,0,0
+WTG4BCurrentSource,wtg.wecc_reec.currentLimitsCalculation1.PQFlag_WTG4BCurrentSource,0,0,0
+BESScbCurrentSourceNoPlantControl,bess.PQFlag_BESScbCurrentSourceNoPlantControl,0,0,0
+BESScbCurrentSourceNoPlantControl,bess.reecC.PQFlag_BESScbCurrentSourceNoPlantControl,0,0,0
+BESScbCurrentSourceNoPlantControl,bess.reecC.currentLimitsCalculation1.PQFlag_BESScbCurrentSourceNoPlantControl,0,0,0

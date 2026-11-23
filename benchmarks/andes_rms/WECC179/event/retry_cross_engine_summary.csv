@@ -1,0 +1,10 @@
+metric,value
+samples,1999
+paired_coupled_states,507
+initial_state_only_unmatched_andes,201
+initial_state_only_unmatched_veragrid,0
+angle_offset_rad,7.111200214515723e-06
+max_abs_error,0.0015355308520567101
+mean_abs_error,4.630569832575947e-06
+rmse,3.8287049303036874e-05
+event_instant,excluded: pre/post-step storage differs

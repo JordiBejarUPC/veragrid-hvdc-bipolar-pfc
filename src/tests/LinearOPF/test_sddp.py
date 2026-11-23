@@ -7,10 +7,14 @@ from __future__ import annotations
 from typing import List
 import numpy as np
 import pandas as pd
+import pytest
 
 import VeraGridEngine.api as gce
 from VeraGridEngine.Simulations.Clustering.clustering_results import ClusteringResults
 from VeraGridEngine.Simulations.driver_handler import create_driver
+from VeraGridEngine.IO.veragrid.pack_unpack import gather_model_as_jsons, parse_veragrid_data
+from VeraGridEngine.data_logger import DataLogger
+from VeraGridEngine.Simulations.Sddp.sddp_driver import build_scenario_transition_matrix
 
 
 def _build_sddp_test_grid(
@@ -407,6 +411,10 @@ def test_sddp_markov_terminal_salvage_and_cyclic() -> None:
         dtype=float,
     )
 
+    for from_idx, scenario_from in enumerate(grid.scenarios):
+        for to_idx, scenario_to in enumerate(grid.scenarios):
+            scenario_from.transition_probabilities.add_object(scenario_to, float(trans_mat[from_idx, to_idx]))
+
     opts: gce.SddpOptions = gce.SddpOptions(
         time_grouping=gce.TimeGrouping.NoGrouping,
         stage_length=6,
@@ -418,7 +426,6 @@ def test_sddp_markov_terminal_salvage_and_cyclic() -> None:
         cyclic_horizon=True,
         prune_cuts=True,
         max_cuts_per_stage=6,
-        transition_matrix=trans_mat,
         random_seed=7,
     )
     res: gce.SddpResults = gce.sddp(grid=grid, options=opts)
@@ -559,7 +566,6 @@ def test_sddp_par_inflow_generator_delays_and_cut_persistence(tmp_path) -> None:
         max_iterations=8,
         n_forward_samples=3,
         convergence_tol=1e-3,
-        transition_matrix=trans_mat,
         path_delay_steps={0: 2},
         random_seed=99,
     )
@@ -591,7 +597,6 @@ def test_sddp_par_inflow_generator_delays_and_cut_persistence(tmp_path) -> None:
         max_iterations=2,
         n_forward_samples=3,
         convergence_tol=1e-3,
-        transition_matrix=trans_mat,
         path_delay_steps={0: 2},
         initial_cuts=loaded_cuts,
         random_seed=99,
@@ -604,3 +609,44 @@ def test_sddp_par_inflow_generator_delays_and_cut_persistence(tmp_path) -> None:
     for prop_name in ("lower_bounds", "upper_bounds", "stage_water_values", "stage_battery_values"):
         assert prop_name in warm_res.data_variables
 
+
+
+def test_sddp_transitions_follow_circuit() -> None:
+    """Keep transition associations and their scenario references across copy and load.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=24)
+    matrix: np.ndarray = gce.fit_and_generate_par_inflow_scenarios(grid=grid, n_scenarios=3, period=6)
+    assert np.allclose(build_scenario_transition_matrix(grid), matrix)
+    replacements: list[gce.StochasticScenario] = [scenario.copy() for scenario in grid.scenarios]
+    grid.scenarios = replacements
+    assert np.allclose(build_scenario_transition_matrix(grid), matrix)
+    assert grid.scenarios[0].transition_probabilities.at_key(grid.scenarios[1].idtag).api_object is grid.scenarios[1]
+    copied: gce.MultiCircuit = grid.copy()
+    assert np.allclose(build_scenario_transition_matrix(copied), matrix)
+    assert copied.scenarios[0].transition_probabilities.at_key(copied.scenarios[0].idtag).api_object is copied.scenarios[0]
+    restored: gce.MultiCircuit = parse_veragrid_data(gather_model_as_jsons(grid), logger=DataLogger())
+    assert np.allclose(build_scenario_transition_matrix(restored), matrix)
+    assert restored.scenarios[0].transition_probabilities.at_key(restored.scenarios[0].idtag).api_object is restored.scenarios[0]
+    restored.scenarios[0].transition_probabilities.at_key(restored.scenarios[0].idtag).value = 2.0
+    with pytest.raises(ValueError, match="probability"):
+        build_scenario_transition_matrix(restored)
+    removed_id: str = restored.scenarios[1].idtag
+    restored.remove_scenario(removed_id)
+    assert all(scenario.transition_probabilities.at_key(removed_id) is None for scenario in restored.scenarios)
+
+
+def test_legacy_sddp_transitions_are_migrated() -> None:
+    """Load old transition device records into scenario associations.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=2, n_scenarios=3)
+    payload = gather_model_as_jsons(grid)
+    payload["model_data"]["scenario_transition"] = [
+        {"scenario_from": scenario.idtag, "scenario_to": scenario.idtag, "probability": 1.0}
+        for scenario in grid.scenarios
+    ]
+    restored: gce.MultiCircuit = parse_veragrid_data(payload, logger=DataLogger())
+    assert np.array_equal(build_scenario_transition_matrix(restored), np.eye(3))

@@ -230,7 +230,7 @@ def build_reeca1_current_limit_template(
         control.block.procedural_logic.append(PickupDropoffLogic(
             output_var_name=hold_mode.name, bool_expr=fault_flag,
             pickup_delay_expr=Const(0.), drop_delay_expr=thld2,
-            name='REECA1 active-current recovery hold ' + name,
+            name='REECA1 active-current recovery hold ' + name, output_var_uid=hold_mode.uid,
         ))
         ip_effective_cap = ip_cap + (hold_mode - fault_flag) * (held_cap - ip_cap)
     else:

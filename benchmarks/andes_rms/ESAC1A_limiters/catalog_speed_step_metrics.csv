@@ -1,0 +1,6 @@
+andes_state,veragrid_state,max_abs_error
+INT_y,avr_integrator_y,0.0009223685990915609
+WF_x,avr_derivative_x,3.685086694149575e-05
+LA_y,avr_limitedFirstOrder_I_y,0.013173349468402318
+LL_x,avr_leadLag_x_scaled_1,3.690608005875451e-06
+LG_y,avr_firstOrder_y,5.270609808594173e-07

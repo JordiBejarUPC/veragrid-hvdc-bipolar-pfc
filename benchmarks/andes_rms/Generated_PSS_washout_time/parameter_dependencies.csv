@@ -1,0 +1,8 @@
+block,parameter,runtime_equation_uses,event_expression_uses
+PssKundur,pss.tW_PssKundur,0,0
+Pss1aOmega,pss.A1_Pss1aOmega,0,0
+Pss1aOmega,pss.A2_Pss1aOmega,0,0
+Pss1aOmega,pss.t5_Pss1aOmega,0,0
+pss1aPgen,pss.A1_pss1aPgen,0,0
+pss1aPgen,pss.A2_pss1aPgen,0,0
+pss1aPgen,pss.t5_pss1aPgen,0,0

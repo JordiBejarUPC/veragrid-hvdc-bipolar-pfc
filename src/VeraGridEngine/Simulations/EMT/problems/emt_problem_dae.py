@@ -18,7 +18,8 @@ import pandas as pd
 import scipy.sparse as sp
 import scipy.sparse.linalg as spla
 import numpy.linalg as la
-from typing import Dict, List, Any, Set, Optional, Tuple
+from types import MappingProxyType
+from typing import Dict, List, Any, Mapping, Set, Optional, Tuple
 
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_solver_registry import resolve_emt_sparse_solver_backend_provider
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
@@ -8244,6 +8245,14 @@ class EmtProblemDae(EmtProblemTemplate):
         Returns the dictionary mapping electrical devices to their variables.
         """
         return self._vars_info
+
+    def get_variable_owners(self) -> Mapping[int, ALL_DEV_TYPES]:
+        """
+        Return the device that declares each runtime variable, keyed by variable UID.
+
+        :return: Read-only view of the ownership recorded while registering device models.
+        """
+        return MappingProxyType(self._vars2device)
 
     @property
     def vars_glob_name2uid(self) -> Dict[str, int]:

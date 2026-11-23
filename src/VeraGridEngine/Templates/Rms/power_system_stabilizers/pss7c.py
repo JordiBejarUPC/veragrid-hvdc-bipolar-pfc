@@ -173,7 +173,7 @@ def build_pss7c_template(vf: VarFactory, name: str, parameters: RampStabilizerPa
             output_var_name=enabled.name,
             bool_expr=(Const(1.0) - enabled) * turn_on + enabled * remain_on,
             pickup_delay_expr=Const(0.0), drop_delay_expr=Const(0.0),
-            name='PSS7C electrical-power output hysteresis ' + name))
+            name='PSS7C electrical-power output hysteresis ' + name, output_var_uid=enabled.uid))
         output: Var = control.algebraic('VsPu', limited_output * enabled, Const(0.0))
     else:
         output = limited_output

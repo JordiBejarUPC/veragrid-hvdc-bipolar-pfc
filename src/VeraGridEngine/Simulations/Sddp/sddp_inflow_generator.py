@@ -287,4 +287,8 @@ def fit_and_generate_par_inflow_scenarios(
         else:
             fn.inflow_prof.set(inflow_2d)
 
+    for from_idx, from_scenario in enumerate(grid.scenarios):
+        for to_idx, to_scenario in enumerate(grid.scenarios):
+            from_scenario.transition_probabilities.add_object(
+                api_object=to_scenario, val=float(trans_mat[from_idx, to_idx]))
     return trans_mat

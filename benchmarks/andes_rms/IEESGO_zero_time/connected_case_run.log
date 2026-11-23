@@ -1,0 +1,14 @@
+initialized True converged True samples 11
+delta 0.7360558041904115 0.7360558041904115
+omega 1.0 1.0
+SpeedCompensatedPuState_IEESGO 0.0 0.0
+GovernorCorrectionPu_IEESGO 0.0 0.0
+SteamChestPu_IEESGO 7.0 7.0
+ReheatPu_IEESGO 4.2 4.2
+CrossoverPu_IEESGO 2.1 2.1
+delta 0.5586146168819296 0.5586146168819296
+omega 1.0 1.0
+delta 0.2068832749293614 0.2068832749293614
+omega 1.0 1.0
+delta 0.0023070151972763497 0.0023070151972763497
+omega 1.0 1.0

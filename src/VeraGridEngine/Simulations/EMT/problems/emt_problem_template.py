@@ -4,8 +4,9 @@
 # SPDX-License-Identifier: MPL-2.0
 
 from abc import ABC
+from types import MappingProxyType
 import numpy as np
-from typing import Any, Callable, Dict, List, Optional, Protocol, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Protocol, Tuple
 
 from VeraGridEngine.enumerations import SparseSolver
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
@@ -1783,6 +1784,17 @@ class EmtProblemTemplate(ABC):
         :return: Flat variable index.
         """
         return self._uid2idx_vars[v.uid]
+
+    def get_variable_owners(self) -> Mapping[int, Any]:
+        """
+        Return the device that declares each runtime variable, keyed by variable UID.
+
+        Problems assembled from devices override this; a generic problem has no device
+        ownership and returns an empty mapping.
+
+        :return: Read-only UID-to-owner mapping.
+        """
+        return MappingProxyType(dict())
 
     def get_diff_var_idx(self, dv: Var) -> int:
         """
