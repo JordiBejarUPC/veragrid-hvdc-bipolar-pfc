@@ -3967,9 +3967,10 @@ def convert_dgs_to_series_reactance(
     r_pu = r_pu_dev * scale
     x_pu = x_pu_dev * scale
 
-    # If no explicit sequence data is exported, keep them consistent with positive sequence
-    r0_pu = r_pu
-    x0_pu = x_pu
+    # Exported zero-to-positive ratios define the zero sequence; without them it equals the positive sequence.
+    # The alternate impedance fields (ukr, Zd, rrea, xrea, lrea) are readbacks of this same uk/Pcu impedance.
+    r0_pu = r_pu * (1.0 if element.R0toR1 is None else float(element.R0toR1))
+    x0_pu = x_pu * (1.0 if element.X0toX1 is None else float(element.X0toX1))
     r2_pu = r_pu
     x2_pu = x_pu
 
@@ -6119,6 +6120,15 @@ def _add_dgs_dc_sources_and_valves(
                     )
                     grid.add_current_injection(bus=source_bus1, api_obj=injection1)
                     grid.add_current_injection(bus=source_bus2, api_obj=injection2)
+                    if current_source.iBlock == 1:
+                        # The imported injections keep their current after an island split.
+                        logger.add_warning(
+                            msg="DGS current source blocking in an isolated area (iBlock) is not represented",
+                            device=current_source.loc_name, device_class=current_source.element_type,
+                            value=current_source.ID,
+                        )
+                    else:
+                        pass
         except (ValueError, NotImplementedError) as error:
             logger.add_warning(
                 msg="DGS equipment skipped: " + str(error),
