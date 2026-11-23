@@ -558,4 +558,6 @@ def test_legacy_dfig_missing_reactor_parameters_is_reported_without_wrong_equipm
     assert any("requires exported uk and Pcu" in str(entry.value) for entry in logger.entries)
     devices: list[StaticGenerator] = list(device for device in grid.static_generators if device.idtag in ("965", "966"))
     assert len(devices) == 2
-    assert all(not device.active for device in devices)
+    # Preserve the electrical injections and leave their unavailable RMS models unresolved.
+    assert all(device.active for device in devices)
+    assert all(device.rms_model.empty() for device in devices)

@@ -50,15 +50,18 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var, VarType
 GuessDict = Dict[int, float | int | complex | None]
 
 
-def _lag() -> Tuple[Block, Var, Var, Var]:
+def _lag(with_equilibrium: bool = True) -> Tuple[Block, Var, Var, Var]:
     """Bypassable lag with the circular declared init of the DGS filter: x' = (yi - x)/T, yo = x, inc(x) = yo.
 
+    :param with_equilibrium: Whether the state equation can resolve the circular initializer.
     :return: The block, its state x, its output yo and its input yi.
     """
     x: Var = Var("lag_x")
     yo: Var = Var("lag_yo")
     yi: Var = Var("lag_yi")
-    block: Block = Block(state_vars=[x], state_eqs=[(yi - x) / Const(0.05)], algebraic_vars=[yo, yi],
+    # A zero derivative gives the initializer no independent value for x.
+    state_equation: Expr | Const = (yi - x) / Const(0.05) if with_equilibrium else Const(0.0)
+    block: Block = Block(state_vars=[x], state_eqs=[state_equation], algebraic_vars=[yo, yi],
                          algebraic_eqs=[yo - x, yi - Const(0.7)], init_eqs={x: yo}, name="circular lag")
     return block, x, yo, yi
 
@@ -126,13 +129,16 @@ def test_resolvable_assignment_guard_records_the_rejected_variable() -> None:
 
 
 def test_state_reading_a_rejected_output_is_reported_with_its_device() -> None:
-    """The lag state evaluated from the rejected output is named, with the device, and keeps its value."""
+    """Report the device whose initial guess is replaced by the lag equilibrium.
+
+    :return: None.
+    """
     block, x, yo, yi = _lag()
     logger: Logger = Logger()
     report: CircularInitializationReport = CircularInitializationReport(logger)
     result: ExplicitInitializationResult = _run(block, [x, yo, yi], report, device_name="Z01 Battery")
     assert result.converged
-    assert result.init_guess[x.uid] == 1.0
+    assert result.init_guess[x.uid] == pytest.approx(0.7)
     assert _warnings(logger) == [("Explicit initial value reads a cycle-rejected default", "Z01 Battery",
                                   "lag_x <- lag_yo")]
 
@@ -150,9 +156,20 @@ def test_indirect_read_through_an_init_node_is_reported() -> None:
     assert ("Explicit initial values derived from a cycle-rejected default", "D", "algebraic h") in _warnings(logger)
 
 
-def test_later_model_reading_the_rejected_output_directly_is_reported() -> None:
-    """A rejected output stays a root for later models of the same problem."""
-    lag, x, yo, yi = _lag()
+@pytest.mark.parametrize(("with_equilibrium", "expected_reader_value"), ((False, 2.0), (True, 1.4)))
+def test_later_model_warns_only_when_it_reads_the_default(
+        with_equilibrium: bool, expected_reader_value: float) -> None:
+    """Track a downstream reader of the circular output through initialization.
+
+    :param with_equilibrium: Whether the lag can resolve the output before the reader runs.
+    :param expected_reader_value: Initial value of the downstream state.
+    :return: None.
+    """
+    lag: Block
+    x: Var
+    yo: Var
+    yi: Var
+    lag, x, yo, yi = _lag(with_equilibrium=with_equilibrium)
     z: Var = Var("z")
     reader: Block = Block(state_vars=[z], state_eqs=[Const(0.0)], init_eqs={z: Const(2.0) * yo}, name="reader")
     logger: Logger = Logger()
@@ -161,21 +178,25 @@ def test_later_model_reading_the_rejected_output_directly_is_reported() -> None:
     system: List[Var] = [x, yo, yi, z]
     _run(lag, system, report, "A", guesses)
     _run(reader, system, report, "B", guesses)
-    assert ("Explicit initial value reads a cycle-rejected default", "B", "z <- lag_yo") in _warnings(logger)
+    assert guesses[z.uid] == pytest.approx(expected_reader_value)
+    warning: tuple[str, str, str] = ("Explicit initial value reads a cycle-rejected default", "B", "z <- lag_yo")
+    assert (warning in _warnings(logger)) is (not with_equilibrium)
 
 
 def test_later_model_reading_a_marked_algebraic_output_is_reported() -> None:
     """A value marked in an earlier model (here an algebraic output out = x) stays a root later."""
-    x, yo, yi = Var("x"), Var("yo"), Var("yi")
+    # With zero derivative, the circular output retains its default.
+    x: Var = Var("x")
+    yo: Var = Var("yo")
     out: Var = Var("out")
-    lag: Block = Block(state_vars=[x], state_eqs=[(yi - x) / Const(0.05)], algebraic_vars=[yo, yi, out],
-                       algebraic_eqs=[yo - x, yi - Const(0.7), out - x], init_eqs={x: yo}, name="lag with output")
+    lag: Block = Block(state_vars=[x], state_eqs=[Const(0.0)], algebraic_vars=[yo, out],
+                       algebraic_eqs=[yo - x, out - x], init_eqs={x: yo}, name="lag with output")
     z: Var = Var("z")
     reader: Block = Block(state_vars=[z], state_eqs=[Const(0.0)], init_eqs={z: Const(2.0) * out}, name="reader")
     logger: Logger = Logger()
     report: CircularInitializationReport = CircularInitializationReport(logger)
     guesses: GuessDict = dict()
-    system: List[Var] = [x, yo, yi, out, z]
+    system: List[Var] = [x, yo, out, z]
     _run(lag, system, report, "A", guesses)
     assert guesses[out.uid] == 1.0
     _run(reader, system, report, "B", guesses)
@@ -184,16 +205,18 @@ def test_later_model_reading_a_marked_algebraic_output_is_reported() -> None:
 
 def test_held_value_reseeded_before_a_later_model_is_not_a_root() -> None:
     """A legitimate re-seed of a held value with a different value ends its taint."""
-    x, yo, yi = Var("x"), Var("yo"), Var("yi")
+    # With zero derivative, the circular output retains its default.
+    x: Var = Var("x")
+    yo: Var = Var("yo")
     out: Var = Var("out")
-    lag: Block = Block(state_vars=[x], state_eqs=[(yi - x) / Const(0.05)], algebraic_vars=[yo, yi, out],
-                       algebraic_eqs=[yo - x, yi - Const(0.7), out - x], init_eqs={x: yo}, name="lag with output")
+    lag: Block = Block(state_vars=[x], state_eqs=[Const(0.0)], algebraic_vars=[yo, out],
+                       algebraic_eqs=[yo - x, out - x], init_eqs={x: yo}, name="lag with output")
     z: Var = Var("z")
     reader: Block = Block(state_vars=[z], state_eqs=[Const(0.0)], init_eqs={z: Const(2.0) * out}, name="reader")
     logger: Logger = Logger()
     report: CircularInitializationReport = CircularInitializationReport(logger)
     guesses: GuessDict = dict()
-    system: List[Var] = [x, yo, yi, out, z]
+    system: List[Var] = [x, yo, out, z]
     _run(lag, system, report, "A", guesses)
     guesses[out.uid] = 0.7
     _run(reader, system, report, "B", guesses)
@@ -202,16 +225,18 @@ def test_held_value_reseeded_before_a_later_model_is_not_a_root() -> None:
 
 def test_held_value_reseeded_with_the_same_value_stays_a_root() -> None:
     """Only a different value counts as a re-seed: the committed default still taints its readers."""
-    x, yo, yi = Var("x"), Var("yo"), Var("yi")
+    # With zero derivative, the circular output retains its default.
+    x: Var = Var("x")
+    yo: Var = Var("yo")
     out: Var = Var("out")
-    lag: Block = Block(state_vars=[x], state_eqs=[(yi - x) / Const(0.05)], algebraic_vars=[yo, yi, out],
-                       algebraic_eqs=[yo - x, yi - Const(0.7), out - x], init_eqs={x: yo}, name="lag with output")
+    lag: Block = Block(state_vars=[x], state_eqs=[Const(0.0)], algebraic_vars=[yo, out],
+                       algebraic_eqs=[yo - x, out - x], init_eqs={x: yo}, name="lag with output")
     z: Var = Var("z")
     reader: Block = Block(state_vars=[z], state_eqs=[Const(0.0)], init_eqs={z: Const(2.0) * out}, name="reader")
     logger: Logger = Logger()
     report: CircularInitializationReport = CircularInitializationReport(logger)
     guesses: GuessDict = dict()
-    system: List[Var] = [x, yo, yi, out, z]
+    system: List[Var] = [x, yo, out, z]
     _run(lag, system, report, "A", guesses)
     guesses[out.uid] = 1.0
     _run(reader, system, report, "B", guesses)
@@ -220,17 +245,19 @@ def test_held_value_reseeded_with_the_same_value_stays_a_root() -> None:
 
 def test_held_value_evaluated_cleanly_by_a_later_model_is_released() -> None:
     """A held value that a later model evaluates without reading a root is no longer a root afterwards."""
-    x, yo, yi = Var("x"), Var("yo"), Var("yi")
+    # With zero derivative, the circular output retains its default.
+    x: Var = Var("x")
+    yo: Var = Var("yo")
     out: Var = Var("out")
-    lag: Block = Block(state_vars=[x], state_eqs=[(yi - x) / Const(0.05)], algebraic_vars=[yo, yi, out],
-                       algebraic_eqs=[yo - x, yi - Const(0.7), out - x], init_eqs={x: yo}, name="lag with output")
+    lag: Block = Block(state_vars=[x], state_eqs=[Const(0.0)], algebraic_vars=[yo, out],
+                       algebraic_eqs=[yo - x, out - x], init_eqs={x: yo}, name="lag with output")
     owner: Block = Block(algebraic_vars=[out], init_eqs={out: Const(1.0)}, name="clean owner of out")
     z: Var = Var("z")
     reader: Block = Block(state_vars=[z], state_eqs=[Const(0.0)], init_eqs={z: Const(2.0) * out}, name="reader")
     logger: Logger = Logger()
     report: CircularInitializationReport = CircularInitializationReport(logger)
     guesses: GuessDict = dict()
-    system: List[Var] = [x, yo, yi, out, z]
+    system: List[Var] = [x, yo, out, z]
     _run(lag, system, report, "A", guesses)
     _run(owner, system, report, "B", guesses)
     _run(reader, system, report, "C", guesses)
@@ -403,7 +430,11 @@ def _build(kind: str, logger: Logger | None, singular_second: bool = False) -> R
 
 @pytest.mark.parametrize("kind", CLASSES)
 def test_every_problem_class_reports_each_device(kind: str) -> None:
-    """Two devices with the same template: one warning each, naming the device; values as at base."""
+    """Report each device and initialize both lags at equilibrium.
+
+    :param kind: RMS problem class under test.
+    :return: None.
+    """
     logger: Logger = Logger()
     problem: RmsProblemTemplate = _build(kind, logger)
     entries: List[Tuple[str, str, str]] = [entry for entry in _warnings(logger)
@@ -415,7 +446,7 @@ def test_every_problem_class_reports_each_device(kind: str) -> None:
     x0: np.ndarray = problem.get_x0()
     for _, device, _ in entries:
         uid: int = next(var.uid for var in problem.state_vars if var.name == f"lag_x_{device}")
-        assert x0[problem.uid2idx_vars[uid]] == 1.0
+        assert x0[problem.uid2idx_vars[uid]] == pytest.approx(0.7)
 
 
 @pytest.mark.parametrize("kind", ("PowerBalance", "CurrentBalance"))

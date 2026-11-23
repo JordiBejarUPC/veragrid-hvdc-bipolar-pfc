@@ -37,10 +37,15 @@ def _seed(enforce_voltage_constraint: bool, topology_name: str) -> tuple[dict[in
     topology: Var = template.block.external_mapping[VarPowerFlowReferenceType.topology_constraint_status]
     topology.set_name(topology_name)
     line.rms_model = template.block
-    stand_in: SimpleNamespace = SimpleNamespace(grid=grid, init_guess=dict())
-    # The "to" bus has a 0.3 pu active and 0.1 pu reactive residual to push to its parent.
-    active: np.ndarray = np.array((Const(-0.3), Const(0.3)), dtype=object)
-    reactive: np.ndarray = np.array((Const(-0.1), Const(0.1)), dtype=object)
+    # Supply the recovered transfer and let the nodal balances correct it.
+    stand_in: SimpleNamespace = SimpleNamespace(
+        grid=grid, init_guess=dict(), t_idx=None, scn_idx=0, Sf=np.array((-0.2 - 0.05j,)))
+    pf: Var = template.block.external_mapping[VarPowerFlowReferenceType.Pf]
+    pt: Var = template.block.external_mapping[VarPowerFlowReferenceType.Pt]
+    qf: Var = template.block.external_mapping[VarPowerFlowReferenceType.Qf]
+    qt: Var = template.block.external_mapping[VarPowerFlowReferenceType.Qt]
+    active: np.ndarray = np.array((Const(-0.3) - pf, Const(0.3) - pt), dtype=object)
+    reactive: np.ndarray = np.array((Const(-0.1) - qf, Const(0.1) - qt), dtype=object)
     RmsProblemDae._seed_ideal_connector_flows(stand_in, active, reactive)
     return stand_in.init_guess, template
 
