@@ -1,4 +1,5 @@
 """Compare imported ElmTr3 three-terminal RMS traces with PowerFactory."""
+import json
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +15,37 @@ from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImpl
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template
+
+
+@pytest.mark.parametrize('tap_side', ('hv', 'mv'))
+def test_native_three_winding_tap_impedance_recompiles_at_each_position(tap_side: str) -> None:
+    """Match the native two-bus equivalent before and after a tap change.
+
+    :param tap_side: Winding carrying the tested voltage-regulation tap.
+    :return: None.
+    """
+    directory: Path = (Path(__file__).resolve().parents[4]
+                       / 'trunk/power_factory_validation/elmtr3_two_bus_tap_20261123')
+    with (directory / 'probe.json').open() as stream:
+        native: dict[str, Any] = json.load(stream)
+    grid: Any = dgs_to_circuit(str(directory / (tap_side + '_plus_low.dgs')))
+    transformer: Any = grid.transformers3w[0]
+    winding: Any = transformer.winding1 if tap_side == 'hv' else transformer.winding2
+    assert winding.X == pytest.approx(.3)
+    for position, tap_module, native_label in ((3, 1.01, tap_side + '_plus_low'),
+                                                (2, 1.0, 'neutral_low')):
+        winding.tap_changer.tap_position = position
+        winding.tap_module = tap_module
+        expected_factor: float = 1.0 / (tap_module * tap_module)
+        assert winding.tap_changer.get_impedance_correction()[1] == pytest.approx(expected_factor)
+        result: Any = gce.power_flow(
+            grid, options=gce.PowerFlowOptions(tolerance=1e-10, max_iter=100,
+                                               use_stored_guess=False))
+        assert result.converged
+        reference: dict[str, Any] = next(case for case in native['cases']
+                                         if case['label'] == native_label)
+        mv_index: int = grid.buses.index(transformer.bus2)
+        assert abs(result.voltage[mv_index]) == pytest.approx(reference['mv']['voltage_pu'], abs=3e-6)
 
 
 @pytest.mark.parametrize('tap_side,disturbed,reopen', [
@@ -65,9 +97,11 @@ def test_native_three_winding_rms(tmp_path: Path, tap_side: int | None,
         selected_winding: Any = terminal_sides[tap_side][1]
         assert selected_winding.tap_changer.tap_position == 3
         assert selected_winding.tap_module == pytest.approx(1.01)
-        # Native type impedance is referred to the selected tap voltage base.
+        # The nominal type impedance stays on the winding. Its selected-tap
+        # correction is applied when PF and RMS compile branch admittance.
         reference_reactance: float = .3 if tap_side < 2 else 2.7
-        assert selected_winding.X == pytest.approx(reference_reactance / 1.01 ** 2)
+        assert selected_winding.X == pytest.approx(reference_reactance)
+        assert selected_winding.tap_changer.get_impedance_correction()[1] == pytest.approx(1.0 / 1.01 ** 2)
     else:
         pass
     events: RmsEventsGroup = RmsEventsGroup(name='Native ElmTr3 comparison')

@@ -14,6 +14,9 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.IO.dgs.dgs_battery_import import add_native_battery
 from VeraGridEngine.enumerations import (
     ExternalGridMode,
+    StationReactivePowerDistribution,
+    StationControlMode,
+    StationVoltageSetpointMode,
     DeviceType,
     SwitchGraphicType,
     TapChangerTypes,
@@ -1864,21 +1867,21 @@ def _apply_tr3_winding_tap_data(
             tap_phase_max=winding.tap_changer.get_tap_phase_max(),
         )
 
-
-def _refer_tr3_winding_impedance_to_tap(winding: dev.Winding) -> None:
-    """Refer a native three-winding star impedance to its selected tap.
-
-    :param winding: Physical star winding after its native tap has been applied.
-    :return: None.
-    """
-    tap_module: float = float(winding.tap_module)
-    if tap_module > 0.0:
-        # PowerFactory's winding impedance is given on the tapped voltage
-        # base. The fixed circuit base therefore requires the inverse square
-        # ratio; the same correction applies to copper loss and reactance.
-        impedance_factor: float = 1.0 / (tap_module * tap_module)
-        winding.R *= impedance_factor
-        winding.X *= impedance_factor
+    # Keep the type impedance on its nominal base. PowerFactory refers each
+    # winding impedance through the selected tap, so install that conversion
+    # as a per-position factor in the existing branch admittance compiler.
+    tap_modules: np.ndarray
+    if tc_type == TapChangerTypes.VoltageRegulation:
+        tap_steps: np.ndarray = np.arange(total_positions, dtype=float)
+        tap_modules = 1.0 + (tap_steps + minimum_position - neutral_position) * float(step_percent) / 100.0
+    else:
+        tap_modules = winding.tap_changer.tap_modules_array.copy()
+    if np.all(np.isfinite(tap_modules)) and np.all(tap_modules > 0.0):
+        impedance_factors: np.ndarray = 1.0 / (tap_modules * tap_modules)
+        winding.tap_changer.set_impedance_correction_values(
+            correction_real=impedance_factors,
+            correction_imag=impedance_factors,
+        )
     else:
         pass
 
