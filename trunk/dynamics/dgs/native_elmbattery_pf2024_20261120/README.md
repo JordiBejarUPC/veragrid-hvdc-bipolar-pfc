@@ -29,7 +29,7 @@ parity; a full-controller VeraGrid simulation is still needed.
 
 ## VeraGrid initialization benchmark
 
-Run `src/tests/RMS/compare_native_battery_uset.py` as a module from `src` with the
+Run `trunk/native_options_pf2024/bess_validation/compare_native_battery_uset.py` as a module from the repository root with the
 repository virtual environment, then run `rms_reference/plot_comparison.py` to
 rebuild `rms_reference/powerfactory_vs_veragrid_uset_step.png`. These earlier
 battery DGS exports omit the converter's separate `Rdc`/`Ldc` fields, so VeraGrid

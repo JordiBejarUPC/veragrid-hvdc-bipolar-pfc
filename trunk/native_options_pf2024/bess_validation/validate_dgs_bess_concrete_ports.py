@@ -21,7 +21,7 @@ def test_native_bess_capability_receives_sequence_measurements(relative_path: st
     :param relative_path: Exact original or fresh native export.
     :return: None.
     """
-    directory: Path = Path(__file__).resolve().parents[4]
+    directory: Path = Path(__file__).resolve().parents[3]
     grid: MultiCircuit = dgs_to_circuit(str(directory / relative_path), use_dynamic_information=True,
         dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=Logger())
     model: Block = grid.vsc_devices[0].rms_model
