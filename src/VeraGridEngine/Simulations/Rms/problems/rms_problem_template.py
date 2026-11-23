@@ -9,9 +9,10 @@ from typing import Dict, List, Optional, Set, Tuple
 from pathlib import Path
 import numpy as np
 import scipy.sparse as sp
-from VeraGridEngine.Devices.types import ALL_DEV_TYPES
+from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
+from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.enumerations import StaticGeneratorControlMode, ShuntControlMode, BusMode, GeneratorControlMode
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (
     voltage_q_droop, split_reactive_power_between_generators_and_batteries,
@@ -1324,6 +1325,19 @@ class RmsProblemTemplate(ABC):
             return -Vbus * np.conj(elm.get_I_at(None, scn_idx=0) / scale / self.grid.Sbase)
         else:
             return complex(0.0, 0.0)
+
+    @staticmethod
+    def injection_takes_part(elm: INJECTION_DEVICE_TYPES) -> bool:
+        """Whether an injection's RMS model takes part in the problem.
+
+        An out-of-service injection may own controller states; its subsystem is omitted rather than initialized
+        at zero. A load is kept even out of service: that exception stands in for "an event can connect it" until
+        participation follows the events of the group.
+
+        :param elm: Injection device.
+        :return: True when the problem assembles its model.
+        """
+        return bool(elm.active) or isinstance(elm, Load)
 
     def get_injection_init_data(self, bus_dict: Dict[Bus, int]) -> Dict[str, complex]:
         injection_init_data: Dict[str, complex] = dict()
