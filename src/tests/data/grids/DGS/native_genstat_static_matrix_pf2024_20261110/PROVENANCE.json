@@ -3,7 +3,8 @@
   "source": "trunk/power_factory_validation/dgs_contract_variants/genstat_static_matrix_20261110/native",
   "source_commit": "bfad699150 (PabloDJ, 2026-11-11, Integrate native DGS load, machine, and Genstat validation)",
   "read_by": [
-    "FileFormats/PowerFactory/test_dgs_static_native_parity.py"
+    "FileFormats/PowerFactory/test_dgs_static_native_parity.py",
+    "FileFormats/PowerFactory/test_dgs_genstat_option_matrix.py"
   ],
   "native_bytes_unmodified": true,
   "excluded": "Files not read by these tests stay in trunk/; no IP-restricted data.",
@@ -91,6 +92,18 @@
       "source": "trunk/power_factory_validation/dgs_contract_variants/genstat_static_matrix_20261110/native/ppc_mode0_source1_delay0_vq0.dgs",
       "bytes": 60752,
       "sha256": "f694fa3505fe4578848a8448a33550126ce489bbe90416edb75e5e473102ac43"
+    },
+    {
+      "file": "ppc_mode0_source0_delay0_vq1_baseline_powerfactory.csv",
+      "source": "trunk/power_factory_validation/dgs_contract_variants/genstat_static_matrix_20261110/native/ppc_mode0_source0_delay0_vq1_baseline_powerfactory.csv",
+      "bytes": 231900,
+      "sha256": "dc2642e95a832b9538604f05b5890ee22e07611026932af6bb912e4cc63640b3"
+    },
+    {
+      "file": "ppc_mode0_source0_delay0_vq1_disturbance_powerfactory.csv",
+      "source": "trunk/power_factory_validation/dgs_contract_variants/genstat_static_matrix_20261110/native/ppc_mode0_source0_delay0_vq1_disturbance_powerfactory.csv",
+      "bytes": 231995,
+      "sha256": "a0c996657ed1531c7032622690b1db4b1c32edead9d3ec3bf70aea7ab67ac2c4"
     }
   ]
 }

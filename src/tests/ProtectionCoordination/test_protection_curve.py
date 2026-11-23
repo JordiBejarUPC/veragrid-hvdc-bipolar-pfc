@@ -7,6 +7,7 @@
 import numpy as np
 import pytest
 import csv
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -1140,11 +1141,12 @@ def test_opendss_current_curve_trip_time(tmp_path: Path) -> None:
     :param tmp_path: Temporary output directory for OpenDSS exports.
     :return: None.
     """
-    executable: Path = Path('/home/santi/Git/GitHub/OpenDSS-C/OpenDSSC')
-    if not executable.is_file():
+    found: str | None = shutil.which('OpenDSSC')
+    if found is None:
         pytest.skip('OpenDSS-C executable is unavailable')
     else:
         pass
+    executable: Path = Path(found)
     commands: list[str] = [
         'clear',
         'new circuit.test basekv=12.47 pu=1 phases=3',

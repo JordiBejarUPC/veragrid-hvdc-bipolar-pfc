@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """Exercise representative OpenDSS benchmark cases end to end."""
 from pathlib import Path
+import shutil
 
 import pytest
 
@@ -32,11 +33,12 @@ def test_opendss_benchmark_case(case_name: str, expected: ComparisonStatus) -> N
     :param expected: Expected comparison outcome, including known model differences.
     :return: None.
     """
-    executable: Path = Path('/home/santi/Git/GitHub/OpenDSS-C/OpenDSSC')
-    if not executable.is_file():
+    found: str | None = shutil.which('OpenDSSC')
+    if found is None:
         pytest.skip('The optional local OpenDSS-C executable is unavailable')
     else:
         pass
+    executable: Path = Path(found)
     case: BenchmarkCase = next(item for item in make_cases() if item.name == case_name)
     observation: DssObservation = run_dss(executable, case)
     comparisons: list[Comparison] = calculate_case(case, observation)
@@ -49,11 +51,12 @@ def test_opendss_coordination_pair_benchmark() -> None:
 
     :return: None.
     """
-    executable: Path = Path('/home/santi/Git/GitHub/OpenDSS-C/OpenDSSC')
-    if not executable.is_file():
+    found: str | None = shutil.which('OpenDSSC')
+    if found is None:
         pytest.skip('The optional local OpenDSS-C executable is unavailable')
     else:
         pass
+    executable: Path = Path(found)
     case: BenchmarkCase = next(item for item in make_cases() if item.name == 'coordination_ground_1000_10000')
     primary: BenchmarkCase = BenchmarkCase('primary', Family.PHASE_INVERSE, case.fault,
                                             case.resistance, pickup=case.pickup,
