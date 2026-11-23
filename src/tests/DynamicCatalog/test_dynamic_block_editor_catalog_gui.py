@@ -730,52 +730,43 @@ def test_rms_library_exposes_every_international_standard_descriptor() -> None:
     """
     application: QtWidgets.QApplication = _get_app()
     collected_models: list[InternationalStandardModel] = list()
-    device_type: DeviceType
-    for device_type in (
-            DeviceType.GeneratorDevice,
-            DeviceType.LoadDevice,
-            DeviceType.BatteryDevice,
-    ):
-        rms_library: DynamicEditorLibrary = DynamicEditorLibrary(
-            api_object=_ApiStub(device_type=device_type),
-            mode=DynamicSimulationMode.RMS,
-            templates_list=list(),
-        )
-        devices_root: QtCore.QModelIndex = _find_index_by_label(
+    rms_library: DynamicEditorLibrary = DynamicEditorLibrary(
+        api_object=_ApiStub(device_type=DeviceType.GeneratorDevice),
+        mode=DynamicSimulationMode.RMS,
+        templates_list=list(),
+    )
+    devices_root: QtCore.QModelIndex = _find_index_by_label(
+        rms_library.library_model,
+        "Devices",
+    )
+    assert devices_root.isValid()
+    device_payload: object
+    for device_payload in _collect_leaf_payloads(
             rms_library.library_model,
-            "Devices",
-        )
-        assert devices_root.isValid()
-        device_payload: object
-        for device_payload in _collect_leaf_payloads(
-                rms_library.library_model,
-                rms_library.block_role,
-                devices_root,
+            rms_library.block_role,
+            devices_root,
+    ):
+        if isinstance(device_payload, LibraryDeviceTemplateSpec) and isinstance(
+                device_payload.source,
+                InternationalStandardTemplateDescriptor,
         ):
-            if isinstance(device_payload, LibraryDeviceTemplateSpec) and isinstance(
-                    device_payload.source,
-                    InternationalStandardTemplateDescriptor,
-            ):
-                collected_models.append(device_payload.source.model)
-            else:
-                pass
+            collected_models.append(device_payload.source.model)
+        else:
+            pass
 
-        if device_type == DeviceType.GeneratorDevice:
-            controls_root: QtCore.QModelIndex = _find_index_by_label(
-                rms_library.library_model,
-                "Controls",
-            )
-            assert controls_root.isValid()
-            control_payload: object
-            for control_payload in _collect_leaf_payloads(
-                    rms_library.library_model,
-                    rms_library.block_role,
-                    controls_root,
-            ):
-                if isinstance(control_payload, InternationalStandardTemplateDescriptor):
-                    collected_models.append(control_payload.model)
-                else:
-                    pass
+    controls_root: QtCore.QModelIndex = _find_index_by_label(
+        rms_library.library_model,
+        "Controls",
+    )
+    assert controls_root.isValid()
+    control_payload: object
+    for control_payload in _collect_leaf_payloads(
+            rms_library.library_model,
+            rms_library.block_role,
+            controls_root,
+    ):
+        if isinstance(control_payload, InternationalStandardTemplateDescriptor):
+            collected_models.append(control_payload.model)
         else:
             pass
 
@@ -794,6 +785,43 @@ def test_rms_library_exposes_every_international_standard_descriptor() -> None:
     assert not emt_standards_root.isValid()
     emt_editor.has_unapplied_changes = False
     emt_editor.close()
+
+
+def test_rms_device_library_is_independent_of_host_device_type() -> None:
+    """Expose the same ordered RMS device catalogue for every editor host.
+
+    :return: None.
+    """
+    application: QtWidgets.QApplication = _get_app()
+    reference_labels: list[str] | None = None
+    device_type: DeviceType
+    for device_type in (
+            DeviceType.GeneratorDevice,
+            DeviceType.LoadDevice,
+            DeviceType.BatteryDevice,
+    ):
+        rms_library: DynamicEditorLibrary = DynamicEditorLibrary(
+            api_object=_ApiStub(device_type=device_type),
+            mode=DynamicSimulationMode.RMS,
+            templates_list=list(),
+        )
+        devices_root: QtCore.QModelIndex = _find_index_by_label(
+            rms_library.library_model,
+            "Devices",
+        )
+        assert devices_root.isValid()
+        device_labels: list[str] = _collect_leaf_labels(
+            rms_library.library_model,
+            devices_root,
+        )
+        if reference_labels is None:
+            reference_labels = device_labels
+        else:
+            assert device_labels == reference_labels
+
+    assert reference_labels is not None
+    assert len(reference_labels) > 0
+    application.processEvents()
 
 
 def test_controls_removed_from_catalogue_remain_in_dynamic_library() -> None:

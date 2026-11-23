@@ -140,42 +140,22 @@ def get_templates_for_entry(
         mode: DynamicSimulationMode,
 ) -> list[ALL_DEV_TYPES]:
     """
-    Return the template list exposed in the editor library for one entry.
+    Return every circuit template in the editor simulation domain.
 
     :param entry: Entry being edited.
     :param mode: Dynamic simulation mode being opened.
-    :return: Template list for the editor library.
+    :return: All RMS or EMT templates exposed in the editor library.
     """
-    api_object: ALL_DEV_TYPES = entry.api_object
-    device_type: DeviceType = api_object.device_type
-    templates: list[ALL_DEV_TYPES]
-
-    if device_type == DeviceType.RmsModelTemplateDevice:
-        templates = list(
-            entry.circuit.get_dynamic_templates_by_domain(FmuTemplateDomain.RMS)
-        )
+    domain: FmuTemplateDomain
+    if mode == DynamicSimulationMode.RMS:
+        domain = FmuTemplateDomain.RMS
     else:
-        if device_type == DeviceType.EmtModelTemplateDevice:
-            templates = list(
-                entry.circuit.get_dynamic_templates_by_domain(FmuTemplateDomain.EMT)
-            )
-        else:
-            if mode == DynamicSimulationMode.RMS:
-                domain: FmuTemplateDomain = FmuTemplateDomain.RMS
-            else:
-                domain = FmuTemplateDomain.EMT
+        domain = FmuTemplateDomain.EMT
 
-            # Assets owns the native-plus-FMU compatibility rule. Both initial
-            # page construction and later session refresh therefore consume the
-            # same ordered catalogue without duplicating filters in the GUI.
-            templates = list(
-                entry.circuit.get_dynamic_templates_by_device_type_and_domain(
-                    tpe=device_type,
-                    domain=domain,
-                )
-            )
-
-    return templates
+    # The dynamic library is a domain catalogue rather than a property selector.
+    # Therefore every editor in the same mode exposes the same native and FMU
+    # templates, regardless of the physical device that owns the workspace.
+    return list(entry.circuit.get_dynamic_templates_by_domain(domain))
 
 
 def get_block_for_entry(entry: DynamicEditorEntry, mode: DynamicSimulationMode) -> Block:
