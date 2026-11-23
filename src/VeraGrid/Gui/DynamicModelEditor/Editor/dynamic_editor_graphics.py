@@ -167,6 +167,7 @@ def duplicate_paired_item(original: PairedItem) -> PairedItem | None:
         paired_items=list((signal_input_item,)),
         position_changed_callback=editor.build_position_changed_callback(block_model.uid),
     )
+    new_item.recolour()
 
     new_item.setPos(original.pos() + QPointF(0.0, 80.0))
     editor.scene.add_block_item(block_uid=block_model.uid, item=new_item)

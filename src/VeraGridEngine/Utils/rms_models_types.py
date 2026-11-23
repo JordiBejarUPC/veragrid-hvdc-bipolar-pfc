@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from typing import Dict, List, Tuple
+from typing import Dict, List, Sequence, Tuple
 
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Utils.Symbolic.block import compare_n_blocks_structurally
@@ -19,12 +19,14 @@ from VeraGridEngine.enumerations import (
     WindingType,
 )
 
-def build_equivalence_classes_dict(grid:MultiCircuit)-> Tuple[Dict[int, List[int]], Dict[int, List[List[int]]], Dict[int, List[int]], Dict[int, List[int]]]:
+def build_equivalence_classes_dict(grid: MultiCircuit,
+                                  injection_devices: Sequence | None = None) -> Tuple[Dict[int, List[int]], Dict[int, List[List[int]]], Dict[int, List[int]], Dict[int, List[int]]]:
     """
     this functions receives the grid and return a dictionary with clases of equivalence of the dynamic models
     and a dictionary with clases of equivalence of their variables.
     :param grid:
     :type grid:
+    :param injection_devices: Injections whose models the problem assembles; None classifies every injection.
     :return: Tuple of:
         - Dict with new uid as keys and lists of equivalent block uids as values
         - Dict with representative uid as keys and lists of lists of equivalent variable uids as values
@@ -83,7 +85,7 @@ def build_equivalence_classes_dict(grid:MultiCircuit)-> Tuple[Dict[int, List[int
         elif elm.device_type == DeviceType.UpfcDevice:
             all_model_lists[UPFC].append(elm.rms_model)
 
-    for elm in grid.get_injection_devices_iter():
+    for elm in (grid.get_injection_devices_iter() if injection_devices is None else injection_devices):
         if elm.device_type == DeviceType.LoadDevice:
             all_model_lists[LOAD].append(elm.rms_model)
         elif elm.device_type == DeviceType.StaticGeneratorDevice:

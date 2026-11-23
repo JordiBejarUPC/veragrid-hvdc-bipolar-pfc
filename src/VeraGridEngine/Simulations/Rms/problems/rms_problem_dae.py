@@ -49,7 +49,6 @@ from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
-from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
@@ -968,9 +967,7 @@ class RmsProblemDae(RmsProblemTemplate):
         injection_init_data = self.get_injection_init_data(bus_dict=bus_dict)
 
         for elm in grid.get_injection_devices_iter():
-            if not elm.get_active_at(self.t_idx, scn_idx=self.scn_idx) and not isinstance(elm, Load):
-                # Other out-of-service injections may own controller states;
-                # omit those subsystems rather than initializing them at zero.
+            if not self.injection_takes_part(elm):
                 continue
             Sdev: complex = injection_init_data[elm.idtag]
 
