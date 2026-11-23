@@ -6010,6 +6010,46 @@ def _add_elmvac_loads(dgs_grid: DgsCircuit,
             )
 
 
+def _add_elmbattery_devices(dgs_grid: DgsCircuit,
+                            grid: dev.MultiCircuit,
+                            stacubic_dict: Dict[str, List[int]],
+                            logger: Logger,
+                            cubics_by_objid: Dict[str, List[StaCubic]],
+                            bus_by_term_id: Dict[str, dev.Bus],
+                            switch_by_cubic_id: Dict[str, StaSwitch],
+                            use_dynamic_information: bool) -> None:
+    """
+    Add native ElmBattery voltage sources with their series R/L.
+
+    :param dgs_grid: dgs_grid parameter.
+    :param grid: grid parameter.
+    :param stacubic_dict: stacubic_dict parameter.
+    :param logger: logger parameter.
+    :param cubics_by_objid: cubics_by_objid parameter.
+    :param bus_by_term_id: bus_by_term_id parameter.
+    :param switch_by_cubic_id: Cubicle switches by cubicle identifier.
+    :param use_dynamic_information: Attach the RMS source and R/L realization.
+    :return: None.
+    """
+    battery: ElmBattery
+    for battery in dgs_grid.elmbatteries:
+        # Isolate native conversion failures so independent equipment still imports.
+        try:
+            terminal: dev.Bus = get_injection_bus(
+                elm_id=battery.ID, stacubic_dict=stacubic_dict, buses=grid.buses,
+                cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
+            active: bool = (battery.outserv == 0 and _is_element_closed_by_cubicle_switches(
+                element_id=battery.ID, cubics_by_objid=cubics_by_objid,
+                switch_by_cubic_id=switch_by_cubic_id))
+            add_native_battery(battery, grid, terminal, active, use_dynamic_information, logger)
+        except (ValueError, NotImplementedError) as error:
+            logger.add_warning(
+                msg="DGS equipment skipped: " + str(error),
+                device=battery.loc_name, device_class=battery.element_type,
+                value=battery.ID,
+            )
+
+
 def _add_dgs_dc_sources_and_valves(
         dgs_grid: DgsCircuit,
         grid: dev.MultiCircuit,
@@ -9401,17 +9441,16 @@ def dgs_to_circuit(path: str,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
     )
-    # Native battery energy sources were absent from older export profiles.
-    # Resolve their actual cubicles and service state before RMS preparation.
-    battery: ElmBattery
-    for battery in dgs_grid.elmbatteries:
-        battery_terminal: dev.Bus = get_injection_bus(elm_id=battery.ID,
-            stacubic_dict=sta_cubic_dict, buses=grid.buses,
-            cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
-        battery_active: bool = (battery.outserv == 0 and _is_element_closed_by_cubicle_switches(
-            element_id=battery.ID, cubics_by_objid=cubics_by_objid,
-            switch_by_cubic_id=switch_by_cubic_id))
-        add_native_battery(battery, grid, battery_terminal, battery_active, use_dynamic_information, logger)
+    _add_elmbattery_devices(
+        dgs_grid=dgs_grid,
+        grid=grid,
+        stacubic_dict=sta_cubic_dict,
+        logger=logger,
+        cubics_by_objid=cubics_by_objid,
+        bus_by_term_id=bus_by_term_id,
+        switch_by_cubic_id=switch_by_cubic_id,
+        use_dynamic_information=use_dynamic_information,
+    )
     _add_elmlod_loads(
         dgs_grid=dgs_grid,
         grid=grid,
