@@ -16,6 +16,9 @@ from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_tem
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
+from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
+    assign_static_api_object_mapping_for_device,
+)
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_complete_injection import build_complete_injection_template
@@ -392,6 +395,25 @@ def test_dgs_file_open_skips_unrepresentable_equipment_and_reports_warnings(
     assert set(bus.idtag for bus in grid.buses) == set(("DC1", "DC2"))
     assert set(device.idtag for device in grid.current_injections) == set(("valid_source:1", "valid_source:2"))
     assert sorted(device.Ir for device in grid.current_injections) == [-50.0, 50.0]
+    if dynamic:
+        # Both terminals must bind their own bus voltage and obtain their
+        # signed current from the same static device used by the power flow.
+        for injection in grid.current_injections:
+            model: Block = injection.rms_model
+            voltage: Var | None = model.external_mapping[VarPowerFlowReferenceType.Vdc]
+            bus_voltage: Var | None = injection.bus.rms_model.external_mapping[VarPowerFlowReferenceType.Vdc]
+            assert voltage is not None and bus_voltage is not None
+            assert voltage.uid == bus_voltage.uid
+            assert VarPowerFlowReferenceType.P in model.external_mapping
+            assert VarPowerFlowReferenceType.Q not in model.external_mapping
+            parameters: dict[Var, Const] = dict()
+            assign_static_api_object_mapping_for_device(
+                grid=grid, device=injection, mdl=model, problem_mapping=parameters,
+            )
+            current: Var = model.children[0].api_obj_mapping[ParamPowerFlowReferenceType.current_injection_ir_pu]
+            assert parameters[current].value == injection.Ir / grid.Sbase
+    else:
+        pass
     assert set(device.idtag for device in grid.get_switches()) == set(("valid_valve", "valid_capacitor"))
     assert all(not device.active for device in grid.get_switches())
     omitted_ids: set[str] = set(entry.value for entry in reader.logger.entries

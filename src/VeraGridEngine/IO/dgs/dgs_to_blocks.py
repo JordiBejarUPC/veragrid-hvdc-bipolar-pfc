@@ -4749,6 +4749,22 @@ class DgsGraphicalInitialization:
         else:
             pass
 
+        # Graphical aliases can change a timer's effective UID after the
+        # reset was cloned. Resolve its target before duplicating the model.
+        wired_variables: Dict[int, Var] = self.factory.get_vars_dict()
+        logic: ProceduralLogicBase
+        for owner in owners:
+            for logic in owner.procedural_logic:
+                if isinstance(logic, ResetOnRisingEdgeLogic) and logic.target_var_uid is not None:
+                    wired_target: Var | None = wired_variables.get(logic.target_var_uid, None)
+                    if wired_target is not None:
+                        logic.target_var_uid = wired_target.uid
+                        logic.target_var_name = wired_target.name
+                    else:
+                        pass
+                else:
+                    pass
+
         # Keep the declared inc() expressions. Physical equipment assembly can
         # supply an output's startup value later; replacing a state initializer
         # with a local equilibrium here would discard that operating point.

@@ -135,6 +135,22 @@ def build_graphical_reference_owner_candidates(circuit: DgsCircuit) -> dict[str,
     parameter_owners: dict[str, set[str]] = dict()
     state_owners: dict[str, set[str]] = dict()
     internal_owners: dict[str, set[str]] = dict()
+    # A private macro declared in a definition's Used Macros folder can
+    # distinguish otherwise identical lexical bindings in sibling diagrams.
+    folder_owner_by_type: dict[str, str] = dict()
+    definition_ids: set[str] = set(definition.ID for definition in circuit.blkdefs)
+    macro_folder_owners: dict[str, str] = dict(
+        (folder.ID, str(folder.fold_id).lstrip('#'))
+        for folder in circuit.intfolders
+        if folder.loc_name == 'Used Macros' and str(folder.fold_id).lstrip('#') in definition_ids
+    )
+    for definition in circuit.blkdefs:
+        folder_owner: str | None = macro_folder_owners.get(str(definition.fold_id).lstrip('#'), None)
+        if folder_owner is not None:
+            folder_owner_by_type[definition.ID] = folder_owner
+        else:
+            pass
+    explicit_scopes: dict[str, set[str]] = build_graphical_node_scopes(circuit)
     declarations: list[str]
     index: dict[str, set[str]]
     name: str
@@ -179,6 +195,12 @@ def build_graphical_reference_owner_candidates(circuit: DgsCircuit) -> dict[str,
                 # The referenced definition supplies the child's own namespace,
                 # not the containing macro's lexical binding context.
                 candidates.discard(reference.typ_id)
+                folder_owner = folder_owner_by_type.get(reference.typ_id, None)
+                if (len(candidates) > 1 and folder_owner in candidates
+                        and reference.ID not in explicit_scopes):
+                    candidates = set((folder_owner,))
+                else:
+                    pass
                 result[reference.ID] = candidates
     return result
 

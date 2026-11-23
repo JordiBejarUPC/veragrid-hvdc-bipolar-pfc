@@ -12,7 +12,7 @@ from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.IO.dgs.dgs_graphical_routing import DgsGraphicalRoutingResolver, build_graphical_node_scopes, build_graphical_reference_owners, build_graphical_reference_owner_candidates
-from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, BlkFrom, BlkGoto, BlkRef, BlkSig, IntGrf, IntGrfgroup, IntGrfnet
+from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, BlkFrom, BlkGoto, BlkRef, BlkSig, IntFolder, IntGrf, IntGrfgroup, IntGrfnet
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
     DgsGraphicTreeResult, DgsRootBlockResult, build_dgs_root_block_from_circuit,
     extract_root_slot_graphical_tree_from_circuit, parse_dgs_block_definitions_from_circuit,
@@ -347,6 +347,44 @@ def test_typed_bindings_disambiguate_homonymous_gotos_without_diagram_metadata()
     source.blksigs.append(other_output)
     foreign: DgsGraphicalRoutingResolver = DgsGraphicalRoutingResolver(source, 'foreign_macro', list(), set(('foreign_macro', other_reader.ID)))
     assert foreign.resolve(other_output).pnodfrom == 'maximum'
+
+
+def test_private_macro_folders_separate_identical_route_tags() -> None:
+    """Resolve each route inside the diagram owning its private macro type.
+
+    :return: None.
+    """
+    source, reader, _, output = _route_source()
+    primary, peer = _add_lexical_owner_evidence(source)
+    peer.params = list(primary.params)
+    peer.states = list(primary.states)
+    peer.internals = list(primary.internals)
+    local: BlkDef = source.blkdefs[0]
+    foreign: BlkDef = next(block for block in source.blkdefs if block.ID == 'foreign_macro')
+    foreign.params = list(local.params)
+    foreign.states = list(local.states)
+    foreign.internals = list(local.internals)
+
+    # The tags and bindings are identical. Only the private type folders
+    # identify which diagram owns each disconnected producer component.
+    owner: BlkDef
+    reference: BlkRef
+    for owner, reference in ((local, primary), (foreign, peer)):
+        folder: IntFolder = IntFolder()
+        folder.ID = owner.ID + '_used'
+        folder.loc_name = 'Used Macros'
+        folder.fold_id = owner.ID
+        source.intfolders.append(folder)
+        macro: BlkDef = BlkDef()
+        macro.ID = reference.typ_id
+        macro.fold_id = folder.ID
+        source.blkdefs.append(macro)
+
+    resolver: DgsGraphicalRoutingResolver = DgsGraphicalRoutingResolver(
+        source, local.ID, list(), set((local.ID, reader.ID)),
+    )
+    assert resolver.resolve(output).pnodfrom == primary.ID
+    assert resolver.get_compatible_scopes('foreign_writer') == set((foreign.ID,))
 
 
 @pytest.mark.parametrize('invalid_case', ('duplicate_owner', 'wrong_category', 'missing_binding', 'missing_upper_binding'))

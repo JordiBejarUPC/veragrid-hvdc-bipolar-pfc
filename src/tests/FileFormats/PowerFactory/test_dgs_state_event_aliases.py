@@ -10,7 +10,7 @@ import pytest
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, BlkRef
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
-    ParsedDgsBlockDefinition, UnsupportedDgsExpression, _build_block_from_parsed,
+    DgsGraphicalInitialization, ParsedDgsBlockDefinition, UnsupportedDgsExpression, _build_block_from_parsed,
     parse_dgs_block_definitions_from_circuit,
 )
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
@@ -76,6 +76,45 @@ def test_state_alias_is_resolved_after_materialization_by_exact_uid() -> None:
     assert first_logic is not second_logic
     assert parsed.deferred_assignment_logic[0].target_var_uid is None
     assert parsed.deferred_assignment_logic[0].target_var_name == 'x1'
+
+
+def test_timer_reset_targets_each_materialized_instance() -> None:
+    """Bind an imported timer reset to the retained timestamp of each instance.
+
+    :return: None.
+    """
+    # Import the same DSL equations used by the PowerFactory reset timer.
+    definition: BlkDef = BlkDef()
+    definition.ID = 'timer'
+    definition.loc_name = 'Timer  _reset'
+    definition.inputs = list(('rst',))
+    definition.outputs = list(('yo',))
+    definition.internals = list(('dt',))
+    definition.equations_raw = list((
+        'yo=time()-dt', 'inc(dt)=time()', 'reset(dt,rst,time())',
+    ))
+    source: DgsCircuit = DgsCircuit()
+    source.blkdefs.append(definition)
+    parsed: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(source)['timer']
+    assert parsed.unsupported_lines == list()
+
+    # Independent instantiation must remap both resets away from the definition UID.
+    first: Block = _build_block_from_parsed(parsed, dict())
+    second: Block = _build_block_from_parsed(parsed, dict())
+    first_logic: ResetOnRisingEdgeLogic = first.procedural_logic[0]
+    second_logic: ResetOnRisingEdgeLogic = second.procedural_logic[0]
+    assert first_logic.target_var_uid == next(iter(first.event_dict)).uid
+    assert second_logic.target_var_uid == next(iter(second.event_dict)).uid
+    assert first_logic.target_var_uid != second_logic.target_var_uid
+
+    # A graphical macro can alias its private timestamp to a parent internal.
+    initialization: DgsGraphicalInitialization = DgsGraphicalInitialization()
+    wired: Block = _build_block_from_parsed(parsed, dict(), initialization=initialization)
+    parent_timestamp: Var = Var("parent_timestamp")
+    initialization.connect(initialization.symbols[id(wired)]['dt'], parent_timestamp)
+    initialization.materialize(wired)
+    wired_logic: ResetOnRisingEdgeLogic = wired.procedural_logic[0]
+    assert wired_logic.target_var_uid == parent_timestamp.uid == next(iter(wired.event_dict)).uid
 
 
 @pytest.mark.parametrize(('bindings', 'message'), (
