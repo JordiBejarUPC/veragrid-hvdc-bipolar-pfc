@@ -273,6 +273,7 @@ class Transformer3WGraphicItem(GenericDiagramWidget, QGraphicsRectItem):
 
             add_menu_entry(menu=menu,
                            text=translate_context_menu_text("Active"),
+                           icon_path=":/Icons/icons/schematic_active.png",
                            function_ptr=self.enable_disable_toggle,
                            checkeable=True,
                            checked_value=self.api_object.active)

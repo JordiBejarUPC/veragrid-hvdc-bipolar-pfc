@@ -431,6 +431,11 @@ class OperatorSchematic(QtWidgets.QGraphicsView):
         """
         return self._diagram
 
+    @property
+    def circuit(self) -> MultiCircuit | None:
+        """Expose the source circuit to reused schematic graphics."""
+        return self._circuit
+
     def is_loading_diagram(self) -> bool:
         """Disable all native editor persistence for copied bus graphics.
 

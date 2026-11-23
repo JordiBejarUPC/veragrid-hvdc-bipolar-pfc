@@ -32,6 +32,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     ElmComp,
     ElmCoup,
     ElmDcibi,
+    ElmBattery,
     ElmDsl,
     ElmFeeder,
     ElmGenstat,
@@ -200,6 +201,7 @@ class DgsCircuit:
         "elmasms",
         "elmcoups",
         "elmdcibis",
+        "elmbatteries",
         "elmvalves",
         "elmfeeders",
         "elmgenstats",
@@ -290,6 +292,7 @@ class DgsCircuit:
         ElmAsm,
         ElmCoup,
         ElmDcibi,
+        ElmBattery,
         ElmValve,
         ElmFeeder,
         ElmGenstat,
@@ -322,7 +325,6 @@ class DgsCircuit:
         ElmXnet,
         ElmZone,
         ElmArea,
-        General,
         IntFolder,
         IntRef,
         IntTemplate,
@@ -405,6 +407,7 @@ class DgsCircuit:
         self.elmtows: List[ElmTow] = list()
         self.elmsinds: List[ElmSind] = list()
         self.elmlnesecs: List[ElmLnesec] = list()
+        self.elmbatteries: List[ElmBattery] = list()
         self.elmvacs: List[ElmVac] = list()
         self.elmlods: List[ElmLod] = list()
         self.elmlodlvs: List[ElmLodlv] = list()
@@ -495,6 +498,7 @@ class DgsCircuit:
             ElmScap: self.elmscaps,
             ElmSind: self.elmsinds,
             ElmLnesec: self.elmlnesecs,
+            ElmBattery: self.elmbatteries,
             ElmVac: self.elmvacs,
             ElmLod: self.elmlods,
             ElmLodlv: self.elmlodlvs,

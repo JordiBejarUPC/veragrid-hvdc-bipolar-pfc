@@ -51,6 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../topology.html">🌵 Topology</a></li>
@@ -60,7 +61,10 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -73,6 +77,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="../../../dynamic_simulations.html">🧲 Dynamic simulations</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#zero-to-hero-guide-dynamic-simulations">0. Zero-to-Hero Guide: Dynamic Simulations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#dynamic-simulation-theory">1. Dynamic simulation theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#benchmarking-against-other-software">2. Benchmarking against other software</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#dynamic-editor-and-model-construction">3. Dynamic editor and model construction</a></li>
@@ -94,7 +99,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -126,7 +131,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="clock-t-t0-signal">
-<h1>Clock (t&gt;t0) (signal)<a class="headerlink" href="#clock-t-t0-signal" title="Link to this heading"></a></h1>
+<span id="clock-tt0-signal"></span><h1>Clock (t&gt;t0) (signal)<a class="headerlink" href="#clock-t-t0-signal" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">478</span></code> (<code class="docutils literal notranslate"><span class="pre">Clock</span> <span class="pre">(t&gt;t0)</span> <span class="pre">_sig</span></code>). It generates or evaluates a time-dependent waveform.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>Clock (t&gt;t0) (signal)</strong> belongs to the hybrid/event layer of a dynamic model. It selects, stores, delays, or switches signals according to conditions, so its result depends on discrete mode or accepted simulation history in addition to the instantaneous continuous variables.</p>
@@ -152,65 +157,61 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <aside class="system-message">
-<p class="system-message-title">System Message: WARNING/2 (<span class="docutils literal">
-\frac{d x}{dt} = (proc_{select\_0} \cdot 2\lvertextfrq\rvert + (1 - proc_{select\_0}) \cdot 0)
-</span>)</p>
+<p class="system-message-title">System Message: WARNING/2 (<span class="docutils literal">\frac{d x}{dt} = (proc_{select\_0} \cdot 2\lvertextfrq\rvert + (1 - proc_{select\_0}) \cdot 0)</span>)</p>
 <p>latex exited with error
 [stdout]
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (MiKTeX 25.4) (preloaded format=latex.fmt)
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=latex)
  restricted \write18 enabled.
 entering extended mode
-(math.tex
-LaTeX2e &lt;2025-06-01&gt; patch level 1
-L3 programming layer &lt;2025-09-02&gt;
-(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\article.cls
-Document Class: article 2025/01/22 v1.4n Standard LaTeX document class
-(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\size12.clo))
-(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/base\inputenc.sty)
-(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsmath.sty
+(./math.tex
+LaTeX2e &lt;2024-11-01&gt; patch level 2
+L3 programming layer &lt;2025-01-18&gt;
+(/usr/local/texlive/2025/texmf-dist/tex/latex/base/article.cls
+Document Class: article 2024/06/29 v1.4n Standard LaTeX document class
+(/usr/local/texlive/2025/texmf-dist/tex/latex/base/size12.clo))
+(/usr/local/texlive/2025/texmf-dist/tex/latex/base/inputenc.sty)
+(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsmath.sty
 For additional information on amsmath, use the `?' option.
-(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amstext.sty
-(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsgen.sty))
-(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsbsy.sty)
-(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsopn.sty))
-(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amscls\amsthm.sty)
-(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amssymb.sty
-(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amsfonts.sty))
-
-(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/anyfontsize\anyfontsize
-.sty) (C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/tools\bm.sty)
-(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3backend-dvi
-ps.def)
+(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amstext.sty
+(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsgen.sty))
+(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsbsy.sty)
+(/usr/local/texlive/2025/texmf-dist/tex/latex/amsmath/amsopn.sty))
+(/usr/local/texlive/2025/texmf-dist/tex/latex/amscls/amsthm.sty)
+(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/amssymb.sty
+(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/amsfonts.sty))
+(/usr/local/texlive/2025/texmf-dist/tex/latex/anyfontsize/anyfontsize.sty)
+(/usr/local/texlive/2025/texmf-dist/tex/latex/tools/bm.sty)
+(/usr/local/texlive/2025/texmf-dist/tex/latex/l3backend/l3backend-dvips.def)
 No file math.aux.
-(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsa.fd)
-(C:\Users\maria\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsb.fd)
+(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/umsa.fd)
+(/usr/local/texlive/2025/texmf-dist/tex/latex/amsfonts/umsb.fd)
 ! Undefined control sequence.
 &lt;argument&gt; ...roc_{select\_0} \cdot 2\lvertextfrq 
                                                   \rvert + (1 - proc_{select...
-l.16 \end{split}
-                
+l.14 ...(1 - proc_{select\_0}) \cdot 0)\end{split}
+                                                  
 ! Undefined control sequence.
 &lt;argument&gt; ...roc_{select\_0} \cdot 2\lvertextfrq 
                                                   \rvert + (1 - proc_{select...
-l.16 \end{split}
-                
+l.14 ...(1 - proc_{select\_0}) \cdot 0)\end{split}
+                                                  
 
-[1] (math.aux) )
+[1] (./math.aux) )
 (see the transcript file for additional information)
 Output written on math.dvi (1 page, 624 bytes).
 Transcript written on math.log.
 </p>
 </aside>
 <div class="math">
-<p><img src="../../../../_images/math/eb6e7cb21a8bb8ee87fc6d188f9b720f98501324.svg" alt="0 = (output - Clock (t&gt;t0) _{sig\_clock})"/></p>
+<p><img src="../../../../_images/math/8aebbb480dfb96c64ab7292324ba9ea735d09195.svg" alt="0 = (output - Clock (t&gt;t0) _{sig\_clock})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/447eff9a2d905dc61ddee9e8722cdac2f7fc7330.svg" alt="Clock (t&gt;t0) _{sig\_t0}(t_0) = glob_{time}"/></p>
+<p><img src="../../../../_images/math/78f005d1065adb127b8bd6b2b5706f84e260da82.svg" alt="Clock (t&gt;t0) _{sig\_t0}(t_0) = glob_{time}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/e1be71c490d277ebfb532bc1273e0ff43bac83dc.svg" alt="Clock (t&gt;t0) _{sig\_clock}(t_0) = 0"/></p>
+<p><img src="../../../../_images/math/6985002184bd3c5d5d89a0d7b0ce56498ad3d303.svg" alt="Clock (t&gt;t0) _{sig\_clock}(t_0) = 0"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/08cc6aaab04f01c856f8658b353c85f8c9250b04.svg" alt="x(t_0) = 0"/></p>
+<p><img src="../../../../_images/math/c4762545ed38e7e40c0e1aedbd3db4c7172efa88.svg" alt="x(t_0) = 0"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/dcf0bfe2005fc8367c877839ba2b072930b06dd0.svg" alt="output(t_0) = Clock (t&gt;t0) _{sig\_clock}"/></p>
+<p><img src="../../../../_images/math/1fb5ab4d6fefc44725fedad71632feec979ffc95.svg" alt="output(t_0) = Clock (t&gt;t0) _{sig\_clock}"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

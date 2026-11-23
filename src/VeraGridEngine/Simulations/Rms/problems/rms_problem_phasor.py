@@ -525,7 +525,11 @@ class RmsProblemPhasor(RmsProblemTemplate):
 
         # Populating VSCs init guess
         for i, elm in enumerate(self.grid.get_vsc()):
-            if elm.rms_model.empty():
+            if not elm.active:
+                # Load flow excluded this converter, so its RMS model must
+                # not contribute equations or initial power.
+                pass
+            elif elm.rms_model.empty():
                 self.logger.add_error("No RMS model",
                                       device_class=elm.device_type.value,
                                       device=elm.name)
@@ -611,7 +615,10 @@ class RmsProblemPhasor(RmsProblemTemplate):
 
         for elm in grid.get_vsc():
 
-            if elm.rms_model.empty():
+            if not elm.active:
+                # The first converter pass did not register this device.
+                pass
+            elif elm.rms_model.empty():
                 self.logger.add_error("No RMS model",
                                       device_class=elm.device_type.value,
                                       device=elm.name)

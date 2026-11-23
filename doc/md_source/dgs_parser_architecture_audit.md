@@ -7,6 +7,78 @@ La mejora más rentable es **establecer una sola ruta de preparación RMS y dar 
 ## Cómo se distribuye el trabajo hoy
 
 | Etapa | Responsable en la ruta de apertura | Resultado |
+## 2. Recorrido real al abrir un archivo
+
+La entrada usada por `FileOpen` es [`dgs_to_veragrid.dgs_to_circuit`](../../src/VeraGridEngine/IO/dgs/dgs_to_veragrid.py). El paquete también la exporta desde `dgs/__init__.py`. La función homónima de `dgs_parser.py` pertenece a otra implementación antigua y no es esta ruta.
+
+```text
+flowchart TD
+    A[FileOpen o llamada directa] --> B[dgs_to_veragrid.dgs_to_circuit]
+    B --> C[DgsCircuit.parse_dgs]
+    C --> D[Registros DGS tipados]
+    D --> E[Conversión de red estática]
+    E --> F[MultiCircuit con dispositivos]
+    F --> G{Información dinámica solicitada}
+    G -->|No| R[Devolver circuito]
+    G -->|Sí| H[DynDgsParser y DynamicModelImport]
+    H --> I[Definiciones DSL y mapa de conexiones]
+    I --> J[Bloques de control]
+    J --> P[Medidores RMS si procede y ensamblaje físico]
+    P --> K[Registro y asignación de plantillas]
+    K --> L[Preparación RMS y finalización de particiones]
+    L --> M[Conexión de fuentes existentes e instancias compartidas]
+    M --> N[Referencias de frecuencia, actuadores, eventos y diagnósticos]
+    N --> R
+```
+
+El orden concreto de la ruta dinámica es importante:
+
+1. `DgsCircuit.parse_dgs` lee el archivo una vez para la ruta principal.
+2. `dgs_to_circuit` convierte la red estática: bases, buses, catálogos, líneas, transformadores, cargas, máquinas, convertidores y asociaciones físicas.
+3. Se crea `DynDgsParser`, que conserva ese mismo origen y circuito de destino y crea un `DynamicModelImport`.
+4. `classify_static_dev_and_build_missing_models` clasifica FID por familias. Su nombre promete más de lo que hace su cuerpo actual: principalmente prepara conjuntos de identificación.
+5. `prepare_dgs_logical_actuator_topology` resuelve topología de actuadores antes de construir sus modelos definitivos.
+6. `DynamicModelImport.convert_and_add_templates` construye y registra modelos por raíz DGS; contempla raíces con un equipo y raíces repartidas entre varios equipos. En RMS identifica y materializa los medidores nativos dentro de esta construcción, antes de instalar las plantillas. El ensamblaje de los equipos nativos incorpora esos controles y medidores.
+7. `apply_templates_to_devices` instala las plantillas en sus hosts físicos exactos, construye las máquinas nativas sin controlador cuando corresponde y llama a `connect_measurement_sources()` para conectar los extremos físicos ya disponibles.
+8. `DynDgsParser.prepare_dgs_circuit_for_rms` completa los modelos RMS que faltan y prepara buses y capacitancias. Esta llamada aparece en la ruta dinámica; la construcción nativa y la instalación de eventos sí contienen decisiones explícitas de dominio RMS/EMT.
+9. `finalize_partitioned_roots` conecta las particiones ya instanciadas y las fuentes de sus mediciones, reconstruye diccionarios afectados por propagación de UID y actualiza diagramas y plantillas. No vuelve a identificar ni a construir los medidores. Si no se consigue completar una raíz particionada, la entrada principal vuelve a ejecutar la preparación RMS para cubrir los modelos que hayan quedado vacíos.
+10. Se instalan los controladores integrados de shunts cuando el destino es RMS. Si se solicitaron modelos completos de inyección, se envuelven las plantillas correspondientes y se actualizan los índices de conversión.
+11. `complete_model_references` llama, en este orden, a `connect_measurement_sources()`, `bind_dgs_shared_instances()` y `_bind_dgs_elmsym_reference_frequencies()`. Conecta variables ya existentes sobre las instancias definitivas; no construye otra capa de mediciones.
+12. Se enlazan los actuadores lógicos y los eventos de interruptores; los eventos RMS se construyen después sobre las variables finales.
+13. `report_inputs_without_source` emite los diagnósticos finales de entradas sin fuente y entradas de interfaz también producidas dentro del modelo.
+14. Hay una comprobación final específica de asignación de máquinas asíncronas soportadas antes de devolver el circuito.
+
+La construcción de medidores nativos y la conexión de sus fuentes son operaciones distintas. La primera ocurre durante la construcción de las plantillas; la segunda puede repetirse cuando aparecen o cambian instancias físicas. También siguen existiendo conexiones antes y después de duplicar y una segunda preparación RMS condicionada al resultado de la finalización de particiones.
+
+## 3. Mapa completo de archivos y responsabilidades
+
+Todas las rutas de esta tabla son relativas a `src/VeraGridEngine/IO/dgs`.
+
+### 3.1 Lectura, datos y entradas públicas
+
+| Archivo | Responsabilidad actual | Observación |
+|---|---|---|
+| `__init__.py` | Exporta la entrada de importación y operaciones de extracción de bloques. | Importa de forma inmediata conversores de nivel alto; importar el paquete no equivale a cargar solo sus registros. |
+| `dgs_objects.py` | Esquemas de campos, clases de registros, conversión de valores, lectura de vectores y matrices y serialización de filas. | Su tamaño responde en parte al número de clases del formato. No debe juzgarse igual que un orquestador de tamaño equivalente. |
+| `dgs_circuit.py` | Lee cabeceras y filas, agrupa registros por clase, conserva eventos, escribe DGS y proporciona índices y acceso al mapa de conexiones. | Mezcla contenedor de origen y lectura/escritura, pero mantiene fuera la construcción de equipos VeraGrid. |
+| `dgs_parser.py` | Parser antiguo basado en tablas y conversión a circuito. | No es la entrada de `FileOpen`; no se encontraron importadores de esta implementación en el código revisado. |
+| `veragrid_to_dgs.py` | Convierte dispositivos VeraGrid en registros DGS y coordina la exportación. | Es el camino inverso; no debe confundirse con una fase de importación. |
+
+### 3.2 Lenguaje, gráficos y conexiones simbólicas
+
+| Archivo | Responsabilidad actual | Observación |
+|---|---|---|
+| `dgs_graphical_interfaces.py` | Interpreta clases de conectores, ordinales de puertos y contratos de operadores gráficos. | Traduce convenciones del formato sin construir el circuito eléctrico. |
+| `dgs_graphical_routing.py` | Resuelve pertenencia a ámbitos, nodos seleccionados y rutas mediante `BlkFrom`/`BlkGoto` y referencias gráficas. | Se ocupa del alcance de una conexión, no del valor físico de una señal. |
+| `dgs_dynamic_connections.py` | Construye el mapa de declaraciones, conexiones, grupos de identidad, productores, alias y diagnósticos por ocurrencia. | Es la separación más clara entre inspección del origen y ejecución simbólica: no construye los `Block` finales. |
+| `dgs_variable_bindings.py` | Registra qué `Var` implementa cada declaración; aplica conexiones mediante `VarFactory`, sustituye referencias y reconstruye diccionarios cuyas claves han cambiado de UID. | Hace más que almacenar correspondencias: también participa en decisiones sobre entradas conectadas y retenidas. |
+| `dgs_to_blocks.py` | Interpreta DSL, crea expresiones simbólicas, materializa macros y operadores, organiza condiciones iniciales, construye bloques, subgrafos, catálogos y diagramas de bloques. | Acumula varias fases que podrían tener fronteras internas más explícitas. |
+| `dgs_cartesian_rotation.py` | Simplifica transformaciones privadas entre coordenadas cartesianas y polares dentro de un modelo construido. | Es una transformación del modelo simbólico, no lectura de texto. |
+| `dgs_lookup_arrays.py` | Construye expresiones de interpolación para tablas de consulta. | Responsabilidad pequeña y delimitada. |
+
+### 3.3 Conversión y coordinación
+
+| Archivo | Responsabilidad actual | Observación |
 |---|---|---|
 | Leer el archivo | `FileOpen` llama a `dgs_to_circuit`, que usa `DgsCircuit.parse_dgs`. | Un grafo de registros DGS con FID, datos de equipos, definiciones y declaraciones de eventos. |
 | Construir la red física | `dgs_to_veragrid.py` resuelve terminales y crea buses, ramas e inyecciones en `MultiCircuit`. | Equipos físicos e identidades de origen utilizables durante el ensamblaje dinámico. |

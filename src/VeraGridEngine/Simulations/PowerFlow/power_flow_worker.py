@@ -30,6 +30,7 @@ from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_a
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls import compute_slack_distribution
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop import StaticGeneratorDroop
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop import ShuntDroop
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import build_remote_voltage_sharing
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Aggregation.area import Area
 from VeraGridEngine.Devices.Branches.switch import Switch
@@ -836,7 +837,16 @@ def __multi_island_pf_nc_complete_support(nc: NumericalCircuit,
         indices = island.get_simulation_indices()
         Sbus_base = island.get_power_injections_pu()
 
-        if len(indices.vd) > 0:
+        if (island.nbus == 1 and island.nbr == 0 and island.nhvdc == 0 and island.nvsc == 0
+                and len(indices.vd) == 1):
+            # An isolated reference bus has no network equations to solve.
+            results.voltage[island.bus_data.original_idx] = island.bus_data.Vbus
+            results.Sbus[island.bus_data.original_idx] = (np.abs(island.bus_data.Vbus) ** 2
+                                                          * np.conj(island.get_Yshunt_bus_pu()) * island.Sbase)
+            report: ConvergenceReport = ConvergenceReport()
+            report.add(method=SolverType.NoSolver, converged=True, error=0.0, elapsed=0.0, iterations=0)
+            results.convergence_reports.append(report)
+        elif len(indices.vd) > 0:
 
             # call the numerical methods
             solution, report = __solve_island_complete_support(
@@ -926,7 +936,16 @@ def __multi_island_pf_nc_limited_support(nc: NumericalCircuit,
         Sbus_base = island.get_power_injections_pu()
         indices = island.get_simulation_indices(Sbus=Sbus_base)
 
-        if len(indices.vd) > 0:
+        if (island.nbus == 1 and island.nbr == 0 and island.nhvdc == 0 and island.nvsc == 0
+                and len(indices.vd) == 1):
+            # An isolated reference bus has no network equations to solve.
+            results.voltage[island.bus_data.original_idx] = island.bus_data.Vbus
+            results.Sbus[island.bus_data.original_idx] = (np.abs(island.bus_data.Vbus) ** 2
+                                                          * np.conj(island.get_Yshunt_bus_pu()) * island.Sbase)
+            report: ConvergenceReport = ConvergenceReport()
+            report.add(method=SolverType.NoSolver, converged=True, error=0.0, elapsed=0.0, iterations=0)
+            results.convergence_reports.append(report)
+        elif len(indices.vd) > 0:
 
             # call the numerical methods
             solution, report = __solve_island_limited_support(
@@ -1021,7 +1040,9 @@ def multi_island_pf_nc(nc: NumericalCircuit,
         has_asynchronous_machine
         and options.solver_type in (SolverType.NR, SolverType.LM, SolverType.PowellDogLeg)
     )
-    if has_static_droop or requires_asynchronous_residual or (nc.active_branch_data.any_pf_control and options.solver_type != SolverType.HELM):
+    sharing_sources, _, _ = build_remote_voltage_sharing(nc)
+    has_remote_sharing: bool = len(sharing_sources) > 0
+    if has_static_droop or has_remote_sharing or requires_asynchronous_residual or (nc.active_branch_data.any_pf_control and options.solver_type != SolverType.HELM):
 
         results = __multi_island_pf_nc_complete_support(
             nc=nc,
@@ -1031,7 +1052,7 @@ def multi_island_pf_nc(nc: NumericalCircuit,
             Sbus_input=Sbus_input,
         )
 
-        if not results.converged and not has_static_droop:
+        if not results.converged and not has_static_droop and not has_remote_sharing:
             logger.add_warning(
                 msg="Control-aware power flow did not converge; falling back to the "
                     "limited-support solver, which does NOT enforce branch/VSC/HVDC "
@@ -1053,16 +1074,15 @@ def multi_island_pf_nc(nc: NumericalCircuit,
         if nc.topology_performed:
             results.voltage = nc.propagate_bus_result(results.voltage)
 
+        # Solving may contract buses after the control helpers were created.
+        # Rebind their device indices before evaluating nodal result allocation.
+        static_droop = StaticGeneratorDroop(nc)
+        shunt_droop = ShuntDroop(nc)
         V_for_q = results.voltage[nc.bus_data.original_idx] if nc.topology_performed else results.voltage
         q0_gen = _get_generator_q_for_split(nc=nc, V=V_for_q)
         # The result splitter already evaluates generator k_droop; exclude it here.
         droop_q: Vec = (static_droop.delta_q_bus(V_for_q, include_generators=False)
                        + shunt_droop.delta_q_bus(V_for_q)) * nc.Sbase
-        if nc.topology_performed:
-            droop_q = nc.propagate_bus_result(droop_q)
-        else:
-            pass
-
         vm_abs: Vec = np.abs(results.voltage)
         slack_bus_mask: np.ndarray = (
                 results.bus_types == BusMode.Slack_tpe.value
@@ -1083,6 +1103,9 @@ def multi_island_pf_nc(nc: NumericalCircuit,
                 nc.bus_data.q_fixed
                 - (nc.bus_data.ii_fixed + nc.bus_data.b_fixed * vm_abs) * vm_abs
         )
+        # Fixed contributions retain physical-bus indices while PF devices
+        # use merged nodes. Gather them before allocating reported device Q.
+        qfixed_bus = np.bincount(nc.get_reduction_bus_mapping(), weights=qfixed_bus, minlength=nc.nbus)
         qfixed_bus += droop_q
 
         # Reconstruct the fixed shunt-like device reactive power from the final
@@ -1224,6 +1247,9 @@ def multi_island_pf_nc(nc: NumericalCircuit,
                 nc.bus_data.q_fixed
                 - (nc.bus_data.ii_fixed + nc.bus_data.b_fixed * vm_abs) * vm_abs
         )
+        # Fixed contributions retain physical-bus indices while PF devices
+        # use merged nodes. Gather them before allocating reported device Q.
+        qfixed_bus = np.bincount(nc.get_reduction_bus_mapping(), weights=qfixed_bus, minlength=nc.nbus)
 
         results.shunt_q = -(nc.shunt_data.Y.imag * np.power(vm_abs[nc.shunt_data.bus_idx], 2.0)) * nc.shunt_data.active
 

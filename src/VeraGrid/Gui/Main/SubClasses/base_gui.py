@@ -1247,16 +1247,24 @@ class BaseMainGui(QMainWindow):
         """
         if len(self.circuit.lines) > 0:
 
-            for elm in self.circuit.lines:
+            blocked: list[str] = list()
+            for elm in list(self.circuit.lines):
 
                 v1 = elm.bus_from.Vnom
                 v2 = elm.bus_to.Vnom
 
                 if abs(v1 - v2) > 1.0:
-                    self.circuit.convert_line_to_transformer(elm)
+                    if self.circuit.convert_line_to_transformer(elm) is None:
+                        blocked.append(elm.name)
+                    else:
+                        pass
                 else:
 
                     pass  # is a line
+            if blocked:
+                warning_msg(self.tr('Could not convert referenced lines: {names}').format(names=', '.join(blocked)))
+            else:
+                pass
 
         else:
             warning_msg('There are no Branches!')

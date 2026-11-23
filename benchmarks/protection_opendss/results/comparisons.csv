@@ -1,0 +1,333 @@
+case,family,metric,unit,opendss,veragrid,tolerance,status,note
+fault_three_phase_0.001,fault currents,phase A current,A,22256.4,22256.3991974,22.2564,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_three_phase_0.001,fault currents,phase B current,A,22256.4,22256.3992737,22.2564,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_three_phase_0.001,fault currents,phase C current,A,22256.4,22256.3990247,22.2564,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_three_phase_0.01,fault currents,phase A current,A,22020,22019.9831811,22.02,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_three_phase_0.01,fault currents,phase B current,A,22020,22019.9833523,22.02,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_three_phase_0.01,fault currents,phase C current,A,22020,22019.9818426,22.02,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_three_phase_0.2,fault currents,phase A current,A,16413.6,16413.5787191,16.4136,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_three_phase_0.2,fault currents,phase B current,A,16413.6,16413.5781245,16.4136,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_three_phase_0.2,fault currents,phase C current,A,16413.6,16413.5780654,16.4136,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_ground_0.001,fault currents,phase A current,A,14242.1,14242.0876756,14.2421,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_ground_0.001,fault currents,phase B current,A,0.00932977,0.000275964376151,0.05,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_ground_0.001,fault currents,phase C current,A,0.00937503,0.000137982188075,0.05,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_ground_0.01,fault currents,phase A current,A,14143.4,14143.3887279,14.1434,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_ground_0.01,fault currents,phase B current,A,0.00933263,0,0.05,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_ground_0.01,fault currents,phase C current,A,0.00937083,0.000137982188075,0.05,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_ground_0.2,fault currents,phase A current,A,11796.4,11796.391019,11.7964,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_ground_0.2,fault currents,phase B current,A,0.00936345,0.000137982188075,0.05,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_ground_0.2,fault currents,phase C current,A,0.00929521,0,0.05,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_line_line_0.001,fault currents,phase A current,A,0.00922818,0,0.05,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_line_line_0.001,fault currents,phase B current,A,19285.7,19285.7364737,19.2857,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_line_line_0.001,fault currents,phase C current,A,19285.7,19285.7364737,19.2857,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_line_line_0.01,fault currents,phase A current,A,0.00922818,0,0.05,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_line_line_0.01,fault currents,phase B current,A,19184.6,19184.6142842,19.1846,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_line_line_0.01,fault currents,phase C current,A,19184.6,19184.6142842,19.1846,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_line_line_0.2,fault currents,phase A current,A,0.00922818,0,0.05,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_line_line_0.2,fault currents,phase B current,A,16759.8,16759.7844418,16.7598,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+fault_line_line_0.2,fault currents,phase C current,A,16759.8,16759.7844418,16.7598,PASS,Independent network solutions; includes OpenDSS CSV rounding.
+end_to_end_three_phase_1000_0.001,relay sequence end-to-end,maximum phase current,A,22256.4,22256.3850775,22.2564,PASS,Both electrical networks are solved independently.
+end_to_end_three_phase_1000_0.001,relay sequence end-to-end,first opening,s,0.16355,0.163549629326,0.002,PASS,Full VeraGrid fault and switching driver; negligible-impedance switch included.
+end_to_end_three_phase_1000_0.2,relay sequence end-to-end,maximum phase current,A,16413.6,16413.5709881,16.4136,PASS,Both electrical networks are solved independently.
+end_to_end_three_phase_1000_0.2,relay sequence end-to-end,first opening,s,0.18841,0.188410573482,0.002,PASS,Full VeraGrid fault and switching driver; negligible-impedance switch included.
+end_to_end_three_phase_30000_0.001,relay sequence end-to-end,maximum phase current,A,22256.4,22256.3850775,22.2564,PASS,Both electrical networks are solved independently.
+end_to_end_three_phase_30000_0.001,relay sequence end-to-end,first opening,s,,,0.002,PASS,Full VeraGrid fault and switching driver; negligible-impedance switch included.
+end_to_end_three_phase_30000_0.2,relay sequence end-to-end,maximum phase current,A,16413.6,16413.5709881,16.4136,PASS,Both electrical networks are solved independently.
+end_to_end_three_phase_30000_0.2,relay sequence end-to-end,first opening,s,,,0.002,PASS,Full VeraGrid fault and switching driver; negligible-impedance switch included.
+directional_three_phase_90,67 directional overcurrent,first opening,s,,,0.002,PASS,Uses source-terminal OpenDSS phasors; power blocking disabled.
+directional_three_phase_270,67 directional overcurrent,first opening,s,,,0.002,PASS,Uses source-terminal OpenDSS phasors; power blocking disabled.
+directional_three_phase_45,67 directional overcurrent,first opening,s,0.23,0.23,0.002,PASS,Uses source-terminal OpenDSS phasors; power blocking disabled.
+directional_three_phase_135,67 directional overcurrent,first opening,s,0.23,0.23,0.002,PASS,Uses source-terminal OpenDSS phasors; power blocking disabled.
+distance_three_phase_0.2,21 distance,first opening,s,,,0.002,PASS,Uses source-terminal OpenDSS phasors and rectangular zone-one characteristic.
+distance_three_phase_0.7,21 distance,first opening,s,0.23,0.23,0.002,PASS,Uses source-terminal OpenDSS phasors and rectangular zone-one characteristic.
+distance_three_phase_2,21 distance,first opening,s,0.23,0.23,0.002,PASS,Uses source-terminal OpenDSS phasors and rectangular zone-one characteristic.
+end_to_end_ground_1000_0.001,relay sequence end-to-end,maximum phase current,A,14242.1,14242.0815615,14.2421,PASS,Both electrical networks are solved independently.
+end_to_end_ground_1000_0.001,relay sequence end-to-end,first opening,s,0.20165,0.201647712721,0.002,PASS,Full VeraGrid fault and switching driver; negligible-impedance switch included.
+end_to_end_ground_1000_0.2,relay sequence end-to-end,maximum phase current,A,11796.4,11796.3867084,11.7964,PASS,Both electrical networks are solved independently.
+end_to_end_ground_1000_0.2,relay sequence end-to-end,first opening,s,0.22106,0.221064284346,0.002,PASS,Full VeraGrid fault and switching driver; negligible-impedance switch included.
+end_to_end_ground_30000_0.001,relay sequence end-to-end,maximum phase current,A,14242.1,14242.0815615,14.2421,PASS,Both electrical networks are solved independently.
+end_to_end_ground_30000_0.001,relay sequence end-to-end,first opening,s,,,0.002,PASS,Full VeraGrid fault and switching driver; negligible-impedance switch included.
+end_to_end_ground_30000_0.2,relay sequence end-to-end,maximum phase current,A,11796.4,11796.3867084,11.7964,PASS,Both electrical networks are solved independently.
+end_to_end_ground_30000_0.2,relay sequence end-to-end,first opening,s,,,0.002,PASS,Full VeraGrid fault and switching driver; negligible-impedance switch included.
+directional_ground_90,67 directional overcurrent,first opening,s,,,0.002,PASS,Uses source-terminal OpenDSS phasors; power blocking disabled.
+directional_ground_270,67 directional overcurrent,first opening,s,,,0.002,PASS,Uses source-terminal OpenDSS phasors; power blocking disabled.
+directional_ground_45,67 directional overcurrent,first opening,s,0.23,0.23,0.002,PASS,Uses source-terminal OpenDSS phasors; power blocking disabled.
+directional_ground_135,67 directional overcurrent,first opening,s,0.23,0.23,0.002,PASS,Uses source-terminal OpenDSS phasors; power blocking disabled.
+distance_ground_0.2,21 distance,first opening,s,0.23,0.23,0.002,PASS,Uses source-terminal OpenDSS phasors and rectangular zone-one characteristic.
+distance_ground_0.7,21 distance,first opening,s,0.23,0.23,0.002,PASS,Uses source-terminal OpenDSS phasors and rectangular zone-one characteristic.
+distance_ground_2,21 distance,first opening,s,0.23,0.23,0.002,PASS,Uses source-terminal OpenDSS phasors and rectangular zone-one characteristic.
+coordination_three_phase_1000_10000,primary-backup coordination,coordination margin,s,1.26023,1.26022553316,0.00378069,PASS,Primary and backup run separately at the same unchanged fault; backup breaker delay is excluded.
+coordination_three_phase_1000_10000,primary-backup coordination,coordination decision,1=yes; 0=no,1,1,0,PASS,
+coordination_three_phase_10000_1000,primary-backup coordination,coordination margin,s,-0.30761,-0.307613167757,0.002,PASS,Primary and backup run separately at the same unchanged fault; backup breaker delay is excluded.
+coordination_three_phase_10000_1000,primary-backup coordination,coordination decision,1=yes; 0=no,0,0,0,PASS,
+coordination_three_phase_1000_30000,primary-backup coordination,coordination margin,s,,,0.002,PASS,Primary and backup run separately at the same unchanged fault; backup breaker delay is excluded.
+coordination_three_phase_1000_30000,primary-backup coordination,coordination decision,1=yes; 0=no,,,0,PASS,
+coordination_ground_1000_10000,primary-backup coordination,coordination margin,s,2.87834,2.87830550639,0.00863502,PASS,Primary and backup run separately at the same unchanged fault; backup breaker delay is excluded.
+coordination_ground_1000_10000,primary-backup coordination,coordination decision,1=yes; 0=no,1,1,0,PASS,
+coordination_ground_10000_1000,primary-backup coordination,coordination margin,s,-0.79631,-0.796333992933,0.00238893,PASS,Primary and backup run separately at the same unchanged fault; backup breaker delay is excluded.
+coordination_ground_10000_1000,primary-backup coordination,coordination decision,1=yes; 0=no,0,0,0,PASS,
+coordination_ground_1000_30000,primary-backup coordination,coordination margin,s,,,0.002,PASS,Primary and backup run separately at the same unchanged fault; backup breaker delay is excluded.
+coordination_ground_1000_30000,primary-backup coordination,coordination decision,1=yes; 0=no,,,0,PASS,
+reverse_power_three_phase_terminal_1_1,32 reverse power,terminal active power,kW,160107.776355,160010.25,1601.07776355,PASS,OpenDSS voltage angle export is rounded to 0.1 degree.
+reverse_power_three_phase_terminal_1_1,32 reverse power,first opening,s,,,0.002,PASS,Independent electrical solutions and native reverse-power element.
+reverse_power_three_phase_terminal_1_100000,32 reverse power,terminal active power,kW,160107.776355,160010.25,1601.07776355,PASS,OpenDSS voltage angle export is rounded to 0.1 degree.
+reverse_power_three_phase_terminal_1_100000,32 reverse power,first opening,s,,,0.002,PASS,Independent electrical solutions and native reverse-power element.
+reverse_power_three_phase_terminal_2_1,32 reverse power,terminal active power,kW,-14546.410006,-14546.3876953,145.46410006,PASS,OpenDSS voltage angle export is rounded to 0.1 degree.
+reverse_power_three_phase_terminal_2_1,32 reverse power,first opening,s,0.23,0.23,0.002,PASS,Independent electrical solutions and native reverse-power element.
+reverse_power_three_phase_terminal_2_100000,32 reverse power,terminal active power,kW,-14546.410006,-14546.3876953,145.46410006,PASS,OpenDSS voltage angle export is rounded to 0.1 degree.
+reverse_power_three_phase_terminal_2_100000,32 reverse power,first opening,s,,,0.002,PASS,Independent electrical solutions and native reverse-power element.
+reverse_power_ground_terminal_1_1,32 reverse power,terminal active power,kW,35358.7158626,35339.59375,353.587158626,PASS,OpenDSS voltage angle export is rounded to 0.1 degree.
+reverse_power_ground_terminal_1_1,32 reverse power,first opening,s,,,0.002,PASS,Independent electrical solutions and native reverse-power element.
+reverse_power_ground_terminal_1_100000,32 reverse power,terminal active power,kW,35358.7158626,35339.59375,353.587158626,PASS,OpenDSS voltage angle export is rounded to 0.1 degree.
+reverse_power_ground_terminal_1_100000,32 reverse power,first opening,s,,,0.002,PASS,Independent electrical solutions and native reverse-power element.
+reverse_power_ground_terminal_2_1,32 reverse power,terminal active power,kW,-2000.35731052,-2000.35253906,20.0035731052,PASS,OpenDSS voltage angle export is rounded to 0.1 degree.
+reverse_power_ground_terminal_2_1,32 reverse power,first opening,s,0.23,0.23,0.002,PASS,Independent electrical solutions and native reverse-power element.
+reverse_power_ground_terminal_2_100000,32 reverse power,terminal active power,kW,-2000.35731052,-2000.35253906,20.0035731052,PASS,OpenDSS voltage angle export is rounded to 0.1 degree.
+reverse_power_ground_terminal_2_100000,32 reverse power,first opening,s,,,0.002,PASS,Independent electrical solutions and native reverse-power element.
+phase_inverse_1000_dial_0.5,51 phase inverse,first opening,s,0.10217,0.102173227175,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_inverse_1000_dial_1.5,51 phase inverse,first opening,s,0.22652,0.226519681525,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_inverse_10000_dial_0.5,51 phase inverse,first opening,s,0.49413,0.494132606721,0.00148239,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_inverse_10000_dial_1.5,51 phase inverse,first opening,s,1.4024,1.40239782016,0.0042072,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_inverse_18000_dial_0.5,51 phase inverse,first opening,s,1.3764,1.37641203068,0.0041292,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_inverse_18000_dial_1.5,51 phase inverse,first opening,s,4.0492,4.04923609203,0.0121476,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_inverse_30000_dial_0.5,51 phase inverse,first opening,s,,,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_inverse_30000_dial_1.5,51 phase inverse,first opening,s,,,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_inverse_1000_dial_0.5,51N ground inverse,first opening,s,0.12116,0.121162871104,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_inverse_1000_dial_1.5,51N ground inverse,first opening,s,0.28349,0.283488613312,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_inverse_10000_dial_0.5,51N ground inverse,first opening,s,1.0398,1.03981995758,0.0031194,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_inverse_10000_dial_1.5,51N ground inverse,first opening,s,3.0395,3.03945987275,0.0091185,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_inverse_18000_dial_0.5,51N ground inverse,first opening,s,,,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_inverse_18000_dial_1.5,51N ground inverse,first opening,s,,,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_inverse_30000_dial_0.5,51N ground inverse,first opening,s,,,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_inverse_30000_dial_1.5,51N ground inverse,first opening,s,,,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_definite_1000_delay_0.5,50/51 phase definite,first opening,s,0.54,0.54,0.00162,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_definite_1000_delay_1.5,50/51 phase definite,first opening,s,1.54,1.54,0.00462,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_definite_10000_delay_0.5,50/51 phase definite,first opening,s,0.54,0.54,0.00162,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_definite_10000_delay_1.5,50/51 phase definite,first opening,s,1.54,1.54,0.00462,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_definite_18000_delay_0.5,50/51 phase definite,first opening,s,0.54,0.54,0.00162,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_definite_18000_delay_1.5,50/51 phase definite,first opening,s,1.54,1.54,0.00462,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_definite_30000_delay_0.5,50/51 phase definite,first opening,s,,,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_definite_30000_delay_1.5,50/51 phase definite,first opening,s,,,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_definite_1000_delay_0.5,50N/51N ground definite,first opening,s,0.54,0.54,0.00162,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_definite_1000_delay_1.5,50N/51N ground definite,first opening,s,1.54,1.54,0.00462,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_definite_10000_delay_0.5,50N/51N ground definite,first opening,s,0.54,0.54,0.00162,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_definite_10000_delay_1.5,50N/51N ground definite,first opening,s,1.54,1.54,0.00462,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_definite_18000_delay_0.5,50N/51N ground definite,first opening,s,,,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_definite_18000_delay_1.5,50N/51N ground definite,first opening,s,,,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_definite_30000_delay_0.5,50N/51N ground definite,first opening,s,,,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_definite_30000_delay_1.5,50N/51N ground definite,first opening,s,,,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+instant_10000_breaker_0,50 phase instantaneous,first opening,s,0.01,0.01,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+instant_10000_breaker_0.05,50 phase instantaneous,first opening,s,0.11,0.06,0.001,DIFFERENT,OpenDSS current comes from its exported pre-operation feeder solution. OpenDSS-C adds breaker time inside its instantaneous logic and again when queueing.
+instant_30000_breaker_0,50 phase instantaneous,first opening,s,0.12435,0.12434645435,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+instant_30000_breaker_0.05,50 phase instantaneous,first opening,s,0.17435,0.17434645435,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution. OpenDSS-C adds breaker time inside its instantaneous logic and again when queueing.
+ground_instant_5000_breaker_0,50N ground instantaneous,first opening,s,0.01,0.01,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_instant_5000_breaker_0.05,50N ground instantaneous,first opening,s,0.11,0.06,0.001,DIFFERENT,OpenDSS current comes from its exported pre-operation feeder solution. OpenDSS-C adds breaker time inside its instantaneous logic and again when queueing.
+ground_instant_20000_breaker_0,50N ground instantaneous,first opening,s,0.16233,0.162325742208,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+ground_instant_20000_breaker_0.05,50N ground instantaneous,first opening,s,0.21233,0.212325742208,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution. OpenDSS-C adds breaker time inside its instantaneous logic and again when queueing.
+phase_curve_boundary_0.999,51 phase inverse,first opening,s,,,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_curve_boundary_1.001,51 phase inverse,first opening,s,4.032,4.03200571288,0.012096,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_curve_boundary_1.999,51 phase inverse,first opening,s,1.041,1.04099917801,0.003123,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_curve_boundary_2.001,51 phase inverse,first opening,s,1.0395,1.03949946481,0.0031185,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_curve_boundary_9.999,51 phase inverse,first opening,s,0.24002,0.240019844892,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+phase_curve_boundary_10.001,51 phase inverse,first opening,s,0.23999,0.239987865191,0.001,PASS,OpenDSS current comes from its exported pre-operation feeder solution.
+46_three_phase_1000_0,46 negative current,first opening,s,,,0.001,PASS,Negative sequence is reconstructed from exported OpenDSS current phasors.
+46_three_phase_1000_0.15,46 negative current,first opening,s,,,0.001,PASS,Negative sequence is reconstructed from exported OpenDSS current phasors.
+46_three_phase_5000_0,46 negative current,first opening,s,,,0.001,PASS,Negative sequence is reconstructed from exported OpenDSS current phasors.
+46_three_phase_5000_0.15,46 negative current,first opening,s,,,0.001,PASS,Negative sequence is reconstructed from exported OpenDSS current phasors.
+46_three_phase_30000_0,46 negative current,first opening,s,,,0.001,PASS,Negative sequence is reconstructed from exported OpenDSS current phasors.
+46_three_phase_30000_0.15,46 negative current,first opening,s,,,0.001,PASS,Negative sequence is reconstructed from exported OpenDSS current phasors.
+46_ground_1000_0,46 negative current,first opening,s,0.074992,0.0749919021743,0.001,PASS,Negative sequence is reconstructed from exported OpenDSS current phasors.
+46_ground_1000_0.15,46 negative current,first opening,s,0.18,0.18,0.001,PASS,Negative sequence is reconstructed from exported OpenDSS current phasors.
+46_ground_5000_0,46 negative current,first opening,s,1.1548,1.15479755436,0.0034644,PASS,Negative sequence is reconstructed from exported OpenDSS current phasors.
+46_ground_5000_0.15,46 negative current,first opening,s,0.18,0.18,0.001,PASS,Negative sequence is reconstructed from exported OpenDSS current phasors.
+46_ground_30000_0,46 negative current,first opening,s,,,0.001,PASS,Negative sequence is reconstructed from exported OpenDSS current phasors.
+46_ground_30000_0.15,46 negative current,first opening,s,,,0.001,PASS,Negative sequence is reconstructed from exported OpenDSS current phasors.
+undervoltage_no_pickup_three_phase,27 undervoltage,first opening,s,,,0.001,PASS,Independent network solutions and native VeraGrid voltage element.
+undervoltage_no_pickup_ground,27 undervoltage,first opening,s,,,0.001,PASS,Independent network solutions and native VeraGrid voltage element.
+undervoltage_three_phase_0.001,27 undervoltage,first opening,s,0.13,0.13,0.001,PASS,Independent network solutions and native VeraGrid voltage element.
+undervoltage_three_phase_0.2,27 undervoltage,first opening,s,0.33,0.33,0.001,PASS,Independent network solutions and native VeraGrid voltage element.
+undervoltage_ground_0.001,27 undervoltage,first opening,s,0.13,0.13,0.001,PASS,Independent network solutions and native VeraGrid voltage element.
+undervoltage_ground_0.2,27 undervoltage,first opening,s,0.33,0.33,0.001,PASS,Independent network solutions and native VeraGrid voltage element.
+overvoltage_three_phase_0.001,59 overvoltage,first opening,s,,,0.001,PASS,Independent network solutions and native VeraGrid voltage element.
+overvoltage_three_phase_0.2,59 overvoltage,first opening,s,0.13,0.13,0.001,PASS,Independent network solutions and native VeraGrid voltage element.
+overvoltage_ground_0.001,59 overvoltage,first opening,s,0.53,0.53,0.00159,PASS,Independent network solutions and native VeraGrid voltage element.
+overvoltage_ground_0.2,59 overvoltage,first opening,s,0.53,0.53,0.00159,PASS,Independent network solutions and native VeraGrid voltage element.
+negative_voltage_three_phase_0.001,47 negative voltage,negative sequence voltage,p.u.,1.64487586111e-19,7.76102168643e-11,0.002,PASS,OpenDSS angle export is rounded to 0.1 degree.
+negative_voltage_three_phase_0.001,47 negative voltage,first opening,s,,,0.001,PASS,Independent network solutions and native VeraGrid voltage element.
+negative_voltage_three_phase_0.2,47 negative voltage,negative sequence voltage,p.u.,2.3539547136e-17,9.93410775862e-09,0.002,PASS,OpenDSS angle export is rounded to 0.1 degree.
+negative_voltage_three_phase_0.2,47 negative voltage,first opening,s,,,0.001,PASS,Independent network solutions and native VeraGrid voltage element.
+negative_voltage_ground_0.001,47 negative voltage,negative sequence voltage,p.u.,0.213130941366,0.213057473302,0.002,PASS,OpenDSS angle export is rounded to 0.1 degree.
+negative_voltage_ground_0.001,47 negative voltage,first opening,s,0.23,0.23,0.001,PASS,Independent network solutions and native VeraGrid voltage element.
+negative_voltage_ground_0.2,47 negative voltage,negative sequence voltage,p.u.,0.1763476805,0.176470592618,0.002,PASS,OpenDSS angle export is rounded to 0.1 degree.
+negative_voltage_ground_0.2,47 negative voltage,first opening,s,0.23,0.23,0.001,PASS,Independent network solutions and native VeraGrid voltage element.
+fuse_recloser_three_phase_0.05,fuse-recloser coordination sequence,recloser open count,events,0,0,0,PASS,
+fuse_recloser_three_phase_0.05,fuse-recloser coordination sequence,recloser close count,events,0,0,0,PASS,
+fuse_recloser_three_phase_0.05,fuse-recloser coordination sequence,fuse phase A opens,s,0.05,0.05,0.002,PASS,Includes changed phase currents after earlier switch operations.
+fuse_recloser_three_phase_0.05,fuse-recloser coordination sequence,fuse phase B opens,s,0.05,0.05,0.002,PASS,Includes changed phase currents after earlier switch operations.
+fuse_recloser_three_phase_0.05,fuse-recloser coordination sequence,fuse phase C opens,s,0.05,0.05,0.002,PASS,Includes changed phase currents after earlier switch operations.
+fuse_recloser_three_phase_0.3,fuse-recloser coordination sequence,recloser open count,events,1,1,0,PASS,
+fuse_recloser_three_phase_0.3,fuse-recloser coordination sequence,recloser open 1,s,0.1,0.1,0.002,PASS,Independent phase-domain solutions; both protections operate in the same simulation.
+fuse_recloser_three_phase_0.3,fuse-recloser coordination sequence,recloser close count,events,1,1,0,PASS,
+fuse_recloser_three_phase_0.3,fuse-recloser coordination sequence,recloser close 1,s,0.6,0.6,0.002,PASS,Independent phase-domain solutions; both protections operate in the same simulation.
+fuse_recloser_three_phase_0.3,fuse-recloser coordination sequence,fuse phase A opens,s,0.9,0.9,0.0027,PASS,Includes changed phase currents after earlier switch operations.
+fuse_recloser_three_phase_0.3,fuse-recloser coordination sequence,fuse phase B opens,s,0.9,0.9,0.0027,PASS,Includes changed phase currents after earlier switch operations.
+fuse_recloser_three_phase_0.3,fuse-recloser coordination sequence,fuse phase C opens,s,0.9,0.9,0.0027,PASS,Includes changed phase currents after earlier switch operations.
+fuse_recloser_ground_0.05,fuse-recloser coordination sequence,recloser open count,events,0,0,0,PASS,
+fuse_recloser_ground_0.05,fuse-recloser coordination sequence,recloser close count,events,0,0,0,PASS,
+fuse_recloser_ground_0.05,fuse-recloser coordination sequence,fuse phase A opens,s,0.05,0.05,0.002,PASS,Includes changed phase currents after earlier switch operations.
+fuse_recloser_ground_0.05,fuse-recloser coordination sequence,fuse phase B opens,s,,,0.002,PASS,Includes changed phase currents after earlier switch operations.
+fuse_recloser_ground_0.05,fuse-recloser coordination sequence,fuse phase C opens,s,,,0.002,PASS,Includes changed phase currents after earlier switch operations.
+fuse_recloser_ground_0.3,fuse-recloser coordination sequence,recloser open count,events,1,1,0,PASS,
+fuse_recloser_ground_0.3,fuse-recloser coordination sequence,recloser open 1,s,0.1,0.1,0.002,PASS,Independent phase-domain solutions; both protections operate in the same simulation.
+fuse_recloser_ground_0.3,fuse-recloser coordination sequence,recloser close count,events,1,1,0,PASS,
+fuse_recloser_ground_0.3,fuse-recloser coordination sequence,recloser close 1,s,0.6,0.6,0.002,PASS,Independent phase-domain solutions; both protections operate in the same simulation.
+fuse_recloser_ground_0.3,fuse-recloser coordination sequence,fuse phase A opens,s,0.9,0.9,0.0027,PASS,Includes changed phase currents after earlier switch operations.
+fuse_recloser_ground_0.3,fuse-recloser coordination sequence,fuse phase B opens,s,,,0.002,PASS,Includes changed phase currents after earlier switch operations.
+fuse_recloser_ground_0.3,fuse-recloser coordination sequence,fuse phase C opens,s,,,0.002,PASS,Includes changed phase currents after earlier switch operations.
+fuse_sequence_three_phase_1000_0.01,fuse sequence end-to-end,phase A pole opens,s,0.17435,0.174346560595,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_three_phase_1000_0.01,fuse sequence end-to-end,phase B pole opens,s,0.17435,0.174346553954,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_three_phase_1000_0.01,fuse sequence end-to-end,phase C pole opens,s,0.17435,0.174346553954,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_three_phase_1000_0.2,fuse sequence end-to-end,phase A pole opens,s,0.19841,0.198410573482,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_three_phase_1000_0.2,fuse sequence end-to-end,phase B pole opens,s,0.19841,0.198410562849,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_three_phase_1000_0.2,fuse sequence end-to-end,phase C pole opens,s,0.19841,0.198410573482,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_three_phase_30000_0.01,fuse sequence end-to-end,phase A pole opens,s,,,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_three_phase_30000_0.01,fuse sequence end-to-end,phase B pole opens,s,,,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_three_phase_30000_0.01,fuse sequence end-to-end,phase C pole opens,s,,,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_three_phase_30000_0.2,fuse sequence end-to-end,phase A pole opens,s,,,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_three_phase_30000_0.2,fuse sequence end-to-end,phase B pole opens,s,,,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_three_phase_30000_0.2,fuse sequence end-to-end,phase C pole opens,s,,,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_ground_1000_0.01,fuse sequence end-to-end,phase A pole opens,s,0.21233,0.212325908891,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_ground_1000_0.01,fuse sequence end-to-end,phase B pole opens,s,,,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_ground_1000_0.01,fuse sequence end-to-end,phase C pole opens,s,,,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_ground_1000_0.2,fuse sequence end-to-end,phase A pole opens,s,0.23106,0.231064275321,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_ground_1000_0.2,fuse sequence end-to-end,phase B pole opens,s,,,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_ground_1000_0.2,fuse sequence end-to-end,phase C pole opens,s,,,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_ground_30000_0.01,fuse sequence end-to-end,phase A pole opens,s,,,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_ground_30000_0.01,fuse sequence end-to-end,phase B pole opens,s,,,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_ground_30000_0.01,fuse sequence end-to-end,phase C pole opens,s,,,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_ground_30000_0.2,fuse sequence end-to-end,phase A pole opens,s,,,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_ground_30000_0.2,fuse sequence end-to-end,phase B pole opens,s,,,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_sequence_ground_30000_0.2,fuse sequence end-to-end,phase C pole opens,s,,,0.002,PASS,Independent phase-domain fault and pole-by-pole switching sequence.
+fuse_three_phase_1000_0,fuse melting,first pole opens,s,0.12435,0.124346507472,0.001,PASS,Independent fault solve; first operation only because later pole currents change.
+fuse_three_phase_1000_0.05,fuse melting,first pole opens,s,0.17435,0.174346507472,0.001,PASS,Independent fault solve; first operation only because later pole currents change.
+fuse_three_phase_10000_0,fuse melting,first pole opens,s,0.90827,0.908265857932,0.00272481,PASS,Independent fault solve; first operation only because later pole currents change.
+fuse_three_phase_10000_0.05,fuse melting,first pole opens,s,0.95827,0.958265857932,0.00287481,PASS,Independent fault solve; first operation only because later pole currents change.
+fuse_three_phase_30000_0,fuse melting,first pole opens,s,,,0.001,PASS,Independent fault solve; first operation only because later pole currents change.
+fuse_three_phase_30000_0.05,fuse melting,first pole opens,s,,,0.001,PASS,Independent fault solve; first operation only because later pole currents change.
+fuse_ground_1000_0,fuse melting,first pole opens,s,0.16233,0.162325881899,0.001,PASS,Independent fault solve; first operation only because later pole currents change.
+fuse_ground_1000_0.05,fuse melting,first pole opens,s,0.21233,0.212325881899,0.001,PASS,Independent fault solve; first operation only because later pole currents change.
+fuse_ground_10000_0,fuse melting,first pole opens,s,1.9996,1.99964563156,0.0059988,PASS,Independent fault solve; first operation only because later pole currents change.
+fuse_ground_10000_0.05,fuse melting,first pole opens,s,2.0496,2.04964563156,0.0061488,PASS,Independent fault solve; first operation only because later pole currents change.
+fuse_ground_30000_0,fuse melting,first pole opens,s,,,0.001,PASS,Independent fault solve; first operation only because later pole currents change.
+fuse_ground_30000_0.05,fuse melting,first pole opens,s,,,0.001,PASS,Independent fault solve; first operation only because later pole currents change.
+recloser_end_to_end_2_shots,recloser sequence end-to-end,maximum phase current,A,22020,22019.9693088,22.02,PASS,Independently solved fault with a negligible-impedance switch.
+recloser_end_to_end_2_shots,recloser sequence end-to-end,switching event count,events,3,3,0,PASS,
+recloser_end_to_end_2_shots,recloser sequence end-to-end,lockout,1=yes; 0=no,1,1,0,PASS,
+recloser_end_to_end_2_shots,recloser sequence end-to-end,event 1 action,1=open; 2=close,1,1,0,PASS,
+recloser_end_to_end_2_shots,recloser sequence end-to-end,event 1 time,s,0.12435,0.124346553954,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_end_to_end_2_shots,recloser sequence end-to-end,event 2 action,1=open; 2=close,2,2,0,PASS,
+recloser_end_to_end_2_shots,recloser sequence end-to-end,event 2 time,s,0.62435,0.624346553954,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_end_to_end_2_shots,recloser sequence end-to-end,event 3 action,1=open; 2=close,1,1,0,PASS,
+recloser_end_to_end_2_shots,recloser sequence end-to-end,event 3 time,s,0.87304,0.873039661863,0.00261912,PASS,Constant current on each closed shot; fault remains present.
+recloser_end_to_end_3_shots,recloser sequence end-to-end,maximum phase current,A,22020,22019.9693088,22.02,PASS,Independently solved fault with a negligible-impedance switch.
+recloser_end_to_end_3_shots,recloser sequence end-to-end,switching event count,events,5,5,0,PASS,
+recloser_end_to_end_3_shots,recloser sequence end-to-end,lockout,1=yes; 0=no,1,1,0,PASS,
+recloser_end_to_end_3_shots,recloser sequence end-to-end,event 1 action,1=open; 2=close,1,1,0,PASS,
+recloser_end_to_end_3_shots,recloser sequence end-to-end,event 1 time,s,0.12435,0.124346553954,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_end_to_end_3_shots,recloser sequence end-to-end,event 2 action,1=open; 2=close,2,2,0,PASS,
+recloser_end_to_end_3_shots,recloser sequence end-to-end,event 2 time,s,0.62435,0.624346553954,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_end_to_end_3_shots,recloser sequence end-to-end,event 3 action,1=open; 2=close,1,1,0,PASS,
+recloser_end_to_end_3_shots,recloser sequence end-to-end,event 3 time,s,0.87304,0.873039661863,0.00261912,PASS,Constant current on each closed shot; fault remains present.
+recloser_end_to_end_3_shots,recloser sequence end-to-end,event 4 action,1=open; 2=close,2,2,0,PASS,
+recloser_end_to_end_3_shots,recloser sequence end-to-end,event 4 time,s,1.873,1.87303966186,0.005619,PASS,Constant current on each closed shot; fault remains present.
+recloser_end_to_end_3_shots,recloser sequence end-to-end,event 5 action,1=open; 2=close,1,1,0,PASS,
+recloser_end_to_end_3_shots,recloser sequence end-to-end,event 5 time,s,2.1217,2.12173276977,0.0063651,PASS,Constant current on each closed shot; fault remains present.
+recloser_end_to_end_4_shots,recloser sequence end-to-end,maximum phase current,A,22020,22019.9693088,22.02,PASS,Independently solved fault with a negligible-impedance switch.
+recloser_end_to_end_4_shots,recloser sequence end-to-end,switching event count,events,7,7,0,PASS,
+recloser_end_to_end_4_shots,recloser sequence end-to-end,lockout,1=yes; 0=no,1,1,0,PASS,
+recloser_end_to_end_4_shots,recloser sequence end-to-end,event 1 action,1=open; 2=close,1,1,0,PASS,
+recloser_end_to_end_4_shots,recloser sequence end-to-end,event 1 time,s,0.12435,0.124346553954,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_end_to_end_4_shots,recloser sequence end-to-end,event 2 action,1=open; 2=close,2,2,0,PASS,
+recloser_end_to_end_4_shots,recloser sequence end-to-end,event 2 time,s,0.62435,0.624346553954,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_end_to_end_4_shots,recloser sequence end-to-end,event 3 action,1=open; 2=close,1,1,0,PASS,
+recloser_end_to_end_4_shots,recloser sequence end-to-end,event 3 time,s,0.87304,0.873039661863,0.00261912,PASS,Constant current on each closed shot; fault remains present.
+recloser_end_to_end_4_shots,recloser sequence end-to-end,event 4 action,1=open; 2=close,2,2,0,PASS,
+recloser_end_to_end_4_shots,recloser sequence end-to-end,event 4 time,s,1.873,1.87303966186,0.005619,PASS,Constant current on each closed shot; fault remains present.
+recloser_end_to_end_4_shots,recloser sequence end-to-end,event 5 action,1=open; 2=close,1,1,0,PASS,
+recloser_end_to_end_4_shots,recloser sequence end-to-end,event 5 time,s,2.1217,2.12173276977,0.0063651,PASS,Constant current on each closed shot; fault remains present.
+recloser_end_to_end_4_shots,recloser sequence end-to-end,event 6 action,1=open; 2=close,2,2,0,PASS,
+recloser_end_to_end_4_shots,recloser sequence end-to-end,event 6 time,s,3.6217,3.62173276977,0.0108651,PASS,Constant current on each closed shot; fault remains present.
+recloser_end_to_end_4_shots,recloser sequence end-to-end,event 7 action,1=open; 2=close,1,1,0,PASS,
+recloser_end_to_end_4_shots,recloser sequence end-to-end,event 7 time,s,3.8704,3.87042587768,0.0116112,PASS,Constant current on each closed shot; fault remains present.
+recloser_2_shots_1_fast,recloser sequence,switching event count,events,3,3,0,PASS,
+recloser_2_shots_1_fast,recloser sequence,lockout,1=yes; 0=no,1,1,0,PASS,
+recloser_2_shots_1_fast,recloser sequence,event 1 action,1=open; 2=close,1,1,0,PASS,
+recloser_2_shots_1_fast,recloser sequence,event 1 time,s,0.12435,0.12434645435,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_2_shots_1_fast,recloser sequence,event 2 action,1=open; 2=close,2,2,0,PASS,
+recloser_2_shots_1_fast,recloser sequence,event 2 time,s,0.62435,0.62434645435,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_2_shots_1_fast,recloser sequence,event 3 action,1=open; 2=close,1,1,0,PASS,
+recloser_2_shots_1_fast,recloser sequence,event 3 time,s,0.87304,0.873039363051,0.00261912,PASS,Constant current on each closed shot; fault remains present.
+recloser_2_shots_2_fast,recloser sequence,switching event count,events,3,3,0,PASS,
+recloser_2_shots_2_fast,recloser sequence,lockout,1=yes; 0=no,1,1,0,PASS,
+recloser_2_shots_2_fast,recloser sequence,event 1 action,1=open; 2=close,1,1,0,PASS,
+recloser_2_shots_2_fast,recloser sequence,event 1 time,s,0.12435,0.12434645435,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_2_shots_2_fast,recloser sequence,event 2 action,1=open; 2=close,2,2,0,PASS,
+recloser_2_shots_2_fast,recloser sequence,event 2 time,s,0.62435,0.62434645435,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_2_shots_2_fast,recloser sequence,event 3 action,1=open; 2=close,1,1,0,PASS,
+recloser_2_shots_2_fast,recloser sequence,event 3 time,s,0.74869,0.7486929087,0.00224607,PASS,Constant current on each closed shot; fault remains present.
+recloser_3_shots_1_fast,recloser sequence,switching event count,events,5,5,0,PASS,
+recloser_3_shots_1_fast,recloser sequence,lockout,1=yes; 0=no,1,1,0,PASS,
+recloser_3_shots_1_fast,recloser sequence,event 1 action,1=open; 2=close,1,1,0,PASS,
+recloser_3_shots_1_fast,recloser sequence,event 1 time,s,0.12435,0.12434645435,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_3_shots_1_fast,recloser sequence,event 2 action,1=open; 2=close,2,2,0,PASS,
+recloser_3_shots_1_fast,recloser sequence,event 2 time,s,0.62435,0.62434645435,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_3_shots_1_fast,recloser sequence,event 3 action,1=open; 2=close,1,1,0,PASS,
+recloser_3_shots_1_fast,recloser sequence,event 3 time,s,0.87304,0.873039363051,0.00261912,PASS,Constant current on each closed shot; fault remains present.
+recloser_3_shots_1_fast,recloser sequence,event 4 action,1=open; 2=close,2,2,0,PASS,
+recloser_3_shots_1_fast,recloser sequence,event 4 time,s,1.873,1.87303936305,0.005619,PASS,Constant current on each closed shot; fault remains present.
+recloser_3_shots_1_fast,recloser sequence,event 5 action,1=open; 2=close,1,1,0,PASS,
+recloser_3_shots_1_fast,recloser sequence,event 5 time,s,2.1217,2.12173227175,0.0063651,PASS,Constant current on each closed shot; fault remains present.
+recloser_3_shots_2_fast,recloser sequence,switching event count,events,5,5,0,PASS,
+recloser_3_shots_2_fast,recloser sequence,lockout,1=yes; 0=no,1,1,0,PASS,
+recloser_3_shots_2_fast,recloser sequence,event 1 action,1=open; 2=close,1,1,0,PASS,
+recloser_3_shots_2_fast,recloser sequence,event 1 time,s,0.12435,0.12434645435,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_3_shots_2_fast,recloser sequence,event 2 action,1=open; 2=close,2,2,0,PASS,
+recloser_3_shots_2_fast,recloser sequence,event 2 time,s,0.62435,0.62434645435,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_3_shots_2_fast,recloser sequence,event 3 action,1=open; 2=close,1,1,0,PASS,
+recloser_3_shots_2_fast,recloser sequence,event 3 time,s,0.74869,0.7486929087,0.00224607,PASS,Constant current on each closed shot; fault remains present.
+recloser_3_shots_2_fast,recloser sequence,event 4 action,1=open; 2=close,2,2,0,PASS,
+recloser_3_shots_2_fast,recloser sequence,event 4 time,s,1.7487,1.7486929087,0.0052461,PASS,Constant current on each closed shot; fault remains present.
+recloser_3_shots_2_fast,recloser sequence,event 5 action,1=open; 2=close,1,1,0,PASS,
+recloser_3_shots_2_fast,recloser sequence,event 5 time,s,1.9974,1.9973858174,0.0059922,PASS,Constant current on each closed shot; fault remains present.
+recloser_4_shots_1_fast,recloser sequence,switching event count,events,7,7,0,PASS,
+recloser_4_shots_1_fast,recloser sequence,lockout,1=yes; 0=no,1,1,0,PASS,
+recloser_4_shots_1_fast,recloser sequence,event 1 action,1=open; 2=close,1,1,0,PASS,
+recloser_4_shots_1_fast,recloser sequence,event 1 time,s,0.12435,0.12434645435,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_4_shots_1_fast,recloser sequence,event 2 action,1=open; 2=close,2,2,0,PASS,
+recloser_4_shots_1_fast,recloser sequence,event 2 time,s,0.62435,0.62434645435,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_4_shots_1_fast,recloser sequence,event 3 action,1=open; 2=close,1,1,0,PASS,
+recloser_4_shots_1_fast,recloser sequence,event 3 time,s,0.87304,0.873039363051,0.00261912,PASS,Constant current on each closed shot; fault remains present.
+recloser_4_shots_1_fast,recloser sequence,event 4 action,1=open; 2=close,2,2,0,PASS,
+recloser_4_shots_1_fast,recloser sequence,event 4 time,s,1.873,1.87303936305,0.005619,PASS,Constant current on each closed shot; fault remains present.
+recloser_4_shots_1_fast,recloser sequence,event 5 action,1=open; 2=close,1,1,0,PASS,
+recloser_4_shots_1_fast,recloser sequence,event 5 time,s,2.1217,2.12173227175,0.0063651,PASS,Constant current on each closed shot; fault remains present.
+recloser_4_shots_1_fast,recloser sequence,event 6 action,1=open; 2=close,2,2,0,PASS,
+recloser_4_shots_1_fast,recloser sequence,event 6 time,s,3.6217,3.62173227175,0.0108651,PASS,Constant current on each closed shot; fault remains present.
+recloser_4_shots_1_fast,recloser sequence,event 7 action,1=open; 2=close,1,1,0,PASS,
+recloser_4_shots_1_fast,recloser sequence,event 7 time,s,3.8704,3.87042518045,0.0116112,PASS,Constant current on each closed shot; fault remains present.
+recloser_4_shots_2_fast,recloser sequence,switching event count,events,7,7,0,PASS,
+recloser_4_shots_2_fast,recloser sequence,lockout,1=yes; 0=no,1,1,0,PASS,
+recloser_4_shots_2_fast,recloser sequence,event 1 action,1=open; 2=close,1,1,0,PASS,
+recloser_4_shots_2_fast,recloser sequence,event 1 time,s,0.12435,0.12434645435,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_4_shots_2_fast,recloser sequence,event 2 action,1=open; 2=close,2,2,0,PASS,
+recloser_4_shots_2_fast,recloser sequence,event 2 time,s,0.62435,0.62434645435,0.002,PASS,Constant current on each closed shot; fault remains present.
+recloser_4_shots_2_fast,recloser sequence,event 3 action,1=open; 2=close,1,1,0,PASS,
+recloser_4_shots_2_fast,recloser sequence,event 3 time,s,0.74869,0.7486929087,0.00224607,PASS,Constant current on each closed shot; fault remains present.
+recloser_4_shots_2_fast,recloser sequence,event 4 action,1=open; 2=close,2,2,0,PASS,
+recloser_4_shots_2_fast,recloser sequence,event 4 time,s,1.7487,1.7486929087,0.0052461,PASS,Constant current on each closed shot; fault remains present.
+recloser_4_shots_2_fast,recloser sequence,event 5 action,1=open; 2=close,1,1,0,PASS,
+recloser_4_shots_2_fast,recloser sequence,event 5 time,s,1.9974,1.9973858174,0.0059922,PASS,Constant current on each closed shot; fault remains present.
+recloser_4_shots_2_fast,recloser sequence,event 6 action,1=open; 2=close,2,2,0,PASS,
+recloser_4_shots_2_fast,recloser sequence,event 6 time,s,3.4974,3.4973858174,0.0104922,PASS,Constant current on each closed shot; fault remains present.
+recloser_4_shots_2_fast,recloser sequence,event 7 action,1=open; 2=close,1,1,0,PASS,
+recloser_4_shots_2_fast,recloser sequence,event 7 time,s,3.7461,3.7460787261,0.0112383,PASS,Constant current on each closed shot; fault remains present.

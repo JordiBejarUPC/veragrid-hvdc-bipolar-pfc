@@ -13,6 +13,9 @@ from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.file_save import FileSave
 from VeraGridEngine.basic_structures import BoolVec, ObjVec, Logger, LogEntry
 from VeraGridEngine.Devices.Branches.line import Line
+from VeraGridEngine.Devices.Branches.switch import Switch
+from VeraGridEngine.Devices.Branches.transformer import Transformer2W
+from VeraGridEngine.IO.dgs.dgs_rms_preparation import prepare_dgs_circuit_for_rms
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
@@ -3303,6 +3306,85 @@ def test_full_vectorized_capacitive_dc_nodal_layout_matches_jacobian() -> None:
     )
 
 
+@pytest.mark.parametrize("resistance_factor,reactance_factor", ((1.0, 1.0), (1.01, 1.1659), (1.2, 0.9)))
+def test_transformer_tap_impedance_preserves_pf_rms_equilibrium(
+        resistance_factor: float, reactance_factor: float) -> None:
+    """Preserve a loaded PF operating point through tap-corrected RMS assembly.
+
+    :param resistance_factor: Native operating-position resistance multiplier.
+    :param reactance_factor: Native operating-position reactance multiplier.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=100.0)
+    reference: Bus = grid.add_bus(Bus(name="Reference", Vnom=110.0, is_slack=True))
+    demand: Bus = grid.add_bus(Bus(name="Demand", Vnom=110.0))
+    generator: Generator = grid.add_generator(reference, Generator(vset=1.0))
+    transformer: Transformer2W = grid.add_transformer2w(Transformer2W(
+        bus_from=reference, bus_to=demand, r=0.01, x=0.1, tap_module=1.02, HV=110.0, LV=110.0))
+    positions: int = transformer.tap_changer.total_positions
+    assert transformer.tap_changer.set_impedance_correction_values(
+        correction_real=np.full(positions, resistance_factor), correction_imag=np.full(positions, reactance_factor))
+    grid.add_load(demand, Load(P=20.0, Q=5.0))
+    results: PowerFlowResults = power_flow(grid)
+    assert results.converged
+    prepare_dgs_circuit_for_rms(
+        circuit=grid, external_grid_source_ids=set((generator.idtag,)), logger=Logger())
+    problem: RmsProblemDae = RmsProblemDae(grid=grid, options=RmsOptions(), pf_results=results)
+    problem.set_events_group(rms_events_group=RmsEventsGroup())
+    initial: np.ndarray = problem.get_x0()
+    derivatives: np.ndarray = problem.get_dx0()
+    assert np.max(np.abs(problem.rhs_algebraic(initial, derivatives))) < 1.0e-6
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
+        problem=problem, t0=0.0, t_end=0.001, h=0.001, max_iter=25)
+    times: np.ndarray
+    values: np.ndarray
+    initialized: bool
+    converged: bool
+    times, values, initialized, converged = solver.simulate()
+    assert initialized and converged
+    np.testing.assert_allclose(values[-1], initial, atol=1.0e-6, rtol=0.0)
+
+
+def test_contracted_switch_flows_seed_restored_bus_balances() -> None:
+    """Restore ideal-switch transfers before initializing the expanded RMS network.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=100.0)
+    reference: Bus = Bus(name="Reference", Vnom=110.0, is_slack=True)
+    junction: Bus = Bus(name="Junction", Vnom=110.0)
+    demand: Bus = Bus(name="Demand", Vnom=110.0)
+    bus: Bus
+    for bus in (reference, junction, demand):
+        grid.add_bus(bus)
+    generator: Generator = grid.add_generator(reference, Generator(vset=1.0))
+    connector: Switch = Switch(bus_from=reference, bus_to=junction, active=True)
+    grid.add_switch(connector)
+    grid.add_line(Line(bus_from=junction, bus_to=demand, r=0.01, x=0.1))
+    grid.add_load(demand, Load(P=20.0, Q=5.0))
+    results: PowerFlowResults = power_flow(grid)
+    assert results.converged
+    prepare_dgs_circuit_for_rms(
+        circuit=grid, external_grid_source_ids=set((generator.idtag,)), logger=Logger())
+    problem: RmsProblemDae = RmsProblemDae(grid=grid, options=RmsOptions(), pf_results=results)
+    problem.set_events_group(rms_events_group=RmsEventsGroup())
+    initial: np.ndarray = problem.get_x0()
+    derivatives: np.ndarray = problem.get_dx0()
+    assert np.max(np.abs(problem.rhs_algebraic(initial, derivatives))) < 1.0e-6
+    source_power: Var = connector.rms_model.E(VarPowerFlowReferenceType.Pf)
+    assert initial[problem.get_var_idx(source_power)] > 0.2
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
+        problem=problem, t0=0.0, t_end=0.001, h=0.001, max_iter=25)
+    times: np.ndarray
+    values: np.ndarray
+    initialized: bool
+    converged: bool
+    times, values, initialized, converged = solver.simulate()
+    assert initialized and converged
+    assert times[-1] == pytest.approx(0.001)
+    assert np.all(np.isfinite(values))
+
+
 def test_full_vectorized_fixes_active_isolated_bus_voltage() -> None:
     """An in-service bus without connected power (a de-energized PF island) keeps its voltage
     variables square through the fixed-voltage boundary, as in the scalar problem, and warns.
@@ -3346,6 +3428,29 @@ def test_full_vectorized_fixes_active_isolated_bus_voltage() -> None:
     residual: np.ndarray = np.asarray(problem.rhs_algebraic(x0, np.zeros(problem.get_diff_var_number())))
     assert len(residual) == len(x0) - problem.get_states_number()
     assert float(np.max(np.abs(residual))) == pytest.approx(0.0, abs=1.0e-12)
+
+    # The scalar formulation must provide one equation per retained voltage
+    # variable, so SSA and Backward Euler see the same square system.
+    problem: RmsProblemDae = RmsProblemDae(
+        grid=grid, options=RmsOptions(), pf_results=power_flow_results,
+    )
+    problem.set_events_group(rms_events_group=RmsEventsGroup())
+    initial: np.ndarray = problem.get_x0()
+    derivatives: np.ndarray = problem.get_dx0()
+    assert len(problem.algebraic_eqs) == len(problem.algebraic_vars)
+    assert np.max(np.abs(problem.rhs_algebraic(initial, derivatives))) < 1.0e-9
+    assert problem.get_E_matrix(initial, derivatives).shape[0] == initial.size
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
+        problem=problem, t0=0.0, t_end=0.001, h=0.001, max_iter=25,
+    )
+    times: np.ndarray
+    values: np.ndarray
+    initialized: bool
+    converged: bool
+    times, values, initialized, converged = solver.simulate()
+    assert initialized and converged
+    assert times[-1] == pytest.approx(0.001)
+    assert np.all(np.isfinite(values))
 
 
 def _build_two_generator_dc_initialization_case() -> tuple[MultiCircuit, PowerFlowResults, Var, Var]:

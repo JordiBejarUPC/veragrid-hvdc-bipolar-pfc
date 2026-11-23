@@ -25,6 +25,120 @@ Control batteries
 
 🎥 [Watch the OPF video on YouTube](https://www.youtube.com/watch?v=o6oXBJ1Efqc)
 
+---
+
+## 0. Zero-to-Hero Guide: Optimal Power Flow (OPF)
+
+This section takes you from the economic-dispatch intuition of Optimal Power Flow (OPF) and its linear DC / interior-point AC formulations to co-optimizing batteries, hydro networks, unit commitment, and AC power-flow verification in VeraGrid.
+
+### 0.1 Academic & Physical Foundations
+
+#### Level 1 — Why Power Flow Needs Optimization
+A standard power flow simulates a *fixed* generator dispatch—you tell the solver what each generator produces, and it checks voltages and flows. **Optimal Power Flow (OPF)** flips the question: given generator cost curves, technical limits, and network constraints, what is the **least-cost dispatch** of generators, batteries, and flexible assets that balances demand while respecting branch thermal ratings and (in AC OPF) voltage bounds?
+
+#### Level 2 — Linear (DC) OPF Mathematical Formulation
+In VeraGrid's linear OPF, the solver minimizes total generation cost plus soft-constraint slack penalties (load shedding $L_{\text{slack}}$, branch overload slacks $F_{\text{slack1}}, F_{\text{slack2}}$, and generation/spillage slacks):
+
+$$
+\min \; f = \sum_{g} \text{cost}_g \, Pg_g + \sum_{b} \text{cost}_b \, Pb_b + \sum_{l} \text{cost}_l \, L_{\text{slack}, l} + \sum_{k} \left( F_{\text{slack1}, k} + F_{\text{slack2}, k} \right)
+$$
+
+Subject to:
+1. **Nodal Power Balance** (split into non-slack buses $pqpv$ and slack buses $vd$):
+
+$$
+P = C_{\text{bus\_gen}} Pg + C_{\text{bus\_bat}} Pb - C_{\text{bus\_load}} (L_{\text{slack}} + \text{Load}), \qquad B_{pqpv, pqpv} \theta_{pqpv} = P_{pqpv}, \qquad B_{vd, :} \theta = P_{vd}
+$$
+
+2. **Bidirectional Branch Thermal Limits** (with series susceptance $B_{\text{series}} = \operatorname{Im}(1/(r + jx))$):
+
+$$
+B_{\text{series}} (\theta_{\text{from}} - \theta_{\text{to}}) \le F_{\max} + F_{\text{slack1}}, \qquad B_{\text{series}} (\theta_{\text{to}} - \theta_{\text{from}}) \le F_{\max} + F_{\text{slack2}}, \qquad F_{\text{slack1}} = F_{\text{slack2}}
+$$
+
+3. **Device & Inter-Temporal Bounds**: Generator $P_{\min} \le Pg \le P_{\max}$ (plus optional unit commitment binaries), battery state-of-charge continuity (**Control batteries**), and coupled hydro reservoir balances (`FluidNode`, `FluidPath`, `FluidTurbine`, `FluidPump`, `FluidP2x`).
+
+By LP duality, the Lagrange multipliers on the nodal active-power balance constraints yield the **Locational Marginal Prices (LMPs)** stored in `bus_shadow_prices`.
+
+#### Level 3 — DC OPF vs. Non-Linear AC OPF in VeraGrid
+- **DC OPF (`MIPSolvers.HIGHS`, etc.):** Fast LP/MILP formulation for active-power dispatch, unit commitment, battery scheduling, and hydro-electric co-optimization. Ignores reactive power $Q$, voltage magnitudes $|V|$, and non-linear $I^2 R$ losses.
+- **AC OPF (`SolverType.NONLINEAR_OPF` with `AcOpfMode.ACOPFstd`):** Interior-point non-linear solver (`ips_tolerance`, `ips_iterations`, `ips_trust_radius`, `ips_control_q_limits`) enforcing full AC power balance, voltage magnitude limits, reactive power dispatch, and losses. It can be warm-started from a solved power flow using `acopf_v0=pf_res.voltage` and `acopf_S0=pf_res.Sbus` (or `ips_init_with_pf=True`).
+
+#### Level 4 — Verification & Common Modeling Pitfalls
+Because DC OPF omits reactive power and AC losses, its dispatch may cause voltage or thermal violations when tested on the full AC network. In VeraGrid, you can enable **Show the real associated values** in the GUI or pass `opf_results=opf_driver.results` into `PowerFlowDriver` to verify the dispatch with an exact AC power flow.
+
+| Pitfall / Symptom | Root Cause | Fix in VeraGrid |
+| :--- | :--- | :--- |
+| **Non-zero `load_shedding` or `overloads`** | Insufficient generation/branch capacity or infeasible limits | Inspect `load_shedding` and `overloads` arrays; check generator `Pmax` and branch `rates`, or enable shedding slacks. |
+| **All generators dispatch identically / arbitrary split** | Equal or zero `Cost` across generators | Assign distinct marginal `Cost` values to establish a clear merit order. |
+| **AC OPF fails to converge** | Poor initial point or tight `ips_control_q_limits` | Warm-start with `acopf_v0` / `acopf_S0` from `power_flow(grid)` or adjust `ips_trust_radius` and `ips_iterations`. |
+| **DC OPF dispatch overloads AC lines** | DC model neglects reactive flows and losses | Enable **Show the real associated values** or run `PowerFlowDriver(..., opf_results=opf_driver.results)`. |
+
+---
+
+### 0.2 Step-by-Step Practical Guide
+
+#### Step 1 — Checklist of Required Grid Elements
+Before running OPF, verify your `MultiCircuit` contains:
+1. **Generators**: Active limits `Pmin < Pmax`, marginal `Cost` (and `Qmin`/`Qmax` for AC OPF).
+2. **Loads & Branches**: Bus demands (`Load`) and branch thermal `rates` ($F_{\max} > 0$) so congestion and nodal prices are meaningful.
+3. **Time-Series & Storage (Optional)**: A `time_profile` on the grid for `OptimalPowerFlowTimeSeriesDriver`, `Battery` assets (when **Control batteries** is enabled), and/or `FluidNode` / `FluidTurbine` / `FluidPump` / `FluidPath` elements for hydro co-optimization.
+
+#### Step 2 — Path A: Running OPF via the VeraGrid GUI
+1. **Open OPF Settings**: Go to the **Optimal power flow** settings page (`Settings` $\rightarrow$ `Optimal power flow`).
+2. **Select Solver**: Choose **DC OPF** (linear/MILP) or **AC OPF** (non-linear interior point).
+3. **Configure Slacks & Storage**:
+   - Enable **Load shedding** and/or **Generation shedding** with appropriate penalty weights so infeasible cases remain diagnostic-friendly.
+   - Enable **Control batteries** for multi-period state-of-charge optimization in time series.
+   - Optionally check **Show the real associated values** to automatically run a post-OPF AC power flow.
+4. **Run & Inspect**: Run **Optimal Power Flow** (snapshot or time series) from the toolbar and inspect generator dispatch, branch loading, and `bus_shadow_prices`.
+
+#### Step 3 — Path B: Complete Python API Workflow
+```python
+import VeraGridEngine as gce
+
+# 1. Load grid
+grid = gce.open_file("path/to/IEEE39_1W.veragrid")
+
+# 2. Snapshot Linear (DC) OPF
+dc_opts = gce.OptimalPowerFlowOptions(mip_solver=gce.MIPSolvers.HIGHS)
+dc_drv = gce.OptimalPowerFlowDriver(grid=grid, options=dc_opts)
+dc_drv.run()
+
+print("DC OPF Converged:", dc_drv.results.converged)
+print("Generator Power:\n", dc_drv.results.generator_power)
+print("Nodal Shadow Prices:\n", dc_drv.results.bus_shadow_prices)
+
+# 3. Verify DC OPF dispatch with an exact AC Power Flow
+pf_opts = gce.PowerFlowOptions(solver_type=gce.SolverType.NR)
+pf_drv = gce.PowerFlowDriver(grid=grid, options=pf_opts, opf_results=dc_drv.results)
+pf_drv.run()
+print("AC Verification Converged:", pf_drv.results.converged, "Error:", pf_drv.results.error)
+
+# 4. Snapshot Non-Linear AC OPF (warm-started from power flow)
+ac_opts = gce.OptimalPowerFlowOptions(
+    solver=gce.SolverType.NONLINEAR_OPF,
+    ips_tolerance=1e-6,
+    ips_iterations=40,
+    ips_trust_radius=1.0,
+    ips_control_q_limits=True,
+    acopf_mode=gce.AcOpfMode.ACOPFstd,
+    acopf_v0=pf_drv.results.voltage,
+    acopf_S0=pf_drv.results.Sbus,
+)
+ac_drv = gce.OptimalPowerFlowDriver(grid=grid, options=ac_opts)
+ac_drv.run()
+print("AC OPF Bus Results:\n", ac_drv.results.get_bus_df())
+```
+
+#### Step 4 — Interpreting OPF Results
+- **`converged` & `error`**: Confirm `converged == True` before using economic or physical outputs.
+- **`generator_power`, `generator_reactive_power`, `battery_power`**: Optimal active/reactive dispatch of generators and batteries (and `battery_energy` in `OptimalPowerFlowTimeSeriesResults`).
+- **`bus_shadow_prices`**: Marginal cost of serving one additional MW at each bus (LMP). Differences across buses indicate active branch congestion.
+- **`load_shedding`, `generator_shedding`, `overloads`**: Non-zero values highlight capacity bottlenecks or infeasibilities that required slack activation.
+
+---
+
 <!-- BEGIN RESULTS REGISTERED PROPERTIES -->
 
 ## Registered Result Properties
@@ -447,7 +561,7 @@ The resulting system is depicted below.
 ![Hydro‑electric test case (6 buses + fluid network).](figures/opf/case6_fluid.png)
 
 
-##### Generation power (MW)
+#### Generation power (MW)
 
 | time | p2x_1_gen | pump_1_gen | turb_1_gen | slack_gen |
 |------|-----------|------------|------------|-----------|
@@ -462,7 +576,7 @@ The resulting system is depicted below.
 | 2023‑01‑01 08:00 | 0.0 | −6.8237821 | 6.0 | 11.823782 |
 | 2023‑01‑01 09:00 | 0.0 | −6.8237821 | 6.0 | 11.823782 |
 
-##### Fluid node level (m³)
+#### Fluid node level (m³)
 
 | time | fluid_node_1 | fluid_node_2 | fluid_node_3 | fluid_node_4 |
 |------|--------------|--------------|--------------|--------------|
@@ -477,7 +591,7 @@ The resulting system is depicted below.
 | 2023‑01‑01 08:00 | 49.990792 | 0.0 | 0.0 | 50.009208 |
 | 2023‑01‑01 09:00 | 49.989768 | 0.0 | 0.0 | 50.010232 |
 
-##### Path flow (m³/s)
+#### Path flow (m³/s)
 
 | time | path_1 | path_2 | path_3 |
 |------|--------|--------|--------|
@@ -775,7 +889,7 @@ Five new models have been introduced:
 - **Pump** – The reverse of a turbine, converting electrical to mechanical energy.
 - **P2X** – A “power‑to‑X” device that creates fluid from consumed electrical power (e.g. hydrogen production).
 
-![An overview of a fluid network with nodes linked through paths, a P2X, a pump, and a turbine.](./../../figures/opf/fluid_elements.png)
+![An overview of a fluid network with nodes linked through paths, a P2X, a pump, and a turbine.](figures/opf/fluid_elements.png)
 
 Each model exposes a set of attributes described below.
 

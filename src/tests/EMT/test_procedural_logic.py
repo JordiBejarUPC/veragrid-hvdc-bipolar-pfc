@@ -1918,3 +1918,40 @@ def test_internal_select_and_ifelse_have_same_benchmark_profile(
         _read_benchmark_float(internal_ifelse_stats, "max_newton_iterations"),
         abs=1e-9
     ) == _read_benchmark_float(internal_select_stats, "max_newton_iterations")
+
+
+@pytest.mark.parametrize("expression_mode", (ProceduralExpressionMode.Compiled, ProceduralExpressionMode.Interpreted))
+def test_picdro_keeps_declared_high_startup_with_positive_pickup_delay(
+        expression_mode: ProceduralExpressionMode) -> None:
+    """Preserve an already-picked-up relay until its input requests dropoff.
+
+    :param expression_mode: Procedural runtime implementation to verify.
+    :return: None.
+    """
+    factory: VarFactory = VarFactory()
+    signal: Var = factory.add_var("relay input")
+    derivative: Var = factory.add_diff_var(name="relay input derivative", base_var=signal)
+    output: Var = factory.add_var("relay retained output")
+    block: Block = Block(
+        state_vars=list((signal,)), diff_vars=list((derivative,)),
+        state_eqs=list((Const(0.0),)), init_eqs=dict(((signal, Const(1.0)),)),
+        mode_dict=dict(((output, Const(1.0)),)),
+        procedural_logic=list((picdro(signal > 0.5, Const(0.5), Const(0.0), output=output),)))
+    problem: GenericEmtProblem = GenericEmtProblem(
+        sys_block=block, glob_time=factory.add_var("relay time"),
+        static_parameter_values_mapping=dict())
+    updater: BlockProceduralLogicUpdater | None = build_boundary_updater_from_block(
+        problem, expression_mode=expression_mode)
+    assert updater is not None
+    values: np.ndarray = problem.get_x0().copy()
+    parameters: np.ndarray = problem.event_params_values.copy()
+    output_index: int = problem.uid2idx_event_params[output.uid]
+    # The updater receives the already-initialized numerical operating point.
+    values[problem.get_var_idx(signal)] = 1.0
+    parameters[output_index] = 1.0
+    updater.initialize_modes(0.0, values, parameters)
+    assert parameters[output_index] == 1.0
+    assert updater.get_next_forced_event_time(0.0, 0.5) is None
+    values[problem.get_var_idx(signal)] = 0.0
+    updater.update(0.1, values, parameters)
+    assert parameters[output_index] == 0.0

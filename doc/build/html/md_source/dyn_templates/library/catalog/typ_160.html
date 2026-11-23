@@ -51,6 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../topology.html">🌵 Topology</a></li>
@@ -60,7 +61,10 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -73,6 +77,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="../../../dynamic_simulations.html">🧲 Dynamic simulations</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#zero-to-hero-guide-dynamic-simulations">0. Zero-to-Hero Guide: Dynamic Simulations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#dynamic-simulation-theory">1. Dynamic simulation theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#benchmarking-against-other-software">2. Benchmarking against other software</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#dynamic-editor-and-model-construction">3. Dynamic editor and model construction</a></li>
@@ -94,7 +99,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -152,19 +157,19 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/62525bc7b1095ba3f2cc13613341bf930872b679.svg" alt="\frac{d x1}{dt} = (proc_{select\_0} \cdot 0 + (1 - proc_{select\_0}) \cdot x2)"/></p>
+<p><img src="../../../../_images/math/f1eb5e828f361c747a9bb8b9b89a7c1bc9cc46da.svg" alt="\frac{d x1}{dt} = (proc_{select\_0} \cdot 0 + (1 - proc_{select\_0}) \cdot x2)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/2838cc27eca2718c9a4f01a89486b9429b981b97.svg" alt="\frac{d x2}{dt} = (proc_{select\_1} \cdot 0 + (1 - proc_{select\_1}) \cdot (-Butterworth 2nd order _{rst\_hold\_wc\_2} \cdot x1 - 1.414wc \cdot x2 + yi))"/></p>
+<p><img src="../../../../_images/math/db5c54850e3c4b7bd13536329236c3139fd660fa.svg" alt="\frac{d x2}{dt} = (proc_{select\_1} \cdot 0 + (1 - proc_{select\_1}) \cdot (-Butterworth 2nd order _{rst\_hold\_wc\_2} \cdot x1 - 1.414wc \cdot x2 + yi))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/e3b7e30da216fd77c17a6e18c7cc4a34bf1e22d6.svg" alt="0 = (yo - (proc_{select\_3} \cdot proc_{lastvalue\_2} + (1 - proc_{select\_3}) \cdot Butterworth 2nd order _{rst\_hold\_wc\_2} \cdot x1))"/></p>
+<p><img src="../../../../_images/math/33125085078ee4e8d8d101322f6086fc1cbdbd80.svg" alt="0 = (yo - (proc_{select\_3} \cdot proc_{lastvalue\_2} + (1 - proc_{select\_3}) \cdot Butterworth 2nd order _{rst\_hold\_wc\_2} \cdot x1))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/e92296d1b5de3778bd654444d059eea13f11ba03.svg" alt="Butterworth 2nd order _{rst\_hold\_wc\_2}(t_0) = (wc \cdot wc)"/></p>
+<p><img src="../../../../_images/math/1ff8604bad1a8c7202925b869e839d961a5f0761.svg" alt="Butterworth 2nd order _{rst\_hold\_wc\_2}(t_0) = (wc \cdot wc)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/bf17ade2045c7a4d0f020926c886ff28572e5aa5.svg" alt="x1(t_0) = (\frac{yi}{Butterworth 2nd order _{rst\_hold\_wc\_2}})"/></p>
+<p><img src="../../../../_images/math/a0d27d5caf9ef3f03138fe19ef630f4d215aa58d.svg" alt="x1(t_0) = (\frac{yi}{Butterworth 2nd order _{rst\_hold\_wc\_2}})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/074e2dc151af5f3e1814143020bdeaf39655309f.svg" alt="x2(t_0) = 0"/></p>
+<p><img src="../../../../_images/math/df9a6fcadd61dce0821539d1663e6c0e72b551d8.svg" alt="x2(t_0) = 0"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/ab28874a9e688f36efbd8436dd45735e8b5de594.svg" alt="Butterworth 2nd order _{rst\_hold\_x1\_init}(t_0) = x1"/></p>
+<p><img src="../../../../_images/math/2d6f3361e543cb92cc7bf19113de49a1c3e44345.svg" alt="Butterworth 2nd order _{rst\_hold\_x1\_init}(t_0) = x1"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

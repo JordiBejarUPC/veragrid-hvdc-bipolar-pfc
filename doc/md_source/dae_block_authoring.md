@@ -505,7 +505,7 @@ The GUI edits the same `Block` objects used by scripting. There is no separate g
 7. Use the workspace **Validate** action before saving the model.
 8. Use the editor's apply/save button and confirm the **Model saved** notification. Until then, the editor is working on an isolated copy.
 
-The [RMS practical session](RMS_practical_session.md) and [EMT practical session](EMT_practical_session.md) show the device-level workflow with screenshots.
+The [RMS simulations](rms_simulations.md) and [EMT simulations](emt_simulations.md) guides include complete device-level GUI walkthroughs with screenshots.
 
 ### Block Properties
 

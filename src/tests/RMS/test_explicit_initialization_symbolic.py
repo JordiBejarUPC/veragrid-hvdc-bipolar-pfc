@@ -19,10 +19,11 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
     build_symbolic_vector_single_equation_compiler,
     evaluate_explicit_init_equation,
     init_explicit_common,
+    seed_unresolved_state_output_identities,
     solve_self_implicit,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
-from VeraGridEngine.Utils.procedural_logic import fixed_sample, flipflop, hard_saturation, sampled_value
+from VeraGridEngine.Utils.procedural_logic import PickupDropoffLogic, fixed_sample, flipflop, hard_saturation, sampled_value
 from VeraGridEngine.enumerations import SelfImplicitSolveStatus
 
 
@@ -700,6 +701,104 @@ def test_explicit_initialization_result_preserves_legacy_tuple_unpacking() -> No
     assert unpacked_diff_init_guess is diff_init_guess
 
 
+@pytest.mark.parametrize("boundary_seed", (None, 0.42))
+def test_unseeded_lag_output_identity_uses_equilibrium(boundary_seed: float | None) -> None:
+    """Initialize a GB-style lag identity while preserving supplied boundaries.
+
+    :param boundary_seed: Optional authoritative output value from physical equipment.
+    :return: None.
+    """
+    state: Var = Var("lag state")
+    output: Var = Var("voltage command")
+    input_signal: Var = Var("unfiltered voltage")
+    enabled: Var = Var("not blocked")
+    sampled_start: Var = Var("sampled startup state")
+    block: Block = Block(
+        state_vars=list((state,)),
+        state_eqs=list(((input_signal - state) / Const(0.0001),)),
+        algebraic_vars=list((output,)),
+        algebraic_eqs=list((output - (enabled * state + (Const(1.0) - enabled) * input_signal),)),
+        init_eqs=dict(((state, output), (input_signal, Const(-0.95)))),
+        event_dict=dict(((enabled, Const(1.0)), (sampled_start, state))),
+        name="Unseeded converter voltage lag",
+    )
+    initial: dict[int, float | int | complex | None] = dict()
+    if boundary_seed is not None:
+        initial[output.uid] = boundary_seed
+    else:
+        pass
+    runtime_equations: list[Expr | Const] = list((Const(1.0), state))
+    runtime_values: dict[int, float | int | complex | None] = dict()
+    result: ExplicitInitializationResult = init_explicit_common(
+        mdl=block, sys_vars=dict(((state.uid, state), (output.uid, output))), sys_diff_vars=dict(),
+        variable_parameters=list((enabled, sampled_start)), event_parameters_eqs=runtime_equations,
+        constant_parameters=list(), init_guess=initial, event_param_init_dict=runtime_values,
+        diff_init_guess=dict(), uid2idx_vars=dict(((state.uid, 0), (output.uid, 1))),
+        uid2idx_diff=dict(), uid2idx_params=dict(),
+        uid2idx_event_params=dict(((enabled.uid, 0), (sampled_start.uid, 1))),
+        params_array=np.zeros(0, dtype=float),
+        compile_single_equation=build_symbolic_vector_single_equation_compiler(
+            compiler_names_dict=dict(((state.uid, "x[0]"), (output.uid, "x[1]"),
+                                      (enabled.uid, "event_params[0]"))),
+            alias_names_dict=dict(((state.uid, "lag_state"), (output.uid, "command"),
+                                   (enabled.uid, "enabled"))),
+            vars_name="x", diff_name="dx", event_params_name="event_params", params_name="params"),
+    )
+    assert result.converged
+    expected: float = -0.95 if boundary_seed is None else boundary_seed
+    assert result.init_guess[state.uid] == pytest.approx(expected)
+    assert result.init_guess[output.uid] == pytest.approx(expected)
+    assert runtime_values[sampled_start.uid] == pytest.approx(expected)
+    # The original declared inc() remains intact; only its missing boundary is supplied.
+    assert block.init_eqs[state] is output
+    values: dict[int, float] = dict(((state.uid, expected), (input_signal.uid, -0.95),
+                                    (output.uid, expected), (enabled.uid, 1.0)))
+    assert block.algebraic_eqs[0].eval_uid(values) == pytest.approx(0.0)
+    if boundary_seed is None:
+        assert block.state_eqs[0].eval_uid(values) == pytest.approx(0.0)
+    else:
+        pass
+
+
+@pytest.mark.parametrize("state_power, integrator, output_gain, input_known", (
+    (1, True, 1.0, True), (2, False, 1.0, True),
+    (1, False, 2.0, True), (1, False, 1.0, False)))
+def test_state_identity_recovery_requires_a_determined_affine_equilibrium(
+        state_power: int, integrator: bool, output_gain: float, input_known: bool) -> None:
+    """Keep physical constraints and unresolved or undetermined states unchanged.
+
+    :param state_power: Power of the state in the differential equation.
+    :param integrator: Omit the state feedback when True.
+    :param output_gain: State coefficient in the output equation.
+    :param input_known: Whether the input has a real resolved value.
+    :return: None.
+    """
+    state: Var = Var("state")
+    output: Var = Var("output")
+    input_signal: Var = Var("input")
+    state_equation: Expr
+    output_equation: Expr = Const(output_gain) * state
+    if integrator:
+        state_equation = input_signal
+    elif state_power == 2:
+        state_equation = input_signal - state * state
+    else:
+        state_equation = input_signal - state
+    block: Block = Block(
+        state_vars=list((state,)), state_eqs=list((state_equation,)),
+        algebraic_vars=list((output,)), algebraic_eqs=list((output - output_equation,)),
+        init_eqs=dict(((state, output),)))
+    resolved: dict[int, float] = dict()
+    if input_known:
+        resolved[input_signal.uid] = -0.95
+    else:
+        pass
+    recovered: dict[int, float] = seed_unresolved_state_output_identities(
+        mdl=block, declared_initializers=block.init_eqs, initial_seeds=dict(),
+        resolved_values=resolved)
+    assert recovered == dict()
+
+
 def test_explicit_initialization_result_rejects_failed_legacy_tuple_unpacking() -> None:
     """Prevent an unchanged legacy caller from accepting a failed result.
 
@@ -738,3 +837,86 @@ def test_external_time_used_only_by_nested_procedural_initializer(startup_time: 
     initializers: dict[Var, Expr | Const]
     initializers, _, _, _ = build_explicit_init_graph(root)
     assert initializers[sampled].eval_uid(bindings) == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("initial_signal", (-0.8, 0.35))
+def test_startup_selector_breaks_inactive_lastvalue_feedback(initial_signal: float) -> None:
+    """Initialize a GB freeze block from its selected startup input.
+
+    :param initial_signal: Physical input at the pre-fault operating point.
+    :return: None.
+    """
+    signal: Var = Var("input")
+    output: Var = Var("output")
+    frozen: Var = Var("frozen")
+    sampled: Var = Var("last output")
+    released: Var = Var("freeze has ended")
+    block: Block = Block(
+        in_vars=list((signal,)), out_vars=list((output,)),
+        algebraic_vars=list((output, frozen)),
+        algebraic_eqs=list((output - (released * signal + (Const(1.0) - released) * frozen),
+                            frozen - sampled)),
+        init_eqs=dict(((released, Const(1.0)), (signal, Const(initial_signal)))),
+        mode_dict=dict(((sampled, Const(0.0)),)),
+        procedural_logic=list((sampled_value(output=sampled, source=output),)))
+    initializers, dependencies, order, events = build_explicit_init_graph(block)
+    values: dict[int, float] = dict()
+    variable: Var
+    for variable in order:
+        values[variable.uid] = float(initializers[variable].eval_uid(values))
+    assert values[output.uid] == pytest.approx(initial_signal)
+    assert values[sampled.uid] == pytest.approx(initial_signal)
+    assert values[frozen.uid] == pytest.approx(initial_signal)
+    # Startup reduction must not remove the runtime hold branch.
+    values[released.uid] = 0.0
+    values[signal.uid] = initial_signal + 0.2
+    assert block.algebraic_eqs[0].eval_uid(values) == pytest.approx(0.0)
+
+
+@pytest.mark.parametrize("literal", (False, True))
+def test_declared_relay_output_seeds_its_retained_mode(literal: bool) -> None:
+    """Keep native inc(output) consistent with its generated picdro mode.
+
+    :param literal: Use a constant seed or a seed depending on an initialized input.
+    :return: None.
+    """
+    output: Var = Var("freeze has ended")
+    retained: Var = Var("private relay mode")
+    signal: Var = Var("startup input")
+    relay: PickupDropoffLogic = PickupDropoffLogic(
+        output_var_name=retained.name, output_var_uid=retained.uid,
+        bool_expr=Const(1.0), pickup_delay_expr=Const(0.5), drop_delay_expr=Const(0.0))
+    block: Block = Block(
+        algebraic_vars=list((output,)), algebraic_eqs=list((output - retained,)),
+        init_eqs=dict(((output, Const(1.0) if literal else Const(1.0) - signal),
+                        (signal, Const(0.0)))), mode_dict=dict(((retained, Const(0.0)),)),
+        procedural_logic=list((relay,)))
+    initializers, dependencies, order, events = build_explicit_init_graph(block)
+    assert initializers[retained].eval_uid(dict(((signal.uid, 0.0),))) == 1.0
+    assert events[retained].eval_uid(dict(((signal.uid, 0.0),))) == 1.0
+
+
+@pytest.mark.parametrize("input_value", (0.0, 1.0))
+def test_zero_delay_relay_startup_uses_boolean_input(input_value: float) -> None:
+    """Resolve a memoryless relay before its algebraic output is initialized.
+
+    :param input_value: Boolean input before any runtime boundary update.
+    :return: None.
+    """
+    signal: Var = Var("relay input")
+    output: Var = Var("relay algebraic output")
+    retained: Var = Var("private relay mode")
+    relay: PickupDropoffLogic = PickupDropoffLogic(
+        output_var_name=retained.name, output_var_uid=retained.uid,
+        bool_expr=signal > Const(0.5), pickup_delay_expr=Const(0.0), drop_delay_expr=Const(0.0))
+    block: Block = Block(
+        algebraic_vars=list((output,)), algebraic_eqs=list((output - retained,)),
+        init_eqs=dict(((signal, Const(input_value)),)),
+        mode_dict=dict(((retained, Const(0.0)),)), procedural_logic=list((relay,)))
+    initializers, dependencies, order, events = build_explicit_init_graph(block)
+    values: dict[int, float] = dict()
+    variable: Var
+    for variable in order:
+        values[variable.uid] = float(initializers[variable].eval_uid(values))
+    assert values[output.uid] == input_value
+    assert values[retained.uid] == input_value

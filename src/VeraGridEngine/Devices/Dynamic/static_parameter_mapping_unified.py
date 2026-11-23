@@ -3615,14 +3615,21 @@ def assign_transformer2w_static_api_mapping(
             or ParamPowerFlowReferenceType.b in mdl.api_obj_mapping
     )
     if needs_series_admittance:
+        # PF compiles the operating-position impedance, including the native
+        # tap table. RMS must use that same impedance at its solved boundary.
+        correction_real: float
+        correction_imag: float
+        correction_real, correction_imag = transformer.tap_changer.get_impedance_correction()
+        series_resistance: float = transformer.R * correction_real
+        series_reactance: float = transformer.X * correction_imag
         series_impedance_square: float = (
-            series_r ** 2 + series_x ** 2
+            series_resistance ** 2 + series_reactance ** 2
         )
         if series_impedance_square > 1.0e-24:
             assign_api_mapping_value_if_present(
                 mdl=mdl,
                 key=ParamPowerFlowReferenceType.g,
-                value=series_r / series_impedance_square,
+                value=series_resistance / series_impedance_square,
                 logger=logger,
                 device_name=transformer.name,
                 problem_mapping=problem_mapping,
@@ -3630,7 +3637,7 @@ def assign_transformer2w_static_api_mapping(
             assign_api_mapping_value_if_present(
                 mdl=mdl,
                 key=ParamPowerFlowReferenceType.b,
-                value=-series_x / series_impedance_square,
+                value=-series_reactance / series_impedance_square,
                 logger=logger,
                 device_name=transformer.name,
                 problem_mapping=problem_mapping,

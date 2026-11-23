@@ -90,6 +90,35 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
 from VeraGridEngine.Utils.procedural_logic import BlockProceduralLogicUpdater
 
 
+def resolve_branch_input_bus_variable(
+        model_var: Var,
+        from_mapping: Dict[VarPowerFlowReferenceType, Var | None],
+        to_mapping: Dict[VarPowerFlowReferenceType, Var | None],
+) -> Var | None:
+    """Find the terminal bus owning a connected branch input.
+
+    A connected input adopts the bus variable's generic ``Vm`` or ``Va``
+    reference, so the reference alone no longer identifies its terminal.
+
+    :param model_var: Branch input, possibly already connected to a bus variable.
+    :param from_mapping: From-bus external variable mapping.
+    :param to_mapping: To-bus external variable mapping.
+    :return: Matching canonical bus variable, if one is available.
+    """
+    from_var: Var | None = from_mapping.get(model_var.ref, None)
+    to_var: Var | None = to_mapping.get(model_var.ref, None)
+    bus_var: Var | None
+    if to_var is not None and model_var.uid == to_var.uid:
+        bus_var = to_var
+    elif from_var is not None and model_var.uid == from_var.uid:
+        bus_var = from_var
+    elif from_var is not None:
+        bus_var = from_var
+    else:
+        bus_var = to_var
+    return bus_var
+
+
 def _tic():
     return time.perf_counter()
 
@@ -572,7 +601,8 @@ class RmsProblemDae(RmsProblemTemplate):
                         )
                         compile_single_equation = build_rms_single_equation_compiler(
                             rms_compiler=rms_compiler_init,
-                            source_id=elm.rms_model.content_hash,
+                            source_id=(elm.rms_model.content_hash
+                                       if self.get_block_string_cache() is not None else None),
                         )
 
                         # New init_explicit_common path
@@ -649,7 +679,11 @@ class RmsProblemDae(RmsProblemTemplate):
                 )
         # Populating VSCs init guess
         for i, elm in enumerate(self.grid.get_vsc()):
-            if elm.rms_model.empty():
+            if not elm.active:
+                # Keep an unsupported or out-of-service VSC out of the RMS
+                # network when load flow has already excluded its injections.
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,
@@ -781,7 +815,10 @@ class RmsProblemDae(RmsProblemTemplate):
 
         for elm in grid.get_vsc():
 
-            if elm.rms_model.empty():
+            if not elm.active:
+                # The equipment was not registered in the first VSC pass.
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,
@@ -819,7 +856,8 @@ class RmsProblemDae(RmsProblemTemplate):
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
                         rms_compiler=rms_compiler_init,
-                        source_id=elm.rms_model.content_hash,
+                        source_id=(elm.rms_model.content_hash
+                                   if self.get_block_string_cache() is not None else None),
                     )  # function to compile one equation
 
                     # New init_explicit_common path
@@ -876,7 +914,8 @@ class RmsProblemDae(RmsProblemTemplate):
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
                         rms_compiler=rms_compiler_init,
-                        source_id=elm.rms_model.content_hash,
+                        source_id=(elm.rms_model.content_hash
+                                   if self.get_block_string_cache() is not None else None),
                     )
                     self.init_guess, diff_init_guess_common = init_explicit_common(
                         mdl=elm.rms_model,
@@ -909,7 +948,6 @@ class RmsProblemDae(RmsProblemTemplate):
                         uid2idx_params=self._uid2idx_params,
                         uid2idx_event_params=self._uid2idx_event_params,
                         compiler_names_dict=self._compiler_names_dict,
-                        block_string_cache=self.get_block_string_cache(),
                         alias_names_dict=self._alias_names_dict,
                         VARIABLE_PARAMS_NAME=self.VARIABLE_PARAMS_NAME,
                         TIME_NAME=self.TIME_NAME,
@@ -1051,7 +1089,8 @@ class RmsProblemDae(RmsProblemTemplate):
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
                         rms_compiler=rms_compiler_init,
-                        source_id=elm.rms_model.content_hash,
+                        source_id=(elm.rms_model.content_hash
+                                   if self.get_block_string_cache() is not None else None),
                     )
 
                     # New init_explicit_common path
@@ -1174,6 +1213,11 @@ class RmsProblemDae(RmsProblemTemplate):
             else:
                 pass
 
+        # PF contracts ideal connectors and leaves their individual transfers
+        # unresolved. Recover those transfers after device initialization so
+        # the restored bus objects satisfy their own nodal power balances.
+        self._seed_ideal_connector_flows(P, Q)
+
         # print("start creating balance equations")
         # add the nodal balance equations
         # Legacy split VSC models expose terminal reactive power but no AC
@@ -1184,7 +1228,8 @@ class RmsProblemDae(RmsProblemTemplate):
             elm.bus_to.idtag
             for elm in grid.get_vsc()
             if (
-                VarPowerFlowReferenceType.Qt in elm.rms_model.external_mapping
+                elm.active
+                and VarPowerFlowReferenceType.Qt in elm.rms_model.external_mapping
                 and VarPowerFlowReferenceType.Vat not in elm.rms_model.external_mapping
             )
         ]
@@ -2354,24 +2399,39 @@ class RmsProblemDae(RmsProblemTemplate):
 
         self._state_eqs.extend(mdl.state_eqs)
         self._algebraic_eqs.extend(mdl.algebraic_eqs)
+        # Cache identities are optional metadata. An uncached simulation must
+        # compile the same equations directly without canonicalizing blocks.
+        block_source_id: str | None = (mdl.content_hash
+                                       if self.get_block_string_cache() is not None else None)
         state_index: int
         for state_index in range(len(mdl.state_eqs)):
-            self._state_eq_source_ids.append(f"{mdl.content_hash}:state:{state_index}")
+            self._state_eq_source_ids.append(
+                f"{block_source_id}:state:{state_index}" if block_source_id is not None else None)
         algebraic_index: int
         for algebraic_index in range(len(mdl.algebraic_eqs)):
             self._algebraic_eq_source_ids.append(
-                f"{mdl.content_hash}:algebraic:{algebraic_index}")
+                f"{block_source_id}:algebraic:{algebraic_index}" if block_source_id is not None else None)
 
         if self.progress_signal is not None:
             self.progress_signal.emit(20)
 
     def _seed_ideal_connector_flows(self, active_balances: ObjVec, reactive_balances: ObjVec) -> None:
-        """Distribute contracted power-flow injections over explicit ideal connector trees."""
+        """Restore ideal-connector transfers without discarding recovered PF flows.
+
+        Redundant RMS chords have zero transfer by construction. Retain the
+        recovered PF transfers on the constraint forest, then apply only the
+        corrections required by the restored original-bus power balances.
+
+        :param active_balances: Original-bus active-power residual expressions.
+        :param reactive_balances: Original-bus reactive-power residual expressions.
+        :return: None.
+        """
         bus_indices: Dict[str, int] = {bus.idtag: i for i, bus in enumerate(self.grid.buses)}
         adjacency: List[List[Tuple[int, int]]] = [[] for _ in self.grid.buses]
         edges: List[Tuple[int, int, Var, Var, Var, Var]] = []
 
-        for device in self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True):
+        branch_index: int
+        for branch_index, device in enumerate(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
             if not device.get_active_at(self.t_idx, scn_idx=self.scn_idx):
                 continue
             mapping = device.rms_model.external_mapping
@@ -2395,6 +2455,19 @@ class RmsProblemDae(RmsProblemTemplate):
             qf = mapping.get(VarPowerFlowReferenceType.Qf)
             qt = mapping.get(VarPowerFlowReferenceType.Qt)
             if pf is None or pt is None or qf is None or qt is None:
+                continue
+            if topology_status in (0.0, 1.0):
+                # PF may already have recovered this transfer. Restore its
+                # lossless pair before calculating corrections; a redundant
+                # chord instead has zero flow in the chosen RMS forest.
+                recovered_power: complex = complex(self.Sf[branch_index]) if topology_status == 1.0 else 0.0j
+                self.init_guess[pf.uid] = recovered_power.real
+                self.init_guess[pt.uid] = -recovered_power.real
+                self.init_guess[qf.uid] = recovered_power.imag
+                self.init_guess[qt.uid] = -recovered_power.imag
+            else:
+                pass
+            if topology_status != 1.0:
                 continue
             from_index = bus_indices[device.bus_from.idtag]
             to_index = bus_indices[device.bus_to.idtag]
@@ -2441,8 +2514,8 @@ class RmsProblemDae(RmsProblemTemplate):
                 parent_index, edge_index = parent[bus_index]
                 from_index, _, pf, pt, qf, qt = edges[edge_index]
                 orientation = 1.0 if bus_index == from_index else -1.0
-                active_flow = orientation * residual_p[bus_index]
-                reactive_flow = orientation * residual_q[bus_index]
+                active_flow = values.get(pf.uid, 0.0) + orientation * residual_p[bus_index]
+                reactive_flow = values.get(qf.uid, 0.0) + orientation * residual_q[bus_index]
                 self.init_guess[pf.uid] = active_flow
                 self.init_guess[pt.uid] = -active_flow
                 self.init_guess[qf.uid] = reactive_flow
@@ -3033,11 +3106,11 @@ class RmsProblemDae(RmsProblemTemplate):
         model_var: Var
 
         for model_var in mdl.in_vars:
-            bus_var: Var | None = from_mapping.get(model_var.ref, None)
-            if bus_var is None:
-                bus_var = to_mapping.get(model_var.ref, None)
-            else:
-                pass
+            bus_var: Var | None = resolve_branch_input_bus_variable(
+                model_var=model_var,
+                from_mapping=from_mapping,
+                to_mapping=to_mapping,
+            )
 
             if bus_var is None:
                 pass
@@ -3089,11 +3162,11 @@ class RmsProblemDae(RmsProblemTemplate):
         in_var: Var
 
         for in_var in mdl.in_vars:
-            bus_var: Var | None = from_mapping.get(in_var.ref, None)
-            if bus_var is None:
-                bus_var = to_mapping.get(in_var.ref, None)
-            else:
-                pass
+            bus_var: Var | None = resolve_branch_input_bus_variable(
+                model_var=in_var,
+                from_mapping=from_mapping,
+                to_mapping=to_mapping,
+            )
 
             if bus_var is None:
                 pass

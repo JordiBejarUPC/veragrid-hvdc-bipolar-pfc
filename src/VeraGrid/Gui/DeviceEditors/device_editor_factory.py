@@ -12,6 +12,8 @@ from VeraGrid.Gui.DeviceEditors.ControllableShuntEditor.controllable_shunt_devic
 from VeraGrid.Gui.DeviceEditors.DcLineEditor.dc_line_device_editor import DcLineDeviceEditorDialog
 from VeraGrid.Gui.DeviceEditors.GeneratorEditor.generator_editor import GeneratorEditorDialog
 from VeraGrid.Gui.DeviceEditors.LineEditor.line_device_editor import LineDeviceEditorDialog
+from VeraGrid.Gui.DeviceEditors.RelayDeviceEditor.relay_device_editor import RelayDeviceEditor
+from VeraGrid.Gui.DeviceEditors.FuseDeviceEditor.fuse_device_editor import FuseDeviceEditor
 from VeraGrid.Gui.DeviceEditors.LoadDesigner.load_device_editor import LoadDeviceEditorDialog
 from VeraGrid.Gui.DeviceEditors.TemplateDeviceEditor.template_device_editor import TemplateDeviceEditor
 from VeraGrid.Gui.DeviceEditors.Transformer3wEditor.transformer3w_device_editor import Transformer3WDeviceEditorDialog
@@ -38,7 +40,11 @@ def build_device_editor_dialog(api_object: ALL_DEV_TYPES,
     :return: Configured dialog instance.
     """
     # Route devices through their wrapper dialogs so specialized tabs stay available.
-    if api_object.device_type == DeviceType.ControllableShuntDevice:
+    if api_object.device_type == DeviceType.FuseDevice:
+        return FuseDeviceEditor(api_object=api_object, circuit=circuit)
+    elif api_object.device_type in (DeviceType.OvercurrentRelayDevice, DeviceType.RecloserDevice):
+        return RelayDeviceEditor(api_object=api_object, circuit=circuit)
+    elif api_object.device_type == DeviceType.ControllableShuntDevice:
         return ControllableShuntDeviceEditorDialog(api_object=api_object, circuit=circuit)
     elif api_object.device_type == DeviceType.DCLineDevice:
         return DcLineDeviceEditorDialog(api_object=api_object, circuit=circuit)

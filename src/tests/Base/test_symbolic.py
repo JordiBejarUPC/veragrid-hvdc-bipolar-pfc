@@ -39,13 +39,41 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagram
 from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType
-from VeraGridEngine.Utils.procedural_logic import AnalogFlipFlopLogic, SampledValueLogic, aflipflop
+from VeraGridEngine.Utils.procedural_logic import AnalogFlipFlopLogic, FixedSampleLogic, SampledValueLogic, aflipflop
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_models import copy_block_state
 from tests.symbolic_block_roundtrip import parse_saved_blocks
 
 # -----------------------------------------------------------------------------
 # Atomic & basic operations
 # -----------------------------------------------------------------------------
+
+def test_shared_controller_derivatives_match_finite_differences() -> None:
+    """Preserve chain rules and independent contexts on a shared graph.
+
+    :return: None.
+    """
+    x: sym.Var = sym.Var("controller_x")
+    y: sym.Var = sym.Var("controller_y")
+    expression: sym.Expr = x + y
+    for index in range(8):
+        # Each filter stage reuses its input in both the numerator and limiter.
+        expression = sym.sin(expression / (1 + expression * expression))
+    derivative_x: sym.Expr = expression.diff(x)
+    derivative_y: sym.Expr = expression.diff(y)
+    step: float = 1.0e-6
+    bindings: Dict[int, float] = dict(((x.uid, 0.2), (y.uid, 0.1)))
+    upper: Dict[int, float] = dict(bindings)
+    lower: Dict[int, float] = dict(bindings)
+    upper[x.uid] += step
+    lower[x.uid] -= step
+    finite_difference: float = (
+        expression.eval_uid(upper) - expression.eval_uid(lower)) / (2 * step)
+    assert derivative_x.eval_uid(bindings) == pytest.approx(finite_difference, rel=1.0e-7)
+    assert derivative_y.eval_uid(bindings) == pytest.approx(finite_difference, rel=1.0e-7)
+    assert expression.diff("controller_x").eval_uid(bindings) == pytest.approx(finite_difference)
+    assert expression.diff(x, order=2).eval_uid(bindings) == pytest.approx(
+        (derivative_x.eval_uid(upper) - derivative_x.eval_uid(lower)) / (2 * step), rel=1.0e-7)
+
 
 def test_seeded_equipment_output_breaks_explicit_initialization_cycle() -> None:
     """A solved Q boundary seeds susceptance without reinitializing Q from it."""
@@ -2273,3 +2301,43 @@ def test_version_thirteen_discards_grounding_flag(grounding: bool) -> None:
     legacy.pop("emt_finite_reciprocal_source_mode_var_uid")
     with pytest.raises(KeyError, match="emt_internal_grounding_link"):
         dynamic_model_contract_from_data(legacy)
+
+
+@pytest.mark.parametrize("bulk", [False, True])
+def test_nested_procedural_remapping_preserves_signal_scope(bulk: bool) -> None:
+    """Keep same-named signals in separate controller scopes independent.
+
+    :param bulk: Exercise the bulk or single-variable connection path.
+    :return: None.
+    """
+    # Two nested filters can use the same local port name. Connecting one
+    # filter must not change the other's startup condition by name alone.
+    first_input: sym.Var = sym.Var("enabled")
+    second_input: sym.Var = sym.Var("enabled")
+    first_mode: sym.Var = sym.Var("first_mode")
+    second_mode: sym.Var = sym.Var("second_mode")
+    replacement: sym.Var = sym.Var("iqref")
+    first: Block = Block(name="first", in_vars=list((first_input,)),
+        mode_dict=dict(((first_mode, sym.Const(0)),)),
+        procedural_logic=list((FixedSampleLogic(first_mode.name, first_input > 0.5,
+                                               output_var_uid=first_mode.uid),)))
+    second: Block = Block(name="second", in_vars=list((second_input,)),
+        mode_dict=dict(((second_mode, sym.Const(0)),)),
+        procedural_logic=list((FixedSampleLogic(second_mode.name, second_input > 0.5,
+                                               output_var_uid=second_mode.uid),)))
+    root: Block = Block(children=list((first, second)))
+    if bulk:
+        root.update_model_bulk(dict(((second_input, replacement),)))
+    else:
+        root.update_model(second_input, replacement)
+
+    # The unified startup graph must evaluate both selectors from their own
+    # connected inputs, including when the two values disagree.
+    initializers: Dict[sym.Var, sym.Expr]
+    dependencies: Dict[sym.Var, list[sym.Var]]
+    order: list[sym.Var]
+    events: Dict[sym.Var, sym.Expr]
+    initializers, dependencies, order, events = build_explicit_init_graph(root)
+    bindings: Dict[int, float] = dict(((first_input.uid, 0.0), (replacement.uid, 1.0)))
+    assert initializers[first_mode].eval_uid(bindings) == 0.0
+    assert initializers[second_mode].eval_uid(bindings) == 1.0

@@ -49,6 +49,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="topology.html">🌵 Topology</a></li>
@@ -58,7 +59,10 @@
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -76,7 +80,7 @@
 <li class="toctree-l1"><a class="reference internal" href="plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -104,7 +108,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="investment-optimization">
-<h1>🏦 Investment optimization<a class="headerlink" href="#investment-optimization" title="Link to this heading"></a></h1>
+<span id="-investment-optimization"></span><h1>🏦 Investment optimization<a class="headerlink" href="#investment-optimization" title="Link to this heading"></a></h1>
 <p>Planning power grids involves determining an appropriate set of assets that makes sense from both
 technical and economical optics. This challenge can be understood as an optimization problem, where one tries to
 minimize the total cost <img class="math" src="../_images/math/6dd98fe52ed0a7a1913659f33028edc372799fb7.svg" alt="C = CAPEX+OPEX"/>, while simultaneously minimizing the technical restrictions
@@ -210,7 +214,7 @@ the curse of dimensionality. The methodology we have adopted here consists of:</
 </div>
 </section>
 <section id="theory-pt-1">
-<h2>Theory Pt.1<a class="headerlink" href="#theory-pt-1" title="Link to this heading"></a></h2>
+<span id="theory-pt1"></span><h2>Theory Pt.1<a class="headerlink" href="#theory-pt-1" title="Link to this heading"></a></h2>
 <section id="formulation">
 <h3>Formulation<a class="headerlink" href="#formulation" title="Link to this heading"></a></h3>
 <ol class="arabic simple">
@@ -218,7 +222,7 @@ the curse of dimensionality. The methodology we have adopted here consists of:</
 </ol>
 <p>The selected objective function considers both technical and economical criteria. In particular, it is defined as:</p>
 <div class="math">
-<p><img src="../_images/math/aaef6cfe19d04021f4609a93286965c8e104fb0e.svg" alt="f_o(x) = \sum{C_l(x)_{br}} + \sum C_o(x)_{br} + \sum C_{vm}(x)_b + \sum C_{va}(x)_b + \sum CAPEX(x)_i + \sum OPEX(x)_i"/></p>
+<p><img src="../_images/math/5da3d91b09c3b982242b5b84857abc7776f688fe.svg" alt="f_o(x) = \sum{C_l(x)_{br}} + \sum C_o(x)_{br} + \sum C_{vm}(x)_b + \sum C_{va}(x)_b + \sum CAPEX(x)_i + \sum OPEX(x)_i"/></p>
 </div><p>where <img class="math" src="../_images/math/b343116e58d7b0bffa1b569fc48967192d3e9f6b.svg" alt="C_l"/> is a penalty function associated with active power losses, <img class="math" src="../_images/math/89cf48ad20344a4e6a4767a5b50fae4fdaf29c08.svg" alt="C_o"/> accounts for branch
 overloadings, <img class="math" src="../_images/math/f1dfb4b4a5b5956cb531e0457d888b595f4db35b.svg" alt="C_{vm}"/> gathers the undervoltage and overvoltage module penalties, and <img class="math" src="../_images/math/26cc40afa5363abede64e8663711c6e015464669.svg" alt="C_{va}"/> represents the
 voltage angle deviation penalties. Power losses and overloadings are calculated for every branch
@@ -227,7 +231,7 @@ to each active investment <img class="math" src="../_images/math/5aa339d4daf45a8
 combination under consideration. That is, <img class="math" src="../_images/math/888f7c323ac0341871e867220ae2d76467d74d6e.svg" alt="x"/> has to be seen as a vector that contains an <img class="math" src="../_images/math/5a939c5280da7202ca4531f175a7780ad5e1f80a.svg" alt="n"/> -length
 set of boolean variables that account for the activated or deactivated investments:</p>
 <div class="math">
-<p><img src="../_images/math/2dc7043f10816b82cad45c610a5bee19fdffa45c.svg" alt="x = [x_1, x_2, ..., x_n]"/></p>
+<p><img src="../_images/math/789227c518f74a50ac83fa7f961fb7bd2c968dab.svg" alt="x = [x_1, x_2, ..., x_n]"/></p>
 </div><p>or in compact form, equivalently, <img class="math" src="../_images/math/c42ab1613b74c439eac12f5fe71bc7c13da1cdcd.svg" alt="x \in \mathbb{Z}^n_2"/>.</p>
 <ol class="arabic simple" start="2">
 <li><p><strong>Costs calculation</strong></p></li>
@@ -239,12 +243,12 @@ to get <img class="math" src="../_images/math/489c9597847c61a68e70d1d0fe0f1a2c20
 simulation results, and branches with loads above 100% of the rating are penalized.
 The penalty is calculated by multiplying the associated overload cost and the loading:</p>
 <div class="math">
-<p><img src="../_images/math/b80e0ba9b1f04b9532826645d23500d45a318ef8.svg" alt="\sum{C_o(x)_{br}} = \sum_{idx \in {branches\_idx}} P_o[idx] \cdot loading[idx] ,"/></p>
+<p><img src="../_images/math/b4458783fd31d03d3fc1ce042498706e3bfc2d88.svg" alt="\sum{C_o(x)_{br}} = \sum_{idx \in {branches\_idx}} P_o[idx] \cdot loading[idx] ,"/></p>
 </div><p>where <img class="math" src="../_images/math/a2110d69fa3d8c17724082ecdf3f2209a812d910.svg" alt="branches\_idx"/> is the set of indices where <img class="math" src="../_images/math/c174275aa0d2c629916e29b863a3104bc7c6fa40.svg" alt="loading &gt; 1"/> and <img class="math" src="../_images/math/f5ca644177addcfaadbd582fe737ea716024fe66.svg" alt="P_o"/> is the
 corresponding overload penalization of the branch.</p>
 <p>Regarding the undervoltages and overvoltages, the associated penalty is computed as:</p>
 <div class="math">
-<p><img src="../_images/math/fb4dea8adcd48b570170088a2d28a8139b15fb13.svg" alt="C_{vm}(x) =  P_{vm} \cdot ( \max(V_m - V^{\text{max}}_m, 0) +  \max(V^{\text{min}}_m - V_m, 0) )"/></p>
+<p><img src="../_images/math/ee0f02c13a115874e853cb24a7c136f660a47704.svg" alt="C_{vm}(x) =  P_{vm} \cdot ( \max(V_m - V^{\text{max}}_m, 0) +  \max(V^{\text{min}}_m - V_m, 0) )"/></p>
 </div><p>where <img class="math" src="../_images/math/e7d8fc8a0a4d089232b9a0729e957037dc23d3f1.svg" alt="V_m , V^{\text{max}}_m, V^{\text{min}}_m, P_{vm}"/> are vectors containing
 voltage module results, allowed maximum voltage, minimum voltage limit and voltage
 module penalization for each bus.</p>
@@ -313,7 +317,7 @@ reference values for each criterion in the objective function and normalize the 
 by dividing the factors by the reference point. In essence, the basic
 objective function presented in Formulation would be modified as:</p>
 <div class="math">
-<p><img src="../_images/math/6ad7b3f3d703c2250acf5cb14072ce3cedbcd87a.svg" alt="f_o(x) = \frac{\sum{C_l(x)_{br}}}{l_{ref}} + \frac{\sum C_o(x)_{br}}{o_{ref}} + \frac{\sum C_{vm}(x)_b}{vm_{ref}} +
+<p><img src="../_images/math/a1a589bffc02bc33a59a861c4dd3e84260a030f4.svg" alt="f_o(x) = \frac{\sum{C_l(x)_{br}}}{l_{ref}} + \frac{\sum C_o(x)_{br}}{o_{ref}} + \frac{\sum C_{vm}(x)_b}{vm_{ref}} +
 \frac{\sum C_{va}(x)_b}{va_{ref}} + \frac{\sum CAPEX(x)_i}{CAPEX_{ref}} + \frac{\sum OPEX(x)_i}{OPEX_{ref}}"/></p>
 </div><p>However, given the nature of the problem being solved, it is not possible to determine
 reference values for each criteria beforehand. Hence, some solutions are proposed.
@@ -322,7 +326,7 @@ The reader can find the explanation and results obtained in the following subsec
 <p>The first solution studied consists of taking the values of the terms for the first iteration with investments,
 compute scaling factors referent to that iteration as</p>
 <div class="math">
-<p><img src="../_images/math/d088477e77de4480d42fcd9461a4ba890dc998a4.svg" alt="sf_{i} = \frac{min(mean)}{mean_i}"/></p>
+<p><img src="../_images/math/54951fd234d9a1c2f21d5568abb7d0f990f9bcaf.svg" alt="sf_{i} = \frac{min(mean)}{mean_i}"/></p>
 </div><p>being:</p>
 <ul class="simple">
 <li><p><img class="math" src="../_images/math/bce2caee32922b0231688bdf8c9e229eaa580b77.svg" alt="sf_{i}"/>: the scale factor for each <img class="math" src="../_images/math/5aa339d4daf45a810dda332e3c80a0698e526e04.svg" alt="i"/> criteria; losses scaling factor, overload scaling factor, etc.,</p></li>
@@ -332,7 +336,7 @@ compute scaling factors referent to that iteration as</p>
 <p>and multiply each term for its scaling factor throughout the rest of the iterations. Therefore,
 the objective function ends up being:</p>
 <div class="math">
-<p><img src="../_images/math/d94a1a8bd77c7726c8d5183507fad78a8ebe9a91.svg" alt="f_o(x) = sf_l \sum{C_l(x)_{br}} + sf_o \sum C_o(x)_{br} + sf_{vm} \sum C_{vm}(x)_b +
+<p><img src="../_images/math/c07816387f3da79668340db9070854539a1af627.svg" alt="f_o(x) = sf_l \sum{C_l(x)_{br}} + sf_o \sum C_o(x)_{br} + sf_{vm} \sum C_{vm}(x)_b +
 sf_{va} \sum C_{va}(x)_b + sf_{CAPEX} \sum CAPEX(x)_i + sf_{OPEX} \sum OPEX(x)_i"/></p>
 </div><p>The results obtained in this normalization resemble the ones shown in Figure 5,
 given that the CAPEX scaling factor is essentially $<img class="math" src="../_images/math/2f8284280aa5d505194fe17f815afc3ce1ac605c.svg" alt="10^{-4}"/>$.</p>
@@ -345,7 +349,7 @@ During the random evaluations, the model is not updated nor the <img class="math
 Afterwards, the maximum <img class="math" src="../_images/math/7411e65e05b7410b75f7579c9cf4d11f7bc3830f.svg" alt="y_{max}"/> and minimum <img class="math" src="../_images/math/952d7161ca3b25031a5c4d0c57b5d209b352c0cf.svg" alt="y_{min}"/> values throughout the evaluations are saved in
 order to apply the normalization as:</p>
 <div class="math">
-<p><img src="../_images/math/084b3c236f1e63f447fdc6019b1c00b42a8cad2a.svg" alt="y_{norm} = \frac{y - y_{min}}{y_{max} - y_{min}}"/></p>
+<p><img src="../_images/math/c48ee41f3a281a35fb9bc28f03e1b8e2f6437b54.svg" alt="y_{norm} = \frac{y - y_{min}}{y_{max} - y_{min}}"/></p>
 </div><p>where <img class="math" src="../_images/math/1b5e577d6216dca3af7d87aa122a0b9b360d6cb3.svg" alt="y"/> is a vector containing the values of the criteria before normalization and <img class="math" src="../_images/math/d2d89a104ba4b3b669a0c7a4611fa4e731820026.svg" alt="y_{norm}"/> represents
 the values after normalization. Hence, this normalization is applied to all the values found in the random process and
 the model is now updated with the normalized values.</p>
@@ -480,7 +484,7 @@ for multi-objective minimization, such as the application of NSGA-III.</p>
 </section>
 </section>
 <section id="theory-pt-2">
-<h2>Theory Pt.2<a class="headerlink" href="#theory-pt-2" title="Link to this heading"></a></h2>
+<span id="theory-pt2"></span><h2>Theory Pt.2<a class="headerlink" href="#theory-pt-2" title="Link to this heading"></a></h2>
 <section id="improving-the-nsga-3-investments">
 <h3>Improving the NSGA-3 investments<a class="headerlink" href="#improving-the-nsga-3-investments" title="Link to this heading"></a></h3>
 <p>In continuation to prior advancements in solving the power grid optimisation problem, this report presents the NSGA-III
@@ -490,9 +494,9 @@ investment evaluation performance.</p>
 They aim to minimise the total investment cost, C = CAPEX + OPEX, while simultaneously minimising the technical cost,
 which is the sum of monetary penalties applied to technical violations within the grid and power losses.</p>
 <div class="math">
-<p><img src="../_images/math/6167acbb9f8f0e15dd42e51334fb291d43447261.svg" alt="f_1(x) = \sum (CAPEX(x)_i + \sum OPEX(x)_i)"/></p>
+<p><img src="../_images/math/73204df217b5090209a13c642c316d34f9a9e8cc.svg" alt="f_1(x) = \sum (CAPEX(x)_i + \sum OPEX(x)_i)"/></p>
 </div><div class="math">
-<p><img src="../_images/math/a59f75e83a3b117352ce304f28ce5c7b64325f6f.svg" alt="f_2(x) = \sum C_l(x)_{br} + \sum C_o(x)_{br} + \sum C_{vm}(x)_b + \sum C_{va}(x)_b"/></p>
+<p><img src="../_images/math/884e0629e3540ebd0794e265edd51d3db555c292.svg" alt="f_2(x) = \sum C_l(x)_{br} + \sum C_o(x)_{br} + \sum C_{vm}(x)_b + \sum C_{va}(x)_b"/></p>
 </div><p>Please see the investment evaluation documentation on VeraGrid’s GitHub for their
 detailed definitions [1].</p>
 <p>Previously, the Mixed-Variable ReLU-based Surrogate Modelling (MVRSM) algorithm

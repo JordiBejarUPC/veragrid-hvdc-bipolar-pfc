@@ -71,6 +71,7 @@ def test_three_phase_nonconvergence_preserves_branch_results(disabled_lines: tup
 
     # Returning correctly sized fallback arrays must not hide the solver failure.
     assert not results.converged
+    assert results.snapshot_signature.tolist() == ['']
     assert results.error > options.tolerance
     assert "Tried solution is garbage" in str(driver.logger)
     assert "Did not converge, even after retry!" in str(driver.logger)

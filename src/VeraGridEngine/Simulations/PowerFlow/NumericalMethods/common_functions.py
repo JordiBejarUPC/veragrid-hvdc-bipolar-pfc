@@ -6,9 +6,11 @@
 import numba as nb
 import numpy as np
 from scipy.sparse import csc_matrix
+from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.basic_structures import Vec, CxVec, IntVec, CscMat, CxMat, BoolVec
-from VeraGridEngine.enumerations import GeneratorType
+from VeraGridEngine.enumerations import GeneratorType, GeneratorControlMode
 from VeraGridEngine.Utils.NumericalMethods.common import fortescue_012_to_abc
+from VeraGridEngine.Utils.Sparse.csc2 import CSC
 from typing import Tuple
 
 
@@ -1866,3 +1868,81 @@ def split_slack_bus_quantity_between_generators_and_batteries(
             q_batt[batt_idx] = 0.0
 
     return q_gen, q_batt
+
+
+
+def build_remote_voltage_sharing(
+        nc: NumericalCircuit,
+        q_balance_buses: IntVec | None = None,
+        voltage_controlled: BoolVec | None = None,
+) -> Tuple[IntVec, IntVec, Vec]:
+    """Find independent reactive-sharing equations for remote voltage controllers.
+
+    :param nc: Compiled circuit with topology-adjusted connection buses.
+    :param q_balance_buses: Buses with a fixed-Q equation, including saturated controls.
+    :param voltage_controlled: Buses whose voltage magnitude is fixed.
+    :return: Source buses, reference buses, and source-to-reference rating ratios.
+    """
+    base_q: IntVec = (np.flatnonzero(nc.bus_data.is_q_controlled)
+                      if q_balance_buses is None else q_balance_buses)
+    fixed_q: BoolVec = np.zeros(nc.nbus, dtype=bool)
+    fixed_q[base_q] = True
+    fixed_voltage: BoolVec = (nc.bus_data.is_vm_controlled.astype(bool)
+                              if voltage_controlled is None else voltage_controlled)
+    capacity: int = nc.generator_data.nelm + nc.battery_data.nelm
+    sources: IntVec = np.empty(capacity, dtype=int)
+    targets: IntVec = np.empty(capacity, dtype=int)
+    ratings: Vec = np.empty(capacity, dtype=float)
+    count: int = 0
+    device_index: int
+    source: int
+    target: int
+    rating: float
+    # Local regulators join a remote group when they regulate its target too.
+    for data in (nc.generator_data, nc.battery_data):
+        for device_index in range(data.nelm):
+            source = int(data.bus_idx[device_index])
+            rating = float(data.snom[device_index])
+            if (data.active[device_index] and source >= 0
+                    and data.control_mode_int[device_index] == GeneratorControlMode.V.idx()
+                    and not fixed_q[source] and np.isfinite(rating) and rating > 0.0):
+                target = int(data.controllable_bus_idx[device_index])
+                if target < 0 or fixed_voltage[source]:
+                    target = source
+                else:
+                    pass
+                sources[count], targets[count], ratings[count] = source, target, rating
+                count += 1
+            else:
+                pass
+    sources, targets, ratings = sources[:count], targets[:count], ratings[:count]
+    pair_sources: IntVec = np.empty(count, dtype=int)
+    pair_references: IntVec = np.empty(count, dtype=int)
+    pair_ratios: Vec = np.empty(count, dtype=float)
+    pairs: int = 0
+    members: IntVec
+    buses: IntVec
+    inverse: IntVec
+    weights: Vec
+    reference: int
+    selected: IntVec
+    size: int
+    # Aggregate devices at one bus: only bus powers are independent PF variables.
+    for target in np.unique(targets):
+        members = np.flatnonzero(targets == target)
+        buses, inverse = np.unique(sources[members], return_inverse=True)
+        if len(buses) > 1:
+            weights = np.bincount(inverse, weights=ratings[members])
+            reference = int(np.argmax(weights))
+            selected = np.flatnonzero(buses != buses[reference])
+            size = len(selected)
+            pair_sources[pairs:pairs + size] = buses[selected]
+            pair_references[pairs:pairs + size] = buses[reference]
+            pair_ratios[pairs:pairs + size] = weights[selected] / weights[reference]
+            pairs += size
+        else:
+            pass
+    source_buses: IntVec = pair_sources[:pairs]
+    reference_buses: IntVec = pair_references[:pairs]
+    ratios: Vec = pair_ratios[:pairs]
+    return source_buses, reference_buses, ratios

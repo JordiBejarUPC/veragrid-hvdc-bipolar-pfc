@@ -51,6 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/topology.html">🌵 Topology</a></li>
@@ -60,7 +61,10 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/power_flow.html">🔥 Power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../md_source/protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -78,16 +82,18 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../md_source/data_models.html">Data Models</a></li>
-<li class="toctree-l1 current"><a class="reference internal" href="modules.html">VeraGrid</a><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="modules.html">VeraGridEngine</a><ul class="current">
 <li class="toctree-l2 current"><a class="reference internal" href="VeraGridEngine.html">VeraGridEngine package</a><ul class="current">
 <li class="toctree-l3 current"><a class="reference internal" href="VeraGridEngine.html#subpackages">Subpackages</a><ul class="current">
 <li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.Compilers.html">VeraGridEngine.Compilers package</a></li>
 <li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.DataStructures.html">VeraGridEngine.DataStructures package</a></li>
 <li class="toctree-l4 current"><a class="reference internal" href="VeraGridEngine.Devices.html">VeraGridEngine.Devices package</a></li>
+<li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.IO.html">VeraGridEngine.IO package</a></li>
 <li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.Simulations.html">VeraGridEngine.Simulations package</a></li>
 <li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.Templates.html">VeraGridEngine.Templates package</a></li>
 <li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.Topology.html">VeraGridEngine.Topology package</a></li>
 <li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.Utils.html">VeraGridEngine.Utils package</a></li>
+<li class="toctree-l4"><a class="reference internal" href="VeraGridEngine.data.html">VeraGridEngine.data package</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="VeraGridEngine.html#submodules">Submodules</a></li>
@@ -117,7 +123,7 @@
           <div role="navigation" aria-label="Page navigation">
   <ul class="wy-breadcrumbs">
       <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
-          <li class="breadcrumb-item"><a href="modules.html">VeraGrid</a></li>
+          <li class="breadcrumb-item"><a href="modules.html">VeraGridEngine</a></li>
           <li class="breadcrumb-item"><a href="VeraGridEngine.html">VeraGridEngine package</a></li>
           <li class="breadcrumb-item"><a href="VeraGridEngine.Devices.html">VeraGridEngine.Devices package</a></li>
       <li class="breadcrumb-item active">VeraGridEngine.Devices.Dynamic package</li>
@@ -312,6 +318,279 @@ configuration that can later be copied into a concrete device.</p>
 </dl>
 </dd></dl>
 
+</dd></dl>
+
+</section>
+<section id="module-VeraGridEngine.Devices.Dynamic.manufacturer_native_model">
+<span id="veragridengine-devices-dynamic-manufacturer-native-model-module"></span><h2>VeraGridEngine.Devices.Dynamic.manufacturer_native_model module<a class="headerlink" href="#module-VeraGridEngine.Devices.Dynamic.manufacturer_native_model" title="Link to this heading"></a></h2>
+<dl class="py class">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinarySource">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Devices.Dynamic.manufacturer_native_model.</span></span><span class="sig-name descname"><span class="pre">ManufacturerNativeBinarySource</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">platform</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.html#VeraGridEngine.enumerations.IeeeCigreDllPlatform" title="VeraGridEngine.enumerations.IeeeCigreDllPlatform"><span class="pre">IeeeCigreDllPlatform</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">file_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">archive_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">archive_member</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/manufacturer_native_model.html#ManufacturerNativeBinarySource"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinarySource" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Nonpersistent locator from which FileSave can stream one verified variant.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinarySource.archive_member">
+<span class="sig-name descname"><span class="pre">archive_member</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinarySource.archive_member" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinarySource.archive_path">
+<span class="sig-name descname"><span class="pre">archive_path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinarySource.archive_path" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinarySource.file_path">
+<span class="sig-name descname"><span class="pre">file_path</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinarySource.file_path" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinarySource.platform">
+<span class="sig-name descname"><span class="pre">platform</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="VeraGridEngine.html#VeraGridEngine.enumerations.IeeeCigreDllPlatform" title="VeraGridEngine.enumerations.IeeeCigreDllPlatform"><span class="pre">IeeeCigreDllPlatform</span></a></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinarySource.platform" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Devices.Dynamic.manufacturer_native_model.</span></span><span class="sig-name descname"><span class="pre">ManufacturerNativeBinaryVariant</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">platform</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.html#VeraGridEngine.enumerations.IeeeCigreDllPlatform" title="VeraGridEngine.enumerations.IeeeCigreDllPlatform"><span class="pre">IeeeCigreDllPlatform</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">extension</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">content_sha256</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">byte_size</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">zip_member</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verification_status</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.html#VeraGridEngine.enumerations.IeeeCigreDllVerificationStatus" title="VeraGridEngine.enumerations.IeeeCigreDllVerificationStatus"><span class="pre">IeeeCigreDllVerificationStatus</span></a></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/manufacturer_native_model.html#ManufacturerNativeBinaryVariant"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Persistent identity and verification state of one platform binary.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant.byte_size">
+<span class="sig-name descname"><span class="pre">byte_size</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant.byte_size" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant.content_sha256">
+<span class="sig-name descname"><span class="pre">content_sha256</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant.content_sha256" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant.extension">
+<span class="sig-name descname"><span class="pre">extension</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant.extension" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant.platform">
+<span class="sig-name descname"><span class="pre">platform</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="VeraGridEngine.html#VeraGridEngine.enumerations.IeeeCigreDllPlatform" title="VeraGridEngine.enumerations.IeeeCigreDllPlatform"><span class="pre">IeeeCigreDllPlatform</span></a></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant.platform" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant.verification_status">
+<span class="sig-name descname"><span class="pre">verification_status</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="VeraGridEngine.html#VeraGridEngine.enumerations.IeeeCigreDllVerificationStatus" title="VeraGridEngine.enumerations.IeeeCigreDllVerificationStatus"><span class="pre">IeeeCigreDllVerificationStatus</span></a></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant.verification_status" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant.zip_member">
+<span class="sig-name descname"><span class="pre">zip_member</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant.zip_member" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Devices.Dynamic.manufacturer_native_model.</span></span><span class="sig-name descname"><span class="pre">ManufacturerNativeModel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">idtag</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/manufacturer_native_model.html#ManufacturerNativeModel"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel" title="Link to this definition"></a></dt>
+<dd><p>Bases: <a class="reference internal" href="VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.EditableDevice" title="VeraGridEngine.Devices.Parents.editable_device.EditableDevice"><code class="xref py py-class docutils literal notranslate"><span class="pre">EditableDevice</span></code></a></p>
+<p>Canonical provider for one manufacturer model and its platform binaries.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.CLASS_NON_EDITABLE_PROPERTIES">
+<span class="sig-name descname"><span class="pre">CLASS_NON_EDITABLE_PROPERTIES</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">('idtag',</span> <span class="pre">'selected_to_merge',</span> <span class="pre">'diff_changes',</span> <span class="pre">'native_interface',</span> <span class="pre">'model_info_schema_version',</span> <span class="pre">'model_info',</span> <span class="pre">'model_info_sha256')</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.CLASS_NON_EDITABLE_PROPERTIES" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.CLASS_PROPERTIES_WITH_PROFILE">
+<span class="sig-name descname"><span class="pre">CLASS_PROPERTIES_WITH_PROFILE</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">str</span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{}</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.CLASS_PROPERTIES_WITH_PROFILE" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.CLASS_PROPERTY_DECLARATIONS">
+<span class="sig-name descname"><span class="pre">CLASS_PROPERTY_DECLARATIONS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.GCProp" title="VeraGridEngine.Devices.Parents.editable_device.GCProp"><span class="pre">GCProp</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(prop:idtag,</span> <span class="pre">prop:name,</span> <span class="pre">prop:code,</span> <span class="pre">prop:rdfid,</span> <span class="pre">prop:action,</span> <span class="pre">prop:selected_to_merge,</span> <span class="pre">prop:comment,</span> <span class="pre">prop:diff_changes,</span> <span class="pre">prop:native_interface,</span> <span class="pre">prop:model_info_schema_version,</span> <span class="pre">prop:model_info,</span> <span class="pre">prop:model_info_sha256)</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.CLASS_PROPERTY_DECLARATIONS" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.CLASS_PROPERTY_LIST">
+<span class="sig-name descname"><span class="pre">CLASS_PROPERTY_LIST</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.GCProp" title="VeraGridEngine.Devices.Parents.editable_device.GCProp"><span class="pre">GCProp</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(prop:idtag,</span> <span class="pre">prop:name,</span> <span class="pre">prop:code,</span> <span class="pre">prop:rdfid,</span> <span class="pre">prop:action,</span> <span class="pre">prop:selected_to_merge,</span> <span class="pre">prop:comment,</span> <span class="pre">prop:diff_changes,</span> <span class="pre">prop:native_interface,</span> <span class="pre">prop:model_info_schema_version,</span> <span class="pre">prop:model_info,</span> <span class="pre">prop:model_info_sha256)</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.CLASS_PROPERTY_LIST" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.CLASS_REGISTERED_PROPERTIES">
+<span class="sig-name descname"><span class="pre">CLASS_REGISTERED_PROPERTIES</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.GCProp" title="VeraGridEngine.Devices.Parents.editable_device.GCProp"><span class="pre">GCProp</span></a><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">{'action':</span> <span class="pre">prop:action,</span> <span class="pre">'code':</span> <span class="pre">prop:code,</span> <span class="pre">'comment':</span> <span class="pre">prop:comment,</span> <span class="pre">'diff_changes':</span> <span class="pre">prop:diff_changes,</span> <span class="pre">'idtag':</span> <span class="pre">prop:idtag,</span> <span class="pre">'model_info':</span> <span class="pre">prop:model_info,</span> <span class="pre">'model_info_schema_version':</span> <span class="pre">prop:model_info_schema_version,</span> <span class="pre">'model_info_sha256':</span> <span class="pre">prop:model_info_sha256,</span> <span class="pre">'name':</span> <span class="pre">prop:name,</span> <span class="pre">'native_interface':</span> <span class="pre">prop:native_interface,</span> <span class="pre">'rdfid':</span> <span class="pre">prop:rdfid,</span> <span class="pre">'selected_to_merge':</span> <span class="pre">prop:selected_to_merge}</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.CLASS_REGISTERED_PROPERTIES" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.LOCAL_PROPERTY_DECLARATIONS">
+<span class="sig-name descname"><span class="pre">LOCAL_PROPERTY_DECLARATIONS</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.editable_device.GCProp" title="VeraGridEngine.Devices.Parents.editable_device.GCProp"><span class="pre">GCProp</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">(prop:native_interface,</span> <span class="pre">prop:model_info_schema_version,</span> <span class="pre">prop:model_info,</span> <span class="pre">prop:model_info_sha256)</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.LOCAL_PROPERTY_DECLARATIONS" title="Link to this definition"></a></dt>
+<dd></dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.clear_platform_variant">
+<span class="sig-name descname"><span class="pre">clear_platform_variant</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">platform</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.html#VeraGridEngine.enumerations.IeeeCigreDllPlatform" title="VeraGridEngine.enumerations.IeeeCigreDllPlatform"><span class="pre">IeeeCigreDllPlatform</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/manufacturer_native_model.html#ManufacturerNativeModel.clear_platform_variant"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.clear_platform_variant" title="Link to this definition"></a></dt>
+<dd><p>Remove one platform variant and its operational source.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>platform</strong> – Exact platform to remove.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>None.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.copy">
+<span class="sig-name descname"><span class="pre">copy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">forced_new_idtag</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel" title="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel"><span class="pre">ManufacturerNativeModel</span></a></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/manufacturer_native_model.html#ManufacturerNativeModel.copy"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.copy" title="Link to this definition"></a></dt>
+<dd><p>Copy the complete provider through the ordinary asset contract.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>forced_new_idtag</strong> – Generate an independent provider identity when true.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Complete provider copy with independent variant and source records.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.get_binary_source">
+<span class="sig-name descname"><span class="pre">get_binary_source</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">platform</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.html#VeraGridEngine.enumerations.IeeeCigreDllPlatform" title="VeraGridEngine.enumerations.IeeeCigreDllPlatform"><span class="pre">IeeeCigreDllPlatform</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinarySource" title="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinarySource"><span class="pre">ManufacturerNativeBinarySource</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/manufacturer_native_model.html#ManufacturerNativeModel.get_binary_source"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.get_binary_source" title="Link to this definition"></a></dt>
+<dd><p>Return the nonpersistent byte source for one platform.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>platform</strong> – Exact platform variant.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Source locator or <code class="docutils literal notranslate"><span class="pre">None</span></code> when it has not been bound.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.get_platform_variant">
+<span class="sig-name descname"><span class="pre">get_platform_variant</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">platform</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.html#VeraGridEngine.enumerations.IeeeCigreDllPlatform" title="VeraGridEngine.enumerations.IeeeCigreDllPlatform"><span class="pre">IeeeCigreDllPlatform</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant" title="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant"><span class="pre">ManufacturerNativeBinaryVariant</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/manufacturer_native_model.html#ManufacturerNativeModel.get_platform_variant"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.get_platform_variant" title="Link to this definition"></a></dt>
+<dd><p>Return the binary variant for one exact host platform.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>platform</strong> – Exact host platform.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Platform variant or <code class="docutils literal notranslate"><span class="pre">None</span></code> when unavailable.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.model_info">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">model_info</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">bytes</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.model_info" title="Link to this definition"></a></dt>
+<dd><p>Return the exact canonical ModelInfo bytes.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Immutable canonical bytes.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.model_info_schema_version">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">model_info_schema_version</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">int</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.model_info_schema_version" title="Link to this definition"></a></dt>
+<dd><p>Return the canonical metadata schema version.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Metadata schema version.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.model_info_sha256">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">model_info_sha256</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="pre">str</span></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.model_info_sha256" title="Link to this definition"></a></dt>
+<dd><p>Return the canonical metadata SHA-256.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Lowercase hexadecimal digest.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py property">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.native_interface">
+<span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">native_interface</span></span><span class="property"><span class="p"><span class="pre">:</span></span><span class="w"> </span><a class="reference internal" href="VeraGridEngine.html#VeraGridEngine.enumerations.NativeModelInterface" title="VeraGridEngine.enumerations.NativeModelInterface"><span class="pre">NativeModelInterface</span></a></span><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.native_interface" title="Link to this definition"></a></dt>
+<dd><p>Return the ABI identity.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Native model interface.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.set_binary_source">
+<span class="sig-name descname"><span class="pre">set_binary_source</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">source</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinarySource" title="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinarySource"><span class="pre">ManufacturerNativeBinarySource</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/manufacturer_native_model.html#ManufacturerNativeModel.set_binary_source"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.set_binary_source" title="Link to this definition"></a></dt>
+<dd><p>Assign the nonpersistent source for one stored platform variant.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>source</strong> – File or archive-member locator.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>None.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.set_platform_variant">
+<span class="sig-name descname"><span class="pre">set_platform_variant</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">variant</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant" title="VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeBinaryVariant"><span class="pre">ManufacturerNativeBinaryVariant</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/manufacturer_native_model.html#ManufacturerNativeModel.set_platform_variant"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.manufacturer_native_model.ManufacturerNativeModel.set_platform_variant" title="Link to this definition"></a></dt>
+<dd><p>Store one complete verified platform variant.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>variant</strong> – Complete typed variant record.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>None.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+<section id="module-VeraGridEngine.Devices.Dynamic.model_interconnections">
+<span id="veragridengine-devices-dynamic-model-interconnections-module"></span><h2>VeraGridEngine.Devices.Dynamic.model_interconnections module<a class="headerlink" href="#module-VeraGridEngine.Devices.Dynamic.model_interconnections" title="Link to this heading"></a></h2>
+<p>Create interconnection ports using the existing VarFactory connection graph.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.model_interconnections.add_interconnection_block">
+<span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Devices.Dynamic.model_interconnections.</span></span><span class="sig-name descname"><span class="pre">add_interconnection_block</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">root</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.block.Block" title="VeraGridEngine.Utils.Symbolic.block.Block"><span class="pre">Block</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">var_factory</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#VeraGridEngine.Devices.Dynamic.var_factory.VarFactory" title="VeraGridEngine.Devices.Dynamic.var_factory.VarFactory"><span class="pre">VarFactory</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">device</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.dynamic_parent.DynamicDevice" title="VeraGridEngine.Devices.Parents.dynamic_parent.DynamicDevice"><span class="pre">DynamicDevice</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">variables</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic.Var" title="VeraGridEngine.Utils.Symbolic.symbolic.Var"><span class="pre">Var</span></a><span class="p"><span class="pre">]</span></span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.block.Block" title="VeraGridEngine.Utils.Symbolic.block.Block"><span class="pre">Block</span></a></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/model_interconnections.html#add_interconnection_block"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.model_interconnections.add_interconnection_block" title="Link to this definition"></a></dt>
+<dd><p>Create a measurement-like output block and its diagram node without Qt.</p>
+<p>Outputs reuse the source UIDs through ordinary factory connections. They
+introduce no equations or states and need no runtime resolution phase.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>root</strong> – Receiving model container.</p></li>
+<li><p><strong>var_factory</strong> – Factory owning the receiver’s working variables.</p></li>
+<li><p><strong>device</strong> – Source device, absent for an unconfigured library item.</p></li>
+<li><p><strong>variables</strong> – Selected variables from the source model.</p></li>
+<li><p><strong>x</strong> – Initial diagram x coordinate.</p></li>
+<li><p><strong>y</strong> – Initial diagram y coordinate.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Child block registered in the model and its diagram.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.model_interconnections.get_interconnection_variables">
+<span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Devices.Dynamic.model_interconnections.</span></span><span class="sig-name descname"><span class="pre">get_interconnection_variables</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">device</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.Devices.Parents.html#VeraGridEngine.Devices.Parents.dynamic_parent.DynamicDevice" title="VeraGridEngine.Devices.Parents.dynamic_parent.DynamicDevice"><span class="pre">DynamicDevice</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic.Var" title="VeraGridEngine.Utils.Symbolic.symbolic.Var"><span class="pre">Var</span></a><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/model_interconnections.html#get_interconnection_variables"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.model_interconnections.get_interconnection_variables" title="Link to this definition"></a></dt>
+<dd><p>Collect selectable variables from the device-owned RMS block hierarchy.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>device</strong> – Static device supplying its dynamic variables.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Unique variables in declaration order.</p>
+</dd>
+</dl>
 </dd></dl>
 
 </section>
@@ -1642,6 +1921,43 @@ model-family detector.</p>
 </dd></dl>
 
 </section>
+<section id="module-VeraGridEngine.Devices.Dynamic.template_classification">
+<span id="veragridengine-devices-dynamic-template-classification-module"></span><h2>VeraGridEngine.Devices.Dynamic.template_classification module<a class="headerlink" href="#module-VeraGridEngine.Devices.Dynamic.template_classification" title="Link to this heading"></a></h2>
+<dl class="py function">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.template_classification.block_declares_physical_device_contract">
+<span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Devices.Dynamic.template_classification.</span></span><span class="sig-name descname"><span class="pre">block_declares_physical_device_contract</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">block</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.block.Block" title="VeraGridEngine.Utils.Symbolic.block.Block"><span class="pre">Block</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/template_classification.html#block_declares_physical_device_contract"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.template_classification.block_declares_physical_device_contract" title="Link to this definition"></a></dt>
+<dd><p>Return whether a template root declares a physical network boundary.</p>
+<p>A physical template must be bindable to one network object. Native and
+GUI-authored and imported templates express that through canonical
+power-flow references. Persisted legacy terminal metadata does not define
+runtime device identity.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>block</strong> – Reusable template root block.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Whether the block can represent one complete physical device.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.template_classification.classify_dynamic_template_block">
+<span class="sig-prename descclassname"><span class="pre">VeraGridEngine.Devices.Dynamic.template_classification.</span></span><span class="sig-name descname"><span class="pre">classify_dynamic_template_block</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">block</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.block.Block" title="VeraGridEngine.Utils.Symbolic.block.Block"><span class="pre">Block</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="VeraGridEngine.html#VeraGridEngine.enumerations.DynamicTemplateCategory" title="VeraGridEngine.enumerations.DynamicTemplateCategory"><span class="pre">DynamicTemplateCategory</span></a></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/template_classification.html#classify_dynamic_template_block"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.template_classification.classify_dynamic_template_block" title="Link to this definition"></a></dt>
+<dd><p>Classify a reusable model from its canonical typed contracts.</p>
+<p>Physical-device templates expose a network boundary. Every remaining
+template is an internal control or computational component.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>block</strong> – Reusable template root block.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Typed template category.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
 <section id="module-VeraGridEngine.Devices.Dynamic.var_factory">
 <span id="veragridengine-devices-dynamic-var-factory-module"></span><h2>VeraGridEngine.Devices.Dynamic.var_factory module<a class="headerlink" href="#module-VeraGridEngine.Devices.Dynamic.var_factory" title="Link to this heading"></a></h2>
 <dl class="py class">
@@ -1729,7 +2045,7 @@ target while still replaying the current incoming UID and name.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.var_factory.VarFactory.add_const">
-<span class="sig-name descname"><span class="pre">add_const</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic.Const" title="VeraGridEngine.Utils.Symbolic.symbolic.Const"><span class="pre">Const</span></a></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/var_factory.html#VarFactory.add_const"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.var_factory.VarFactory.add_const" title="Link to this definition"></a></dt>
+<span class="sig-name descname"><span class="pre">add_const</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">float</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">complex</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">''</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic.Const" title="VeraGridEngine.Utils.Symbolic.symbolic.Const"><span class="pre">Const</span></a></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/var_factory.html#VarFactory.add_const"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.var_factory.VarFactory.add_const" title="Link to this definition"></a></dt>
 <dd><p>Adds a Cont to the class
 :param value:
 :param uid:
@@ -1789,6 +2105,25 @@ target while still replaying the current incoming UID and name.</p>
 :param non_mutable_uid:
 :param uid:
 :return:</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.var_factory.VarFactory.append_connection_record">
+<span class="sig-name descname"><span class="pre">append_connection_record</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">incoming_non_mutable_uid</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">connection</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#VeraGridEngine.Devices.Dynamic.var_factory.Connection" title="VeraGridEngine.Devices.Dynamic.var_factory.Connection"><span class="pre">Connection</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/var_factory.html#VarFactory.append_connection_record"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.var_factory.VarFactory.append_connection_record" title="Link to this definition"></a></dt>
+<dd><p>Store one connection record without propagating any identity.</p>
+<p>Every record of the registry is added through this method so the
+reverse view stays complete.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>incoming_non_mutable_uid</strong> – Stable identity owning the edge list.</p></li>
+<li><p><strong>connection</strong> – Record describing the substituted variable.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>None.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py method">
@@ -1930,6 +2265,25 @@ the existing forward propagation from the canonical source.</p>
 <dd><dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="VeraGridEngine.Devices.Dynamic.var_factory.VarFactory.get_incoming_connections">
+<span class="sig-name descname"><span class="pre">get_incoming_connections</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">substituted_vars</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Dict</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference internal" href="VeraGridEngine.Utils.Symbolic.html#VeraGridEngine.Utils.Symbolic.symbolic.Var" title="VeraGridEngine.Utils.Symbolic.symbolic.Var"><span class="pre">Var</span></a><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">List</span><span class="p"><span class="pre">[</span></span><span class="pre">Tuple</span><span class="p"><span class="pre">[</span></span><span class="pre">int</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">int</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="../../../_modules/VeraGridEngine/Devices/Dynamic/var_factory.html#VarFactory.get_incoming_connections"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#VeraGridEngine.Devices.Dynamic.var_factory.VarFactory.get_incoming_connections" title="Link to this definition"></a></dt>
+<dd><p>Return the registry edges whose substituted variable is in a given set.</p>
+<p>The edges come in the iteration order of the connection registry
+(incoming keys, then their records), duplicated records included, so
+the result equals a full traversal of the registry filtered by the
+substituted identity. The cost depends only on the edges touching
+<code class="docutils literal notranslate"><span class="pre">substituted_vars</span></code>.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>substituted_vars</strong> – Variables keyed by their stable identity.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>(incoming stable uid, substituted stable uid) pairs.</p>
 </dd>
 </dl>
 </dd></dl>

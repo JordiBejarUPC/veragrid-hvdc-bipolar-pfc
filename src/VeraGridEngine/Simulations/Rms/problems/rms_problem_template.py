@@ -1256,6 +1256,9 @@ class RmsProblemTemplate(ABC):
         if selected:
             nc: NumericalCircuit = compile_numerical_circuit_at(
                 circuit=self.grid, t_idx=self.t_idx, scn_idx=self.scn_idx, bus_dict=bus_dict, logger=Logger())
+            # PF solves the contracted electrical nodes. Recover controller Q
+            # on those same nodes before assigning it back to physical devices.
+            nc.process_reducible_branches()
             indices: np.ndarray = np.flatnonzero(
                 nc.shunt_data.active
                 & (nc.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx())
@@ -1267,6 +1270,8 @@ class RmsProblemTemplate(ABC):
             # Reuse the compiled ZIP decomposition and existing controller laws
             # so other devices are removed from the solved bus residual once.
             qfixed: Vec = nc.bus_data.q_fixed - (nc.bus_data.ii_fixed + nc.bus_data.b_fixed * vm) * vm
+            # Keep RMS recovery on the same merged nodes as the PF balance.
+            qfixed = np.bincount(nc.get_reduction_bus_mapping(), weights=qfixed, minlength=nc.nbus)
             qfixed += (StaticGeneratorDroop(nc).delta_q_bus(voltage, include_generators=False)
                        + ShuntDroop(nc).delta_q_bus(voltage)) * nc.Sbase
             generator_q: Vec

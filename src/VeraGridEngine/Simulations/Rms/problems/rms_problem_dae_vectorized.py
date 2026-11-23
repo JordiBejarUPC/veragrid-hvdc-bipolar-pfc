@@ -676,7 +676,11 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                     pass
         # Populating VSCs init guess
         for i, elm in enumerate(self.grid.get_vsc()):
-            if elm.rms_model.empty():
+            if not elm.active:
+                # Load flow excluded this converter, so its RMS model must
+                # not contribute equations or initial power.
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,
@@ -772,7 +776,10 @@ class RmsProblemDaeVec(RmsProblemTemplate):
 
         for elm in grid.get_vsc():
 
-            if elm.rms_model.empty():
+            if not elm.active:
+                # The first converter pass did not register this device.
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,
@@ -1024,7 +1031,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 pass
 
         # add the nodal balance equations
-        ac_virtual_buses = [elm.bus_to.idtag for elm in grid.get_vsc()]
+        ac_virtual_buses = [elm.bus_to.idtag for elm in grid.get_vsc() if elm.active]
         for i, elm in enumerate(self.grid.buses):
             if not P_used[i] and not Q_used[i]:
                 if self.logger is not None:

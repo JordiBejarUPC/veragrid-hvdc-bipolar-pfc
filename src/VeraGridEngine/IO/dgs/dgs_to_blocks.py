@@ -4753,6 +4753,29 @@ class DgsGraphicalInitialization:
         # supply an output's startup value later; replacing a state initializer
         # with a local equilibrium here would discard that operating point.
 
+        # Private inc() helpers can be read by nested macros without owning a
+        # runtime column. Wiring aligned their effective UIDs, but provisional
+        # readers still have different stable identities. Use one actual object
+        # before template duplication allocates independent device variables.
+        for owner in owners:
+            for collection in (list(owner.event_dict), list(owner.init_eqs), list(owner.diff_init_eqs)):
+                for variable in collection:
+                    canonical_variables.setdefault(variable.uid, variable)
+        canonical_mapping: Dict[Var, Var] = dict((variable, variable)
+                                               for variable in canonical_variables.values())
+        root.update_model_bulk(canonical_mapping)
+        if self.bindings is not None:
+            alias_pairs: List[Tuple[Var, Var]] = list()
+            for variable in self.factory.get_vars_dict().values():
+                replacement: Var | None = canonical_variables.get(variable.uid, None)
+                if replacement is not None:
+                    alias_pairs.append((variable, replacement))
+                else:
+                    pass
+            self.bindings.replace_variables(alias_pairs)
+        else:
+            pass
+
 
 def _build_block_from_parsed(
     parsed: ParsedDgsBlockDefinition,

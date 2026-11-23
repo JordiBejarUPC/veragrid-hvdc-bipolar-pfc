@@ -51,6 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../topology.html">🌵 Topology</a></li>
@@ -60,7 +61,10 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -73,6 +77,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="../../../dynamic_simulations.html">🧲 Dynamic simulations</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#zero-to-hero-guide-dynamic-simulations">0. Zero-to-Hero Guide: Dynamic Simulations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#dynamic-simulation-theory">1. Dynamic simulation theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#benchmarking-against-other-software">2. Benchmarking against other software</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#dynamic-editor-and-model-construction">3. Dynamic editor and model construction</a></li>
@@ -94,7 +99,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -152,41 +157,41 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/fdb9812f635ad252f758e8642301e71f363c0fa2.svg" alt="0 = (yo1 - Enable 6 sig _{hold\_yi1\_register})"/></p>
+<p><img src="../../../../_images/math/c9b5d31651090e2039e823ccbadd4f90c5a275c0.svg" alt="0 = (yo1 - Enable 6 sig _{hold\_yi1\_register})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/cf1a4c52f769e6a3105a1c712a48c22018bbcc2c.svg" alt="0 = (yo2 - Enable 6 sig _{hold\_yi2\_register})"/></p>
+<p><img src="../../../../_images/math/3c6bab952ef1a41a680101bbd936a4692220bac3.svg" alt="0 = (yo2 - Enable 6 sig _{hold\_yi2\_register})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/4683ef7c59bed0b00a1c0eeab9738bb2d175de16.svg" alt="0 = (yo3 - Enable 6 sig _{hold\_yi3\_register})"/></p>
+<p><img src="../../../../_images/math/26bd8028e3184ff3644e662d1e10a0d1123e5957.svg" alt="0 = (yo3 - Enable 6 sig _{hold\_yi3\_register})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/3097f6c0f7e201b5a21800badca9fa4896228ebb.svg" alt="0 = (yo4 - Enable 6 sig _{hold\_yi4\_register})"/></p>
+<p><img src="../../../../_images/math/62b35edda1718ce1d257c8e8d976f7c877916224.svg" alt="0 = (yo4 - Enable 6 sig _{hold\_yi4\_register})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/dcb689ddb18f6279b0414480ec51422688a7137d.svg" alt="0 = (yo5 - Enable 6 sig _{hold\_yi5\_register})"/></p>
+<p><img src="../../../../_images/math/a4f56c4f6badfc3dc287fe0eeb97e952681d275b.svg" alt="0 = (yo5 - Enable 6 sig _{hold\_yi5\_register})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/61e366a38bdd6cc8178454af915c4f251531ff0f.svg" alt="0 = (yo6 - Enable 6 sig _{hold\_yi6\_register})"/></p>
+<p><img src="../../../../_images/math/3f6625561adf8475977163807ffb6b089db78039.svg" alt="0 = (yo6 - Enable 6 sig _{hold\_yi6\_register})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/881ff1af7bc10085d09c8b69fde57548face81b6.svg" alt="0 = (Enable 6 sig _{hold\_yi1\_register} - (proc_{select\_1} \cdot yi1 + (1 - proc_{select\_1}) \cdot proc_{lastvalue\_0}))"/></p>
+<p><img src="../../../../_images/math/53d0b22d6bb2bfd7d556c3a5222eeeb7b5bfb707.svg" alt="0 = (Enable 6 sig _{hold\_yi1\_register} - (proc_{select\_1} \cdot yi1 + (1 - proc_{select\_1}) \cdot proc_{lastvalue\_0}))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/d237ba7a5a4412694d644d20e0f7e30b0656c4ea.svg" alt="0 = (Enable 6 sig _{hold\_yi2\_register} - (proc_{select\_3} \cdot yi2 + (1 - proc_{select\_3}) \cdot proc_{lastvalue\_2}))"/></p>
+<p><img src="../../../../_images/math/d712cfff9bc06191efeb43f72b649ccaf17ecadc.svg" alt="0 = (Enable 6 sig _{hold\_yi2\_register} - (proc_{select\_3} \cdot yi2 + (1 - proc_{select\_3}) \cdot proc_{lastvalue\_2}))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/a6622210eea33cc8afab01a0d4c8f965835513e1.svg" alt="0 = (Enable 6 sig _{hold\_yi3\_register} - (proc_{select\_5} \cdot yi3 + (1 - proc_{select\_5}) \cdot proc_{lastvalue\_4}))"/></p>
+<p><img src="../../../../_images/math/69a3d1e954845eb40f8d3308507e1d3bd02f026f.svg" alt="0 = (Enable 6 sig _{hold\_yi3\_register} - (proc_{select\_5} \cdot yi3 + (1 - proc_{select\_5}) \cdot proc_{lastvalue\_4}))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/0012700f58524273736714084c6d4e10eafa071c.svg" alt="0 = (Enable 6 sig _{hold\_yi4\_register} - (proc_{select\_7} \cdot yi4 + (1 - proc_{select\_7}) \cdot proc_{lastvalue\_6}))"/></p>
+<p><img src="../../../../_images/math/e52006fa6a377833476184745b9cb762ee64483a.svg" alt="0 = (Enable 6 sig _{hold\_yi4\_register} - (proc_{select\_7} \cdot yi4 + (1 - proc_{select\_7}) \cdot proc_{lastvalue\_6}))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/07cbec295185a4312c16de391a2c0bbee2c3c4b7.svg" alt="0 = (Enable 6 sig _{hold\_yi5\_register} - (proc_{select\_9} \cdot yi5 + (1 - proc_{select\_9}) \cdot proc_{lastvalue\_8}))"/></p>
+<p><img src="../../../../_images/math/60ee33d5285115fa528a5b87261059b1cf76542d.svg" alt="0 = (Enable 6 sig _{hold\_yi5\_register} - (proc_{select\_9} \cdot yi5 + (1 - proc_{select\_9}) \cdot proc_{lastvalue\_8}))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/69d449e59d6cc70b20281b1e8a1e679164c9be69.svg" alt="0 = (Enable 6 sig _{hold\_yi6\_register} - (proc_{select\_11} \cdot yi6 + (1 - proc_{select\_11}) \cdot proc_{lastvalue\_10}))"/></p>
+<p><img src="../../../../_images/math/3966e09ffdfb7ca25a7ce9aee57da383ef0c1ab6.svg" alt="0 = (Enable 6 sig _{hold\_yi6\_register} - (proc_{select\_11} \cdot yi6 + (1 - proc_{select\_11}) \cdot proc_{lastvalue\_10}))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/26b001cba72d2fdb032513d3cbcae53d9d77fe09.svg" alt="Enable 6 sig _{hold\_yi1\_register}(t_0) = yi1"/></p>
+<p><img src="../../../../_images/math/7b1f8664254f07ea716012774c2dbc85c96ddadc.svg" alt="Enable 6 sig _{hold\_yi1\_register}(t_0) = yi1"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/15917da289c017f1a4b2af940e23d76deae5c470.svg" alt="Enable 6 sig _{hold\_yi2\_register}(t_0) = yi2"/></p>
+<p><img src="../../../../_images/math/7204ffc48cb5cd740ce72531c4f935d275f48e14.svg" alt="Enable 6 sig _{hold\_yi2\_register}(t_0) = yi2"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/21605b70e8fda498939cb98585a96a1037f671f8.svg" alt="Enable 6 sig _{hold\_yi3\_register}(t_0) = yi3"/></p>
+<p><img src="../../../../_images/math/2e33178fe0cde90fb86bb3bdf5db25c0219bfa41.svg" alt="Enable 6 sig _{hold\_yi3\_register}(t_0) = yi3"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/cbf029d237d1122ed92303ff5e155cc977f19ecb.svg" alt="Enable 6 sig _{hold\_yi4\_register}(t_0) = yi4"/></p>
+<p><img src="../../../../_images/math/409abc5c36f0c24877b4115dece3d5132b86fd93.svg" alt="Enable 6 sig _{hold\_yi4\_register}(t_0) = yi4"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/4c98821394a1805fd1b1970bc1ac8233a18ee1ab.svg" alt="Enable 6 sig _{hold\_yi5\_register}(t_0) = yi5"/></p>
+<p><img src="../../../../_images/math/8e791df120f095608066db00470b7b082f022a95.svg" alt="Enable 6 sig _{hold\_yi5\_register}(t_0) = yi5"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/11c9e68011a50a3db698718da28fcc6b9332bef3.svg" alt="Enable 6 sig _{hold\_yi6\_register}(t_0) = yi6"/></p>
+<p><img src="../../../../_images/math/1f1eb90175cc75645ccdbf8f76be4625ad54f7ca.svg" alt="Enable 6 sig _{hold\_yi6\_register}(t_0) = yi6"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

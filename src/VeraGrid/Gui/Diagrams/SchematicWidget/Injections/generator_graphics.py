@@ -73,7 +73,7 @@ class GeneratorGraphicItem(InjectionTemplateGraphicItem):
 
         add_menu_entry(menu=menu,
                        text=translate_context_menu_text("Set regulation bus"),
-                       icon_path="",
+                       icon_path=":/Icons/icons/schematic_regulation_bus.png",
                        function_ptr=self.set_regulation_bus)
 
         add_menu_entry(menu=menu,
