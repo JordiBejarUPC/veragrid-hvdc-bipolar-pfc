@@ -28,7 +28,7 @@ def main() -> None:
 
     :return: None.
     """
-    folder: Path = Path(__file__).resolve().parents[1] / 'data/grids/DGS/native_elmbattery_pf2024_20261120'
+    folder: Path = Path(__file__).resolve().parents[3] / 'trunk/dynamics/dgs/native_elmbattery_pf2024_20261120'
     source_path: Path = folder.parent / 'native_elmvscmono_pf2024_20261120/base_independent.dgs'
     source_dgs: DgsCircuit = DgsCircuit()
     source_dgs.parse_dgs(str(source_path))

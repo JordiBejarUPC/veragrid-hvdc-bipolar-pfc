@@ -28,7 +28,7 @@ def test_native_battery_impedance_variants_preserve_source_data(
     :param has_inductance: Whether RMS needs a current state.
     :return: None.
     """
-    directory: Path = Path(__file__).resolve().parents[2] / 'data/grids/DGS/native_elmbattery_pf2024_20261120'
+    directory: Path = Path(__file__).resolve().parents[4] / 'trunk/dynamics/dgs/native_elmbattery_pf2024_20261120'
     logger: Logger = Logger()
     source: DgsCircuit = DgsCircuit()
     source.parse_dgs(str(directory / (name + '.dgs')))

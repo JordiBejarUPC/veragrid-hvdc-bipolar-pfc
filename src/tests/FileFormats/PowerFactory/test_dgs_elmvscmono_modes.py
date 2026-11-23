@@ -20,7 +20,7 @@ def test_native_mode_exports_are_isolated_and_traces_are_reproducible() -> None:
 
     :return: None.
     """
-    folder: Path = Path(__file__).resolve().parents[2] / 'data/grids/DGS/native_elmvscmono_pf2024_20261120'
+    folder: Path = Path(__file__).resolve().parents[4] / 'trunk/dynamics/dgs/native_elmvscmono_pf2024_20261120'
     manifest: dict[str, Any] = json.loads((folder / 'manifest.json').read_text())
     independent: dict[Any, dict[str, str]] = read_rows_by_path(folder / 'base_independent.dgs')
     coupled: dict[Any, dict[str, str]] = read_rows_by_path(folder / 'coupled.dgs')
@@ -77,7 +77,7 @@ def test_native_mode_import_selects_only_implemented_equipment(label: str, activ
     :param active: Whether VeraGrid has the matching RMS equipment contract.
     :return: None.
     """
-    folder: Path = Path(__file__).resolve().parents[2] / 'data/grids/DGS/native_elmvscmono_pf2024_20261120'
+    folder: Path = Path(__file__).resolve().parents[4] / 'trunk/dynamics/dgs/native_elmvscmono_pf2024_20261120'
     path: Path = folder / (label + '.dgs')
     source: DgsCircuit = DgsCircuit()
     source.parse_dgs(str(path))
