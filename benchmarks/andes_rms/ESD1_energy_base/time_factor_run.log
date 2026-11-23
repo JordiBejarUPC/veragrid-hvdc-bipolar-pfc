@@ -1,0 +1,12 @@
+/home/santi/Git/GitHub/andes/andes/core/model/model_evaluator.py:195: ComplexWarning: Casting complex values to real discards the imaginary part
+  instance.v = np.array(func(*model.s_args[name]),
+/home/santi/Git/GitHub/andes/andes/core/model/model_evaluator.py:235: ComplexWarning: Casting complex values to real discards the imaginary part
+  instance.v[:] = func(*model.s_args[name])
+/home/santi/Git/GitHub/andes/andes/core/model/model_evaluator.py:195: ComplexWarning: Casting complex values to real discards the imaginary part
+  instance.v = np.array(func(*model.s_args[name]),
+/home/santi/Git/GitHub/andes/andes/core/model/model_evaluator.py:235: ComplexWarning: Casting complex values to real discards the imaginary part
+  instance.v[:] = func(*model.s_args[name])
+/home/santi/Git/GitHub/andes/andes/core/model/model_evaluator.py:195: ComplexWarning: Casting complex values to real discards the imaginary part
+  instance.v = np.array(func(*model.s_args[name]),
+/home/santi/Git/GitHub/andes/andes/core/model/model_evaluator.py:235: ComplexWarning: Casting complex values to real discards the imaginary part
+  instance.v[:] = func(*model.s_args[name])

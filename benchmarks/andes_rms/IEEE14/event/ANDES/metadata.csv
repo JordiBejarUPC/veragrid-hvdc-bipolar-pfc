@@ -1,0 +1,31 @@
+metric,value
+engine,ANDES
+andes_version,0.0.0+unknown
+case,IEEE14
+scenario,event
+case_path,/home/santi/Git/GitHub/andes/andes/cases/ieee14/ieee14_full.xlsx
+solver,Backward Euler
+newton_jacobian,honest: refreshed each iteration
+algebraic_residual_scaling,disabled
+fixed_step,True
+adaptive_step_reduction,False
+time_step_s,1.000000000000e-03
+simulation_time_s,2.000000000000e+00
+integration_tolerance,1.000000000000e-06
+perturbation,event
+perturbed_state,omega GENROU 1
+speed_perturbation_pu,0.000000000000e+00
+event_type,event
+event_time_s,2.000000000000e-01
+event_state_step_pu,1.000000000000e-04
+event_target_state,omega GENROU 1
+sample_count,2001
+state_count,66
+algebraic_count,211
+power_flow_source,second warm solve
+case_file_events,disabled before applying the selected benchmark scenario
+disabled_event_models,
+well_initialized,True
+converged,True
+andes_raw_run_converged,True
+requested_grid_complete,True

@@ -1,0 +1,7 @@
+metric,value
+peak_lag_error,0.0015355308521000088
+peak_lag_error_time_s,0.389
+max_vrs_error,0.0007450322768000062
+andes_supply_range,0.01709053070519939
+veragrid_supply_range,2.3677737999605597e-05
+max_lag_difference_equation_residual,7.158162866567402e-14

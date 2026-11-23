@@ -3,7 +3,7 @@
 ################################################################################
 ## Form generated from reading UI file 'MainWindow.ui'
 ##
-## Created by: Qt User Interface Compiler version 6.11.2
+## Created by: Qt User Interface Compiler version 6.11.0
 ##
 ## WARNING! All changes made in this file will be lost when recompiling UI file!
 ################################################################################
@@ -794,7 +794,7 @@ class Ui_mainWindow(object):
         self.tabWidget_6.addItem(self.tab_4, icon36, u"Diagrams")
         self.tab_17 = QWidget()
         self.tab_17.setObjectName(u"tab_17")
-        self.tab_17.setGeometry(QRect(0, 0, 98, 112))
+        self.tab_17.setGeometry(QRect(0, 0, 400, 387))
         self.verticalLayout_48 = QVBoxLayout(self.tab_17)
         self.verticalLayout_48.setObjectName(u"verticalLayout_48")
         self.multiverseTreeView = QTreeView(self.tab_17)
@@ -827,7 +827,7 @@ class Ui_mainWindow(object):
         self.tabWidget_6.addItem(self.tab_17, icon95, u"Scenarios")
         self.tab = QWidget()
         self.tab.setObjectName(u"tab")
-        self.tab.setGeometry(QRect(0, 0, 98, 69))
+        self.tab.setGeometry(QRect(0, 0, 400, 387))
         self.verticalLayout = QVBoxLayout(self.tab)
         self.verticalLayout.setObjectName(u"verticalLayout")
         self.verticalLayout.setContentsMargins(0, 0, 0, 1)
@@ -1339,7 +1339,7 @@ class Ui_mainWindow(object):
         self.toolBox_3.setMinimumSize(QSize(240, 0))
         self.toolBox_3Page1 = QWidget()
         self.toolBox_3Page1.setObjectName(u"toolBox_3Page1")
-        self.toolBox_3Page1.setGeometry(QRect(0, 0, 98, 85))
+        self.toolBox_3Page1.setGeometry(QRect(0, 0, 281, 523))
         self.verticalLayout_28 = QVBoxLayout(self.toolBox_3Page1)
         self.verticalLayout_28.setObjectName(u"verticalLayout_28")
         self.verticalLayout_28.setContentsMargins(0, 0, 6, 0)
@@ -1362,7 +1362,7 @@ class Ui_mainWindow(object):
         self.toolBox_3.addItem(self.toolBox_3Page1, icon108, u"Results")
         self.toolBox_3Page2 = QWidget()
         self.toolBox_3Page2.setObjectName(u"toolBox_3Page2")
-        self.toolBox_3Page2.setGeometry(QRect(0, 0, 98, 88))
+        self.toolBox_3Page2.setGeometry(QRect(0, 0, 86, 88))
         self.verticalLayout_44 = QVBoxLayout(self.toolBox_3Page2)
         self.verticalLayout_44.setObjectName(u"verticalLayout_44")
         self.verticalLayout_44.setContentsMargins(0, 0, 6, 0)
@@ -2991,246 +2991,6 @@ class Ui_mainWindow(object):
         self.sddp_tab.setObjectName(u"sddp_tab")
         self.gridLayout_sddp_tab = QGridLayout(self.sddp_tab)
         self.gridLayout_sddp_tab.setObjectName(u"gridLayout_sddp_tab")
-        self.label_sddp_header_icon = QLabel(self.sddp_tab)
-        self.label_sddp_header_icon.setObjectName(u"label_sddp_header_icon")
-        self.label_sddp_header_icon.setMinimumSize(QSize(24, 24))
-        self.label_sddp_header_icon.setMaximumSize(QSize(24, 24))
-        self.label_sddp_header_icon.setPixmap(QPixmap(u":/Icons/icons/sddp.png"))
-        self.label_sddp_header_icon.setScaledContents(True)
-
-        self.gridLayout_sddp_tab.addWidget(self.label_sddp_header_icon, 0, 0, 1, 1)
-
-        self.label_sddp_header_title = QLabel(self.sddp_tab)
-        self.label_sddp_header_title.setObjectName(u"label_sddp_header_title")
-        palette12 = QPalette()
-        palette12.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
-        palette12.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
-        palette12.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.label_sddp_header_title.setPalette(palette12)
-        self.label_sddp_header_title.setFont(font3)
-        self.label_sddp_header_title.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
-
-        self.gridLayout_sddp_tab.addWidget(self.label_sddp_header_title, 0, 1, 1, 4)
-
-        self.line_sddp_header = QFrame(self.sddp_tab)
-        self.line_sddp_header.setObjectName(u"line_sddp_header")
-        palette13 = QPalette()
-        palette13.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
-        palette13.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
-        palette13.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
-        self.line_sddp_header.setPalette(palette13)
-        self.line_sddp_header.setFrameShadow(QFrame.Shadow.Plain)
-        self.line_sddp_header.setLineWidth(4)
-        self.line_sddp_header.setFrameShape(QFrame.Shape.HLine)
-
-        self.gridLayout_sddp_tab.addWidget(self.line_sddp_header, 1, 0, 1, 5)
-
-        self.groupBox_sddp_stage = QGroupBox(self.sddp_tab)
-        self.groupBox_sddp_stage.setObjectName(u"groupBox_sddp_stage")
-        self.groupBox_sddp_stage.setFont(font5)
-        self.gridLayout_sddp_stage = QGridLayout(self.groupBox_sddp_stage)
-        self.gridLayout_sddp_stage.setObjectName(u"gridLayout_sddp_stage")
-        self.label_sddp_time_grouping = QLabel(self.groupBox_sddp_stage)
-        self.label_sddp_time_grouping.setObjectName(u"label_sddp_time_grouping")
-        self.label_sddp_time_grouping.setFont(font6)
-
-        self.gridLayout_sddp_stage.addWidget(self.label_sddp_time_grouping, 0, 0, 1, 1)
-
-        self.sddp_time_grouping_comboBox = QComboBox(self.groupBox_sddp_stage)
-        self.sddp_time_grouping_comboBox.setObjectName(u"sddp_time_grouping_comboBox")
-        self.sddp_time_grouping_comboBox.setFont(font6)
-
-        self.gridLayout_sddp_stage.addWidget(self.sddp_time_grouping_comboBox, 0, 1, 1, 1)
-
-        self.label_sddp_stage_length = QLabel(self.groupBox_sddp_stage)
-        self.label_sddp_stage_length.setObjectName(u"label_sddp_stage_length")
-        self.label_sddp_stage_length.setFont(font6)
-
-        self.gridLayout_sddp_stage.addWidget(self.label_sddp_stage_length, 1, 0, 1, 1)
-
-        self.sddp_stage_length_spinBox = QSpinBox(self.groupBox_sddp_stage)
-        self.sddp_stage_length_spinBox.setObjectName(u"sddp_stage_length_spinBox")
-        self.sddp_stage_length_spinBox.setFont(font6)
-        self.sddp_stage_length_spinBox.setMinimum(0)
-        self.sddp_stage_length_spinBox.setMaximum(100000)
-        self.sddp_stage_length_spinBox.setValue(0)
-
-        self.gridLayout_sddp_stage.addWidget(self.sddp_stage_length_spinBox, 1, 1, 1, 1)
-
-        self.label_sddp_zonal_grouping = QLabel(self.groupBox_sddp_stage)
-        self.label_sddp_zonal_grouping.setObjectName(u"label_sddp_zonal_grouping")
-        self.label_sddp_zonal_grouping.setFont(font6)
-
-        self.gridLayout_sddp_stage.addWidget(self.label_sddp_zonal_grouping, 2, 0, 1, 1)
-
-        self.sddp_zonal_grouping_comboBox = QComboBox(self.groupBox_sddp_stage)
-        self.sddp_zonal_grouping_comboBox.setObjectName(u"sddp_zonal_grouping_comboBox")
-        self.sddp_zonal_grouping_comboBox.setFont(font6)
-
-        self.gridLayout_sddp_stage.addWidget(self.sddp_zonal_grouping_comboBox, 2, 1, 1, 1)
-
-        self.label_sddp_dispatch_mode = QLabel(self.groupBox_sddp_stage)
-        self.label_sddp_dispatch_mode.setObjectName(u"label_sddp_dispatch_mode")
-        self.label_sddp_dispatch_mode.setFont(font6)
-
-        self.gridLayout_sddp_stage.addWidget(self.label_sddp_dispatch_mode, 3, 0, 1, 1)
-
-        self.sddp_dispatch_mode_comboBox = QComboBox(self.groupBox_sddp_stage)
-        self.sddp_dispatch_mode_comboBox.setObjectName(u"sddp_dispatch_mode_comboBox")
-        self.sddp_dispatch_mode_comboBox.setFont(font6)
-
-        self.gridLayout_sddp_stage.addWidget(self.sddp_dispatch_mode_comboBox, 3, 1, 1, 1)
-
-        self.sddp_use_cuts_in_opf_checkBox = QCheckBox(self.groupBox_sddp_stage)
-        self.sddp_use_cuts_in_opf_checkBox.setObjectName(u"sddp_use_cuts_in_opf_checkBox")
-        self.sddp_use_cuts_in_opf_checkBox.setFont(font6)
-
-        self.gridLayout_sddp_stage.addWidget(self.sddp_use_cuts_in_opf_checkBox, 4, 0, 1, 2)
-
-        self.label_sddp_opf_cut_stage = QLabel(self.groupBox_sddp_stage)
-        self.label_sddp_opf_cut_stage.setObjectName(u"label_sddp_opf_cut_stage")
-        self.label_sddp_opf_cut_stage.setFont(font6)
-
-        self.gridLayout_sddp_stage.addWidget(self.label_sddp_opf_cut_stage, 5, 0, 1, 1)
-
-        self.sddp_opf_cut_stage_spinBox = QSpinBox(self.groupBox_sddp_stage)
-        self.sddp_opf_cut_stage_spinBox.setObjectName(u"sddp_opf_cut_stage_spinBox")
-        self.sddp_opf_cut_stage_spinBox.setFont(font6)
-        self.sddp_opf_cut_stage_spinBox.setMinimum(0)
-        self.sddp_opf_cut_stage_spinBox.setMaximum(10000)
-        self.sddp_opf_cut_stage_spinBox.setValue(0)
-
-        self.gridLayout_sddp_stage.addWidget(self.sddp_opf_cut_stage_spinBox, 5, 1, 1, 1)
-
-        self.sddp_export_cuts_pushButton = QPushButton(self.groupBox_sddp_stage)
-        self.sddp_export_cuts_pushButton.setObjectName(u"sddp_export_cuts_pushButton")
-        self.sddp_export_cuts_pushButton.setFont(font6)
-
-        self.gridLayout_sddp_stage.addWidget(self.sddp_export_cuts_pushButton, 6, 0, 1, 1)
-
-        self.sddp_import_cuts_pushButton = QPushButton(self.groupBox_sddp_stage)
-        self.sddp_import_cuts_pushButton.setObjectName(u"sddp_import_cuts_pushButton")
-        self.sddp_import_cuts_pushButton.setFont(font6)
-
-        self.gridLayout_sddp_stage.addWidget(self.sddp_import_cuts_pushButton, 6, 1, 1, 1)
-
-        self.label_sddp_par_scenarios = QLabel(self.groupBox_sddp_stage)
-        self.label_sddp_par_scenarios.setObjectName(u"label_sddp_par_scenarios")
-        self.label_sddp_par_scenarios.setFont(font6)
-
-        self.gridLayout_sddp_stage.addWidget(self.label_sddp_par_scenarios, 7, 0, 1, 1)
-
-        self.sddp_par_scenarios_spinBox = QSpinBox(self.groupBox_sddp_stage)
-        self.sddp_par_scenarios_spinBox.setObjectName(u"sddp_par_scenarios_spinBox")
-        self.sddp_par_scenarios_spinBox.setFont(font6)
-        self.sddp_par_scenarios_spinBox.setMinimum(1)
-        self.sddp_par_scenarios_spinBox.setMaximum(100)
-        self.sddp_par_scenarios_spinBox.setValue(3)
-
-        self.gridLayout_sddp_stage.addWidget(self.sddp_par_scenarios_spinBox, 7, 1, 1, 1)
-
-        self.sddp_generate_par_scenarios_pushButton = QPushButton(self.groupBox_sddp_stage)
-        self.sddp_generate_par_scenarios_pushButton.setObjectName(u"sddp_generate_par_scenarios_pushButton")
-        self.sddp_generate_par_scenarios_pushButton.setFont(font6)
-
-        self.gridLayout_sddp_stage.addWidget(self.sddp_generate_par_scenarios_pushButton, 8, 0, 1, 2)
-
-        self.verticalSpacer_sddp_stage = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-
-        self.gridLayout_sddp_stage.addItem(self.verticalSpacer_sddp_stage, 9, 0, 1, 1)
-
-
-        self.gridLayout_sddp_tab.addWidget(self.groupBox_sddp_stage, 2, 1, 1, 1)
-
-        self.groupBox_sddp_algorithm = QGroupBox(self.sddp_tab)
-        self.groupBox_sddp_algorithm.setObjectName(u"groupBox_sddp_algorithm")
-        self.groupBox_sddp_algorithm.setFont(font5)
-        self.gridLayout_sddp_algorithm = QGridLayout(self.groupBox_sddp_algorithm)
-        self.gridLayout_sddp_algorithm.setObjectName(u"gridLayout_sddp_algorithm")
-        self.label_sddp_max_iter = QLabel(self.groupBox_sddp_algorithm)
-        self.label_sddp_max_iter.setObjectName(u"label_sddp_max_iter")
-        self.label_sddp_max_iter.setFont(font6)
-
-        self.gridLayout_sddp_algorithm.addWidget(self.label_sddp_max_iter, 0, 0, 1, 1)
-
-        self.sddp_max_iterations_spinBox = QSpinBox(self.groupBox_sddp_algorithm)
-        self.sddp_max_iterations_spinBox.setObjectName(u"sddp_max_iterations_spinBox")
-        self.sddp_max_iterations_spinBox.setFont(font6)
-        self.sddp_max_iterations_spinBox.setMinimum(1)
-        self.sddp_max_iterations_spinBox.setMaximum(10000)
-        self.sddp_max_iterations_spinBox.setValue(20)
-
-        self.gridLayout_sddp_algorithm.addWidget(self.sddp_max_iterations_spinBox, 0, 1, 1, 1)
-
-        self.label_sddp_samples = QLabel(self.groupBox_sddp_algorithm)
-        self.label_sddp_samples.setObjectName(u"label_sddp_samples")
-        self.label_sddp_samples.setFont(font6)
-
-        self.gridLayout_sddp_algorithm.addWidget(self.label_sddp_samples, 1, 0, 1, 1)
-
-        self.sddp_forward_samples_spinBox = QSpinBox(self.groupBox_sddp_algorithm)
-        self.sddp_forward_samples_spinBox.setObjectName(u"sddp_forward_samples_spinBox")
-        self.sddp_forward_samples_spinBox.setFont(font6)
-        self.sddp_forward_samples_spinBox.setMinimum(1)
-        self.sddp_forward_samples_spinBox.setMaximum(10000)
-        self.sddp_forward_samples_spinBox.setValue(5)
-
-        self.gridLayout_sddp_algorithm.addWidget(self.sddp_forward_samples_spinBox, 1, 1, 1, 1)
-
-        self.label_sddp_tolerance = QLabel(self.groupBox_sddp_algorithm)
-        self.label_sddp_tolerance.setObjectName(u"label_sddp_tolerance")
-        self.label_sddp_tolerance.setFont(font6)
-
-        self.gridLayout_sddp_algorithm.addWidget(self.label_sddp_tolerance, 2, 0, 1, 1)
-
-        self.sddp_tolerance_spinBox = QSpinBox(self.groupBox_sddp_algorithm)
-        self.sddp_tolerance_spinBox.setObjectName(u"sddp_tolerance_spinBox")
-        self.sddp_tolerance_spinBox.setFont(font6)
-        self.sddp_tolerance_spinBox.setMinimum(1)
-        self.sddp_tolerance_spinBox.setMaximum(15)
-        self.sddp_tolerance_spinBox.setValue(3)
-
-        self.gridLayout_sddp_algorithm.addWidget(self.sddp_tolerance_spinBox, 2, 1, 1, 1)
-
-        self.label_sddp_discount = QLabel(self.groupBox_sddp_algorithm)
-        self.label_sddp_discount.setObjectName(u"label_sddp_discount")
-        self.label_sddp_discount.setFont(font6)
-
-        self.gridLayout_sddp_algorithm.addWidget(self.label_sddp_discount, 3, 0, 1, 1)
-
-        self.sddp_discount_factor_doubleSpinBox = QDoubleSpinBox(self.groupBox_sddp_algorithm)
-        self.sddp_discount_factor_doubleSpinBox.setObjectName(u"sddp_discount_factor_doubleSpinBox")
-        self.sddp_discount_factor_doubleSpinBox.setFont(font6)
-        self.sddp_discount_factor_doubleSpinBox.setDecimals(4)
-        self.sddp_discount_factor_doubleSpinBox.setMinimum(0.010000000000000)
-        self.sddp_discount_factor_doubleSpinBox.setMaximum(1.000000000000000)
-        self.sddp_discount_factor_doubleSpinBox.setSingleStep(0.010000000000000)
-        self.sddp_discount_factor_doubleSpinBox.setValue(1.000000000000000)
-
-        self.gridLayout_sddp_algorithm.addWidget(self.sddp_discount_factor_doubleSpinBox, 3, 1, 1, 1)
-
-        self.label_sddp_random_seed = QLabel(self.groupBox_sddp_algorithm)
-        self.label_sddp_random_seed.setObjectName(u"label_sddp_random_seed")
-        self.label_sddp_random_seed.setFont(font6)
-
-        self.gridLayout_sddp_algorithm.addWidget(self.label_sddp_random_seed, 4, 0, 1, 1)
-
-        self.sddp_random_seed_spinBox = QSpinBox(self.groupBox_sddp_algorithm)
-        self.sddp_random_seed_spinBox.setObjectName(u"sddp_random_seed_spinBox")
-        self.sddp_random_seed_spinBox.setFont(font6)
-        self.sddp_random_seed_spinBox.setMinimum(0)
-        self.sddp_random_seed_spinBox.setMaximum(9999999)
-        self.sddp_random_seed_spinBox.setValue(42)
-
-        self.gridLayout_sddp_algorithm.addWidget(self.sddp_random_seed_spinBox, 4, 1, 1, 1)
-
-        self.verticalSpacer_sddp_algorithm = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-
-        self.gridLayout_sddp_algorithm.addItem(self.verticalSpacer_sddp_algorithm, 5, 0, 1, 1)
-
-
-        self.gridLayout_sddp_tab.addWidget(self.groupBox_sddp_algorithm, 2, 2, 1, 1)
-
         self.groupBox_sddp_risk = QGroupBox(self.sddp_tab)
         self.groupBox_sddp_risk.setObjectName(u"groupBox_sddp_risk")
         self.groupBox_sddp_risk.setFont(font5)
@@ -3336,11 +3096,191 @@ class Ui_mainWindow(object):
         self.gridLayout_sddp_risk.addItem(self.verticalSpacer_sddp_risk, 7, 0, 1, 1)
 
 
-        self.gridLayout_sddp_tab.addWidget(self.groupBox_sddp_risk, 2, 3, 1, 1)
+        self.gridLayout_sddp_tab.addWidget(self.groupBox_sddp_risk, 2, 2, 1, 1)
+
+        self.line_sddp_header = QFrame(self.sddp_tab)
+        self.line_sddp_header.setObjectName(u"line_sddp_header")
+        palette12 = QPalette()
+        palette12.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush2)
+        palette12.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush2)
+        palette12.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.line_sddp_header.setPalette(palette12)
+        self.line_sddp_header.setFrameShadow(QFrame.Shadow.Plain)
+        self.line_sddp_header.setLineWidth(4)
+        self.line_sddp_header.setFrameShape(QFrame.Shape.HLine)
+
+        self.gridLayout_sddp_tab.addWidget(self.line_sddp_header, 1, 0, 1, 4)
 
         self.horizontalSpacer_sddp = QSpacerItem(40, 20, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
-        self.gridLayout_sddp_tab.addItem(self.horizontalSpacer_sddp, 2, 4, 1, 1)
+        self.gridLayout_sddp_tab.addItem(self.horizontalSpacer_sddp, 2, 3, 1, 1)
+
+        self.label_sddp_header_icon = QLabel(self.sddp_tab)
+        self.label_sddp_header_icon.setObjectName(u"label_sddp_header_icon")
+        self.label_sddp_header_icon.setMinimumSize(QSize(24, 24))
+        self.label_sddp_header_icon.setMaximumSize(QSize(24, 24))
+        self.label_sddp_header_icon.setPixmap(QPixmap(u":/Icons/icons/sddp.png"))
+        self.label_sddp_header_icon.setScaledContents(True)
+
+        self.gridLayout_sddp_tab.addWidget(self.label_sddp_header_icon, 0, 0, 1, 1)
+
+        self.label_sddp_header_title = QLabel(self.sddp_tab)
+        self.label_sddp_header_title.setObjectName(u"label_sddp_header_title")
+        palette13 = QPalette()
+        palette13.setBrush(QPalette.ColorGroup.Active, QPalette.ColorRole.WindowText, brush)
+        palette13.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
+        palette13.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
+        self.label_sddp_header_title.setPalette(palette13)
+        self.label_sddp_header_title.setFont(font3)
+        self.label_sddp_header_title.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
+
+        self.gridLayout_sddp_tab.addWidget(self.label_sddp_header_title, 0, 1, 1, 3)
+
+        self.groupBox_sddp_stage = QGroupBox(self.sddp_tab)
+        self.groupBox_sddp_stage.setObjectName(u"groupBox_sddp_stage")
+        self.groupBox_sddp_stage.setFont(font5)
+        self.gridLayout_sddp_stage = QGridLayout(self.groupBox_sddp_stage)
+        self.gridLayout_sddp_stage.setObjectName(u"gridLayout_sddp_stage")
+        self.label_sddp_tolerance = QLabel(self.groupBox_sddp_stage)
+        self.label_sddp_tolerance.setObjectName(u"label_sddp_tolerance")
+        self.label_sddp_tolerance.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.label_sddp_tolerance, 8, 0, 1, 1)
+
+        self.sddp_tolerance_spinBox = QSpinBox(self.groupBox_sddp_stage)
+        self.sddp_tolerance_spinBox.setObjectName(u"sddp_tolerance_spinBox")
+        self.sddp_tolerance_spinBox.setFont(font6)
+        self.sddp_tolerance_spinBox.setMinimum(1)
+        self.sddp_tolerance_spinBox.setMaximum(15)
+        self.sddp_tolerance_spinBox.setValue(3)
+
+        self.gridLayout_sddp_stage.addWidget(self.sddp_tolerance_spinBox, 8, 1, 1, 1)
+
+        self.label_sddp_stage_length = QLabel(self.groupBox_sddp_stage)
+        self.label_sddp_stage_length.setObjectName(u"label_sddp_stage_length")
+        self.label_sddp_stage_length.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.label_sddp_stage_length, 1, 0, 1, 1)
+
+        self.verticalSpacer_sddp_stage = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+
+        self.gridLayout_sddp_stage.addItem(self.verticalSpacer_sddp_stage, 11, 0, 1, 1)
+
+        self.sddp_max_iterations_spinBox = QSpinBox(self.groupBox_sddp_stage)
+        self.sddp_max_iterations_spinBox.setObjectName(u"sddp_max_iterations_spinBox")
+        self.sddp_max_iterations_spinBox.setFont(font6)
+        self.sddp_max_iterations_spinBox.setMinimum(1)
+        self.sddp_max_iterations_spinBox.setMaximum(10000)
+        self.sddp_max_iterations_spinBox.setValue(20)
+
+        self.gridLayout_sddp_stage.addWidget(self.sddp_max_iterations_spinBox, 6, 1, 1, 1)
+
+        self.label_sddp_time_grouping = QLabel(self.groupBox_sddp_stage)
+        self.label_sddp_time_grouping.setObjectName(u"label_sddp_time_grouping")
+        self.label_sddp_time_grouping.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.label_sddp_time_grouping, 0, 0, 1, 1)
+
+        self.sddp_dispatch_mode_comboBox = QComboBox(self.groupBox_sddp_stage)
+        self.sddp_dispatch_mode_comboBox.setObjectName(u"sddp_dispatch_mode_comboBox")
+        self.sddp_dispatch_mode_comboBox.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.sddp_dispatch_mode_comboBox, 3, 1, 1, 1)
+
+        self.sddp_stage_length_spinBox = QSpinBox(self.groupBox_sddp_stage)
+        self.sddp_stage_length_spinBox.setObjectName(u"sddp_stage_length_spinBox")
+        self.sddp_stage_length_spinBox.setFont(font6)
+        self.sddp_stage_length_spinBox.setMinimum(0)
+        self.sddp_stage_length_spinBox.setMaximum(100000)
+        self.sddp_stage_length_spinBox.setValue(0)
+
+        self.gridLayout_sddp_stage.addWidget(self.sddp_stage_length_spinBox, 1, 1, 1, 1)
+
+        self.label_sddp_max_iter = QLabel(self.groupBox_sddp_stage)
+        self.label_sddp_max_iter.setObjectName(u"label_sddp_max_iter")
+        self.label_sddp_max_iter.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.label_sddp_max_iter, 6, 0, 1, 1)
+
+        self.label_sddp_discount = QLabel(self.groupBox_sddp_stage)
+        self.label_sddp_discount.setObjectName(u"label_sddp_discount")
+        self.label_sddp_discount.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.label_sddp_discount, 9, 0, 1, 1)
+
+        self.sddp_forward_samples_spinBox = QSpinBox(self.groupBox_sddp_stage)
+        self.sddp_forward_samples_spinBox.setObjectName(u"sddp_forward_samples_spinBox")
+        self.sddp_forward_samples_spinBox.setFont(font6)
+        self.sddp_forward_samples_spinBox.setMinimum(1)
+        self.sddp_forward_samples_spinBox.setMaximum(10000)
+        self.sddp_forward_samples_spinBox.setValue(5)
+
+        self.gridLayout_sddp_stage.addWidget(self.sddp_forward_samples_spinBox, 7, 1, 1, 1)
+
+        self.sddp_time_grouping_comboBox = QComboBox(self.groupBox_sddp_stage)
+        self.sddp_time_grouping_comboBox.setObjectName(u"sddp_time_grouping_comboBox")
+        self.sddp_time_grouping_comboBox.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.sddp_time_grouping_comboBox, 0, 1, 1, 1)
+
+        self.label_sddp_zonal_grouping = QLabel(self.groupBox_sddp_stage)
+        self.label_sddp_zonal_grouping.setObjectName(u"label_sddp_zonal_grouping")
+        self.label_sddp_zonal_grouping.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.label_sddp_zonal_grouping, 2, 0, 1, 1)
+
+        self.label_sddp_dispatch_mode = QLabel(self.groupBox_sddp_stage)
+        self.label_sddp_dispatch_mode.setObjectName(u"label_sddp_dispatch_mode")
+        self.label_sddp_dispatch_mode.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.label_sddp_dispatch_mode, 3, 0, 1, 1)
+
+        self.label_sddp_samples = QLabel(self.groupBox_sddp_stage)
+        self.label_sddp_samples.setObjectName(u"label_sddp_samples")
+        self.label_sddp_samples.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.label_sddp_samples, 7, 0, 1, 1)
+
+        self.sddp_zonal_grouping_comboBox = QComboBox(self.groupBox_sddp_stage)
+        self.sddp_zonal_grouping_comboBox.setObjectName(u"sddp_zonal_grouping_comboBox")
+        self.sddp_zonal_grouping_comboBox.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.sddp_zonal_grouping_comboBox, 2, 1, 1, 1)
+
+        self.sddp_use_cuts_in_opf_checkBox = QCheckBox(self.groupBox_sddp_stage)
+        self.sddp_use_cuts_in_opf_checkBox.setObjectName(u"sddp_use_cuts_in_opf_checkBox")
+        self.sddp_use_cuts_in_opf_checkBox.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.sddp_use_cuts_in_opf_checkBox, 4, 0, 1, 2)
+
+        self.sddp_discount_factor_doubleSpinBox = QDoubleSpinBox(self.groupBox_sddp_stage)
+        self.sddp_discount_factor_doubleSpinBox.setObjectName(u"sddp_discount_factor_doubleSpinBox")
+        self.sddp_discount_factor_doubleSpinBox.setFont(font6)
+        self.sddp_discount_factor_doubleSpinBox.setDecimals(4)
+        self.sddp_discount_factor_doubleSpinBox.setMinimum(0.010000000000000)
+        self.sddp_discount_factor_doubleSpinBox.setMaximum(1.000000000000000)
+        self.sddp_discount_factor_doubleSpinBox.setSingleStep(0.010000000000000)
+        self.sddp_discount_factor_doubleSpinBox.setValue(1.000000000000000)
+
+        self.gridLayout_sddp_stage.addWidget(self.sddp_discount_factor_doubleSpinBox, 9, 1, 1, 1)
+
+        self.label_sddp_random_seed = QLabel(self.groupBox_sddp_stage)
+        self.label_sddp_random_seed.setObjectName(u"label_sddp_random_seed")
+        self.label_sddp_random_seed.setFont(font6)
+
+        self.gridLayout_sddp_stage.addWidget(self.label_sddp_random_seed, 10, 0, 1, 1)
+
+        self.sddp_random_seed_spinBox = QSpinBox(self.groupBox_sddp_stage)
+        self.sddp_random_seed_spinBox.setObjectName(u"sddp_random_seed_spinBox")
+        self.sddp_random_seed_spinBox.setFont(font6)
+        self.sddp_random_seed_spinBox.setMinimum(0)
+        self.sddp_random_seed_spinBox.setMaximum(9999999)
+        self.sddp_random_seed_spinBox.setValue(42)
+
+        self.gridLayout_sddp_stage.addWidget(self.sddp_random_seed_spinBox, 10, 1, 1, 1)
+
+
+        self.gridLayout_sddp_tab.addWidget(self.groupBox_sddp_stage, 2, 0, 1, 2)
 
         self.settingsTabWidget.addTab(self.sddp_tab, icon94, "")
         self.ntc_tab = QWidget()
@@ -6411,72 +6351,6 @@ class Ui_mainWindow(object):
 #if QT_CONFIG(tooltip)
         self.sddp_tab.setToolTip(QCoreApplication.translate("mainWindow", u"Stochastic Dual Dynamic Programming settings", None))
 #endif // QT_CONFIG(tooltip)
-        self.label_sddp_header_icon.setText("")
-        self.label_sddp_header_title.setText(QCoreApplication.translate("mainWindow", u"Stochastic Dual Dynamic Programming (SDDP)", None))
-        self.groupBox_sddp_stage.setTitle(QCoreApplication.translate("mainWindow", u"Stage and solver settings", None))
-        self.label_sddp_time_grouping.setText(QCoreApplication.translate("mainWindow", u"Time grouping", None))
-#if QT_CONFIG(tooltip)
-        self.sddp_time_grouping_comboBox.setToolTip(QCoreApplication.translate("mainWindow", u"Calendar stage grouping (Daily, Weekly, Monthly, Hourly, or NoGrouping)", None))
-#endif // QT_CONFIG(tooltip)
-        self.label_sddp_stage_length.setText(QCoreApplication.translate("mainWindow", u"Stage length (0=Auto)", None))
-#if QT_CONFIG(tooltip)
-        self.sddp_stage_length_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Fixed number of time steps per stage (0 uses Time grouping above)", None))
-#endif // QT_CONFIG(tooltip)
-        self.sddp_stage_length_spinBox.setSuffix(QCoreApplication.translate("mainWindow", u" steps", None))
-        self.label_sddp_zonal_grouping.setText(QCoreApplication.translate("mainWindow", u"Zone grouping", None))
-#if QT_CONFIG(tooltip)
-        self.sddp_zonal_grouping_comboBox.setToolTip(QCoreApplication.translate("mainWindow", u"Network nodal/zonal representation for stage subproblems", None))
-#endif // QT_CONFIG(tooltip)
-        self.label_sddp_dispatch_mode.setText(QCoreApplication.translate("mainWindow", u"Dispatch mode", None))
-#if QT_CONFIG(tooltip)
-        self.sddp_dispatch_mode_comboBox.setToolTip(QCoreApplication.translate("mainWindow", u"Select how the generation dispatch should behave inside each SDDP stage", None))
-#endif // QT_CONFIG(tooltip)
-#if QT_CONFIG(tooltip)
-        self.sddp_use_cuts_in_opf_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"Inject learned SDDP Benders cuts into the terminal step of OPF Time Series runs", None))
-#endif // QT_CONFIG(tooltip)
-        self.sddp_use_cuts_in_opf_checkBox.setText(QCoreApplication.translate("mainWindow", u"Use SDDP cuts in OPF TS", None))
-        self.label_sddp_opf_cut_stage.setText(QCoreApplication.translate("mainWindow", u"OPF cut stage", None))
-#if QT_CONFIG(tooltip)
-        self.sddp_opf_cut_stage_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Stage index whose learned Benders cuts are injected into OPF Time Series", None))
-#endif // QT_CONFIG(tooltip)
-#if QT_CONFIG(tooltip)
-        self.sddp_export_cuts_pushButton.setToolTip(QCoreApplication.translate("mainWindow", u"Export learned SDDP Benders cuts to a JSON file", None))
-#endif // QT_CONFIG(tooltip)
-        self.sddp_export_cuts_pushButton.setText(QCoreApplication.translate("mainWindow", u"Export cuts...", None))
-#if QT_CONFIG(tooltip)
-        self.sddp_import_cuts_pushButton.setToolTip(QCoreApplication.translate("mainWindow", u"Import SDDP Benders cuts from a JSON file for warm-starting SDDP or OPF TS", None))
-#endif // QT_CONFIG(tooltip)
-        self.sddp_import_cuts_pushButton.setText(QCoreApplication.translate("mainWindow", u"Import cuts...", None))
-        self.label_sddp_par_scenarios.setText(QCoreApplication.translate("mainWindow", u"PAR(p) scenarios", None))
-#if QT_CONFIG(tooltip)
-        self.sddp_par_scenarios_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Number of hydrological inflow regimes to generate with the PAR(p) generator", None))
-#endif // QT_CONFIG(tooltip)
-#if QT_CONFIG(tooltip)
-        self.sddp_generate_par_scenarios_pushButton.setToolTip(QCoreApplication.translate("mainWindow", u"Fit a Periodic Autoregressive PAR(p) model to reservoir inflows and generate stochastic scenarios", None))
-#endif // QT_CONFIG(tooltip)
-        self.sddp_generate_par_scenarios_pushButton.setText(QCoreApplication.translate("mainWindow", u"Generate PAR(p) inflow scenarios", None))
-        self.groupBox_sddp_algorithm.setTitle(QCoreApplication.translate("mainWindow", u"Algorithm and convergence", None))
-        self.label_sddp_max_iter.setText(QCoreApplication.translate("mainWindow", u"Max iterations", None))
-#if QT_CONFIG(tooltip)
-        self.sddp_max_iterations_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Maximum number of forward-backward SDDP iterations", None))
-#endif // QT_CONFIG(tooltip)
-        self.label_sddp_samples.setText(QCoreApplication.translate("mainWindow", u"Forward samples", None))
-#if QT_CONFIG(tooltip)
-        self.sddp_forward_samples_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Number of Monte Carlo scenario paths sampled per forward pass", None))
-#endif // QT_CONFIG(tooltip)
-        self.label_sddp_tolerance.setText(QCoreApplication.translate("mainWindow", u"Convergence tol.", None))
-#if QT_CONFIG(tooltip)
-        self.sddp_tolerance_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Relative convergence tolerance on lower bound stabilization", None))
-#endif // QT_CONFIG(tooltip)
-        self.sddp_tolerance_spinBox.setPrefix(QCoreApplication.translate("mainWindow", u"1e-", None))
-        self.label_sddp_discount.setText(QCoreApplication.translate("mainWindow", u"Discount factor (\u03b3)", None))
-#if QT_CONFIG(tooltip)
-        self.sddp_discount_factor_doubleSpinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Per-stage discount factor \u03b3 in (0, 1]", None))
-#endif // QT_CONFIG(tooltip)
-        self.label_sddp_random_seed.setText(QCoreApplication.translate("mainWindow", u"Random seed", None))
-#if QT_CONFIG(tooltip)
-        self.sddp_random_seed_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Random number generator seed for reproducible Monte Carlo sampling", None))
-#endif // QT_CONFIG(tooltip)
         self.groupBox_sddp_risk.setTitle(QCoreApplication.translate("mainWindow", u"Risk, boundary and cut pruning", None))
         self.label_sddp_risk_lambda.setText(QCoreApplication.translate("mainWindow", u"Risk aversion (\u03bb)", None))
 #if QT_CONFIG(tooltip)
@@ -6508,6 +6382,51 @@ class Ui_mainWindow(object):
         self.sddp_prune_cuts_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"Periodically prune dominated Benders cuts across visited trial states", None))
 #endif // QT_CONFIG(tooltip)
         self.sddp_prune_cuts_checkBox.setText(QCoreApplication.translate("mainWindow", u"Prune dominated cuts", None))
+        self.label_sddp_header_icon.setText("")
+        self.label_sddp_header_title.setText(QCoreApplication.translate("mainWindow", u"Stochastic Dual Dynamic Programming (SDDP)", None))
+        self.groupBox_sddp_stage.setTitle(QCoreApplication.translate("mainWindow", u"Stage and solver settings", None))
+        self.label_sddp_tolerance.setText(QCoreApplication.translate("mainWindow", u"Convergence tol.", None))
+#if QT_CONFIG(tooltip)
+        self.sddp_tolerance_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Relative convergence tolerance on lower bound stabilization", None))
+#endif // QT_CONFIG(tooltip)
+        self.sddp_tolerance_spinBox.setPrefix(QCoreApplication.translate("mainWindow", u"1e-", None))
+        self.label_sddp_stage_length.setText(QCoreApplication.translate("mainWindow", u"Stage length (0=Auto)", None))
+#if QT_CONFIG(tooltip)
+        self.sddp_max_iterations_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Maximum number of forward-backward SDDP iterations", None))
+#endif // QT_CONFIG(tooltip)
+        self.label_sddp_time_grouping.setText(QCoreApplication.translate("mainWindow", u"Time grouping", None))
+#if QT_CONFIG(tooltip)
+        self.sddp_dispatch_mode_comboBox.setToolTip(QCoreApplication.translate("mainWindow", u"Select how the generation dispatch should behave inside each SDDP stage", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.sddp_stage_length_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Fixed number of time steps per stage (0 uses Time grouping above)", None))
+#endif // QT_CONFIG(tooltip)
+        self.sddp_stage_length_spinBox.setSuffix(QCoreApplication.translate("mainWindow", u" steps", None))
+        self.label_sddp_max_iter.setText(QCoreApplication.translate("mainWindow", u"Max iterations", None))
+        self.label_sddp_discount.setText(QCoreApplication.translate("mainWindow", u"Discount factor (\u03b3)", None))
+#if QT_CONFIG(tooltip)
+        self.sddp_forward_samples_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Number of Monte Carlo scenario paths sampled per forward pass", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.sddp_time_grouping_comboBox.setToolTip(QCoreApplication.translate("mainWindow", u"Calendar stage grouping (Daily, Weekly, Monthly, Hourly, or NoGrouping)", None))
+#endif // QT_CONFIG(tooltip)
+        self.label_sddp_zonal_grouping.setText(QCoreApplication.translate("mainWindow", u"Zone grouping", None))
+        self.label_sddp_dispatch_mode.setText(QCoreApplication.translate("mainWindow", u"Dispatch mode", None))
+        self.label_sddp_samples.setText(QCoreApplication.translate("mainWindow", u"Forward samples", None))
+#if QT_CONFIG(tooltip)
+        self.sddp_zonal_grouping_comboBox.setToolTip(QCoreApplication.translate("mainWindow", u"Network nodal/zonal representation for stage subproblems", None))
+#endif // QT_CONFIG(tooltip)
+#if QT_CONFIG(tooltip)
+        self.sddp_use_cuts_in_opf_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"Inject learned SDDP Benders cuts into the terminal step of OPF Time Series runs", None))
+#endif // QT_CONFIG(tooltip)
+        self.sddp_use_cuts_in_opf_checkBox.setText(QCoreApplication.translate("mainWindow", u"Use SDDP cuts in OPF TS", None))
+#if QT_CONFIG(tooltip)
+        self.sddp_discount_factor_doubleSpinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Per-stage discount factor \u03b3 in (0, 1]", None))
+#endif // QT_CONFIG(tooltip)
+        self.label_sddp_random_seed.setText(QCoreApplication.translate("mainWindow", u"Random seed", None))
+#if QT_CONFIG(tooltip)
+        self.sddp_random_seed_spinBox.setToolTip(QCoreApplication.translate("mainWindow", u"Random number generator seed for reproducible Monte Carlo sampling", None))
+#endif // QT_CONFIG(tooltip)
         self.settingsTabWidget.setTabText(self.settingsTabWidget.indexOf(self.sddp_tab), QCoreApplication.translate("mainWindow", u"Sddp", None))
 #if QT_CONFIG(tooltip)
         self.settingsTabWidget.setTabToolTip(self.settingsTabWidget.indexOf(self.sddp_tab), QCoreApplication.translate("mainWindow", u"Stochastic Dual Dynamic Programming settings", None))

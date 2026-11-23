@@ -1,0 +1,12 @@
+scenario,andes_states,ledger_rows,direct_sources,missing_rows,duplicate_rows,ambiguous_direct_sources,algebraic_sources,offline_replay_sources,andes_source
+IEEE14/base,66,66,56,0,0,0,4,6,IEEE14/base/ANDES/state_trajectory.csv
+IEEE14/event,66,66,56,0,0,0,4,6,IEEE14/event/ANDES/state_trajectory.csv
+IEEE14/event_all_live_rectifiers,66,66,56,0,0,0,4,6,IEEE14/event/ANDES/state_trajectory.csv
+IEEE14/event_esst3a_limit,66,66,56,0,0,0,4,6,IEEE14/event_esst3a_limit/ANDES/state_trajectory.csv
+IEEE14/event_live_rectifier,66,66,56,0,0,0,4,6,IEEE14/event/ANDES/state_trajectory.csv
+IEEE39/base,220,220,130,0,0,0,50,20,IEEE39/base/ANDES/state_trajectory.csv
+Kundur/base,8,8,8,0,0,0,0,0,Kundur/base/ANDES/state_trajectory.csv
+Kundur/event,8,8,8,0,0,0,0,0,Kundur/event/ANDES/state_trajectory.csv
+NPCC140/base,382,382,334,0,0,0,48,0,NPCC140/base/ANDES/state_trajectory.csv
+NPCC140/event,382,382,334,0,0,0,48,0,NPCC140/event/ANDES/state_trajectory.csv
+WECC179/event,708,708,507,0,0,0,4,58,WECC179/event/ANDES/state_trajectory.csv

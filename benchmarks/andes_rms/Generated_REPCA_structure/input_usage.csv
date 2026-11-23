@@ -1,0 +1,12 @@
+input,appears_in_state_or_algebraic_equations
+ctrl.PRefPu_REPCA,False
+ctrl.PRegPu_REPCA,False
+ctrl.QRefPu_REPCA,True
+ctrl.QRegPu_REPCA,False
+ctrl.URefPu_REPCA,True
+ctrl.iPu.im_REPCA,False
+ctrl.iPu.re_REPCA,False
+ctrl.omegaPu_REPCA,False
+ctrl.omegaRefPu_REPCA,False
+ctrl.uPu.im_REPCA,False
+ctrl.uPu.re_REPCA,False

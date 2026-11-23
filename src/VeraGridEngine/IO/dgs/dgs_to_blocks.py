@@ -1517,6 +1517,7 @@ class DgsExpressionParser(ast.NodeVisitor):
                 reset_expr=reset_expr,
                 value_expr=value_expr,
                 name=f"{target_var.name}_reset",
+                target_var_uid=target_var.uid,
             )
         )
 

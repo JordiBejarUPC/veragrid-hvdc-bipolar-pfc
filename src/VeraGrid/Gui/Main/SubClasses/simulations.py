@@ -39,7 +39,7 @@ from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_a
 from VeraGridEngine.Simulations.NTC.ntc_driver import get_ntc_operating_point_as_opf_results
 from VeraGridEngine.Simulations.NTC.ntc_ts_driver import NtcOperatingPoints
 from VeraGridEngine.Simulations.types import DRIVER_OBJECTS
-from VeraGridEngine.basic_structures import CxVec, IntVec, Vec, Mat
+from VeraGridEngine.basic_structures import CxVec, IntVec, Vec
 from VeraGridEngine.enumerations import (DeviceType, AvailableTransferMode, SolverType, MIPSolvers, TimeGrouping,
                                          ZonalGrouping, ContingencyMethod, InvestmentEvaluationMethod, EngineType,
                                          BranchImpedanceMode, ResultTypes, SimulationTypes, NodalCapacityMethod,
@@ -369,8 +369,6 @@ class SimulationsMain(TimeEventsMain):
         self.available_results_dict: Union[Dict[SimulationTypes, Dict[ResultTypes, ResultTypes]], None] = dict()
 
         self.buses_for_storage: List[dev.Bus] = list()
-        self._imported_sddp_cuts: Union[List[List[sim.SddpCut]], None] = None
-        self._generated_sddp_transition_matrix: Union[Mat, None] = None
 
         # --------------------------------------------------------------------------------------------------------------
 
@@ -422,9 +420,6 @@ class SimulationsMain(TimeEventsMain):
 
         # button
         self.ui.find_automatic_precission_Button.clicked.connect(self.automatic_pf_precision)
-        self.ui.sddp_export_cuts_pushButton.clicked.connect(self.export_sddp_cuts_json)
-        self.ui.sddp_import_cuts_pushButton.clicked.connect(self.import_sddp_cuts_json)
-        self.ui.sddp_generate_par_scenarios_pushButton.clicked.connect(self.generate_sddp_par_scenarios)
 
     def get_simulations(self) -> List[DRIVER_OBJECTS]:
         """
@@ -3115,15 +3110,10 @@ class SimulationsMain(TimeEventsMain):
         sddp_cuts: Union[List[sim.SddpCut], None] = None
         sddp_discount_factor: float = 1.0
         if self.ui.sddp_use_cuts_in_opf_checkBox.isChecked():
-            cut_stage: int = int(self.ui.sddp_opf_cut_stage_spinBox.value())
             sddp_discount_factor = float(self.ui.sddp_discount_factor_doubleSpinBox.value())
             _, sddp_results = self.session.sddp
             if sddp_results is not None and len(sddp_results.stage_cuts) > 0:
-                clamped_stage: int = max(0, min(cut_stage, len(sddp_results.stage_cuts) - 1))
-                sddp_cuts = sddp_results.export_cuts_for_stage(stage_idx=clamped_stage)
-            elif self._imported_sddp_cuts is not None and len(self._imported_sddp_cuts) > 0:
-                clamped_stage = max(0, min(cut_stage, len(self._imported_sddp_cuts) - 1))
-                sddp_cuts = list(self._imported_sddp_cuts[clamped_stage])
+                sddp_cuts = sddp_results.export_cuts_for_stage(stage_idx=0)
             else:
                 pass
         else:
@@ -3424,95 +3414,10 @@ class SimulationsMain(TimeEventsMain):
             max_cuts_per_stage=max_cuts_per_stage,
             cyclic_horizon=cyclic_horizon,
             prune_cuts=prune_cuts,
-            transition_matrix=self._generated_sddp_transition_matrix,
-            initial_cuts=self._imported_sddp_cuts,
             opf_options=opf_options,
             verbose=verbose,
         )
         return sddp_options
-
-    def export_sddp_cuts_json(self) -> None:
-        """
-        Export the learned SDDP Benders cuts to a JSON file.
-
-        :return: None
-        """
-        _, sddp_results = self.session.sddp
-        if sddp_results is None or len(sddp_results.stage_cuts) == 0:
-            self.show_warning_toast(self.tr("No SDDP Benders cuts available to export"))
-            return None
-        else:
-            pass
-
-        file_path, _ = QtWidgets.QFileDialog.getSaveFileName(
-            self,
-            self.tr("Export SDDP Benders Cuts"),
-            "sddp_benders_cuts.json",
-            self.tr("JSON Files (*.json)"),
-        )
-        if file_path != "":
-            sddp_results.save_cuts_json(file_path=file_path)
-            self.show_info_toast(self.tr("Exported SDDP Benders cuts to JSON"))
-        else:
-            pass
-
-    def import_sddp_cuts_json(self) -> None:
-        """
-        Import SDDP Benders cuts from a JSON file for warm-starting SDDP or coupling into OPF TS.
-
-        :return: None
-        """
-        file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self,
-            self.tr("Import SDDP Benders Cuts"),
-            "",
-            self.tr("JSON Files (*.json)"),
-        )
-        if file_path != "":
-            self._imported_sddp_cuts = sim.load_cuts_from_json(file_path=file_path)
-            _, sddp_results = self.session.sddp
-            if sddp_results is not None:
-                sddp_results.stage_cuts = [list(c) for c in self._imported_sddp_cuts]
-            else:
-                pass
-            self.show_info_toast(self.tr("Imported SDDP Benders cuts from JSON"))
-        else:
-            pass
-
-    def generate_sddp_par_scenarios(self) -> None:
-        """
-        Fit a Periodic Autoregressive PAR(p) model to FluidNode inflow profiles and
-        populate grid scenarios and the Markov regime transition matrix.
-
-        :return: None
-        """
-        if not self.circuit.has_time_series or self.circuit.time_profile is None:
-            self.show_warning_toast(self.tr("The grid has no time series to fit PAR(p) scenarios"))
-            return None
-        else:
-            pass
-
-        if len(self.circuit.fluid_nodes) == 0:
-            self.show_warning_toast(self.tr("The grid has no fluid nodes to generate inflow scenarios"))
-            return None
-        else:
-            pass
-
-        n_scenarios: int = int(self.ui.sddp_par_scenarios_spinBox.value())
-        stage_length: int = int(self.ui.sddp_stage_length_spinBox.value())
-        period: int = stage_length if stage_length > 1 else 24
-        random_seed: int = int(self.ui.sddp_random_seed_spinBox.value())
-
-        self._generated_sddp_transition_matrix = sim.fit_and_generate_par_inflow_scenarios(
-            grid=self.circuit,
-            n_scenarios=n_scenarios,
-            ar_order=1,
-            period=period,
-            random_seed=random_seed,
-        )
-        self.show_info_toast(
-            self.tr(f"Generated {n_scenarios} PAR(1) hydro inflow scenarios")
-        )
 
     def run_sddp(self) -> None:
         """

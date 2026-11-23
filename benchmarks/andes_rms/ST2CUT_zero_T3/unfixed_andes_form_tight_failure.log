@@ -1,0 +1,11 @@
+connected_event maximum output difference: 1.0223225601108882e-05 state errors: [5.217213626749368e-08, 0.0, 1.3516918286795742e-08, 1.0223225601108882e-05, 1.0223225601108882e-05, 1.0223225601108882e-05]
+Failed to converge at step 0 and n_iter is 1000
+Residual is 2.970931592098604e-09
+Traceback (most recent call last):
+  File "/home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/ST2CUT_zero_T3/run_connected_event.py", line 186, in <module>
+    main(True)
+    ~~~~^^^^^^
+  File "/home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/ST2CUT_zero_T3/run_connected_event.py", line 118, in main
+    assert post_initialized and post_converged
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

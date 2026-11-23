@@ -1,0 +1,341 @@
+registry_model,review_class,evidence,scope
+BBSEX1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Bounded-output feedback regulator versus SEXS
+VRKUNDUR,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Reduced transducer and gain versus SEXS
+BUDCZT,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PI and field lags versus related ANDES regulators
+EXBAS,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PI and field-current feedback versus ESAC1A
+EXNI,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Clipped unrestricted regulator versus SEXS
+EXPIC1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PI compound supply and field versus related static exciters
+REGCBCS,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated fixed voltage filter source versus REGCA1
+IVOGO,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Supervisory governor control versus related ANDES governor blocks
+ExcDC3A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Rheostat and field circuit versus related DC exciters
+ExcDC3A1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Potential-source bridge versus related DC exciters
+ExcIEEEDC3A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Rheostat and fast contacts versus related DC exciters
+ExcIEEEDC4B,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PID terminal-fed field versus related ANDES controllers
+ExcIEEEST7B,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Shaped output-feedback static regulation versus related ESST blocks
+ExcST7B,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Selectable output-feedback static regulation versus related ESST blocks
+GovSteamBB,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Parallel steam paths and feedback versus IEEEG1
+GovSteamCC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Two-shaft steam control versus IEEEG1
+PssIEEE1A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Single-input torsional filter and phase stages versus IEEEST
+IEEET2,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Regulator-output washout and lag versus related DC exciters
+IEET1A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Limited delivered field versus IEEET1
+IEET1B,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Dual regulator and selectable feedback versus IEEEX1
+IEEET4,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Deadband rheostat reset and rapid contacts
+IEEET5,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Continuous rheostat reset and rapid contacts
+IEET5A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Lag or integral reset and field clip
+PFVArType1IEEEPFController,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Timed PF raise/lower contacts versus REPCA1 PI
+PFVArType1IEEEVArController,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Timed reactive-power contacts versus REPCA1 PI
+VAdjIEEE,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Contact-driven voltage reference versus REPCA1 PI
+PFVArType2Common1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PI selection and derivative RHS issue versus REPCA1
+PFVArType2IEEEPFController,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PF PI and limiter gate versus REPCA1
+PFVArType2IEEEVArController,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,VAr PI and limiter gate versus REPCA1
+STAB1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Speed washout and phase stages versus IEEEST
+STAB2A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Three power washouts versus IEEEST
+STAB3,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Power reference and derivative versus IEEEST
+STAB4,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Power derivative and phase stages versus IEEEST
+STABNI,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Two-washout power path versus IEEEST
+PssSTAB2A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,CGMES STAB2A adapter versus IEEEST
+BEPSST,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Two-input filter and voltage supervisor versus IEEEST
+IVOST,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Bounded selectable filter stages versus IEEEST
+OSTB2T,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Ontario Hydro stabilizer with supervisory logic
+OSTB5T,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Registry uses OSTB2T builder; no complete ANDES counterpart
+PssSB4,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Power washout sign and phase stages versus IEEEST
+PssSK,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Three signal branches versus IEEEST
+PssRQB,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Multi-input stabilization versus IEEEST
+PssWECC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Two-input filters and voltage gate versus IEEEST
+PssELIN2,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Power filter graph versus related IEEEST stages
+PssSH,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Canonical power filter versus related IEEEST stages
+Pss1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Three inputs and adaptive output versus IEEEST
+Pss2ST,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Two-input washout and zero-time branch versus IEEEST
+PssPTIST1,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Tap-adjusted output and sampled modes lack complete ANDES PSS comparator
+PssPTIST3,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Analog and tap-based digital modes lack complete ANDES PSS comparator
+ExcAVR1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Field washout gain scaling versus ESDC2A
+ExcAVR2,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Regulator feedback and field path versus ESAC5A
+ExcAVR3,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Two bounded rational stages and field circuit
+ExcAVR4,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Current feedback and field clamp graph
+ExcAVR5,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Regulator lag and field resistance drop
+ExcAVR7,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Three bounded rational stages
+ExcBBC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Restricted feedback regulator comparison with SEXS
+ExcNI,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Restricted bridge regulator comparison and unsupported reverse-current branch
+ExcREXS,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Selectable field feedback and rectifier versus ESAC1A
+SCRX,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Restricted independent-supply regulator comparison with SEXS
+ExcSCRX,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,CGMES wrapper and zero-time topology versus SEXS
+ExcANS,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Selectable regulator and feedback paths absent as full ANDES class
+ExcHU,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Cascaded voltage and current PI graph absent as full ANDES class
+ExcCZ,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PI and field-lag graph absent as full ANDES class
+ExcRQB,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Filtered voltage and moving input limits absent as full ANDES class
+ExcOEX3T,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Field low-pass feedback differs from related ANDES washout
+ExcSK,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Q-voltage regulator and current feedback absent as full ANDES class
+ExcELIN1,VeraGrid-only component check,ELIN1_zero_vpi/README.md,Zero VPI builder failure and no complete ANDES ELIN1 class
+GAST2A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Delay approximation and fuel/temperature graph versus GAST
+GovGAST2,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Transport delays and fuel/temperature graph versus GAST
+GovCT1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Selectable GGOV1 feedback and delay versus GAST
+GovCT2,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Fixed selected droop feedback and fuel ceiling versus GAST
+GovGAST1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Valve motion and temperature control versus GAST
+GovGAST3,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Acceleration and temperature loops versus GAST
+GovGAST4,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Compressor and turbine power paths versus GAST
+GovGASTWD,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Woodward PID and delays versus GAST
+GovHydro3,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Water-time branch behavior versus related HYGOV
+GovHydroDD,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Linear water transfer versus HYGOV linearization
+GovHydroR,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Linear water and gate-scaled damping versus HYGOV
+GovHydroWPID,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Linear water and damping versus HYGOV
+GovHydroWEH,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Tabulated water flow and power versus HYGOV
+GovHydroFrancis,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Penstock water and efficiency versus HYGOV
+GovHydroPID,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PID governor and linear water versus HYGOV
+GovHydroPID2,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PIDGOV adapter and linear water versus HYGOV
+PIDGOV,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PID gate controller and linear water versus HYGOV
+PIDGOVD,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Deadband PID gate controller and linear water versus HYGOV
+LoadStatic,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Static voltage and frequency selections versus ZIP and FLoad
+LoadComposite,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Composite voltage frequency and inertial terms versus FLoad
+LoadMotor,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,One and two cage core and breaker versus Motor3 and Motor5
+MechLoad1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Mechanical torque and power conversion versus motor torque law
+IEEEVC_1981,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Absolute compensated magnitude versus ANDES IEEEVC correction
+COMP,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Reactance sign and magnitude versus IEEEVC
+VCompIEEEType1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Filtered magnitude versus IEEEVC correction
+VCompIEEEType2,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Multiple remote currents versus single-machine IEEEVC
+COMPCC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Two-machine compensation versus IEEEVC
+CCOMP4A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Four-machine correction versus IEEEVC
+REMCMP,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Remote sensing interface versus local IEEEVC correction
+CPAAUT,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Frequency-deviation washout and MW output versus ANDES measurement blocks
+OverexcLim2,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Bounded current-error integral versus OEL gate
+OverexcLimIEEE,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Timed and instantaneous limiter versus OEL gate
+OverexcLimX2,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Field limiter and time curve versus OEL gate
+UnderexcLim2Simplified,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Affine PQ capability integral versus UEL gate
+UnderexcLimX1,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Reactive-current margin and field washout versus UEL gate
+UnderexcLimX2,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Voltage-scaled PQ capability circle versus UEL gate
+OEL2C,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,ANDES OEL input is not a standalone OEL2C limiter
+OEL4C,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated timer and hysteresis versus ANDES OEL interface
+OEL5C,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated timer and latch versus ANDES OEL interface
+SCL2C,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,No standalone SCL2C comparator in inspected ANDES models
+UEL1,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Phasor capability and PI versus ANDES UEL input
+UEL2C,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated dynamic UEL versus ANDES UEL input
+MNLEX1,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Current limiter and output washout versus ANDES UEL input
+MNLEX2,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Voltage-scaled capability limiter versus ANDES UEL input
+MNLEX3,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Current capability limiter versus ANDES UEL input
+UnderexcLimIEEE1,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Phasor circle limiter versus ANDES UEL interface
+UnderexcLimIEEE2,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PQ table limiter versus ANDES UEL interface
+DiscExcContIEEEDEC1A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Discrete voltage and angle boost versus IEEEST gating
+DiscExcContIEEEDEC2A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Remote trigger and hold versus IEEEST gating
+DiscExcContIEEEDEC3A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Timed PSS gating and parameter binding versus IEEEST
+BESSCBCURRENTSOURCENOPLANTCONTROL,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Low-SOC current bounds and fixed status versus ESD1 components
+PVCURRENTSOURCEBNOPLANTCONTROL,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated internal status versus related converter components
+PVVOLTAGESOURCEANOPLANTCONTROL,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated source status versus related converter components
+PVVOLTAGESOURCEBNOPLANTCONTROL,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated source status versus related converter components
+WT4ACURRENTSOURCE,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated fixed internal status versus related REGCA1
+WT4BCURRENTSOURCE,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated fixed internal status versus related REGCA1
+WTG4ACURRENTSOURCE,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated fixed internal status versus related REGCA1
+WTG4BCURRENTSOURCE,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated fixed internal status versus related REGCA1
+WT4ACURRENTSOURCE2020,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Timer and status constraints versus related PVD1 protection
+WT4BCURRENTSOURCE2020,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated protection status versus related PVD1
+WPP4BCURRENTSOURCE2020,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Nested protection status versus related PVD1
+ST7B,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Instantaneous bridge and self-feedback graph absent from ANDES exciter classes
+ST7C,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Firing-lag self-feedback graph absent from ANDES exciter classes
+ST8C,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Dual-source nested regulation versus ESST3A rectifier component
+ST9C,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Compound rectifier and disconnected limiter versus related ESST4B
+ST10C,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Compound rectifier and unused PSS path limits versus ESST3A
+AC11C,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Multi-path dual-source graph versus related AC8B and ESAC1A
+ExcAC6A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,CGMES AC6 limiter and forcing paths versus related EXAC2
+ExcIEEEAC6A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Opposite limiter sign and terminal limits versus related EXAC2
+EXAC3,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Self-excited AC3 regulator absent from inspected ANDES exciter directory
+ESAC3A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Gated self-excited AC3 regulator absent from inspected ANDES exciter directory
+AC3C,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PID AC3 controller and source state-count caveat
+ExcAC3A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,CGMES self-excited AC3 graph lacks complete ANDES counterpart
+ExcIEEEAC3A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Separate CGMES AC3 graph lacks complete ANDES counterpart
+DEGOV,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Isochronous diesel actuator and combustion delay differ from TGOV1
+DEGOV1,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Diesel actuator and combustion delay differ from TGOV1
+DEGOV1D,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Deadband diesel actuator and delay differ from TGOV1
+GGOV1,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Selectable droop and tracked fuel control differ from GAST
+GGOV1D,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Deadband and tracked fuel control differ from GAST
+BBGOV1,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Parallel steam train and control differ from IEEEG1
+WT4INJECTOR,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated fixed status and current injection versus related REGCA1
+FRQTPA,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Frequency pickup and retained trip versus DGPRCT
+FRQTPAT,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Frequency pickup and retained trip versus DGPRCT
+VTGTPA,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Voltage pickup and retained trip versus DGPRCT
+VTGTPAT,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Voltage pickup and retained trip versus DGPRCT
+AC1C,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Selectable limiter routing and field ceiling versus ESAC1A
+AC2C,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Inner loop and selectable gates versus EXAC2
+AC4C,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,State limiting and selected gates versus EXAC4
+AC5C,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Field-loss feedback and output rectifier versus ESAC5A
+AC8C,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Compound-fed PID and limit gates versus AC8B
+AC6C,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Two-stage AC6 regulator not present in inspected ANDES exciter directory
+AC6C2,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Shared AC6 regulator not present in inspected ANDES exciter directory
+AC7B,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Cascaded PID and PI graph has no complete ANDES AC7 comparator
+AC7C,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Configurable cascaded AC7 graph has no complete ANDES comparator
+WindGenType3aIEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PI and transient-reactance current source versus REGCA1
+WindGenTurbineType3aIEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Shared type 3A current-source builder versus REGCA1
+WindGenType3bIEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Crowbar and current dynamics versus REGCA1
+WindGenType4IEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Current dynamics and limits versus REGCA1
+WindContPType3IEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Torque PI and dip behavior versus WTTQA1
+WindContRotorRIEC,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Rotor resistance controller absent from inspected ANDES renewable classes
+WindProtectionIEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Trip-time curves and breaker latch versus DGPRCT
+WindPlantFreqPcontrolIEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Frequency curve and rate limits versus REPCA1 active control
+WindPlantReactiveControlIEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Mode and UVRT freeze versus REPCA1 reactive control
+WindContPType4aIEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Type 4A power order and current conversion versus REECA1 and REGCA1
+WindContPType4bIEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Type 4B speed-dependent current conversion versus renewable controls
+WindContQIEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Reactive modes and UVRT versus REECA1
+WindContQPQULimIEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Power-voltage capability curves versus REECA1 current limits
+WindAeroOneDimIEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Pitch polynomial and angle conventions versus WTARA1
+WindAeroLinearIEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Linear pitch and speed aerodynamic model versus WTARA1
+WindAeroTwoDimIEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Pitch-dependent speed derivative versus WTARA1
+WindMechIEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Two-mass shaft states and damping versus WTDTA1
+WindPitchContEmulIEC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Power-order pitch emulator versus WTPTA1
+DC1C,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Fixed regulator and independent field stops versus ESDC1A
+DC2C,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Terminal-scaled regulator and field stops versus ESDC2A
+IEEEX3,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Compound supply limit placement versus IEEET3
+IEEEX4,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Electromechanical reset and rapid forcing absent from inspected ANDES exciters
+DC3A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Rheostat and contact graph absent from inspected ANDES exciters
+DC4B,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Terminal-fed PID DC field graph differs from related AC8B
+DC4C,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Compound-fed PID DC field graph differs from related AC8B
+PSS1AOMEGA,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated washout parameter versus related IEEEST filter
+PSS1APGEN,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated washout parameter versus related IEEEST filter
+PSSKUNDUR,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated washout parameter versus related IEEEST filter
+IEE2ST,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Two-input stages and zero-time reset versus IEEEST
+PSS3B,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Dual-input quadratic filters have no complete PSS3 counterpart
+PSS3C,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated activation history has no complete PSS3 counterpart
+PSS4B,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Three-band stabilizer absent from inspected ANDES PSS directory
+PSS6C,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated activation expression has no PSS6C comparator
+PSS7C,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Ramp tracking and canonical compensation absent from ANDES PSS classes
+Pss5,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Post-limit adaptation has no complete PSS5 comparator
+GENROE,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Connected rotor core and power-law saturation versus GENROU
+GENSAE,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Salient rotor structure and power-law saturation versus GENROU
+SynchronousMachineTimeConstantReactance,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Selector-dependent machine families and unsupported parameter-only branches
+EXAC1A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Rectified field washout versus EXAC1 VFE feedback
+ESAC2A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Field stop and forcing gates versus EXAC2
+ESAC4A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Regulator limits and UEL gate versus EXAC4
+ST1C,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Shared VeraGrid ESST1A feedback versus ANDES ESST1A
+EXST2,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Additive bridge differs from related ANDES ESST3A
+EXST2A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Multiplicative bridge differs from related ANDES ESST3A
+ESST2A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Gated bridge differs from related ANDES ESST3A
+IEEEG2,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Linearized water-column comparison with HYGOV
+TGOV4,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Steam-train and boiler scope versus IEEEG1 and TGOV1
+GOVSTEAM1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated valve and backlash versus IEEEG1
+GovSteam1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Modified generated valve and zero-time stages versus IEEEG1
+GOVSTEAMEU,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Boiler and valve graph versus related steam stages
+GovSteamEU,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Zero-time wrapper versus related steam stages
+GovSteam0,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Valve limit placement versus TGOV1
+GovSteam2,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Deadband and zero-time turbine branches versus TGOV1
+GovSteamFV2,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Fast-valving graph and start time versus TGOV1
+GovSteamFV3,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Fast-valving graph and stage weights versus IEEEG1
+GovSteamFV4,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Boiler pressure and valve graph versus related steam stages
+HYGOV2,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Cascaded PI and linear water versus HYGOV
+HYGOV2D,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Deadband cascaded PI and linear water versus HYGOV
+HYGOVR1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Nonlinear water and differing controller versus HYGOV
+GOVHYDRO4,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated table and hysteresis limitations versus HYGOV4
+HYGOVD,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,HYGOV kernel and damping versus HYGOVDB
+TGOV1D,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Deadband and damping versus TGOV1DB
+IEEEG1D,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Deadband wrapper and stage fractions versus IEEEG1
+GASTD,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Deadband wrapper versus GAST
+IEESGOD,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Deadband wrapper versus IEESGO
+IEEEG3,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related linearized water column versus HYGOV
+IEEEG3D,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Deadband and related linearized water column versus HYGOV
+CIM5,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PSS/E motor torque cage states and protection versus Motor3 and Motor5
+CIM6,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PSS/E motor torque cage states and protection versus Motor3 and Motor5
+CIMW,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PSS/E motor torque cage states and protection versus Motor3 and Motor5
+ST4C,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESST4B PI regulator and compound source differ in lag and feedback placement
+ST6C,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESST4B compound source has different regulator graph
+ST5B,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,No three-channel ST5 class found in inspected ANDES exciter directory
+ST5C,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,No three-channel ST5 class found in inspected ANDES exciter directory
+AC1A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated forcing selection and feedback compared to ESAC1A
+DC1A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated voltage transducer and field circuit compared to ESDC1A
+ST1A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated field-output selection and feedback differ from ESST1A
+TGOV2,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Fast valving and reheat chain differ from inspected ANDES governors
+TGOV3,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Fast-valving and flow graph differ from ANDES IEEEG1
+AC6A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,No AC6A class found in inspected ANDES exciter directory
+ESAC6A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,No AC6A class found in inspected ANDES exciter directory
+IEEEX2,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESAC5A regulator feedback and differences
+IEEX2A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESAC5A feedback source and differences
+ESAC8B,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related AC8B controller lacks ANDES rectifier and tracking anti-windup
+ExcIEEEAC8B,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PID sensing limiter and field differences against AC8B
+ExcAC8B,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,PID options saturation and field limits against AC8B
+ExcSEXS,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Positive-time lead-lag and field-limit comparison plus optional PI
+HYGOV,connected ANDES comparison,HYGOV_reset_time/README.md,Reference step and controlled equation variants; not all limits
+IEESGO,connected ANDES comparison,IEESGO_zero_time/README.md,Reference and limit cases plus zero-time checks
+IEEEG1,connected ANDES comparison,IEEEG1_stage_fractions/README.md,Stage fractions and selected shaft configurations
+GAST,connected ANDES comparison,GAST_reference_step/README.md,Reference and thermal selector cases; limit failures recorded
+TGOV1,connected ANDES comparison,TGOV1_limit/README.md,Upper limit step and local equations
+IEEL,connected ANDES comparison,IEEL_ZIP_voltage/README.md,Controlled load attachment compared with ZIP; unmodified attachment fails
+EXAC1,connected ANDES comparison,EXAC1_transducer/README.md,Catalog builder tested with all five state mappings under a speed step
+ESAC1A,connected ANDES comparison,ESAC1A_limiters/README.md,Catalog speed step and feedback-bypass fixture with five state mappings
+EXAC2,component ANDES comparison,EXAC2_initialization/README.md,Catalog initialization expressions and actual ANDES initializer boundary
+GENROU,component ANDES comparison,GENROU_saturation/README.md,Standalone saturation helper; separate connected implementation exists
+ESST1A,component ANDES comparison,ESST1A_feedback/README.md,Output limits and feedback tap under prescribed signals
+EXAC4,component ANDES comparison,EXAC4_reference/README.md,Reference path and output-limit equations under prescribed inputs
+IEEEST,component ANDES comparison,IEEEST_zero_A4/README.md,First and second filter configurations under prescribed inputs
+REECB,component ANDES comparison,REECB_priority/README.md,Current-priority component against ANDES REECB1
+ExcPIC,component ANDES comparison,ExcPIC_rectifier/README.md,Rectifier component against ANDES ESST3A; not full-model comparison
+ExcIEEEST3A,component ANDES comparison,ExcIEEEST3A_regulator_limit/README.md,Positive-time regulator limit compared with ANDES ESST3A
+ExcST1A,component ANDES comparison,CGMES_ExcST1A_feedback/README.md,Feedback input compared with ANDES ESST1A
+GovHydroPelton,component ANDES comparison,Pelton_speed_sign/README.md,Speed-error sign compared with related ANDES HYGOV component
+AC9C,VeraGrid component only,AC9C_integrator_limits/README.md,Bounded output and integral-memory behavior; no ANDES run
+WT12T1,VeraGrid component only,WT12T1_shaft/README.md,Shaft check uses an analytical ANDES-derived reference rather than ANDES execution
+LCFB1,VeraGrid component only,LCFB1_proportional_clip/README.md,Comparison with VeraGrid TurbLCFB1 rather than ANDES
+TurbLCFB1,VeraGrid component only,LCFB1_proportional_clip/README.md,Comparison with VeraGrid LCFB1 rather than ANDES
+MAXEX2,VeraGrid component only,MAXEX2_curve/README.md,Inverse-time curve compared with another VeraGrid limiter
+OverexcLimX1,VeraGrid component only,MAXEX2_curve/README.md,Inverse-time curve compared with another VeraGrid limiter
+OEL3C,VeraGrid component only,OEL3C_input_and_stop/README.md,Input and directional-stop graph; no ANDES reference
+SCL1C,VeraGrid component only,SCL1C_hysteresis/README.md,Hysteresis component check; no full ANDES comparison
+ST6B,VeraGrid component only,ST6B_integral/README.md,Integral recovery component; no full ANDES comparison
+ExcELIN2,VeraGrid component only,ExcELIN2_zero_time/README.md,Zero-time field reduction compared with positive-time branch
+ExcAC2A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related EXAC2 source comparison; optional gates and regulator-input limiter differ
+ExcIEEEAC2A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related EXAC2 source comparison; amplifier limits and override selection differ
+ExcIEEEAC7B,VeraGrid component only,CGMES_AC7B_field_limit/README.md,Field-limit expression; no ANDES model execution
+ExcIEEEDC1A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESDC1A source comparison including washout and UEL paths
+ExcIEEEST5B,VeraGrid component only,ExcIEEEST5B_parameter_binding/README.md,Runtime parameter graph binding; no ANDES comparison
+ExcIEEEST6B,VeraGrid component only,CGMES_ST6B_supply/README.md,Supply input compared with another VeraGrid wrapper
+ExcST6B,VeraGrid component only,CGMES_ST6B_supply/README.md,Supply input compared with another VeraGrid wrapper
+LoadGenericNonLinear,VeraGrid component only,LoadGenericNonLinear_recovery/README.md,Recovery equilibrium without an ANDES simulation
+WindContPitchAngleIEC,VeraGrid component only,IEC_pitch_sign/README.md,Pitch-sign comparison uses an analytical ANDES expression
+WindContCurrLimIEC,VeraGrid component only,IEC_current_priority/README.md,Current-limit component compared with an analytical diagnostic
+WindPitchContPowerIEC,VeraGrid component only,IEC_pitch_power_ramp/README.md,Power-ramp component without ANDES comparison
+WindRefFrameRotIEC,VeraGrid component only,IEC_frame_angle_wrap/README.md,Reference-frame angle wrapping without ANDES comparison
+AC8B,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Field limits and PID anti-windup differ
+IEEET1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Main path corresponds conditionally; limit and saturation details remain
+SEXS,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Positive-time structure compared; zero-time semantics differ
+ESDC2A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Voltage sensing and UEL gate paths differ
+IEEEX1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Regulator limit voltage scaling differs
+ESDC1A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Voltage sensing and UEL gate differ; extra field stop
+EXDC2,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Regulator limit and speed-output dependence differ
+ESAC5A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Feedback sources differ
+IEEET3,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related main path with extra VeraGrid field stop
+ExcIEEEAC1A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESAC1A comparison with distinct limiter and feedback paths
+ExcAC1A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESAC1A comparison with optional gates and feedback differences
+ExcAC4A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related EXAC4 source comparison including lead-lag and regulator limits
+ExcIEEEAC4A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related EXAC4 source comparison including lead-lag and regulator limits
+ExcAC5A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESAC5A source comparison including feedback and field paths
+ExcIEEEAC5A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESAC5A source comparison including sensing and saturation
+PSS1A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Restricted IEEEST coefficient mapping; zero-A4 filter handling differs
+Pss1A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related IEEEST filter comparison; CGMES graph has repeated numerator and optional delay
+PSS2A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Dual-input ramp tracking differs from available ANDES IEEEST and ST2CUT
+PSS2B,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Dual-input ramp tracking differs from available ANDES IEEEST and ST2CUT
+PSS2C,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Dual-input ramp tracking differs from available ANDES IEEEST and ST2CUT
+Pss2B,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,CGMES dual-input ramp graph differs from available ANDES stabilizers
+PssIEEE2B,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Shared dual-input ramp graph differs from available ANDES stabilizers
+PssIEEE3B,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Multichannel graph differs from available ANDES stabilizers
+PssIEEE4B,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Multiband graph differs from available ANDES stabilizers
+GovGAST,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related GAST structure and reference scaling
+GovSteamIEEE1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Delegates to IEEEG1; parameter and fraction mapping remain relevant
+GovSteamSGO,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related IEESGO stage gains and T3 placement differ
+GovHydro1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related HYGOV droop and turbine damping differences
+GovHydro4,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related HYGOV4 simple water path with curve and damping differences
+GovHydroIEEE0,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Linear water transfer compared with HYGOV local linearization
+GovHydro2,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Linear water component compared with HYGOV; complete governor differs
+GovHydroIEEE2,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Linear water component compared with HYGOV; complete governor differs
+CIMTR1,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generator-role two-cage electrical core compared with Motor5; signs differ
+CIMTR2,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Motor5 cage equations and slip mapping; torque law differs
+CIMTR3,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generator-role cage core plus angle state compared with Motor5
+CIMTR4,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Motor5 cage equations plus angle state; torque law differs
+GENTRA,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Restricted GENCLS reduction; additional field state
+GENSAL,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,GENROU structural comparison only; no same-named ANDES class
+SynchronousMachineSimplified,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,GENCLS stator and swing mapping with fixed internal voltage
+AsynchronousMachineTimeConstantReactance,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Motor5 electrical core and equivalent-circuit parameter reduction
+REECC,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESD1 SOC limits and REECB1 priority components; not a complete match
+REPCA,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Generated graph inputs and power measurement compared with REPCA1
+ExcIEEEST1A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESST1A limiter and washout feedback source
+ExcST3A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESST3A compound source and voltage-error path differ
+ST4B,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESST4B feedback ceiling and OEL gate differ
+ExcIEEEST4B,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Delegates to ST4B; related ESST4B feedback and OEL differences
+ExcST4B,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESST4B feedback ceiling and OEL gate differ
+ExcST2A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Compound source relates to ESST3A but full ST2A graph is different
+ExcIEEEST2A,no complete ANDES counterpart,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Compound source relates to ESST3A but full ST2A graph is different
+ExcDC1A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESDC1A source comparison including feedback placement
+ExcDC2A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESDC2A source comparison including filtered feedback and bounds
+ExcIEEEDC2A,source ANDES comparison,../../src/VeraGridEngine/Templates/Rms/VERAGRID_RMS_ANDES_AUDIT.md,Related ESDC2A source comparison including washout and UEL paths

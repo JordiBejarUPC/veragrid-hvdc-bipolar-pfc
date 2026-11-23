@@ -1,0 +1,8 @@
+reference_step maximum state errors: [1.1057852411511249e-08, 4.2088208473956e-09, 1.502771240780021e-10]
+Failed to converge at step 25 and n_iter is 1000
+Residual is 0.0030975784403418443
+valve_limit maximum state errors: [1.971756091734278e-13, 1.1546319456101628e-14, 0.0]
+Failed to converge at step 251 and n_iter is 1000
+Residual is 0.0003006587967306021
+valve_limit_fine maximum state errors: [2.540190280342358e-13, 1.509903313490213e-14, 0.0]
+thermal_limit maximum state errors: [0.0, 0.0, 0.0]

@@ -1,0 +1,13 @@
+external_key,target,input,algebraic_unknown,in_equations
+Vf_complex,If_complex,False,False,False
+Vt_complex,It_complex,False,False,False
+Sf_complex,Pf,False,True,True
+St_complex,Pt,False,True,True
+Vrf,Vrf,True,False,True
+Vif,Vif,True,False,True
+Vrt,Vrt,True,False,True
+Vit,Vit,True,False,True
+Pf,Pf,False,True,True
+Pt,Pt,False,True,True
+Qf,Qf,False,True,True
+Qt,Qt,False,True,True

@@ -627,7 +627,11 @@ class Assets:
             else:
                 for element in self.items():
                     element.remove_profile_scenario(scn_idx=scn_idx)
+                scenario = self._scenarios[scn_idx]
                 del self._scenarios[scn_idx]
+                for remaining_scenario in self._scenarios:
+                    remaining_scenario.transition_probabilities.remove_by_key(scenario_idtag)
+
 
     def set_scenarios(self, scenarios: List[dev.StochasticScenario]) -> None:
         """Replace scenario metadata while preserving profile-column alignment.
@@ -651,6 +655,14 @@ class Assets:
             for element in self.items():
                 element.set_n_cols(n_cols=target_count)
             self._scenarios = scenarios.copy()
+            scenarios_by_id: Dict[str, dev.StochasticScenario] = {scenario.idtag: scenario for scenario in scenarios}
+            for scenario in self._scenarios:
+                for association in list(scenario.transition_probabilities):
+                    if association.api_object is not None and association.api_object.idtag not in identifiers:
+                        scenario.transition_probabilities.remove_by_key(association.api_object.idtag)
+                    else:
+                        pass
+                scenario.transition_probabilities.rebind_device_references(scenarios_by_id)
 
     # ------------------------------------------------------------------------------------------------------------------
     # Device iterators

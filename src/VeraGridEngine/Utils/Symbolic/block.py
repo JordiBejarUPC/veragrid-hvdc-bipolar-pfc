@@ -10,7 +10,7 @@ import hashlib
 import math
 from types import TracebackType
 import uuid
-from typing import List, Dict, Any, Tuple, TYPE_CHECKING
+from typing import List, Dict, Any, Set, Tuple, TYPE_CHECKING
 from typing import Iterable, Mapping, Sequence
 
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const, Expr, BinOp, _expr_to_dict, Comparison
@@ -27,7 +27,7 @@ from VeraGridEngine.Utils.Symbolic.dynamic_connection_intent import (DynamicConn
                                                                      DynamicConnectionIntentOrigin,
                                                                      dynamic_connection_intent_to_dict,
                                                                      reconcile_dynamic_connection_intent_target)
-from VeraGridEngine.Utils.Symbolic.variable_alignment_engine import align_variables, VariableAlignmentData
+from VeraGridEngine.Utils.Symbolic.variable_alignment_engine import align_variables, align_variables_by_position
 from VeraGridEngine.Utils.procedural_logic_contract import ProceduralLogicData
 
 if TYPE_CHECKING:
@@ -2978,7 +2978,7 @@ def _get_pair_index(i: int, j: int, n: int) -> int:
 class _BlockClassificationData:
     """Prepare a read-only flat model view once per classification invocation."""
 
-    __slots__ = ("_equations", "_attributes", "_equation_key", "_alignment_data")
+    __slots__ = ("_equations", "_sections", "_attributes", "_equation_key")
 
     def __init__(self, block: Block) -> None:
         """Collect the same equations and variable roles as copy/unify did.
@@ -3003,12 +3003,15 @@ class _BlockClassificationData:
         # unify_blocks retained the root inputs rather than collecting child inputs.
         flat.in_vars = block.in_vars
         self._equations: List[Expr] = flat.get_all_equations_list()
+        # The vectorized problems place member rows per section in this same pre-order.
+        self._sections: Tuple[List[Expr], List[Expr], List[Expr]] = (
+            flat.state_eqs, flat.algebraic_eqs, flat.differential_eqs,
+        )
         self._attributes: Dict[int, str] = _get_var_attribute_mapping(flat)
         equation: Expr
         self._equation_key: Tuple[str, ...] = tuple(sorted(
             structural_hash(equation) for equation in self._equations
         ))
-        self._alignment_data: VariableAlignmentData | None = None
 
     def get_equation_key(self) -> Tuple[str, ...]:
         """Expose the exact sorted-hash key used by equivalent_systems.
@@ -3018,31 +3021,22 @@ class _BlockClassificationData:
         return self._equation_key
 
     def align_with(self, other: "_BlockClassificationData") -> Dict[int, int]:
-        """Match same-key models exactly, preserving the existing attribute checks.
+        """Match same-key models equation by equation, preserving the existing attribute checks.
 
-        A mapping that leaves a signed variable of either model unpaired is rejected, so
-        the candidate forms its own class.
+        Representative equation k must be candidate equation k in every section, because the
+        vectorized problems scatter representative row k to member row k. A mapping that leaves
+        a variable of either model unpaired is rejected, so the candidate forms its own class.
 
         :param other: Candidate model prepared for the same classification run.
         :return: Accepted variable mapping, or an empty lookup on rejection.
         """
-        # Signatures are only needed when an equation-compatible pair is encountered.
-        if self._alignment_data is None:
-            self._alignment_data = VariableAlignmentData(self._equations)
-        else:
-            pass
-        if other._alignment_data is None:
-            other._alignment_data = VariableAlignmentData(other._equations)
-        else:
-            pass
-        alignment: Dict[int, int] = align_variables(
-            self._equations, other._equations, self._alignment_data, other._alignment_data,
-        )
+        alignment: Dict[int, int]
+        candidate_vars: Set[int]
+        alignment, candidate_vars = align_variables_by_position(self._sections, other._sections)
         # A class must be exact: the per-variable equivalence lists need every variable of both models paired.
         # A model that reuses one variable where its peers read two (e.g. a reference machine whose frame is its
-        # own speed) pairs fewer variables and stays apart.
-        if (len(alignment) != self._alignment_data.get_variable_count()
-                or len(alignment) != other._alignment_data.get_variable_count()):
+        # own speed) pairs more representative than candidate variables and stays apart.
+        if len(alignment) == 0 or len(alignment) != len(candidate_vars):
             return dict()
         else:
             pass

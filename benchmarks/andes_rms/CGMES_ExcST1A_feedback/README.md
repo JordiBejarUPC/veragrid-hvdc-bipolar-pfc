@@ -1,0 +1,5 @@
+# CGMES ExcST1A feedback input
+
+Run `.venv/bin/python benchmarks/andes_rms/CGMES_ExcST1A_feedback/check_feedback.py` from the repository root. It initializes the actual local ANDES ESST1A using the archived `ieee14_esst1a.xlsx`, prescribes reference 1.3, sensed voltage 1, feedback signal 0.1 and zero auxiliary contributions, and evaluates its voltage-error residual: 0.2. It then evaluates the actual built CGMES ExcST1A voltage-error and regulator-input equations with the same intermediate values and inactive input limits. With KF=2 the CGMES voltage error is 0.2 but the subsequent regulator input is zero because it subtracts `KF*FeedbackPu` again. CSV and plot sweep the runtime KF while holding the already formed feedback signal fixed.
+
+The CGMES feedback block already includes its own construction-time gain. Holding its output fixed while varying KF isolates the second subtraction; it is not a time-domain KF parameter-change experiment. The two complete models have different sensing, compensation, limiter and feedback-tap interfaces. This check is not a coupled simulation or specification verdict, and no paired `.veragrid` fixture applies.

@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    from benchmarks.andes_rms.ST2CUT_zero_T3.run_connected_event import main; main(False, 0.01); main(True, 0.01)
+                                                                              ~~~~^^^^^^^^^^^^^
+  File "/home/santi/Git/eRoots/VeraGrid/benchmarks/andes_rms/ST2CUT_zero_T3/run_connected_event.py", line 125, in main
+    assert post_initialized and post_converged
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+Failed to converge at step 35 and n_iter is 1000
+Residual is 0.013419170938868408

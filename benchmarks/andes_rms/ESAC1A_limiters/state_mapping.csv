@@ -1,0 +1,6 @@
+andes_state,veragrid_state,qualification
+LG_y,avr_firstOrder_y,candidate; not dynamically checked
+LL_x,avr_leadLag_x_scaled_1,candidate; not dynamically checked
+LA_y,avr_limitedFirstOrder_I_y,candidate; not dynamically checked
+INT_y,avr_integrator_y,candidate; not dynamically checked
+WF_x,avr_derivative_x,candidate; not dynamically checked

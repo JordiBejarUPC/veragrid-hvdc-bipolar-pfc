@@ -102,6 +102,29 @@ def _read_procedural_integer(
         )
 
 
+def _read_procedural_var_uid(
+        data: ProceduralLogicData,
+        field_name: str,
+) -> int | None:
+    """Read one optional variable UID of a procedural declaration.
+
+    Legacy declarations carry only variable names, so a missing or ``None`` UID
+    reads as ``None`` and the entry binds by name; any other non-integer value is
+    corrupt data and raises.
+
+    :param data: Declarative procedural-logic entry.
+    :param field_name: Optional UID field.
+    :return: Variable UID or ``None``.
+    """
+    raw_value: object = data.get(field_name, None)
+    if raw_value is None:
+        return None
+    elif isinstance(raw_value, int) and not isinstance(raw_value, bool):
+        return raw_value
+    else:
+        raise TypeError(f"Procedural field '{field_name}' must be an integer variable UID")
+
+
 class ProceduralExpressionMode(Enum):
     """Select procedural evaluation explicitly at the solver boundary."""
 
@@ -327,15 +350,37 @@ def _remap_var_uid(var_uid: int | None, var_mapping: VarRemap) -> int | None:
     return var_uid
 
 
-def _resolve_procedural_output_var(problem: ProceduralProblem, var_uid: int) -> Var:
-    """Resolve a procedural output exclusively by its canonical symbolic UID."""
-    output_var: Var | None = _find_var_by_uid_optional(
-        block=problem.sys_block,
-        var_uid=var_uid,
-    )
-    if output_var is None:
-        raise KeyError(f"Procedural output UID '{var_uid}' was not found")
-    return output_var
+class _ProceduralVarIndex:
+    """
+    Variables reachable from one block tree, indexed once per procedural binding.
+
+    Binding resolves every procedural reference against the same tree, so the tree
+    is walked once and each lookup is a dictionary access.
+    """
+
+    __slots__ = ["vars_by_uid", "vars_by_name"]
+
+    def __init__(self, block: Block) -> None:
+        """
+        Index the variables of one block tree by UID and by name.
+
+        :param block: Root block whose variable tree is indexed.
+        :return: None.
+        """
+        self.vars_by_uid: Dict[int, Var] = dict()
+        self.vars_by_name: Dict[str, List[Var]] = dict()
+        var: Var
+        for var in _iter_block_vars(block):
+            if var.uid in self.vars_by_uid:
+                pass
+            else:
+                self.vars_by_uid[var.uid] = var
+                if var.name in self.vars_by_name:
+                    self.vars_by_name[var.name].append(var)
+                else:
+                    named_vars: List[Var] = list()
+                    named_vars.append(var)
+                    self.vars_by_name[var.name] = named_vars
 
 
 def _get_expr_like_field(data: ProceduralLogicData, key: str) -> ProceduralLogicData:
@@ -362,6 +407,20 @@ def _coerce_var_name(var_or_name: Var | str) -> str:
     else:
         name_text: str = str(var_or_name)
         return name_text
+
+
+def _coerce_var_uid(var_or_name: Var | str | None) -> int | None:
+    """
+    Return the canonical UID of a variable reference given as a live variable.
+
+    :param var_or_name: Symbolic variable, plain string name or ``None``.
+    :return: Variable UID, or ``None`` when only a name (or nothing) was given.
+    """
+    if isinstance(var_or_name, Var):
+        symbolic_var: Var = var_or_name
+        return symbolic_var.uid
+    else:
+        return None
 
 
 def _append_history_sample(history: List[Tuple[float, float]], sample_time: float, value: float) -> None:
@@ -630,6 +689,7 @@ class ProceduralLogicBase:
         "_compiled_expr_cache",
         "_compiled_expressions_enabled",
         "_output_parameter_indices",
+        "_var_index",
     ]
     logic_tpe = ProceduralLogicType.Base
 
@@ -643,11 +703,16 @@ class ProceduralLogicBase:
         self._compiled_expr_cache: Dict[int, Callable[..., float]] = dict()
         self._compiled_expressions_enabled: bool = True
         self._output_parameter_indices: List[int] = list()
+        self._var_index: _ProceduralVarIndex | None = None
 
     def bind(self, problem: ProceduralProblem,
              expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
         """
         Bind the logic to a concrete RMS or EMT problem.
+
+        Variable references resolve against the index lent by the updater that
+        binds this entry; an entry bound on its own indexes ``problem.sys_block``
+        on each lookup, so overrides resolve their variables after this call.
 
         :param expression_mode: Explicit compiled or interpreted expression binding.
         :param problem: RMS or EMT problem owning the block and variable maps.
@@ -661,6 +726,84 @@ class ProceduralLogicBase:
         self._compiled_expr_cache = dict()
         self._compiled_expressions_enabled = expression_mode == ProceduralExpressionMode.Compiled
         self._output_parameter_indices = list()
+
+    def _bind_with_var_index(self, problem: ProceduralProblem, expression_mode: ProceduralExpressionMode,
+                             var_index: _ProceduralVarIndex) -> None:
+        """
+        Bind the logic resolving its variable references in an index shared by many entries.
+
+        :param problem: RMS or EMT problem owning the block and variable maps.
+        :param expression_mode: Explicit compiled or interpreted expression binding.
+        :param var_index: Index of ``problem.sys_block`` built once for the whole binding.
+        :return: None
+        """
+        self._var_index = var_index
+        try:
+            self.bind(problem, expression_mode)
+        finally:
+            self._var_index = None
+
+    def _find_bound_var(self, var_uid: int | None, var_name: str) -> Var:
+        """
+        Resolve one referenced variable of the bound problem, by UID when stored, else by name.
+
+        The name path serves legacy data without UIDs and rejects a name shared by
+        two different variables.
+
+        :param var_uid: Canonical variable UID or ``None`` for a legacy name reference.
+        :param var_name: Variable name used when no UID is stored.
+        :return: Referenced symbolic variable.
+        """
+        var_index: _ProceduralVarIndex = self._get_bound_var_index()
+        if var_uid is None:
+            named_vars: List[Var] | None = var_index.vars_by_name.get(var_name, None)
+            if named_vars is None:
+                raise KeyError(f"Variable '{var_name}' not found in block tree")
+            elif len(named_vars) > 1:
+                raise KeyError(f"Variable name '{var_name}' is ambiguous in block tree")
+            else:
+                return named_vars[0]
+        else:
+            uid_var: Var | None = var_index.vars_by_uid.get(var_uid, None)
+            if uid_var is None:
+                raise KeyError(f"Procedural variable UID '{var_uid}' was not found")
+            else:
+                return uid_var
+
+    def _find_bound_var_optional(self, var_uid: int | None, var_name: str | None) -> Var | None:
+        """
+        Resolve one optional referenced variable of the bound problem.
+
+        A stored UID must exist; a legacy name returns its first match or ``None``.
+
+        :param var_uid: Canonical variable UID or ``None`` for a legacy name reference.
+        :param var_name: Variable name used when no UID is stored, or ``None``.
+        :return: Referenced symbolic variable or ``None``.
+        """
+        if var_uid is not None:
+            return self._find_bound_var(var_uid, "" if var_name is None else var_name)
+        elif var_name is None:
+            return None
+        else:
+            named_vars: List[Var] | None = self._get_bound_var_index().vars_by_name.get(var_name, None)
+            if named_vars is None:
+                return None
+            else:
+                return named_vars[0]
+
+    def _get_bound_var_index(self) -> _ProceduralVarIndex:
+        """
+        Return the variable index lent for the current binding, or index the bound problem.
+
+        The lent index lives only while :meth:`_bind_with_var_index` runs, so no entry
+        keeps the block tree alive or resolves against a previous problem.
+
+        :return: Index shared by the binding updater, or a fresh index of ``problem.sys_block``.
+        """
+        if self._var_index is None:
+            return _ProceduralVarIndex(block=self._get_problem().sys_block)
+        else:
+            return self._var_index
 
     def _register_output_parameter_index(self, parameter_index: int) -> None:
         """Register one runtime-parameter slot written by this logic entry.
@@ -1145,7 +1288,7 @@ class DelayedSwitchEventLogic(ProceduralLogicBase):
         :return: None.
         """
         super().bind(problem, expression_mode)
-        output_var: Var = _find_var_by_name(problem.sys_block, self.output_var_name)
+        output_var: Var = self._find_bound_var(None, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self._prepare_numeric_expression(self.guard_expr)
@@ -1256,10 +1399,7 @@ class FixedSampleLogic(ProceduralLogicBase):
         :return: None
         """
         super().bind(problem, expression_mode)
-        if self.output_var_uid is None:
-            output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
-        else:
-            output_var = _resolve_procedural_output_var(problem, self.output_var_uid)
+        output_var = self._find_bound_var(self.output_var_uid, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self._prepare_numeric_expression(self.condition_expr)
@@ -1343,10 +1483,7 @@ class SampledValueLogic(ProceduralLogicBase):
         """
         super().bind(problem, expression_mode)
         if self.output_var_uid is None:
-            output_var: Var = _find_var_by_name(
-                problem.sys_block,
-                self.output_var_name,
-            )
+            output_var: Var = self._find_bound_var(None, self.output_var_name)
             output_uid = output_var.uid
         else:
             output_uid = self.output_var_uid
@@ -1446,18 +1583,7 @@ class PeriodicSampleLogic(ProceduralLogicBase):
         :return: None.
         """
         super().bind(problem, expression_mode)
-        output_var: Var
-        if self.output_var_uid is None:
-            output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
-        else:
-            resolved_output: Var | None = _find_var_by_uid_optional(
-                block=problem.sys_block,
-                var_uid=self.output_var_uid,
-            )
-            if resolved_output is None:
-                raise KeyError(f"Periodic sample output UID '{self.output_var_uid}' was not found")
-            else:
-                output_var = resolved_output
+        output_var: Var = self._find_bound_var(self.output_var_uid, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self.source_eval = self._build_numeric_evaluator(self.source_expr)
@@ -1598,10 +1724,7 @@ class DelayedStepControlLogic(ProceduralLogicBase):
         """
         super().bind(problem, expression_mode)
         variable: Var
-        if self.output_var_uid is None:
-            variable = _find_var_by_name(problem.sys_block, self.output_var_name)
-        else:
-            variable = _resolve_procedural_output_var(problem, self.output_var_uid)
+        variable = self._find_bound_var(self.output_var_uid, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[variable.uid])
         self._register_output_parameter_index(self.output_idx)
         self.direction_eval = self._build_numeric_evaluator(self.direction_expr)
@@ -1746,18 +1869,7 @@ class SampledPiLimiterLogic(ProceduralLogicBase):
         :return: None.
         """
         super().bind(problem, expression_mode)
-        output_var: Var
-        if self.output_var_uid is None:
-            output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
-        else:
-            resolved_output: Var | None = _find_var_by_uid_optional(
-                block=problem.sys_block,
-                var_uid=self.output_var_uid,
-            )
-            if resolved_output is None:
-                raise KeyError(f"Sampled PI output UID '{self.output_var_uid}' was not found")
-            else:
-                output_var = resolved_output
+        output_var: Var = self._find_bound_var(self.output_var_uid, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self.error_eval = self._build_numeric_evaluator(self.error_expr)
@@ -1947,18 +2059,7 @@ class PssPTIST3SampledOutputLogic(ProceduralLogicBase):
             raise ValueError('PTIST3 sample interval must be finite and positive')
         else:
             pass
-        output_var: Var
-        if self.output_var_uid is None:
-            output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
-        else:
-            output_var_optional: Var | None = _find_var_by_uid_optional(
-                block=problem.sys_block,
-                var_uid=self.output_var_uid,
-            )
-            if output_var_optional is None:
-                raise KeyError(f"PTIST3 output UID '{self.output_var_uid}' was not found")
-            else:
-                output_var = output_var_optional
+        output_var: Var = self._find_bound_var(self.output_var_uid, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self.source_eval = self._build_numeric_evaluator(self.source_expr)
@@ -2101,7 +2202,8 @@ class HardSaturationLogic(ProceduralLogicBase):
     Sample one input and apply hard saturation to a runtime mode variable.
     """
 
-    __slots__ = ["output_var_name", "u_expr", "u_min_expr", "u_max_expr", "output_idx", "_u_eval", "_u_min_eval", "_u_max_eval"]
+    __slots__ = ["output_var_name", "output_var_uid", "u_expr", "u_min_expr", "u_max_expr", "output_idx",
+                 "_u_eval", "_u_min_eval", "_u_max_eval"]
     logic_tpe = ProceduralLogicType.HardSaturation
 
     def __init__(
@@ -2111,9 +2213,22 @@ class HardSaturationLogic(ProceduralLogicBase):
         u_min_expr: Expr | Comparison,
         u_max_expr: Expr | Comparison,
         name: str = "",
+        output_var_uid: int | None = None,
     ) -> None:
+        """
+        Declare one hard-saturated runtime output.
+
+        :param output_var_name: Runtime mode variable receiving the saturated value.
+        :param u_expr: Input expression.
+        :param u_min_expr: Lower limit expression.
+        :param u_max_expr: Upper limit expression.
+        :param name: Optional logic name.
+        :param output_var_uid: Canonical UID of the output variable, or ``None`` to resolve it by name.
+        :return: None.
+        """
         super().__init__(name=name)
         self.output_var_name = output_var_name
+        self.output_var_uid: int | None = output_var_uid
         self.u_expr = u_expr
         self.u_min_expr = u_min_expr
         self.u_max_expr = u_max_expr
@@ -2131,7 +2246,7 @@ class HardSaturationLogic(ProceduralLogicBase):
         :return: None.
         """
         super().bind(problem, expression_mode)
-        output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
+        output_var: Var = self._find_bound_var(self.output_var_uid, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self._u_eval = self._build_numeric_evaluator(self.u_expr)
@@ -2166,6 +2281,7 @@ class HardSaturationLogic(ProceduralLogicBase):
             u_min_expr=_subs_expr_like(self.u_min_expr, var_mapping),
             u_max_expr=_subs_expr_like(self.u_max_expr, var_mapping),
             name=self.name,
+            output_var_uid=_remap_var_uid(self.output_var_uid, var_mapping),
         )
 
 
@@ -2193,6 +2309,7 @@ class TimeDelayLogic(ProceduralLogicBase):
         :param source_expr: Signal stored in history or held high to time.
         :param delay_expr: Delay interval in seconds.
         :param name: Optional human-readable logic name.
+        :param output_var_uid: Canonical UID of the output variable, or ``None`` to resolve it by name.
         :param continuous: Cancel timing immediately when the source falls.
         """
         super().__init__(name=name)
@@ -2216,18 +2333,7 @@ class TimeDelayLogic(ProceduralLogicBase):
         :return: None.
         """
         super().bind(problem, expression_mode)
-        if self.output_var_uid is None:
-            output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
-        else:
-            output_var_optional = _find_var_by_uid_optional(
-                block=problem.sys_block,
-                var_uid=self.output_var_uid,
-            )
-            if output_var_optional is None:
-                raise KeyError(
-                    f"Procedural output UID '{self.output_var_uid}' was not found"
-                )
-            output_var = output_var_optional
+        output_var: Var = self._find_bound_var(self.output_var_uid, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self._prepare_numeric_expression(self.source_expr)
@@ -2340,10 +2446,7 @@ class MovingAverageLogic(ProceduralLogicBase):
         :return: None.
         """
         super().bind(problem, expression_mode)
-        if self.output_var_uid is None:
-            output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
-        else:
-            output_var = _resolve_procedural_output_var(problem, self.output_var_uid)
+        output_var = self._find_bound_var(self.output_var_uid, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self._prepare_numeric_expression(self.source_expr)
@@ -2428,10 +2531,7 @@ class GradientLimiterLogic(ProceduralLogicBase):
         :return: None.
         """
         super().bind(problem, expression_mode)
-        if self.output_var_uid is None:
-            output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
-        else:
-            output_var = _resolve_procedural_output_var(problem, self.output_var_uid)
+        output_var = self._find_bound_var(self.output_var_uid, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self._prepare_numeric_expression(self.source_expr)
@@ -2520,7 +2620,7 @@ class WrappedDerivativeLogic(ProceduralLogicBase):
         :return: None.
         """
         super().bind(problem, expression_mode)
-        output_var: Var = _find_var_by_name(problem.sys_block, self.output_var_name)
+        output_var: Var = self._find_bound_var(None, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self._prepare_numeric_expression(self.source_expr)
@@ -2627,10 +2727,7 @@ class FlipFlopLogic(ProceduralLogicBase):
         :return: None
         """
         super().bind(problem, expression_mode)
-        if self.output_var_uid is None:
-            output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
-        else:
-            output_var = _resolve_procedural_output_var(problem, self.output_var_uid)
+        output_var = self._find_bound_var(self.output_var_uid, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self._prepare_numeric_expression(self.set_expr)
@@ -2732,10 +2829,7 @@ class AnalogFlipFlopLogic(ProceduralLogicBase):
         :return: None
         """
         super().bind(problem, expression_mode)
-        if self.output_var_uid is None:
-            output_var = _find_var_by_name(problem.sys_block, self.output_var_name)
-        else:
-            output_var = _resolve_procedural_output_var(problem, self.output_var_uid)
+        output_var = self._find_bound_var(self.output_var_uid, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self._prepare_numeric_expression(self.input_expr)
@@ -2859,22 +2953,7 @@ class PickupDropoffLogic(ProceduralLogicBase):
         :return: None
         """
         super().bind(problem, expression_mode)
-        if self.output_var_uid is None:
-            output_var: Var = _find_var_by_name(
-                problem.sys_block,
-                self.output_var_name,
-            )
-        else:
-            output_var_optional: Var | None = _find_var_by_uid_optional(
-                block=problem.sys_block,
-                var_uid=self.output_var_uid,
-            )
-            if output_var_optional is None:
-                raise KeyError(
-                    f"Procedural output UID '{self.output_var_uid}' was not found"
-                )
-            else:
-                output_var = output_var_optional
+        output_var: Var = self._find_bound_var(self.output_var_uid, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output_var.uid])
         self._register_output_parameter_index(self.output_idx)
         self._prepare_numeric_expression(self.bool_expr)
@@ -3037,7 +3116,7 @@ class TimedPulseLogic(ProceduralLogicBase):
         :return: None.
         """
         super().bind(problem, expression_mode)
-        output: Var = _find_var_by_name(problem.sys_block, self.output_var_name)
+        output: Var = self._find_bound_var(None, self.output_var_name)
         self.output_idx = int(problem.uid2idx_event_params[output.uid])
         self._register_output_parameter_index(self.output_idx)
         self._prepare_numeric_expression(self.trigger_expr)
@@ -3188,10 +3267,7 @@ class ResetOnRisingEdgeLogic(ProceduralLogicBase):
         """
         super().bind(problem, expression_mode)
         target_var: Var
-        if self.target_var_uid is None:
-            target_var = _find_var_by_name(problem.sys_block, self.target_var_name)
-        else:
-            target_var = _resolve_procedural_output_var(problem, self.target_var_uid)
+        target_var = self._find_bound_var(self.target_var_uid, self.target_var_name)
         self.target_state_idx = int(problem.uid2idx_vars.get(target_var.uid, -1))
         self.target_param_idx = int(problem.uid2idx_event_params.get(target_var.uid, -1))
         self._prepare_numeric_expression(self.reset_expr)
@@ -3444,6 +3520,7 @@ def hard_saturation(
         u_min_expr=u_min,
         u_max_expr=u_max,
         name=output_name if name == "" else name,
+        output_var_uid=_coerce_var_uid(output),
     )
 
 
@@ -3508,6 +3585,7 @@ def movingavg(
         delay_expr=Tdel,
         window_expr=Tlength,
         name=output_name if name == "" else name,
+        output_var_uid=_coerce_var_uid(output),
     )
 
 
@@ -3558,6 +3636,7 @@ def gradlim_const(
         lower_rate_expr=gradmin,
         upper_rate_expr=gradmax,
         name=output_name if name == "" else name,
+        output_var_uid=_coerce_var_uid(output),
     )
 
 
@@ -3577,6 +3656,7 @@ def flipflop(boolset: Expr | Comparison, boolreset: Expr | Comparison, output: V
         set_expr=boolset,
         reset_expr=boolreset,
         name=output_name if name == "" else name,
+        output_var_uid=_coerce_var_uid(output),
     )
 
 
@@ -3604,6 +3684,7 @@ def aflipflop(
         set_expr=boolset,
         reset_expr=boolreset,
         name=output_name if name == "" else name,
+        output_var_uid=_coerce_var_uid(output),
     )
 
 
@@ -3692,6 +3773,7 @@ def reset(var: Var | str, rst: Expr | Comparison, val: Expr | Comparison, name: 
         reset_expr=rst,
         value_expr=val,
         name=f"{target_name}_reset" if name == "" else name,
+        target_var_uid=_coerce_var_uid(var),
     )
 
 
@@ -3717,6 +3799,9 @@ def startup_handover(
         enable_time_var_name=enable_name,
         on_value_var_name=None if on_value is None else _coerce_var_name(on_value),
         name=mode_name if name == "" else name,
+        mode_var_uid=_coerce_var_uid(mode),
+        enable_time_var_uid=_coerce_var_uid(t_enable),
+        on_value_var_uid=_coerce_var_uid(on_value),
     )
 
 def _iter_block_vars(block: Block) -> List[Var]:
@@ -3741,78 +3826,6 @@ def _iter_block_vars(block: Block) -> List[Var]:
     return vars_found
 
 
-def _find_var_by_name(block: Block, var_name: str) -> Var:
-    """
-    Find one symbolic variable by name inside a block tree.
-
-    :param block: Root block to inspect.
-    :param var_name: Variable name to search.
-    :return: Matching symbolic variable.
-    """
-    matching_var: Var | None = None
-    var: Var
-    for var in _iter_block_vars(block):
-        if var.name == var_name:
-            if matching_var is None:
-                matching_var = var
-            else:
-                if matching_var.uid != var.uid:
-                    raise KeyError(
-                        f"Variable name '{var_name}' is ambiguous in block tree"
-                    )
-                else:
-                    pass
-        else:
-            pass
-
-    if matching_var is None:
-        raise KeyError(f"Variable '{var_name}' not found in block tree")
-    else:
-        return matching_var
-
-
-def _find_var_by_uid_optional(
-        block: Block,
-        var_uid: int,
-) -> Var | None:
-    """Return one exact variable by canonical UID.
-
-    :param block: Root block to inspect.
-    :param var_uid: Canonical symbolic variable UID.
-    :return: Matching variable or ``None``.
-    """
-    var: Var
-    for var in _iter_block_vars(block):
-        if var.uid == var_uid:
-            return var
-        else:
-            pass
-
-    return None
-
-
-def _find_var_by_name_optional(
-        block: Block,
-        var_name: str,
-) -> Var | None:
-    """
-    Return one symbolic variable by name when it exists in the block tree.
-
-    :param block: Root block to inspect.
-    :param var_name: Variable name to search.
-    :return: Matching symbolic variable or ``None``.
-    """
-    var: Var
-
-    for var in _iter_block_vars(block):
-        if var.name == var_name:
-            return var
-        else:
-            pass
-
-    return None
-
-
 class DelayedThresholdLatchLogic(ProceduralLogicBase):
     """
     Comparator + timer + latch procedural logic for runtime modes.
@@ -3824,6 +3837,8 @@ class DelayedThresholdLatchLogic(ProceduralLogicBase):
     __slots__ = [
         "monitored_var_name",
         "mode_var_name",
+        "monitored_var_uid",
+        "mode_var_uid",
         "threshold",
         "delay",
         "reset_delay",
@@ -3855,10 +3870,27 @@ class DelayedThresholdLatchLogic(ProceduralLogicBase):
         delay: float,
         reset_delay: Optional[float] = None,
         name: str = "",
+        monitored_var_uid: int | None = None,
+        mode_var_uid: int | None = None,
     ) -> None:
+        """
+        Declare one delayed threshold latch.
+
+        :param monitored_var_name: Monitored state variable name.
+        :param mode_var_name: Runtime mode variable written by the latch.
+        :param threshold: Comparator threshold.
+        :param delay: Pickup delay in seconds.
+        :param reset_delay: Optional reset delay in seconds.
+        :param name: Optional logic name.
+        :param monitored_var_uid: Canonical UID of the monitored variable, or ``None`` to resolve it by name.
+        :param mode_var_uid: Canonical UID of the mode variable, or ``None`` to resolve it by name.
+        :return: None.
+        """
         super().__init__(name=name)
         self.monitored_var_name = monitored_var_name
         self.mode_var_name = mode_var_name
+        self.monitored_var_uid: int | None = monitored_var_uid
+        self.mode_var_uid: int | None = mode_var_uid
         self.threshold = float(threshold)
         self.delay = float(delay)
         self.reset_delay = None if reset_delay is None else float(reset_delay)
@@ -3892,8 +3924,8 @@ class DelayedThresholdLatchLogic(ProceduralLogicBase):
         :return: None
         """
         super().bind(problem, expression_mode)
-        mode_var = _find_var_by_name(problem.sys_block, self.mode_var_name)
-        monitored_var = _find_var_by_name(problem.sys_block, self.monitored_var_name)
+        mode_var: Var = self._find_bound_var(self.mode_var_uid, self.mode_var_name)
+        monitored_var: Var = self._find_bound_var(self.monitored_var_uid, self.monitored_var_name)
         self.mode_idx = int(problem.uid2idx_event_params[mode_var.uid])
         self._register_output_parameter_index(self.mode_idx)
         self.monitored_idx = int(problem.get_var_idx(monitored_var))
@@ -4045,6 +4077,8 @@ class DelayedThresholdLatchLogic(ProceduralLogicBase):
             delay=self.delay,
             reset_delay=self.reset_delay,
             name=self.name,
+            monitored_var_uid=_remap_var_uid(self.monitored_var_uid, var_mapping),
+            mode_var_uid=_remap_var_uid(self.mode_var_uid, var_mapping),
         )
 
 
@@ -4062,6 +4096,9 @@ class StartupHandoverLogic(ProceduralLogicBase):
         "mode_var_name",
         "enable_time_var_name",
         "on_value_var_name",
+        "mode_var_uid",
+        "enable_time_var_uid",
+        "on_value_var_uid",
         "mode_idx",
         "enable_time_idx",
         "on_value_idx",
@@ -4074,19 +4111,29 @@ class StartupHandoverLogic(ProceduralLogicBase):
             enable_time_var_name: str,
             on_value_var_name: str | None = None,
             name: str = "",
+            mode_var_uid: int | None = None,
+            enable_time_var_uid: int | None = None,
+            on_value_var_uid: int | None = None,
     ) -> None:
         """
         Build one startup-handover procedural logic entry.
 
         :param mode_var_name: Retained runtime mode variable name.
         :param enable_time_var_name: Runtime parameter storing the handover time in seconds.
+        :param on_value_var_name: Optional runtime parameter copied into the mode after handover.
         :param name: Logic entry name.
+        :param mode_var_uid: Canonical UID of the mode variable, or ``None`` to resolve it by name.
+        :param enable_time_var_uid: Canonical UID of the enable-time parameter, or ``None`` to resolve it by name.
+        :param on_value_var_uid: Canonical UID of the on-value parameter, or ``None`` to resolve it by name.
         :return: None.
         """
         super().__init__(name=name)
         self.mode_var_name = mode_var_name
         self.enable_time_var_name = enable_time_var_name
         self.on_value_var_name = on_value_var_name
+        self.mode_var_uid: int | None = mode_var_uid
+        self.enable_time_var_uid: int | None = enable_time_var_uid
+        self.on_value_var_uid: int | None = on_value_var_uid
         self.mode_idx = -1
         self.enable_time_idx = -1
         self.on_value_idx = -1
@@ -4104,13 +4151,13 @@ class StartupHandoverLogic(ProceduralLogicBase):
         enable_time_var: Var
 
         super().bind(problem, expression_mode)
-        mode_var = _find_var_by_name(problem.sys_block, self.mode_var_name)
-        enable_time_var = _find_var_by_name(problem.sys_block, self.enable_time_var_name)
+        mode_var = self._find_bound_var(self.mode_var_uid, self.mode_var_name)
+        enable_time_var = self._find_bound_var(self.enable_time_var_uid, self.enable_time_var_name)
         self.mode_idx = int(problem.uid2idx_event_params[mode_var.uid])
         self._register_output_parameter_index(self.mode_idx)
         self.enable_time_idx = int(problem.uid2idx_event_params[enable_time_var.uid])
         if self.on_value_var_name is not None:
-            on_value_var = _find_var_by_name(problem.sys_block, self.on_value_var_name)
+            on_value_var: Var = self._find_bound_var(self.on_value_var_uid, self.on_value_var_name)
             self.on_value_idx = int(problem.uid2idx_event_params[on_value_var.uid])
         else:
             self.on_value_idx = -1
@@ -4167,6 +4214,9 @@ class StartupHandoverLogic(ProceduralLogicBase):
             on_value_var_name=(None if self.on_value_var_name is None
                                else name_mapping.get(self.on_value_var_name, self.on_value_var_name)),
             name=self.name,
+            mode_var_uid=_remap_var_uid(self.mode_var_uid, var_mapping),
+            enable_time_var_uid=_remap_var_uid(self.enable_time_var_uid, var_mapping),
+            on_value_var_uid=_remap_var_uid(self.on_value_var_uid, var_mapping),
         )
 
 
@@ -4190,6 +4240,14 @@ class ValveStateLogic(ProceduralLogicBase):
         "current_eps_var_name",
         "valve_voltage_var_name",
         "valve_current_var_name",
+        "mode_var_uid",
+        "valve_type_var_uid",
+        "gate_var_uid",
+        "antiparallel_var_uid",
+        "voltage_eps_var_uid",
+        "current_eps_var_uid",
+        "valve_voltage_var_uid",
+        "valve_current_var_uid",
         "mode_idx",
         "valve_type_idx",
         "gate_idx",
@@ -4212,6 +4270,14 @@ class ValveStateLogic(ProceduralLogicBase):
             valve_voltage_var_name: str,
             valve_current_var_name: str,
             name: str = "",
+            mode_var_uid: int | None = None,
+            valve_type_var_uid: int | None = None,
+            gate_var_uid: int | None = None,
+            antiparallel_var_uid: int | None = None,
+            voltage_eps_var_uid: int | None = None,
+            current_eps_var_uid: int | None = None,
+            valve_voltage_var_uid: int | None = None,
+            valve_current_var_uid: int | None = None,
     ) -> None:
         """
         Build one retained valve-state procedural logic entry.
@@ -4225,6 +4291,14 @@ class ValveStateLogic(ProceduralLogicBase):
         :param valve_voltage_var_name: Algebraic valve-voltage variable name.
         :param valve_current_var_name: Algebraic valve-current variable name.
         :param name: Logic entry name.
+        :param mode_var_uid: Canonical UID of the retained mode variable, or ``None`` to resolve it by name.
+        :param valve_type_var_uid: Canonical UID of the valve-type parameter, or ``None`` to resolve it by name.
+        :param gate_var_uid: Canonical UID of the gate parameter, or ``None`` to resolve it by name.
+        :param antiparallel_var_uid: Canonical UID of the antiparallel parameter, or ``None`` to resolve it by name.
+        :param voltage_eps_var_uid: Canonical UID of the voltage-deadband parameter, or ``None`` to resolve it by name.
+        :param current_eps_var_uid: Canonical UID of the current-deadband parameter, or ``None`` to resolve it by name.
+        :param valve_voltage_var_uid: Canonical UID of the valve-voltage variable, or ``None`` to resolve it by name.
+        :param valve_current_var_uid: Canonical UID of the valve-current variable, or ``None`` to resolve it by name.
         :return: None.
         """
         super().__init__(name=name)
@@ -4236,6 +4310,14 @@ class ValveStateLogic(ProceduralLogicBase):
         self.current_eps_var_name = current_eps_var_name
         self.valve_voltage_var_name = valve_voltage_var_name
         self.valve_current_var_name = valve_current_var_name
+        self.mode_var_uid: int | None = mode_var_uid
+        self.valve_type_var_uid: int | None = valve_type_var_uid
+        self.gate_var_uid: int | None = gate_var_uid
+        self.antiparallel_var_uid: int | None = antiparallel_var_uid
+        self.voltage_eps_var_uid: int | None = voltage_eps_var_uid
+        self.current_eps_var_uid: int | None = current_eps_var_uid
+        self.valve_voltage_var_uid: int | None = valve_voltage_var_uid
+        self.valve_current_var_uid: int | None = valve_current_var_uid
         self.mode_idx = -1
         self.valve_type_idx = -1
         self.gate_idx = -1
@@ -4264,14 +4346,14 @@ class ValveStateLogic(ProceduralLogicBase):
         valve_current_var: Var
 
         super().bind(problem, expression_mode)
-        mode_var = _find_var_by_name(problem.sys_block, self.mode_var_name)
-        valve_type_var = _find_var_by_name(problem.sys_block, self.valve_type_var_name)
-        gate_var = _find_var_by_name(problem.sys_block, self.gate_var_name)
-        antiparallel_var = _find_var_by_name(problem.sys_block, self.antiparallel_var_name)
-        voltage_eps_var = _find_var_by_name(problem.sys_block, self.voltage_eps_var_name)
-        current_eps_var = _find_var_by_name(problem.sys_block, self.current_eps_var_name)
-        valve_voltage_var = _find_var_by_name(problem.sys_block, self.valve_voltage_var_name)
-        valve_current_var = _find_var_by_name(problem.sys_block, self.valve_current_var_name)
+        mode_var = self._find_bound_var(self.mode_var_uid, self.mode_var_name)
+        valve_type_var = self._find_bound_var(self.valve_type_var_uid, self.valve_type_var_name)
+        gate_var = self._find_bound_var(self.gate_var_uid, self.gate_var_name)
+        antiparallel_var = self._find_bound_var(self.antiparallel_var_uid, self.antiparallel_var_name)
+        voltage_eps_var = self._find_bound_var(self.voltage_eps_var_uid, self.voltage_eps_var_name)
+        current_eps_var = self._find_bound_var(self.current_eps_var_uid, self.current_eps_var_name)
+        valve_voltage_var = self._find_bound_var(self.valve_voltage_var_uid, self.valve_voltage_var_name)
+        valve_current_var = self._find_bound_var(self.valve_current_var_uid, self.valve_current_var_name)
 
         self.mode_idx = int(problem.uid2idx_event_params[mode_var.uid])
         self._register_output_parameter_index(self.mode_idx)
@@ -4575,6 +4657,14 @@ class ValveStateLogic(ProceduralLogicBase):
             valve_voltage_var_name=name_mapping.get(self.valve_voltage_var_name, self.valve_voltage_var_name),
             valve_current_var_name=name_mapping.get(self.valve_current_var_name, self.valve_current_var_name),
             name=self.name,
+            mode_var_uid=_remap_var_uid(self.mode_var_uid, var_mapping),
+            valve_type_var_uid=_remap_var_uid(self.valve_type_var_uid, var_mapping),
+            gate_var_uid=_remap_var_uid(self.gate_var_uid, var_mapping),
+            antiparallel_var_uid=_remap_var_uid(self.antiparallel_var_uid, var_mapping),
+            voltage_eps_var_uid=_remap_var_uid(self.voltage_eps_var_uid, var_mapping),
+            current_eps_var_uid=_remap_var_uid(self.current_eps_var_uid, var_mapping),
+            valve_voltage_var_uid=_remap_var_uid(self.valve_voltage_var_uid, var_mapping),
+            valve_current_var_uid=_remap_var_uid(self.valve_current_var_uid, var_mapping),
         )
 
 
@@ -4597,6 +4687,14 @@ class ThreePhaseCarrierPwmLogic(ProceduralLogicBase):
         "gate_c_mode_var_name",
         "omega_sw_var_name",
         "carrier_phase_var_name",
+        "mod_a_var_uid",
+        "mod_b_var_uid",
+        "mod_c_var_uid",
+        "gate_a_mode_var_uid",
+        "gate_b_mode_var_uid",
+        "gate_c_mode_var_uid",
+        "omega_sw_var_uid",
+        "carrier_phase_var_uid",
         "mod_a_idx",
         "mod_b_idx",
         "mod_c_idx",
@@ -4625,6 +4723,14 @@ class ThreePhaseCarrierPwmLogic(ProceduralLogicBase):
             omega_sw_var_name: str,
             carrier_phase_var_name: str,
             name: str = "",
+            mod_a_var_uid: int | None = None,
+            mod_b_var_uid: int | None = None,
+            mod_c_var_uid: int | None = None,
+            gate_a_mode_var_uid: int | None = None,
+            gate_b_mode_var_uid: int | None = None,
+            gate_c_mode_var_uid: int | None = None,
+            omega_sw_var_uid: int | None = None,
+            carrier_phase_var_uid: int | None = None,
     ) -> None:
         """
         Build one three-phase PWM logic entry.
@@ -4638,6 +4744,14 @@ class ThreePhaseCarrierPwmLogic(ProceduralLogicBase):
         :param omega_sw_var_name: Switching angular-frequency parameter name.
         :param carrier_phase_var_name: Carrier phase-shift parameter name.
         :param name: Logic entry name.
+        :param mod_a_var_uid: Canonical UID of the phase-A modulation variable, or ``None`` to resolve it by name.
+        :param mod_b_var_uid: Canonical UID of the phase-B modulation variable, or ``None`` to resolve it by name.
+        :param mod_c_var_uid: Canonical UID of the phase-C modulation variable, or ``None`` to resolve it by name.
+        :param gate_a_mode_var_uid: Canonical UID of the phase-A gate mode, or ``None`` to resolve it by name.
+        :param gate_b_mode_var_uid: Canonical UID of the phase-B gate mode, or ``None`` to resolve it by name.
+        :param gate_c_mode_var_uid: Canonical UID of the phase-C gate mode, or ``None`` to resolve it by name.
+        :param omega_sw_var_uid: Canonical UID of the switching angular-frequency parameter, or ``None`` to resolve it by name.
+        :param carrier_phase_var_uid: Canonical UID of the carrier phase-shift parameter, or ``None`` to resolve it by name.
         :return: None.
         """
         super().__init__(name=name)
@@ -4649,6 +4763,14 @@ class ThreePhaseCarrierPwmLogic(ProceduralLogicBase):
         self.gate_c_mode_var_name = gate_c_mode_var_name
         self.omega_sw_var_name = omega_sw_var_name
         self.carrier_phase_var_name = carrier_phase_var_name
+        self.mod_a_var_uid: int | None = mod_a_var_uid
+        self.mod_b_var_uid: int | None = mod_b_var_uid
+        self.mod_c_var_uid: int | None = mod_c_var_uid
+        self.gate_a_mode_var_uid: int | None = gate_a_mode_var_uid
+        self.gate_b_mode_var_uid: int | None = gate_b_mode_var_uid
+        self.gate_c_mode_var_uid: int | None = gate_c_mode_var_uid
+        self.omega_sw_var_uid: int | None = omega_sw_var_uid
+        self.carrier_phase_var_uid: int | None = carrier_phase_var_uid
 
         self.mod_a_idx = -1
         self.mod_b_idx = -1
@@ -4687,14 +4809,14 @@ class ThreePhaseCarrierPwmLogic(ProceduralLogicBase):
         params0: Vec
 
         super().bind(problem, expression_mode)
-        mod_a_var = _find_var_by_name(problem.sys_block, self.mod_a_var_name)
-        mod_b_var = _find_var_by_name(problem.sys_block, self.mod_b_var_name)
-        mod_c_var = _find_var_by_name(problem.sys_block, self.mod_c_var_name)
-        gate_a_var = _find_var_by_name(problem.sys_block, self.gate_a_mode_var_name)
-        gate_b_var = _find_var_by_name(problem.sys_block, self.gate_b_mode_var_name)
-        gate_c_var = _find_var_by_name(problem.sys_block, self.gate_c_mode_var_name)
-        omega_sw_var = _find_var_by_name(problem.sys_block, self.omega_sw_var_name)
-        carrier_phase_var = _find_var_by_name_optional(problem.sys_block, self.carrier_phase_var_name)
+        mod_a_var = self._find_bound_var(self.mod_a_var_uid, self.mod_a_var_name)
+        mod_b_var = self._find_bound_var(self.mod_b_var_uid, self.mod_b_var_name)
+        mod_c_var = self._find_bound_var(self.mod_c_var_uid, self.mod_c_var_name)
+        gate_a_var = self._find_bound_var(self.gate_a_mode_var_uid, self.gate_a_mode_var_name)
+        gate_b_var = self._find_bound_var(self.gate_b_mode_var_uid, self.gate_b_mode_var_name)
+        gate_c_var = self._find_bound_var(self.gate_c_mode_var_uid, self.gate_c_mode_var_name)
+        omega_sw_var = self._find_bound_var(self.omega_sw_var_uid, self.omega_sw_var_name)
+        carrier_phase_var = self._find_bound_var_optional(self.carrier_phase_var_uid, self.carrier_phase_var_name)
 
         self.mod_a_idx = int(problem.get_var_idx(mod_a_var))
         self.mod_b_idx = int(problem.get_var_idx(mod_b_var))
@@ -5004,6 +5126,14 @@ class ThreePhaseCarrierPwmLogic(ProceduralLogicBase):
             omega_sw_var_name=name_mapping.get(self.omega_sw_var_name, self.omega_sw_var_name),
             carrier_phase_var_name=name_mapping.get(self.carrier_phase_var_name, self.carrier_phase_var_name),
             name=self.name,
+            mod_a_var_uid=_remap_var_uid(self.mod_a_var_uid, var_mapping),
+            mod_b_var_uid=_remap_var_uid(self.mod_b_var_uid, var_mapping),
+            mod_c_var_uid=_remap_var_uid(self.mod_c_var_uid, var_mapping),
+            gate_a_mode_var_uid=_remap_var_uid(self.gate_a_mode_var_uid, var_mapping),
+            gate_b_mode_var_uid=_remap_var_uid(self.gate_b_mode_var_uid, var_mapping),
+            gate_c_mode_var_uid=_remap_var_uid(self.gate_c_mode_var_uid, var_mapping),
+            omega_sw_var_uid=_remap_var_uid(self.omega_sw_var_uid, var_mapping),
+            carrier_phase_var_uid=_remap_var_uid(self.carrier_phase_var_uid, var_mapping),
         )
 
 
@@ -5024,6 +5154,14 @@ class ThreePhaseCarrierSampledModulationLogic(ProceduralLogicBase):
         "sample_c_mode_var_name",
         "omega_sw_var_name",
         "carrier_phase_var_name",
+        "mod_a_var_uid",
+        "mod_b_var_uid",
+        "mod_c_var_uid",
+        "sample_a_mode_var_uid",
+        "sample_b_mode_var_uid",
+        "sample_c_mode_var_uid",
+        "omega_sw_var_uid",
+        "carrier_phase_var_uid",
         "mod_a_idx",
         "mod_b_idx",
         "mod_c_idx",
@@ -5048,6 +5186,14 @@ class ThreePhaseCarrierSampledModulationLogic(ProceduralLogicBase):
             omega_sw_var_name: str,
             carrier_phase_var_name: str,
             name: str = "",
+            mod_a_var_uid: int | None = None,
+            mod_b_var_uid: int | None = None,
+            mod_c_var_uid: int | None = None,
+            sample_a_mode_var_uid: int | None = None,
+            sample_b_mode_var_uid: int | None = None,
+            sample_c_mode_var_uid: int | None = None,
+            omega_sw_var_uid: int | None = None,
+            carrier_phase_var_uid: int | None = None,
     ) -> None:
         """
         Build one carrier-synchronized three-phase sampled modulation holder.
@@ -5061,6 +5207,14 @@ class ThreePhaseCarrierSampledModulationLogic(ProceduralLogicBase):
         :param omega_sw_var_name: Switching angular-frequency parameter name.
         :param carrier_phase_var_name: Carrier phase-shift parameter name.
         :param name: Logic entry name.
+        :param mod_a_var_uid: Canonical UID of the phase-A modulation variable, or ``None`` to resolve it by name.
+        :param mod_b_var_uid: Canonical UID of the phase-B modulation variable, or ``None`` to resolve it by name.
+        :param mod_c_var_uid: Canonical UID of the phase-C modulation variable, or ``None`` to resolve it by name.
+        :param sample_a_mode_var_uid: Canonical UID of the phase-A sampled modulation, or ``None`` to resolve it by name.
+        :param sample_b_mode_var_uid: Canonical UID of the phase-B sampled modulation, or ``None`` to resolve it by name.
+        :param sample_c_mode_var_uid: Canonical UID of the phase-C sampled modulation, or ``None`` to resolve it by name.
+        :param omega_sw_var_uid: Canonical UID of the switching angular-frequency parameter, or ``None`` to resolve it by name.
+        :param carrier_phase_var_uid: Canonical UID of the carrier phase-shift parameter, or ``None`` to resolve it by name.
         :return: None.
         """
         super().__init__(name=name)
@@ -5072,6 +5226,14 @@ class ThreePhaseCarrierSampledModulationLogic(ProceduralLogicBase):
         self.sample_c_mode_var_name = sample_c_mode_var_name
         self.omega_sw_var_name = omega_sw_var_name
         self.carrier_phase_var_name = carrier_phase_var_name
+        self.mod_a_var_uid: int | None = mod_a_var_uid
+        self.mod_b_var_uid: int | None = mod_b_var_uid
+        self.mod_c_var_uid: int | None = mod_c_var_uid
+        self.sample_a_mode_var_uid: int | None = sample_a_mode_var_uid
+        self.sample_b_mode_var_uid: int | None = sample_b_mode_var_uid
+        self.sample_c_mode_var_uid: int | None = sample_c_mode_var_uid
+        self.omega_sw_var_uid: int | None = omega_sw_var_uid
+        self.carrier_phase_var_uid: int | None = carrier_phase_var_uid
         self.mod_a_idx = -1
         self.mod_b_idx = -1
         self.mod_c_idx = -1
@@ -5092,16 +5254,15 @@ class ThreePhaseCarrierSampledModulationLogic(ProceduralLogicBase):
         :param problem: Concrete EMT problem.
         :return: None.
         """
-        mod_a_var: Var = _find_var_by_name(problem.sys_block, self.mod_a_var_name)
-        mod_b_var: Var = _find_var_by_name(problem.sys_block, self.mod_b_var_name)
-        mod_c_var: Var = _find_var_by_name(problem.sys_block, self.mod_c_var_name)
-        sample_a_var: Var = _find_var_by_name(problem.sys_block, self.sample_a_mode_var_name)
-        sample_b_var: Var = _find_var_by_name(problem.sys_block, self.sample_b_mode_var_name)
-        sample_c_var: Var = _find_var_by_name(problem.sys_block, self.sample_c_mode_var_name)
-        omega_sw_var: Var = _find_var_by_name(problem.sys_block, self.omega_sw_var_name)
-        carrier_phase_var: Var | None = _find_var_by_name_optional(problem.sys_block, self.carrier_phase_var_name)
-
         super().bind(problem, expression_mode)
+        mod_a_var: Var = self._find_bound_var(self.mod_a_var_uid, self.mod_a_var_name)
+        mod_b_var: Var = self._find_bound_var(self.mod_b_var_uid, self.mod_b_var_name)
+        mod_c_var: Var = self._find_bound_var(self.mod_c_var_uid, self.mod_c_var_name)
+        sample_a_var: Var = self._find_bound_var(self.sample_a_mode_var_uid, self.sample_a_mode_var_name)
+        sample_b_var: Var = self._find_bound_var(self.sample_b_mode_var_uid, self.sample_b_mode_var_name)
+        sample_c_var: Var = self._find_bound_var(self.sample_c_mode_var_uid, self.sample_c_mode_var_name)
+        omega_sw_var: Var = self._find_bound_var(self.omega_sw_var_uid, self.omega_sw_var_name)
+        carrier_phase_var: Var | None = self._find_bound_var_optional(self.carrier_phase_var_uid, self.carrier_phase_var_name)
         self.mod_a_idx = int(problem.uid2idx_vars[mod_a_var.uid])
         self.mod_b_idx = int(problem.uid2idx_vars[mod_b_var.uid])
         self.mod_c_idx = int(problem.uid2idx_vars[mod_c_var.uid])
@@ -5228,6 +5389,14 @@ class ThreePhaseCarrierSampledModulationLogic(ProceduralLogicBase):
             omega_sw_var_name=name_mapping.get(self.omega_sw_var_name, self.omega_sw_var_name),
             carrier_phase_var_name=name_mapping.get(self.carrier_phase_var_name, self.carrier_phase_var_name),
             name=self.name,
+            mod_a_var_uid=_remap_var_uid(self.mod_a_var_uid, var_mapping),
+            mod_b_var_uid=_remap_var_uid(self.mod_b_var_uid, var_mapping),
+            mod_c_var_uid=_remap_var_uid(self.mod_c_var_uid, var_mapping),
+            sample_a_mode_var_uid=_remap_var_uid(self.sample_a_mode_var_uid, var_mapping),
+            sample_b_mode_var_uid=_remap_var_uid(self.sample_b_mode_var_uid, var_mapping),
+            sample_c_mode_var_uid=_remap_var_uid(self.sample_c_mode_var_uid, var_mapping),
+            omega_sw_var_uid=_remap_var_uid(self.omega_sw_var_uid, var_mapping),
+            carrier_phase_var_uid=_remap_var_uid(self.carrier_phase_var_uid, var_mapping),
         )
 
 
@@ -5996,8 +6165,10 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
             binding_mode = ProceduralExpressionMode.Interpreted
         else:
             pass
+        # One index of the block tree serves every entry of this binding.
+        var_index: _ProceduralVarIndex = _ProceduralVarIndex(block=problem.sys_block)
         for logic in self.logic_entries:
-            logic.bind(problem, binding_mode)
+            logic._bind_with_var_index(problem, binding_mode, var_index)
 
         self._refresh_output_parameter_indices()
         if self.runtime_session is None and expression_mode == ProceduralExpressionMode.Compiled:
@@ -6083,8 +6254,9 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
             self._compiled_plan.reset()
         else:
             logic: ProceduralLogicBase
+            var_index: _ProceduralVarIndex = _ProceduralVarIndex(block=self.problem.sys_block)
             for logic in self.logic_entries:
-                logic.bind(self.problem, self._expression_mode)
+                logic._bind_with_var_index(self.problem, self._expression_mode, var_index)
             self._refresh_output_parameter_indices()
 
     def update(self, t: float, x: Vec, params: Vec) -> None:
@@ -6321,6 +6493,7 @@ def procedural_logic_entry_to_dict(entry: ProceduralLogicBase) -> ProceduralLogi
     elif isinstance(entry, HardSaturationLogic):
         data.update({
             "output_var_name": entry.output_var_name,
+            "output_var_uid": entry.output_var_uid,
             "u_expr": _expr_like_to_dict(entry.u_expr),
             "u_min_expr": _expr_like_to_dict(entry.u_min_expr),
             "u_max_expr": _expr_like_to_dict(entry.u_max_expr),
@@ -6412,7 +6585,9 @@ def procedural_logic_entry_to_dict(entry: ProceduralLogicBase) -> ProceduralLogi
     elif isinstance(entry, DelayedThresholdLatchLogic):
         data.update({
             "monitored_var_name": entry.monitored_var_name,
+            "monitored_var_uid": entry.monitored_var_uid,
             "mode_var_name": entry.mode_var_name,
+            "mode_var_uid": entry.mode_var_uid,
             "threshold": entry.threshold,
             "delay": entry.delay,
             "reset_delay": entry.reset_delay,
@@ -6421,44 +6596,71 @@ def procedural_logic_entry_to_dict(entry: ProceduralLogicBase) -> ProceduralLogi
     elif isinstance(entry, StartupHandoverLogic):
         data.update({
             "mode_var_name": entry.mode_var_name,
+            "mode_var_uid": entry.mode_var_uid,
             "enable_time_var_name": entry.enable_time_var_name,
+            "enable_time_var_uid": entry.enable_time_var_uid,
             "on_value_var_name": entry.on_value_var_name,
+            "on_value_var_uid": entry.on_value_var_uid,
         })
         return data
     elif isinstance(entry, ValveStateLogic):
         data.update({
             "mode_var_name": entry.mode_var_name,
+            "mode_var_uid": entry.mode_var_uid,
             "valve_type_var_name": entry.valve_type_var_name,
+            "valve_type_var_uid": entry.valve_type_var_uid,
             "gate_var_name": entry.gate_var_name,
+            "gate_var_uid": entry.gate_var_uid,
             "antiparallel_var_name": entry.antiparallel_var_name,
+            "antiparallel_var_uid": entry.antiparallel_var_uid,
             "voltage_eps_var_name": entry.voltage_eps_var_name,
+            "voltage_eps_var_uid": entry.voltage_eps_var_uid,
             "current_eps_var_name": entry.current_eps_var_name,
+            "current_eps_var_uid": entry.current_eps_var_uid,
             "valve_voltage_var_name": entry.valve_voltage_var_name,
+            "valve_voltage_var_uid": entry.valve_voltage_var_uid,
             "valve_current_var_name": entry.valve_current_var_name,
+            "valve_current_var_uid": entry.valve_current_var_uid,
         })
         return data
     elif isinstance(entry, ThreePhaseCarrierPwmLogic):
         data.update({
             "mod_a_var_name": entry.mod_a_var_name,
+            "mod_a_var_uid": entry.mod_a_var_uid,
             "mod_b_var_name": entry.mod_b_var_name,
+            "mod_b_var_uid": entry.mod_b_var_uid,
             "mod_c_var_name": entry.mod_c_var_name,
+            "mod_c_var_uid": entry.mod_c_var_uid,
             "gate_a_mode_var_name": entry.gate_a_mode_var_name,
+            "gate_a_mode_var_uid": entry.gate_a_mode_var_uid,
             "gate_b_mode_var_name": entry.gate_b_mode_var_name,
+            "gate_b_mode_var_uid": entry.gate_b_mode_var_uid,
             "gate_c_mode_var_name": entry.gate_c_mode_var_name,
+            "gate_c_mode_var_uid": entry.gate_c_mode_var_uid,
             "omega_sw_var_name": entry.omega_sw_var_name,
+            "omega_sw_var_uid": entry.omega_sw_var_uid,
             "carrier_phase_var_name": entry.carrier_phase_var_name,
+            "carrier_phase_var_uid": entry.carrier_phase_var_uid,
         })
         return data
     elif isinstance(entry, ThreePhaseCarrierSampledModulationLogic):
         data.update({
             "mod_a_var_name": entry.mod_a_var_name,
+            "mod_a_var_uid": entry.mod_a_var_uid,
             "mod_b_var_name": entry.mod_b_var_name,
+            "mod_b_var_uid": entry.mod_b_var_uid,
             "mod_c_var_name": entry.mod_c_var_name,
+            "mod_c_var_uid": entry.mod_c_var_uid,
             "sample_a_mode_var_name": entry.sample_a_mode_var_name,
+            "sample_a_mode_var_uid": entry.sample_a_mode_var_uid,
             "sample_b_mode_var_name": entry.sample_b_mode_var_name,
+            "sample_b_mode_var_uid": entry.sample_b_mode_var_uid,
             "sample_c_mode_var_name": entry.sample_c_mode_var_name,
+            "sample_c_mode_var_uid": entry.sample_c_mode_var_uid,
             "omega_sw_var_name": entry.omega_sw_var_name,
+            "omega_sw_var_uid": entry.omega_sw_var_uid,
             "carrier_phase_var_name": entry.carrier_phase_var_name,
+            "carrier_phase_var_uid": entry.carrier_phase_var_uid,
         })
         return data
     else:
@@ -6637,6 +6839,7 @@ def _hard_saturation_logic_from_dict(data: ProceduralLogicData) -> HardSaturatio
         u_min_expr=_expr_like_from_dict(_get_expr_like_field(data, "u_min_expr")),
         u_max_expr=_expr_like_from_dict(_get_expr_like_field(data, "u_max_expr")),
         name=str(data.get("name", "")),
+        output_var_uid=_read_procedural_var_uid(data, "output_var_uid"),
     )
 
 
@@ -6853,6 +7056,8 @@ def _delayed_threshold_latch_logic_from_dict(data: ProceduralLogicData) -> Delay
         delay=delay_value,
         reset_delay=reset_delay_value,
         name=str(data.get("name", "")),
+        monitored_var_uid=_read_procedural_var_uid(data, "monitored_var_uid"),
+        mode_var_uid=_read_procedural_var_uid(data, "mode_var_uid"),
     )
 
 
@@ -6869,6 +7074,9 @@ def _startup_handover_logic_from_dict(data: ProceduralLogicData) -> StartupHando
         on_value_var_name=(None if data.get("on_value_var_name", None) is None
                            else str(data["on_value_var_name"])),
         name=str(data.get("name", "")),
+        mode_var_uid=_read_procedural_var_uid(data, "mode_var_uid"),
+        enable_time_var_uid=_read_procedural_var_uid(data, "enable_time_var_uid"),
+        on_value_var_uid=_read_procedural_var_uid(data, "on_value_var_uid"),
     )
 
 
@@ -6889,6 +7097,14 @@ def _valve_state_logic_from_dict(data: ProceduralLogicData) -> ValveStateLogic:
         valve_voltage_var_name=str(data["valve_voltage_var_name"]),
         valve_current_var_name=str(data["valve_current_var_name"]),
         name=str(data.get("name", "")),
+        mode_var_uid=_read_procedural_var_uid(data, "mode_var_uid"),
+        valve_type_var_uid=_read_procedural_var_uid(data, "valve_type_var_uid"),
+        gate_var_uid=_read_procedural_var_uid(data, "gate_var_uid"),
+        antiparallel_var_uid=_read_procedural_var_uid(data, "antiparallel_var_uid"),
+        voltage_eps_var_uid=_read_procedural_var_uid(data, "voltage_eps_var_uid"),
+        current_eps_var_uid=_read_procedural_var_uid(data, "current_eps_var_uid"),
+        valve_voltage_var_uid=_read_procedural_var_uid(data, "valve_voltage_var_uid"),
+        valve_current_var_uid=_read_procedural_var_uid(data, "valve_current_var_uid"),
     )
 
 
@@ -6909,6 +7125,14 @@ def _three_phase_carrier_pwm_logic_from_dict(data: ProceduralLogicData) -> Three
         omega_sw_var_name=str(data["omega_sw_var_name"]),
         carrier_phase_var_name=str(data["carrier_phase_var_name"]),
         name=str(data.get("name", "")),
+        mod_a_var_uid=_read_procedural_var_uid(data, "mod_a_var_uid"),
+        mod_b_var_uid=_read_procedural_var_uid(data, "mod_b_var_uid"),
+        mod_c_var_uid=_read_procedural_var_uid(data, "mod_c_var_uid"),
+        gate_a_mode_var_uid=_read_procedural_var_uid(data, "gate_a_mode_var_uid"),
+        gate_b_mode_var_uid=_read_procedural_var_uid(data, "gate_b_mode_var_uid"),
+        gate_c_mode_var_uid=_read_procedural_var_uid(data, "gate_c_mode_var_uid"),
+        omega_sw_var_uid=_read_procedural_var_uid(data, "omega_sw_var_uid"),
+        carrier_phase_var_uid=_read_procedural_var_uid(data, "carrier_phase_var_uid"),
     )
 
 
@@ -6929,6 +7153,14 @@ def _three_phase_carrier_sampled_modulation_logic_from_dict(data: ProceduralLogi
         omega_sw_var_name=str(data["omega_sw_var_name"]),
         carrier_phase_var_name=str(data["carrier_phase_var_name"]),
         name=str(data.get("name", "")),
+        mod_a_var_uid=_read_procedural_var_uid(data, "mod_a_var_uid"),
+        mod_b_var_uid=_read_procedural_var_uid(data, "mod_b_var_uid"),
+        mod_c_var_uid=_read_procedural_var_uid(data, "mod_c_var_uid"),
+        sample_a_mode_var_uid=_read_procedural_var_uid(data, "sample_a_mode_var_uid"),
+        sample_b_mode_var_uid=_read_procedural_var_uid(data, "sample_b_mode_var_uid"),
+        sample_c_mode_var_uid=_read_procedural_var_uid(data, "sample_c_mode_var_uid"),
+        omega_sw_var_uid=_read_procedural_var_uid(data, "omega_sw_var_uid"),
+        carrier_phase_var_uid=_read_procedural_var_uid(data, "carrier_phase_var_uid"),
     )
 
 

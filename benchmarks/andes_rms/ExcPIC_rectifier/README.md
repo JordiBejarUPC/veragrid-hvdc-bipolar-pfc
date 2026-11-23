@@ -1,0 +1,5 @@
+# ExcPIC rectifier characteristic
+
+Run `.venv/bin/python benchmarks/andes_rms/ExcPIC_rectifier/check_rectifier.py` from the repository root. It builds ExcPIC with TE=1, KE=1, KP=1, KI=0, KC=1, unit real AC voltage, zero imaginary voltage/current, zero field state and regulator output 1. Under these prescribed conditions its field derivative equals its rectifier factor. It evaluates that derivative over loading 0–1.2 and evaluates the actual local ANDES ESST3A FEX algebraic residual for the same normalized loading. At 1.2, the built ExcPIC derivative is -0.3464 while ANDES FEX is zero. CSV and plot are saved.
+
+The ANDES comparison is a related rectifier component, not the complete ExcPIC model or an independent specification. ANDES's generated vectorized select evaluates an inactive square-root branch for some points; the script suppresses the associated NumPy invalid warning while retaining the selected result. Reachability of high loading and network behavior are not tested; no paired `.veragrid` case applies.

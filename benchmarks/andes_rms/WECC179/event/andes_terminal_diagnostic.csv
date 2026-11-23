@@ -1,0 +1,15 @@
+metric,value
+raw_run_success,False
+raw_converged,False
+busted,True
+error_message,Time step reduced to zero. Convergence is not likely.
+solver_time,1.9999999999998905
+target_time,2
+last_stored_time,1.9999999999998905
+previous_stored_time,1.9989999999998906
+target_minus_last,1.0946799022804043e-13
+last_step_size,0
+stored_sample_count,2000
+disabled_events,
+recomputed_backward_euler_max_residual,9.0367651377340139e-14
+recomputed_algebraic_max_residual,1.8323120798413584e-12

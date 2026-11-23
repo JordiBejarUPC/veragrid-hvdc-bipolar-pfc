@@ -1,0 +1,3 @@
+case,equation_row,state_name_if_state_row,variable_column,variable_name,compiled,finite_difference,left_right_difference
+ieee14_st2cut_zero_t3.veragrid,43,LAG_y,282,pd,20.0,9.999999999732445,19.99999999946489
+ieee14_st2cut_andes_form.veragrid,43,LAG_y,282,pd,20.0,9.999999999732445,19.99999999946489

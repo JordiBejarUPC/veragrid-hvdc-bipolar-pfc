@@ -1,0 +1,383 @@
+andes_variable,method,veragrid_source,max_abs_error,rmse
+LAG_y TGOV1 1,coupled state,same benchmark label,4.100009221019718e-11,2.252455178018461e-11
+LAG_y TGOV1 10,coupled state,same benchmark label,7.999823026239028e-12,2.7933168315330045e-12
+LAG_y TGOV1 11,coupled state,same benchmark label,6.000533403494046e-12,1.8225800719159138e-12
+LAG_y TGOV1 12,coupled state,same benchmark label,7.000622304076387e-12,1.9051796728421653e-12
+LAG_y TGOV1 13,coupled state,same benchmark label,1.000000082740371e-11,3.2438681564344968e-12
+LAG_y TGOV1 14,coupled state,same benchmark label,2.000177801164682e-12,7.431164014314164e-13
+LAG_y TGOV1 15,coupled state,same benchmark label,4.000355602329364e-12,1.502791631840796e-12
+LAG_y TGOV1 16,coupled state,same benchmark label,4.000355602329364e-12,1.502791631840796e-12
+LAG_y TGOV1 17,coupled state,same benchmark label,1.000088900582341e-11,3.9550209227974385e-12
+LAG_y TGOV1 18,coupled state,same benchmark label,3.000266701747023e-12,9.407675278314096e-13
+LAG_y TGOV1 19,coupled state,same benchmark label,2.000177801164682e-12,7.685738883240267e-13
+LAG_y TGOV1 2,coupled state,same benchmark label,6.400036056675162e-11,2.8753331573116897e-11
+LAG_y TGOV1 20,coupled state,same benchmark label,3.000266701747023e-12,1.0215178459741552e-12
+LAG_y TGOV1 21,coupled state,same benchmark label,1.999955756559757e-12,4.978676529233124e-13
+LAG_y TGOV1 22,coupled state,same benchmark label,1.000088900582341e-12,3.6733773480418484e-13
+LAG_y TGOV1 23,coupled state,same benchmark label,1.2000178628568392e-11,3.572479040498158e-12
+LAG_y TGOV1 24,coupled state,same benchmark label,7.000622304076387e-12,2.25896952672518e-12
+LAG_y TGOV1 25,coupled state,same benchmark label,1.000088900582341e-11,4.471018762937844e-13
+LAG_y TGOV1 26,coupled state,same benchmark label,2.000177801164682e-12,7.653245382870052e-13
+LAG_y TGOV1 27,coupled state,same benchmark label,1.000088900582341e-11,3.2702709799771568e-12
+LAG_y TGOV1 28,coupled state,same benchmark label,1.000088900582341e-12,2.2357079081165256e-14
+LAG_y TGOV1 29,coupled state,same benchmark label,1.000088900582341e-11,3.1617684451631717e-13
+LAG_y TGOV1 3,coupled state,same benchmark label,3.4000358084540494e-11,1.7367258610039945e-11
+LAG_y TGOV1 4,coupled state,same benchmark label,1.0800027538948598e-10,5.2323237134544256e-11
+LAG_y TGOV1 5,coupled state,same benchmark label,6.700062726849865e-11,2.6258265760905427e-11
+LAG_y TGOV1 6,coupled state,same benchmark label,5.800071534167728e-11,2.2331184009217196e-11
+LAG_y TGOV1 7,coupled state,same benchmark label,6.400036056675162e-11,2.0554302127258252e-11
+LAG_y TGOV1 8,coupled state,same benchmark label,2.8000712859466148e-11,1.1421907585762453e-11
+LAG_y TGOV1 9,coupled state,same benchmark label,2.000177801164682e-12,7.146666829664586e-13
+LA_y IEEEX1 1,coupled state,same benchmark label,2.559999989770745e-10,9.713577993191203e-11
+LA_y IEEEX1 10,coupled state,same benchmark label,3.800001979747947e-12,1.0666564610565597e-12
+LA_y IEEEX1 11,coupled state,same benchmark label,8.650004323929039e-12,3.7251131352162156e-12
+LA_y IEEEX1 12,coupled state,same benchmark label,8.420000807696226e-12,3.6897741208920275e-12
+LA_y IEEEX1 13,coupled state,same benchmark label,1.5850001866546393e-11,8.438587967397403e-12
+LA_y IEEEX1 14,coupled state,same benchmark label,4.37000435837831e-12,2.174827201382907e-12
+LA_y IEEEX1 15,coupled state,same benchmark label,1.6000090141687906e-11,5.784225452045108e-12
+LA_y IEEEX1 16,coupled state,same benchmark label,1.6000090141687906e-11,5.784225452045108e-12
+LA_y IEEEX1 17,coupled state,same benchmark label,7.160008697049136e-12,2.3728807832696662e-12
+LA_y IEEEX1 18,coupled state,same benchmark label,5.819997261902188e-12,1.859288018110224e-12
+LA_y IEEEX1 19,coupled state,same benchmark label,5.559996907322784e-12,1.853013452783256e-12
+LA_y IEEEX1 2,coupled state,same benchmark label,1.2200001009432526e-09,5.722326218663354e-10
+LA_y IEEEX1 20,coupled state,same benchmark label,7.800010637382115e-13,2.9115087920290644e-13
+LA_y IEEEX1 21,coupled state,same benchmark label,6.00006155870858e-13,2.125379010205814e-13
+LA_y IEEEX1 22,coupled state,same benchmark label,3.4400010617829935e-11,1.2234227231289874e-11
+LA_y IEEEX1 23,coupled state,same benchmark label,1.890002043758443e-12,6.775565938275716e-13
+LA_y IEEEX1 24,coupled state,same benchmark label,2.427000267424262e-11,1.0523282728434309e-11
+LA_y IEEEX1 3,coupled state,same benchmark label,2.0090320004828577e-08,1.9559533185117014e-08
+LA_y IEEEX1 4,coupled state,same benchmark label,2.432416000563986e-08,2.3899884657804776e-08
+LA_y IEEEX1 5,coupled state,same benchmark label,2.2650004094515452e-10,8.395934771593745e-11
+LA_y IEEEX1 6,coupled state,same benchmark label,9.15999720518812e-10,3.332076451948521e-10
+LA_y IEEEX1 7,coupled state,same benchmark label,1.1880001427044817e-09,3.792238962768842e-10
+LA_y IEEEX1 8,coupled state,same benchmark label,1.0678000150754485e-10,4.2359852845129516e-11
+LA_y IEEEX1 9,coupled state,same benchmark label,1.0989997800692208e-10,4.425936261952728e-11
+LL_x IEEEX1 1,saved algebraic,vi1,6.672999826318193e-12,2.289415561569228e-12
+LL_x IEEEX1 10,saved algebraic,vi10,6.200005786549667e-13,1.7808144395839454e-13
+LL_x IEEEX1 11,saved algebraic,vi11,8.840003382082351e-13,3.863955601696019e-13
+LL_x IEEEX1 12,saved algebraic,vi12,8.49000123676058e-13,3.8534091723575226e-13
+LL_x IEEEX1 13,saved algebraic,vi13,3.3900009535625664e-13,1.870529988148712e-13
+LL_x IEEEX1 14,saved algebraic,vi14,3.0600001699188084e-13,1.586507385411414e-13
+LL_x IEEEX1 15,saved algebraic,vi15,3.300033857289719e-13,1.2420021239902844e-13
+LL_x IEEEX1 16,saved algebraic,vi16,3.300033857289719e-13,1.2420021239902844e-13
+LL_x IEEEX1 17,saved algebraic,vi17,4.930001719360977e-13,1.8196334477911873e-13
+LL_x IEEEX1 18,saved algebraic,vi18,3.7300024180453306e-13,1.3833423718039254e-13
+LL_x IEEEX1 19,saved algebraic,vi19,3.549998836560597e-13,1.3160596522911643e-13
+LL_x IEEEX1 2,saved algebraic,vi2,3.091000545796252e-12,1.452844752309922e-12
+LL_x IEEEX1 20,saved algebraic,vi20,5.499940780584467e-14,2.113904016946351e-14
+LL_x IEEEX1 21,saved algebraic,vi21,4.0000121270811206e-14,1.5757928271792077e-14
+LL_x IEEEX1 22,saved algebraic,vi22,7.569999314893661e-13,2.97676166122241e-13
+LL_x IEEEX1 23,saved algebraic,vi23,3.120004254952846e-13,9.318598084078182e-14
+LL_x IEEEX1 24,saved algebraic,vi24,5.290000208713064e-13,2.4746168253407754e-13
+LL_x IEEEX1 3,saved algebraic,vi3,4.0271500001930194e-10,3.9103599228023167e-10
+LL_x IEEEX1 4,saved algebraic,vi4,4.873209999596562e-10,4.781654905890538e-10
+LL_x IEEEX1 5,saved algebraic,vi5,4.580001308762682e-12,1.6979281699286374e-12
+LL_x IEEEX1 6,saved algebraic,vi6,2.319999227451408e-12,8.614456612138647e-13
+LL_x IEEEX1 7,saved algebraic,vi7,6.0019992448312465e-12,2.0027574120858765e-12
+LL_x IEEEX1 8,saved algebraic,vi8,2.1520001492608687e-12,8.65283067879488e-13
+LL_x IEEEX1 9,saved algebraic,vi9,1.893000513286669e-12,8.011251217475391e-13
+LL_x TGOV1 1,coupled state,same benchmark label,2.000177801164682e-12,6.227377326132872e-13
+LL_x TGOV1 10,coupled state,same benchmark label,1.000088900582341e-12,1.8968388062143167e-13
+LL_x TGOV1 11,coupled state,same benchmark label,1.000088900582341e-12,1.7316309425663226e-13
+LL_x TGOV1 12,coupled state,same benchmark label,1.000088900582341e-12,1.548814934341397e-13
+LL_x TGOV1 13,coupled state,same benchmark label,1.000088900582341e-12,2.0367179152314286e-13
+LL_x TGOV1 14,coupled state,same benchmark label,1.000088900582341e-12,8.942459378984048e-14
+LL_x TGOV1 15,coupled state,same benchmark label,1.000088900582341e-12,1.532521463545453e-13
+LL_x TGOV1 16,coupled state,same benchmark label,1.000088900582341e-12,1.532521463545453e-13
+LL_x TGOV1 17,coupled state,same benchmark label,1.000088900582341e-11,8.364510124391298e-13
+LL_x TGOV1 18,coupled state,same benchmark label,1.000088900582341e-12,1.3225619916939271e-13
+LL_x TGOV1 19,coupled state,same benchmark label,1.000088900582341e-12,1.161612394701012e-13
+LL_x TGOV1 2,coupled state,same benchmark label,2.000177801164682e-12,7.659657843703485e-13
+LL_x TGOV1 20,coupled state,same benchmark label,1.000088900582341e-12,1.2447181889009005e-13
+LL_x TGOV1 21,coupled state,same benchmark label,1.000088900582341e-12,8.364589737062971e-14
+LL_x TGOV1 22,coupled state,same benchmark label,1.000088900582341e-12,6.323536890326344e-14
+LL_x TGOV1 23,coupled state,same benchmark label,1.000088900582341e-12,2.2466019015188137e-13
+LL_x TGOV1 24,coupled state,same benchmark label,1.000088900582341e-12,1.7460420501973392e-13
+LL_x TGOV1 25,coupled state,same benchmark label,1.000088900582341e-11,2.2357079081165255e-13
+LL_x TGOV1 26,coupled state,same benchmark label,1.000088900582341e-12,1.1177745652661145e-13
+LL_x TGOV1 27,coupled state,same benchmark label,9.99911264898401e-12,3.871671879626302e-13
+LL_x TGOV1 28,coupled state,same benchmark label,1.000088900582341e-12,3.8723596877413534e-14
+LL_x TGOV1 29,coupled state,same benchmark label,1.000088900582341e-11,3.1612069020727997e-13
+LL_x TGOV1 3,coupled state,same benchmark label,1.000088900582341e-12,5.681964144881777e-13
+LL_x TGOV1 4,coupled state,same benchmark label,4.000355602329364e-12,1.3636636767974824e-12
+LL_x TGOV1 5,coupled state,same benchmark label,2.000177801164682e-12,7.104510102152845e-13
+LL_x TGOV1 6,coupled state,same benchmark label,2.000177801164682e-12,6.354552216637872e-13
+LL_x TGOV1 7,coupled state,same benchmark label,2.000177801164682e-12,5.19967178157328e-13
+LL_x TGOV1 8,coupled state,same benchmark label,1.000088900582341e-12,4.109877949449231e-13
+LL_x TGOV1 9,coupled state,same benchmark label,1.000088900582341e-12,8.060959499674466e-14
+LS_y IEEEX1 1,saved algebraic,Vm21,7.000178214866537e-12,2.952563951002685e-12
+LS_y IEEEX1 10,saved algebraic,Vm42,1.000088900582341e-12,3.8461342092376256e-13
+LS_y IEEEX1 11,saved algebraic,Vm47,1.000088900582341e-12,4.993730993557404e-13
+LS_y IEEEX1 12,saved algebraic,Vm48,1.000088900582341e-12,5.078165366512285e-13
+LS_y IEEEX1 13,saved algebraic,Vm50,1.000088900582341e-12,4.565012085949101e-13
+LS_y IEEEX1 14,saved algebraic,Vm51,1.000088900582341e-12,3.6801382049236286e-13
+LS_y IEEEX1 15,saved algebraic,Vm54,1.000088900582341e-12,3.7407256210893664e-13
+LS_y IEEEX1 16,saved algebraic,Vm54,1.000088900582341e-12,3.7407256210893664e-13
+LS_y IEEEX1 17,saved algebraic,Vm55,1.000088900582341e-12,3.659659878439577e-13
+LS_y IEEEX1 18,saved algebraic,Vm56,1.000088900582341e-12,3.200765778786228e-13
+LS_y IEEEX1 19,saved algebraic,Vm57,1.000088900582341e-12,2.9404070863080365e-13
+LS_y IEEEX1 2,saved algebraic,Vm22,8.000045070843953e-12,3.5260831003204e-12
+LS_y IEEEX1 20,saved algebraic,Vm60,1.000088900582341e-12,2.9741435667290364e-13
+LS_y IEEEX1 21,saved algebraic,Vm61,1.000088900582341e-12,2.3973630064206374e-13
+LS_y IEEEX1 22,saved algebraic,Vm79,1.999955756559757e-12,5.237956572749512e-13
+LS_y IEEEX1 23,saved algebraic,Vm80,1.000088900582341e-12,3.813506111565471e-13
+LS_y IEEEX1 24,saved algebraic,Vm82,1.000088900582341e-12,4.635626953705816e-13
+LS_y IEEEX1 3,saved algebraic,Vm23,1.5000001241105565e-11,7.300364937110708e-12
+LS_y IEEEX1 4,saved algebraic,Vm23,1.5000001241105565e-11,7.300364937110708e-12
+LS_y IEEEX1 5,saved algebraic,Vm24,7.000178214866537e-12,2.4226165637763066e-12
+LS_y IEEEX1 6,saved algebraic,Vm25,7.000178214866537e-12,2.394604403171443e-12
+LS_y IEEEX1 7,saved algebraic,Vm26,9.000133971426294e-12,2.408858968824981e-12
+LS_y IEEEX1 8,saved algebraic,Vm27,3.000044657142098e-12,1.0912865563426579e-12
+LS_y IEEEX1 9,saved algebraic,Vm36,7.000178214866537e-12,2.565387897264149e-12
+W_x IEEEX1 1,coupled state,same benchmark label,6.000089314284196e-12,2.3298687286353697e-12
+W_x IEEEX1 10,coupled state,same benchmark label,1.000088900582341e-12,2.0366579479101904e-13
+W_x IEEEX1 11,coupled state,same benchmark label,1.000088900582341e-12,4.887548590539619e-13
+W_x IEEEX1 12,coupled state,same benchmark label,1.000088900582341e-12,5.223616639946552e-13
+W_x IEEEX1 13,coupled state,same benchmark label,1.000088900582341e-12,5.738737538101504e-13
+W_x IEEEX1 14,coupled state,same benchmark label,1.000088900582341e-12,4.747482296770225e-13
+W_x IEEEX1 15,coupled state,same benchmark label,1.000088900582341e-12,4.0176835348408663e-13
+W_x IEEEX1 16,coupled state,same benchmark label,1.000088900582341e-12,4.0176835348408663e-13
+W_x IEEEX1 17,coupled state,same benchmark label,1.000088900582341e-12,3.9296487838368535e-13
+W_x IEEEX1 18,coupled state,same benchmark label,1.000088900582341e-12,3.513330787715589e-13
+W_x IEEEX1 19,coupled state,same benchmark label,1.000088900582341e-12,3.555789709142722e-13
+W_x IEEEX1 2,coupled state,same benchmark label,2.8000268770256298e-11,1.3721891989831823e-11
+W_x IEEEX1 20,coupled state,same benchmark label,1.000088900582341e-12,1.4138838116404015e-13
+W_x IEEEX1 21,coupled state,same benchmark label,1.000088900582341e-12,1.264593312012051e-13
+W_x IEEEX1 22,coupled state,same benchmark label,1.000088900582341e-12,4.778956521951742e-13
+W_x IEEEX1 23,coupled state,same benchmark label,1.000088900582341e-12,1.71712474293401e-13
+W_x IEEEX1 24,coupled state,same benchmark label,1.000088900582341e-12,4.794607982067061e-13
+W_x IEEEX1 3,coupled state,same benchmark label,3.915470001558674e-07,3.915220031847649e-07
+W_x IEEEX1 4,coupled state,same benchmark label,4.776230000391735e-07,4.776029881369428e-07
+W_x IEEEX1 5,coupled state,same benchmark label,5.000000413701855e-12,1.8074481008463322e-12
+W_x IEEEX1 6,coupled state,same benchmark label,2.8000268770256298e-11,8.280740673257767e-12
+W_x IEEEX1 7,coupled state,same benchmark label,1.4000134385128149e-11,4.869459093412724e-12
+W_x IEEEX1 8,coupled state,same benchmark label,5.000000413701855e-12,1.7630744249078839e-12
+W_x IEEEX1 9,coupled state,same benchmark label,6.000089314284196e-12,2.001620418031338e-12
+delta GENCLS 1,coupled state,same benchmark label,4.600042569080642e-12,1.82436295654636e-12
+delta GENCLS 10,coupled state,same benchmark label,4.000133557724439e-13,1.7612276897222893e-13
+delta GENCLS 11,coupled state,same benchmark label,4.000133557724439e-13,1.7126019907115767e-13
+delta GENCLS 12,coupled state,same benchmark label,2.000621890374532e-13,7.271385832202752e-14
+delta GENCLS 13,coupled state,same benchmark label,6.000755448098971e-13,2.3903340072162273e-13
+delta GENCLS 14,coupled state,same benchmark label,3.000932835561798e-13,1.3377641831096282e-13
+delta GENCLS 15,coupled state,same benchmark label,4.000133557724439e-13,1.5102567658978271e-13
+delta GENCLS 16,coupled state,same benchmark label,3.1000202405095933e-12,1.1705824852731079e-12
+delta GENCLS 17,coupled state,same benchmark label,6.000755448098971e-13,2.291374624590828e-13
+delta GENCLS 18,coupled state,same benchmark label,5.200062602739308e-12,1.8345683318706617e-12
+delta GENCLS 19,coupled state,same benchmark label,3.000044657142098e-12,9.014378277928635e-13
+delta GENCLS 2,coupled state,same benchmark label,4.40003589119442e-12,1.7176342637243986e-12
+delta GENCLS 20,coupled state,same benchmark label,3.8000158575357545e-12,1.2906149572105022e-12
+delta GENCLS 21,coupled state,same benchmark label,3.000932835561798e-13,8.388251109878487e-14
+delta GENCLS 3,coupled state,same benchmark label,5.000000413701855e-12,1.7593712761300405e-12
+delta GENCLS 4,coupled state,same benchmark label,6.70000166458351e-12,2.3471983493387254e-12
+delta GENCLS 5,coupled state,same benchmark label,7.000011681412843e-12,2.446060979762935e-12
+delta GENCLS 6,coupled state,same benchmark label,1.7000012508816553e-12,6.846587398896966e-13
+delta GENCLS 7,coupled state,same benchmark label,2.20001794559721e-12,6.739937191766771e-13
+delta GENCLS 8,coupled state,same benchmark label,1.5999979119385443e-12,5.980475379672734e-13
+delta GENCLS 9,coupled state,same benchmark label,1.6000534230897756e-12,6.320874644317689e-13
+delta GENROU 22,coupled state,same benchmark label,3.490008282369672e-11,1.8368763392085184e-11
+delta GENROU 23,coupled state,same benchmark label,5.300004879416065e-11,2.426786095233181e-11
+delta GENROU 24,coupled state,same benchmark label,2.938290000198407e-07,2.9376651574169733e-07
+delta GENROU 25,coupled state,same benchmark label,3.577840002044752e-07,3.5757824110583807e-07
+delta GENROU 26,coupled state,same benchmark label,5.100009303760089e-11,2.070656038150635e-11
+delta GENROU 27,coupled state,same benchmark label,5.5000004550720405e-11,2.1811342821663056e-11
+delta GENROU 28,coupled state,same benchmark label,4.6000092623899036e-11,1.3681096573345736e-11
+delta GENROU 29,coupled state,same benchmark label,2.9000135626233714e-11,1.1764644560528595e-11
+delta GENROU 30,coupled state,same benchmark label,5.060007968182845e-11,1.7908038213628306e-11
+delta GENROU 31,coupled state,same benchmark label,1.1100009800202315e-11,4.146458252838632e-12
+delta GENROU 32,coupled state,same benchmark label,7.399969526034056e-12,2.405980191671821e-12
+delta GENROU 33,coupled state,same benchmark label,6.900036098045348e-12,2.2055783716677924e-12
+delta GENROU 34,coupled state,same benchmark label,8.199996237578944e-12,2.717740099631132e-12
+delta GENROU 35,coupled state,same benchmark label,7.900013976325226e-12,2.5997282464910866e-12
+delta GENROU 36,coupled state,same benchmark label,4.100053629940703e-12,1.4957234503407457e-12
+delta GENROU 37,coupled state,same benchmark label,4.100053629940703e-12,1.4957234503407457e-12
+delta GENROU 38,coupled state,same benchmark label,4.0000225354219765e-12,1.4619893874156481e-12
+delta GENROU 39,coupled state,same benchmark label,3.000044657142098e-12,1.2123399346224832e-12
+delta GENROU 40,coupled state,same benchmark label,4.000133557724439e-12,1.3621957386350828e-12
+delta GENROU 41,coupled state,same benchmark label,4.000133557724439e-12,1.4392575078977998e-12
+delta GENROU 42,coupled state,same benchmark label,4.000133557724439e-12,1.3845739406092005e-12
+delta GENROU 43,coupled state,same benchmark label,1.0800027538948598e-11,3.413170662305264e-12
+delta GENROU 44,coupled state,same benchmark label,8.500089521135124e-12,2.613002723100344e-12
+delta GENROU 45,coupled state,same benchmark label,7.600031715071509e-12,2.6402109117649388e-12
+delta GENROU 46,coupled state,same benchmark label,1.000088900582341e-12,4.51549332788564e-13
+delta GENROU 47,coupled state,same benchmark label,1.900035684343493e-12,6.696846803718227e-13
+delta GENROU 48,coupled state,same benchmark label,2.100097873380946e-12,8.415259179729956e-13
+e1d GENROU 22,coupled state,same benchmark label,1.5200063430143018e-11,5.277455696269577e-12
+e1d GENROU 23,coupled state,same benchmark label,5.199951580436846e-12,2.6630313199784553e-12
+e1d GENROU 24,coupled state,same benchmark label,1.469147999921816e-07,1.4689137664266833e-07
+e1d GENROU 25,coupled state,same benchmark label,1.5395990005107052e-07,1.5387936783080356e-07
+e1d GENROU 26,coupled state,same benchmark label,6.000089314284196e-12,2.562134658134724e-12
+e1d GENROU 27,coupled state,same benchmark label,3.800071368686986e-12,1.650598143249992e-12
+e1d GENROU 28,coupled state,same benchmark label,3.000044657142098e-12,1.132856488709961e-12
+e1d GENROU 29,coupled state,same benchmark label,2.9000135626233714e-12,1.24643180267327e-12
+e1d GENROU 30,coupled state,same benchmark label,7.0000671925640745e-12,2.7508764423222247e-12
+e1d GENROU 31,coupled state,same benchmark label,1.500022328571049e-12,6.132765312311976e-13
+e1d GENROU 32,coupled state,same benchmark label,4.000133557724439e-13,1.3980457907572586e-13
+e1d GENROU 33,coupled state,same benchmark label,4.000133557724439e-13,1.1961558798027574e-13
+e1d GENROU 34,coupled state,same benchmark label,1.2999601395335958e-12,4.75916511887732e-13
+e1d GENROU 35,coupled state,same benchmark label,1.100008972798605e-12,4.50757687822455e-13
+e1d GENROU 36,coupled state,same benchmark label,3.0001001682933293e-13,9.594435119220452e-14
+e1d GENROU 37,coupled state,same benchmark label,3.0001001682933293e-13,9.594435119220452e-14
+e1d GENROU 38,coupled state,same benchmark label,3.0001001682933293e-13,9.300911123064555e-14
+e1d GENROU 39,coupled state,same benchmark label,3.000932835561798e-13,8.729988158570578e-14
+e1d GENROU 40,coupled state,same benchmark label,5.000444502911705e-13,1.2440744053475298e-13
+e1d GENROU 41,coupled state,same benchmark label,4.000133557724439e-13,1.0121858500581517e-13
+e1d GENROU 42,coupled state,same benchmark label,4.000133557724439e-13,9.119240243235421e-14
+e1d GENROU 43,coupled state,same benchmark label,9.000578060636144e-13,3.34804387360961e-13
+e1d GENROU 44,coupled state,same benchmark label,6.000755448098971e-13,2.1718998433635154e-13
+e1d GENROU 45,coupled state,same benchmark label,6.999956170261612e-13,2.7741006589115987e-13
+e1d GENROU 46,coupled state,same benchmark label,1.000310945187266e-13,3.8784110524811393e-14
+e1d GENROU 47,coupled state,same benchmark label,2.0000667788622195e-13,6.311061659977941e-14
+e1d GENROU 48,coupled state,same benchmark label,1.0000333894311098e-13,4.482195457904063e-14
+e1q GENROU 22,coupled state,same benchmark label,3.000044657142098e-12,1.191970124659746e-12
+e1q GENROU 23,coupled state,same benchmark label,3.3000269183958153e-12,1.662605884885396e-12
+e1q GENROU 24,coupled state,same benchmark label,2.646285000018622e-07,2.646241752726892e-07
+e1q GENROU 25,coupled state,same benchmark label,3.430835000539645e-07,3.430596072639684e-07
+e1q GENROU 26,coupled state,same benchmark label,1.000088900582341e-12,4.140224505532804e-13
+e1q GENROU 27,coupled state,same benchmark label,2.9000135626233714e-12,9.320919138353573e-13
+e1q GENROU 28,coupled state,same benchmark label,2.100097873380946e-12,7.017602834682239e-13
+e1q GENROU 29,coupled state,same benchmark label,6.000755448098971e-13,2.6506680392342707e-13
+e1q GENROU 30,coupled state,same benchmark label,1.000088900582341e-12,4.928272441300489e-13
+e1q GENROU 31,coupled state,same benchmark label,1.000088900582341e-12,2.312423113000338e-13
+e1q GENROU 32,coupled state,same benchmark label,1.000088900582341e-12,2.397335234654734e-13
+e1q GENROU 33,coupled state,same benchmark label,1.000088900582341e-12,2.6733227304365866e-13
+e1q GENROU 34,coupled state,same benchmark label,3.000932835561798e-13,1.0807004387643309e-13
+e1q GENROU 35,coupled state,same benchmark label,1.000088900582341e-12,1.6877580966818195e-13
+e1q GENROU 36,coupled state,same benchmark label,1.000088900582341e-12,1.1829034832855207e-13
+e1q GENROU 37,coupled state,same benchmark label,1.000088900582341e-12,1.1829034832855207e-13
+e1q GENROU 38,coupled state,same benchmark label,1.000088900582341e-12,1.072125049895093e-13
+e1q GENROU 39,coupled state,same benchmark label,1.999511667349907e-13,4.8360783911369325e-14
+e1q GENROU 40,coupled state,same benchmark label,1.999511667349907e-13,4.448556613690625e-14
+e1q GENROU 41,coupled state,same benchmark label,1.000310945187266e-13,4.694575900369741e-14
+e1q GENROU 42,coupled state,same benchmark label,1.000310945187266e-13,4.0611742886323e-14
+e1q GENROU 43,coupled state,same benchmark label,2.000621890374532e-13,6.875603632344043e-14
+e1q GENROU 44,coupled state,same benchmark label,2.000621890374532e-13,7.782779798188546e-14
+e1q GENROU 45,coupled state,same benchmark label,1.000088900582341e-12,1.7743755496137423e-13
+e1q GENROU 46,coupled state,same benchmark label,1.000310945187266e-13,2.6450738919170184e-14
+e1q GENROU 47,coupled state,same benchmark label,1.000088900582341e-12,8.364059081584556e-14
+e1q GENROU 48,coupled state,same benchmark label,1.000088900582341e-12,7.414555313213727e-14
+e2d GENROU 22,coupled state,same benchmark label,1.3000045484545808e-11,4.23090655493407e-12
+e2d GENROU 23,coupled state,same benchmark label,5.600075958511752e-12,2.2991233414088823e-12
+e2d GENROU 24,coupled state,same benchmark label,2.5159549998932107e-07,2.5158129625862735e-07
+e2d GENROU 25,coupled state,same benchmark label,3.1400240008139235e-07,3.1386409858840083e-07
+e2d GENROU 26,coupled state,same benchmark label,7.300049453817792e-12,2.8200841704540826e-12
+e2d GENROU 27,coupled state,same benchmark label,5.000000413701855e-12,1.7988908957364752e-12
+e2d GENROU 28,coupled state,same benchmark label,1.169997432270975e-11,3.5271043863437844e-12
+e2d GENROU 29,coupled state,same benchmark label,5.600075958511752e-12,2.3196143157978545e-12
+e2d GENROU 30,coupled state,same benchmark label,9.000133971426294e-12,3.228436630449194e-12
+e2d GENROU 31,coupled state,same benchmark label,8.000267115448878e-13,3.699290507637798e-13
+e2d GENROU 32,coupled state,same benchmark label,1.000088900582341e-12,5.033602471931056e-13
+e2d GENROU 33,coupled state,same benchmark label,1.000088900582341e-12,4.830989928725807e-13
+e2d GENROU 34,coupled state,same benchmark label,1.2999601395335958e-12,5.244927492219116e-13
+e2d GENROU 35,coupled state,same benchmark label,1.000088900582341e-12,3.2779238766994263e-13
+e2d GENROU 36,coupled state,same benchmark label,1.000088900582341e-12,2.5974314381324126e-13
+e2d GENROU 37,coupled state,same benchmark label,1.000088900582341e-12,2.5974314381324126e-13
+e2d GENROU 38,coupled state,same benchmark label,1.000088900582341e-12,3.081465820098271e-13
+e2d GENROU 39,coupled state,same benchmark label,6.000755448098971e-13,1.768483140352544e-13
+e2d GENROU 40,coupled state,same benchmark label,7.001066393286237e-13,2.2975871375256767e-13
+e2d GENROU 41,coupled state,same benchmark label,6.000755448098971e-13,1.6676604500301338e-13
+e2d GENROU 42,coupled state,same benchmark label,6.000755448098971e-13,1.654889553615434e-13
+e2d GENROU 43,coupled state,same benchmark label,6.000755448098971e-13,2.2733919878992573e-13
+e2d GENROU 44,coupled state,same benchmark label,7.001066393286237e-13,2.8585553058686257e-13
+e2d GENROU 45,coupled state,same benchmark label,6.000755448098971e-13,2.541397576149208e-13
+e2d GENROU 46,coupled state,same benchmark label,2.000621890374532e-13,5.420982751524298e-14
+e2d GENROU 47,coupled state,same benchmark label,1.000088900582341e-12,1.7743818033162776e-13
+e2d GENROU 48,coupled state,same benchmark label,1.000088900582341e-12,1.9869452008743815e-13
+e2q GENROU 22,coupled state,same benchmark label,1.880007260979255e-11,6.2653486558577916e-12
+e2q GENROU 23,coupled state,same benchmark label,5.5999649362092896e-12,2.898137469695584e-12
+e2q GENROU 24,coupled state,same benchmark label,1.626458000503206e-07,1.6261906425625182e-07
+e2q GENROU 25,coupled state,same benchmark label,1.8905770005073208e-07,1.8894801868342252e-07
+e2q GENROU 26,coupled state,same benchmark label,7.200018359299065e-12,3.0576580637493107e-12
+e2q GENROU 27,coupled state,same benchmark label,4.20008472445943e-12,1.8387791659084348e-12
+e2q GENROU 28,coupled state,same benchmark label,4.0000225354219765e-12,1.5301986500123632e-12
+e2q GENROU 29,coupled state,same benchmark label,3.6000091796495326e-12,1.584752809852064e-12
+e2q GENROU 30,coupled state,same benchmark label,8.600009593351388e-12,3.470111809131398e-12
+e2q GENROU 31,coupled state,same benchmark label,1.7000845176085022e-12,7.164096046597156e-13
+e2q GENROU 32,coupled state,same benchmark label,1.0000333894311098e-12,3.426678293505474e-13
+e2q GENROU 33,coupled state,same benchmark label,8.000267115448878e-13,3.098184228696216e-13
+e2q GENROU 34,coupled state,same benchmark label,1.6000534230897756e-12,6.118113148220144e-13
+e2q GENROU 35,coupled state,same benchmark label,1.2999601395335958e-12,5.055610255562152e-13
+e2q GENROU 36,coupled state,same benchmark label,6.000200336586659e-13,1.5562087818375656e-13
+e2q GENROU 37,coupled state,same benchmark label,6.000200336586659e-13,1.5562087818375656e-13
+e2q GENROU 38,coupled state,same benchmark label,6.000200336586659e-13,1.7464183433669284e-13
+e2q GENROU 39,coupled state,same benchmark label,3.000932835561798e-13,9.957607571453098e-14
+e2q GENROU 40,coupled state,same benchmark label,5.999645225074346e-13,1.568516926655498e-13
+e2q GENROU 41,coupled state,same benchmark label,5.000444502911705e-13,1.1656882212129904e-13
+e2q GENROU 42,coupled state,same benchmark label,4.000133557724439e-13,1.1035692643464356e-13
+e2q GENROU 43,coupled state,same benchmark label,9.000578060636144e-13,3.5065347029715703e-13
+e2q GENROU 44,coupled state,same benchmark label,7.001066393286237e-13,2.7023932802737833e-13
+e2q GENROU 45,coupled state,same benchmark label,7.001066393286237e-13,3.0738104280219813e-13
+e2q GENROU 46,coupled state,same benchmark label,1.000310945187266e-13,4.3977444105231614e-14
+e2q GENROU 47,coupled state,same benchmark label,3.0001001682933293e-13,9.143793110397135e-14
+e2q GENROU 48,coupled state,same benchmark label,2.0000667788622195e-13,7.250801278539517e-14
+omega GENCLS 1,coupled state,same benchmark label,1.000088900582341e-12,1.392631540655819e-13
+omega GENCLS 10,coupled state,same benchmark label,1.000088900582341e-12,3.293393322868437e-14
+omega GENCLS 11,coupled state,same benchmark label,1.000310945187266e-13,7.068360518185429e-15
+omega GENCLS 12,coupled state,same benchmark label,0.0,0.0
+omega GENCLS 13,coupled state,same benchmark label,1.000088900582341e-12,4.061078252759177e-14
+omega GENCLS 14,coupled state,same benchmark label,1.000310945187266e-13,4.472408581733991e-15
+omega GENCLS 15,coupled state,same benchmark label,9.99866855977416e-13,2.3336674035569294e-14
+omega GENCLS 16,coupled state,same benchmark label,1.000088900582341e-12,1.0495033986814758e-13
+omega GENCLS 17,coupled state,same benchmark label,1.000088900582341e-12,3.871786535525076e-14
+omega GENCLS 18,coupled state,same benchmark label,1.000088900582341e-12,1.4480901522420542e-13
+omega GENCLS 19,coupled state,same benchmark label,1.000088900582341e-12,7.494576483140569e-14
+omega GENCLS 2,coupled state,same benchmark label,1.000088900582341e-12,1.4636741190803308e-13
+omega GENCLS 20,coupled state,same benchmark label,1.000088900582341e-12,1.2935419446078457e-13
+omega GENCLS 21,coupled state,same benchmark label,9.99866855977416e-13,3.1610664539453295e-14
+omega GENCLS 3,coupled state,same benchmark label,1.000088900582341e-12,1.5430017242148808e-13
+omega GENCLS 4,coupled state,same benchmark label,1.000088900582341e-12,1.671537770440828e-13
+omega GENCLS 5,coupled state,same benchmark label,1.000088900582341e-12,1.8176742705845528e-13
+omega GENCLS 6,coupled state,same benchmark label,1.000088900582341e-12,3.7411142896905464e-14
+omega GENCLS 7,coupled state,same benchmark label,1.000088900582341e-12,3.2084505155681886e-14
+omega GENCLS 8,coupled state,same benchmark label,1.000088900582341e-12,3.032585069838845e-14
+omega GENCLS 9,coupled state,same benchmark label,9.99866855977416e-13,3.1453133469293364e-14
+omega GENROU 22,coupled state,same benchmark label,1.000088900582341e-12,4.487832281904474e-13
+omega GENROU 23,coupled state,same benchmark label,1.999955756559757e-12,5.6380955835197e-13
+omega GENROU 24,coupled state,same benchmark label,2.000177801164682e-12,7.181455554130281e-13
+omega GENROU 25,coupled state,same benchmark label,4.000133557724439e-12,1.7574992768057322e-12
+omega GENROU 26,coupled state,same benchmark label,1.000088900582341e-12,4.274739900354505e-13
+omega GENROU 27,coupled state,same benchmark label,1.000088900582341e-12,4.469872512460873e-13
+omega GENROU 28,coupled state,same benchmark label,1.000088900582341e-12,3.3355603815164346e-13
+omega GENROU 29,coupled state,same benchmark label,1.000088900582341e-12,3.443676217587428e-13
+omega GENROU 30,coupled state,same benchmark label,1.000088900582341e-12,4.155590494235967e-13
+omega GENROU 31,coupled state,same benchmark label,1.000088900582341e-12,2.160379176731181e-13
+omega GENROU 32,coupled state,same benchmark label,1.000088900582341e-12,1.091742577794338e-13
+omega GENROU 33,coupled state,same benchmark label,1.000088900582341e-12,1.2783624424824282e-13
+omega GENROU 34,coupled state,same benchmark label,1.000088900582341e-12,1.6580419043636564e-13
+omega GENROU 35,coupled state,same benchmark label,1.000088900582341e-12,1.5311288114738764e-13
+omega GENROU 36,coupled state,same benchmark label,1.000088900582341e-12,9.656747788334789e-14
+omega GENROU 37,coupled state,same benchmark label,1.000088900582341e-12,9.656747788334789e-14
+omega GENROU 38,coupled state,same benchmark label,1.000088900582341e-12,8.268282940522961e-14
+omega GENROU 39,coupled state,same benchmark label,1.000088900582341e-12,7.037468751202991e-14
+omega GENROU 40,coupled state,same benchmark label,1.000088900582341e-12,9.15493498067607e-14
+omega GENROU 41,coupled state,same benchmark label,1.000088900582341e-12,9.889186448756043e-14
+omega GENROU 42,coupled state,same benchmark label,1.000088900582341e-12,8.880209778131034e-14
+omega GENROU 43,coupled state,same benchmark label,1.000088900582341e-12,1.5656743955068504e-13
+omega GENROU 44,coupled state,same benchmark label,1.000088900582341e-12,1.4897520954542326e-13
+omega GENROU 45,coupled state,same benchmark label,1.000088900582341e-12,1.5865557156257932e-13
+omega GENROU 46,coupled state,same benchmark label,1.000310945187266e-13,1.4487666368709328e-14
+omega GENROU 47,coupled state,same benchmark label,1.000088900582341e-12,3.747525224703264e-14
+omega GENROU 48,coupled state,same benchmark label,1.000088900582341e-12,4.420515062075747e-14
+vp IEEEX1 1,coupled state,same benchmark label,3.800026959766001e-11,1.9415899044089267e-11
+vp IEEEX1 10,coupled state,same benchmark label,1.000088900582341e-12,3.224067174325008e-13
+vp IEEEX1 11,coupled state,same benchmark label,5.000000413701855e-12,1.9428379086429903e-12
+vp IEEEX1 12,coupled state,same benchmark label,5.000000413701855e-12,2.031244940408893e-12
+vp IEEEX1 13,coupled state,same benchmark label,5.000000413701855e-12,2.551321796563214e-12
+vp IEEEX1 14,coupled state,same benchmark label,2.000177801164682e-12,7.528023150552165e-13
+vp IEEEX1 15,coupled state,same benchmark label,6.000089314284196e-12,1.7790240436988135e-12
+vp IEEEX1 16,coupled state,same benchmark label,6.000089314284196e-12,1.7790240436988135e-12
+vp IEEEX1 17,coupled state,same benchmark label,2.000177801164682e-12,6.702812134173663e-13
+vp IEEEX1 18,coupled state,same benchmark label,2.000177801164682e-12,5.62887196598507e-13
+vp IEEEX1 19,coupled state,same benchmark label,2.000177801164682e-12,5.557346627779018e-13
+vp IEEEX1 2,coupled state,same benchmark label,1.8899992682008815e-10,8.596801505171447e-11
+vp IEEEX1 20,coupled state,same benchmark label,1.000088900582341e-12,2.355238305578301e-13
+vp IEEEX1 21,coupled state,same benchmark label,1.000088900582341e-12,1.9869787086214254e-13
+vp IEEEX1 22,coupled state,same benchmark label,6.000089314284196e-12,2.1638280067236356e-12
+vp IEEEX1 23,coupled state,same benchmark label,1.000088900582341e-12,3.161543824932181e-13
+vp IEEEX1 24,coupled state,same benchmark label,6.000089314284196e-12,2.24131433253577e-12
+vp IEEEX1 3,coupled state,same benchmark label,3.916649999879951e-07,3.915143521067781e-07
+vp IEEEX1 4,coupled state,same benchmark label,4.777500000052726e-07,4.776106442213635e-07
+vp IEEEX1 5,coupled state,same benchmark label,4.700018152448138e-11,1.7165613383115533e-11
+vp IEEEX1 6,coupled state,same benchmark label,1.8000001489326678e-10,6.536150139685619e-11
+vp IEEEX1 7,coupled state,same benchmark label,8.09998734752071e-11,2.7100496454456506e-11
+vp IEEEX1 8,coupled state,same benchmark label,4.000000330961484e-11,1.1219919019197921e-11
+vp IEEEX1 9,coupled state,same benchmark label,2.8000268770256298e-11,8.749700865972164e-12
