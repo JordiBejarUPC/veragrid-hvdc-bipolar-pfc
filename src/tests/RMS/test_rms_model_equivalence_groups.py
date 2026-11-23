@@ -1,48 +1,76 @@
-# This Source Code Form is subject to the terms of the Mozilla Public
-# License, v. 2.0. If a copy of the MPL was not distributed with this
-# file, You can obtain one at https://mozilla.org/MPL/2.0/.
-# SPDX-License-Identifier: MPL-2.0
-"""Regression coverage for shared variable UIDs in distinct vectorized groups."""
-
-from VeraGridEngine.Utils.Symbolic import block as block_module
-
-
-class _StructuralBlock:
-    def __init__(self, uid: int, kind: str) -> None:
-        self.uid = uid
-        self.kind = kind
-
-    def copy(self):
-        return self
-
-    def unify_blocks(self) -> None:
-        pass
-
-    def get_all_equations_list(self):
-        return self.kind, self.uid
+"""Exercise real model grouping with shared inputs and complete UID mappings."""
+from VeraGridEngine.Devices.Branches.switch import Switch
+from VeraGridEngine.Devices.Substation.bus import Bus
+from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.Utils.rms_models_types import build_equivalence_classes_dict
+from VeraGridEngine.Utils.Symbolic.block import Block, compare_n_blocks_structurally
+from VeraGridEngine.Utils.Symbolic.symbolic import Var
 
 
-def _same_kind(first, second) -> bool:
-    return first[0] == second[0]
+def test_variable_alignments_remain_in_their_model_group() -> None:
+    """Keep a shared external input's peers scoped to each real model class.
+
+    :return: None.
+    """
+    shared: Var = Var('shared')
+    index: int
+    outputs: list[Var] = list(Var('output') for index in range(5))
+    blocks: list[Block] = list()
+    output: Var
+    for index, output in enumerate(outputs):
+        gain: float = 1.0 if index < 2 else 2.0
+        blocks.append(Block(in_vars=list((shared,)), algebraic_vars=list((output,)),
+                            algebraic_eqs=list((output - gain * shared,))))
+    groups: dict[int, list[int]]
+    alignments: dict[int, dict[int, list[int]]]
+    groups, alignments = compare_n_blocks_structurally(blocks, by_class=True)
+    assert groups == dict(((blocks[0].uid, list((blocks[1].uid,))),
+                           (blocks[2].uid, list((blocks[3].uid, blocks[4].uid)))))
+    assert alignments[blocks[0].uid][shared.uid] == list((shared.uid,))
+    assert alignments[blocks[2].uid][shared.uid] == list((shared.uid, shared.uid))
+    assert alignments[blocks[0].uid][outputs[0].uid] == list((outputs[1].uid,))
+    assert alignments[blocks[2].uid][outputs[2].uid] == list((outputs[3].uid, outputs[4].uid))
 
 
-def _align_shared_input(first, second):
-    return {10: second[1] + 100}
+def test_partial_dependency_alignment_does_not_merge_models() -> None:
+    """Reject identical equation shapes with different dependency sharing.
+
+    :return: None.
+    """
+    a: Var = Var('a')
+    b: Var = Var('b')
+    c: Var = Var('c')
+    d: Var = Var('d')
+    anchor: Var = Var('anchor')
+    x: Var = Var('x')
+    y: Var = Var('y')
+    z: Var = Var('z')
+    peer_anchor: Var = Var('peer_anchor')
+    first: Block = Block(algebraic_vars=list((a, b, c, d, anchor)),
+                         algebraic_eqs=list((a - b, c - d, anchor * 3.0)))
+    second: Block = Block(algebraic_vars=list((x, y, z, peer_anchor)),
+                          algebraic_eqs=list((x - x, y - z, peer_anchor * 3.0)))
+    groups: dict[int, list[int]]
+    alignments: dict[int, dict[int, list[int]]]
+    groups, alignments = compare_n_blocks_structurally(list((first, second)), by_class=True)
+    assert groups == dict(((first.uid, list()), (second.uid, list())))
+    assert alignments == dict()
 
 
-def _matching_attributes(blocks, alignments) -> bool:
-    return True
+def test_switch_model_receives_a_vectorized_category() -> None:
+    """Include a physical switch in the same category ownership used by RMS.
 
-
-def test_variable_alignments_remain_in_their_model_group(monkeypatch) -> None:
-    monkeypatch.setattr(block_module, "equivalent_systems", _same_kind)
-    monkeypatch.setattr(block_module, "align_variables", _align_shared_input)
-    monkeypatch.setattr(block_module, "variables_in_corresponding_attributes", _matching_attributes)
-
-    blocks = [_StructuralBlock(1, "A"), _StructuralBlock(2, "A"),
-              _StructuralBlock(3, "B"), _StructuralBlock(4, "B"),
-              _StructuralBlock(5, "B")]
-    groups, alignments = block_module.compare_n_blocks_structurally(blocks, by_class=True)
-
-    assert groups == {1: [2], 3: [4, 5]}
-    assert alignments == {1: {10: [102]}, 3: {10: [104, 105]}}
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    source: Bus = Bus(name='Source')
+    target: Bus = Bus(name='Target')
+    grid.add_bus(source)
+    grid.add_bus(target)
+    connector: Switch = Switch(bus_from=source, bus_to=target)
+    power: Var = Var('power')
+    connector.rms_model = Block(algebraic_vars=list((power,)), algebraic_eqs=list((power,)))
+    grid.add_switch(connector)
+    groups, variables, composition, owners = build_equivalence_classes_dict(grid)
+    assert connector.rms_model.uid in groups
+    assert connector.rms_model.uid in owners[connector.rms_model.uid]

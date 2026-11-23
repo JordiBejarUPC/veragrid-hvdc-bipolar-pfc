@@ -2973,7 +2973,7 @@ def _get_pair_index(i: int, j: int, n: int) -> int:
 class _BlockClassificationData:
     """Prepare a read-only flat model view once per classification invocation."""
 
-    __slots__ = ("_equations", "_attributes", "_equation_key", "_alignment_data")
+    __slots__ = ("_equations", "_attributes", "_equation_key", "_alignment_data", "_variable_uids")
 
     def __init__(self, block: Block) -> None:
         """Collect the same equations and variable roles as copy/unify did.
@@ -2999,7 +2999,12 @@ class _BlockClassificationData:
         flat.in_vars = block.in_vars
         self._equations: List[Expr] = flat.get_all_equations_list()
         self._attributes: Dict[int, str] = _get_var_attribute_mapping(flat)
+        # A category needs every equation dependency aligned. A partial match
+        # cannot provide consistent gather columns for all model instances.
+        variable: Var
         equation: Expr
+        self._variable_uids: set[int] = set(variable.uid for equation in self._equations
+                                           for variable in equation.get_vars())
         self._equation_key: Tuple[str, ...] = tuple(sorted(
             structural_hash(equation) for equation in self._equations
         ))
@@ -3030,6 +3035,11 @@ class _BlockClassificationData:
         alignment: Dict[int, int] = align_variables(
             self._equations, other._equations, self._alignment_data, other._alignment_data,
         )
+        if (set(alignment) != self._variable_uids
+                or set(alignment.values()) != other._variable_uids):
+            return dict()
+        else:
+            pass
         source_uid: int
         target_uid: int
         for source_uid, target_uid in alignment.items():
@@ -3038,87 +3048,6 @@ class _BlockClassificationData:
             else:
                 pass
         return alignment
-
-
-def _compare_n_blocks_structurally_by_class(blocks: List[Block]):
-    """
-    Compare n blocks structurally and group equivalent blocks by their uid.
-
-    Two blocks are considered structurally equivalent if:
-    1. Their unified equation systems are equivalent
-    2. Variables can be aligned between them
-    3. Corresponding variables are located in corresponding attributes
-
-    :param blocks: List of n blocks to compare
-    :param by_class: Keep variable alignments under their representative block UID.
-        This is required when distinct groups share an external variable UID.
-    :return: Tuple of:
-        - Dict with new uid (uuid.uuid4().int) as keys and lists of equivalent block uids as values
-        - Dict with variable uid as keys and lists of equivalent variable uids as values,
-          or a dict of those mappings keyed by representative UID when by_class is true
-    """
-    if len(blocks) == 0:
-        return {}, {}
-
-    if len(blocks) == 1:
-        return {blocks[0].uid: []}, {}
-
-    n = len(blocks)
-    equivalence_classes = []
-    equivalence_alignments = []
-    processed = [False] * n
-
-    for i in range(n):
-        if not processed[i]:
-            current_group = [blocks[i].uid]
-            processed[i] = True
-            current_alignments = {}
-
-            for j in range(i + 1, n):
-                if not processed[j]:
-
-                    block_i_copy = blocks[i].copy()
-                    block_i_copy.unify_blocks()
-                    block_j_copy = blocks[j].copy()
-                    block_j_copy.unify_blocks()
-
-                    block_i_eqs = block_i_copy.get_all_equations_list()
-                    block_j_eqs = block_j_copy.get_all_equations_list()
-
-                    if equivalent_systems(block_i_eqs, block_j_eqs):
-
-                        variables_alignment = align_variables(block_i_eqs, block_j_eqs)
-                        if variables_alignment:
-
-                            variables_mappings = [variables_alignment]
-                            if variables_in_corresponding_attributes([block_i_copy, block_j_copy], variables_mappings):
-                                current_group.append(blocks[j].uid)
-                                processed[j] = True
-                                current_alignments[j] = variables_alignment
-
-            equivalence_classes.append(current_group)
-            equivalence_alignments.append((i, current_alignments))
-
-    model_result = {}
-    for eq_class in equivalence_classes:
-        model_result[eq_class[0]] = eq_class[1:]
-
-    var_result = {}
-    var_result_by_class = {}
-    for ref_idx, alignments in equivalence_alignments:
-        if not alignments:
-            continue
-        first_alignment = next(iter(alignments.values()))
-        class_vars = {}
-        for ref_var_uid in first_alignment:
-            equivalent_uids = []
-            for alignment in alignments.values():
-                equivalent_uids.append(alignment[ref_var_uid])
-            var_result[ref_var_uid] = equivalent_uids
-            class_vars[ref_var_uid] = equivalent_uids
-        var_result_by_class[blocks[ref_idx].uid] = class_vars
-
-    return model_result, var_result_by_class
 
 
 def compare_n_blocks_structurally(blocks: List[Block], *, by_class: bool = False):
@@ -3134,9 +3063,6 @@ def compare_n_blocks_structurally(blocks: List[Block], *, by_class: bool = False
     :return: Representative block UIDs mapped to equivalent block UIDs, followed
         by representative variable UIDs mapped to equivalent variable UIDs.
     """
-    if by_class:
-        return _compare_n_blocks_structurally_by_class(blocks)
-
     model_result: Dict[int, List[int]] = dict()
     var_result: Dict[int, List[int]] = dict()
     var_result_by_class: Dict[int, Dict[int, List[int]]] = dict()
