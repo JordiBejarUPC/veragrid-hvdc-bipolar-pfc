@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Mapping
 
 import numpy as np
 import pytest
@@ -14,6 +14,7 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Injections.battery import Battery
 from VeraGridEngine.Devices.Injections.generator import Generator
+from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
@@ -28,10 +29,11 @@ from VeraGridEngine.IO.dgs.dgs_to_veragrid import (
 from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport
 from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.Utils.Symbolic.symbolic import Comparison, Expr, Var
+from VeraGridEngine.Utils.procedural_logic import FixedSampleLogic, ProceduralLogicBase
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (DeviceType, DynamicSimulationMode, FileType, ShuntControlMode,
-                                         TapModuleControl, VarPowerFlowReferenceType)
+                                         StaticGeneratorControlMode, TapModuleControl, VarPowerFlowReferenceType)
 import VeraGridEngine.api as gce
 
 DGS_FOLDER: Path = Path(__file__).parents[2] / "data" / "grids" / "DGS"
@@ -111,31 +113,96 @@ def test_gb_dgs_activates_its_controllers_when_opened() -> None:
     :return: None.
     """
     path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
-    grid: MultiCircuit = FileOpen(
+    opened: FileOpen = FileOpen(
         file_name=str(path),
         options=FileOpenOptions(
             file_type=FileType.DGS,
             dgs_use_dynamic_information=True,
             dgs_dynamic_simulation_mode=DynamicSimulationMode.RMS,
         ),
-    ).open()
+    )
+    grid: MultiCircuit = opened.open()
+    # The export deliberately disconnects 28 battery/solar sources. Their
+    # skipped controllers must not be reported as missing active-model inputs.
+    genstat_rows: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmGenstat")
+    for device in grid.get_injection_devices_iter():
+        source_row: Dict[str, str] | None = genstat_rows.get(device.idtag, None)
+        if device.active:
+            assert not device.rms_model.empty(), device.name
+        elif source_row is not None and source_row["outserv"] == "1":
+            assert not any(
+                entry.device == device.name and entry.msg.startswith("DGS ElmGenstat RMS model unsupported")
+                for entry in opened.logger.entries)
+        else:
+            pass
     counts: Dict[str, int] = dict()
     for generator in grid.generators:
         if generator.rms_template is not None:
             name: str = generator.rms_template.name.split(" [")[0]
             counts[name] = counts.get(name, 0) + 1
             assert not generator.rms_model.empty()
+            # Startup selectors must retain the exact signal identities owned
+            # by this device; repeated local names in nested filters are not
+            # interchangeable controller connections.
+            blocks: List[Block] = generator.rms_model.get_all_blocks()
+            declared_uids: set[int] = set()
+            child: Block
+            variable: Var
+            mapping: Mapping[Var, Expr]
+            entry: ProceduralLogicBase
+            for child in blocks:
+                variables: List[Var]
+                for variables in (child.in_vars, child.out_vars, child.state_vars,
+                                  child.algebraic_vars, child.diff_vars, child.reformulated_vars):
+                    declared_uids.update(variable.uid for variable in variables)
+                for mapping in (child.parameters, child.event_dict, child.mode_dict,
+                                child.init_eqs, child.diff_init_eqs):
+                    declared_uids.update(variable.uid for variable in mapping)
+            for child in blocks:
+                for entry in child.procedural_logic:
+                    if isinstance(entry, FixedSampleLogic):
+                        condition: Expr = (entry.condition_expr.to_expression()
+                                           if isinstance(entry.condition_expr, Comparison)
+                                           else entry.condition_expr)
+                        assert all(variable.uid in declared_uids for variable in condition.get_vars()), (
+                            generator.name, child.name, str(condition))
+                    else:
+                        pass
         else:
             pass
     # Out-of-service equipment keeps no dynamics: Z07, Z08 and Z16 Battery are outserv=1
     assert counts.get("WECC BESS Control System", 0) == 25
     assert counts.get("WECC WT Control System Type 4B", 0) == 28
     assert counts.get("Gen Control-Sync Condenser", 0) == 6
-    assert sum(count for name, count in counts.items() if name.startswith("WECC HVDC")) == 7
+    hvdc_static_count: int = 0
+    static_generator: StaticGenerator
+    for static_generator in grid.static_generators:
+        if (static_generator.rms_template is not None
+                and static_generator.rms_template.name.startswith("WECC HVDC")):
+            assert not static_generator.rms_model.empty()
+            hvdc_static_count += 1
+        else:
+            pass
+    hvdc_generator_count: int = sum(count for name, count in counts.items() if name.startswith("WECC HVDC"))
+    assert hvdc_generator_count + hvdc_static_count == 7
+    hvdc_droop_ids: set[str] = set(
+        row["FID"] for row in genstat_rows.values()
+        if row["cCategory"] == "HVDC Terminal" and row["av_mode"] == "vdroop")
+    hvdc_droop_hosts: List[StaticGenerator] = list(
+        host for host in grid.static_generators if host.idtag in hvdc_droop_ids)
+    assert len(hvdc_droop_hosts) == len(hvdc_droop_ids) == 9
+    assert all(host.control_mode == StaticGeneratorControlMode.QVDroop for host in hvdc_droop_hosts)
+    # Declared SVC controllers must replace the static held-susceptance shell.
+    # Their integrator states are needed for both RMS and small-signal results.
+    assert len(grid.controllable_shunts) == 29
+    for shunt in grid.controllable_shunts:
+        assert shunt.rms_template is not None
+        assert any(block.state_vars for block in shunt.rms_model.get_all_blocks()), shunt.name
     assert grid.fBase == 50.0
     assert all(generator.freq == 50.0 for generator in grid.generators)
-    # Z13 and Z16 Solar (constq) are driven by voltage station controllers, so they are PV with their curve
-    assert sum(generator.use_reactive_power_curve for generator in grid.generators) == 244
+    # Z13 and Z16 Solar (constq) remain PV with their curves. The nine HVDC
+    # vdroop terminals now use static-generator droop hosts, not PV generators.
+    assert sum(generator.use_reactive_power_curve for generator in grid.generators) == 235
     # GAS ZONE 13 sits at tap 2 of 1..19: PowerFactory's tap-dependent impedance raises |z| by 16.59 %
     # Looked up by name: a new export renumbers the FIDs.
     gas_zone_13: Transformer2W = [branch for branch in grid.transformers2w if branch.name == "GAS ZONE 13"][0]

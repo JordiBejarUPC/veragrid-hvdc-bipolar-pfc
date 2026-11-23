@@ -16,7 +16,7 @@ from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import BlkSig, ElmComp, ElmSvs, ElmVsc, ElmGenstat, PowerFactoryVscType
+from VeraGridEngine.IO.dgs.dgs_objects import BlkSig, ElmComp, ElmSvs, ElmVsc, ElmVscmono, ElmGenstat, PowerFactoryVscType
 from VeraGridEngine.IO.dgs.dgs_dynamic_connections import DgsRelationKind
 from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBinding, DgsVariableBindings
 from VeraGridEngine.IO.dgs.dgs_to_blocks import (
@@ -26,10 +26,12 @@ from VeraGridEngine.IO.dgs.dgs_to_blocks import (
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import (
     DgsElmSymMachineParameters,
     build_dgs_elmgenstat_block, build_dgs_elmgenstat_voltage_block, build_dgs_elmsvs_block, build_dgs_elmsym_block,
-    build_dgs_elmvsc_block, build_dgs_elmvscmono_block, build_dgs_elmvsc_two_level_block,
+    build_dgs_elmvsc_block, build_dgs_elmvscmono_block, build_dgs_elmvscmono_independent_current_block,
+    build_dgs_elmvsc_two_level_block,
     build_dgs_regc_current_pll_block, build_dgs_regc_voltage_source_block,
 )
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_genstat_protection import apply_genstat_voltage_protection
+from VeraGridEngine.IO.dgs.dynamic_models.dgs_vsc_current_controller import add_native_vsc_current_controller
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_vsc_interfaces import (
     add_native_vsc_dc_pole_powers, add_native_vsc_dq_interface, add_native_vsc_polar_interface, get_native_vsc_modulation_factor,
 )
@@ -324,14 +326,39 @@ def construct_native_dgs_equipment(
         sources = [source for source in rows if source.ID == plan.entry.element_id]
         if len(sources) != 1:
             raise ValueError('Native VSC construction requires one exact source row')
-        modulation_factor = get_native_vsc_modulation_factor(sources[0])
-        if modulation_factor is None:
-            raise ValueError('Native VSC modulation selection is unsupported')
+        if isinstance(sources[0], ElmVscmono) and sources[0].iVIsource == 1:
+            # Independent sources have no bridge modulation factor.
+            modulation_factor = None
+        else:
+            modulation_factor = get_native_vsc_modulation_factor(sources[0])
+            if modulation_factor is None:
+                raise ValueError('Native VSC modulation selection is unsupported')
+            else:
+                pass
     if plan.kind == NativeDgsEquipmentKind.MonopolarVsc and isinstance(host, VSC):
-        return build_dgs_elmvscmono_block(
+        if sources[0].iVIsource == 1:
+            equipment: Block = build_dgs_elmvscmono_independent_current_block(
+                system_base_mva, float(host.rate), float(host.dc_voltage_base),
+                float(host.bus_from.Vnom), float(sources[0].Rdc), float(sources[0].Ldc))
+            voltage_order: Var = next(variable for variable in equipment.in_vars
+                                      if variable.name == 'uDC_in')
+            # The unconnected native DC source holds its initialized internal
+            # voltage; its exported R/L creates the actual current dynamics.
+            equipment.event_dict[voltage_order] = equipment.init_eqs[voltage_order]
+            return equipment
+        else:
+            pass
+        equipment: Block = build_dgs_elmvscmono_block(
             system_base_mva, float(host.rate), float(host.bus_to.Vnom), float(host.bus_from.Vnom),
             float(host.dc_voltage_base), float(host.r_series), float(host.x_series),
             modulation_factor=modulation_factor)
+        inputs: set[str] = set(plan.entry.get_connected_signal_components(DgsSlotSignalDirection.Input))
+        if sources[0].i_ctrl == 1 and {'id_ref', 'iq_ref'}.issubset(inputs):
+            equipment = add_native_vsc_current_controller(equipment, float(sources[0].Kd),
+                float(sources[0].Td), float(sources[0].Kq), float(sources[0].Tq))
+        else:
+            pass
+        return equipment
     elif plan.kind == NativeDgsEquipmentKind.BipolarVsc and isinstance(host, VSC):
         if host.bus_dc_n is None or float(host.rate) <= 0.0:
             raise ValueError("Native three-terminal VSC requires two DC poles and a positive rating")
@@ -702,8 +729,9 @@ def assemble_native_dgs_model(
             else:
                 pass
     # Older exports may declare a direct scalar relation without BlkSig records.
-    required_commands = (_required_command_names(plan) if plan.kind != NativeDgsEquipmentKind.StaticGenerator
-                         else tuple(variable.name for variable in equipment.in_vars if variable.ref is None))
+    required_commands = (tuple(variable.name for variable in equipment.in_vars if variable.ref is None)
+                         if plan.kind in (NativeDgsEquipmentKind.StaticGenerator, NativeDgsEquipmentKind.MonopolarVsc)
+                         else _required_command_names(plan))
     for command_name in required_commands:
         command: Var = signals[command_name]
         if command.uid in commands:
@@ -732,6 +760,9 @@ def assemble_native_dgs_model(
                 logger.add_info(
                     msg="Native VSC modulation held at initialized value (integrated controller disabled)",
                     device=plan.entry.element_name, value=command_name)
+            elif (plan.kind == NativeDgsEquipmentKind.MonopolarVsc
+                    and command_name == 'uDC_in' and command in equipment.event_dict):
+                commands.add(command.uid)
             elif (plan.kind == NativeDgsEquipmentKind.BipolarVsc
                     and plan.converter_type == PowerFactoryVscType.FullBridgeMmc
                     and command_name == 'mdc'

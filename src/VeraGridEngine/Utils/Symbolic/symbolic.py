@@ -206,13 +206,17 @@ class Expr:
             raise ValueError("order must be >= 0")
         expr: Expr = self
         for _ in range(order):
-            expr = expr._diff1(var, dt).simplify()
+            # A controller equation is a shared graph. Keep one derivative per
+            # source node, then simplify the resulting graph with the same rule.
+            expr = _simplify_expression(
+                _differentiate_expression(expr, var, dt, dict()), dict())
         return expr
 
-    def _diff1(self, var: Var | str, dt: Var | None) -> Expr:
+    def _diff1(self, var: Var | str, dt: Var | None,
+               memory: Dict[int, Expr] | None = None) -> Expr:
         raise NotImplementedError
 
-    def simplify(self) -> "Expr":
+    def simplify(self, memory: Dict[int, Expr] | None = None) -> "Expr":
         """
         Simplification & substitution (no‑ops by default)
         :return:
@@ -373,7 +377,8 @@ class Const(Expr):
     def eval_uid(self, uid_bindings: Dict[int, float]) -> NUMBER | None:
         return self.value
 
-    def _diff1(self, var: Var | str, dt: Var | None = None) -> "Expr":
+    def _diff1(self, var: Var | str, dt: Var | None = None,
+               memory: Dict[int, Expr] | None = None) -> "Expr":
         return Const(0)
 
     def subs(self, mapping: Dict["Expr | str", Expr]) -> Expr:
@@ -648,7 +653,8 @@ class Var(Expr):
         else:
             raise ValueError(f"Symbolic variable cannot accept reference {val}")
 
-    def _diff1(self, var: Var | str, dt: Var | None = None) -> Expr:
+    def _diff1(self, var: Var | str, dt: Var | None = None,
+               memory: Dict[int, Expr] | None = None) -> Expr:
         """
         differentiation
         :param var:
@@ -874,14 +880,17 @@ class BinOp(Expr):
         else:
             raise ValueError(f"operation {self.op} not implemented")
 
-    def _diff1(self, var: Var | str, dt: Var | None = None) -> Expr:
+    def _diff1(self, var: Var | str, dt: Var | None = None,
+               memory: Dict[int, Expr] | None = None) -> Expr:
         """
         Differentiation of this expression w.r.t var
         :param var: variable to differentiate with respect to
         :return: Expression
         """
         u, v = self.left, self.right
-        du, dv = u._diff1(var, dt), v._diff1(var, dt)
+        cache: Dict[int, Expr] = dict() if memory is None else memory
+        du: Expr = _differentiate_expression(u, var, dt, cache)
+        dv: Expr = _differentiate_expression(v, var, dt, cache)
         if self.op == "+":
             return du + dv
         if self.op == "-":
@@ -910,12 +919,14 @@ class BinOp(Expr):
                 return v * (u ** (v - Const(1))) * du + self * log(u) * dv
         raise ValueError("Unsupported operator for diff")
 
-    def simplify(self) -> Expr:
+    def simplify(self, memory: Dict[int, Expr] | None = None) -> Expr:
         """
         Simplify expression
         :return: Simplified expression
         """
-        l, r = self.left.simplify(), self.right.simplify()
+        cache: Dict[int, Expr] = dict() if memory is None else memory
+        l: Expr = _simplify_expression(self.left, cache)
+        r: Expr = _simplify_expression(self.right, cache)
         if isinstance(l, Const) and isinstance(r, Const):
             if self.op == "+":
                 return Const(r.value + l.value)
@@ -1062,23 +1073,26 @@ class UnOp(Expr):
         else:
             raise ValueError(f"Unknown operand {self.op}")
 
-    def _diff1(self, var: Var | str, dt: Var | None = None) -> "Expr":
+    def _diff1(self, var: Var | str, dt: Var | None = None,
+               memory: Dict[int, Expr] | None = None) -> "Expr":
         """
 
         :param var:
         :return:
         """
         if self.op == "-":
-            return -self.operand._diff1(var, dt)
+            cache: Dict[int, Expr] = dict() if memory is None else memory
+            return -_differentiate_expression(self.operand, var, dt, cache)
         else:
             raise ValueError(f"Unknown operand {self.op}")
 
-    def simplify(self) -> Expr:
+    def simplify(self, memory: Dict[int, Expr] | None = None) -> Expr:
         """
 
         :return:
         """
-        opr = self.operand.simplify()
+        cache: Dict[int, Expr] = dict() if memory is None else memory
+        opr: Expr = _simplify_expression(self.operand, cache)
         if isinstance(opr, Const):
             return Const(-opr.value)
         return UnOp(self.op, opr)
@@ -1414,9 +1428,11 @@ class Func(Expr):
         return d
 
     # --- differentiation (chain rule) ---------------------------------------
-    def _diff1(self, var: Var | str, dt: Var | None = None) -> "Expr":
+    def _diff1(self, var: Var | str, dt: Var | None = None,
+               memory: Dict[int, Expr] | None = None) -> "Expr":
         u = self.arg
-        du = u._diff1(var, dt)
+        cache: Dict[int, Expr] = dict() if memory is None else memory
+        du: Expr = _differentiate_expression(u, var, dt, cache)
         if isinstance(du, Const) and du.value == 0:
             return Const(0)
         else:
@@ -1825,7 +1841,8 @@ class Func2(Expr):
     def eval_uid(self, uid_bindings: Dict[int, NUMBER]) -> NUMBER:
         return _evaluate_binary_function(self.name, self.arg1.eval_uid(uid_bindings), self.arg2.eval_uid(uid_bindings))
 
-    def _diff1(self, var: Var | str, dt: Var | None) -> Expr:
+    def _diff1(self, var: Var | str, dt: Var | None,
+               memory: Dict[int, Expr] | None = None) -> Expr:
         """
 
         differentiation
@@ -1840,8 +1857,9 @@ class Func2(Expr):
         x = self.arg1
         y = self.arg2
 
-        dx = x._diff1(var, dt)
-        dy = y._diff1(var, dt)
+        cache: Dict[int, Expr] = dict() if memory is None else memory
+        dx: Expr = _differentiate_expression(x, var, dt, cache)
+        dy: Expr = _differentiate_expression(y, var, dt, cache)
 
         # short-circuit: constant
         if (
@@ -1851,7 +1869,16 @@ class Func2(Expr):
             return Const(0)
 
         if self.name == "atan2":
-            return (y * dx - x * dy) / (x ** Const(2) + y ** Const(2))
+            # The angle has no mathematical derivative at the origin. Match
+            # the runtime's deterministic zero-angle convention with a zero
+            # Newton slope there, as for sqrt at its singular boundary. Keep
+            # the exact analytical derivative at every nonzero magnitude;
+            # a balanced negative-sequence phasor must not create a NaN Jacobian.
+            return safe_divide(
+                numerator=y * dx - x * dy,
+                denominator=x ** Const(2) + y ** Const(2),
+                zero_denominator_value=Const(1.0),
+            )
         if self.name == "min":
             return heaviside(y - x) * dx + heaviside(x - y) * dy
         if self.name == "max":
@@ -1859,7 +1886,7 @@ class Func2(Expr):
         raise ValueError(f"Unknown binary function '{self.name}'")
 
     # --- simplification ------------------------------------------------------
-    def simplify(self) -> "Expr":
+    def simplify(self, memory: Dict[int, Expr] | None = None) -> "Expr":
         """
 
         simplification
@@ -1867,8 +1894,9 @@ class Func2(Expr):
         :return:
         :rtype:
         """
-        a_s = self.arg1.simplify()
-        b_s = self.arg2.simplify()
+        cache: Dict[int, Expr] = dict() if memory is None else memory
+        a_s: Expr = _simplify_expression(self.arg1, cache)
+        b_s: Expr = _simplify_expression(self.arg2, cache)
 
         # constant folding
         if isinstance(a_s, Const) and isinstance(b_s, Const):
@@ -2182,6 +2210,42 @@ def _dict_to_expr(data: Dict[str, Any]) -> Expr | Var | Const | Comparison:
 # ----------------------------------------------------------------------------------------------------------------------
 # Convenience top‑level helpers
 # ----------------------------------------------------------------------------------------------------------------------
+
+def _differentiate_expression(expression: Expr, variable: Var | str, dt: Var | None,
+                              memory: Dict[int, Expr]) -> Expr:
+    """Differentiate each shared node once for one variable and time-step context.
+
+    :param expression: Source expression, retained for the whole traversal.
+    :param variable: Differentiation variable or its legacy name.
+    :param dt: Optional discretization interval for derivative variables.
+    :param memory: Source node identity to derivative, local to this traversal.
+    :return: Derivative graph retaining shared intermediate expressions.
+    """
+    result: Expr | None = memory.get(id(expression), None)
+    if result is None:
+        # Reuse the existing derivative rules; only their traversal is shared.
+        result = expression._diff1(variable, dt, memory)
+        memory[id(expression)] = result
+    else:
+        pass
+    return result
+
+
+def _simplify_expression(expression: Expr, memory: Dict[int, Expr]) -> Expr:
+    """Simplify a shared graph without expanding repeated operands into trees.
+
+    :param expression: Expression retained by the caller during simplification.
+    :param memory: Node identity to simplified expression for this traversal.
+    :return: Simplified expression using the existing algebraic rules.
+    """
+    result: Expr | None = memory.get(id(expression), None)
+    if result is None:
+        result = expression.simplify(memory)
+        memory[id(expression)] = result
+    else:
+        pass
+    return result
+
 
 def diff(expr: Expr, var: Var | str, order: int = 1) -> Expr:  # noqa: D401 – simple
     """

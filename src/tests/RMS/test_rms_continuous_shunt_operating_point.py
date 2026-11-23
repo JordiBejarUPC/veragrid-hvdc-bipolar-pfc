@@ -29,11 +29,14 @@ def build_shunt_grid() -> gce.MultiCircuit:
     return grid
 
 
+@pytest.mark.parametrize('behind_switches', (False, True))
 @pytest.mark.parametrize('initial_b', (0.0, 5.0))
-def test_generator_and_voltage_shunt_share_one_solved_bus_residual(initial_b: float) -> None:
+def test_generator_and_voltage_shunt_share_one_solved_bus_residual(
+        initial_b: float, behind_switches: bool) -> None:
     """Do not assign the entire bus Q residual to both physical controllers.
 
     :param initial_b: Initially stamped shunt susceptance in MVAr at unit voltage.
+    :param behind_switches: Place the load and SVC on separate contracted terminals.
     :return: None.
     """
     grid: gce.MultiCircuit = build_shunt_grid()
@@ -42,6 +45,15 @@ def test_generator_and_voltage_shunt_share_one_solved_bus_residual(initial_b: fl
     shunt.b_steps[0] = initial_b
     shunt.control_mode = ShuntControlMode.Continuous
     shunt.Vset = 1.
+    if behind_switches:
+        load_bus: gce.Bus = grid.add_bus(gce.Bus(name='Load terminal', Vnom=110.))
+        svc_bus: gce.Bus = grid.add_bus(gce.Bus(name='SVC terminal', Vnom=110.))
+        grid.add_switch(gce.Switch(bus_from=grid.buses[1], bus_to=load_bus, active=True))
+        grid.add_switch(gce.Switch(bus_from=grid.buses[1], bus_to=svc_bus, active=True))
+        grid.loads[0].bus = load_bus
+        shunt.bus = svc_bus
+    else:
+        pass
     grid.add_generator(grid.buses[1], gce.Generator(
         name='Local voltage regulator', P=0., vset=1., Qmin=-100., Qmax=100.,
         control_mode=GeneratorControlMode.V))

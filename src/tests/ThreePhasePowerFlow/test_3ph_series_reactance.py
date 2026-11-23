@@ -214,3 +214,42 @@ def test_capacitor_between_ac_and_dc_fails(from_dc: bool, to_dc: bool) -> None:
     capacitor.Curn = 65.21739
     with pytest.raises(ValueError, match='AC and DC'):
         convert_capacitor_between(capacitor, from_dc, to_dc, vge.Logger())
+
+
+@pytest.mark.parametrize("frequency_hz", (50.0, 60.0))
+def test_ac_series_capacitor_uses_configured_capacitance_in_power_flow(frequency_hz: float) -> None:
+    """Match physical capacitor current when exported reactance is stale.
+
+    :param frequency_hz: AC grid frequency in Hz.
+    :return: None.
+    """
+    grid: vge.MultiCircuit = vge.MultiCircuit(Sbase=100.0)
+    grid.fBase = frequency_hz
+    source: vge.Bus = grid.add_bus(vge.Bus(name="Source", Vnom=400.0, is_slack=True))
+    target: vge.Bus = grid.add_bus(vge.Bus(name="Target", Vnom=400.0))
+    grid.add_generator(source, vge.Generator(vset=1.0))
+    grid.add_load(target, vge.Load(P=300.0, Q=90.0))
+    capacitor: ElmScap = ElmScap()
+    capacitor.ID, capacitor.loc_name = "capacitor", "Capacitor"
+    capacitor.ucn, capacitor.Curn = 400.0, 4.0
+    capacitor.ccap, capacitor.xcap = 0.000511, 6.22175
+    first: StaCubic = StaCubic()
+    first.fold_id, first.obj_bus = "source", 0
+    second: StaCubic = StaCubic()
+    second.fold_id, second.obj_bus = "target", 1
+    branch: vge.SeriesReactance | vge.Switch = convert_dgs_series_capacitor_to_reactance(
+        element=capacitor, buses=grid.buses,
+        bus_by_terminal_id=dict((("source", source), ("target", target))),
+        stacubic_dict=dict(),
+        cubics_by_obj_id=dict((("capacitor", list((first, second))),)),
+        logger=vge.Logger(), sbase_mva=grid.Sbase, frequency_hz=frequency_hz)
+    assert isinstance(branch, vge.SeriesReactance)
+    grid.add_series_reactance(branch)
+    result: vge.PowerFlowResults = vge.power_flow(grid, vge.PowerFlowOptions(tolerance=1e-10))
+    assert result.converged
+
+    # Verify KCL against physical C and frequency, independently of imported X.
+    impedance: complex = -1j / (2.0 * np.pi * frequency_hz * 0.000511) / 1600.0
+    current: complex = (result.voltage[0] - result.voltage[1]) / impedance
+    expected: complex = np.conj((3.0 + 0.9j) / result.voltage[1])
+    np.testing.assert_allclose(current, expected, atol=1e-8)

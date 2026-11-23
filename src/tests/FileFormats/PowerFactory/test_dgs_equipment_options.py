@@ -12,6 +12,7 @@ import json
 import pytest
 
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
+from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, ElmGenstat
@@ -132,13 +133,18 @@ def test_parallel_native_genstat_units_keep_selected_source_law(filename, label)
 
 @pytest.mark.parametrize('filename', ['genstat_model_0.dgs', 'genstat_model_2.dgs',
                                     'genstat_reference_machine.dgs'])
-def test_unsupported_genstat_selection_has_no_wrong_fallback(filename):
-    logger = Logger()
-    grid = dgs_to_circuit(str(DATA / filename), use_dynamic_information=True,
+def test_unsupported_genstat_selection_has_no_wrong_fallback(filename: str) -> None:
+    """Report unsupported dynamics without removing the electrical injection.
+
+    :param filename: Native export with unsupported or incomplete RMS settings.
+    :return: None.
+    """
+    logger: Logger = Logger()
+    grid: MultiCircuit = dgs_to_circuit(str(DATA / filename), use_dynamic_information=True,
                           dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=logger)
     assert len(grid.static_generators) == 1
-    assert all(not device.active and device.rms_template is None for device in grid.static_generators)
-    assert sum(entry.msg == 'DGS ElmGenstat RMS model unsupported; device kept inactive'
+    assert all(device.active and device.rms_template is None for device in grid.static_generators)
+    assert sum(entry.msg == 'DGS ElmGenstat RMS model unsupported; electrical status preserved'
                for entry in logger.entries) == 1
 
 
@@ -192,13 +198,43 @@ def test_pi_constant_bounds_reject_signal_dependent_limits():
 @pytest.mark.parametrize('delay,threshold,model,supported', [
     (1, None, 1, False), (None, .5, 1, False), (None, .5, 3, True),
 ])
-def test_genstat_fallback_rejects_incomplete_protection_and_unsupported_delay(delay, threshold, model, supported):
-    source = ElmGenstat()
+@pytest.mark.parametrize('active', (False, True))
+def test_genstat_fallback_rejects_incomplete_protection_and_unsupported_delay(
+        delay: int | None, threshold: float | None, model: int,
+        supported: bool, active: bool) -> None:
+    """Keep source status independent from dynamic-model support.
+
+    :param delay: Exported delay selector.
+    :param threshold: Exported protection threshold.
+    :param model: Native source-law selector.
+    :param supported: Whether an executable fallback is available.
+    :param active: Original electrical status, preserved by preparation.
+    :return: None.
+    """
+    source: ElmGenstat = ElmGenstat()
     source.iSimModel, source.iDelay, source.umin = model, delay, threshold
-    device = StaticGenerator()
+    device: StaticGenerator = StaticGenerator()
+    device.active = active
     result = build_dgs_elmgenstat_fallback(MultiCircuit(), device, source, Logger())
     assert (result is not None) is supported
-    assert device.active is supported
+    assert device.active is active
+
+
+@pytest.mark.parametrize('enabled', (False, True))
+def test_automatic_genstat_uses_resolved_controller_status(enabled: bool) -> None:
+    """A pointer to a disabled composite must not suppress the native source law.
+
+    :param enabled: Whether the source has an active unresolved controller.
+    :return: None.
+    """
+    source: ElmGenstat = ElmGenstat()
+    source.iSimModel = 0
+    source.c_pmod = 'retained_composite'
+    device: StaticGenerator = StaticGenerator()
+    template: RmsModelTemplate | None = build_dgs_elmgenstat_fallback(
+        MultiCircuit(), device, source, Logger(), has_controller=enabled)
+    assert (template is None) is enabled
+    assert device.active
 
 
 def test_parallel_genstat_resolution_uses_exact_ids_and_declared_unit_count():

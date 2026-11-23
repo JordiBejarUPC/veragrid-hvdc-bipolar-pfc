@@ -588,7 +588,11 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                 )
         # Populating VSCs init guess
         for i, elm in enumerate(self.grid.get_vsc()):
-            if elm.rms_model.empty():
+            if not elm.active:
+                # Load flow excluded this converter, so its RMS model must
+                # not contribute equations or initial power.
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,
@@ -712,7 +716,10 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
 
         for elm in grid.get_vsc():
 
-            if elm.rms_model.empty():
+            if not elm.active:
+                # The first converter pass did not register this device.
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,
@@ -1096,7 +1103,8 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
             elm.bus_to.idtag
             for elm in grid.get_vsc()
             if (
-                VarPowerFlowReferenceType.Qt in elm.rms_model.external_mapping
+                elm.active
+                and VarPowerFlowReferenceType.Qt in elm.rms_model.external_mapping
                 and VarPowerFlowReferenceType.Vat not in elm.rms_model.external_mapping
             )
         ]

@@ -11,8 +11,12 @@ from scipy.interpolate import CubicSpline
 from typing import Set, Tuple, TypeVar
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
+from VeraGridEngine.IO.dgs.dgs_battery_import import add_native_battery
 from VeraGridEngine.enumerations import (
     ExternalGridMode,
+    StationReactivePowerDistribution,
+    StationControlMode,
+    StationVoltageSetpointMode,
     DeviceType,
     SwitchGraphicType,
     TapChangerTypes,
@@ -41,6 +45,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_shunt_admittance import DgsShuntTopology, get_elmshnt_step_admittance
 from VeraGridEngine.IO.dgs.dgs_shunt_controller import install_dgs_shunt_controllers
+from VeraGridEngine.IO.dgs.dgs_transformer_controller import install_dgs_transformer_controllers
 
 from VeraGridEngine.IO.dgs.dgs_complete_injection import build_complete_injection_template
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_model_partition import DgsModelPartition
@@ -1858,6 +1863,24 @@ def _apply_tr3_winding_tap_data(
             tap_phase_min=winding.tap_changer.get_tap_phase_min(),
             tap_phase_max=winding.tap_changer.get_tap_phase_max(),
         )
+
+    # Keep the type impedance on its nominal base. PowerFactory refers each
+    # winding impedance through the selected tap, so install that conversion
+    # as a per-position factor in the existing branch admittance compiler.
+    tap_modules: np.ndarray
+    if tc_type == TapChangerTypes.VoltageRegulation:
+        tap_steps: np.ndarray = np.arange(total_positions, dtype=float)
+        tap_modules = 1.0 + (tap_steps + minimum_position - neutral_position) * float(step_percent) / 100.0
+    else:
+        tap_modules = winding.tap_changer.tap_modules_array.copy()
+    if np.all(np.isfinite(tap_modules)) and np.all(tap_modules > 0.0):
+        impedance_factors: np.ndarray = 1.0 / (tap_modules * tap_modules)
+        winding.tap_changer.set_impedance_correction_values(
+            correction_real=impedance_factors,
+            correction_imag=impedance_factors,
+        )
+    else:
+        pass
 
 
 def _fill_tr4w_simple_values(trafo4w: dev.TransformerNW,
@@ -3725,7 +3748,8 @@ def convert_dgs_series_capacitor_to_reactance(
         stacubic_dict: Dict[str, List[int]],
         cubics_by_obj_id: Dict[str, List[StaCubic]],
         logger: Logger,
-        sbase_mva: float = 100.0
+        sbase_mva: float = 100.0,
+        frequency_hz: float = 50.0
 ) -> dev.SeriesReactance | dev.Switch:
     """
     Convert dgs series capacitor to reactance.
@@ -3736,7 +3760,8 @@ def convert_dgs_series_capacitor_to_reactance(
     :param stacubic_dict: stacubic_dict parameter.
     :param cubics_by_obj_id: cubics_by_obj_id parameter.
     :param logger: logger parameter.
-    :param sbase_mva: sbase_mva parameter.
+    :param sbase_mva: Circuit apparent-power base in MVA.
+    :param frequency_hz: Circuit frequency used to derive AC reactance from capacitance.
     :return: Function result.
     """
 
@@ -3796,7 +3821,19 @@ def convert_dgs_series_capacitor_to_reactance(
 
     # Series capacitive reactance [pu]
     Zbase = Ur ** 2 / sbase_mva
-    x = -1 * element.xcap / Zbase
+    reactance_ohm: float = float(element.xcap)
+    if element.ccap is not None:
+        # Native PF derives AC reactance from the configured capacitance.
+        # An exported xcap can be a rounded or stale derived quantity.
+        if (not math.isfinite(element.ccap) or element.ccap <= 0.0
+                or not math.isfinite(frequency_hz) or frequency_hz <= 0.0):
+            raise ValueError(f"{name}: AC capacitor requires positive finite capacitance and frequency")
+        else:
+            reactance_ohm = 1.0 / (2.0 * math.pi * frequency_hz * element.ccap)
+    else:
+        # Older DGS definitions export only the physical series reactance.
+        pass
+    x = -reactance_ohm / Zbase
 
     series_reactance = dev.SeriesReactance(
         bus_from=bus_from,
@@ -4412,10 +4449,15 @@ def convert_dgs_staticgen_to_gen(elmgenstat: ElmGenstat,
     generator_name = _get_parallel_device_name(generator_name, parallel_index, parallel_count)
     generator_idtag = _get_parallel_device_idtag(_ref_id(elmgenstat.ID), parallel_index, parallel_count)
 
+    # Constant-Q terminals provide specified Q, rather than a voltage constraint.
+    control_mode: GeneratorControlMode = (
+        GeneratorControlMode.Q if elmgenstat.av_mode == "constq" else GeneratorControlMode.V)
     gen = dev.Generator(
         name=generator_name,
         idtag=generator_idtag,
         P=float(elmgenstat.pgini),
+        Q=float(elmgenstat.qgini),
+        control_mode=control_mode,
         vset=float(elmgenstat.usetp),
         Snom=float(elmgenstat.sgn),
         active=not bool(elmgenstat.outserv),
@@ -4526,7 +4568,7 @@ def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
     )
 
     # Storage droop uses the existing AC control unless VSC import was explicitly requested.
-    if elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'vdroop':
+    if elmgenstat.cCategory in ('Storage', 'HVDC Terminal') and elmgenstat.av_mode == 'vdroop':
         stagen.control_mode = StaticGeneratorControlMode.QVDroop
         stagen.Vset = float(elmgenstat.usetp)
         stagen.droop = float(elmgenstat.ddroop)
@@ -5637,7 +5679,22 @@ def convert_dgs_to_asm_generator(elmasm: ElmAsm,
 
     if elmasm.i_mot in (0, 1):  # Both roles use signed network injections.
 
-        if elmasm.idfig in (0, 2):  # The single-cage PF Q law depends on resistance/slip.
+        if elmasm.bustp == 'PQ':
+            # A native PQ machine fixes its load-flow P and Q. The slip-based
+            # asynchronous Q law applies only to an AS-controlled machine;
+            # applying it here discards the exported setpoints and can fail
+            # before the network equations are solved.
+            pq_power: float = float(elmasm.pgini) if elmasm.i_mot == 0 else -float(elmasm.pgini)
+            pq_reactive_power: float = float(elmasm.qgini) if elmasm.i_mot == 0 else -float(elmasm.qgini)
+            gen = dev.Generator(name=name,
+                                idtag=generator_idtag,
+                                P=pq_power,
+                                Q=pq_reactive_power,
+                                control_mode=GeneratorControlMode.Q,
+                                active=(elmasm.outserv == 0),
+                                is_static_generator=True)
+
+        elif elmasm.idfig in (0, 2):  # The single-cage PF Q law depends on resistance/slip.
 
             if elmasm.bustp == 'AS' and elmasm.pmode == 0:  # Finally, check the bus type and the power input mode
 
@@ -6919,11 +6976,12 @@ def _set_generators_nominal_frequency(grid: dev.MultiCircuit, frequency: float) 
         battery.freq = frequency
 
 
-def _get_voltage_station_controlled_ids(dgs_grid: DgsCircuit) -> Set[str]:
+def _get_voltage_station_controlled_ids(dgs_grid: DgsCircuit, logger: Logger) -> Set[str]:
     """
     Get the sources driven by an in-service station controller in voltage control.
 
     :param dgs_grid: Parsed DGS circuit.
+    :param logger: Diagnostics for source controls that are not fully represented.
     :return: Identifiers of the reactive power sources those controllers act on.
     """
     controlled: Set[str] = set()
@@ -6932,10 +6990,98 @@ def _get_voltage_station_controlled_ids(dgs_grid: DgsCircuit) -> Set[str]:
         if bool(controller.outserv) or controller.i_ctrl != 0:
             pass
         else:
+            # Source ownership alone does not impose a shared remote-bus target.
+            if controller.imode not in (StationReactivePowerDistribution.MaximiseReactiveReserve.idx(),
+                                         StationReactivePowerDistribution.AccordingToRatedPower.idx()):
+                logger.add_warning(
+                    "Station common-bus reactive sharing is not implemented; "
+                    "individual source voltage controls are retained",
+                    device=controller.loc_name, device_class="ElmStactrl",
+                    device_property="imode", value=controller.imode)
+            else:
+                pass
             source_id: str
             for source_id in controller.psym:
                 controlled.add(_ref_id(source_id))
     return controlled
+
+
+def _bind_dgs_station_voltage_controls(
+        dgs_grid: DgsCircuit, grid: dev.MultiCircuit,
+        bus_by_term_id: Dict[str, dev.Bus], logger: Logger) -> None:
+    """Bind rated-power station sharing to the existing remote-generator controls.
+
+    :param dgs_grid: Parsed station definitions and their source ownership.
+    :param grid: Imported physical devices, including parallel-source expansion.
+    :param bus_by_term_id: Physical buses indexed by native terminal identifier.
+    :param logger: Diagnostics for unresolved station targets or members.
+    :return: None.
+    """
+    terms: Dict[str, ElmTerm] = dict((_ref_id(term.ID), term) for term in dgs_grid.elmterms)
+    controller: ElmStactrl
+    for controller in dgs_grid.elmstactrls:
+        if (controller.outserv == 0 and controller.i_ctrl == StationControlMode.Voltage.idx()
+                and controller.imode == StationReactivePowerDistribution.AccordingToRatedPower.idx()):
+            node_id: str = _ref_id(controller.cpCtrlNode)
+            if node_id == "":
+                node_id = _ref_id(controller.rembar)
+            else:
+                pass
+            if node_id == "":
+                node_id = _ref_id(controller.refbar)
+            else:
+                pass
+            target: dev.Bus | None = bus_by_term_id.get(node_id, None)
+            native_target: ElmTerm | None = terms.get(node_id, None)
+            vset: float = float(controller.usetp)
+            if (controller.uset_mode == StationVoltageSetpointMode.BusTargetVoltage.idx()
+                    and native_target is not None):
+                vset = float(native_target.vtarget)
+            else:
+                pass
+            if target is None or not math.isfinite(vset) or vset <= 0.0:
+                logger.add_warning("Station rated-power control has no valid voltage target",
+                                   device=controller.loc_name, value=node_id)
+            else:
+                # Preserve exact source identifiers for both expanded and native aggregate hosts.
+                owned: Set[str] = set(_ref_id(source_id) for source_id in controller.psym)
+                source: ElmGenstat | ElmSym
+                source_id: str | None
+                parallel_count: int
+                parallel_index: int
+                for source_collection in (dgs_grid.elmgenstats, dgs_grid.elmsyms):
+                    for source in source_collection:
+                        if _ref_id(source.ID) in owned:
+                            parallel_count = _get_parallel_device_count(int(source.ngnum))
+                            for parallel_index in range(parallel_count):
+                                source_id = _get_parallel_device_idtag(
+                                    _ref_id(source.ID), parallel_index, parallel_count)
+                                if source_id is not None:
+                                    owned.add(source_id)
+                                else:
+                                    pass
+                        else:
+                            pass
+                assigned: int = 0
+                generator: dev.Generator | dev.Battery
+                for device_collection in (grid.generators, grid.batteries):
+                    for generator in device_collection:
+                        if (generator.idtag in owned and generator.active
+                                and math.isfinite(generator.Snom) and generator.Snom > 0.0):
+                            # The PF solver supplies the sharing equations using compiled ratings.
+                            generator.control_mode = GeneratorControlMode.V
+                            generator.control_bus = target
+                            generator.Vset = vset
+                            assigned += 1
+                        else:
+                            pass
+                if assigned == 0:
+                    logger.add_warning("Station rated-power control has no active rated source",
+                                       device=controller.loc_name)
+                else:
+                    pass
+        else:
+            pass
 
 
 def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
@@ -6963,13 +7109,17 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
     :param switch_by_cubic_id: Cubicle switches by cubicle identifier.
     :return: Function result.
     """
-    station_controlled: Set[str] = _get_voltage_station_controlled_ids(dgs_grid=dgs_grid)
+    station_controlled: Set[str] = _get_voltage_station_controlled_ids(dgs_grid=dgs_grid, logger=logger)
     controlled_sources = {str(fid).lstrip('#') for root in dgs_grid.elmcomps
                           for fid in root.pelm if fid is not None}
     for elmgenstat in dgs_grid.elmgenstats:
-        # Isolate native conversion failures so independent equipment still imports.
+        # Isolate conversion failure to this equipment row.
         try:
-            if elmgenstat.load_flow_p_mw is not None and elmgenstat.load_flow_q_mvar is not None:
+            # A terminal's configured HVDC P/Q and droop reference remain authoritative.
+            # Exported m:P/m:Q may describe a previous study point, before a setpoint edit.
+            if (elmgenstat.cCategory != 'HVDC Terminal'
+                    and elmgenstat.load_flow_p_mw is not None
+                    and elmgenstat.load_flow_q_mvar is not None):
                 elmgenstat = copy.copy(elmgenstat)
                 unit_count = max(1, int(elmgenstat.ngnum))
                 elmgenstat.pgini = elmgenstat.load_flow_p_mw / unit_count
@@ -7023,7 +7173,9 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                                 parallel_index=parallel_index, parallel_count=parallel_count,
                                 Sbase=grid.Sbase)
                             host.Q = float(elmgenstat.qgini)
-                            if elmgenstat.av_mode == 'constv':
+                            # This is the PF law. The imported dynamic template keeps
+                            # its own controller equations and receives the solved Q.
+                            if voltage_controlled:
                                 host.control_mode = GeneratorControlMode.V
                             elif (elmgenstat.av_mode == 'vdroop'
                                   and use_complete_models_for_injections):
@@ -7049,7 +7201,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             grid.add_static_generator(bus=bus, api_obj=host)
                         if use_complete_models_for_injections and complete_injection_hosts is not None:
                             complete_injection_hosts.append(host)
-                elif elmgenstat.cCategory == 'HVDC Terminal':
+                elif elmgenstat.cCategory == 'HVDC Terminal' and elmgenstat.av_mode != 'vdroop':
                     bus, gen = convert_dgs_staticgen_to_gen(
                         elmgenstat=elmgenstat,
                         stacubic_dict=stacubic_dict,
@@ -7127,6 +7279,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                         parallel_count=parallel_count,
                         Sbase=grid.Sbase
                     )
+                    gen.control_mode = GeneratorControlMode.V
                     _apply_cubicle_switch_state(device=gen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
                                                 switch_by_cubic_id=switch_by_cubic_id)
                     grid.add_generator(bus=bus, api_obj=gen)
@@ -7488,7 +7641,7 @@ def _add_elmscap_series_reactances(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmscap in dgs_grid.elmscaps:
-        # Isolate native conversion failures so independent equipment still imports.
+        # Isolate conversion failure to this equipment row.
         try:
             reactance = convert_dgs_series_capacitor_to_reactance(
                 element=elmscap,
@@ -7497,7 +7650,8 @@ def _add_elmscap_series_reactances(dgs_grid: DgsCircuit,
                 stacubic_dict=stacubic_dict,
                 cubics_by_obj_id=cubics_by_objid,
                 logger=logger,
-                sbase_mva=baseMVA
+                sbase_mva=baseMVA,
+                frequency_hz=grid.fBase
             )
             fold_id = _ref_id(elmscap.fold_id)
             if fold_id is not None and fold_id != "":
@@ -7524,7 +7678,8 @@ def _add_elmsind_series_reactances(dgs_grid: DgsCircuit,
                                    typsind_raw_dict: Dict[str, TypSind],
                                    logger: Logger,
                                    baseMVA: float,
-                                   branch_group_by_id: Dict[str, dev.BranchGroup]) -> None:
+                                   branch_group_by_id: Dict[str, dev.BranchGroup],
+                                   switch_by_cubic_id: Dict[str, StaSwitch]) -> None:
     """
     Add elmsind series reactances.
 
@@ -7537,10 +7692,11 @@ def _add_elmsind_series_reactances(dgs_grid: DgsCircuit,
     :param logger: logger parameter.
     :param baseMVA: baseMVA parameter.
     :param branch_group_by_id: branch_group_by_id parameter.
+    :param switch_by_cubic_id: Cubicle switches by cubicle identifier.
     :return: Function result.
     """
     for elmsind in dgs_grid.elmsinds:
-        # Isolate native conversion failures so independent equipment still imports.
+        # Isolate conversion failure to this equipment row.
         try:
             reactance = convert_dgs_to_series_reactance(
                 element=elmsind,
@@ -7552,6 +7708,11 @@ def _add_elmsind_series_reactances(dgs_grid: DgsCircuit,
                 logger=logger,
                 sbase_mva=baseMVA
             )
+            # A cubicle breaker disconnects the physical reactor even when its
+            # own out-of-service flag remains clear in the DGS equipment row.
+            _apply_cubicle_switch_state(device=reactance, element_id=elmsind.ID,
+                                        cubics_by_objid=cubics_by_objid,
+                                        switch_by_cubic_id=switch_by_cubic_id)
             fold_id = _ref_id(elmsind.fold_id)
             if fold_id is not None and fold_id != "":
                 branch_group = branch_group_by_id.get(fold_id)
@@ -9240,6 +9401,17 @@ def dgs_to_circuit(path: str,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
     )
+    # Native battery energy sources were absent from older export profiles.
+    # Resolve their actual cubicles and service state before RMS preparation.
+    battery: ElmBattery
+    for battery in dgs_grid.elmbatteries:
+        battery_terminal: dev.Bus = get_injection_bus(elm_id=battery.ID,
+            stacubic_dict=sta_cubic_dict, buses=grid.buses,
+            cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
+        battery_active: bool = (battery.outserv == 0 and _is_element_closed_by_cubicle_switches(
+            element_id=battery.ID, cubics_by_objid=cubics_by_objid,
+            switch_by_cubic_id=switch_by_cubic_id))
+        add_native_battery(battery, grid, battery_terminal, battery_active, use_dynamic_information, logger)
     _add_elmlod_loads(
         dgs_grid=dgs_grid,
         grid=grid,
@@ -9265,6 +9437,8 @@ def dgs_to_circuit(path: str,
         bus_by_term_id=bus_by_term_id,
         switch_by_cubic_id=switch_by_cubic_id,
     )
+    _bind_dgs_station_voltage_controls(
+        dgs_grid=dgs_grid, grid=grid, bus_by_term_id=bus_by_term_id, logger=logger)
     # Alex review required: validate the bipolar VSC for balanced/three-phase load flow and short circuit.
     _add_elmvsc_devices(
         dgs_grid=dgs_grid,
@@ -9440,6 +9614,7 @@ def dgs_to_circuit(path: str,
         logger=logger,
         baseMVA=baseMVA,
         branch_group_by_id=branch_group_by_id,
+        switch_by_cubic_id=switch_by_cubic_id,
     )
     _add_elmtr2_transformers(
         dgs_grid=dgs_grid,
@@ -9545,6 +9720,7 @@ def dgs_to_circuit(path: str,
                 pass
             if dynamic_simulation_mode == DynamicSimulationMode.RMS:
                 install_dgs_shunt_controllers(circuit=grid, source=dgs_grid, logger=logger)
+                install_dgs_transformer_controllers(circuit=grid, source=dgs_grid, logger=logger)
             else:
                 pass
             if use_complete_models_for_injections:

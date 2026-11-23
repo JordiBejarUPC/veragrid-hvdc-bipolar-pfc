@@ -137,6 +137,53 @@ def test_elmvac_source_runs_pf_and_rms_under_load() -> None:
     assert np.all(np.isfinite(values))
 
 
+def test_inactive_elmvac_source_is_excluded_from_loaded_pf_and_rms() -> None:
+    """Keep an out-of-service source from changing a supplied network.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    terminal: Bus = Bus(name='Terminal', Vnom=110.0)
+    grid.add_bus(terminal)
+    supplied: ElmVac = make_source()
+    supplied.ID = 'supplied'
+    supplied.loc_name = 'Supplied source'
+    supplied.R1 = 1.0
+    supplied.X1 = 9.0
+    supplied.usetp = 1.0
+    supplied.phisetp = 0.0
+    supplied.Unom = 110.0
+    _add_elmvac_voltage_source(supplied, grid, terminal, Logger())
+    inactive: ElmVac = make_source()
+    inactive.ID = 'inactive'
+    inactive.loc_name = 'Inactive source'
+    inactive.outserv = 1
+    _add_elmvac_voltage_source(inactive, grid, terminal, Logger())
+    grid.add_load(terminal, gce.Load(P=10.0, Q=3.0))
+    prepare_dgs_circuit_for_rms(grid, set(), Logger())
+    assert len(grid.external_grids) == 2
+    assert len(grid.series_reactances) == 2
+    assert not grid.external_grids[1].active
+    assert grid.series_reactances[0].active
+    assert not grid.series_reactances[1].active
+    pf: gce.PowerFlowResults = gce.power_flow(grid)
+    assert pf.converged
+    terminal_index: int = grid.buses.index(terminal)
+    assert abs(pf.voltage[terminal_index]) > 0.5
+    problem: RmsProblemDae = RmsProblemDae(grid, RmsOptions(), pf, logger=Logger())
+    problem.set_events_group(None)
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
+        problem=problem, t0=0.0, t_end=0.01, h=0.001, max_iter=25)
+    times: np.ndarray
+    values: np.ndarray
+    initialized: bool
+    converged: bool
+    times, values, initialized, converged = solver.simulate()
+    assert initialized and converged
+    assert times[-1] == pytest.approx(0.01)
+    assert np.isfinite(values).all()
+
+
 def test_elmvac_ward_equivalent_remains_a_load() -> None:
     """Retain existing Ward net power and shunt conversion.
 
@@ -156,3 +203,52 @@ def test_elmvac_ward_equivalent_remains_a_load() -> None:
     _add_elmvac_loads(dgs, grid, dict(((source.ID, list((0,))),)), Logger(), dict(), dict())
     assert len(grid.loads) == 1 and len(grid.external_grids) == 0
     assert grid.loads[0].P == 8.0 and grid.loads[0].Q == 3.0
+
+
+def test_elmvac_ward_equivalent_runs_loaded_pf_and_rms() -> None:
+    """Exercise the Ward P/Q and admittance host through PF and RMS.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    terminal: Bus = Bus(name='Ward terminal', Vnom=110.0)
+    grid.add_bus(terminal)
+    supply: ElmVac = make_source()
+    supply.ID = 'supply'
+    supply.loc_name = 'Supply'
+    supply.Unom = 110.0
+    _add_elmvac_voltage_source(supply, grid, terminal, Logger())
+    ward: ElmVac = make_source()
+    ward.ID = 'ward'
+    ward.loc_name = 'Ward equivalent'
+    ward.itype = 2
+    ward.Pload = 10.0
+    ward.Pgen = 2.0
+    ward.Qload = 4.0
+    ward.Qgen = 1.0
+    ward.Pzload = 1.0
+    ward.Qzload = 0.5
+    dgs: DgsCircuit = DgsCircuit()
+    dgs.elmvacs.append(ward)
+    _add_elmvac_loads(dgs, grid, dict((('ward', list((0,))),)), Logger(),
+                      dict(), dict())
+    prepare_dgs_circuit_for_rms(grid, set(), Logger())
+    assert len(grid.loads) == 1
+    assert grid.loads[0].P == pytest.approx(8.0)
+    assert grid.loads[0].Q == pytest.approx(3.0)
+    assert grid.loads[0].G == pytest.approx(1.0)
+    assert grid.loads[0].B == pytest.approx(-0.5)
+    pf: gce.PowerFlowResults = gce.power_flow(grid)
+    assert pf.converged
+    problem: RmsProblemDae = RmsProblemDae(grid, RmsOptions(), pf, logger=Logger())
+    problem.set_events_group(None)
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(
+        problem=problem, t0=0.0, t_end=0.01, h=0.001, max_iter=25)
+    times: np.ndarray
+    values: np.ndarray
+    initialized: bool
+    converged: bool
+    times, values, initialized, converged = solver.simulate()
+    assert initialized and converged
+    assert times[-1] == pytest.approx(0.01)
+    assert np.isfinite(values).all()

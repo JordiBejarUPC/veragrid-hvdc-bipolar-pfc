@@ -1,0 +1,517 @@
+{
+  "vm100_job_id": "a5ca8b0968f74626a8de5a5afcff0f83",
+  "source_project": "VeraGrid DGS Fixtures bess 20261109",
+  "native_tool": "PowerFactory 2024",
+  "simulation_mode": "rms",
+  "step_seconds": 0.001,
+  "stop_seconds": 0.2,
+  "event": "ElmBattery.uset=1.02 at 0.1 s",
+  "cases": [
+    {
+      "label": "base_independent",
+      "selector": "",
+      "selection": 0,
+      "values": {
+        "iVIsource": 1,
+        "i_ctrl": 0,
+        "i_mod": 0,
+        "iVacMax": 0,
+        "vsctype": 0,
+        "i_acdc": 0
+      },
+      "source_impedances": {
+        "Rac": 9.999999747378752e-06,
+        "Lac": 9.999999747378752e-05,
+        "Rdc": 0.004000000189989805,
+        "Ldc": 40.0
+      },
+      "load_flow_code": 0,
+      "initialization_code": 0,
+      "simulation_code": 0,
+      "export_code": 0,
+      "samples": 202,
+      "indices": [
+        2,
+        407,
+        0,
+        1,
+        273,
+        274,
+        275,
+        276
+      ],
+      "csv_sha256": "12f2a708b6f32a776d88045f97dc831cc9aecfb7379855648b666af2cdd89220",
+      "dgs_sha256": "0abb161b781424634498fdaf741a2ea88d46a5103f7217a805f95251473463d6",
+      "dgs_bytes": 152804
+    },
+    {
+      "label": "coupled",
+      "selector": "",
+      "selection": 0,
+      "values": {
+        "iVIsource": 0,
+        "i_ctrl": 0,
+        "i_mod": 0,
+        "iVacMax": 0,
+        "vsctype": 0,
+        "i_acdc": 0
+      },
+      "source_impedances": {
+        "Rac": 9.999999747378752e-06,
+        "Lac": 9.999999747378752e-05,
+        "Rdc": 0.004000000189989805,
+        "Ldc": 40.0
+      },
+      "load_flow_code": 0,
+      "initialization_code": 0,
+      "simulation_code": 0,
+      "export_code": 0,
+      "samples": 202,
+      "indices": [
+        2,
+        407,
+        0,
+        1,
+        273,
+        274,
+        275,
+        276
+      ],
+      "csv_sha256": "6c6ed39120e666ef9a86548142c4d8a2a78ecddb08f2a8e964370385aba3f4fb",
+      "dgs_sha256": "b947df93d4873e97923b393c9fa46c1a9a1430073532df6c84a3c7d8f36a2a70",
+      "dgs_bytes": 152804
+    },
+    {
+      "label": "internal_current_control",
+      "selector": "i_ctrl",
+      "selection": 1,
+      "values": {
+        "iVIsource": 1,
+        "i_ctrl": 1,
+        "i_mod": 0,
+        "iVacMax": 0,
+        "vsctype": 0,
+        "i_acdc": 0
+      },
+      "source_impedances": {
+        "Rac": 9.999999747378752e-06,
+        "Lac": 9.999999747378752e-05,
+        "Rdc": 0.004000000189989805,
+        "Ldc": 40.0
+      },
+      "load_flow_code": 0,
+      "initialization_code": 0,
+      "simulation_code": 0,
+      "export_code": 0,
+      "samples": 202,
+      "indices": [
+        2,
+        407,
+        0,
+        1,
+        273,
+        274,
+        275,
+        276
+      ],
+      "csv_sha256": "12f2a708b6f32a776d88045f97dc831cc9aecfb7379855648b666af2cdd89220",
+      "dgs_sha256": "9d03009fe5a29df2e2ec903b3d5f3929e0c204948caa31a7285920dc2b8a4e99",
+      "dgs_bytes": 152804
+    },
+    {
+      "label": "modulation_one",
+      "selector": "i_mod",
+      "selection": 1,
+      "values": {
+        "iVIsource": 1,
+        "i_ctrl": 0,
+        "i_mod": 1,
+        "iVacMax": 0,
+        "vsctype": 0,
+        "i_acdc": 0
+      },
+      "source_impedances": {
+        "Rac": 9.999999747378752e-06,
+        "Lac": 9.999999747378752e-05,
+        "Rdc": 0.004000000189989805,
+        "Ldc": 40.0
+      },
+      "load_flow_code": 0,
+      "initialization_code": 0,
+      "simulation_code": 0,
+      "export_code": 0,
+      "samples": 202,
+      "indices": [
+        2,
+        407,
+        0,
+        1,
+        273,
+        274,
+        275,
+        276
+      ],
+      "csv_sha256": "12f2a708b6f32a776d88045f97dc831cc9aecfb7379855648b666af2cdd89220",
+      "dgs_sha256": "1dceb60186381780dcf0c37f87a42eee5bd3781e2f98dba787f79c71581f12f9",
+      "dgs_bytes": 152804
+    },
+    {
+      "label": "modulation_two",
+      "selector": "i_mod",
+      "selection": 2,
+      "values": {
+        "iVIsource": 1,
+        "i_ctrl": 0,
+        "i_mod": 2,
+        "iVacMax": 0,
+        "vsctype": 0,
+        "i_acdc": 0
+      },
+      "source_impedances": {
+        "Rac": 9.999999747378752e-06,
+        "Lac": 9.999999747378752e-05,
+        "Rdc": 0.004000000189989805,
+        "Ldc": 40.0
+      },
+      "load_flow_code": 0,
+      "initialization_code": 0,
+      "simulation_code": 0,
+      "export_code": 0,
+      "samples": 202,
+      "indices": [
+        2,
+        407,
+        0,
+        1,
+        273,
+        274,
+        275,
+        276
+      ],
+      "csv_sha256": "12f2a708b6f32a776d88045f97dc831cc9aecfb7379855648b666af2cdd89220",
+      "dgs_sha256": "018878c69d153dbc7519decfec46baca3f5a3038850055888233f97cc90362c8",
+      "dgs_bytes": 152804
+    },
+    {
+      "label": "modulation_limit",
+      "selector": "iVacMax",
+      "selection": 1,
+      "values": {
+        "iVIsource": 1,
+        "i_ctrl": 0,
+        "i_mod": 0,
+        "iVacMax": 1,
+        "vsctype": 0,
+        "i_acdc": 0
+      },
+      "source_impedances": {
+        "Rac": 9.999999747378752e-06,
+        "Lac": 9.999999747378752e-05,
+        "Rdc": 0.004000000189989805,
+        "Ldc": 40.0
+      },
+      "load_flow_code": 0,
+      "initialization_code": 0,
+      "simulation_code": 0,
+      "export_code": 0,
+      "samples": 202,
+      "indices": [
+        2,
+        407,
+        0,
+        1,
+        273,
+        274,
+        275,
+        276
+      ],
+      "csv_sha256": "b8c0020bae4a5dfc778d8c068776781704ccb0a24bf5f4ad70f1ac218dc59c47",
+      "dgs_sha256": "93c76d99792f2ef0a1335fb1c5a475b028f5d2a5af5f12c137274b6ce1b1571e",
+      "dgs_bytes": 152804
+    },
+    {
+      "label": "half_bridge",
+      "selector": "vsctype",
+      "selection": 1,
+      "values": {
+        "iVIsource": 1,
+        "i_ctrl": 0,
+        "i_mod": 0,
+        "iVacMax": 0,
+        "vsctype": 1,
+        "i_acdc": 0
+      },
+      "source_impedances": {
+        "Rac": 9.999999747378752e-06,
+        "Lac": 9.999999747378752e-05,
+        "Rdc": 0.004000000189989805,
+        "Ldc": 40.0
+      },
+      "load_flow_code": 0,
+      "initialization_code": 0,
+      "simulation_code": 0,
+      "export_code": 0,
+      "samples": 202,
+      "indices": [
+        2,
+        407,
+        0,
+        1,
+        273,
+        274,
+        275,
+        276
+      ],
+      "csv_sha256": "7180aacfc364624d42aa7c888201256143942339615f872fef8f231f953c6e29",
+      "dgs_sha256": "d5ac2b412dab8e573c898244e2e2c0e422b8aae5cf85cfb4b6af75d49dc164e5",
+      "dgs_bytes": 152804
+    },
+    {
+      "label": "full_bridge",
+      "selector": "vsctype",
+      "selection": 2,
+      "values": {
+        "iVIsource": 1,
+        "i_ctrl": 0,
+        "i_mod": 0,
+        "iVacMax": 0,
+        "vsctype": 2,
+        "i_acdc": 0
+      },
+      "source_impedances": {
+        "Rac": 9.999999747378752e-06,
+        "Lac": 9.999999747378752e-05,
+        "Rdc": 0.004000000189989805,
+        "Ldc": 40.0
+      },
+      "load_flow_code": 0,
+      "initialization_code": 0,
+      "simulation_code": 0,
+      "export_code": 0,
+      "samples": 202,
+      "indices": [
+        2,
+        407,
+        0,
+        1,
+        273,
+        274,
+        275,
+        276
+      ],
+      "csv_sha256": "7180aacfc364624d42aa7c888201256143942339615f872fef8f231f953c6e29",
+      "dgs_sha256": "dacd12834e319478a57d93f4993ad6a1cb22f4fd23ef914cec009e9b64444b12",
+      "dgs_bytes": 152804
+    },
+    {
+      "label": "coupled_internal_current_control",
+      "selector": "i_ctrl",
+      "selection": 1,
+      "values": {
+        "iVIsource": 0,
+        "i_ctrl": 1,
+        "i_mod": 0,
+        "iVacMax": 0,
+        "vsctype": 0,
+        "i_acdc": 0
+      },
+      "source_impedances": {
+        "Rac": 9.999999747378752e-06,
+        "Lac": 9.999999747378752e-05,
+        "Rdc": 0.004000000189989805,
+        "Ldc": 40.0
+      },
+      "load_flow_code": 0,
+      "initialization_code": 0,
+      "simulation_code": 1,
+      "export_code": 0,
+      "dgs_sha256": "c3b42173142088d392bc490a03c17ac1ec3f5107ea4e8c76b0b41c2493cb752f",
+      "dgs_bytes": 152804
+    },
+    {
+      "label": "coupled_modulation_one",
+      "selector": "i_mod",
+      "selection": 1,
+      "values": {
+        "iVIsource": 0,
+        "i_ctrl": 0,
+        "i_mod": 1,
+        "iVacMax": 0,
+        "vsctype": 0,
+        "i_acdc": 0
+      },
+      "source_impedances": {
+        "Rac": 9.999999747378752e-06,
+        "Lac": 9.999999747378752e-05,
+        "Rdc": 0.004000000189989805,
+        "Ldc": 40.0
+      },
+      "load_flow_code": 0,
+      "initialization_code": 0,
+      "simulation_code": 0,
+      "export_code": 0,
+      "samples": 202,
+      "indices": [
+        2,
+        407,
+        0,
+        1,
+        273,
+        274,
+        275,
+        276
+      ],
+      "csv_sha256": "938194e7d72cb674981878cac0bcc0068522c83db5f9d818c9252b7b2f0ba7bb",
+      "dgs_sha256": "2c30b5b44c5bedadc2b7cea347228bb4f6c3b26e7954e52ff239c73e540d5414",
+      "dgs_bytes": 152804
+    },
+    {
+      "label": "coupled_modulation_two",
+      "selector": "i_mod",
+      "selection": 2,
+      "values": {
+        "iVIsource": 0,
+        "i_ctrl": 0,
+        "i_mod": 2,
+        "iVacMax": 0,
+        "vsctype": 0,
+        "i_acdc": 0
+      },
+      "source_impedances": {
+        "Rac": 9.999999747378752e-06,
+        "Lac": 9.999999747378752e-05,
+        "Rdc": 0.004000000189989805,
+        "Ldc": 40.0
+      },
+      "load_flow_code": 0,
+      "initialization_code": 0,
+      "simulation_code": 0,
+      "export_code": 0,
+      "samples": 202,
+      "indices": [
+        2,
+        407,
+        0,
+        1,
+        273,
+        274,
+        275,
+        276
+      ],
+      "csv_sha256": "938194e7d72cb674981878cac0bcc0068522c83db5f9d818c9252b7b2f0ba7bb",
+      "dgs_sha256": "27362ef0c8c98322912759c097ddb4036302fcbbb9e67ff95acf50714db90d0d",
+      "dgs_bytes": 152804
+    },
+    {
+      "label": "coupled_modulation_limit",
+      "selector": "iVacMax",
+      "selection": 1,
+      "values": {
+        "iVIsource": 0,
+        "i_ctrl": 0,
+        "i_mod": 0,
+        "iVacMax": 1,
+        "vsctype": 0,
+        "i_acdc": 0
+      },
+      "source_impedances": {
+        "Rac": 9.999999747378752e-06,
+        "Lac": 9.999999747378752e-05,
+        "Rdc": 0.004000000189989805,
+        "Ldc": 40.0
+      },
+      "load_flow_code": 0,
+      "initialization_code": 0,
+      "simulation_code": 0,
+      "export_code": 0,
+      "samples": 202,
+      "indices": [
+        2,
+        407,
+        0,
+        1,
+        273,
+        274,
+        275,
+        276
+      ],
+      "csv_sha256": "c6a705565262c42168fbe5d17f0faf33e2817e6092a5173adb83b0c31b5d1418",
+      "dgs_sha256": "719893558c9bcdf6463a87a5b031f89fb0cc4a38553a877893f077baee3e4074",
+      "dgs_bytes": 152804
+    },
+    {
+      "label": "coupled_half_bridge",
+      "selector": "vsctype",
+      "selection": 1,
+      "values": {
+        "iVIsource": 0,
+        "i_ctrl": 0,
+        "i_mod": 0,
+        "iVacMax": 0,
+        "vsctype": 1,
+        "i_acdc": 0
+      },
+      "source_impedances": {
+        "Rac": 9.999999747378752e-06,
+        "Lac": 9.999999747378752e-05,
+        "Rdc": 0.004000000189989805,
+        "Ldc": 40.0
+      },
+      "load_flow_code": 0,
+      "initialization_code": 0,
+      "simulation_code": 0,
+      "export_code": 0,
+      "samples": 202,
+      "indices": [
+        2,
+        407,
+        0,
+        1,
+        273,
+        274,
+        275,
+        276
+      ],
+      "csv_sha256": "12183e2763d4d4affb2aaf39b8e86b8d430f990d4e82a56c198f20241ede214c",
+      "dgs_sha256": "22b1fa3d9536de1c724e092892dd62e87bed178700b81169757c3a5d06e3e04c",
+      "dgs_bytes": 152804
+    },
+    {
+      "label": "coupled_full_bridge",
+      "selector": "vsctype",
+      "selection": 2,
+      "values": {
+        "iVIsource": 0,
+        "i_ctrl": 0,
+        "i_mod": 0,
+        "iVacMax": 0,
+        "vsctype": 2,
+        "i_acdc": 0
+      },
+      "source_impedances": {
+        "Rac": 9.999999747378752e-06,
+        "Lac": 9.999999747378752e-05,
+        "Rdc": 0.004000000189989805,
+        "Ldc": 40.0
+      },
+      "load_flow_code": 0,
+      "initialization_code": 0,
+      "simulation_code": 0,
+      "export_code": 0,
+      "samples": 202,
+      "indices": [
+        2,
+        407,
+        0,
+        1,
+        273,
+        274,
+        275,
+        276
+      ],
+      "csv_sha256": "a47dd3e128c96f93b5f6e0535c894b1bef118093730385addfe26518e58fcc17",
+      "dgs_sha256": "ecd3de500c530cf1eb04de92a8a6f1278f87b1c06e52ba7d39c20e49d1d0010b",
+      "dgs_bytes": 152804
+    }
+  ]
+}

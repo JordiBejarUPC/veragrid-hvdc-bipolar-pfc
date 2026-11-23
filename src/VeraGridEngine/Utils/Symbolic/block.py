@@ -2610,6 +2610,8 @@ class Block:
             substitutions[old_var] = new_var
 
         for old_var, replacement_var in var_mapping.items():
+            # Keep procedural expressions under the same identity-based
+            # substitution rules as the ordinary symbolic equations.
             procedural_var_mapping[old_var] = replacement_var
 
         for i, eq in enumerate(self.algebraic_eqs):
@@ -2978,7 +2980,7 @@ def _get_pair_index(i: int, j: int, n: int) -> int:
 class _BlockClassificationData:
     """Prepare a read-only flat model view once per classification invocation."""
 
-    __slots__ = ("_equations", "_sections", "_attributes", "_equation_key")
+    __slots__ = ("_equations", "_sections", "_attributes", "_equation_key", "_variable_uids")
 
     def __init__(self, block: Block) -> None:
         """Collect the same equations and variable roles as copy/unify did.
@@ -3008,7 +3010,12 @@ class _BlockClassificationData:
             flat.state_eqs, flat.algebraic_eqs, flat.differential_eqs,
         )
         self._attributes: Dict[int, str] = _get_var_attribute_mapping(flat)
+        # A category needs every equation dependency aligned. A partial match
+        # cannot provide consistent gather columns for all model instances.
+        variable: Var
         equation: Expr
+        self._variable_uids: set[int] = set(variable.uid for equation in self._equations
+                                           for variable in equation.get_vars())
         self._equation_key: Tuple[str, ...] = tuple(sorted(
             structural_hash(equation) for equation in self._equations
         ))
@@ -3036,7 +3043,9 @@ class _BlockClassificationData:
         # A class must be exact: the per-variable equivalence lists need every variable of both models paired.
         # A model that reuses one variable where its peers read two (e.g. a reference machine whose frame is its
         # own speed) pairs more representative than candidate variables and stays apart.
-        if len(alignment) == 0 or len(alignment) != len(candidate_vars):
+        if (len(alignment) == 0 or len(alignment) != len(candidate_vars)
+                or set(alignment) != self._variable_uids
+                or set(alignment.values()) != other._variable_uids):
             return dict()
         else:
             pass

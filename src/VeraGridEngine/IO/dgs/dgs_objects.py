@@ -1567,6 +1567,10 @@ class ElmVscmono(DGSElement):
         "i_mod",
         "iVIsource",
         "iVacMax",
+        "Rac",
+        "Lac",
+        "Rdc",
+        "Ldc",
         "Pmmax",
         "Kd",
         "Td",
@@ -1615,6 +1619,10 @@ class ElmVscmono(DGSElement):
         DgsProperty("i_mod", "i", "Native modulation selector", py_name="i_mod", optional=True),
         DgsProperty("iVIsource", "i", "Independent AC and DC voltage/current source model", py_name="iVIsource", optional=True),
         DgsProperty("iVacMax", "i", "Consider modulation index limit", py_name="iVacMax", optional=True),
+        DgsProperty("Rac", "r", "Independent AC source resistance in ohm", py_name="Rac", optional=True),
+        DgsProperty("Lac", "r", "Independent AC source inductance in mH", py_name="Lac", optional=True),
+        DgsProperty("Rdc", "r", "Independent DC source resistance in ohm", py_name="Rdc", optional=True),
+        DgsProperty("Ldc", "r", "Independent DC source inductance in mH", py_name="Ldc", optional=True),
         DgsProperty("Pmmax", "r", "Maximum PWM factor", py_name="Pmmax", optional=True),
         DgsProperty("Kd", "r", "Integrated current controller d-axis proportional gain", py_name="Kd", optional=True),
         DgsProperty("Td", "r", "Integrated current controller d-axis integration time constant", py_name="Td", optional=True),
@@ -1678,6 +1686,10 @@ class ElmVscmono(DGSElement):
         self.i_mod: int | None = None
         self.iVIsource: int | None = None
         self.iVacMax: int | None = None
+        self.Rac: float | None = None
+        self.Lac: float | None = None
+        self.Rdc: float | None = None
+        self.Ldc: float | None = None
         self.Pmmax: float | None = None
         self.Kd: float | None = None
         self.Td: float | None = None
@@ -1885,10 +1897,17 @@ class ElmSind(DGSElement):
         "typ_id",
         "ucn",
         "Sn",
+        "Curn",
+        "systp",
         "uk",
+        "ukr",
         "Pcu",
+        "Zd",
         "rrea",
         "xrea",
+        "lrea",
+        "R0toR1",
+        "X0toX1",
         "Rin",
         "initial_resistance_column_declared",
         "outserv",
@@ -1907,10 +1926,17 @@ class ElmSind(DGSElement):
 
         DgsProperty('ucn', 'r', 'Rated Voltage in kV', py_name='ucn'),
         DgsProperty('Sn', 'r', 'Rated Power in MVA', py_name='Sn'),
+        DgsProperty('Curn', 'r', 'Rated Current in kA', py_name='Curn', optional=True),
+        DgsProperty('systp', 'i', 'AC, DC or AC/BI system type', py_name='systp', optional=True),
         DgsProperty('uk', 'r', 'Short-Circuit Voltage uk in %', py_name='uk'),
+        DgsProperty('ukr', 'r', 'Real part of short-circuit voltage in %', py_name='ukr', optional=True),
         DgsProperty('Pcu', 'r', 'Copper Losses in kW', py_name='Pcu'),
+        DgsProperty('Zd', 'r', 'Absolute impedance in Ohm', py_name='Zd', optional=True),
         DgsProperty('rrea', 'r', 'Series resistance in Ohm', py_name='rrea', optional=True),
         DgsProperty('xrea', 'r', 'Series reactance in Ohm', py_name='xrea', optional=True),
+        DgsProperty('lrea', 'r', 'Series inductance in mH', py_name='lrea', optional=True),
+        DgsProperty('R0toR1', 'r', 'Zero-to-positive resistance ratio', py_name='R0toR1', optional=True),
+        DgsProperty('X0toX1', 'r', 'Zero-to-positive reactance ratio', py_name='X0toX1', optional=True),
         DgsProperty(
             's:Rin',
             'r',
@@ -1932,10 +1958,17 @@ class ElmSind(DGSElement):
 
         self.ucn: float = 0.0
         self.Sn: float = 0.0
+        self.Curn: float | None = None
+        self.systp: int | None = None
         self.uk: float = 0.0
+        self.ukr: float | None = None
         self.Pcu: float = 0.0
+        self.Zd: float | None = None
         self.rrea: float | None = None
         self.xrea: float | None = None
+        self.lrea: float | None = None
+        self.R0toR1: float | None = None
+        self.X0toX1: float | None = None
         self.Rin: float | None = None
         self.initial_resistance_column_declared: bool = False
 
@@ -2123,11 +2156,47 @@ class ElmVac(DGSElement):
         self.nphase: int | None = None
 
 
+class ElmBattery(DGSElement):
+    """Native DC battery voltage source with physical internal R/L."""
+
+    __slots__ = ('ID', 'OP', 'loc_name', 'for_name', 'fold_id', 'outserv',
+                 'Unom', 'uset', 'Ri', 'Li')
+    element_type = 'ElmBattery'
+    properties_list = [
+        DgsProperty('FID', 'a:40', 'Unique identifier', py_name='ID'),
+        DgsProperty('OP', 'a:1', 'Operation', py_name='OP'),
+        DgsProperty('loc_name', 'a:80', 'Name', py_name='loc_name'),
+        DgsProperty('for_name', 'a:100', 'Foreign key', py_name='for_name'),
+        DgsProperty('fold_id', 'p', 'Parent folder', py_name='fold_id'),
+        DgsProperty('outserv', 'i', 'Out of service', py_name='outserv'),
+        DgsProperty('Unom', 'r', 'Nominal voltage in kV', py_name='Unom', optional=True),
+        DgsProperty('uset', 'r', 'Configured voltage setpoint in pu', py_name='uset', optional=True),
+        DgsProperty('Ri', 'r', 'Internal resistance in ohms', py_name='Ri', optional=True),
+        DgsProperty('Li', 'r', 'Internal inductance in mH', py_name='Li', optional=True),
+    ]
+
+    def __init__(self) -> None:
+        """Preserve absent physical fields rather than inventing source data.
+
+        :return: None.
+        """
+        self.ID: str = ''
+        self.OP: str = ''
+        self.loc_name: str = ''
+        self.for_name: str = ''
+        self.fold_id: str = ''
+        self.outserv: int = 0
+        self.Unom: float | None = None
+        self.uset: float | None = None
+        self.Ri: float | None = None
+        self.Li: float | None = None
+
+
 class ElmDcibi(DGSElement):
     """Retain a two-terminal native DC current source without solved targets."""
 
     __slots__ = ('ID', 'OP', 'loc_name', 'for_name', 'fold_id', 'outserv',
-                 'Inom', 'isetp', 'Gi', 'Ci')
+                 'Inom', 'isetp', 'Gi', 'Ci', 'iBlock', 'c_pmod')
     element_type = 'ElmDcibi'
     properties_list = [
         DgsProperty('FID', 'a:40', 'Unique identifier', py_name='ID'),
@@ -2140,6 +2209,8 @@ class ElmDcibi(DGSElement):
         DgsProperty('isetp', 'r', 'Configured current in pu', py_name='isetp', optional=True),
         DgsProperty('Gi', 'r', 'Internal conductance in S', py_name='Gi', optional=True),
         DgsProperty('Ci', 'r', 'Internal capacitance in uF', py_name='Ci', optional=True),
+        DgsProperty('iBlock', 'i', 'Block if part of isolated area', py_name='iBlock', optional=True),
+        DgsProperty('c_pmod', 'p', 'Optional current-input composite model', py_name='c_pmod', optional=True),
     ]
 
     def __init__(self) -> None:
@@ -2157,6 +2228,8 @@ class ElmDcibi(DGSElement):
         self.isetp: float | None = None
         self.Gi: float | None = None
         self.Ci: float | None = None
+        self.iBlock: int | None = None
+        self.c_pmod: str | None = None
 
 
 class ElmValve(DGSElement):
@@ -2536,14 +2609,23 @@ class ElmShnt(DGSElement):
 
 
 class ElmStactrl(DGSElement):
-    """Station controller. Read only: only the sources it drives and its control mode are imported, and
-    its sources are not written back to DGS. Without an exported control mode it controls nothing (-1)."""
+    """Read-only station ownership and voltage-control metadata.
+
+    Source references are not written back to DGS. Without an exported control
+    mode the controller owns no sources (-1).
+    """
     __slots__ = (
         "ID",
         "loc_name",
         "fold_id",
         "outserv",
         "i_ctrl",
+        "imode",
+        "cpCtrlNode",
+        "rembar",
+        "refbar",
+        "usetp",
+        "uset_mode",
         "psym",
     )
     element_type = 'ElmStactrl'
@@ -2553,6 +2635,12 @@ class ElmStactrl(DGSElement):
         DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
         DgsProperty('outserv', 'i', 'Out of service', py_name='outserv'),
         DgsProperty('i_ctrl', 'i', 'Control mode: 0 voltage control', py_name='i_ctrl'),
+        DgsProperty('imode', 'i', 'Reactive power distribution', py_name='imode', optional=True),
+        DgsProperty('cpCtrlNode', 'p', 'Controlled station bus', py_name='cpCtrlNode', optional=True),
+        DgsProperty('rembar', 'p', 'Remote controlled station bus', py_name='rembar', optional=True),
+        DgsProperty('refbar', 'p', 'Reference station bus', py_name='refbar', optional=True),
+        DgsProperty('usetp', 'r', 'Station voltage target', py_name='usetp', optional=True),
+        DgsProperty('uset_mode', 'i', 'Station voltage target selection', py_name='uset_mode', optional=True),
     ]
 
     def __init__(self) -> None:
@@ -2561,6 +2649,12 @@ class ElmStactrl(DGSElement):
         self.fold_id: str = ""
         self.outserv: int = 0
         self.i_ctrl: int = -1
+        self.imode: int = 3
+        self.cpCtrlNode: str = ""
+        self.rembar: str = ""
+        self.refbar: str = ""
+        self.usetp: float = 1.0
+        self.uset_mode: int = 0
         self.psym: List[str] = list()
 
     @classmethod
@@ -3025,9 +3119,45 @@ class ElmTr2(DGSElement):
         "i_eahv",
         "i_ealv",
         "c_nntap",
+        "iIntTapCtrl",
+        "Tctrl",
+        "Kqctrl",
+        "Kpctrl",
+        "imldc",
+        "psetp",
+        "psp_low",
+        "psp_up",
+        "qsetp",
+        "qsp_low",
+        "qsp_up",
+        "i_cont",
+        "i_rem",
+        "p_rem",
+        "p_cub",
+        "uset_mode",
+        "iMeasLoc",
+        "nntap2",
     )
     element_type = 'ElmTr2'
     properties_list = [
+        DgsProperty('iIntTapCtrl', 'i', 'Use integrated RMS tap controller', py_name='iIntTapCtrl', optional=True),
+        DgsProperty('Tctrl', 'r', 'Tap controller time constant in seconds', py_name='Tctrl', optional=True),
+        DgsProperty('Kqctrl', 'r', 'Tap sensitivity in tap per MVAr', py_name='Kqctrl', optional=True),
+        DgsProperty('Kpctrl', 'r', 'Tap sensitivity in tap per MW', py_name='Kpctrl', optional=True),
+        DgsProperty('imldc', 'a:8', 'Native tap control mode: V, P or Q', py_name='imldc', optional=True),
+        DgsProperty('psetp', 'r', 'Active-power setpoint in MW', py_name='psetp', optional=True),
+        DgsProperty('psp_low', 'r', 'Lower active-power bound in MW', py_name='psp_low', optional=True),
+        DgsProperty('psp_up', 'r', 'Upper active-power bound in MW', py_name='psp_up', optional=True),
+        DgsProperty('qsetp', 'r', 'Reactive-power setpoint in MVAr', py_name='qsetp', optional=True),
+        DgsProperty('qsp_low', 'r', 'Lower reactive-power bound in MVAr', py_name='qsp_low', optional=True),
+        DgsProperty('qsp_up', 'r', 'Upper reactive-power bound in MVAr', py_name='qsp_up', optional=True),
+        DgsProperty('i_cont', 'i', 'Continuous rather than discrete tap adjustment', py_name='i_cont', optional=True),
+        DgsProperty('i_rem', 'i', 'Use remote controlled node', py_name='i_rem', optional=True),
+        DgsProperty('p_rem', 'p', 'Remote controlled terminal', py_name='p_rem', optional=True),
+        DgsProperty('p_cub', 'p', 'Controlled branch cubicle', py_name='p_cub', optional=True),
+        DgsProperty('uset_mode', 'i', 'Voltage setpoint source: local or bus target', py_name='uset_mode', optional=True),
+        DgsProperty('iMeasLoc', 'i', 'Tap controller measurement location', py_name='iMeasLoc', optional=True),
+        DgsProperty('nntap2', 'i', 'Second tap changer position', py_name='nntap2', optional=True),
         DgsProperty('ID', 'a:40', 'Unique identifier for DGS file', py_name='ID'),
         DgsProperty('loc_name', 'a:40', 'Name', py_name='loc_name'),
         DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
@@ -3059,6 +3189,25 @@ class ElmTr2(DGSElement):
     ]
 
     def __init__(self) -> None:
+        # Retain optional native controller selectors even before dynamic binding.
+        self.iIntTapCtrl: int = 0
+        self.Tctrl: float = 0.5
+        self.Kqctrl: float = 0.1
+        self.Kpctrl: float = 0.1
+        self.imldc: str = "V"
+        self.psetp: float = 0.0
+        self.psp_low: float = 0.0
+        self.psp_up: float = 0.0
+        self.qsetp: float = 0.0
+        self.qsp_low: float = 0.0
+        self.qsp_up: float = 0.0
+        self.i_cont: int = 0
+        self.i_rem: int = 0
+        self.p_rem: str = ""
+        self.p_cub: str = ""
+        self.uset_mode: int = 0
+        self.iMeasLoc: int = 0
+        self.nntap2: int = 0
         self.ID: str = ""
         self.loc_name: str = ""
         self.fold_id: str = ""

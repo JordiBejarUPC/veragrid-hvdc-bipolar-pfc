@@ -66,13 +66,14 @@ class _ScalarRmsInitializationProblem(RmsProblemTemplate):
 
         :return: None.
         """
-        super().__init__()
+        super().__init__(use_block_string_cache=False)
         self.grid: MultiCircuit | None = None
         self.y = Var("y")
         self.options = RmsOptions(
             initialization_method=RmsInitializationMethod.ConsistentNewton,
             tolerance=1.0e-10,
             max_iter=20,
+            use_block_string_cache=False,
         )
         self.init_guess = {self.y.uid: 9.0}
         self.event_params_init_dict = {}
@@ -207,6 +208,7 @@ class _ExcAC3AFeasibilityProblem(_ScalarRmsInitializationProblem):
             initialization_method=RmsInitializationMethod.ConsistentNewton,
             tolerance=1.0e-10,
             max_iter=20,
+            use_block_string_cache=False,
         )
         self.init_guess = {self.y.uid: 9.0}
         self.sys_block = Block(
@@ -391,7 +393,8 @@ def test_native_rms_initialization_selection_and_residuals(
         pf = power_flow(grid=grid, scn_idx=0)
     else:
         pass
-    options: RmsOptions = RmsOptions(problem_type=formulation, initialization_method=method, tolerance=1e-6)
+    options: RmsOptions = RmsOptions(problem_type=formulation, initialization_method=method, tolerance=1e-6,
+                                     use_block_string_cache=False)
     problem: RmsProblemTemplate = build_rms_problem(grid=grid, options=options, pf_results=pf)
     assert isinstance(problem, (RmsProblemDae, RmsProblemDaeVec, RmsProblemDaeFullVec, RmsProblemPhasor))
     # Native PB constructors retain seeds; this existing binding prepares
@@ -420,7 +423,8 @@ def test_native_rms_newton_corrects_seeded_algebraic_values(formulation: RmsProb
         grid, pf = build_current_balance_load_case(((0.2, 0.04),), 2.0, 0.97)
     else:
         grid, pf = build_supported_vectorized_ac_load_case()
-    options: RmsOptions = RmsOptions(problem_type=formulation, initialization_method=RmsInitializationMethod.ConsistentNewton, tolerance=1e-8)
+    options: RmsOptions = RmsOptions(problem_type=formulation, initialization_method=RmsInitializationMethod.ConsistentNewton, tolerance=1e-8,
+                                     use_block_string_cache=False)
     problem: RmsProblemTemplate = build_rms_problem(grid=grid, options=options, pf_results=pf)
     assert isinstance(problem, (RmsProblemDae, RmsProblemDaeVec, RmsProblemDaeFullVec, RmsProblemPhasor))
     problem.set_events_group(RmsEventsGroup(name="Reduced initialization perturbation"))

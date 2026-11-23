@@ -96,6 +96,7 @@ def get_line_rms_template(vfactory: VarFactory, name: str = "Line_rms_template")
     # targets. The root only exposes the external terminal interface, while the
     # recursive RMS/EMT mapper visits this physical line block directly.
     block.api_obj_mapping = {
+        ParamPowerFlowReferenceType.device_active: u,
         ParamPowerFlowReferenceType.g: g,
         ParamPowerFlowReferenceType.b: b,
         ParamPowerFlowReferenceType.bsh: bsh,

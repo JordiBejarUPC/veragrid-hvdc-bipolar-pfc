@@ -48,6 +48,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     GradientLimiterLogic,
     HardSaturationLogic,
     MovingAverageLogic,
+    PickupDropoffLogic,
     SampledValueLogic,
     TimeDelayLogic,
 )
@@ -813,12 +814,12 @@ def apply_procedural_initializers(
 ) -> None:
     """Promote deterministic procedural startup values into the init graph.
 
-    Pure sampling, delay-history, gradient, saturation and startup-deterministic
-    latch entries all have a well-defined first value. Their outputs remain in
-    ``mode_dict`` at runtime, but their first value must participate in the same
-    dependency graph as ordinary initialization equations. Timed relay and
-    switching entries are deliberately excluded because their retained fallback
-    is part of their startup contract and is reconciled by the boundary updater.
+    Pure sampling, delay-history, gradient, saturation, zero-delay relays and
+    startup-deterministic latches have a well-defined first value. Their outputs
+    remain in ``mode_dict`` at runtime, but their first value participates in the
+    same dependency graph as ordinary initialization equations. Delayed relays
+    and switching entries retain their declared startup fallback until the
+    boundary updater advances their state.
 
     :param mdl: Symbolic block whose procedural entries are inspected.
     :param init_event: Runtime initialization equations updated in place.
@@ -834,6 +835,21 @@ def apply_procedural_initializers(
             source_expression = _coerce_procedural_initial_expression(
                 expression=procedural_entry.source_expr,
             )
+        elif isinstance(procedural_entry, PickupDropoffLogic):
+            output_var_name = procedural_entry.output_var_name
+            output_var_uid = procedural_entry.output_var_uid
+            pickup_start: Expr = _coerce_procedural_initial_expression(
+                procedural_entry.pickup_delay_expr).simplify()
+            drop_start: Expr = _coerce_procedural_initial_expression(
+                procedural_entry.drop_delay_expr).simplify()
+            if (isinstance(pickup_start, Const) and pickup_start.value == 0.0
+                    and isinstance(drop_start, Const) and drop_start.value == 0.0):
+                # A zero-delay relay is memoryless at startup. Its Boolean
+                # input must participate in initialization just like a sample.
+                source_expression = _coerce_procedural_boolean_initial_expression(
+                    procedural_entry.bool_expr)
+            else:
+                source_expression = None
         elif isinstance(procedural_entry, FixedSampleLogic):
             output_var_name = procedural_entry.output_var_name
             output_var_uid = None
@@ -1284,6 +1300,60 @@ def build_explicit_init_graph(
         mdl=mdl,
         direct_initializers=direct_initializers,
     )
+    # A declared inc(output) also seeds the private retained relay when the
+    # runtime assignment is output = picdro(...). Its generated zero fallback
+    # must not contradict the native startup value of that same signal.
+    relay_output_uids: set[int] = set()
+    startup_block: Block
+    startup_logic: ProceduralLogicBase
+    for startup_block in mdl.get_all_blocks():
+        for startup_logic in startup_block.procedural_logic:
+            if isinstance(startup_logic, PickupDropoffLogic) and startup_logic.output_var_uid is not None:
+                relay_output_uids.add(startup_logic.output_var_uid)
+            else:
+                pass
+    relay_target: Var
+    relay_expression: Expr
+    for relay_target, relay_expression in direct_initializers.items():
+        declared_start: Expr | Const | None = init_vars.get(relay_target, None)
+        if (isinstance(relay_expression, Var) and relay_expression.uid in relay_output_uids
+                and relay_expression.uid not in preserved_uids
+                and declared_start is not None
+                and not (isinstance(declared_start, Const) and declared_start.value is None)):
+            relay_start_is_cyclic: bool = any(
+                initialization_dependency_reaches_uid(
+                    variable, relay_expression.uid, init_vars, set())
+                for variable in get_expression_vars(declared_start))
+            if relay_start_is_cyclic:
+                pass
+            else:
+                init_vars[relay_expression] = declared_start
+                init_event[relay_expression] = declared_start
+        else:
+            pass
+
+    # Startup selectors can make a runtime feedback path inactive. Reduce
+    # assignments with declared literal startup values before discovering their
+    # dependencies; otherwise lastvalue(output) falsely closes that inactive loop.
+    startup_constants: Dict[Var, Expr] = dict()
+    startup_variable: Var
+    startup_expression: Expr | Const
+    for startup_variable, startup_expression in init_vars.items():
+        if (isinstance(startup_expression, Const) and startup_expression.value is not None
+                and startup_variable.uid not in preserved_uids):
+            startup_constants[startup_variable] = startup_expression
+        else:
+            pass
+    for startup_variable, startup_expression in direct_initializers.items():
+        reduced_expression: Expr = startup_expression.subs(startup_constants).simplify()
+        reduced_uids: set[int] = set(variable.uid for variable in get_expression_vars(reduced_expression))
+        inactive_dependency_removed: bool = any(
+            variable not in startup_constants and variable.uid not in reduced_uids
+            for variable in get_expression_vars(startup_expression))
+        if inactive_dependency_removed:
+            direct_initializers[startup_variable] = reduced_expression
+        else:
+            pass
     add_direct_algebraic_init_dependencies(
         init_vars=init_vars,
         direct_initializers=direct_initializers,
@@ -1656,6 +1726,90 @@ def build_explicit_external_uid_values(
     return external_uid_values
 
 
+def seed_unresolved_state_output_identities(
+        mdl: Block,
+        declared_initializers: Dict[Var, Union[Expr, Const]],
+        initial_seeds: Dict[int, float | int | complex | None],
+        resolved_values: Dict[int, float],
+) -> Dict[int, float]:
+    """Resolve an unseeded affine lag whose initial condition is an identity.
+
+    A declared ``inc(x)=y`` cannot determine x when the active output law is
+    ``y=x``. Only in that case, and without an external y seed, use the
+    differential equation's affine equilibrium to seed y. This retains the
+    declared initializer and leaves integrators and genuine constraints alone.
+
+    :param mdl: Complete equipment hierarchy after explicit evaluation.
+    :param declared_initializers: Actual initialization graph, before evaluation.
+    :param initial_seeds: Caller-supplied operating point, before this pass.
+    :param resolved_values: Values actually resolved by this pass, without defaults.
+    :return: Missing output seeds needed to make identity initializers meaningful.
+    """
+    direct_assignments: Dict[Var, Expr] = dict()
+    collect_direct_algebraic_initializers(mdl, direct_assignments)
+    seeds: Dict[int, float] = dict()
+    owner: Block
+    state: Var
+    state_equation: Expr
+    for owner in mdl.get_all_blocks():
+        for state, state_equation in zip(owner.state_vars, owner.state_eqs):
+            initializer: Expr | Const | None = declared_initializers.get(state, None)
+            if (isinstance(initializer, Var)
+                    and initial_seeds.get(state.uid, None) is None
+                    and resolved_values.get(initializer.uid, None) is None):
+                output_equation: Expr | None = direct_assignments.get(initializer, None)
+                if output_equation is None:
+                    pass
+                else:
+                    # Check the active relation analytically in x. Other
+                    # operands must have real resolved startup values, rather
+                    # than the ones used to allocate the numerical work vector.
+                    try:
+                        output_slope: Expr = output_equation.diff(state).simplify()
+                        state_slope: Expr = state_equation.diff(state).simplify()
+                    except ValueError:
+                        output_slope = state
+                        state_slope = state
+                    affine: bool = not any(
+                        variable.uid == state.uid
+                        for expression in (output_slope, state_slope)
+                        for variable in expression.get_vars())
+                    if affine:
+                        zero_state: Dict[Var, Const] = dict(((state, Const(0.0)),))
+                        output_intercept: Expr = output_equation.subs(zero_state).simplify()
+                        state_intercept: Expr = state_equation.subs(zero_state).simplify()
+                        expressions: Tuple[Expr, ...] = (
+                            output_slope, output_intercept, state_slope, state_intercept)
+                        known: bool = all(
+                            resolved_values.get(variable.uid, None) is not None
+                            for expression in expressions for variable in expression.get_vars())
+                        if known:
+                            output_gain: float = float(output_slope.eval_uid(resolved_values))
+                            output_offset: float = float(output_intercept.eval_uid(resolved_values))
+                            state_gain: float = float(state_slope.eval_uid(resolved_values))
+                            state_offset: float = float(state_intercept.eval_uid(resolved_values))
+                            if (np.all(np.isfinite((output_gain, output_offset, state_gain, state_offset)))
+                                    and abs(output_gain - 1.0) <= 1.0e-12
+                                    and abs(output_offset) <= 1.0e-12 and state_gain != 0.0):
+                                # Seed the missing output, not a replacement
+                                # inc(): replay will propagate it through the
+                                # original initialization and sampled parameters.
+                                equilibrium: float = -state_offset / state_gain
+                                if np.isfinite(equilibrium):
+                                    seeds[initializer.uid] = equilibrium
+                                else:
+                                    pass
+                            else:
+                                pass
+                        else:
+                            pass
+                    else:
+                        pass
+            else:
+                pass
+    return seeds
+
+
 def init_explicit_common(
         mdl: Block,
         sys_vars: Dict[int, Var],
@@ -1998,6 +2152,65 @@ def init_explicit_common(
             else:
                 pass
 
+
+    # An unseeded output/state identity can otherwise read a work-vector one
+    # and incorrectly turn it into an authoritative differential state. Use
+    # only resolved bindings to recognize that case, then replay the original
+    # graph so every dependent state and sampled startup parameter is refreshed.
+    resolved_values: Dict[int, float] = dict()
+    value_store: Dict[int, float | int | complex | None] | Dict[int, float]
+    for value_store in (init_guess, event_param_init_dict,
+                        external_uid_values if external_uid_values is not None else dict()):
+        for uid, val in value_store.items():
+            if val is not None and not isinstance(val, complex):
+                resolved_values[uid] = float(val)
+            else:
+                pass
+    parameter_uid: int
+    parameter_index: int
+    for parameter_uid, parameter_index in uid2idx_params.items():
+        resolved_values[parameter_uid] = float(numeric_params_array[parameter_index])
+    # Propagate knowledge through the declared graph as well as values. A
+    # downstream expression evaluated from an unresolved work-vector entry
+    # must not qualify as evidence for another state's equilibrium.
+    for var in topo_order:
+        equation_known: bool = all(
+            dependency.uid in resolved_values or dependency.uid == var.uid
+            for dependency in get_expression_vars(dic_total[var]))
+        if equation_known:
+            val = (working_event_param_init_dict.get(var.uid, None) if var in init_event
+                   else working_init_guess.get(var.uid, None))
+            if val is not None and not isinstance(val, complex):
+                resolved_values[var.uid] = float(val)
+            else:
+                pass
+        else:
+            pass
+    identity_seeds: Dict[int, float] = seed_unresolved_state_output_identities(
+        mdl=mdl, declared_initializers=dic_total, initial_seeds=init_guess,
+        resolved_values=resolved_values)
+    if identity_seeds:
+        replay_init_guess: Dict[int, float | int | complex | None] = dict(init_guess)
+        replay_init_guess.update(identity_seeds)
+        working_event_param_init_dict = dict(event_param_init_dict)
+        working_event_parameters_eqs = list(event_parameters_eqs)
+        working_diff_init_guess = dict(diff_init_guess)
+        replay_result: ExplicitInitializationResult = init_explicit_common(
+            mdl=mdl, sys_vars=sys_vars, sys_diff_vars=sys_diff_vars,
+            variable_parameters=variable_parameters, event_parameters_eqs=working_event_parameters_eqs,
+            constant_parameters=constant_parameters, init_guess=replay_init_guess,
+            event_param_init_dict=working_event_param_init_dict, diff_init_guess=working_diff_init_guess,
+            uid2idx_vars=uid2idx_vars, uid2idx_diff=uid2idx_diff, uid2idx_params=uid2idx_params,
+            uid2idx_event_params=uid2idx_event_params, params_array=params_array,
+            compile_single_equation=compile_single_equation, external_uid_values=external_uid_values,
+            event_params_array_seed=event_params_array_seed, verbose=verbose)
+        if replay_result.converged:
+            working_init_guess = replay_result.init_guess
+            working_diff_init_guess = replay_result.diff_init_guess
+        else:
+            return replay_result
+    else:
+        pass
 
     # Commit all problem-facing stores together only after every explicit
     # equation has completed successfully.

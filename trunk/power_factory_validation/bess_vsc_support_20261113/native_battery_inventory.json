@@ -1,0 +1,1973 @@
+{
+  "cases": [],
+  "step_s": 0.001,
+  "stop_s": 0.4,
+  "source_fields": {
+    "Cdc": {
+      "value": 0.0,
+      "description": "Cell capacitor"
+    },
+    "Cfilt": {
+      "value": 4.221720218658447,
+      "description": "2nd-Harmonic Filter: Capacitance, Cfilt"
+    },
+    "Cvalve": {
+      "value": 0.10000000149011612,
+      "description": "Transistor/diode parameter: Snubber capacitance"
+    },
+    "GPSlat": {
+      "value": 0.0,
+      "description": "Geographical Position: Latitude / Northing"
+    },
+    "GPSlon": {
+      "value": 0.0,
+      "description": "Geographical Position: Longitude / Easting"
+    },
+    "Gdoff": {
+      "value": 0.0010000000474974513,
+      "description": "Antiparallel diodes: Off-conductance"
+    },
+    "Goff": {
+      "value": 0.0010000000474974513,
+      "description": "Transistor/diode parameter: Off-conductance"
+    },
+    "Gvalve": {
+      "value": 0.0,
+      "description": "Transistor/diode parameter: Snubber conductance"
+    },
+    "IkPFmax": {
+      "value": 0.0,
+      "description": "Steady-state short-circuit current contribution: Maximum current"
+    },
+    "IkPFmin": {
+      "value": 0.0,
+      "description": "Steady-state short-circuit current contribution: Minimum current"
+    },
+    "Iks": {
+      "value": 0.0,
+      "description": "Fault contribution: Transient short-circuit current"
+    },
+    "Ikss": {
+      "value": 0.0,
+      "description": "Max. fault contribution: Subtransient short-circuit current"
+    },
+    "Ikss1PF": {
+      "value": 0.0,
+      "description": "Initial symmetrical short-circuit current contribution: Single-phase faults, Ik\"1PF"
+    },
+    "Ikss2PF": {
+      "value": 0.0,
+      "description": "Initial symmetrical short-circuit current contribution: Two-phase faults, Ik\"2PF"
+    },
+    "Ikss3PF": {
+      "value": 0.0,
+      "description": "Initial symmetrical short-circuit current contribution: Three-phase faults, Ik\"3PF"
+    },
+    "Inom": {
+      "value": 2.000004529953003,
+      "description": "Nominal Current (AC)"
+    },
+    "Inomdc": {
+      "value": 2.5288000106811523,
+      "description": "Nominal Current (DC)"
+    },
+    "Irated": {
+      "value": 2.000004529953003,
+      "description": "Harmonic source: Rated Current"
+    },
+    "K": {
+      "value": 1.0,
+      "description": "DC-voltage dependent P-droop: K"
+    },
+    "Kd": {
+      "value": 0.10000000149011612,
+      "description": "Use integrated current controller: Kd: d-axis, proportional gain"
+    },
+    "Kfactor": {
+      "value": 2.0,
+      "description": "Fault contribution: K factor"
+    },
+    "Kpart": {
+      "value": 1.0,
+      "description": "Active power participation: Participation factor"
+    },
+    "Kpf": {
+      "value": 0.0,
+      "description": "Prim. frequency bias"
+    },
+    "Kpphi": {
+      "value": 1.0,
+      "description": "Angle difference dependent P-droop: Kpphi"
+    },
+    "Kq": {
+      "value": 0.10000000149011612,
+      "description": "Use integrated current controller: Kq: q-axis, proportional gain"
+    },
+    "Lac": {
+      "value": 9.999999747378752e-05,
+      "description": "Voltage source parameters: AC inductance"
+    },
+    "Larm": {
+      "value": 60.0,
+      "description": "Arm reactor: Inductance, Larm"
+    },
+    "Ldc": {
+      "value": 40.0,
+      "description": "Voltage source parameters: DC inductance"
+    },
+    "Lfilt": {
+      "value": 30.0,
+      "description": "2nd-Harmonic Filter: Inductance, Lfilt"
+    },
+    "NmmcSM": {
+      "value": 200,
+      "description": "Number of submodules per arm"
+    },
+    "P_max": {
+      "value": 2.5288000106811523,
+      "description": "Max."
+    },
+    "Pcu": {
+      "value": 1.7559999832883477e-05,
+      "description": "Series reactor: Copper losses"
+    },
+    "Pmax_uc": {
+      "value": 99999.0,
+      "description": "Active power operational limits: Max."
+    },
+    "Pmin_uc": {
+      "value": -99999.0,
+      "description": "Active power operational limits: Min."
+    },
+    "Pmmax": {
+      "value": 1.0,
+      "description": "Consider modulation index limit: Max. PWM factor"
+    },
+    "Pnold": {
+      "value": 0.0,
+      "description": "Losses: No-load losses"
+    },
+    "Pnom": {
+      "value": 2.5288000106811523,
+      "description": "Active power operational limits: Pr(rated)"
+    },
+    "Qmax_a": {
+      "value": 2.5288000106811523,
+      "description": "Qmax(act.)"
+    },
+    "Qmin_a": {
+      "value": -2.5288000106811523,
+      "description": "Qmin(act.)"
+    },
+    "R0hmc": {
+      "value": 21073.025390625,
+      "description": "Norton equivalent: Resistance, R0h"
+    },
+    "R0toR1": {
+      "value": 1.0,
+      "description": "Series reactor: R0/R1 ratio"
+    },
+    "R0toR1ac": {
+      "value": 1.0,
+      "description": "Voltage source parameters: R0/R1 ratio"
+    },
+    "R1hmc": {
+      "value": 21073.025390625,
+      "description": "Norton equivalent: Resistance, R1h"
+    },
+    "R2hmc": {
+      "value": 21073.025390625,
+      "description": "Norton equivalent: Resistance, R2h"
+    },
+    "Rac": {
+      "value": 9.999999747378752e-06,
+      "description": "Voltage source parameters: AC resistance"
+    },
+    "Rarm": {
+      "value": 0.006000000052154064,
+      "description": "Arm reactor: Resistance, Rarm"
+    },
+    "Rdc": {
+      "value": 0.004000000189989805,
+      "description": "Voltage source parameters: DC resistance"
+    },
+    "Rdon": {
+      "value": 9.999999747378752e-05,
+      "description": "Antiparallel diodes: On-resistance"
+    },
+    "Ron": {
+      "value": 9.999999747378752e-05,
+      "description": "Transistor/diode parameter: On-resistance"
+    },
+    "Sks": {
+      "value": 0.0,
+      "description": "Fault contribution: Transient short-circuit level"
+    },
+    "Skss": {
+      "value": 0.0,
+      "description": "Max. fault contribution: Subtransient short-circuit level"
+    },
+    "Snom": {
+      "value": 2.5288000106811523,
+      "description": "Ratings: Rated power"
+    },
+    "Td": {
+      "value": 0.009999999776482582,
+      "description": "Use integrated current controller: Td: d-axis, integration time constant"
+    },
+    "Tdeadtime": {
+      "value": 0.0,
+      "description": "Dead time"
+    },
+    "Tq": {
+      "value": 0.009999999776482582,
+      "description": "Use integrated current controller: Tq: q-axis, integration time constant"
+    },
+    "Tsampling": {
+      "value": 50.0,
+      "description": "Sampling period"
+    },
+    "Unom": {
+      "value": 0.7300000190734863,
+      "description": "Ratings: Rated AC-voltage"
+    },
+    "Unomdc": {
+      "value": 1.0,
+      "description": "Ratings: Rated DC-voltage (DC)"
+    },
+    "X0hmc": {
+      "value": 21073.025390625,
+      "description": "Norton equivalent: Reactance, X0h"
+    },
+    "X0toX1": {
+      "value": 1.0,
+      "description": "Series reactor: X0/X1 ratio"
+    },
+    "X0toX1ac": {
+      "value": 1.0,
+      "description": "Voltage source parameters: X0/X1 ratio"
+    },
+    "X1hmc": {
+      "value": 21073.025390625,
+      "description": "Norton equivalent: Reactance, X1h"
+    },
+    "X2hmc": {
+      "value": 21073.025390625,
+      "description": "Norton equivalent: Reactance, X2h"
+    },
+    "Xd": {
+      "value": 0.0,
+      "description": "Commutation reactance"
+    },
+    "aCategory": {
+      "value": "othg",
+      "description": "Category"
+    },
+    "aSubCategory": {
+      "value": "",
+      "description": "Subcategory"
+    },
+    "appr_modby": {
+      "value": "",
+      "description": "Approval Information: Modified by"
+    },
+    "appr_modif": {
+      "value": 1722349187,
+      "description": "Approval Information: Modified"
+    },
+    "appr_status": {
+      "value": 0,
+      "description": "Approval Information: Status"
+    },
+    "cCategory": {
+      "value": "Others",
+      "description": "Category"
+    },
+    "cCurativeLimQ": {
+      "value": 3954.049334769929,
+      "description": "Control usage: Max. curative reactive power deviation"
+    },
+    "cDisplayName": {
+      "value": "Onduleur NIDEC GF",
+      "description": "Display Name"
+    },
+    "cLarm1": {
+      "value": 30.0,
+      "description": "2nd-Harmonic Filter: Inductance, Larm1"
+    },
+    "cQ_max": {
+      "value": 2.5288000106811523,
+      "description": "Reactive power limits: Max."
+    },
+    "cQ_min": {
+      "value": -2.5288000106811523,
+      "description": "Reactive power limits: Min."
+    },
+    "cSubCategory": {
+      "value": "",
+      "description": "Subcategory"
+    },
+    "cTypHmc": {
+      "value": "",
+      "description": "Harmonic source: Type of Harmonic Sources"
+    },
+    "cUserDefIndex": {
+      "value": 0,
+      "description": "User defined Index"
+    },
+    "chr_name": {
+      "value": "",
+      "description": "Characteristic Name"
+    },
+    "ciDist": {
+      "value": 0,
+      "description": "Distance from infeed in number of buses"
+    },
+    "ciDistAll": {
+      "value": 0,
+      "description": "Distance from infeed in number of buses including switches"
+    },
+    "ciDistAllRoot": {
+      "value": 0,
+      "description": "Distance from first infeed in number of buses including switches"
+    },
+    "ciDistRoot": {
+      "value": 0,
+      "description": "Distance from first infeed in number of buses"
+    },
+    "ciEarthed": {
+      "value": 0,
+      "description": "Earthed"
+    },
+    "ciEnergized": {
+      "value": 1,
+      "description": "Energized"
+    },
+    "ciLater": {
+      "value": 0,
+      "description": "Lateral Index"
+    },
+    "ciOutaged": {
+      "value": 0,
+      "description": "Planned Outage"
+    },
+    "cictrltp": {
+      "value": 0,
+      "description": "const.V:const.I:const.V (deprecated)"
+    },
+    "commissionDate": {
+      "value": "1970-01-01T00:00:00Z",
+      "description": "Commissioning Date"
+    },
+    "considerPset": {
+      "value": 1,
+      "description": "Angle difference dependent P-droop: Consider active power setpoint"
+    },
+    "constr": {
+      "value": 0,
+      "description": "Year of Construction"
+    },
+    "ctrlUsageP": {
+      "value": 0,
+      "description": "Control usage: Active Power:Preventive only:Curative only:Preventive and curative"
+    },
+    "ctrlUsageQ": {
+      "value": 0,
+      "description": "Control usage: Reactive Power:Preventive only:Curative only:Preventive and curative"
+    },
+    "curativeCosts": {
+      "value": 0.0,
+      "description": "Control usage: Costs for curative power deviation"
+    },
+    "curativeLimP": {
+      "value": 9999.0,
+      "description": "Control usage: Max. curative active power deviation"
+    },
+    "curativeLimQ": {
+      "value": 9999.0,
+      "description": "Control usage: Max. curative reactive power deviation"
+    },
+    "dat_src": {
+      "value": "MAN",
+      "description": "Data source"
+    },
+    "ddroop": {
+      "value": 1.0,
+      "description": "AC Voltage Droop: Droop"
+    },
+    "fmod": {
+      "value": 10000.0,
+      "description": "Modulation frequency"
+    },
+    "fmodMmc": {
+      "value": 250.0,
+      "description": "Modulation: Modulation frequency"
+    },
+    "for_name": {
+      "value": "",
+      "description": "Foreign Key"
+    },
+    "gnrl_modby": {
+      "value": "",
+      "description": "Object modified by"
+    },
+    "gnrl_modif": {
+      "value": 1794319550,
+      "description": "Object modified"
+    },
+    "iAreaBus": {
+      "value": 0,
+      "description": "Area"
+    },
+    "iArmFilt": {
+      "value": 0,
+      "description": "2nd-Harmonic Filter"
+    },
+    "iAstabint": {
+      "value": 1,
+      "description": "A-stable integration algorithm"
+    },
+    "iComDate": {
+      "value": 0,
+      "description": "Commissioning Date"
+    },
+    "iNoShcContr": {
+      "value": 0,
+      "description": "No short-circuit contribution"
+    },
+    "iPpart": {
+      "value": 0,
+      "description": "Active power participation"
+    },
+    "iPphidrp": {
+      "value": 0,
+      "description": "Angle difference dependent P-droop"
+    },
+    "iQorient": {
+      "value": 0,
+      "description": "Orientation:+P/Q flow:-P/Q flow"
+    },
+    "iSchemeStatus": {
+      "value": 0,
+      "description": "Scheme Status"
+    },
+    "iShcModel": {
+      "value": 0,
+      "description": "Short-circuit model:Equivalent synchronous machine:Dynamic voltage support:const.V:const.I:Full size converter"
+    },
+    "iThiPWM": {
+      "value": 0,
+      "description": "Third harmonic injection"
+    },
+    "iVIsource": {
+      "value": 1,
+      "description": "Independent AC and DC voltage/current source model"
+    },
+    "iVacMax": {
+      "value": 0,
+      "description": "Consider modulation index limit"
+    },
+    "iWindGen": {
+      "value": 0,
+      "description": "Wind generator model"
+    },
+    "iZarmDCside": {
+      "value": 0,
+      "description": "Consider arm reactor on DC side"
+    },
+    "iZoneBus": {
+      "value": 0,
+      "description": "Zone"
+    },
+    "i_acdc": {
+      "value": 0,
+      "description": "Control mode:Vac-phi:Vdc-phi:PWM-phi:Vdc-Q:P-Vac:P-Q:Vdc-Vac:P-cos(phi):Vdc-cos(phi)"
+    },
+    "i_ctrl": {
+      "value": 0,
+      "description": "Use integrated current controller"
+    },
+    "i_det": {
+      "value": 0,
+      "description": "Model"
+    },
+    "i_mod": {
+      "value": 0,
+      "description": "Modulation"
+    },
+    "iconfed": {
+      "value": 0,
+      "description": "Static converter-fed drive"
+    },
+    "ictrltp": {
+      "value": 0,
+      "description": "Model"
+    },
+    "icurref": {
+      "value": 0,
+      "description": "Harmonic source: Harmonic currents referred to"
+    },
+    "idroop": {
+      "value": 0,
+      "description": "DC-voltage dependent P-droop"
+    },
+    "imax": {
+      "value": 1.0,
+      "description": "Fault contribution: Max. current"
+    },
+    "isCtrlFixedToLdfVal": {
+      "value": 0,
+      "description": "Fix controls to Load Flow values"
+    },
+    "isCtrlP": {
+      "value": 0,
+      "description": "Controls: Active Power"
+    },
+    "isCtrlQ": {
+      "value": 0,
+      "description": "Controls: Reactive Power"
+    },
+    "isLimPmax": {
+      "value": 0,
+      "description": "Active power operational limits: Max."
+    },
+    "isLimPmaxOPF": {
+      "value": 0,
+      "description": "Active power operational limits: Max."
+    },
+    "isLimPmin": {
+      "value": 0,
+      "description": "Active power operational limits: Min."
+    },
+    "isLimPminOPF": {
+      "value": 0,
+      "description": "Active power operational limits: Min."
+    },
+    "isLimQmax": {
+      "value": 0,
+      "description": "Reactive power limits: Max."
+    },
+    "isLimQmaxOPF": {
+      "value": 0,
+      "description": "Reactive power limits: Max."
+    },
+    "isLimQmin": {
+      "value": 0,
+      "description": "Reactive power limits: Min."
+    },
+    "isLimQminOPF": {
+      "value": 0,
+      "description": "Reactive power limits: Min."
+    },
+    "isOpfCtrlP": {
+      "value": 0,
+      "description": "Controls: Active Power"
+    },
+    "isOpfCtrlQ": {
+      "value": 0,
+      "description": "Controls: Reactive Power"
+    },
+    "ivacdroop": {
+      "value": 0,
+      "description": "AC-Voltage Droop:none:Q-Droop:Iq-Droop"
+    },
+    "loc_name": {
+      "value": "Onduleur NIDEC GF",
+      "description": "Name"
+    },
+    "manuf": {
+      "value": "",
+      "description": "Manufacturer"
+    },
+    "mmcCmod": {
+      "value": 10000.0,
+      "description": "Submodule capacitance"
+    },
+    "mmcGcap": {
+      "value": 0.0,
+      "description": "Capacitor parallel conductance"
+    },
+    "mmcModType": {
+      "value": 2,
+      "description": "Modulation"
+    },
+    "mmcModel": {
+      "value": 0,
+      "description": "MMC model:Controlled voltage source:Average value:Aggregate arm:Detailed equivalent circuit"
+    },
+    "nparnum": {
+      "value": 1,
+      "description": "Number of: parallel converters"
+    },
+    "oid_": {
+      "value": 11185097,
+      "description": "ObjectID"
+    },
+    "outserv": {
+      "value": 0,
+      "description": "Out of Service"
+    },
+    "penaltyCosts": {
+      "value": 0.01,
+      "description": "Penalty costs for redispatch"
+    },
+    "pf_recap": {
+      "value": 0,
+      "description": "Power factor:ind.:cap."
+    },
+    "pfsetp": {
+      "value": 1.0,
+      "description": "Power factor"
+    },
+    "phisetp": {
+      "value": 0.0,
+      "description": "Phase setpoint"
+    },
+    "pid_": {
+      "value": 11185001,
+      "description": "ProjectID"
+    },
+    "pmd_max": {
+      "value": 1.0,
+      "description": "Upper limit of Pmd"
+    },
+    "pmd_min": {
+      "value": 0.0,
+      "description": "Lower limit of Pmd"
+    },
+    "pmq_max": {
+      "value": 1.0,
+      "description": "Upper limit of Pmq"
+    },
+    "pmq_min": {
+      "value": 0.0,
+      "description": "Lower limit of Pmq"
+    },
+    "pmsetp": {
+      "value": 1.0,
+      "description": "PWM factor"
+    },
+    "priority": {
+      "value": 0,
+      "description": "Merit Order"
+    },
+    "psetp": {
+      "value": 1.0,
+      "description": "Active power setpoint"
+    },
+    "psutype": {
+      "value": "fsce",
+      "description": "Power station unit type"
+    },
+    "q_max": {
+      "value": 1.0,
+      "description": "Reactive power limits: Max."
+    },
+    "q_min": {
+      "value": -1.0,
+      "description": "Reactive power limits: Min."
+    },
+    "qsetp": {
+      "value": 0.0,
+      "description": "Reactive power setpoint"
+    },
+    "r0": {
+      "value": 99999.0,
+      "description": "Additional zero sequence impedance: Resistance, r0"
+    },
+    "r0hmc": {
+      "value": 99999.0,
+      "description": "Norton equivalent: Resistance, r0h"
+    },
+    "r0iec": {
+      "value": 99999.0,
+      "description": "Zero sequence short-circuit impedance: Resistance, r0"
+    },
+    "r1hmc": {
+      "value": 99999.0,
+      "description": "Norton equivalent: Resistance, r1h"
+    },
+    "r2": {
+      "value": 0.0,
+      "description": "Additional negative sequence impedance: Resistance, r2"
+    },
+    "r2hmc": {
+      "value": 99999.0,
+      "description": "Norton equivalent: Resistance, r2h"
+    },
+    "r2iec": {
+      "value": 99999.0,
+      "description": "Negative sequence short-circuit impedance: Resistance, r2"
+    },
+    "r2shc": {
+      "value": 99999.0,
+      "description": "Negative sequence short-circuit impedance: Resistance, r2"
+    },
+    "resLossFactor": {
+      "value": 0.0,
+      "description": "Losses: Resistive loss factor"
+    },
+    "rtox": {
+      "value": 0.10000000149011612,
+      "description": "Max. fault contribution: R to X'' ratio"
+    },
+    "sampling": {
+      "value": 0,
+      "description": "Switch events:Precise crossing time:Fixed sampling period"
+    },
+    "scaleQmax": {
+      "value": 100.0,
+      "description": "Reactive power limits: Scaling factor (max.)"
+    },
+    "scaleQmin": {
+      "value": 100.0,
+      "description": "Reactive power limits: Scaling factor (min.)"
+    },
+    "searchBlockTrf": {
+      "value": 0,
+      "description": "Externally modelled unit transformer"
+    },
+    "sernum": {
+      "value": "",
+      "description": "Serial Number"
+    },
+    "shcDeadband": {
+      "value": 0,
+      "description": "Voltage deadband"
+    },
+    "swtLossFactor": {
+      "value": 0.0,
+      "description": "Losses: Switching loss factor"
+    },
+    "tid_": {
+      "value": 4294967294,
+      "description": "TimeID"
+    },
+    "uDeadband": {
+      "value": 0.10000000149011612,
+      "description": "Voltage deadband: Deadband"
+    },
+    "uk": {
+      "value": 9.6899995803833,
+      "description": "Series reactor: Short circuit impedance"
+    },
+    "usetp": {
+      "value": 1.0,
+      "description": "AC voltage setpoint"
+    },
+    "usetpdc": {
+      "value": 1.0,
+      "description": "DC voltage setpoint"
+    },
+    "usp_max": {
+      "value": 1.100000023841858,
+      "description": "AC Voltage Droop Voltage setpoint limits: Max. voltage setpoint"
+    },
+    "usp_min": {
+      "value": 0.8999999761581421,
+      "description": "AC Voltage Droop Voltage setpoint limits: Min. voltage setpoint"
+    },
+    "vsctype": {
+      "value": 0,
+      "description": "Converter type:Two-level converter:Half-bridge type MMC:Full-bridge type MMC"
+    },
+    "x0": {
+      "value": 99999.0,
+      "description": "Additional zero sequence impedance: Reactance, x0"
+    },
+    "x0hmc": {
+      "value": 99999.0,
+      "description": "Norton equivalent: Reactance, x0h"
+    },
+    "x0iec": {
+      "value": 99999.0,
+      "description": "Zero sequence short-circuit impedance: Reactance, x0"
+    },
+    "x1hmc": {
+      "value": 99999.0,
+      "description": "Norton equivalent: Reactance, x1h"
+    },
+    "x2": {
+      "value": 0.0,
+      "description": "Additional negative sequence impedance: Reactance, x2"
+    },
+    "x2hmc": {
+      "value": 99999.0,
+      "description": "Norton equivalent: Reactance, x2h"
+    },
+    "x2iec": {
+      "value": 99999.0,
+      "description": "Negative sequence short-circuit impedance: Reactance, x2"
+    },
+    "x2shc": {
+      "value": 99999.0,
+      "description": "Negative sequence short-circuit impedance: Reactance, x2"
+    },
+    "xtor": {
+      "value": 10.0,
+      "description": "Max. fault contribution: X'' to R ratio"
+    }
+  },
+  "network_inventory": [
+    {
+      "name": "Summary Grid",
+      "element_class": "ElmNet"
+    },
+    {
+      "name": "All calculations",
+      "element_class": "ElmRes"
+    },
+    {
+      "name": "Modal/Eigenvalue Analysis(1)",
+      "element_class": "ElmRes"
+    },
+    {
+      "name": "plots_results",
+      "element_class": "ElmRes"
+    },
+    {
+      "name": "Grid Forming Converter",
+      "element_class": "ElmComp"
+    },
+    {
+      "name": "PCC_plots",
+      "element_class": "ElmDsl"
+    },
+    {
+      "name": "IEC_VSC Measurements",
+      "element_class": "ElmDsl"
+    },
+    {
+      "name": "VSC Measurements",
+      "element_class": "ElmDsl"
+    },
+    {
+      "name": "Q/Vac droop",
+      "element_class": "ElmDsl"
+    },
+    {
+      "name": "Synchronization Loop",
+      "element_class": "ElmDsl"
+    },
+    {
+      "name": "Virtual Admittance",
+      "element_class": "ElmDsl"
+    },
+    {
+      "name": "Fault Detection",
+      "element_class": "ElmDsl"
+    },
+    {
+      "name": "Capability_block_all",
+      "element_class": "ElmDsl"
+    },
+    {
+      "name": "Islanding",
+      "element_class": "ElmDsl"
+    },
+    {
+      "name": "LPF_out",
+      "element_class": "ElmDsl"
+    },
+    {
+      "name": "consts_Qlim",
+      "element_class": "ElmDsl"
+    },
+    {
+      "name": "Onduleur NIDEC GF",
+      "element_class": "ElmVscmono",
+      "attributes": {
+        "Cdc": {
+          "value": 0.0,
+          "description": "Cell capacitor"
+        },
+        "Cfilt": {
+          "value": 4.221720218658447,
+          "description": "2nd-Harmonic Filter: Capacitance, Cfilt"
+        },
+        "Cvalve": {
+          "value": 0.10000000149011612,
+          "description": "Transistor/diode parameter: Snubber capacitance"
+        },
+        "GPSlat": {
+          "value": 0.0,
+          "description": "Geographical Position: Latitude / Northing"
+        },
+        "GPSlon": {
+          "value": 0.0,
+          "description": "Geographical Position: Longitude / Easting"
+        },
+        "Gdoff": {
+          "value": 0.0010000000474974513,
+          "description": "Antiparallel diodes: Off-conductance"
+        },
+        "Goff": {
+          "value": 0.0010000000474974513,
+          "description": "Transistor/diode parameter: Off-conductance"
+        },
+        "Gvalve": {
+          "value": 0.0,
+          "description": "Transistor/diode parameter: Snubber conductance"
+        },
+        "IkPFmax": {
+          "value": 0.0,
+          "description": "Steady-state short-circuit current contribution: Maximum current"
+        },
+        "IkPFmin": {
+          "value": 0.0,
+          "description": "Steady-state short-circuit current contribution: Minimum current"
+        },
+        "Iks": {
+          "value": 0.0,
+          "description": "Fault contribution: Transient short-circuit current"
+        },
+        "Ikss": {
+          "value": 0.0,
+          "description": "Max. fault contribution: Subtransient short-circuit current"
+        },
+        "Ikss1PF": {
+          "value": 0.0,
+          "description": "Initial symmetrical short-circuit current contribution: Single-phase faults, Ik\"1PF"
+        },
+        "Ikss2PF": {
+          "value": 0.0,
+          "description": "Initial symmetrical short-circuit current contribution: Two-phase faults, Ik\"2PF"
+        },
+        "Ikss3PF": {
+          "value": 0.0,
+          "description": "Initial symmetrical short-circuit current contribution: Three-phase faults, Ik\"3PF"
+        },
+        "Inom": {
+          "value": 2.000004529953003,
+          "description": "Nominal Current (AC)"
+        },
+        "Inomdc": {
+          "value": 2.5288000106811523,
+          "description": "Nominal Current (DC)"
+        },
+        "Irated": {
+          "value": 2.000004529953003,
+          "description": "Harmonic source: Rated Current"
+        },
+        "K": {
+          "value": 1.0,
+          "description": "DC-voltage dependent P-droop: K"
+        },
+        "Kd": {
+          "value": 0.10000000149011612,
+          "description": "Use integrated current controller: Kd: d-axis, proportional gain"
+        },
+        "Kfactor": {
+          "value": 2.0,
+          "description": "Fault contribution: K factor"
+        },
+        "Kpart": {
+          "value": 1.0,
+          "description": "Active power participation: Participation factor"
+        },
+        "Kpf": {
+          "value": 0.0,
+          "description": "Prim. frequency bias"
+        },
+        "Kpphi": {
+          "value": 1.0,
+          "description": "Angle difference dependent P-droop: Kpphi"
+        },
+        "Kq": {
+          "value": 0.10000000149011612,
+          "description": "Use integrated current controller: Kq: q-axis, proportional gain"
+        },
+        "Lac": {
+          "value": 9.999999747378752e-05,
+          "description": "Voltage source parameters: AC inductance"
+        },
+        "Larm": {
+          "value": 60.0,
+          "description": "Arm reactor: Inductance, Larm"
+        },
+        "Ldc": {
+          "value": 40.0,
+          "description": "Voltage source parameters: DC inductance"
+        },
+        "Lfilt": {
+          "value": 30.0,
+          "description": "2nd-Harmonic Filter: Inductance, Lfilt"
+        },
+        "NmmcSM": {
+          "value": 200,
+          "description": "Number of submodules per arm"
+        },
+        "P_max": {
+          "value": 2.5288000106811523,
+          "description": "Max."
+        },
+        "Pcu": {
+          "value": 1.7559999832883477e-05,
+          "description": "Series reactor: Copper losses"
+        },
+        "Pmax_uc": {
+          "value": 99999.0,
+          "description": "Active power operational limits: Max."
+        },
+        "Pmin_uc": {
+          "value": -99999.0,
+          "description": "Active power operational limits: Min."
+        },
+        "Pmmax": {
+          "value": 1.0,
+          "description": "Consider modulation index limit: Max. PWM factor"
+        },
+        "Pnold": {
+          "value": 0.0,
+          "description": "Losses: No-load losses"
+        },
+        "Pnom": {
+          "value": 2.5288000106811523,
+          "description": "Active power operational limits: Pr(rated)"
+        },
+        "Qmax_a": {
+          "value": 2.5288000106811523,
+          "description": "Qmax(act.)"
+        },
+        "Qmin_a": {
+          "value": -2.5288000106811523,
+          "description": "Qmin(act.)"
+        },
+        "R0hmc": {
+          "value": 21073.025390625,
+          "description": "Norton equivalent: Resistance, R0h"
+        },
+        "R0toR1": {
+          "value": 1.0,
+          "description": "Series reactor: R0/R1 ratio"
+        },
+        "R0toR1ac": {
+          "value": 1.0,
+          "description": "Voltage source parameters: R0/R1 ratio"
+        },
+        "R1hmc": {
+          "value": 21073.025390625,
+          "description": "Norton equivalent: Resistance, R1h"
+        },
+        "R2hmc": {
+          "value": 21073.025390625,
+          "description": "Norton equivalent: Resistance, R2h"
+        },
+        "Rac": {
+          "value": 9.999999747378752e-06,
+          "description": "Voltage source parameters: AC resistance"
+        },
+        "Rarm": {
+          "value": 0.006000000052154064,
+          "description": "Arm reactor: Resistance, Rarm"
+        },
+        "Rdc": {
+          "value": 0.004000000189989805,
+          "description": "Voltage source parameters: DC resistance"
+        },
+        "Rdon": {
+          "value": 9.999999747378752e-05,
+          "description": "Antiparallel diodes: On-resistance"
+        },
+        "Ron": {
+          "value": 9.999999747378752e-05,
+          "description": "Transistor/diode parameter: On-resistance"
+        },
+        "Sks": {
+          "value": 0.0,
+          "description": "Fault contribution: Transient short-circuit level"
+        },
+        "Skss": {
+          "value": 0.0,
+          "description": "Max. fault contribution: Subtransient short-circuit level"
+        },
+        "Snom": {
+          "value": 2.5288000106811523,
+          "description": "Ratings: Rated power"
+        },
+        "Td": {
+          "value": 0.009999999776482582,
+          "description": "Use integrated current controller: Td: d-axis, integration time constant"
+        },
+        "Tdeadtime": {
+          "value": 0.0,
+          "description": "Dead time"
+        },
+        "Tq": {
+          "value": 0.009999999776482582,
+          "description": "Use integrated current controller: Tq: q-axis, integration time constant"
+        },
+        "Tsampling": {
+          "value": 50.0,
+          "description": "Sampling period"
+        },
+        "Unom": {
+          "value": 0.7300000190734863,
+          "description": "Ratings: Rated AC-voltage"
+        },
+        "Unomdc": {
+          "value": 1.0,
+          "description": "Ratings: Rated DC-voltage (DC)"
+        },
+        "X0hmc": {
+          "value": 21073.025390625,
+          "description": "Norton equivalent: Reactance, X0h"
+        },
+        "X0toX1": {
+          "value": 1.0,
+          "description": "Series reactor: X0/X1 ratio"
+        },
+        "X0toX1ac": {
+          "value": 1.0,
+          "description": "Voltage source parameters: X0/X1 ratio"
+        },
+        "X1hmc": {
+          "value": 21073.025390625,
+          "description": "Norton equivalent: Reactance, X1h"
+        },
+        "X2hmc": {
+          "value": 21073.025390625,
+          "description": "Norton equivalent: Reactance, X2h"
+        },
+        "Xd": {
+          "value": 0.0,
+          "description": "Commutation reactance"
+        },
+        "aCategory": {
+          "value": "othg",
+          "description": "Category"
+        },
+        "aSubCategory": {
+          "value": "",
+          "description": "Subcategory"
+        },
+        "appr_modby": {
+          "value": "",
+          "description": "Approval Information: Modified by"
+        },
+        "appr_modif": {
+          "value": 1722349187,
+          "description": "Approval Information: Modified"
+        },
+        "appr_status": {
+          "value": 0,
+          "description": "Approval Information: Status"
+        },
+        "cCategory": {
+          "value": "Others",
+          "description": "Category"
+        },
+        "cCurativeLimQ": {
+          "value": 3954.049334769929,
+          "description": "Control usage: Max. curative reactive power deviation"
+        },
+        "cDisplayName": {
+          "value": "Onduleur NIDEC GF",
+          "description": "Display Name"
+        },
+        "cLarm1": {
+          "value": 30.0,
+          "description": "2nd-Harmonic Filter: Inductance, Larm1"
+        },
+        "cQ_max": {
+          "value": 2.5288000106811523,
+          "description": "Reactive power limits: Max."
+        },
+        "cQ_min": {
+          "value": -2.5288000106811523,
+          "description": "Reactive power limits: Min."
+        },
+        "cSubCategory": {
+          "value": "",
+          "description": "Subcategory"
+        },
+        "cTypHmc": {
+          "value": "",
+          "description": "Harmonic source: Type of Harmonic Sources"
+        },
+        "cUserDefIndex": {
+          "value": 0,
+          "description": "User defined Index"
+        },
+        "chr_name": {
+          "value": "",
+          "description": "Characteristic Name"
+        },
+        "ciDist": {
+          "value": 0,
+          "description": "Distance from infeed in number of buses"
+        },
+        "ciDistAll": {
+          "value": 0,
+          "description": "Distance from infeed in number of buses including switches"
+        },
+        "ciDistAllRoot": {
+          "value": 0,
+          "description": "Distance from first infeed in number of buses including switches"
+        },
+        "ciDistRoot": {
+          "value": 0,
+          "description": "Distance from first infeed in number of buses"
+        },
+        "ciEarthed": {
+          "value": 0,
+          "description": "Earthed"
+        },
+        "ciEnergized": {
+          "value": 1,
+          "description": "Energized"
+        },
+        "ciLater": {
+          "value": 0,
+          "description": "Lateral Index"
+        },
+        "ciOutaged": {
+          "value": 0,
+          "description": "Planned Outage"
+        },
+        "cictrltp": {
+          "value": 0,
+          "description": "const.V:const.I:const.V (deprecated)"
+        },
+        "commissionDate": {
+          "value": "1970-01-01T00:00:00Z",
+          "description": "Commissioning Date"
+        },
+        "considerPset": {
+          "value": 1,
+          "description": "Angle difference dependent P-droop: Consider active power setpoint"
+        },
+        "constr": {
+          "value": 0,
+          "description": "Year of Construction"
+        },
+        "ctrlUsageP": {
+          "value": 0,
+          "description": "Control usage: Active Power:Preventive only:Curative only:Preventive and curative"
+        },
+        "ctrlUsageQ": {
+          "value": 0,
+          "description": "Control usage: Reactive Power:Preventive only:Curative only:Preventive and curative"
+        },
+        "curativeCosts": {
+          "value": 0.0,
+          "description": "Control usage: Costs for curative power deviation"
+        },
+        "curativeLimP": {
+          "value": 9999.0,
+          "description": "Control usage: Max. curative active power deviation"
+        },
+        "curativeLimQ": {
+          "value": 9999.0,
+          "description": "Control usage: Max. curative reactive power deviation"
+        },
+        "dat_src": {
+          "value": "MAN",
+          "description": "Data source"
+        },
+        "ddroop": {
+          "value": 1.0,
+          "description": "AC Voltage Droop: Droop"
+        },
+        "fmod": {
+          "value": 10000.0,
+          "description": "Modulation frequency"
+        },
+        "fmodMmc": {
+          "value": 250.0,
+          "description": "Modulation: Modulation frequency"
+        },
+        "for_name": {
+          "value": "",
+          "description": "Foreign Key"
+        },
+        "gnrl_modby": {
+          "value": "",
+          "description": "Object modified by"
+        },
+        "gnrl_modif": {
+          "value": 1794319550,
+          "description": "Object modified"
+        },
+        "iAreaBus": {
+          "value": 0,
+          "description": "Area"
+        },
+        "iArmFilt": {
+          "value": 0,
+          "description": "2nd-Harmonic Filter"
+        },
+        "iAstabint": {
+          "value": 1,
+          "description": "A-stable integration algorithm"
+        },
+        "iComDate": {
+          "value": 0,
+          "description": "Commissioning Date"
+        },
+        "iNoShcContr": {
+          "value": 0,
+          "description": "No short-circuit contribution"
+        },
+        "iPpart": {
+          "value": 0,
+          "description": "Active power participation"
+        },
+        "iPphidrp": {
+          "value": 0,
+          "description": "Angle difference dependent P-droop"
+        },
+        "iQorient": {
+          "value": 0,
+          "description": "Orientation:+P/Q flow:-P/Q flow"
+        },
+        "iSchemeStatus": {
+          "value": 0,
+          "description": "Scheme Status"
+        },
+        "iShcModel": {
+          "value": 0,
+          "description": "Short-circuit model:Equivalent synchronous machine:Dynamic voltage support:const.V:const.I:Full size converter"
+        },
+        "iThiPWM": {
+          "value": 0,
+          "description": "Third harmonic injection"
+        },
+        "iVIsource": {
+          "value": 1,
+          "description": "Independent AC and DC voltage/current source model"
+        },
+        "iVacMax": {
+          "value": 0,
+          "description": "Consider modulation index limit"
+        },
+        "iWindGen": {
+          "value": 0,
+          "description": "Wind generator model"
+        },
+        "iZarmDCside": {
+          "value": 0,
+          "description": "Consider arm reactor on DC side"
+        },
+        "iZoneBus": {
+          "value": 0,
+          "description": "Zone"
+        },
+        "i_acdc": {
+          "value": 0,
+          "description": "Control mode:Vac-phi:Vdc-phi:PWM-phi:Vdc-Q:P-Vac:P-Q:Vdc-Vac:P-cos(phi):Vdc-cos(phi)"
+        },
+        "i_ctrl": {
+          "value": 0,
+          "description": "Use integrated current controller"
+        },
+        "i_det": {
+          "value": 0,
+          "description": "Model"
+        },
+        "i_mod": {
+          "value": 0,
+          "description": "Modulation"
+        },
+        "iconfed": {
+          "value": 0,
+          "description": "Static converter-fed drive"
+        },
+        "ictrltp": {
+          "value": 0,
+          "description": "Model"
+        },
+        "icurref": {
+          "value": 0,
+          "description": "Harmonic source: Harmonic currents referred to"
+        },
+        "idroop": {
+          "value": 0,
+          "description": "DC-voltage dependent P-droop"
+        },
+        "imax": {
+          "value": 1.0,
+          "description": "Fault contribution: Max. current"
+        },
+        "isCtrlFixedToLdfVal": {
+          "value": 0,
+          "description": "Fix controls to Load Flow values"
+        },
+        "isCtrlP": {
+          "value": 0,
+          "description": "Controls: Active Power"
+        },
+        "isCtrlQ": {
+          "value": 0,
+          "description": "Controls: Reactive Power"
+        },
+        "isLimPmax": {
+          "value": 0,
+          "description": "Active power operational limits: Max."
+        },
+        "isLimPmaxOPF": {
+          "value": 0,
+          "description": "Active power operational limits: Max."
+        },
+        "isLimPmin": {
+          "value": 0,
+          "description": "Active power operational limits: Min."
+        },
+        "isLimPminOPF": {
+          "value": 0,
+          "description": "Active power operational limits: Min."
+        },
+        "isLimQmax": {
+          "value": 0,
+          "description": "Reactive power limits: Max."
+        },
+        "isLimQmaxOPF": {
+          "value": 0,
+          "description": "Reactive power limits: Max."
+        },
+        "isLimQmin": {
+          "value": 0,
+          "description": "Reactive power limits: Min."
+        },
+        "isLimQminOPF": {
+          "value": 0,
+          "description": "Reactive power limits: Min."
+        },
+        "isOpfCtrlP": {
+          "value": 0,
+          "description": "Controls: Active Power"
+        },
+        "isOpfCtrlQ": {
+          "value": 0,
+          "description": "Controls: Reactive Power"
+        },
+        "ivacdroop": {
+          "value": 0,
+          "description": "AC-Voltage Droop:none:Q-Droop:Iq-Droop"
+        },
+        "loc_name": {
+          "value": "Onduleur NIDEC GF",
+          "description": "Name"
+        },
+        "manuf": {
+          "value": "",
+          "description": "Manufacturer"
+        },
+        "mmcCmod": {
+          "value": 10000.0,
+          "description": "Submodule capacitance"
+        },
+        "mmcGcap": {
+          "value": 0.0,
+          "description": "Capacitor parallel conductance"
+        },
+        "mmcModType": {
+          "value": 2,
+          "description": "Modulation"
+        },
+        "mmcModel": {
+          "value": 0,
+          "description": "MMC model:Controlled voltage source:Average value:Aggregate arm:Detailed equivalent circuit"
+        },
+        "nparnum": {
+          "value": 1,
+          "description": "Number of: parallel converters"
+        },
+        "oid_": {
+          "value": 11185097,
+          "description": "ObjectID"
+        },
+        "outserv": {
+          "value": 0,
+          "description": "Out of Service"
+        },
+        "penaltyCosts": {
+          "value": 0.01,
+          "description": "Penalty costs for redispatch"
+        },
+        "pf_recap": {
+          "value": 0,
+          "description": "Power factor:ind.:cap."
+        },
+        "pfsetp": {
+          "value": 1.0,
+          "description": "Power factor"
+        },
+        "phisetp": {
+          "value": 0.0,
+          "description": "Phase setpoint"
+        },
+        "pid_": {
+          "value": 11185001,
+          "description": "ProjectID"
+        },
+        "pmd_max": {
+          "value": 1.0,
+          "description": "Upper limit of Pmd"
+        },
+        "pmd_min": {
+          "value": 0.0,
+          "description": "Lower limit of Pmd"
+        },
+        "pmq_max": {
+          "value": 1.0,
+          "description": "Upper limit of Pmq"
+        },
+        "pmq_min": {
+          "value": 0.0,
+          "description": "Lower limit of Pmq"
+        },
+        "pmsetp": {
+          "value": 1.0,
+          "description": "PWM factor"
+        },
+        "priority": {
+          "value": 0,
+          "description": "Merit Order"
+        },
+        "psetp": {
+          "value": 1.0,
+          "description": "Active power setpoint"
+        },
+        "psutype": {
+          "value": "fsce",
+          "description": "Power station unit type"
+        },
+        "q_max": {
+          "value": 1.0,
+          "description": "Reactive power limits: Max."
+        },
+        "q_min": {
+          "value": -1.0,
+          "description": "Reactive power limits: Min."
+        },
+        "qsetp": {
+          "value": 0.0,
+          "description": "Reactive power setpoint"
+        },
+        "r0": {
+          "value": 99999.0,
+          "description": "Additional zero sequence impedance: Resistance, r0"
+        },
+        "r0hmc": {
+          "value": 99999.0,
+          "description": "Norton equivalent: Resistance, r0h"
+        },
+        "r0iec": {
+          "value": 99999.0,
+          "description": "Zero sequence short-circuit impedance: Resistance, r0"
+        },
+        "r1hmc": {
+          "value": 99999.0,
+          "description": "Norton equivalent: Resistance, r1h"
+        },
+        "r2": {
+          "value": 0.0,
+          "description": "Additional negative sequence impedance: Resistance, r2"
+        },
+        "r2hmc": {
+          "value": 99999.0,
+          "description": "Norton equivalent: Resistance, r2h"
+        },
+        "r2iec": {
+          "value": 99999.0,
+          "description": "Negative sequence short-circuit impedance: Resistance, r2"
+        },
+        "r2shc": {
+          "value": 99999.0,
+          "description": "Negative sequence short-circuit impedance: Resistance, r2"
+        },
+        "resLossFactor": {
+          "value": 0.0,
+          "description": "Losses: Resistive loss factor"
+        },
+        "rtox": {
+          "value": 0.10000000149011612,
+          "description": "Max. fault contribution: R to X'' ratio"
+        },
+        "sampling": {
+          "value": 0,
+          "description": "Switch events:Precise crossing time:Fixed sampling period"
+        },
+        "scaleQmax": {
+          "value": 100.0,
+          "description": "Reactive power limits: Scaling factor (max.)"
+        },
+        "scaleQmin": {
+          "value": 100.0,
+          "description": "Reactive power limits: Scaling factor (min.)"
+        },
+        "searchBlockTrf": {
+          "value": 0,
+          "description": "Externally modelled unit transformer"
+        },
+        "sernum": {
+          "value": "",
+          "description": "Serial Number"
+        },
+        "shcDeadband": {
+          "value": 0,
+          "description": "Voltage deadband"
+        },
+        "swtLossFactor": {
+          "value": 0.0,
+          "description": "Losses: Switching loss factor"
+        },
+        "tid_": {
+          "value": 4294967294,
+          "description": "TimeID"
+        },
+        "uDeadband": {
+          "value": 0.10000000149011612,
+          "description": "Voltage deadband: Deadband"
+        },
+        "uk": {
+          "value": 9.6899995803833,
+          "description": "Series reactor: Short circuit impedance"
+        },
+        "usetp": {
+          "value": 1.0,
+          "description": "AC voltage setpoint"
+        },
+        "usetpdc": {
+          "value": 1.0,
+          "description": "DC voltage setpoint"
+        },
+        "usp_max": {
+          "value": 1.100000023841858,
+          "description": "AC Voltage Droop Voltage setpoint limits: Max. voltage setpoint"
+        },
+        "usp_min": {
+          "value": 0.8999999761581421,
+          "description": "AC Voltage Droop Voltage setpoint limits: Min. voltage setpoint"
+        },
+        "vsctype": {
+          "value": 0,
+          "description": "Converter type:Two-level converter:Half-bridge type MMC:Full-bridge type MMC"
+        },
+        "x0": {
+          "value": 99999.0,
+          "description": "Additional zero sequence impedance: Reactance, x0"
+        },
+        "x0hmc": {
+          "value": 99999.0,
+          "description": "Norton equivalent: Reactance, x0h"
+        },
+        "x0iec": {
+          "value": 99999.0,
+          "description": "Zero sequence short-circuit impedance: Reactance, x0"
+        },
+        "x1hmc": {
+          "value": 99999.0,
+          "description": "Norton equivalent: Reactance, x1h"
+        },
+        "x2": {
+          "value": 0.0,
+          "description": "Additional negative sequence impedance: Reactance, x2"
+        },
+        "x2hmc": {
+          "value": 99999.0,
+          "description": "Norton equivalent: Reactance, x2h"
+        },
+        "x2iec": {
+          "value": 99999.0,
+          "description": "Negative sequence short-circuit impedance: Reactance, x2"
+        },
+        "x2shc": {
+          "value": 99999.0,
+          "description": "Negative sequence short-circuit impedance: Reactance, x2"
+        },
+        "xtor": {
+          "value": 10.0,
+          "description": "Max. fault contribution: X'' to R ratio"
+        }
+      }
+    },
+    {
+      "name": "PCC Dummy",
+      "element_class": "ElmTerm"
+    },
+    {
+      "name": "NIDEC HTA",
+      "element_class": "ElmTerm"
+    },
+    {
+      "name": "7SJ63_MV5",
+      "element_class": "ElmRelay"
+    },
+    {
+      "name": "PCC",
+      "element_class": "ElmTerm"
+    },
+    {
+      "name": "PCC Series Reactor",
+      "element_class": "ElmSind"
+    },
+    {
+      "name": "AC Shunt/Filter",
+      "element_class": "ElmShnt"
+    },
+    {
+      "name": "Battery",
+      "element_class": "ElmBattery",
+      "attributes": {
+        "GPSlat": {
+          "value": 0.0,
+          "description": "Geographical Position: Latitude / Northing"
+        },
+        "GPSlon": {
+          "value": 0.0,
+          "description": "Geographical Position: Longitude / Easting"
+        },
+        "Li": {
+          "value": 0.012500000186264515,
+          "description": "Internal Inductance"
+        },
+        "Lidis": {
+          "value": 0.02500000037252903,
+          "description": "Internal Inductance"
+        },
+        "Ri": {
+          "value": 0.0062500000931322575,
+          "description": "Internal Resistance"
+        },
+        "Ridis": {
+          "value": 0.021250000223517418,
+          "description": "Internal Resistance"
+        },
+        "Unom": {
+          "value": 1.0,
+          "description": "Nominal Voltage"
+        },
+        "appr_modby": {
+          "value": "",
+          "description": "Approval Information: Modified by"
+        },
+        "appr_modif": {
+          "value": 1644495946,
+          "description": "Approval Information: Modified"
+        },
+        "appr_status": {
+          "value": 0,
+          "description": "Approval Information: Status"
+        },
+        "batcoeff": {
+          "value": 1.0499999523162842,
+          "description": "Charged Battery: Open-Circuit Battery Factor"
+        },
+        "batcoeffmin": {
+          "value": 0.8999999761581421,
+          "description": "Discharged Battery: Open-Circuit Battery Factor"
+        },
+        "batrat": {
+          "value": 70.0,
+          "description": "Battery rating (8-hour rate)"
+        },
+        "battp": {
+          "value": 99.99999237060547,
+          "description": "Battery inductance: Time to peak (5 Tau)"
+        },
+        "cDisplayName": {
+          "value": "Battery",
+          "description": "Display Name"
+        },
+        "cUserDefIndex": {
+          "value": 0,
+          "description": "User defined Index"
+        },
+        "cbatrat": {
+          "value": 14.999999046325684,
+          "description": "Battery resistance: Battery rating (8-hour rate)"
+        },
+        "cellindchr": {
+          "value": 0.019999999552965164,
+          "description": "Charged Battery: Inductance per Cell"
+        },
+        "cellinddis": {
+          "value": 0.00019999999494757503,
+          "description": "Discharged Battery: Inductance per Cell"
+        },
+        "cellnum": {
+          "value": 125,
+          "description": "Number of Cells"
+        },
+        "cellreschr": {
+          "value": 0.0010000000474974513,
+          "description": "Charged Battery: Resistance per Cell"
+        },
+        "cellresdis": {
+          "value": 0.0017000000225380063,
+          "description": "Discharged Battery: Resistance per Cell"
+        },
+        "cellvolt": {
+          "value": 1.5,
+          "description": "Cell Nominal Voltage"
+        },
+        "chr_name": {
+          "value": "",
+          "description": "Characteristic Name"
+        },
+        "ciDist": {
+          "value": 0,
+          "description": "Distance from infeed in number of buses"
+        },
+        "ciDistAll": {
+          "value": 0,
+          "description": "Distance from infeed in number of buses including switches"
+        },
+        "ciDistAllRoot": {
+          "value": 0,
+          "description": "Distance from first infeed in number of buses including switches"
+        },
+        "ciDistRoot": {
+          "value": 0,
+          "description": "Distance from first infeed in number of buses"
+        },
+        "ciEarthed": {
+          "value": 0,
+          "description": "Earthed"
+        },
+        "ciEnergized": {
+          "value": 1,
+          "description": "Energized"
+        },
+        "ciLater": {
+          "value": 0,
+          "description": "Lateral Index"
+        },
+        "ciOutaged": {
+          "value": 0,
+          "description": "Planned Outage"
+        },
+        "commissionDate": {
+          "value": "1970-01-01T00:00:00Z",
+          "description": "Commissioning Date"
+        },
+        "constr": {
+          "value": 0,
+          "description": "Year of Construction"
+        },
+        "dat_src": {
+          "value": "MAN",
+          "description": "Data source"
+        },
+        "for_name": {
+          "value": "",
+          "description": "Foreign Key"
+        },
+        "frmbatind": {
+          "value": 0,
+          "description": "Battery inductance"
+        },
+        "frmbatres": {
+          "value": 0,
+          "description": "Battery resistance"
+        },
+        "gnrl_modby": {
+          "value": "",
+          "description": "Object modified by"
+        },
+        "gnrl_modif": {
+          "value": 1722348515,
+          "description": "Object modified"
+        },
+        "iAstabint": {
+          "value": 0,
+          "description": "A-stable integration algorithm"
+        },
+        "iComDate": {
+          "value": 0,
+          "description": "Commissioning Date"
+        },
+        "iDischarDef": {
+          "value": 0,
+          "description": "Discharged Battery: Discharged battery impedance is known"
+        },
+        "iSchemeStatus": {
+          "value": 0,
+          "description": "Scheme Status"
+        },
+        "loc_name": {
+          "value": "Battery",
+          "description": "Name"
+        },
+        "manuf": {
+          "value": "",
+          "description": "Manufacturer"
+        },
+        "oid_": {
+          "value": 11185094,
+          "description": "ObjectID"
+        },
+        "outserv": {
+          "value": 0,
+          "description": "Out of Service"
+        },
+        "pid_": {
+          "value": 11185001,
+          "description": "ProjectID"
+        },
+        "sernum": {
+          "value": "",
+          "description": "Serial Number"
+        },
+        "tid_": {
+          "value": 4294967294,
+          "description": "TimeID"
+        },
+        "uset": {
+          "value": 1.0,
+          "description": "Voltage Setpoint"
+        }
+      }
+    },
+    {
+      "name": "Bus DC",
+      "element_class": "ElmTerm"
+    },
+    {
+      "name": "DC Shunt/Filter",
+      "element_class": "ElmShnt"
+    },
+    {
+      "name": "TR NIDEC",
+      "element_class": "ElmTr2"
+    },
+    {
+      "name": "Dummy Load",
+      "element_class": "ElmLod"
+    },
+    {
+      "name": "GRID_VOLTAGE_FRAME(1)",
+      "element_class": "ElmComp"
+    },
+    {
+      "name": "Events",
+      "element_class": "ElmDsl"
+    },
+    {
+      "name": "Voltage_Signals",
+      "element_class": "ElmDsl"
+    },
+    {
+      "name": "Vac_events",
+      "element_class": "ElmDsl"
+    },
+    {
+      "name": "Grid system",
+      "element_class": "ElmVac"
+    },
+    {
+      "name": "Main_CB(1)",
+      "element_class": "ElmCoup"
+    },
+    {
+      "name": "Terminal(1)",
+      "element_class": "ElmTerm"
+    },
+    {
+      "name": "Grid",
+      "element_class": "ElmNet"
+    }
+  ]
+}

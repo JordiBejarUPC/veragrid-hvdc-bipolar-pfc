@@ -99,6 +99,7 @@ class TrafoRmsTemplate(RmsModelTemplate):
             VarPowerFlowReferenceType.Vat: Vat,
         }
         block.api_obj_mapping = {
+            ParamPowerFlowReferenceType.device_active: u,
             ParamPowerFlowReferenceType.g: gt,
             ParamPowerFlowReferenceType.b: bt,
             ParamPowerFlowReferenceType.gFe: gFe,
@@ -335,6 +336,7 @@ class IdealTrafoRmsTemplate(RmsModelTemplate):
             VarPowerFlowReferenceType.Vat: voltage_angle_to,
         })
         block.api_obj_mapping = dict({
+            ParamPowerFlowReferenceType.device_active: conduction_status,
             ParamPowerFlowReferenceType.gFe: iron_conductance,
             ParamPowerFlowReferenceType.bsh: magnetizing_susceptance,
             ParamPowerFlowReferenceType.tap_module: tap_module,

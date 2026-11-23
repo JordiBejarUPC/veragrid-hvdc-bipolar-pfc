@@ -556,8 +556,11 @@ def test_generator_Q_lims() -> None:
 
         problem, solution = solve_generalized(grid=grid, options=options)
 
-        # check that the bus Q is at the limit
-        qbus = solution.Scalc[3].imag
+        # This fixture has constant-power loads. Add their consumption back
+        # to the net bus injection to recover the generator's reactive output.
+        qload: float = sum(load.Q for load in grid.loads
+                           if load.active and load.bus is grid.buses[3])
+        qbus = solution.Scalc[3].imag + qload
         ok = np.isclose(qbus, grid.generators[1].Qmin, atol=options.tolerance)
 
         if control_q:

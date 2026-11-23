@@ -46,7 +46,7 @@ def build_equivalence_classes_dict(grid:MultiCircuit)-> Tuple[Dict[int, List[int
     # for elm in grid.buses:
     #     all_model_lists[BUS].append(elm.rms_model)
 
-    # The RMS problems register switches as branches, so they need a class too.
+    # Match the RMS assembler: ideal switches also need a category owner.
     for elm in grid.get_branches_iter(add_switch=True):
         if elm.device_type == DeviceType.LoadDevice:
             all_model_lists[LOAD].append(elm.rms_model)
@@ -135,12 +135,15 @@ def build_equivalence_classes_dict(grid:MultiCircuit)-> Tuple[Dict[int, List[int
                 # Alignments are kept per class, so a variable owned by another device and read in the
                 # equations (a reference machine speed) keeps the peer each member reads.
                 for ref_var_uid, equiv_uids in var_result.get(rep_uid, {}).items():
+                    # Class-scoped mappings also own external dependencies,
+                    # such as a voltage measured at another physical bus.
                     if len(equiv_uids) != len(model_result[rep_uid]):
                         raise ValueError(
                             f"Variable alignment for model {rep_uid} has "
                             f"{len(equiv_uids)} peers; expected {len(model_result[rep_uid])}"
                         )
-                    var_lists.append([ref_var_uid] + equiv_uids)
+                    else:
+                        var_lists.append([ref_var_uid] + equiv_uids)
                 if var_lists:
                     variables_equivalence_dict[rep_uid] = var_lists
 
