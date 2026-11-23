@@ -4314,6 +4314,7 @@ class RoundBaseArithmeticOpItem(QGraphicsEllipseItem):
         self.subsys: Block = subsys
         self.var_factory: VarFactory = var_factory
         self.editor: DynamicBlockEditorGUI = editor
+        self.position_changed_callback: BlockPositionChangedCallback | None = position_changed_callback
         self.inputs: List[PortItem] = list()
         self.outputs: List[PortItem] = list()
         self.input_labels: List[QGraphicsTextItem] = list()
@@ -4623,6 +4624,10 @@ class RoundBaseArithmeticOpItem(QGraphicsEllipseItem):
         """
         value = _handle_block_item_change(self, change, value)
         if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange:
+            if self.position_changed_callback is not None:
+                self.position_changed_callback(value.x(), value.y())
+            else:
+                pass
             port_collection: List[PortItem]
             for port_collection in (self.inputs, self.outputs):
                 for port in port_collection:
@@ -4665,6 +4670,7 @@ class RectBaseArithmeticOpItem(QGraphicsRectItem):
         self.subsys: Block = subsys
         self.var_factory: VarFactory = var_factory
         self.editor: DynamicBlockEditorGUI = editor
+        self.position_changed_callback: BlockPositionChangedCallback | None = position_changed_callback
         self.inputs: List[PortItem] = list()
         self.outputs: List[PortItem] = list()
         self.input_labels: List[QGraphicsTextItem] = list()
@@ -4929,6 +4935,10 @@ class RectBaseArithmeticOpItem(QGraphicsRectItem):
         """
         value = _handle_block_item_change(self, change, value)
         if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange:
+            if self.position_changed_callback is not None:
+                self.position_changed_callback(value.x(), value.y())
+            else:
+                pass
             port_collection: List[PortItem]
             for port_collection in (self.inputs, self.outputs):
                 for port in port_collection:
