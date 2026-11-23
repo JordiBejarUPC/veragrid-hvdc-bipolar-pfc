@@ -23,6 +23,9 @@ class BlockStringCache:
 
         :param db_path: Optional SQLite DB path, defaulting to VeraGrid user data.
         """
+        # Destruction may run after a failed database open or pragma. Mark the
+        # object closed until the connection and tables are fully prepared.
+        self._closed: bool = True
         # SQLite is only the persistent second level; normal reads hit ``cache`` first.
         if db_path is None:
             database_path: Path = get_veragrid_user_directory() / "block_cache.sqlite"
