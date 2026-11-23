@@ -9,6 +9,7 @@ import numpy as np
 from scipy import sparse
 
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
+from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_multilinear import (
     RmsProblemMultilinear,
 )
@@ -182,6 +183,8 @@ class EmtProblemMultilinear(EmtProblemDae):
             p_val.append(1.0)
 
         diff_to_state_alg = sparse.csc_matrix((p_val, (p_row, p_col)), shape=(n_diff, n_state_alg), dtype=float)
+        # Cache the final CSC pattern rather than materializing dense row slices.
+        assembler: JacobianAssembler = JacobianAssembler()
 
         def _alpha(h: float) -> float:
             method = self.options.integration_method
@@ -253,12 +256,12 @@ class EmtProblemMultilinear(EmtProblemDae):
             alpha = _alpha(step)
             jac_state_alg = residual_jac[:, :n_state_alg]
             jac_diff = residual_jac[:, n_state_alg:]
-            jac = (jac_state_alg + alpha * (jac_diff @ diff_to_state_alg)).tolil()
-            if n_states > 0:
-                jac[:n_states, :] = -jac[:n_states, :]
-                for row in range(n_states):
-                    jac[row, row] = jac[row, row] + alpha
-            return jac.tocsc()
+            jac: sparse.csc_matrix = (jac_state_alg + alpha * (jac_diff @ diff_to_state_alg)).tocsc()
+            return assembler.assemble_jacobian_bdf(
+                n_states, alpha,
+                jac[:n_states, :n_states].tocsc(), jac[:n_states, n_states:].tocsc(),
+                jac[n_states:, :n_states].tocsc(), jac[n_states:, n_states:].tocsc(),
+            )
 
         return multilinear_jacobian
 

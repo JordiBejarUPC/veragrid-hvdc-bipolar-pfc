@@ -1788,11 +1788,15 @@ class EmtProblemDae(EmtProblemTemplate):
             # a PF-seeded algebraic reference changes late in initialization.
             # Evaluate the final equations against the final UID bindings so
             # the derivatives used by the first integration step match x0.
+            # Read each complete vector once before mapping its individual UIDs.
+            # Rebuilding it for every entry makes initialization quadratic.
+            final_x0: np.ndarray = self.get_x0()
+            final_dx0: np.ndarray = self.get_dx0()
             final_bindings: Dict[int, float] = {
-                uid: float(self.get_x0()[idx]) for uid, idx in self.uid2idx_vars.items()
+                uid: float(final_x0[idx]) for uid, idx in self.uid2idx_vars.items()
             }
             final_bindings.update({
-                uid: float(self.get_dx0()[idx]) for uid, idx in self.uid2idx_diff.items()
+                uid: float(final_dx0[idx]) for uid, idx in self.uid2idx_diff.items()
             })
             final_bindings.update({
                 uid: float(self.event_params_values[idx])

@@ -921,9 +921,9 @@ class EmtProblemTemplate(ABC):
             dtype=np.float64
         )
 
-        # Runtime equations are structurally final for this rebuild. Compile
-        # them now so the first simulation step performs numerical work only.
-        self._build_runtime_parameter_kernel()
+        # Initialization may rebuild these equations several times. Generate
+        # the update kernel once, when a solver enables the finalized runtime
+        # evaluator, instead of compiling each temporary initialization graph.
 
     def rebuild_runtime_param_vectors(self) -> None:
         """
