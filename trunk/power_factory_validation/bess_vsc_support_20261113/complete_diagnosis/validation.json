@@ -1,5 +1,5 @@
 {
-  "file": "/home/pablo/.codex/worktrees/dgs-bess-vsc-support/VeraGrid/trunk/power_factory_validation/bess_vsc_support_20261113/native_complete/bess_coupled_complete.dgs",
+  "file": "trunk/power_factory_validation/bess_vsc_support_20261113/native_complete/bess_coupled_complete.dgs",
   "power_flow_converged": true,
   "converters": [
     {
@@ -147,7 +147,7 @@
   "converged": false,
   "final_time_s": 0.0,
   "finite": true,
-  "trace": "/home/pablo/.codex/worktrees/dgs-bess-vsc-support/VeraGrid/trunk/power_factory_validation/bess_vsc_support_20261113/complete_diagnosis/bess_coupled_complete_veragrid.csv",
+  "trace": "trunk/power_factory_validation/bess_vsc_support_20261113/complete_diagnosis/bess_coupled_complete_veragrid.csv",
   "diagnostics": [
     {
       "message": "Native VSC modulation held at initialized value (integrated controller disabled)",

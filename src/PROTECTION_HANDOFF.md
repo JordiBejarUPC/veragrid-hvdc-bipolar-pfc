@@ -4,7 +4,7 @@ This file is a development handoff for a future session. The user-facing theory,
 
 ## Context and current state
 
-The request was to build a substantial, native VeraGrid protection proof of concept, with editable devices, simulation drivers, database and schematic integration, examples and human-readable documentation. OpenDSS-C at `/home/santi/Git/GitHub/OpenDSS-C` was supplied as a reference; OpenDSS import/integration was explicitly removed from scope. The implementation does not require OpenDSS at runtime.
+The request was to build a substantial, native VeraGrid protection proof of concept, with editable devices, simulation drivers, database and schematic integration, examples and human-readable documentation. A local OpenDSS-C build was supplied as a reference; OpenDSS import/integration was explicitly removed from scope. The implementation does not require OpenDSS at runtime.
 
 At the time of writing, the protection work is included in commit `bd27c0987f` (`base protections WIP`). The worktree also contains unrelated changes and untracked files: check `git status` before making changes and preserve them. In particular, an unrelated tracked change in `src/VeraGridEngine/Compilers/Gslv/Simulations/power_flow_3ph.py` was present. Do not reset or stage unrelated work.
 

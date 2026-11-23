@@ -1,6 +1,5 @@
 # BESS/VSC support follow-up — 13 November 2026
 
-Worktree: `/home/pablo/.codex/worktrees/dgs-bess-vsc-support/VeraGrid`.
 Branch: `codex/dgs-bess-vsc-support`, based on `65923ff1c3`.
 
 ## Implemented
@@ -33,7 +32,7 @@ Independent AC/DC source equations, full unbalanced/negative-sequence converter 
 Use the existing repository virtual environment with this worktree as the working directory:
 
 ```sh
-/home/pablo/Desktop/eroots/VeraGrid/.venv/bin/python -m pytest -q src/tests/FileFormats/PowerFactory/test_dgs_bess_concrete_ports.py src/tests/FileFormats/PowerFactory/test_dgs_native_battery.py src/tests/Base/test_symbolic_atan2_boundary.py src/tests/RMS/test_dgs_vsc_current_controller.py
+python -m pytest -q src/tests/FileFormats/PowerFactory/test_dgs_bess_concrete_ports.py src/tests/FileFormats/PowerFactory/test_dgs_native_battery.py src/tests/Base/test_symbolic_atan2_boundary.py src/tests/RMS/test_dgs_vsc_current_controller.py
 ```
 
 **Final regression gate: 1,397 passed, 9 skipped, 1 deselected, 190.82 s.** The same large GB controller-opening test is excluded. The physical battery/current-step gate passed 4 tests in 28.49 s. `TEST_RESULTS.json` records the exact commands and scope. No dependencies were added.
