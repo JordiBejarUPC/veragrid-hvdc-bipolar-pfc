@@ -139,13 +139,14 @@ def _build_lagfm_rms(vfactory: VarFactory, name: str, symbol_prefix: str) -> Blo
         ]),
         in_vars=list([vdc, pac, idc, sync_adjustment, omega_grid]),
         out_vars=list([theta, omega]),
-        # The LAGFM angle is deliberately not fixed during consistent
-        # initialization. Its state equation then enforces nominal frequency,
-        # while the network and inner controls determine the required steady
-        # phase shift and active-power balance.
-        init_eqs=dict({energy_error: energy_expression,
-                        power_error: power_expression, normalized_frequency: normalized_expression,
-                        omega: omega_base}),
+        # Only nominal frequency is an independent startup condition. The
+        # energy and power feedback quantities belong to the closed electrical
+        # loop and are therefore solved together by consistent Newton. Keeping
+        # their runtime algebraic assignments out of the explicit graph avoids
+        # turning that legitimate feedback loop into a false initialization
+        # dependency cycle. The angle is also left free so its state equation
+        # determines the steady phase shift required by the network.
+        init_eqs=dict({omega: omega_base}),
         event_dict=dict({
             internal_frequency_selected: vfactory.add_const(1.0),
             omega_base: vfactory.add_const(2.0 * math.pi * 50.0),
@@ -279,30 +280,6 @@ def _build_gfm_rms_plant(vfactory: VarFactory, name: str, symbol_prefix: str) ->
     p_converter_expression: Expr = vfactory.add_const(0.5) * (
         converter_voltage_d * grid_current_d + converter_voltage_q * grid_current_q
     )
-    # Seed the reduced algebraic reconstruction directly on the same fast
-    # manifold used during the time simulation.
-    midpoint_d_initial: Expr = midpoint_d_expression
-    midpoint_q_initial: Expr = midpoint_q_expression
-    midpoint_initial_voltage_squared: Expr = (
-        midpoint_d_initial * midpoint_d_initial
-        + midpoint_q_initial * midpoint_q_initial
-    )
-    midpoint_initial_is_energized: Expr = (
-        midpoint_initial_voltage_squared >= minimum_peak_voltage_squared
-    ).to_expression()
-    safe_midpoint_d_initial_for_angle: Expr = (
-        midpoint_initial_is_energized * midpoint_d_initial
-        + (vfactory.add_const(1.0) - midpoint_initial_is_energized)
-        * vfactory.add_const(1.0e-6)
-    )
-    midpoint_vm_initial: Expr = sym.sqrt(
-        sym.max(midpoint_initial_voltage_squared, minimum_peak_voltage_squared)
-        / vfactory.add_const(2.0)
-    )
-    midpoint_va_initial: Expr = theta + sym.atan2(
-        -midpoint_q_initial,
-        safe_midpoint_d_initial_for_angle,
-    )
     return Block(
         name=name,
         state_vars=list([common_current_d, common_current_q, vdc]),
@@ -352,17 +329,11 @@ def _build_gfm_rms_plant(vfactory: VarFactory, name: str, symbol_prefix: str) ->
             grid_current_d, grid_current_q,
             converter_current_d, converter_current_q,
         ]),
-        init_eqs=dict({
-            grid_current_d: grid_current_d_expression,
-            grid_current_q: grid_current_q_expression,
-            converter_current_d: converter_current_d_expression,
-            converter_current_q: converter_current_q_expression,
-            midpoint_d: midpoint_d_initial,
-            midpoint_q: midpoint_q_initial,
-            midpoint_vm: midpoint_vm_initial,
-            midpoint_va: midpoint_va_initial,
-            vdc: vfactory.add_const(1.0),
-        }),
+        # Vdc is the only physical state fixed by the energized-island startup
+        # contract. Currents and internal-node voltages form one coupled DAE
+        # with the virtual admittance, limiter and current controller. They must
+        # be solved simultaneously instead of copied into the explicit graph.
+        init_eqs=dict({vdc: vfactory.add_const(1.0)}),
         event_dict=dict({
             section_resistance: vfactory.add_const(0.02),
             section_reactance: vfactory.add_const(0.20),
@@ -403,18 +374,6 @@ def _build_gfm_virtual_admittance_rms(
     virtual_inductance: Expr = virtual_reactance / omega_base
     voltage_error_d: Expr = voltage_d_reference - voltage_d
     voltage_error_q: Expr = voltage_q_reference - voltage_q
-    denominator: Expr = (
-        virtual_resistance * virtual_resistance
-        + virtual_reactance * virtual_reactance
-    )
-    current_d_initial: Expr = (
-        virtual_resistance * voltage_error_d
-        - virtual_reactance * voltage_error_q
-    ) / denominator
-    current_q_initial: Expr = (
-        virtual_reactance * voltage_error_d
-        + virtual_resistance * voltage_error_q
-    ) / denominator
     return Block(
         name=name,
         state_vars=list([current_d_reference, current_q_reference]),
@@ -432,10 +391,10 @@ def _build_gfm_virtual_admittance_rms(
         ]),
         in_vars=list([voltage_d, voltage_q]),
         out_vars=list([current_d_reference, current_q_reference]),
-        init_eqs=dict({
-            current_d_reference: current_d_initial,
-            current_q_reference: current_q_initial,
-        }),
+        # These controller states close the voltage/current feedback loop.
+        # Leaving them unseeded makes consistent Newton impose their two
+        # zero-derivative equations at the assembled-network operating point.
+        init_eqs=dict(),
         event_dict=dict({
             voltage_d_reference: vfactory.add_const(math.sqrt(2.0)),
             voltage_q_reference: vfactory.add_const(0.0),
@@ -491,10 +450,10 @@ def _build_gfm_current_limiter_rms(
         ]),
         in_vars=list([current_d_reference, current_q_reference]),
         out_vars=list([current_d_limited, current_q_limited]),
-        init_eqs=dict({
-            current_d_limited: current_d_expression,
-            current_q_limited: current_q_expression,
-        }),
+        # Limiter outputs are algebraic members of the same closed loop. Their
+        # ordinary algebraic residuals, not duplicate explicit assignments,
+        # define the initial values.
+        init_eqs=dict(),
         event_dict=dict({
             # Use the effective 4 MVA system-base setting from the complete EMT
             # benchmark. The lower 1.1*sqrt(2)/3 value is only the generic
@@ -568,14 +527,11 @@ def _build_gfm_current_controller_rms(
             current_d_limited, current_q_limited,
         ]),
         out_vars=list([converter_voltage_d, converter_voltage_q]),
-        init_eqs=dict({
-            # The PI states are not fixed here. Their zero-derivative equations
-            # enforce measured current equal to the limited VA reference, and
-            # Newton solves the integrator outputs required by the two RL
-            # sections at the energized operating point.
-            converter_voltage_d: converter_voltage_d_expression,
-            converter_voltage_q: converter_voltage_q_expression,
-        }),
+        # Neither PI states nor voltage outputs are explicitly fixed. The two
+        # zero-derivative current-error equations determine the PI states and
+        # the algebraic residuals determine the voltage outputs in the global
+        # consistent initialization solve.
+        init_eqs=dict(),
         event_dict=dict({
             filter_resistance: vfactory.add_const(0.02),
             filter_reactance: vfactory.add_const(0.20),
