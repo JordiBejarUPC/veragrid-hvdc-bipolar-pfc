@@ -6848,6 +6848,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                                       position_changed_callback=self.build_position_changed_callback(
                                                           blk_out.uid)
                                                       )
+        item_out.recolour()
         item_out.setPos(QtCore.QPointF(x_pos + 50.0, y_pos))
         self.scene.add_block_item(block_uid=blk_out.uid, item=item_out)
         self.diagram.add_node(
