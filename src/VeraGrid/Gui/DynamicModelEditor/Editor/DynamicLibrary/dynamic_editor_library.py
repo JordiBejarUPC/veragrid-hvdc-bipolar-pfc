@@ -109,7 +109,7 @@ from VeraGridEngine.Templates.device_template_materialization import (
     create_block_of_type,
     create_default_template_builder,
 )
-from VeraGridEngine.Templates.template_catalogue import TemplateDefinition
+from VeraGridEngine.Templates.template_catalogue import TemplateCatalogueEntry, TemplateDefinition
 from VeraGridEngine.Templates.template_catalogue import BASIC_BLOCK_CATALOGUE, get_template_catalogue_entries
 from VeraGridEngine.Templates.device_template_materialization import build_dynamic_library_device_template
 from VeraGridEngine.Utils.Symbolic.block import Block
@@ -548,15 +548,6 @@ class LibraryDeviceTemplateSpec:
         else:
             self.compatible_device_types = compatible_device_types
 
-    def is_compatible_with(self, device_type: DeviceType) -> bool:
-        """Check whether this drawing can model one physical device type.
-
-        :param device_type: Physical editor host under consideration.
-        :return: ``True`` when the registered drawing is compatible.
-        """
-        return device_type in self.compatible_device_types
-
-
 class DynamicsLibraryTreeModel(QtGui.QStandardItemModel):
     __slots__ = ("_block_role", "_mime_type", "_drag_token_role", "_drag_payloads")
 
@@ -707,7 +698,7 @@ class LibraryTreeFilterProxyModel(QtCore.QSortFilterProxyModel):
 
 
 class DynamicEditorLibrary:
-    """Build the mode- and device-specific dynamic block library."""
+    """Build the mode-specific dynamic block library."""
 
     __slots__ = (
         "api_object",
@@ -724,9 +715,9 @@ class DynamicEditorLibrary:
                  api_object: ALL_DEV_TYPES,
                  mode: DynamicSimulationMode = DynamicSimulationMode.RMS,
                  templates_list: Optional[List[RmsModelTemplate | EmtModelTemplate | FmuTemplate]] = None) -> None:
-        """Create a library definition for one device and simulation mode.
+        """Create a library definition for one simulation mode.
 
-        :param api_object: Static device associated with the editor.
+        :param api_object: Static device associated with the editor workspace.
         :param mode: RMS or EMT editor mode.
         :param templates_list: Optional catalogue templates exposed as leaves.
         :return: None.
@@ -739,15 +730,11 @@ class DynamicEditorLibrary:
         self.mime_type: str = "application/x-veragrid-dynamics-block"
         self.LIBRARY_SEARCH_TEXT_ROLE: int = int(QtCore.Qt.ItemDataRole.UserRole) + 502
 
-        # Build one projection of the canonical mode library for the active
-        # physical device. The catalogue uses the same builders without this
-        # device filter, so availability cannot drift between the two views.
-        active_device_type: DeviceType = (
-            self.api_object.device_type if self.api_object is not None else DeviceType.NoDevice
-        )
+        # Build the complete canonical library for the active simulation mode.
+        # Every RMS or EMT editor exposes the same device templates, regardless
+        # of the physical device that owns the workspace.
         self.tree_structure: Dict[str, object] = build_dynamic_library_structure(
             mode=mode,
-            device_type=active_device_type,
         )
 
         self.tree_structure["Tools"] = list((
@@ -762,8 +749,30 @@ class DynamicEditorLibrary:
             pass
 
         if self.templates_list:
-            self.tree_structure["Templates"] = dict((("Available", [LibraryLeafSpec(template.name, template, template.name) for template in
-                              self.templates_list]),))
+            available_templates: List[LibraryLeafSpec] = list()
+            user_templates: List[LibraryLeafSpec] = list()
+            template: RmsModelTemplate | EmtModelTemplate | FmuTemplate
+
+            # The circuit owns one template collection per simulation mode. The
+            # library projects that collection by provenance without duplicating it.
+            for template in self.templates_list:
+                template_leaf: LibraryLeafSpec = LibraryLeafSpec(template.name, template, template.name)
+                if isinstance(template, (RmsModelTemplate, EmtModelTemplate)):
+                    if template.is_user_defined:
+                        user_templates.append(template_leaf)
+                    else:
+                        available_templates.append(template_leaf)
+                elif isinstance(template, FmuTemplate):
+                    # FMUs keep their current catalogue classification because
+                    # user-template provenance currently belongs only to RMS/EMT.
+                    available_templates.append(template_leaf)
+                else:
+                    raise TypeError(f"Unsupported dynamic template type {type(template)!r}")
+
+            self.tree_structure["Templates"] = dict((
+                ("Available", available_templates),
+                ("User templates", user_templates),
+            ))
         else:
             pass
 
@@ -1646,16 +1655,14 @@ def get_international_standard_device_category(
 
 def build_device_library_branch(
         mode: DynamicSimulationMode,
-        device_type: DeviceType | None,
 ) -> Dict[str, object]:
-    """Build the complete or device-filtered canonical ``Devices`` branch.
+    """Build the complete canonical ``Devices`` branch for one domain.
 
     :param mode: Dynamic simulation domain.
-    :param device_type: Physical device filter, or ``None`` for all devices.
-    :return: Nested device branch used by both editor and catalogue.
+    :return: Nested device branch containing every template in the domain.
     """
     branch: Dict[str, object] = dict()
-    entry: object
+    entry: TemplateCatalogueEntry
     for entry in get_template_catalogue_entries(mode=mode):
         spec: LibraryDeviceTemplateSpec = LibraryDeviceTemplateSpec(
             label=entry.label,
@@ -1667,21 +1674,16 @@ def build_device_library_branch(
             search_text=entry.search_text,
             compatible_device_types=entry.compatible_device_types,
         )
-        if device_type is None or spec.is_compatible_with(device_type=device_type):
-            insert_library_leaf(branch, spec.category_path, LibraryLeafSpec(spec.label, spec, spec.search_text))
-        else:
-            pass
+        insert_library_leaf(branch, spec.category_path, LibraryLeafSpec(spec.label, spec, spec.search_text))
     return branch
 
 
 def build_dynamic_library_structure(
         mode: DynamicSimulationMode,
-        device_type: DeviceType,
 ) -> Dict[str, object]:
-    """Build one editor projection from the canonical Library registrations.
+    """Build one domain projection from the canonical Library registrations.
 
     :param mode: Dynamic simulation domain.
-    :param device_type: Physical device whose internal model is edited.
     :return: Ordered top-level Library tree structure.
     """
     structure: Dict[str, object] = dict()
@@ -1697,7 +1699,7 @@ def build_dynamic_library_structure(
         ),))
     else:
         pass
-    structure["Devices"] = build_device_library_branch(mode=mode, device_type=device_type)
+    structure["Devices"] = build_device_library_branch(mode=mode)
     if mode == DynamicSimulationMode.RMS:
         structure["Controls"] = build_rms_control_library_branch()
     elif mode == DynamicSimulationMode.EMT:

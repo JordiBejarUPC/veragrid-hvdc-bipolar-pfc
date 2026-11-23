@@ -383,6 +383,12 @@ class DynamicEditorWorkspaceSession(QtCore.QObject):
         :return: None.
         """
         page.dirtyStateChanged.connect(self._on_page_dirty_state_changed)
+        if isinstance(page, (DynamicBlockEditorGUI, DynamicEditorTab)):
+            page.dynamicTemplateCatalogueChanged.connect(
+                self.refresh_dynamic_library_templates
+            )
+        else:
+            pass
         if isinstance(page, DynamicEditorTab):
             page.dynamicPlotDefinitionsChanged.connect(self.notify_dynamic_plots_changed)
         else:
@@ -725,6 +731,15 @@ class DynamicEditorWorkspaceSession(QtCore.QObject):
         try:
             page.dirtyStateChanged.disconnect(self._on_page_dirty_state_changed)
         except (RuntimeError, TypeError):
+            pass
+        if isinstance(page, (DynamicBlockEditorGUI, DynamicEditorTab)):
+            try:
+                page.dynamicTemplateCatalogueChanged.disconnect(
+                    self.refresh_dynamic_library_templates
+                )
+            except (RuntimeError, TypeError):
+                pass
+        else:
             pass
         if isinstance(page, DynamicEditorTab):
             try:

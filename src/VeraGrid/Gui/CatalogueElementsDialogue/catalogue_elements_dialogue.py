@@ -348,22 +348,31 @@ class CatalogueElementsSelectionDialogue(QtWidgets.QDialog):
         for tpe in self._circuit.sequence_line_types:
             existing_keys[f"Sequence line types|{tpe.name}|{tpe.Vnom}|{tpe.Imax}"] = True
         for tpe in self._circuit.rms_models:
-            rms_catalogue_key: str = tpe.code
-            if len(rms_catalogue_key) == 0:
-                # Legacy catalogue entries did not persist their stable action
-                # key, so retain their display name as a compatibility fallback.
-                rms_catalogue_key = tpe.name
-            else:
+            if tpe.is_user_defined:
+                # User imports share the circuit collection but do not prove
+                # that the equally named official catalogue entry was added.
                 pass
-            existing_keys[f"RMS model templates|{rms_catalogue_key}"] = True
+            else:
+                rms_catalogue_key: str = tpe.code
+                if len(rms_catalogue_key) == 0:
+                    # Legacy catalogue entries did not persist their stable action
+                    # key, so retain their display name as a compatibility fallback.
+                    rms_catalogue_key = tpe.name
+                else:
+                    pass
+                existing_keys[f"RMS model templates|{rms_catalogue_key}"] = True
         for tpe in self._circuit.emt_models:
-            emt_catalogue_key: str = tpe.code
-            if len(emt_catalogue_key) == 0:
-                # Apply the same compatibility path to legacy EMT templates.
-                emt_catalogue_key = tpe.name
-            else:
+            if tpe.is_user_defined:
+                # EMT user templates follow the same provenance rule as RMS.
                 pass
-            existing_keys[f"EMT model templates|{emt_catalogue_key}"] = True
+            else:
+                emt_catalogue_key: str = tpe.code
+                if len(emt_catalogue_key) == 0:
+                    # Apply the same compatibility path to legacy EMT templates.
+                    emt_catalogue_key = tpe.name
+                else:
+                    pass
+                existing_keys[f"EMT model templates|{emt_catalogue_key}"] = True
 
         return existing_keys
 

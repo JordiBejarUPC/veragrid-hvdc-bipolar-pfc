@@ -46,6 +46,9 @@ from VeraGridEngine.Compilers.Gslv.activation import install_gslv_license
 from VeraGrid.Gui.CatalogueElementsDialogue.catalogue_elements_dialogue import CatalogueElementsSelectionDialogue
 from VeraGrid.Gui.FmuTemplateEditor.fmu_template_editor import FmuTemplateEditorDialog
 from VeraGrid.Gui.ManufacturerNativeImporter.manufacturer_native_importer import ManufacturerNativeImporterDialog
+from VeraGrid.Gui.SymbolicBlockTemplateEditor.symbolic_block_template_editor import (
+    SymbolicBlockTemplateEditorDialog,
+)
 from VeraGridEngine.IO.manufacturer_native.worker_artifact import ManufacturerNativeWorkerArtifact
 from VeraGridEngine.Devices.Dynamic.fmu_template import FmuTemplate
 
@@ -144,6 +147,7 @@ class IoMain(ScenariosMain):
         self.ui.actionNew_project.triggered.connect(self.new_project)
         self.ui.actionOpen_file.triggered.connect(self.open_file)
         self.ui.actionAdd_circuit.triggered.connect(self.import_circuit)
+        self.ui.actionImport_symbolic_blocks.triggered.connect(self.import_symbolic_blocks)
         self.ui.actionImport_FMU.triggered.connect(self.import_oem_fmu_model)
         self.ui.actionImport_IEEE_CIGRE_DLL.triggered.connect(self.import_oem_manufacturer_native_model)
         self.ui.actionExport_circuit_differential.triggered.connect(self.export_circuit_differential)
@@ -197,6 +201,33 @@ class IoMain(ScenariosMain):
         :return: None.
         """
         self.compiled_arrays_window = None
+
+    def import_symbolic_blocks(self) -> None:
+        """Import reusable symbolic templates into the open circuit.
+
+        The editor stages ``.vgblock`` or ``.veragrid`` templates outside the
+        project and commits them only when the user accepts their configuration.
+        Accepted templates are then exposed by every dynamic editor associated
+        with the current circuit.
+
+        :return: None.
+        """
+        dialog: SymbolicBlockTemplateEditorDialog = SymbolicBlockTemplateEditorDialog(
+            circuit=self.circuit,
+            project_directory=self.project_directory,
+            parent=self,
+        )
+        dialog_result: int = exec_dialog_safely(dialog=dialog)
+        import_accepted: bool = dialog_result == int(QtWidgets.QDialog.DialogCode.Accepted)
+        if import_accepted:
+            # The accepted dialogue has already registered the validated
+            # templates in the circuit, so only dependent GUI views are rebuilt.
+            self.dynamic_editor_workspace_session.refresh_dynamic_library_templates(
+                circuit=self.circuit,
+            )
+            self.view_objects_data()
+        else:
+            pass
 
     def import_oem_fmu_model(self) -> None:
         """

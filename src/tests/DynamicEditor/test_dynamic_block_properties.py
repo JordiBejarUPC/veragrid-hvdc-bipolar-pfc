@@ -80,6 +80,7 @@ from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import ManufacturerNativeModel
+from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template
 from VeraGridEngine.IO.manufacturer_native.model_info import (
     ManufacturerNativeModelInfo,
     ManufacturerNativeSignalInfo,
@@ -3032,6 +3033,29 @@ def test_emt_library_templates_declare_each_static_parameter_once() -> None:
                     + f"is declared by both '{previous_owner.name}' and '{owner_block.name}'"
                 )
                 parameter_owner_by_uid[stable_uid] = owner_block
+
+
+def test_shunt_phasor_template_uses_valid_internal_variable_names() -> None:
+    """Keep the default phasor Shunt editable through Block Properties.
+
+    The template display name contains spaces, but symbolic names become Python
+    identifiers when the properties dialogue builds its editable equation code.
+
+    :return: None.
+    """
+    template: RmsModelTemplate = get_shunt_template(VarFactory())
+    input_names: list[str] = list()
+
+    # Validate both the stable internal contract and the complete code-buffer
+    # construction used when the user double-clicks the block in the editor.
+    input_variable: Var
+    for input_variable in template.block.in_vars:
+        input_names.append(input_variable.name)
+        assert input_variable.name.isidentifier()
+    assert input_names == list(("Vr_shunt", "Vi_shunt"))
+
+    equation_buffer: BlockCodeBuffer = BlockCodeBuffer(template.block)
+    assert len(equation_buffer.get_code()) > 0
 
 
 @pytest.mark.parametrize(

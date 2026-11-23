@@ -244,6 +244,7 @@ class DynamicEditorTab(QtWidgets.QWidget):
 
     dirtyStateChanged = Signal(bool)
     dynamicPlotDefinitionsChanged = Signal(object, object)
+    dynamicTemplateCatalogueChanged = Signal(MultiCircuit)
 
     def __init__(
             self,
@@ -556,6 +557,9 @@ class DynamicEditorTab(QtWidgets.QWidget):
             self._editor.dynamicPlotDefinitionsChanged.connect(
                 self._forward_dynamic_plot_definitions_changed
             )
+            self._editor.dynamicTemplateCatalogueChanged.connect(
+                self.dynamicTemplateCatalogueChanged
+            )
             self._layout.addWidget(self._editor)
             self._refresh_breadcrumb()
         else:
@@ -588,6 +592,12 @@ class DynamicEditorTab(QtWidgets.QWidget):
         try:
             editor.dynamicPlotDefinitionsChanged.disconnect(
                 self._forward_dynamic_plot_definitions_changed
+            )
+        except (RuntimeError, TypeError):
+            pass
+        try:
+            editor.dynamicTemplateCatalogueChanged.disconnect(
+                self.dynamicTemplateCatalogueChanged
             )
         except (RuntimeError, TypeError):
             pass
