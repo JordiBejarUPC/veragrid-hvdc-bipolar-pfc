@@ -24,8 +24,8 @@ def test_native_three_winding_tap_impedance_recompiles_at_each_position(tap_side
     :param tap_side: Winding carrying the tested voltage-regulation tap.
     :return: None.
     """
-    directory: Path = (Path(__file__).resolve().parents[4]
-                       / 'trunk/power_factory_validation/elmtr3_two_bus_tap_20261123')
+    directory: Path = (Path(__file__).resolve().parents[2]
+                       / 'data/grids/DGS/native_elmtr3_pf2024_20261120/two_bus_tap')
     with (directory / 'probe.json').open() as stream:
         native: dict[str, Any] = json.load(stream)
     grid: Any = dgs_to_circuit(str(directory / (tap_side + '_plus_low.dgs')))
