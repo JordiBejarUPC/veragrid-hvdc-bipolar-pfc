@@ -51,6 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../topology.html">🌵 Topology</a></li>
@@ -60,7 +61,10 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -73,6 +77,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="../../../dynamic_simulations.html">🧲 Dynamic simulations</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#zero-to-hero-guide-dynamic-simulations">0. Zero-to-Hero Guide: Dynamic Simulations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#dynamic-simulation-theory">1. Dynamic simulation theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#benchmarking-against-other-software">2. Benchmarking against other software</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#dynamic-editor-and-model-construction">3. Dynamic editor and model construction</a></li>
@@ -94,7 +99,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -126,7 +131,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="kstc-1-sta-1-stb-1-stc-bypass">
-<h1>(1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) (bypass)<a class="headerlink" href="#kstc-1-sta-1-stb-1-stc-bypass" title="Link to this heading"></a></h1>
+<span id="1kstc1sta1stb1stc-bypass"></span><h1>(1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) (bypass)<a class="headerlink" href="#kstc-1-sta-1-stb-1-stc-bypass" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">191</span></code> (<code class="docutils literal notranslate"><span class="pre">(1+KsTc)/((1+sTa)(1+sTb)(1+sTc))</span> <span class="pre">_bypass</span></code>). It processes measurement or control signals for use inside a dynamic control model.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>(1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) (bypass)</strong> implements a feedback-control relation. Such blocks turn tracking error into an actuator command and may contain proportional, integral, filtering, or dynamic compensation terms. Their gains set closed-loop speed and damping rather than changing the underlying network physics directly.</p>
@@ -152,19 +157,19 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/68c60703f0251d7455beb20da316018d2000ea5c.svg" alt="\frac{d xa}{dt} = (proc_{selfix\_0} \cdot \frac{yi - xa}{Ta} + (1 - proc_{selfix\_0}) \cdot 0)"/></p>
+<p><img src="../../../../_images/math/64e15aad0e7a9ed3862112f54db2dcaab2c6e221.svg" alt="\frac{d xa}{dt} = (proc_{selfix\_0} \cdot \frac{yi - xa}{Ta} + (1 - proc_{selfix\_0}) \cdot 0)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/3e1e22a62f306b53e8168dd245955eb95b400a22.svg" alt="\frac{d xb}{dt} = (proc_{selfix\_2} \cdot \frac{(1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_yxa} - xb}{Tb} + (1 - proc_{selfix\_2}) \cdot 0)"/></p>
+<p><img src="../../../../_images/math/b99ba060c0ae3ed09366d52d8baf331b640a8f87.svg" alt="\frac{d xb}{dt} = (proc_{selfix\_2} \cdot \frac{(1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_yxa} - xb}{Tb} + (1 - proc_{selfix\_2}) \cdot 0)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/159136c3b75c02ed998ea1b20fd83ece7278b2e8.svg" alt="\frac{d xc}{dt} = (1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_dxc}"/></p>
+<p><img src="../../../../_images/math/41e558d9e3e450a63476259cdb5fd95d086e5b6d.svg" alt="\frac{d xc}{dt} = (1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_dxc}"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/36ec75935b2d029cd836e517d8a329c04085a317.svg" alt="0 = ((1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_yxa} - (proc_{selfix\_1} \cdot xa + (1 - proc_{selfix\_1}) \cdot yi))"/></p>
+<p><img src="../../../../_images/math/ccca18426bb4006ee321c13b45c1f3eb207d7523.svg" alt="0 = ((1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_yxa} - (proc_{selfix\_1} \cdot xa + (1 - proc_{selfix\_1}) \cdot yi))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/fae77178f7986295d5712594d9e96e8d131c71f7.svg" alt="0 = ((1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_yxb} - (proc_{selfix\_3} \cdot xb + (1 - proc_{selfix\_3}) \cdot (1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_yxa}))"/></p>
+<p><img src="../../../../_images/math/93423d38b8efedfc0b720f65f4c8920d22352927.svg" alt="0 = ((1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_yxb} - (proc_{selfix\_3} \cdot xb + (1 - proc_{selfix\_3}) \cdot (1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_yxa}))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/299d79e559922543302cd41151fef1571682ccfc.svg" alt="0 = ((1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_dxc} - (proc_{selfix\_4} \cdot \frac{(1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_yxb} - xc}{Tc} + (1 - proc_{selfix\_4}) \cdot 0))"/></p>
+<p><img src="../../../../_images/math/1f678cbb2691810b4e1a7803dc3dda08f689898c.svg" alt="0 = ((1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_dxc} - (proc_{selfix\_4} \cdot \frac{(1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_yxb} - xc}{Tc} + (1 - proc_{selfix\_4}) \cdot 0))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/69dd90e3fc6d72680f1385214ae312ca64546a44.svg" alt="0 = (yo - (proc_{selfix\_5} \cdot (xc + (1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_dxc} \cdot K \cdot Tc) + (1 - proc_{selfix\_5}) \cdot (1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_yxb}))"/></p>
+<p><img src="../../../../_images/math/3dc62789ae4f3c86667e2a3c99395cd5fc559358.svg" alt="0 = (yo - (proc_{selfix\_5} \cdot (xc + (1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_dxc} \cdot K \cdot Tc) + (1 - proc_{selfix\_5}) \cdot (1+KsTc)/((1+sTa)(1+sTb)(1+sTc)) _{bypass\_yxb}))"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

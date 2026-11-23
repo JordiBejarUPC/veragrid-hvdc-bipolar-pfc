@@ -24,6 +24,7 @@ from VeraGrid.Gui.i18n import translate_tree_label
 from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode, TimeSeriesSearchPoint, PrpCat
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
+from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Topology.detect_substations import detect_substations, detect_facilities
 from VeraGridEngine.Simulations.Sddp.sddp_inflow_generator import fit_and_generate_par_inflow_scenarios
 from VeraGrid.Gui.Analysis.object_plot_analysis import object_histogram_analysis
@@ -39,6 +40,7 @@ from VeraGrid.Gui.ManufacturerNativeImporter.manufacturer_native_importer import
 from VeraGrid.Gui.SystemScaler.system_scaler import SystemScaler
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget, generate_map_diagram
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget, make_diagram_from_buses
+from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
 from VeraGrid.Gui.GridReduce.grid_reduce import GridReduceDialogue
 from VeraGrid.Gui.SubstationDesigner.substation_designer import SubstationDesigner
 from VeraGrid.Gui.general_dialogues import (LogsDialogue, CustomQuestionDialogue, CheckListDialogue,
@@ -362,8 +364,26 @@ class DataBaseTableMain(DiagramsMain):
         selected_type: DeviceType | None = self.get_db_object_selected_type()
         if selected_type == DeviceType.ScenarioDevice:
             self.update_time_series_scenario_combo_box()
+        elif selected_type in (DeviceType.OvercurrentRelayDevice, DeviceType.FuseDevice, DeviceType.RecloserDevice):
+            self.refresh_schematic_protection()
         else:
             pass
+
+    def refresh_schematic_protection(self) -> None:
+        """Refresh protection markers after a database relay edit.
+
+        :return: None.
+        """
+        for diagram in self.diagram_widgets_list:
+            if isinstance(diagram, SchematicWidget):
+                for branch in self.circuit.get_branches(add_vsc=False, add_hvdc=False, add_switch=True):
+                    graphic = diagram.graphics_manager.query(branch)
+                    if isinstance(graphic, LineGraphicTemplateItem):
+                        graphic.refresh_protection_markers()
+                    else:
+                        pass
+            else:
+                pass
 
     def display_associations(self, proxy_mdl: ObjectModelFilterProxy):
         """
@@ -685,6 +705,7 @@ class DataBaseTableMain(DiagramsMain):
                 )
 
         self.view_objects_data()
+        self.refresh_schematic_protection()
         self.update_time_series_scenario_combo_box()
         self.update_from_to_list_views()
         self.update_date_dependent_combos()
@@ -912,25 +933,29 @@ class DataBaseTableMain(DiagramsMain):
         selected_buses, selected_objects = self.get_selected_table_buses()
 
         if len(selected_buses):
+            to_be_deleted: list[dev.Bus] = [bus for bus in self.circuit.buses if bus not in selected_buses]
+            blocked: list[dev.Bus] = [bus for bus in to_be_deleted if self.circuit.get_element_deletion_blockers(bus)]
+            if blocked:
+                names: str = ', '.join(bus.name for bus in blocked)
+                self.show_warning_toast(self.tr('Cannot crop buses referenced by protection devices: {names}').format(
+                    names=names))
+            else:
+                ok: bool = yes_no_question(
+                    text=self.tr("This will delete all buses and their connected elements that were not selected."
+                                 "This cannot be undone and it is dangerous if you don't know"
+                                 "what you are doing. \nAre you sure?"),
+                    title=self.tr("Crop model to buses selection?"))
 
-            ok = yes_no_question(
-                text=self.tr("This will delete all buses and their connected elements that were not selected."
-                             "This cannot be undone and it is dangerous if you don't know"
-                             "what you are doing. \nAre you sure?"),
-                title=self.tr("Crop model to buses selection?"))
+                if ok:
+                    for bus in to_be_deleted:
+                        self.circuit.delete_bus(obj=bus, delete_associated=True)
 
-            if ok:
-                to_be_deleted = list()
-                for bus in self.circuit.buses:
-                    if bus not in selected_buses:
-                        to_be_deleted.append(bus)
-
-                for bus in to_be_deleted:
-                    self.circuit.delete_bus(obj=bus, delete_associated=True)
-
-                self.view_objects_data()  # re-paint the table
-
-                self.show_info_toast(f"{len(to_be_deleted)} buses removed from the model")
+                    self.view_objects_data()  # re-paint the table
+                    self.show_info_toast(f"{len(to_be_deleted)} buses removed from the model")
+                else:
+                    pass
+        else:
+            pass
 
     def grid_reduction_from_table_selection(self) -> None:
         """
@@ -1692,6 +1717,48 @@ class DataBaseTableMain(DiagramsMain):
                 else:
                     self.show_warning_toast(self.tr("There are no devices to target."))
 
+            elif elm_type == DeviceType.ProtectionCoordinationPairDevice:
+                self.circuit.add_element(dev.ProtectionCoordinationPair())
+
+            elif elm_type == DeviceType.ProtectionSequenceCaseDevice:
+                self.circuit.add_element(dev.ProtectionSequenceCase())
+
+            elif elm_type == DeviceType.ProtectionDeviceGroupDevice:
+                self.circuit.add_element(dev.ProtectionDeviceGroup())
+
+            elif elm_type == DeviceType.ProtectionGroupMemberDevice:
+                self.circuit.add_element(dev.ProtectionGroupMember())
+
+            elif elm_type in (DeviceType.OvercurrentRelayDevice, DeviceType.FuseDevice, DeviceType.RecloserDevice):
+                # Select a concrete monitored branch so the relay can be evaluated immediately.
+                relay_types: Tuple[DeviceType, ...] = (DeviceType.LineDevice, DeviceType.Transformer2WDevice,
+                                                        DeviceType.WindingDevice, DeviceType.SwitchDevice,
+                                                        DeviceType.SeriesReactanceDevice)
+                relay_targets: Dict[DeviceType, List[ALL_DEV_TYPES]] = dict()
+                for relay_type in relay_types:
+                    relay_targets[relay_type] = list(self.circuit.get_elements_by_type(device_type=relay_type))
+                if any(relay_targets.values()):
+                    relay_dialogue: DeviceSelectorDialogue = DeviceSelectorDialogue(devices_by_type=relay_targets,
+                                                                                    allow_none=False, parent=self)
+                    if exec_dialog_safely(dialog=relay_dialogue) == QtWidgets.QDialog.DialogCode.Accepted:
+                        relay_branch: ALL_DEV_TYPES | None = relay_dialogue.get_selected_device()
+                        if isinstance(relay_branch, BranchParent):
+                            if elm_type == DeviceType.FuseDevice:
+                                self.circuit.add_element(dev.FuseDevice(device=relay_branch,
+                                                                        name=f'{relay_branch.name} fuse'))
+                            elif elm_type == DeviceType.RecloserDevice:
+                                self.circuit.add_element(dev.RecloserDevice(device=relay_branch,
+                                                                            name=f'{relay_branch.name} recloser'))
+                            else:
+                                self.circuit.add_element(dev.OvercurrentRelayDevice(device=relay_branch,
+                                                                                   name=f'{relay_branch.name} relay'))
+                        else:
+                            pass
+                    else:
+                        pass
+                else:
+                    self.show_warning_toast(self.tr("There are no branches to monitor."))
+
             elif elm_type == DeviceType.ShortCircuitEvent:
                 buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
                 if len(buses) > 0:
@@ -1871,6 +1938,10 @@ class DataBaseTableMain(DiagramsMain):
 
             # update the view
             self.view_objects_data()
+            if elm_type in (DeviceType.OvercurrentRelayDevice, DeviceType.FuseDevice, DeviceType.RecloserDevice):
+                self.refresh_schematic_protection()
+            else:
+                pass
             self.update_time_series_scenario_combo_box()
 
     def colour_branches_like_group(self):
@@ -1962,6 +2033,10 @@ class DataBaseTableMain(DiagramsMain):
         else:
             dlg: QtWidgets.QDialog = build_device_editor_dialog(api_object=elm, circuit=self.circuit, main_gui=self)
             exec_dialog_safely(dialog=dlg)
+            if elm.device_type in (DeviceType.OvercurrentRelayDevice, DeviceType.FuseDevice, DeviceType.RecloserDevice):
+                self.refresh_schematic_protection()
+            else:
+                pass
 
     def launch_object_editor(self) -> None:
         """
@@ -2598,6 +2673,14 @@ class DataBaseTableMain(DiagramsMain):
                               text=self.tr("Edit"),
                               icon_path=":/Icons/icons/edit.png",
                               function_ptr=self.launch_object_editor)
+
+            if elm_type == DeviceType.ProtectionCoordinationPairDevice:
+                gf.add_menu_entry(menu=context_menu,
+                                  text=self.tr("Edit coordination pairs and plots"),
+                                  icon_path=":/Icons/icons/protection_coordination.png",
+                                  function_ptr=self.open_protection_coordination_editor)
+            else:
+                pass
 
             gf.add_menu_entry(menu=context_menu,
                               text=self.tr("Add"),

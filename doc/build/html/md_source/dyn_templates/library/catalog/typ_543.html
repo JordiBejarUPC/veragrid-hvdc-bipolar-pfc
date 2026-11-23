@@ -51,6 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../topology.html">🌵 Topology</a></li>
@@ -60,7 +61,10 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../power_flow.html">🔥 Power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -73,6 +77,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="../../../dynamic_simulations.html">🧲 Dynamic simulations</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#zero-to-hero-guide-dynamic-simulations">0. Zero-to-Hero Guide: Dynamic Simulations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#dynamic-simulation-theory">1. Dynamic simulation theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#benchmarking-against-other-software">2. Benchmarking against other software</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../dynamic_simulations.html#dynamic-editor-and-model-construction">3. Dynamic editor and model construction</a></li>
@@ -94,7 +99,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../../plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../../data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -126,7 +131,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="u-seq-ab0-u-abc">
-<h1>U seq/ab0 -&gt; U abc<a class="headerlink" href="#u-seq-ab0-u-abc" title="Link to this heading"></a></h1>
+<span id="u-seqab0---u-abc"></span><h1>U seq/ab0 -&gt; U abc<a class="headerlink" href="#u-seq-ab0-u-abc" title="Link to this heading"></a></h1>
 <p>This is Basic Block Catalog type <code class="docutils literal notranslate"><span class="pre">543</span></code> (<code class="docutils literal notranslate"><span class="pre">U</span> <span class="pre">seq/ab0</span> <span class="pre">-&gt;</span> <span class="pre">U</span> <span class="pre">abc</span></code>). It converts signals between the coordinate systems or units identified by the block name.</p>
 <!-- veragrid-block-introduction:start -->
 <p><strong>U seq/ab0 -&gt; U abc</strong> is a coordinate-transformation block. In three-phase analysis, Clarke and Park transforms separate stationary or rotating components so sinusoidal phase quantities can be controlled as nearly constant d-q signals. The selected scaling determines whether amplitude or instantaneous power is preserved.</p>
@@ -152,33 +157,33 @@
 <section id="characteristic-equations">
 <h2>Characteristic equations<a class="headerlink" href="#characteristic-equations" title="Link to this heading"></a></h2>
 <div class="math">
-<p><img src="../../../../_images/math/6b07214988fc7f546b806b3c4eff226233e4977f.svg" alt="0 = (U seq/ab0 -&gt; U abc_{uar} - (u1r + u0))"/></p>
+<p><img src="../../../../_images/math/798d5efd04ac8c85ca8aa71908add60701f47d85.svg" alt="0 = (U seq/ab0 -&gt; U abc_{uar} - (u1r + u0))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/36570e29608b40deda570901528855690dc5bfca.svg" alt="0 = (U seq/ab0 -&gt; U abc_{uai} - 0)"/></p>
+<p><img src="../../../../_images/math/2d33717eaae083727574cf43f7237eb5249b0eb7.svg" alt="0 = (U seq/ab0 -&gt; U abc_{uai} - 0)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/a8f245fec16149fb203bc47ee6e114dbb8cdeea0.svg" alt="0 = (U seq/ab0 -&gt; U abc_{ubr} - (\frac{-u1r}{2} + \frac{u1i \cdot \sqrt{3}}{2} + u0))"/></p>
+<p><img src="../../../../_images/math/ab9de7abc1d2c01216e7b6fcbbc113f66f6433f5.svg" alt="0 = (U seq/ab0 -&gt; U abc_{ubr} - (\frac{-u1r}{2} + \frac{u1i \cdot \sqrt{3}}{2} + u0))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/36d276bd43026bfa93aebbeacc432b9b237f435e.svg" alt="0 = (U seq/ab0 -&gt; U abc_{ubi} - 0)"/></p>
+<p><img src="../../../../_images/math/fe12cb06d3032c119f8ff53111f76113cb3589ca.svg" alt="0 = (U seq/ab0 -&gt; U abc_{ubi} - 0)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/a3e0756bbf22bd3dea7e22b1f69423f991f79618.svg" alt="0 = (U seq/ab0 -&gt; U abc_{ucr} - (\frac{-u1r}{2} - \frac{u1i \cdot \sqrt{3}}{2} + u0))"/></p>
+<p><img src="../../../../_images/math/393ebc4bf6e3bac39b3df63eeec489c84518d916.svg" alt="0 = (U seq/ab0 -&gt; U abc_{ucr} - (\frac{-u1r}{2} - \frac{u1i \cdot \sqrt{3}}{2} + u0))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/916953fbeeb64d66bbb1289fd22e5471c0bde9a6.svg" alt="0 = (U seq/ab0 -&gt; U abc_{uci} - 0)"/></p>
+<p><img src="../../../../_images/math/f187b720ae0b87b92eb61c1e16fbc7efaedb0e1f.svg" alt="0 = (U seq/ab0 -&gt; U abc_{uci} - 0)"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/5b8bde9ef06a878a41a003b89edd876f8dd8d1d3.svg" alt="0 = (ua - (proc_{select\_1} \cdot \sqrt{2} \cdot \sqrt{0\Theta\left(0 - proc_{movingavg\_0}\right) + proc_{movingavg\_0} \cdot (1 - \Theta\left(0 - proc_{movingavg\_0}\right))} + (1 - proc_{select\_1}) \cdot u1))"/></p>
+<p><img src="../../../../_images/math/42085b99d6b4ebdc5cb946035b61c53fe4f5bbf9.svg" alt="0 = (ua - (proc_{select\_1} \cdot \sqrt{2} \cdot \sqrt{0\Theta\left(0 - proc_{movingavg\_0}\right) + proc_{movingavg\_0} \cdot (1 - \Theta\left(0 - proc_{movingavg\_0}\right))} + (1 - proc_{select\_1}) \cdot u1))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/74d0e44ccd04c2141374a922b6462f0712ccd514.svg" alt="0 = (ub - (proc_{select\_3} \cdot \sqrt{2} \cdot \sqrt{0\Theta\left(0 - proc_{movingavg\_2}\right) + proc_{movingavg\_2} \cdot (1 - \Theta\left(0 - proc_{movingavg\_2}\right))} + (1 - proc_{select\_3}) \cdot u1))"/></p>
+<p><img src="../../../../_images/math/4f6c26b9eb0370911518ce4d703998f6bad3df37.svg" alt="0 = (ub - (proc_{select\_3} \cdot \sqrt{2} \cdot \sqrt{0\Theta\left(0 - proc_{movingavg\_2}\right) + proc_{movingavg\_2} \cdot (1 - \Theta\left(0 - proc_{movingavg\_2}\right))} + (1 - proc_{select\_3}) \cdot u1))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/0bfc66424979bb47f6479c5289ced82e769d71bc.svg" alt="0 = (uc - (proc_{select\_5} \cdot \sqrt{2} \cdot \sqrt{0\Theta\left(0 - proc_{movingavg\_4}\right) + proc_{movingavg\_4} \cdot (1 - \Theta\left(0 - proc_{movingavg\_4}\right))} + (1 - proc_{select\_5}) \cdot u1))"/></p>
+<p><img src="../../../../_images/math/8912e0375632f8968ca378371f348e60add74723.svg" alt="0 = (uc - (proc_{select\_5} \cdot \sqrt{2} \cdot \sqrt{0\Theta\left(0 - proc_{movingavg\_4}\right) + proc_{movingavg\_4} \cdot (1 - \Theta\left(0 - proc_{movingavg\_4}\right))} + (1 - proc_{select\_5}) \cdot u1))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/eb95f04f507a67a422233ec4ec5af45c3f51bcf8.svg" alt="0 = (uab - (proc_{select\_7} \cdot \frac{\sqrt{2}}{\sqrt{3}} \cdot \sqrt{0\Theta\left(0 - proc_{movingavg\_6}\right) + proc_{movingavg\_6} \cdot (1 - \Theta\left(0 - proc_{movingavg\_6}\right))} + (1 - proc_{select\_7}) \cdot u1))"/></p>
+<p><img src="../../../../_images/math/bcf75852b9314421b64476191c39de9465267907.svg" alt="0 = (uab - (proc_{select\_7} \cdot \frac{\sqrt{2}}{\sqrt{3}} \cdot \sqrt{0\Theta\left(0 - proc_{movingavg\_6}\right) + proc_{movingavg\_6} \cdot (1 - \Theta\left(0 - proc_{movingavg\_6}\right))} + (1 - proc_{select\_7}) \cdot u1))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/809aa100173e008d077971883c79e288805bc8bd.svg" alt="0 = (ubc - (proc_{select\_9} \cdot \frac{\sqrt{2}}{\sqrt{3}} \cdot \sqrt{0\Theta\left(0 - proc_{movingavg\_8}\right) + proc_{movingavg\_8} \cdot (1 - \Theta\left(0 - proc_{movingavg\_8}\right))} + (1 - proc_{select\_9}) \cdot u1))"/></p>
+<p><img src="../../../../_images/math/94d92cdb82d2dd1569b7679393ecf085b03a9a17.svg" alt="0 = (ubc - (proc_{select\_9} \cdot \frac{\sqrt{2}}{\sqrt{3}} \cdot \sqrt{0\Theta\left(0 - proc_{movingavg\_8}\right) + proc_{movingavg\_8} \cdot (1 - \Theta\left(0 - proc_{movingavg\_8}\right))} + (1 - proc_{select\_9}) \cdot u1))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/9aa68c08f7c9a90290c9ccb6a3a4eb3624343f3f.svg" alt="0 = (uca - (proc_{select\_11} \cdot \frac{\sqrt{2}}{\sqrt{3}} \cdot \sqrt{0\Theta\left(0 - proc_{movingavg\_10}\right) + proc_{movingavg\_10} \cdot (1 - \Theta\left(0 - proc_{movingavg\_10}\right))} + (1 - proc_{select\_11}) \cdot u1))"/></p>
+<p><img src="../../../../_images/math/95d42133e80daad5e8ede653cf0be57e3999b0ae.svg" alt="0 = (uca - (proc_{select\_11} \cdot \frac{\sqrt{2}}{\sqrt{3}} \cdot \sqrt{0\Theta\left(0 - proc_{movingavg\_10}\right) + proc_{movingavg\_10} \cdot (1 - \Theta\left(0 - proc_{movingavg\_10}\right))} + (1 - proc_{select\_11}) \cdot u1))"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/a8eb9d6c900c6e381728fae4393a64b6527cc8d6.svg" alt="0 = (U seq/ab0 -&gt; U abc_{t} - glob_{time})"/></p>
+<p><img src="../../../../_images/math/ecd8cfe0be73d86046ef0f9093b1be7b7a1e5db1.svg" alt="0 = (U seq/ab0 -&gt; U abc_{t} - glob_{time})"/></p>
 </div><div class="math">
-<p><img src="../../../../_images/math/30c78815026083e60875e37dbd8001ab8511c9dc.svg" alt="U seq/ab0 -&gt; U abc_{t0}(t_0) = glob_{time}"/></p>
+<p><img src="../../../../_images/math/2347b21b9dcab6d23c44fbf8b74289c204b11bcc.svg" alt="U seq/ab0 -&gt; U abc_{t0}(t_0) = glob_{time}"/></p>
 </div></section>
 <section id="interface-table">
 <h2>Interface table<a class="headerlink" href="#interface-table" title="Link to this heading"></a></h2>

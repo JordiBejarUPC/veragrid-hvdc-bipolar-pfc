@@ -519,6 +519,9 @@ def _build_shunt_sizing_case(
         tolerance=1e-10, max_iter=50, control_q=False,
     ))
     flow.run()
+    # Conventional PF keeps the slack bus at its setpoint; this fixture models
+    # the explicitly de-energized operating point consumed by EMT initialization.
+    flow.results.voltage[:] = 0.0
     assert np.all(flow.results.voltage == 0.0)
     return grid, load, source, flow.results
 

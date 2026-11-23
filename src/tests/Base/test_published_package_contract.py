@@ -17,7 +17,8 @@ def test_published_package_release_checks() -> None:
     """
     package_rules: tuple[tuple[str, tuple[str, ...]], ...] = (
         ("VeraGrid", ("__pycache__", "icons", "svg")),
-        ("VeraGridEngine", ("__pycache__", "data/fmu", "data/native_worker")),
+        ("VeraGridEngine", ("__pycache__", "data/fmu", "data/native_worker", "VeraGridEngine.egg-info",
+                            "Utils/Compiler/build")),
         ("VeraGridServer", ("__pycache__",)),
         ("VeraGridMcp", ("__pycache__",)),
     )

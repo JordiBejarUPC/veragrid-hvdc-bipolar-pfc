@@ -7,6 +7,137 @@ Stochastic Dual Dynamic Programming (**SDDP**) in VeraGrid is a multi-stage stoc
 
 ---
 
+## 0. Zero-to-Hero Guide: Academic Foundations & Creating an SDDP Study in VeraGrid
+
+This section takes you from first principles (deterministic economic dispatch and Bellman's equation) to a complete, production-ready multi-stage stochastic hydro-battery study in VeraGrid.
+
+### 0.1 Academic Foundations (From Economic Dispatch to SDDP)
+
+#### Level 1 — Why Static & Myopic OPF Cannot Price Storage
+In a single-snapshot Optimal Power Flow (OPF), fuel-free hydro turbines and batteries have zero direct marginal fuel cost ($c_{\text{hydro}} \approx 0$). A myopic optimizer therefore discharges every available megawatt-hour of water and battery energy immediately until storage hits its lower bound. In real power systems, stored energy has an **opportunity cost** (future thermal fuel saved, or load shedding avoided, in later hours/days/seasons).
+
+#### Level 2 — Multi-Stage Stochastic Dynamic Programming (Bellman's Equation)
+Partition the planning horizon into $S$ sequential stages $s = 0, 1, \dots, S-1$ with incoming storage state $x_{s-1} = (e_{s-1}, v_{s-1})$ (battery energies $e_{s-1}$ and reservoir volumes $v_{s-1}$) and stochastic realization $\omega_s$ (inflows, demand, renewable output, fuel prices). By **Bellman's Principle of Optimality**, the minimum expected cost from stage $s$ onward satisfies:
+
+$$
+V_s(x_{s-1}, \omega_s) = \min_{u_s, x_s} \left\{ c_s(u_s, \omega_s) + \gamma \, \mathbb{E}_{\omega_{s+1} \mid \omega_s} \!\left[ V_{s+1}(x_s, \omega_{s+1}) \right] \right\} \quad \text{s.t. } (u_s, x_s) \in \mathcal{F}_s(x_{s-1}, \omega_s)
+$$
+
+where $\gamma \in (0, 1]$ is the per-stage discount factor and $\mathcal{Q}_{s+1}(x_s \mid \omega_s) := \mathbb{E}_{\omega_{s+1} \mid \omega_s}[V_{s+1}(x_s, \omega_{s+1})]$ is the **Future Cost Function (FCF)**. Discretizing $x_s$ on a grid requires $M^{N_{\text{batt}} + N_{\text{fluid}}}$ evaluations per stage—intractable beyond 2–3 reservoirs (*Bellman's curse of dimensionality*).
+
+#### Level 3 — Convexity, LP Duality & Exact Subgradients
+Because every stage subproblem is a **Linear Program (LP)** in which the incoming state $x_{s-1}$ enters **only on the right-hand side** of the initial storage balance equations ($x_{s,0} = R x_{s-1} + \dots$), classical LP sensitivity theory guarantees two fundamental properties:
+
+1. **Convexity of the FCF**: $\mathcal{Q}_{s+1}(x_s)$ is a **convex, piecewise-linear** function of $x_s$.
+2. **Exact Analytical Subgradients**: At any trial state $\hat{x}_s$, solving stage $s+1$ for scenario $\omega$ yields the optimal dual multiplier (shadow price) $\lambda_{s+1}(\omega)$ on the initial storage continuity constraint. The exact subgradient of $V_{s+1}$ with respect to $x_s$ is:
+
+$$
+\pi_s(\omega) = \nabla_{x_s} V_{s+1}(\hat{x}_s, \omega) = R^\top \lambda_{s+1}(\omega)
+$$
+
+with $R = I$ for batteries and $R = \text{diag}(\rho_0)$ (retention factor) for hydro reservoirs. The negative subgradient $-\pi_s$ is the physical **marginal Water Value / Battery Value**.
+
+#### Level 4 — Pereira & Pinto's SDDP Cutting-Plane Algorithm
+Instead of gridding the state space, SDDP (Pereira & Pinto, 1991) builds an **outer linear approximation** of $\mathcal{Q}_{s+1}(x_s)$ using supporting hyperplanes (**Benders cuts**):
+
+$$
+\theta_s \ge \alpha_s^{(\ell)} + \sum_{k=1}^{N_{\text{batt}}} \pi_{\text{batt}, s, k}^{(\ell)} \, e_{s, k}^{\text{pu}} + \sum_{m=1}^{N_{\text{fluid}}} \pi_{\text{fluid}, s, m}^{(\ell)} \, v_{s, m}, \qquad \forall \ell \in \mathcal{C}_s
+$$
+
+Each SDDP iteration alternates two passes:
+- **Forward Pass (Policy Simulation & Upper Bound)**: Sample $K$ scenario paths $\omega^{(1)}, \dots, \omega^{(K)}$ (either IID or via a Markov transition matrix $P$). Solve stages $s = 0 \to S-1$ sequentially using the current cuts $\mathcal{C}_s$, recording visited trial storage states $\hat{x}_s^{(m)}$ and cumulative realized path costs to estimate a statistical **Upper Bound ($\text{UB}$)**.
+- **Backward Pass (Cut Generation & Lower Bound)**: Sweep backward $s = S-1 \to 1$. At each trial state $\hat{x}_{s-1}^{(m)}$, solve stage $s$ across **all** child scenarios $\omega \in \{0, \dots, \Omega-1\}$, aggregate $\bar{Q}_s$ and $\bar{\pi}_{s-1}$ using risk-adjusted weights $\tilde{p}_\omega$, and append a new supporting hyperplane to $\mathcal{C}_{s-1}$. Re-solving stage $0$ yields the exact deterministic **Lower Bound ($\text{LB}$)**.
+
+#### Level 5 — Time-Consistent Risk Aversion ($\text{CVaR}_\alpha$) & Markov Regimes
+To hedge against severe droughts or price spikes without breaking LP linearity, VeraGrid embeds a nested convex risk measure at every stage boundary:
+
+$$
+\mathcal{R}_{\lambda, \alpha}(Z) = (1 - \lambda)\,\mathbb{E}_p[Z] + \lambda\,\text{CVaR}_\alpha(Z) = \sum_{\omega=0}^{\Omega-1} \tilde{p}_\omega Z_\omega
+$$
+
+where $\tilde{p}_\omega = (1 - \lambda) p_\omega + \lambda q_\omega^{\text{CVaR}}$ up-weights the worst $\alpha$-tail of scenario costs $Z_\omega$ (Rockafellar & Uryasev, 2000). When hydrological regimes persist across stages, a row-stochastic **Markov transition matrix** $P \in \mathbb{R}^{\Omega \times \Omega}$ conditions both forward sampling and backward cut families (`scenario_stage_cuts[scn][stage]`).
+
+#### Level 6 — Cascaded Delays, Cyclic Boundaries & Operational Coupling
+- **River Transport Delay (`path_delay_steps`)**: Models finite water travel time $\tau_{\text{delay}}$ (in time steps) along a `FluidPath` from an upstream reservoir/turbine to a downstream reservoir.
+- **Cyclic Horizon (`cyclic_horizon=True`)**: Wraps Stage-0 marginal storage subgradients to the end of Stage $S-1$ so finite-horizon studies do not artificially drain reservoirs at the last hour.
+- **Short-Term OPF Coupling (`opf_options.sddp_cuts`) & Bid Curves (`to_bid_curves`)**: Exports learned stage cuts into high-resolution short-term OPF runs and converts the FCF slope into staircase opportunity-cost market bids ($\text{currency}/\text{MWh}$).
+
+---
+
+### 0.2 How to Create an SDDP Study in VeraGrid (Step-by-Step)
+
+#### Step 1 — Checklist of Required Grid Elements
+Before running SDDP, ensure your `MultiCircuit` contains:
+1. **Time Horizon (`grid.time_profile`)**: Hourly (or multi-hour) `DatetimeIndex` covering at least 2 stages (e.g., 24–168 steps).
+2. **Stochastic Scenarios (`grid.scenarios`)**: Either defined manually (`Dry`, `Normal`, `Wet` with probabilities) or generated automatically from baseline inflows via the **PAR(p) Inflow Generator**.
+3. **Storage Assets**:
+   - **Hydro**: `FluidNode` reservoirs with `min_level < max_level`, valid `initial_level`, `spillage_cost > 0`, and `FluidTurbine` (plus optional `FluidPump`, `FluidP2x`, and `FluidPath` river links). *Note:* Pure junction nodes with `max_level == 0.0` are treated as zero-storage hydraulic junctions.
+   - **Batteries**: `Battery` devices with `Enom > 0`, `Pmin < 0 < Pmax`, `min_soc`, `max_soc`, `soc`, and charge/discharge efficiencies.
+4. **Generation Merit Order & Slack**: Dispatchable thermal generators with distinct marginal costs (`Cost` / `Cost_prof`) so storage arbitrage has an economic signal, plus sufficient transmission/generation capacity to avoid artificial load shedding.
+
+#### Step 2 — Path A: Building & Running via the VeraGrid GUI
+1. **Load or Build Your Grid**: Open a hydrothermal/battery `.veragrid` model (for example, `SDDP_demo.veragrid` in `VeraGridDemos/Client facing demos/SDDP/`).
+2. **Generate Stochastic Hydro Scenarios (Optional)**: If your model only has a single deterministic inflow profile, open **Settings** $\rightarrow$ **Sddp**, choose **PAR(p) scenarios** (e.g., `3`), and click **Generate PAR(p) inflow scenarios** to automatically fit a seasonal $\text{PAR}(1)$ model, populate `grid.scenarios`, and calibrate the Markov transition matrix.
+3. **Configure SDDP Parameters (`Settings` $\rightarrow$ `Sddp`)**:
+   - Set **Time grouping** / **Stage length** (e.g., `Daily` or `12` steps per stage).
+   - Set **Max iterations** (`10–25`), **Forward samples** (`4–8`), and **Risk aversion ($\lambda$)** / **CVaR quantile ($\alpha$)**.
+   - Enable **Cyclic horizon** and **Prune dominated cuts** for multi-day operational planning.
+4. **Run SDDP**: Click **OPF** dropdown $\rightarrow$ **Stochastic Dual Dynamic Programming (SDDP)**.
+5. **Inspect Results (`Results` $\rightarrow$ `Stochastic Dual Dynamic Programming`)**:
+   - **Fluid nodes**: `SDDP stage water value`, `Fluid value`, and `SDDP scenario fluid level fan` ($P_{10}/P_{50}/P_{90}/\text{Mean}$).
+   - **Batteries**: `SDDP stage battery value`, `Battery energy value`, and `SDDP scenario battery energy fan`.
+   - **Reports**: `SDDP convergence` ($\text{LB}$ vs. $\text{UB}$), `SDDP Benders cuts`, and `SDDP bid curves`.
+6. **Couple into Short-Term OPF or Export Cuts**:
+   - Click **Export cuts...** to save the polyhedral FCF to JSON (or **Import cuts...** to warm-start a future run).
+   - Check **Use SDDP cuts in OPF TS**, choose **OPF cut stage**, restrict the time slider to a short-term window (e.g., first 12 hours), and run **OPF Time Series** to enforce the long-term water/battery values in short-term dispatch.
+
+#### Step 3 — Path B: Minimal End-to-End Python Recipe
+```python
+import VeraGridEngine.api as gce
+
+# 1. Load a hydrothermal + battery grid with time_profile
+grid = gce.open_file("path/to/hydro_battery_grid.veragrid")
+
+# 2. (Optional) Generate 3 PAR(1) hydro scenarios + calibrated Markov matrix
+transition_matrix = gce.fit_and_generate_par_inflow_scenarios(
+    grid=grid,
+    n_scenarios=3,
+    ar_order=1,
+    period=24,
+    random_seed=42,
+)
+
+# 3. Configure & run SDDP
+options = gce.SddpOptions(
+    time_grouping=gce.TimeGrouping.NoGrouping,
+    stage_length=12,
+    max_iterations=15,
+    n_forward_samples=4,
+    risk_measure_lambda=0.5,
+    cvar_alpha=0.25,
+    cyclic_horizon=True,
+    prune_cuts=True,
+    transition_matrix=transition_matrix,
+)
+results = gce.sddp(grid=grid, options=options)
+
+# 4. Inspect Water Values, Bid Curves & Save Cuts
+print("Stage 0 Water Values:", results.stage_water_values[0, :])
+print("Stage 0 Battery Values:", results.stage_battery_values[0, :])
+bid_curves_df = results.to_bid_curves(stage_idx=0, n_blocks=12)
+results.save_cuts_json("learned_sddp_cuts.json")
+```
+
+#### Step 4 — Common Modeling Pitfalls & Diagnostics
+| Symptom | Root Cause | Fix |
+| :--- | :--- | :--- |
+| **Reservoirs / batteries drain to `min_soc` at end of horizon** | Finite-horizon cutoff assigns zero value after stage $S-1$ | Enable `cyclic_horizon=True` or set `terminal_water_value` / `terminal_battery_value`. |
+| **Water/Battery Values jump to `500+ EUR/MWh`** | Load shedding or reservoir spillage penalty triggered in one stage | Verify branch thermal ratings, thermal `Pmax`, and `FluidNode.max_level` vs. cumulative inflows. |
+| **`LB` rises above `UB` temporarily** | Small forward sample size `n_forward_samples` in early iterations | Increase `n_forward_samples` (e.g., `4–8`) and `max_iterations` (`15–25`). |
+| **Long runtime on large grids** | Many stages $\times$ iterations $\times$ forward samples | Increase `stage_length` (e.g., `24h` daily stages) or set `zonal_grouping=ZonalGrouping.All` for screening studies. |
+
+---
+
 ## 1. Introduction
 
 ### Why Multi-Stage Storage Valuation Needs SDDP

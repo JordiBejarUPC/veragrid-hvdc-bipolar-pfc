@@ -14,6 +14,7 @@ import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.Visualization.visualization import NativeColorMap
 from VeraGrid.Gui.i18n import translate_tree_label
 from VeraGrid.Gui.general_dialogues import LogsDialogue
+from VeraGrid.Gui.DeviceEditors.ProtectionCoordination.protection_coordination_dialog import ProtectionCoordinationDialog
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import MapWidget
 from VeraGrid.Gui.messages import yes_no_question, error_msg, warning_msg, info_msg
@@ -375,6 +376,18 @@ class SimulationsMain(TimeEventsMain):
         self.ui.actionPower_flow.triggered.connect(self.power_flow_dispatcher)
         self.ui.actionPower_flow_3ph.triggered.connect(self.power_flow_3ph_dispatcher)
         self.ui.actionShort_Circuit.triggered.connect(self.run_short_circuit)
+        self.protection_coordination_action: QtGui.QAction = QtGui.QAction(self.tr('Protection coordination'), self)
+        self.protection_coordination_action.setIcon(QtGui.QIcon(':/Icons/icons/protection.png'))
+        self.protection_coordination_action.triggered.connect(self.run_protection_coordination)
+        self.ui.menuSimulations.insertAction(self.ui.actionShort_Circuit, self.protection_coordination_action)
+        self.protection_sequence_action: QtGui.QAction = QtGui.QAction(self.tr('Protection operation sequence'), self)
+        self.protection_sequence_action.setIcon(QtGui.QIcon(':/Icons/icons/protection_sequence.png'))
+        self.protection_sequence_action.triggered.connect(self.run_protection_sequence)
+        self.ui.menuSimulations.insertAction(self.ui.actionShort_Circuit, self.protection_sequence_action)
+        self.short_circuit_menu_button: QtWidgets.QToolButton = gf.create_menu_button(
+            parent=self, toolbar=self.ui.toolBar, position=self.ui.actionShort_Circuit,
+            actions=[self.ui.actionShort_Circuit, self.protection_coordination_action,
+                     self.protection_sequence_action], remove_actions=True)
         self.ui.actionVoltage_stability.triggered.connect(self.run_continuation_power_flow)
         self.ui.actionPower_Flow_Time_series.triggered.connect(self.run_power_flow_time_series)
         self.ui.actionPower_flow_Stochastic.triggered.connect(self.run_stochastic)
@@ -898,6 +911,19 @@ class SimulationsMain(TimeEventsMain):
                 model = self.get_catalogue_combination_tree_model(drv=drv)
                 self.ui.combinationsTreeView.setModel(model)
 
+            elif drv.tpe == SimulationTypes.ProtectionSequence_run:
+                model = QtGui.QStandardItemModel()
+                model.setHorizontalHeaderLabels([self.tr('Protection sequence cases')])
+                all_cases = QtGui.QStandardItem(self.tr('All cases'))
+                all_cases.setData('', QtCore.Qt.ItemDataRole.UserRole)
+                model.appendRow([all_cases])
+                for index, name in enumerate(drv.results.case_names):
+                    item = QtGui.QStandardItem(f'{name} | {drv.results.case_fault_names[index]} ({drv.results.case_status[index]})')
+                    item.setData(drv.results.case_idtags[index], QtCore.Qt.ItemDataRole.UserRole)
+                    item.setToolTip(drv.results.case_errors[index])
+                    model.appendRow([item])
+                self.ui.combinationsTreeView.setModel(model)
+
             elif drv.tpe == SimulationTypes.ShortCircuit_run:
                 model = self.get_short_circuits_combination_tree_model(drv=drv)
                 self.ui.combinationsTreeView.setModel(model)
@@ -964,8 +990,12 @@ class SimulationsMain(TimeEventsMain):
                 pass
 
             root_item.appendRow(study_item)
-            self.fill_results_tree_model_item(parent_item=study_item,
-                                              results_tree=driver.results.get_results_type_tree())
+            # Protection reports are organized by case in the Protections results tab.
+            if driver.tpe not in (SimulationTypes.ProtectionCoordination_run, SimulationTypes.ProtectionSequence_run):
+                self.fill_results_tree_model_item(parent_item=study_item,
+                                                  results_tree=driver.results.get_results_type_tree())
+            else:
+                pass
 
         return model
 
@@ -2007,6 +2037,143 @@ class SimulationsMain(TimeEventsMain):
 
         if not self.session.is_anything_running():
             self.UNLOCK()
+
+    def open_protection_coordination_editor(self) -> None:
+        """Edit stored coordination pairs and inspect their characteristic plots.
+
+        :return: None.
+        """
+        relays: list[dev.OvercurrentRelayDevice | dev.FuseDevice] = list()
+        for device_type in (DeviceType.OvercurrentRelayDevice, DeviceType.FuseDevice, DeviceType.RecloserDevice):
+            relays.extend(self.circuit.get_elements_by_type(device_type))
+        short_circuit, results = self.session.short_circuit
+        if not isinstance(short_circuit, sim.ShortCircuitDriver) or short_circuit.grid is not self.circuit:
+            short_circuit = None
+        else:
+            pass
+        dialog: ProtectionCoordinationDialog = ProtectionCoordinationDialog(relays, self, circuit=self.circuit,
+                                                                              short_circuit=short_circuit)
+        if exec_dialog_safely(dialog=dialog) == QtWidgets.QDialog.DialogCode.Accepted:
+            self.view_objects_data()
+        else:
+            pass
+
+    def protection_short_circuit_driver(self) -> sim.ShortCircuitDriver:
+        """Return a configured fault study to reuse or prepare in the worker.
+
+        :return: Study for the current circuit.
+        """
+        short_circuit, results = self.session.short_circuit
+        if (isinstance(short_circuit, sim.ShortCircuitDriver) and short_circuit.grid is self.circuit
+                and short_circuit.options is not None and short_circuit.pf_options is not None):
+            return short_circuit
+        else:
+            options: sim.PowerFlowOptions = self.get_selected_power_flow_options()
+            if self.ui.apply_impedance_tolerances_checkBox.isChecked():
+                options.branch_impedance_tolerance_mode = BranchImpedanceMode.Lower
+            else:
+                options.branch_impedance_tolerance_mode = BranchImpedanceMode.Specified
+            return sim.ShortCircuitDriver(grid=self.circuit, options=sim.ShortCircuitOptions(), pf_options=options,
+                                          pf_results=None, pf_results3ph=None)
+
+    def run_protection_sequence(self) -> None:
+        """Run every enabled protection sequence case declared in the database.
+
+        :return: None.
+        """
+        cases = self.circuit.get_elements_by_type(DeviceType.ProtectionSequenceCaseDevice)
+        if self.session.is_this_running(SimulationTypes.ProtectionSequence_run):
+            warning_msg(self.tr('A protection sequence is already running.'))
+        elif not any(case.active for case in cases):
+            warning_msg(self.tr('Add at least one active protection sequence case in the database.'))
+        elif not self.circuit.short_circuit_event:
+            warning_msg(self.tr('Add at least one short-circuit event in the database.'))
+        else:
+            driver: sim.ProtectionSequenceDriver = sim.ProtectionSequenceDriver(self.protection_short_circuit_driver())
+            self.add_simulation(SimulationTypes.ProtectionSequence_run)
+            self.LOCK()
+            self.session.run(driver, post_func=self.post_protection_sequence,
+                             prog_func=self.ui.progressBar.setValue, text_func=self.ui.progress_label.setText)
+
+    def post_protection_sequence(self) -> None:
+        """Publish the event trace or report the worker's failure.
+
+        :return: None.
+        """
+        sender: QtCore.QObject | None = self.sender()
+        self.remove_simulation(SimulationTypes.ProtectionSequence_run)
+        try:
+            if isinstance(sender, GcThread) and sender.has_failed():
+                if len(sender.logger.entries) > 0:
+                    error_msg(self.tr('Protection sequence failed: ') + sender.logger.entries[-1].msg)
+                else:
+                    error_msg(self.tr('Protection sequence failed. Check the simulation log.'))
+            else:
+                driver = self.session.get_driver(SimulationTypes.ProtectionSequence_run)
+                if (isinstance(driver, sim.ProtectionSequenceDriver)
+                        and len(driver.short_circuit.results.snapshot_signature) == 1
+                        and not driver.short_circuit.logger.has_errors()):
+                    self.session.register(driver.short_circuit)
+                else:
+                    pass
+                self.update_available_results()
+                if driver is not None and driver.logger.has_errors():
+                    self.show_warning_toast(self.tr('Some protection sequence cases failed. Check the case report and simulation log.'))
+                else:
+                    pass
+        finally:
+            if not self.session.is_anything_running():
+                self.UNLOCK()
+            else:
+                pass
+
+    def run_protection_coordination(self) -> None:
+        """Run all active database coordination pairs against declared faults.
+
+        :return: None.
+        """
+        pairs = self.circuit.get_elements_by_type(DeviceType.ProtectionCoordinationPairDevice)
+        if self.session.is_this_running(SimulationTypes.ProtectionCoordination_run):
+            warning_msg(self.tr('A protection coordination study is already running.'))
+        elif not any(pair.active for pair in pairs):
+            warning_msg(self.tr('Add at least one active protection coordination pair in the database.'))
+        elif not self.circuit.short_circuit_event:
+            warning_msg(self.tr('Add at least one short-circuit event in the database.'))
+        else:
+            driver: sim.ProtectionCoordinationDriver = sim.ProtectionCoordinationDriver(self.protection_short_circuit_driver())
+            self.add_simulation(SimulationTypes.ProtectionCoordination_run)
+            self.LOCK()
+            self.session.run(driver, post_func=self.post_protection_coordination,
+                             prog_func=self.ui.progressBar.setValue, text_func=self.ui.progress_label.setText)
+
+    def post_protection_coordination(self) -> None:
+        """Publish the coordination report and indicate any rejected cases.
+
+        :return: None.
+        """
+        sender: QtCore.QObject | None = self.sender()
+        self.remove_simulation(SimulationTypes.ProtectionCoordination_run)
+        try:
+            if isinstance(sender, GcThread) and sender.has_failed():
+                error_msg(self.tr('Protection coordination failed. Check the simulation log.'))
+            else:
+                driver = self.session.get_driver(SimulationTypes.ProtectionCoordination_run)
+                if (isinstance(driver, sim.ProtectionCoordinationDriver)
+                        and len(driver.short_circuit.results.snapshot_signature) == 1
+                        and not driver.short_circuit.logger.has_errors()):
+                    self.session.register(driver.short_circuit)
+                else:
+                    pass
+                self.update_available_results()
+                if driver is not None and driver.logger.has_errors():
+                    self.show_warning_toast(self.tr('Some coordination cases could not be evaluated. Check the case report and simulation log.'))
+                else:
+                    pass
+        finally:
+            if not self.session.is_anything_running():
+                self.UNLOCK()
+            else:
+                pass
 
     def run_short_circuit(self):
         """

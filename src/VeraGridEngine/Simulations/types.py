@@ -29,6 +29,12 @@ from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_ts_driver_3ph import (
 from VeraGridEngine.Simulations.PowerFlow.power_flow_ts_driver import (PowerFlowTimeSeriesDriver,
                                                                        PowerFlowTimeSeriesResults)
 from VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_driver import ShortCircuitDriver, ShortCircuitResults
+from VeraGridEngine.Simulations.ProtectionCoordination.protection_coordination_driver import (
+    ProtectionCoordinationDriver, ProtectionCoordinationResults,
+)
+from VeraGridEngine.Simulations.ProtectionCoordination.protection_sequence_driver import (
+    ProtectionSequenceDriver, ProtectionSequenceResults,
+)
 from VeraGridEngine.Simulations.Stochastic.stochastic_power_flow_driver import (StochasticPowerFlowDriver,
                                                                                 StochasticPowerFlowResults)
 from VeraGridEngine.Simulations.Clustering.clustering_driver import ClusteringDriver, ClusteringResults
@@ -78,6 +84,8 @@ DRIVER_OBJECTS = Union[
     PowerFlowTimeSeriesDriver,
     StateEstimationDriver,
     ShortCircuitDriver,
+    ProtectionCoordinationDriver,
+    ProtectionSequenceDriver,
     StochasticPowerFlowDriver,
     ClusteringDriver,
     CascadingDriver,
@@ -98,6 +106,8 @@ DRIVER_OBJECTS = Union[
 ]
 
 RESULTS_OBJECTS = Union[
+    ProtectionCoordinationResults,
+    ProtectionSequenceResults,
     AvailableTransferCapacityResults,
     AvailableTransferCapacityTimeSeriesResults,
     ContingencyAnalysisResults,

@@ -2187,14 +2187,52 @@ def get_branch_data(
                            t_idx=t_idx,
                            scn_idx=scn_idx)
 
-        if fill_three_phase:
-            data.phN[ii] = 1
-            data.phA[ii] = 1
-            data.phB[ii] = 1
-            data.phC[ii] = 1
-
         data.R[ii] = elm.R
         data.X[ii] = elm.X
+        # Identical uncoupled poles have the same impedance in every sequence.
+        data.R0[ii] = data.R2[ii] = elm.R
+        data.X0[ii] = data.X2[ii] = elm.X
+        poles: tuple[bool, bool, bool] = (elm.phase_a_closed, elm.phase_b_closed, elm.phase_c_closed)
+        if not any(poles):
+            data.active[ii] = False
+        elif not all(poles) and data.active[ii]:
+            if not fill_three_phase:
+                raise ValueError('A partially open switch requires a three-phase calculation: ' + elm.name)
+            elif not np.isfinite(complex(elm.R, elm.X)) or abs(complex(elm.R, elm.X)) < 1e-10:
+                raise ValueError('A partially open switch requires a finite pole impedance: ' + elm.name)
+            else:
+                # Whole-bus reduction would incorrectly reconnect the open poles.
+                data.reducible[ii] = False
+        else:
+            pass
+
+        if fill_three_phase:
+            if data.active[ii] and not data.reducible[ii]:
+                if not np.isfinite(complex(elm.R, elm.X)) or abs(complex(elm.R, elm.X)) < 1e-10:
+                    raise ValueError('A non-reduced switch requires a finite pole impedance: ' + elm.name)
+                else:
+                    pass
+                data.phN[ii] = False
+                data.phA[ii], data.phB[ii], data.phC[ii] = poles
+                y: complex = 1.0 / complex(elm.R, elm.X)
+                tap_from: float = data.virtual_tap_f[ii]
+                tap_to: float = data.virtual_tap_t[ii]
+                for phase, closed in enumerate(poles, start=1):
+                    if closed:
+                        row: int = 4 * ii + phase
+                        data.Yff3[row, phase] = y / (tap_from * tap_from)
+                        data.Yft3[row, phase] = -y / (tap_from * tap_to)
+                        data.Ytf3[row, phase] = -y / (tap_from * tap_to)
+                        data.Ytt3[row, phase] = y / (tap_to * tap_to)
+                    else:
+                        pass
+            else:
+                data.phN[ii] = 1
+                data.phA[ii] = 1
+                data.phB[ii] = 1
+                data.phC[ii] = 1
+        else:
+            pass
 
         # store for later
         branch_dict[elm] = ii

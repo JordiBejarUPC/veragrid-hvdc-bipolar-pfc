@@ -51,6 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="topology.html">🌵 Topology</a></li>
@@ -60,7 +61,10 @@
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -73,6 +77,7 @@
 <li class="toctree-l1"><a class="reference internal" href="reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="dynamic_simulations.html">🧲 Dynamic simulations</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#zero-to-hero-guide-dynamic-simulations">0. Zero-to-Hero Guide: Dynamic Simulations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#dynamic-simulation-theory">1. Dynamic simulation theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#benchmarking-against-other-software">2. Benchmarking against other software</a></li>
 <li class="toctree-l2"><a class="reference internal" href="dynamic_simulations.html#dynamic-editor-and-model-construction">3. Dynamic editor and model construction</a></li>
@@ -94,7 +99,7 @@
 <li class="toctree-l1"><a class="reference internal" href="plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -131,9 +136,9 @@
 <h2>The mental model<a class="headerlink" href="#the-mental-model" title="Link to this heading"></a></h2>
 <p>A VeraGrid dynamic model is a hierarchy of symbolic blocks. Each primitive block contributes variables and equations to a global differential-algebraic equation (DAE) problem:</p>
 <div class="math">
-<p><img src="../_images/math/42aa9d88dc506b9c0a87395a7e6efb02c3e14ec0.svg" alt="\dot{x} = f(x, y, p, r, t)"/></p>
+<p><img src="../_images/math/d22931407637421d2f94e9ce52ee0101b7a438b0.svg" alt="\dot{x} = f(x, y, p, r, t)"/></p>
 </div><div class="math">
-<p><img src="../_images/math/11f375380fe7436da7e74207e12f0732f7a634be.svg" alt="0 = g(x, y, p, r, t)"/></p>
+<p><img src="../_images/math/8b894f61dee7e8fd9b1094f336defb90a7c4dc93.svg" alt="0 = g(x, y, p, r, t)"/></p>
 </div><p>where:</p>
 <ul class="simple">
 <li><p><img class="math" src="../_images/math/888f7c323ac0341871e867220ae2d76467d74d6e.svg" alt="x"/> contains continuous state variables;</p></li>
@@ -292,7 +297,7 @@
 <h3>State equations<a class="headerlink" href="#state-equations" title="Link to this heading"></a></h3>
 <p>For the physical equation</p>
 <div class="math">
-<p><img src="../_images/math/13c83d504c0bf4d210f5df804139392750b40dda.svg" alt="T\dot{x}=u-x,"/></p>
+<p><img src="../_images/math/20ac08c6f87f25bfb8efddb9c70f2560d5da11f7.svg" alt="T\dot{x}=u-x,"/></p>
 </div><p>declare <code class="docutils literal notranslate"><span class="pre">x</span></code> in <code class="docutils literal notranslate"><span class="pre">state_vars</span></code> and store only the right-hand side in <code class="docutils literal notranslate"><span class="pre">state_eqs</span></code>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">block</span><span class="o">.</span><span class="n">state_vars</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([</span><span class="n">x</span><span class="p">])</span>
 <span class="n">block</span><span class="o">.</span><span class="n">state_eqs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">([(</span><span class="n">u</span> <span class="o">-</span> <span class="n">x</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">time_constant</span> <span class="o">+</span> <span class="n">epsilon</span><span class="p">)])</span>
@@ -346,7 +351,7 @@
 <h2>Initialization<a class="headerlink" href="#initialization" title="Link to this heading"></a></h2>
 <p>A dynamic model must start from a point that satisfies its algebraic equations and is consistent with its states, parameters, and the solved network operating point.</p>
 <section id="init-eqs">
-<h3><code class="docutils literal notranslate"><span class="pre">init_eqs</span></code><a class="headerlink" href="#init-eqs" title="Link to this heading"></a></h3>
+<span id="init_eqs"></span><h3><code class="docutils literal notranslate"><span class="pre">init_eqs</span></code><a class="headerlink" href="#init-eqs" title="Link to this heading"></a></h3>
 <p><code class="docutils literal notranslate"><span class="pre">init_eqs</span></code> maps a target variable to the expression used to initialize it:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">block</span><span class="o">.</span><span class="n">init_eqs</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">({</span>
     <span class="n">state</span><span class="p">:</span> <span class="n">input_signal</span><span class="p">,</span>
@@ -366,11 +371,11 @@
 </ul>
 </section>
 <section id="init-values">
-<h3><code class="docutils literal notranslate"><span class="pre">init_values</span></code><a class="headerlink" href="#init-values" title="Link to this heading"></a></h3>
+<span id="init_values"></span><h3><code class="docutils literal notranslate"><span class="pre">init_values</span></code><a class="headerlink" href="#init-values" title="Link to this heading"></a></h3>
 <p>Use <code class="docutils literal notranslate"><span class="pre">init_values</span></code> for direct startup values or useful initial guesses when no symbolic relationship is needed. Prefer a meaningful physical expression in <code class="docutils literal notranslate"><span class="pre">init_eqs</span></code> when the value depends on the operating point.</p>
 </section>
 <section id="diff-init-eqs">
-<h3><code class="docutils literal notranslate"><span class="pre">diff_init_eqs</span></code><a class="headerlink" href="#diff-init-eqs" title="Link to this heading"></a></h3>
+<span id="diff_init_eqs"></span><h3><code class="docutils literal notranslate"><span class="pre">diff_init_eqs</span></code><a class="headerlink" href="#diff-init-eqs" title="Link to this heading"></a></h3>
 <p>When a formulation declares explicit derivative variables in <code class="docutils literal notranslate"><span class="pre">diff_vars</span></code>, <code class="docutils literal notranslate"><span class="pre">diff_init_eqs</span></code> supplies their initial expressions. New state-space models normally use <code class="docutils literal notranslate"><span class="pre">state_vars</span></code> and <code class="docutils literal notranslate"><span class="pre">state_eqs</span></code>, so this field is often empty.</p>
 </section>
 <section id="validate-the-equilibrium">
@@ -696,7 +701,7 @@
 <li><p>Use the workspace <strong>Validate</strong> action before saving the model.</p></li>
 <li><p>Use the editor’s apply/save button and confirm the <strong>Model saved</strong> notification. Until then, the editor is working on an isolated copy.</p></li>
 </ol>
-<p>The <a class="reference internal" href="RMS_practical_session.html"><span class="std std-doc">RMS practical session</span></a> and <a class="reference internal" href="EMT_practical_session.html"><span class="std std-doc">EMT practical session</span></a> show the device-level workflow with screenshots.</p>
+<p>The <a class="reference internal" href="rms_simulations.html"><span class="std std-doc">RMS simulations</span></a> and <a class="reference internal" href="emt_simulations.html"><span class="std std-doc">EMT simulations</span></a> guides include complete device-level GUI walkthroughs with screenshots.</p>
 </section>
 <section id="block-properties">
 <h3>Block Properties<a class="headerlink" href="#block-properties" title="Link to this heading"></a></h3>

@@ -2,6 +2,8 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
+from pathlib import Path
+
 import numpy as np
 from PySide6 import QtCore, QtWidgets, QtGui
 from typing import Union, Dict
@@ -13,6 +15,9 @@ import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.messages import error_msg, warning_msg, yes_no_question
 from VeraGrid.Gui.Main.SubClasses.simulations import SimulationsMain
 from VeraGrid.Gui.results_model import ResultsModel
+from VeraGrid.Gui.Main.SubClasses.Results.protection_results_handler import ProtectionResultsHandler, ProtectionSplitterInitializer
+from VeraGridEngine.Simulations.ProtectionCoordination.protection_coordination_driver import ProtectionCoordinationResults
+from VeraGridEngine.Simulations.ProtectionCoordination.protection_sequence_driver import ProtectionSequenceResults
 from VeraGrid.Gui.general_dialogues import fill_tree_from_logs
 from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
@@ -47,6 +52,7 @@ class ResultsMain(SimulationsMain):
 
         self.current_results_logger: Union[None, Logger] = None
 
+        self.protection_results_handler: ProtectionResultsHandler | None = None
         self.dynamic_results_handler: DynamicsResultsHandler | None = None
         self.dynamic_results_handlers: Dict[SimulationTypes, DynamicsResultsHandler] = dict()
 
@@ -67,6 +73,18 @@ class ResultsMain(SimulationsMain):
 
         # tree-click
         self.ui.results_treeView.clicked.connect(self.results_tree_view_click)
+        self.ui.combinationsTreeView.clicked.connect(self.protection_case_clicked)
+        self.ui.protectionResultsTreeView.clicked.connect(self.protection_results_tree_click)
+        self.ui.protectionPlotSaveButton.clicked.connect(self.save_protection_plot)
+        self.ui.protectionPlotZoomInButton.clicked.connect(self.zoom_in_protection_plot)
+        self.ui.protectionPlotZoomOutButton.clicked.connect(self.zoom_out_protection_plot)
+        self.ui.protectionPlotResetButton.clicked.connect(self.reset_protection_plot)
+        self.ui.protectionResultsSplitter.setStretchFactor(0, 1)
+        self.ui.protectionResultsSplitter.setStretchFactor(1, 1)
+        self.protection_splitter_initializer: ProtectionSplitterInitializer = ProtectionSplitterInitializer(
+            self.ui.protectionResultsSplitter)
+        self.protection_details_splitter_initializer: ProtectionSplitterInitializer = ProtectionSplitterInitializer(
+            self.ui.protectionDetailsSplitter, sizes=(600, 400))
         self.ui.dynamicsDeviceTreeView.clicked.connect(self.dynamic_results_tree_view_click)
         self.ui.dynamicsPlotsTreeView.clicked.connect(self.dynamic_plots_tree_view_click)
 
@@ -99,16 +117,90 @@ class ResultsMain(SimulationsMain):
         self.ui.dynamicsPlotsTreeView.setDragDropMode(QtWidgets.QAbstractItemView.DragDropMode.DropOnly)
         self.ui.dynamicsPlotsTreeView.setDefaultDropAction(QtCore.Qt.DropAction.CopyAction)
 
-        # Results never acts as the pre-simulation editor. Keep its Dynamics tab
-        # hidden until the selected study owns actual RMS or EMT result arrays.
-        dynamics_tab_index: int = self.ui.resultsTabWidget.indexOf(self.ui.tab_5)
-        if dynamics_tab_index >= 0:
-            self.ui.resultsTabWidget.setTabVisible(dynamics_tab_index, False)
-        else:
-            pass
         self.dynamic_editor_workspace_session.dynamicPlotsChanged.connect(
             self._on_external_dynamic_plot_assets_changed
         )
+
+    def protection_results_tree_click(self, index: QtCore.QModelIndex) -> None:
+        """Show the protection result selected in the case tree.
+
+        :param index: Selected protection tree index.
+        :return: None.
+        """
+        if self.protection_results_handler is not None:
+            self.protection_results_handler.select(index)
+        else:
+            pass
+
+    def save_protection_plot(self) -> None:
+        """Save the displayed protection chart to an image selected by the user.
+
+        :return: None.
+        """
+        if self.protection_results_handler is not None and self.protection_results_handler.plot is not None:
+            file_name: str
+            selected_filter: str
+            file_name, selected_filter = QtWidgets.QFileDialog.getSaveFileName(
+                self, self.tr('Save protection plot'), '', self.tr('PNG image (*.png);;SVG image (*.svg)'))
+            if file_name:
+                path: Path = Path(file_name)
+                if not path.suffix:
+                    path = path.with_suffix('.svg' if 'svg' in selected_filter.lower() else '.png')
+                else:
+                    pass
+                if not self.protection_results_handler.plot.save_image(str(path)):
+                    self.show_error_toast(self.tr('Could not save the protection plot.'))
+                else:
+                    pass
+            else:
+                pass
+        else:
+            pass
+
+    def zoom_in_protection_plot(self) -> None:
+        """Zoom into the current protection chart.
+
+        :return: None.
+        """
+        if self.protection_results_handler is not None and self.protection_results_handler.plot is not None:
+            self.protection_results_handler.plot.view.chart().zoomIn()
+        else:
+            pass
+
+    def zoom_out_protection_plot(self) -> None:
+        """Zoom out of the current protection chart.
+
+        :return: None.
+        """
+        if self.protection_results_handler is not None and self.protection_results_handler.plot is not None:
+            self.protection_results_handler.plot.view.chart().zoomOut()
+        else:
+            pass
+
+    def reset_protection_plot(self) -> None:
+        """Restore the current protection chart's full view.
+
+        :return: None.
+        """
+        if self.protection_results_handler is not None and self.protection_results_handler.plot is not None:
+            self.protection_results_handler.plot.view.chart().zoomReset()
+        else:
+            pass
+
+    def protection_case_clicked(self, index: QtCore.QModelIndex) -> None:
+        """Refresh a displayed sequence report when its case selection changes.
+
+        :param index: Selected case-tree index.
+        :return: None.
+        """
+        current: QtCore.QModelIndex = self.ui.results_treeView.currentIndex()
+        model = self.ui.results_treeView.model()
+        if (index.isValid() and current.isValid() and model is not None
+                and self.ui.available_results_to_color_comboBox.currentData() == SimulationTypes.ProtectionSequence_run
+                and self.get_results_tree_study_type(model.itemFromIndex(current)) == SimulationTypes.ProtectionSequence_run):
+            self.results_tree_view_click(current)
+        else:
+            pass
 
     def results_tree_view_click(self, index: QtGui.QStandardItem):
         """
@@ -145,6 +237,25 @@ class ResultsMain(SimulationsMain):
             # set the report
             self.ui.resultsReportTextEdit.setText(driver.results.report_text)
 
+            # The protection workspace follows the selected study and is rebuilt for new results.
+            protection_tab_index: int = self.ui.resultsTabWidget.indexOf(self.ui.protectionResultsTab)
+            if isinstance(driver.results, (ProtectionSequenceResults, ProtectionCoordinationResults)):
+                if self.protection_results_handler is None or self.protection_results_handler.results is not driver.results:
+                    self.protection_results_handler = ProtectionResultsHandler(
+                        results=driver.results, tree=self.ui.protectionResultsTreeView,
+                        table=self.ui.protectionResultsTableView, circuit=self.circuit,
+                        plot_page=self.ui.protectionChartContainer)
+                else:
+                    pass
+            else:
+                if self.protection_results_handler is not None and self.protection_results_handler.plot is not None:
+                    self.protection_results_handler.plot.clear()
+                else:
+                    pass
+                self.protection_results_handler = None
+                self.ui.protectionResultsTreeView.setModel(None)
+                self.ui.protectionResultsTableView.setModel(None)
+
             # set the dynamics model handler
             if driver.tpe == SimulationTypes.RmsDynamic_run:
                 self.dynamic_results_handler = self.get_or_create_dynamic_results_handler(
@@ -157,7 +268,6 @@ class ResultsMain(SimulationsMain):
                 else:
                     self._refresh_dynamic_tree_models(expand_plots_when_empty=True, clear_table=False)
 
-                self._set_dynamic_results_tab_visible(visible=True)
                 dynamics_tab_index: int = self.ui.resultsTabWidget.indexOf(self.ui.tab_5)
                 self.ui.resultsTabWidget.setCurrentIndex(dynamics_tab_index)
 
@@ -173,7 +283,6 @@ class ResultsMain(SimulationsMain):
                     self.ui.dynamicsPlotsTreeView.update()
                 else:
                     self._refresh_dynamic_tree_models(expand_plots_when_empty=True, clear_table=False)
-                self._set_dynamic_results_tab_visible(visible=True)
                 dynamics_tab_index = self.ui.resultsTabWidget.indexOf(self.ui.tab_5)
                 self.ui.resultsTabWidget.setCurrentIndex(dynamics_tab_index)
 
@@ -181,6 +290,10 @@ class ResultsMain(SimulationsMain):
                 # Go to the Table tab
                 self.ui.resultsTabWidget.setCurrentIndex(0)
                 self.clear_dynamic_results_view()
+                if isinstance(driver.results, (ProtectionSequenceResults, ProtectionCoordinationResults)):
+                    self.ui.resultsTabWidget.setCurrentIndex(protection_tab_index)
+                else:
+                    pass
 
             result_type: ResultTypes | None = self.get_results_tree_result_type(item=item)
             if result_type is not None:
@@ -196,6 +309,30 @@ class ResultsMain(SimulationsMain):
                                                                           result_type=study_result_type)
 
                         if self.results_mdl is not None:
+                            if (study_type == SimulationTypes.ProtectionSequence_run
+                                    and self.ui.available_results_to_color_comboBox.currentData() == SimulationTypes.ProtectionSequence_run):
+                                selected = self.ui.combinationsTreeView.selectedIndexes()
+                                case_id: str = selected[0].data(QtCore.Qt.ItemDataRole.UserRole) if selected else ''
+                                sequence = self.session.get_results(SimulationTypes.ProtectionSequence_run)
+                                if isinstance(sequence, ProtectionSequenceResults) and case_id:
+                                    matches: np.ndarray = np.flatnonzero(sequence.case_idtags == case_id)
+                                    if len(matches) > 0:
+                                        case_index: int = int(matches[0])
+                                        if result_type == ResultTypes.ProtectionSequenceReport:
+                                            rows: np.ndarray = np.flatnonzero(sequence.event_case_indices == case_index)
+                                        elif result_type == ResultTypes.ProtectionSequenceSwitchStates:
+                                            rows = np.flatnonzero(sequence.switch_case_indices == case_index)
+                                        elif result_type == ResultTypes.ProtectionSequenceFinalState:
+                                            rows = np.array([case_index], dtype=int)
+                                        else:
+                                            rows = np.arange(self.results_mdl.table.r, dtype=int)
+                                        self.results_mdl = ResultsModel(self.results_mdl.table.slice_rows(rows))
+                                    else:
+                                        pass
+                                else:
+                                    pass
+                            else:
+                                pass
 
                             # pass the matching list of devices to the ResultsModel and ResultsTable for filtering
                             self.results_mdl.table.set_col_devices(
@@ -752,18 +889,6 @@ class ResultsMain(SimulationsMain):
                 self._notify_current_dynamic_plot_assets_changed
             )
             return handler
-
-    def _set_dynamic_results_tab_visible(self, visible: bool) -> None:
-        """Show or hide the result-only Dynamics tab.
-
-        :param visible: Whether actual dynamic results are currently available.
-        :return: None.
-        """
-        dynamics_tab_index: int = self.ui.resultsTabWidget.indexOf(self.ui.tab_5)
-        if dynamics_tab_index >= 0:
-            self.ui.resultsTabWidget.setTabVisible(dynamics_tab_index, visible)
-        else:
-            pass
 
     def _notify_current_dynamic_plot_assets_changed(self) -> None:
         """Broadcast plot assets changed from the active Results handler.
@@ -1593,6 +1718,12 @@ class ResultsMain(SimulationsMain):
                     else:
                         pass
 
+                    if study_type in (SimulationTypes.ProtectionCoordination_run, SimulationTypes.ProtectionSequence_run):
+                        self.protection_results_handler = None
+                        self.ui.protectionResultsTreeView.setModel(None)
+                        self.ui.protectionResultsTableView.setModel(None)
+                    else:
+                        pass
                     self.session.delete_driver(study_type)
                     self.update_available_results()
             else:
@@ -1620,7 +1751,6 @@ class ResultsMain(SimulationsMain):
 
         # Leave the dynamics tab and go back to the normal results table tab
         self.ui.resultsTabWidget.setCurrentIndex(0)
-        self._set_dynamic_results_tab_visible(visible=False)
 
     def copy_opf_to_profiles(self):
         """

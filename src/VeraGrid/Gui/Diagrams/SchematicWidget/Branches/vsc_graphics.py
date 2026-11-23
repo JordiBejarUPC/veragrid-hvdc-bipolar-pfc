@@ -89,7 +89,7 @@ class VscGraphicItem(LineGraphicTemplateItem):
         if self.api_object is not None:
             menu = QMenu()
 
-            pe = menu.addAction(translate_context_menu_text("Enable/Disable"))
+            pe = add_menu_entry(menu=menu, text=translate_context_menu_text("Enable/Disable"), icon_path=":/Icons/icons/schematic_active.png")
             pe_icon = QIcon()
             if self.api_object.active:
                 pe_icon.addPixmap(QPixmap(":/Icons/icons/uncheck_all.png"))
@@ -100,6 +100,7 @@ class VscGraphicItem(LineGraphicTemplateItem):
 
             add_menu_entry(menu=menu,
                            text=translate_context_menu_text("Draw labels"),
+                           icon_path=":/Icons/icons/schematic_labels.png",
                            function_ptr=self.enable_disable_label_drawing,
                            checkeable=True,
                            checked_value=self.draw_labels)
@@ -157,23 +158,14 @@ class VscGraphicItem(LineGraphicTemplateItem):
 
             menu.addSeparator()
 
-            ra6 = menu.addAction(translate_context_menu_text("Plot profiles"))
-            plot_icon = QIcon()
-            plot_icon.addPixmap(QPixmap(":/Icons/icons/plot.png"))
-            ra6.setIcon(plot_icon)
-            ra6.triggered.connect(self.plot_profiles)
+            add_menu_entry(menu=menu, text=translate_context_menu_text("Plot profiles"),
+                           icon_path=":/Icons/icons/plot.png", function_ptr=self.plot_profiles)
 
-            ra4 = menu.addAction(translate_context_menu_text("Assign rate to profile"))
-            ra4_icon = QIcon()
-            ra4_icon.addPixmap(QPixmap(":/Icons/icons/assign_to_profile.png"))
-            ra4.setIcon(ra4_icon)
-            ra4.triggered.connect(self.assign_rate_to_profile)
+            add_menu_entry(menu=menu, text=translate_context_menu_text("Assign rate to profile"),
+                           icon_path=":/Icons/icons/assign_to_profile.png", function_ptr=self.assign_rate_to_profile)
 
-            ra5 = menu.addAction(translate_context_menu_text("Assign active state to profile"))
-            ra5_icon = QIcon()
-            ra5_icon.addPixmap(QPixmap(":/Icons/icons/assign_to_profile.png"))
-            ra5.setIcon(ra5_icon)
-            ra5.triggered.connect(self.assign_status_to_profile)
+            add_menu_entry(menu=menu, text=translate_context_menu_text("Assign active state to profile"),
+                           icon_path=":/Icons/icons/assign_to_profile.png", function_ptr=self.assign_status_to_profile)
 
             menu.exec_(event.screenPos())
         else:

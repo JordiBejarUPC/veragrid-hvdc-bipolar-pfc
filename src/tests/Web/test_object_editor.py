@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from fastapi.routing import APIRoute
 import pytest
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
@@ -335,7 +336,8 @@ async def test_gateway_uses_server_model(editor_client: TestClient) -> None:
                 session: Any = editor_client.app.state.circuit_sessions.get_session(session_id)
                 assert session.get_circuit().buses[0].name == "Server bus"
                 assert "circuit_sessions" not in gateway.state._state
-                assert not any(route.path == "/api/circuits/new" for route in gateway.routes)
+                assert not any(isinstance(route, APIRoute) and route.path == "/api/circuits/new"
+                               for route in gateway.routes)
         finally:
             gateway.state.http_client = previous_client
             gateway_settings.server_api_key = previous_key

@@ -32,6 +32,7 @@ def get_3p_indices(length_3p: int) -> Tuple[IntVec, IntVec, IntVec, IntVec]:
 class PowerFlowResults3Ph(ResultsTemplate):
 
     LOCAL_RESULTS_DECLARATIONS = (
+        ResultsProperty(name='snapshot_signature', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='bus_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='branch_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='hvdc_names', tpe=StrVec, old_names=list(), expandable=False),
@@ -112,6 +113,7 @@ class PowerFlowResults3Ph(ResultsTemplate):
     )
 
     __slots__ = (
+        "snapshot_signature",
         "n",
         "m",
         "n_hvdc",
@@ -379,6 +381,7 @@ class PowerFlowResults3Ph(ResultsTemplate):
         self.n_sh = n_sh
         self.n_load = n_load
 
+        self.snapshot_signature: StrVec = np.array([''], dtype=object)
         self.bus_names: StrVec = bus_names
         self.branch_names: StrVec = branch_names
         self.hvdc_names: StrVec = hvdc_names

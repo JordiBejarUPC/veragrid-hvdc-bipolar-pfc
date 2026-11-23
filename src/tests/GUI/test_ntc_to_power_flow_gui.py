@@ -18,7 +18,7 @@ from PySide6 import QtWidgets
 import VeraGridEngine.api as gce
 from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely
-from VeraGridEngine.enumerations import EngineType, SimulationTypes, SolverType
+from VeraGridEngine.enumerations import EngineType, MIPSolvers, SimulationTypes, SolverType
 from tests.GUI.conftest import ModalDialogAutoCloser
 from tests.GUI.test_opf_to_power_flow_copy_gui import wait_for_file_open, wait_for_simulation, select_gui_engine
 from tests.NTC.test_ntc import get_grid_path
@@ -138,6 +138,9 @@ def run_ntc_to_power_flow_gui_flow(grid_path: str, bus_count: int, message_queue
         gui.ui.skipNtcGenerationLimitsCheckBox.setChecked(True)
         gui.ui.consider_ntc_contingencies_checkBox.setChecked(False)
         gui.ui.ntcSelectBasedOnExchangeSensitivityCheckBox.setChecked(False)
+        mip_solver_index: int = gui.ui.mip_solver_comboBox.findData(MIPSolvers.HIGHS)
+        assert mip_solver_index >= 0
+        gui.ui.mip_solver_comboBox.setCurrentIndex(mip_solver_index)
         gui.ui.solver_comboBox.setCurrentIndex(gui.ui.solver_comboBox.findData(SolverType.Linear))
 
         # snapshot: with the OPF and the NTC computed, the NTC results picked in the dialog set the power flow
@@ -148,6 +151,7 @@ def run_ntc_to_power_flow_gui_flow(grid_path: str, bus_count: int, message_queue
         ntc: gce.OptimalNetTransferCapacityResults | None
         _, ntc = gui.session.optimal_net_transfer_capacity
         assert ntc is not None
+        assert ntc.converged
         message_queue.put("running the snapshot OPF")
         gui.ui.actionOPF.trigger()
         wait_for_simulation(gui=gui, app=app, simulation_type=SimulationTypes.OPF_run, timeout_s=180.0)
@@ -170,7 +174,11 @@ def run_ntc_to_power_flow_gui_flow(grid_path: str, bus_count: int, message_queue
         power_flow: gce.PowerFlowResults | None
         _, power_flow = gui.session.power_flow
         assert power_flow is not None
-        assert np.allclose(np.real(power_flow.Sf), np.real(np.asarray(ntc.Sf, dtype=complex)), atol=1e-3)
+        actual_flows: np.ndarray = np.real(power_flow.Sf)
+        expected_flows: np.ndarray = np.real(np.asarray(ntc.Sf, dtype=complex))
+        assert np.allclose(actual_flows, expected_flows, atol=1e-3), (
+            actual_flows, expected_flows, ntc.Sbus, ntc.dSbus, ntc.voltage,
+        )
 
         # time series: only the NTC is computed, so its results set every step without asking
         gui.ui.actionactivate_time_series.setChecked(True)

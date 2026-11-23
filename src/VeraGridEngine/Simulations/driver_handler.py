@@ -64,6 +64,8 @@ from VeraGridEngine.Simulations.StateEstimation.state_stimation_driver import (
     StateEstimationOptions,
 )
 from VeraGridEngine.Simulations.ShortCircuitStudies.short_circuit_driver import ShortCircuitDriver
+from VeraGridEngine.Simulations.ProtectionCoordination.protection_coordination_driver import ProtectionCoordinationDriver
+from VeraGridEngine.Simulations.ProtectionCoordination.protection_sequence_driver import ProtectionSequenceDriver
 from VeraGridEngine.Simulations.Stochastic.stochastic_power_flow_driver import (StochasticPowerFlowDriver)
 from VeraGridEngine.Simulations.Topology.node_groups_driver import NodeGroupsDriver
 from VeraGridEngine.Simulations.types import DRIVER_OBJECTS
@@ -229,6 +231,17 @@ def create_driver(grid: MultiCircuit,
             pf_results_3ph=None,
             pf_results=None
         )
+
+    elif driver_tpe == SimulationTypes.ProtectionSequence_run:
+        short_circuit: ShortCircuitDriver = ShortCircuitDriver(grid=grid, options=None, pf_options=None,
+                                                               pf_results=None, pf_results3ph=None)
+        drv = ProtectionSequenceDriver(short_circuit=short_circuit, relays=list(), fault_index=0)
+
+    elif driver_tpe == SimulationTypes.ProtectionCoordination_run:
+        # A loaded report needs a placeholder study; rerunning requires a fresh fault study.
+        short_circuit: ShortCircuitDriver = ShortCircuitDriver(grid=grid, options=None, pf_options=None,
+                                                               pf_results=None, pf_results3ph=None)
+        drv = ProtectionCoordinationDriver(short_circuit=short_circuit, pairs=list())
 
     elif driver_tpe == SimulationTypes.ShortCircuit_run:
         drv = ShortCircuitDriver(grid=grid,

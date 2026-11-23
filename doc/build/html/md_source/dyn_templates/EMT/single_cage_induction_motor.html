@@ -51,6 +51,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../device_relationships.html">0. Zero-to-Hero Guide: Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../file_operations.html">💾 File loading and saving</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../topology.html">🌵 Topology</a></li>
@@ -60,7 +61,10 @@
 <li class="toctree-l1"><a class="reference internal" href="../../power_flow.html">🔥 Power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -73,6 +77,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../../reliability.html">🚧 Reliability</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../../state_estimation.html">🌀 State estimation</a></li>
 <li class="toctree-l1 current"><a class="reference internal" href="../../dynamic_simulations.html">🧲 Dynamic simulations</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../../dynamic_simulations.html#zero-to-hero-guide-dynamic-simulations">0. Zero-to-Hero Guide: Dynamic Simulations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../dynamic_simulations.html#dynamic-simulation-theory">1. Dynamic simulation theory</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../dynamic_simulations.html#benchmarking-against-other-software">2. Benchmarking against other software</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../dynamic_simulations.html#dynamic-editor-and-model-construction">3. Dynamic editor and model construction</a></li>
@@ -146,19 +151,19 @@
 <h2>State equations<a class="headerlink" href="#state-equations" title="Link to this heading"></a></h2>
 <p>The state vector contains stator flux, rotor flux, and normalized rotor speed. Representative equations are</p>
 <div class="math">
-<p><img src="../../../_images/math/41f746a572f13a2349a8791d1786ccd49283acda.svg" alt="\dot\psi_{s,\alpha}=v_\alpha-r_si_{s,\alpha},
+<p><img src="../../../_images/math/2b9e453ee5029421f428c64be1a5778edcdca8d1.svg" alt="\dot\psi_{s,\alpha}=v_\alpha-r_si_{s,\alpha},
 \qquad
 \dot\psi_{s,\beta}=v_\beta-r_si_{s,\beta},"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/63c83dfe6450658b0324d2095fa5d3fe1c6c0178.svg" alt="\dot\psi_{r,\alpha}=-r_ri_{r,\alpha}-\omega_{r,e}\psi_{r,\beta},
+<p><img src="../../../_images/math/3c53a802befb0ce1d9f9a20e530db2782aea8d6c.svg" alt="\dot\psi_{r,\alpha}=-r_ri_{r,\alpha}-\omega_{r,e}\psi_{r,\beta},
 \qquad
 \dot\psi_{r,\beta}=-r_ri_{r,\beta}+\omega_{r,e}\psi_{r,\alpha}."/></p>
 </div><p>Currents are obtained algebraically by inverting the stator/rotor inductance relation. Electromagnetic torque and shaft speed follow</p>
 <div class="math">
-<p><img src="../../../_images/math/7ade791ac1b8c9651ce4e01f4bd89049a379899c.svg" alt="T_e=\frac{3}{2}\omega_{base}
+<p><img src="../../../_images/math/0beb2b4d2be88a6546a9d79db3299b9aa0c23850.svg" alt="T_e=\frac{3}{2}\omega_{base}
 (\psi_{s,\alpha}i_{s,\beta}-\psi_{s,\beta}i_{s,\alpha}),"/></p>
 </div><div class="math">
-<p><img src="../../../_images/math/130370aef8ba3889ab900ad8a56d040cfaab4d2e.svg" alt="\dot\omega_r=\frac{T_e-T_m-d(\omega_r-1)}{2h+\varepsilon},
+<p><img src="../../../_images/math/b2ef41449177a53e6b064b6bea6bc28f012b2ce9.svg" alt="\dot\omega_r=\frac{T_e-T_m-d(\omega_r-1)}{2h+\varepsilon},
 \qquad
 s=1-\omega_r."/></p>
 </div><p>The mechanical load torque varies quadratically with speed around its nominal value.</p>

@@ -807,6 +807,14 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         @param event:
         @return:
         """
+        selected_groups: int = sum(1 for graphic in self._editor._group_graphics.values()
+                                   if graphic.isVisible() and graphic.isSelected())
+        if self.isSelected() and len(self._editor.get_selected_buses()) + selected_groups >= 2:
+            self._editor.show_diagram_context_menu(global_position=event.screenPos())
+            return
+        else:
+            pass
+
         menu = QMenu()
         menu.addSection(translate_context_menu_text("Bus"))
 
@@ -817,14 +825,14 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
 
         add_menu_entry(menu=menu,
                        text=translate_context_menu_text("Active"),
-                       icon_path="",
+                       icon_path=":/Icons/icons/schematic_active.png",
                        function_ptr=self.enable_disable_toggle,
                        checkeable=True,
                        checked_value=self.api_object.active)
 
         add_menu_entry(menu=menu,
                        text=translate_context_menu_text("Draw labels"),
-                       icon_path="",
+                       icon_path=":/Icons/icons/schematic_labels.png",
                        function_ptr=self.enable_disable_label_drawing,
                        checkeable=True,
                        checked_value=self.draw_labels)
@@ -853,7 +861,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
 
         add_menu_entry(menu,
                        text=translate_context_menu_text("Rotate 90"),
-                       icon_path=":/Icons/icons/rotate.svg",
+                       icon_path=":/Icons/icons/rotate.png",
                        function_ptr=self.rotate)
 
         add_menu_entry(menu,
@@ -1068,8 +1076,10 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         :param event: QGraphicsSceneMouseEvent
         """
 
-        if self._api_object.device_type == DeviceType.BusDevice:
+        if event.button() == Qt.MouseButton.LeftButton and self._api_object.device_type == DeviceType.BusDevice:
             self._editor.set_editor_model(api_object=self._api_object)
+        else:
+            pass
 
     def mouseDoubleClickEvent(self, event: QtWidgets.QGraphicsSceneMouseEvent):
         """

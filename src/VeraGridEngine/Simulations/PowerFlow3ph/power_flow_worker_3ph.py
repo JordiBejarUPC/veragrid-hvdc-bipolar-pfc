@@ -362,7 +362,27 @@ def __multi_island_pf_nc_limited_support_3ph(nc: NumericalCircuit,
         Sbus_base = island.get_power_injections_pu()
         indices = island.get_simulation_indices(Sbus=Sbus_base)
 
-        if len(indices.vd) > 0:
+        if (island.nbus == 1 and island.nbr == 0 and island.nhvdc == 0 and island.nvsc == 0
+                and len(indices.vd) == 1):
+            # An isolated reference bus retains its balanced voltage without a network solve.
+            voltage: CxVec = island.bus_data.Vbus
+            results.voltage_A[island.bus_data.original_idx] = voltage
+            results.voltage_B[island.bus_data.original_idx] = voltage * np.exp(-2j * np.pi / 3.0)
+            results.voltage_C[island.bus_data.original_idx] = voltage * np.exp(2j * np.pi / 3.0)
+            phase_voltage: CxVec = np.array([0.0j, voltage[0], voltage[0] * np.exp(-2j * np.pi / 3.0),
+                                            voltage[0] * np.exp(2j * np.pi / 3.0)])
+            shunt_matrix: np.ndarray = island.shunt_data.Y3_star.reshape(-1, 4, 4)[
+                island.shunt_data.active.astype(bool)].sum(axis=0)
+            shunt_matrix += island.load_data.Y3_star.reshape(-1, 4, 4)[
+                island.load_data.active.astype(bool)].sum(axis=0)
+            phase_power: CxVec = phase_voltage * np.conj(shunt_matrix @ phase_voltage)
+            results.Sbus_A[island.bus_data.original_idx] = phase_power[1]
+            results.Sbus_B[island.bus_data.original_idx] = phase_power[2]
+            results.Sbus_C[island.bus_data.original_idx] = phase_power[3]
+            report: ConvergenceReport = ConvergenceReport()
+            report.add(method=SolverType.NoSolver, converged=True, error=0.0, elapsed=0.0, iterations=0)
+            results.convergence_reports.append(report)
+        elif len(indices.vd) > 0:
 
             V0 = island.bus_data.Vbus if V_guess is None else V_guess[island.bus_data.original_idx]
             if V_guess is None and not options.use_stored_guess:

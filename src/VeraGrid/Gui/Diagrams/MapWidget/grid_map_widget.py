@@ -78,7 +78,7 @@ from VeraGrid.Gui.Diagrams.graphics_manager import ALL_MAP_GRAPHICS
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
 from VeraGrid.Gui.Diagrams.MapSettings.map_settings_window import MapSettingsWindow
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
-from VeraGrid.Gui.messages import error_msg, yes_no_question
+from VeraGrid.Gui.messages import error_msg, yes_no_question, warning_msg
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.Main.SubClasses.Model.diagrams import DiagramsMain
@@ -628,30 +628,21 @@ class GridMapWidget(BaseDiagramWidget):
     def remove_element(self,
                        device: ALL_DEV_TYPES,
                        graphic_object: ALL_MAP_GRAPHICS = None,
-                       delete_from_db: bool = False) -> None:
+                       delete_from_db: bool = False) -> bool:
         """
         Remove device from the diagram and the database.
         If removing from the database, this propagates to all diagrams
         :param device: EditableDevice
         :param graphic_object: optionally provide the graphics object associated
         :param delete_from_db: Delete the element also from the database?
+        :return: True if the element was removed.
         """
 
         # call the parent functionality, this propagated to other diagrams if delete_from_db
         deleted: bool = super().remove_element(device=device,
                                                graphic_object=graphic_object,
                                                delete_from_db=delete_from_db)
-        # if deleted:
-        #
-        #     if isinstance(graphic_object, SubstationGraphicItem):
-        #         self.remove_substation(substation=graphic_object,
-        #                                delete_from_db=delete_from_db)
-        #
-        #     elif isinstance(graphic_object, (MapAcLine, MapDcLine, MapHvdcLine, MapFluidPathLine)):
-        #         self.remove_branch_graphic(line=graphic_object, delete_from_db=delete_from_db)
-        # else:
-        #     # the notifications are handled by the parent
-        #     pass
+        return deleted
 
     def zoom_callback(self, zoom_level: int) -> None:
         """
@@ -883,6 +874,23 @@ class GridMapWidget(BaseDiagramWidget):
         :param voltage_levels:  List of voltage levels associated to this substation
         :param delete_from_db: Does it delete the objects from the Database too (bool)
         """
+
+        if delete_from_db:
+            blockers: List[ALL_DEV_TYPES] = list()
+            for bus in substation_buses:
+                for blocker in self.circuit.get_element_deletion_blockers(bus):
+                    if blocker not in blockers:
+                        blockers.append(blocker)
+                    else:
+                        pass
+            if blockers:
+                warning_msg(self.tr('The element is still referenced by: {names}').format(
+                    names=', '.join(blocker.name for blocker in blockers)), self.tr('Element in use'))
+                return
+            else:
+                pass
+        else:
+            pass
 
         # Remove from graphics manager and scene
         sub = self.graphics_manager.delete_device(api_object)

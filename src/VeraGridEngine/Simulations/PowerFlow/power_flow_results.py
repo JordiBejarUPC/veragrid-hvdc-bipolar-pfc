@@ -143,6 +143,7 @@ class NumericPowerFlowResults:
 class PowerFlowResults(ResultsTemplate):
 
     LOCAL_RESULTS_DECLARATIONS = (
+        ResultsProperty(name='snapshot_signature', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='bus_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='branch_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='hvdc_names', tpe=StrVec, old_names=list(), expandable=False),
@@ -188,6 +189,7 @@ class PowerFlowResults(ResultsTemplate):
     )
 
     __slots__ = (
+        "snapshot_signature",
         "bus_names",
         "branch_names",
         "hvdc_names",
@@ -334,6 +336,7 @@ class PowerFlowResults(ResultsTemplate):
             study_results_type=StudyResultsType.PowerFlow
         )
 
+        self.snapshot_signature: StrVec = np.array([''], dtype=object)
         self.bus_names: StrVec = bus_names
         self.branch_names: StrVec = branch_names
         self.hvdc_names: StrVec = hvdc_names

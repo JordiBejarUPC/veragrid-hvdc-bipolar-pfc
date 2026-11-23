@@ -51,8 +51,26 @@
 <li class="toctree-l1"><a class="reference internal" href="grid_analysis.html">🔎 Grid analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="structure.html">🌁 Structure of VeraGrid</a></li>
 <li class="toctree-l1"><a class="reference internal" href="modelling.html">📐 Grid Modelling</a></li>
+<li class="toctree-l1"><a class="reference internal" href="device_relationships.html">🌟 Device Relationship Graph</a></li>
 <li class="toctree-l1"><a class="reference internal" href="model_debugging.html">🪲 Model debugging</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">💾 File loading and saving</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#zero-to-hero-guide-importing-exporting-serving-grid-files">0. Zero-to-Hero Guide: Importing, Exporting &amp; Serving Grid Files</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#conceptual-architectural-foundations">0.1 Conceptual &amp; Architectural Foundations</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#level-1-why-power-system-file-exchange-is-challenging">Level 1 — Why Power-System File Exchange Is Challenging</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#level-2-core-architecture-hub-and-spoke-conversion-via-multicircuit">Level 2 — Core Architecture: Hub-and-Spoke Conversion via <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#level-3-how-veragrid-implements-file-i-o-cgmes-result-export">Level 3 — How VeraGrid Implements File I/O, CGMES &amp; Result Export</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#level-4-common-pitfalls-best-practices">Level 4 — Common Pitfalls &amp; Best Practices</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="#step-by-step-practical-guide">0.2 Step-by-Step Practical Guide</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#step-1-prerequisites-checklist">Step 1 — Prerequisites Checklist</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#step-2-path-a-loading-exporting-in-the-veragrid-gui">Step 2 — Path A: Loading &amp; Exporting in the VeraGrid GUI</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#step-3-path-b-python-file-i-o-cgmes-export-result-packaging">Step 3 — Path B: Python File I/O, CGMES Export &amp; Result Packaging</a></li>
+<li class="toctree-l4"><a class="reference internal" href="#step-4-verification-next-steps">Step 4 — Verification &amp; Next Steps</a></li>
+</ul>
+</li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="#api">API</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#loading-a-grid">Loading a grid</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#save-a-grid">Save a grid</a></li>
@@ -108,7 +126,10 @@
 <li class="toctree-l1"><a class="reference internal" href="power_flow.html">🔥 Power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="linear_analysis.html">📏 Linear analysis</a></li>
 <li class="toctree-l1"><a class="reference internal" href="optimal_power_flow.html">🏁 Optimal power flow</a></li>
+<li class="toctree-l1"><a class="reference internal" href="sddp.html">💧🔋 Stochastic Dual Dynamic Programming (SDDP)</a></li>
 <li class="toctree-l1"><a class="reference internal" href="short_circuit.html">⚡ Short-Circuit</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection_coordination.html">🛡️ Protection Coordination</a></li>
+<li class="toctree-l1"><a class="reference internal" href="protection_sequence.html">⚡ Protection Operation Sequences</a></li>
 <li class="toctree-l1"><a class="reference internal" href="stochastic_power_flow.html">🎲 Stochastic power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="continuation_power_flow.html">➿ Continuation power flow</a></li>
 <li class="toctree-l1"><a class="reference internal" href="sigma_analysis.html">🌘 Sigma analysis</a></li>
@@ -126,7 +147,7 @@
 <li class="toctree-l1"><a class="reference internal" href="plugins.html">🧩 Plugins</a></li>
 <li class="toctree-l1"><a class="reference internal" href="license.html">📜 License</a></li>
 <li class="toctree-l1"><a class="reference internal" href="data_models.html">Data Models</a></li>
-<li class="toctree-l1"><a class="reference internal" href="../rst_source/api/auto/modules.html">VeraGrid</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../rst_source/api/auto/modules.html">VeraGridEngine</a></li>
 </ul>
 
         </div>
@@ -154,7 +175,7 @@
            <div itemprop="articleBody">
              
   <section class="tex2jax_ignore mathjax_ignore" id="file-loading-and-saving">
-<h1>💾 File loading and saving<a class="headerlink" href="#file-loading-and-saving" title="Link to this heading"></a></h1>
+<span id="-file-loading-and-saving"></span><h1>💾 File loading and saving<a class="headerlink" href="#file-loading-and-saving" title="Link to this heading"></a></h1>
 <p>To load a grid, just drag &amp; drop the file (or files) into the user interface.
 Alternatively, use the open dialogue and select the file or files.
 You may be presented with a logs dialogue, and in the case of CGMES a
@@ -313,6 +334,139 @@ From there you may further edit or export in any of the supported formats.</p>
 <p>Some additional file settings are found at the Settings&gt;File tab:</p>
 <p><img alt="img" src="../_images/settings-file.png" /></p>
 <p>These are specially relevant for CGMES and raw/rawx formats.</p>
+<hr class="docutils" />
+<section id="zero-to-hero-guide-importing-exporting-serving-grid-files">
+<span id="0-zero-to-hero-guide-importing-exporting--serving-grid-files"></span><h2>0. Zero-to-Hero Guide: Importing, Exporting &amp; Serving Grid Files<a class="headerlink" href="#zero-to-hero-guide-importing-exporting-serving-grid-files" title="Link to this heading"></a></h2>
+<p>This section walks you through VeraGrid’s multi-format import/export architecture—from loading PSS/e, Matpower, PowerFactory, UCTE, or CGMES files into <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> to exporting results and communicating with <code class="docutils literal notranslate"><span class="pre">VeraGridServer</span></code>.</p>
+<section id="conceptual-architectural-foundations">
+<span id="01-conceptual--architectural-foundations"></span><h3>0.1 Conceptual &amp; Architectural Foundations<a class="headerlink" href="#conceptual-architectural-foundations" title="Link to this heading"></a></h3>
+<section id="level-1-why-power-system-file-exchange-is-challenging">
+<h4>Level 1 — Why Power-System File Exchange Is Challenging<a class="headerlink" href="#level-1-why-power-system-file-exchange-is-challenging" title="Link to this heading"></a></h4>
+<p>Real-world grid models arrive in dozens of incompatible formats—PSS/e <code class="docutils literal notranslate"><span class="pre">.raw</span></code>/<code class="docutils literal notranslate"><span class="pre">.rawx</span></code> (versions 29–35), Matpower <code class="docutils literal notranslate"><span class="pre">.m</span></code>, PowerFactory <code class="docutils literal notranslate"><span class="pre">.dgs</span></code>, UCTE, PSLF <code class="docutils literal notranslate"><span class="pre">.epc</span></code>, ANAREDE <code class="docutils literal notranslate"><span class="pre">.pwf</span></code>, Eurostag <code class="docutils literal notranslate"><span class="pre">.ech</span></code>/<code class="docutils literal notranslate"><span class="pre">.dta</span></code>, IIDM, Excel, and multi-file CIM 16 / CGMES 2.4.15 &amp; 3.0 XML/ZIP archives—each with different conventions for per-unit bases, shunts, transformers, and time-series profiles.</p>
+</section>
+<section id="level-2-core-architecture-hub-and-spoke-conversion-via-multicircuit">
+<h4>Level 2 — Core Architecture: Hub-and-Spoke Conversion via <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code><a class="headerlink" href="#level-2-core-architecture-hub-and-spoke-conversion-via-multicircuit" title="Link to this heading"></a></h4>
+<p>VeraGrid uses a <strong>hub-and-spoke</strong> conversion model centered on its native <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> representation:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Format Family</p></th>
+<th class="head text-left"><p>Examples</p></th>
+<th class="head text-left"><p>Import / Export Behavior</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><strong>Native VeraGrid</strong></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">.veragrid</span></code>, SQLite, HDF5, JSON, Excel, scenario, delta</p></td>
+<td class="text-left"><p>Lossless native persistence of <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code> and profiles (delta is read-only).</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong>Standard Power-System</strong></p></td>
+<td class="text-left"><p>PSS/e <code class="docutils literal notranslate"><span class="pre">raw</span></code>/<code class="docutils literal notranslate"><span class="pre">rawx</span></code> (v29–35), Matpower <code class="docutils literal notranslate"><span class="pre">.m</span></code>, UCTE, PowerFactory <code class="docutils literal notranslate"><span class="pre">.dgs</span></code>, PSLF <code class="docutils literal notranslate"><span class="pre">.epc</span></code>, ANAREDE <code class="docutils literal notranslate"><span class="pre">.pwf</span></code></p></td>
+<td class="text-left"><p>Parsed into <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code>; <code class="docutils literal notranslate"><span class="pre">.dgs</span></code> and <code class="docutils literal notranslate"><span class="pre">.epc</span></code> exports/imports are not fully lossless.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><strong>CIM / CGMES</strong></p></td>
+<td class="text-left"><p>CIM 16, CGMES 2.4.15 &amp; 3.0 (<code class="docutils literal notranslate"><span class="pre">.xml</span></code> lists or <code class="docutils literal notranslate"><span class="pre">.zip</span></code>)</p></td>
+<td class="text-left"><p>Multi-file XML/ZIP parsing; export uses <code class="docutils literal notranslate"><span class="pre">save_cgmes_file(...)</span></code> with a boundary set.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong>Optional Python Libraries</strong></p></td>
+<td class="text-left"><p>PandaPower (<code class="docutils literal notranslate"><span class="pre">.p</span></code>), PyPSA (<code class="docutils literal notranslate"><span class="pre">.nc</span></code>, <code class="docutils literal notranslate"><span class="pre">.hdf5</span></code>)</p></td>
+<td class="text-left"><p>Read-only (<code class="docutils literal notranslate"><span class="pre">.p</span></code>) or read/write (PyPSA) when <code class="docutils literal notranslate"><span class="pre">pandapower</span></code> / <code class="docutils literal notranslate"><span class="pre">pypsa</span></code> is installed.</p></td>
+</tr>
+</tbody>
+</table>
+<ul class="simple">
+<li><p><strong>Profile-aware export rule</strong>: Formats supporting time-series exports follow a uniform convention: <code class="docutils literal notranslate"><span class="pre">t_idx=None</span></code> exports snapshot values, <code class="docutils literal notranslate"><span class="pre">t_idx=0,</span> <span class="pre">1,</span> <span class="pre">...</span></code> exports a single time step, and <code class="docutils literal notranslate"><span class="pre">BatchZip</span></code> exports one independent file per time step inside a ZIP archive.</p></li>
+</ul>
+</section>
+<section id="level-3-how-veragrid-implements-file-i-o-cgmes-result-export">
+<h4>Level 3 — How VeraGrid Implements File I/O, CGMES &amp; Result Export<a class="headerlink" href="#level-3-how-veragrid-implements-file-i-o-cgmes-result-export" title="Link to this heading"></a></h4>
+<ul class="simple">
+<li><p><strong>Unified Python entry points</strong>: <code class="docutils literal notranslate"><span class="pre">gce.open_file(...)</span></code> accepts a single file path, a list of CGMES XML files, or a CGMES <code class="docutils literal notranslate"><span class="pre">.zip</span></code> archive; <code class="docutils literal notranslate"><span class="pre">gce.save_file(grid,</span> <span class="pre">path)</span></code> saves native and standard formats.</p></li>
+<li><p><strong>CGMES-specific tooling</strong>: For CGMES 2.4.15 / 3.0, <code class="docutils literal notranslate"><span class="pre">gce.save_cgmes_file(...)</span></code> takes a <code class="docutils literal notranslate"><span class="pre">cgmes_boundary_set_path</span></code>, <code class="docutils literal notranslate"><span class="pre">cgmes_version</span></code>, and optional <code class="docutils literal notranslate"><span class="pre">pf_results</span></code> (to populate the State Variables <code class="docutils literal notranslate"><span class="pre">SV</span></code> profile). For low-level inspection before conversion, <code class="docutils literal notranslate"><span class="pre">CgmesDataParser</span></code>, <code class="docutils literal notranslate"><span class="pre">CgmesCircuit</span></code>, and <code class="docutils literal notranslate"><span class="pre">Logger</span></code> expose raw assets such as <code class="docutils literal notranslate"><span class="pre">ACLineSegment_list</span></code>.</p></li>
+<li><p><strong>Result archiving &amp; remote server</strong>: <code class="docutils literal notranslate"><span class="pre">gce.export_drivers(...)</span></code> and <code class="docutils literal notranslate"><span class="pre">gce.export_results(...)</span></code> package simulation outputs into a ZIP of CSV files, while <code class="docutils literal notranslate"><span class="pre">VeraGridServer</span></code> (<code class="docutils literal notranslate"><span class="pre">veragridserver</span></code> on <code class="docutils literal notranslate"><span class="pre">https://localhost:8000</span></code>) accepts JSON payloads via <code class="docutils literal notranslate"><span class="pre">gather_model_as_jsons_for_communication(...)</span></code> and <code class="docutils literal notranslate"><span class="pre">send_json_data(...)</span></code>.</p></li>
+</ul>
+</section>
+<section id="level-4-common-pitfalls-best-practices">
+<h4>Level 4 — Common Pitfalls &amp; Best Practices<a class="headerlink" href="#level-4-common-pitfalls-best-practices" title="Link to this heading"></a></h4>
+<ul class="simple">
+<li><p><strong>Optional dependencies for <code class="docutils literal notranslate"><span class="pre">.p</span></code> and <code class="docutils literal notranslate"><span class="pre">.nc</span></code>/PyPSA <code class="docutils literal notranslate"><span class="pre">.hdf5</span></code></strong>: All formats except PandaPower (<code class="docutils literal notranslate"><span class="pre">.p</span></code>) and PyPSA (<code class="docutils literal notranslate"><span class="pre">.nc</span></code>, <code class="docutils literal notranslate"><span class="pre">.hdf5</span></code>) are handled natively; install <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">pandapower</span></code> or <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">pypsa</span></code> if you need those readers.</p></li>
+<li><p><strong>Non-lossless external conversions</strong>: Formats such as PowerFactory <code class="docutils literal notranslate"><span class="pre">.dgs</span></code> and PSLF <code class="docutils literal notranslate"><span class="pre">.epc</span></code> are not fully lossless—always review the conversion logs dialog (or <code class="docutils literal notranslate"><span class="pre">logger.print()</span></code>) after import.</p></li>
+<li><p><strong>CGMES boundary sets &amp; <code class="docutils literal notranslate"><span class="pre">Settings</span> <span class="pre">&gt;</span> <span class="pre">File</span></code></strong>: When importing or exporting CGMES or <code class="docutils literal notranslate"><span class="pre">raw</span></code>/<code class="docutils literal notranslate"><span class="pre">rawx</span></code>, check <strong>Settings</strong> <img class="math" src="../_images/math/8c8a765a28b30e31a1ab27a5df8aed228f8b57fb.svg" alt="\rightarrow"/> <strong>File</strong> in the GUI (and supply a valid boundary set for CGMES export).</p></li>
+</ul>
+</section>
+</section>
+<hr class="docutils" />
+<section id="step-by-step-practical-guide">
+<span id="02-step-by-step-practical-guide"></span><h3>0.2 Step-by-Step Practical Guide<a class="headerlink" href="#step-by-step-practical-guide" title="Link to this heading"></a></h3>
+<section id="step-1-prerequisites-checklist">
+<h4>Step 1 — Prerequisites Checklist<a class="headerlink" href="#step-1-prerequisites-checklist" title="Link to this heading"></a></h4>
+<ol class="arabic simple">
+<li><p>Verify your input format in the compatibility table above (and install <code class="docutils literal notranslate"><span class="pre">pandapower</span></code> or <code class="docutils literal notranslate"><span class="pre">pypsa</span></code> only if loading <code class="docutils literal notranslate"><span class="pre">.p</span></code> or <code class="docutils literal notranslate"><span class="pre">.nc</span></code>/PyPSA <code class="docutils literal notranslate"><span class="pre">.hdf5</span></code> files).</p></li>
+<li><p>For <strong>CGMES</strong> exports, locate your CGMES boundary set archive (<code class="docutils literal notranslate"><span class="pre">boundary.zip</span></code>).</p></li>
+<li><p>For <strong>client-server</strong> workflows, install <code class="docutils literal notranslate"><span class="pre">VeraGridServer</span></code> and start <code class="docutils literal notranslate"><span class="pre">veragridserver</span></code> (serves <code class="docutils literal notranslate"><span class="pre">https://localhost:8000</span></code>).</p></li>
+</ol>
+</section>
+<section id="step-2-path-a-loading-exporting-in-the-veragrid-gui">
+<h4>Step 2 — Path A: Loading &amp; Exporting in the VeraGrid GUI<a class="headerlink" href="#step-2-path-a-loading-exporting-in-the-veragrid-gui" title="Link to this heading"></a></h4>
+<ol class="arabic simple">
+<li><p><strong>Load a grid</strong>: Drag and drop the grid file (or multiple CGMES XML/ZIP files) directly onto the VeraGrid window, or use the <strong>Open</strong> dialog.</p></li>
+<li><p><strong>Review conversion feedback</strong>: Inspect the logs dialog (and the dedicated CGMES information window when loading CGMES). Adjust format-specific options in <strong>Settings</strong> <img class="math" src="../_images/math/8c8a765a28b30e31a1ab27a5df8aed228f8b57fb.svg" alt="\rightarrow"/> <strong>File</strong> if needed.</p></li>
+<li><p><strong>Save or export</strong>: Save the converted model as a native <code class="docutils literal notranslate"><span class="pre">.veragrid</span></code> file for lossless future reloads, or export to any supported target format.</p></li>
+</ol>
+</section>
+<section id="step-3-path-b-python-file-i-o-cgmes-export-result-packaging">
+<h4>Step 3 — Path B: Python File I/O, CGMES Export &amp; Result Packaging<a class="headerlink" href="#step-3-path-b-python-file-i-o-cgmes-export-result-packaging" title="Link to this heading"></a></h4>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">VeraGridEngine</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">gce</span>
+
+<span class="c1"># 1. Load a grid (single file, or list of CGMES XMLs / ZIP)</span>
+<span class="n">grid</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">open_file</span><span class="p">(</span><span class="s2">"path/to/grid.raw"</span><span class="p">)</span>
+<span class="c1"># cgmes_grid = gce.open_file(["grid_EQ.xml", "grid_TP.xml", "grid_SV.xml", "boundary.zip"])</span>
+
+<span class="c1"># 2. Save in native VeraGrid format</span>
+<span class="n">gce</span><span class="o">.</span><span class="n">save_file</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="s2">"converted_grid.veragrid"</span><span class="p">)</span>
+
+<span class="c1"># 3. Run power flow and export to CGMES 2.4.15 (including SV profile)</span>
+<span class="n">pf_results</span> <span class="o">=</span> <span class="n">gce</span><span class="o">.</span><span class="n">power_flow</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span>
+<span class="n">gce</span><span class="o">.</span><span class="n">save_cgmes_file</span><span class="p">(</span>
+    <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
+    <span class="n">filename</span><span class="o">=</span><span class="s2">"exported_cgmes.zip"</span><span class="p">,</span>
+    <span class="n">cgmes_boundary_set_path</span><span class="o">=</span><span class="s2">"path/to/boundary_set.zip"</span><span class="p">,</span>
+    <span class="n">cgmes_version</span><span class="o">=</span><span class="n">gce</span><span class="o">.</span><span class="n">CGMESVersions</span><span class="o">.</span><span class="n">v2_4_15</span><span class="p">,</span>
+    <span class="n">pf_results</span><span class="o">=</span><span class="n">pf_results</span><span class="p">,</span>
+<span class="p">)</span>
+
+<span class="c1"># 4. Package simulation results into a ZIP of CSV files</span>
+<span class="n">gce</span><span class="o">.</span><span class="n">export_results</span><span class="p">(</span><span class="n">results_list</span><span class="o">=</span><span class="p">[</span><span class="n">pf_results</span><span class="p">],</span> <span class="n">file_name</span><span class="o">=</span><span class="s2">"pf_results.zip"</span><span class="p">)</span>
+</pre></div>
+</div>
+</section>
+<section id="step-4-verification-next-steps">
+<h4>Step 4 — Verification &amp; Next Steps<a class="headerlink" href="#step-4-verification-next-steps" title="Link to this heading"></a></h4>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Check / Goal</p></th>
+<th class="head text-left"><p>Action</p></th>
+<th class="head text-left"><p>Expected Outcome</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><strong>Inspect conversion warnings</strong></p></td>
+<td class="text-left"><p>Review GUI logs dialog or <code class="docutils literal notranslate"><span class="pre">logger.print()</span></code> (for <code class="docutils literal notranslate"><span class="pre">CgmesCircuit</span></code>)</p></td>
+<td class="text-left"><p>Identifies any mapped/assumed parameters after import.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><strong>Verify round-trip integrity</strong></p></td>
+<td class="text-left"><p>Re-open <code class="docutils literal notranslate"><span class="pre">converted_grid.veragrid</span></code> with <code class="docutils literal notranslate"><span class="pre">gce.open_file(...)</span></code></p></td>
+<td class="text-left"><p>Bus/branch counts and power-flow results match the imported state.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><strong>Explore raw CGMES assets</strong></p></td>
+<td class="text-left"><p>Use <code class="docutils literal notranslate"><span class="pre">CgmesDataParser()</span></code> + <code class="docutils literal notranslate"><span class="pre">CgmesCircuit(...)</span></code></p></td>
+<td class="text-left"><p>Lets you inspect <code class="docutils literal notranslate"><span class="pre">ACLineSegment_list</span></code> before converting to <code class="docutils literal notranslate"><span class="pre">MultiCircuit</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</section>
+</section>
+</section>
+<hr class="docutils" />
 <section id="api">
 <h2>API<a class="headerlink" href="#api" title="Link to this heading"></a></h2>
 <section id="loading-a-grid">
@@ -417,7 +571,7 @@ This means that every import and export carries some format assumptions.</p>
 <li><p>therefore, a roundtrip is usually electrical and structural, not textual.</p></li>
 </ul>
 <section id="pss-e-raw-and-rawx">
-<h3>PSS/e RAW and RAWX<a class="headerlink" href="#pss-e-raw-and-rawx" title="Link to this heading"></a></h3>
+<span id="psse-raw-and-rawx"></span><h3>PSS/e RAW and RAWX<a class="headerlink" href="#pss-e-raw-and-rawx" title="Link to this heading"></a></h3>
 <section id="import-assumptions">
 <h4>Import assumptions<a class="headerlink" href="#import-assumptions" title="Link to this heading"></a></h4>
 <p>PSS/e RAW and RAWX are the least lossy steady-state exchange formats currently supported by VeraGrid.
@@ -1251,7 +1405,7 @@ The exporter exposes the following profile registries today.</p>
 </div>
 </section>
 <section id="client-server-operation">
-<h3>Client - Server operation<a class="headerlink" href="#client-server-operation" title="Link to this heading"></a></h3>
+<span id="client---server-operation"></span><h3>Client - Server operation<a class="headerlink" href="#client-server-operation" title="Link to this heading"></a></h3>
 <p>To use the VeraGrid server, you need to install the <code class="docutils literal notranslate"><span class="pre">VeraGridServer</span></code> python package. Once this is done,
 the <code class="docutils literal notranslate"><span class="pre">veragridserver</span></code>command will be available on the system.
 To launch the server, simply type <code class="docutils literal notranslate"><span class="pre">veragridserver</span></code>. This will launch a VeraGrid server on the machine,

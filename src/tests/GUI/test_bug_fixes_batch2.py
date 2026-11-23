@@ -52,6 +52,10 @@ class CenterNodesSceneStub:
         """
         return QRectF(self._rect)
 
+    def sceneRect(self) -> QRectF:
+        """Return the current scene bounds for centering fallback."""
+        return QRectF(self._rect)
+
     def setSceneRect(self, rect: QRectF) -> None:
         """
         Record setSceneRect call.
@@ -105,7 +109,7 @@ class CenterNodesWidgetStub:
     """
     Schematic widget stub wrapping scene and view stubs.
     """
-    __slots__ = ("diagram_scene", "editor_graphics_view")
+    __slots__ = ("diagram", "diagram_scene", "editor_graphics_view")
 
     def __init__(self, rect: QRectF) -> None:
         """
@@ -113,6 +117,7 @@ class CenterNodesWidgetStub:
 
         :param rect: Initial scene bounding rect
         """
+        self.diagram: CenterNodesDiagramStub = CenterNodesDiagramStub()
         self.diagram_scene: CenterNodesSceneStub = CenterNodesSceneStub(rect=rect)
         self.editor_graphics_view: CenterNodesViewStub = CenterNodesViewStub()
 
@@ -124,6 +129,15 @@ class CenterNodesWidgetStub:
         :param elements: Elements to center
         """
         SchematicWidget.center_nodes(self, margin_factor=margin_factor, elements=elements)
+
+
+class CenterNodesDiagramStub:
+    """Diagram stub with no collapsed groups."""
+    __slots__ = ("groups",)
+
+    def __init__(self) -> None:
+        """Initialize an empty group collection."""
+        self.groups: List[object] = list()
 
 
 class ErrorMessageRecorder:

@@ -1283,6 +1283,8 @@ def get_simulation_tree_icons() -> Dict[SimulationTypes, str]:
         SimulationTypes.OPFTimeSeries_run: ':/Icons/icons/dcopf_ts.png',
         SimulationTypes.SDDP_run: ':/Icons/icons/sddp.png',
         SimulationTypes.ShortCircuit_run: ':/Icons/icons/short_circuit.png',
+        SimulationTypes.ProtectionCoordination_run: ':/Icons/icons/protection.png',
+        SimulationTypes.ProtectionSequence_run: ':/Icons/icons/protection_sequence.png',
         SimulationTypes.LinearAnalysis_run: ':/Icons/icons/ptdf.png',
         SimulationTypes.LinearAnalysis_TS_run: ':/Icons/icons/ptdf_ts.png',
         SimulationTypes.SigmaAnalysis_run: ':/Icons/icons/sigma.png',
