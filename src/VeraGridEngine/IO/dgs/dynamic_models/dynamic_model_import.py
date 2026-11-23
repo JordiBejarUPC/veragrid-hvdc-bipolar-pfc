@@ -2251,11 +2251,26 @@ class DynamicModelImport:
                             host_model=block,
                             target_var=output_var,
                         )
-                        known_inputs = {variable.uid for variable in measurement_block.in_vars}
+                        # Reuse the registered input objects across meter outputs.
+                        # Remote aliases can share an effective UID but differ
+                        # in stable identity, which is what template copying uses.
+                        known_inputs: Dict[int, Var] = dict(
+                            (variable.uid, variable) for variable in measurement_block.in_vars)
+                        substitutions: Dict[Var, Var] = dict()
+                        variable: Var
                         for variable in source_expression.get_vars():
-                            if variable.uid not in known_inputs:
+                            existing_input: Var | None = known_inputs.get(variable.uid, None)
+                            if existing_input is None:
                                 measurement_block.in_vars.append(variable)
-                                known_inputs.add(variable.uid)
+                                known_inputs[variable.uid] = variable
+                            elif existing_input is not variable:
+                                substitutions[variable] = existing_input
+                            else:
+                                pass
+                        if substitutions:
+                            source_expression = source_expression.subs(substitutions)
+                        else:
+                            pass
                         measurement_block.init_eqs[output_var] = source_expression
                         measurement_block.post_init_seed_eqs[output_var] = source_expression
                         measurement_block.algebraic_vars.append(output_var)

@@ -18,6 +18,7 @@ from VeraGridEngine.Templates.Rms.common.voltage_source_template import build_th
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 
 from VeraGridEngine.Devices.Dynamic.model_interconnections import get_interconnection_variables
+from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
@@ -35,7 +36,7 @@ from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_r
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.enumerations import BlockType, DynamicSimulationMode, ParamPowerFlowReferenceType
+from VeraGridEngine.enumerations import BlockType, DynamicSimulationMode, ParamPowerFlowReferenceType, VarPowerFlowReferenceType
 
 
 def make_partition_fixture() -> tuple[DgsCircuit, MultiCircuit, DynamicModelImport]:
@@ -414,6 +415,20 @@ def test_partition_measurements_keep_identity_and_remote_bus_after_assignment(
     read_uids: set[int] = set(variable.uid for equation in remote.algebraic_eqs
                               for variable in equation.get_vars())
     assert len(bus_uids & read_uids) > 0
+    # Both rectangular current components must read the same physical
+    # choke terminal after the imported device models have been copied.
+    current_meter: Block = next(meter for meter in meters if "1161" in meter.name)
+    choke: BranchParent = next(branch for branch in grid.get_branches_iter() if branch.idtag == "979")
+    terminal_uids: set[int] = set(
+        choke.rms_model.external_mapping[reference].uid
+        for reference in (VarPowerFlowReferenceType.Pf, VarPowerFlowReferenceType.Qf,
+                          VarPowerFlowReferenceType.Vmf, VarPowerFlowReferenceType.Vaf)
+    )
+    assert set(variable.uid for variable in current_meter.in_vars) == terminal_uids
+    assert len(current_meter.init_eqs) == 2
+    for equation in current_meter.init_eqs.values():
+        assert set(variable.uid for variable in equation.get_vars()) == terminal_uids
+
 
 
 def test_native_voltage_source_obeys_voltage_commands_and_power_base() -> None:
