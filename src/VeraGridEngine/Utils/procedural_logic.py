@@ -1557,12 +1557,15 @@ class DelayedStepControlLogic(ProceduralLogicBase):
     """Commit one bounded step after a persistent directional violation."""
 
     __slots__ = ('output_var_name', 'output_var_uid', 'direction_expr', 'step_delay',
-                 'maximum_step', 'output_idx', 'direction_eval', 'direction', 'pickup_time')
+                 'maximum_step', 'output_idx', 'direction_eval', 'direction', 'pickup_time',
+                 'pickup_margin_expr', 'pickup_margin_eval', 'last_sample_time', 'last_margin',
+                 'last_step_time')
     logic_tpe = ProceduralLogicType.DelayedStepControl
 
     def __init__(self, output_var_name: str, direction_expr: Expr,
                  step_delay: float, maximum_step: int, name: str = '',
-                 output_var_uid: int | None = None) -> None:
+                 output_var_uid: int | None = None,
+                 pickup_margin_expr: Expr | None = None) -> None:
         """Declare the controller without allocating runtime history.
 
         :param output_var_name: Held event parameter containing the connected step count.
@@ -1571,6 +1574,7 @@ class DelayedStepControlLogic(ProceduralLogicBase):
         :param maximum_step: Largest permissible connected-step count.
         :param name: Diagnostic declaration name.
         :param output_var_uid: Stable symbolic output identity.
+        :param pickup_margin_expr: Signed deadband violation for interpolating pickup time.
         :return: None.
         """
         super().__init__(name=name)
@@ -1587,6 +1591,11 @@ class DelayedStepControlLogic(ProceduralLogicBase):
         self.direction_eval: ProceduralNumericEvaluator | None = None
         self.direction: int = 0
         self.pickup_time: float | None = None
+        self.pickup_margin_expr: Expr | None = pickup_margin_expr
+        self.pickup_margin_eval: ProceduralNumericEvaluator | None = None
+        self.last_sample_time: float | None = None
+        self.last_margin: float | None = None
+        self.last_step_time: float | None = None
 
     def bind(self, problem: ProceduralProblem,
              expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
@@ -1605,8 +1614,15 @@ class DelayedStepControlLogic(ProceduralLogicBase):
         self.output_idx = int(problem.uid2idx_event_params[variable.uid])
         self._register_output_parameter_index(self.output_idx)
         self.direction_eval = self._build_numeric_evaluator(self.direction_expr)
+        if self.pickup_margin_expr is not None:
+            self.pickup_margin_eval = self._build_numeric_evaluator(self.pickup_margin_expr)
+        else:
+            self.pickup_margin_eval = None
         self.direction = 0
         self.pickup_time = None
+        self.last_sample_time = None
+        self.last_margin = None
+        self.last_step_time = None
 
     def commit_boundary(self, t: float, x: Vec, params: Vec) -> None:
         """Change at most one step using only the accepted numerical snapshot.
@@ -1621,6 +1637,11 @@ class DelayedStepControlLogic(ProceduralLogicBase):
             self._sample_time = sample_time
             request: float = self.direction_eval(t, x, params)
             requested_direction: int = 1 if request > 0.5 else -1 if request < -0.5 else 0
+            margin: float | None = None
+            if self.pickup_margin_eval is not None:
+                margin = self.pickup_margin_eval(t, x, params)
+            else:
+                pass
             step: int = int(round(float(params[self.output_idx])))
             if (requested_direction > 0 and step >= self.maximum_step) or (requested_direction < 0 and step <= 0):
                 requested_direction = 0
@@ -1628,6 +1649,21 @@ class DelayedStepControlLogic(ProceduralLogicBase):
                 pass
             if requested_direction != self.direction:
                 self.pickup_time = None
+                if (requested_direction != 0 and self.direction != 0
+                        and self.last_step_time is not None
+                        and self.last_sample_time == self.last_step_time):
+                    # A tap can immediately drive the measurement beyond the
+                    # opposite edge. Its new timer starts at that tap boundary.
+                    self.pickup_time = self.last_step_time
+                elif (requested_direction != 0 and self.direction == 0 and margin is not None
+                        and self.last_margin is not None and self.last_sample_time is not None
+                        and self.last_margin < 0.0 < margin and self.last_sample_time < sample_time):
+                    # The accepted samples bracket the deadband edge. Start the
+                    # continuous delay at its linearly interpolated crossing.
+                    fraction: float = -self.last_margin / (margin - self.last_margin)
+                    self.pickup_time = self.last_sample_time + fraction * (sample_time - self.last_sample_time)
+                else:
+                    pass
             else:
                 pass
             self.direction = requested_direction
@@ -1639,8 +1675,11 @@ class DelayedStepControlLogic(ProceduralLogicBase):
                 params[self.output_idx] = float(min(self.maximum_step, max(0, step + self.direction)))
                 # The next whole step requires a new uninterrupted delay interval.
                 self.pickup_time = sample_time
+                self.last_step_time = sample_time
             else:
                 pass
+            self.last_sample_time = sample_time
+            self.last_margin = margin
         else:
             pass
 
@@ -1671,7 +1710,9 @@ class DelayedStepControlLogic(ProceduralLogicBase):
             output_var_name=names.get(self.output_var_name, self.output_var_name),
             direction_expr=self.direction_expr.subs(var_mapping),
             step_delay=self.step_delay, maximum_step=self.maximum_step, name=self.name,
-            output_var_uid=_remap_var_uid(self.output_var_uid, var_mapping))
+            output_var_uid=_remap_var_uid(self.output_var_uid, var_mapping),
+            pickup_margin_expr=(self.pickup_margin_expr.subs(var_mapping)
+                                if self.pickup_margin_expr is not None else None))
 
 
 class SampledPiLimiterLogic(ProceduralLogicBase):
@@ -6295,7 +6336,9 @@ def procedural_logic_entry_to_dict(entry: ProceduralLogicBase) -> ProceduralLogi
     elif isinstance(entry, DelayedStepControlLogic):
         data.update(dict(output_var_name=entry.output_var_name, output_var_uid=entry.output_var_uid,
                          direction_expr=_expr_like_to_dict(entry.direction_expr),
-                         step_delay=entry.step_delay, maximum_step=entry.maximum_step))
+                         step_delay=entry.step_delay, maximum_step=entry.maximum_step,
+                         pickup_margin_expr=(_expr_like_to_dict(entry.pickup_margin_expr)
+                                             if entry.pickup_margin_expr is not None else None)))
         return data
     elif isinstance(entry, SampledPiLimiterLogic):
         data.update({
@@ -7052,13 +7095,26 @@ def build_procedural_logic_entry(
     elif logic_tpe == ProceduralLogicType.PeriodicSample:
         return _periodic_sample_logic_from_dict(data)
     elif logic_tpe == ProceduralLogicType.DelayedStepControl:
+        margin_data: object = data.get('pickup_margin_expr', None)
+        margin_expr: Expr | None = None
+        if isinstance(margin_data, dict):
+            decoded_margin: Expr | Comparison = _expr_like_from_dict(margin_data)
+            if isinstance(decoded_margin, Expr):
+                margin_expr = decoded_margin
+            else:
+                raise ValueError('Delayed step pickup margin must be a symbolic expression')
+        elif margin_data is None:
+            pass
+        else:
+            raise ValueError('Delayed step pickup margin must be a serialized expression')
         return DelayedStepControlLogic(
             output_var_name=str(data['output_var_name']),
             direction_expr=_expr_like_from_dict(_get_expr_like_field(data, 'direction_expr')),
             step_delay=_read_finite_procedural_float(data, 'step_delay'),
             maximum_step=int(_read_finite_procedural_float(data, 'maximum_step')),
             name=str(data.get('name', '')),
-            output_var_uid=int(data['output_var_uid']) if data.get('output_var_uid', None) is not None else None)
+            output_var_uid=int(data['output_var_uid']) if data.get('output_var_uid', None) is not None else None,
+            pickup_margin_expr=margin_expr)
     elif logic_tpe == ProceduralLogicType.SampledPiLimiter:
         return _sampled_pi_limiter_logic_from_dict(data)
     elif logic_tpe == ProceduralLogicType.PssPTIST3SampledOutput:

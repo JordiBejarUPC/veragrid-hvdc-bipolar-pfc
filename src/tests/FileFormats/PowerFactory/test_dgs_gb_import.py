@@ -14,6 +14,7 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Injections.battery import Battery
 from VeraGridEngine.Devices.Injections.generator import Generator
+from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
@@ -32,7 +33,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Comparison, Expr, Var
 from VeraGridEngine.Utils.procedural_logic import FixedSampleLogic, ProceduralLogicBase
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (DeviceType, DynamicSimulationMode, FileType, ShuntControlMode,
-                                         TapModuleControl, VarPowerFlowReferenceType)
+                                         StaticGeneratorControlMode, TapModuleControl, VarPowerFlowReferenceType)
 import VeraGridEngine.api as gce
 
 DGS_FOLDER: Path = Path(__file__).parents[2] / "data" / "grids" / "DGS"
@@ -173,7 +174,24 @@ def test_gb_dgs_activates_its_controllers_when_opened() -> None:
     assert counts.get("WECC BESS Control System", 0) == 25
     assert counts.get("WECC WT Control System Type 4B", 0) == 28
     assert counts.get("Gen Control-Sync Condenser", 0) == 6
-    assert sum(count for name, count in counts.items() if name.startswith("WECC HVDC")) == 7
+    hvdc_static_count: int = 0
+    static_generator: StaticGenerator
+    for static_generator in grid.static_generators:
+        if (static_generator.rms_template is not None
+                and static_generator.rms_template.name.startswith("WECC HVDC")):
+            assert not static_generator.rms_model.empty()
+            hvdc_static_count += 1
+        else:
+            pass
+    hvdc_generator_count: int = sum(count for name, count in counts.items() if name.startswith("WECC HVDC"))
+    assert hvdc_generator_count + hvdc_static_count == 7
+    hvdc_droop_ids: set[str] = set(
+        row["FID"] for row in genstat_rows.values()
+        if row["cCategory"] == "HVDC Terminal" and row["av_mode"] == "vdroop")
+    hvdc_droop_hosts: List[StaticGenerator] = list(
+        host for host in grid.static_generators if host.idtag in hvdc_droop_ids)
+    assert len(hvdc_droop_hosts) == len(hvdc_droop_ids) == 9
+    assert all(host.control_mode == StaticGeneratorControlMode.QVDroop for host in hvdc_droop_hosts)
     # Declared SVC controllers must replace the static held-susceptance shell.
     # Their integrator states are needed for both RMS and small-signal results.
     assert len(grid.controllable_shunts) == 29
@@ -182,8 +200,9 @@ def test_gb_dgs_activates_its_controllers_when_opened() -> None:
         assert any(block.state_vars for block in shunt.rms_model.get_all_blocks()), shunt.name
     assert grid.fBase == 50.0
     assert all(generator.freq == 50.0 for generator in grid.generators)
-    # Z13 and Z16 Solar (constq) are driven by voltage station controllers, so they are PV with their curve
-    assert sum(generator.use_reactive_power_curve for generator in grid.generators) == 244
+    # Z13 and Z16 Solar (constq) remain PV with their curves. The nine HVDC
+    # vdroop terminals now use static-generator droop hosts, not PV generators.
+    assert sum(generator.use_reactive_power_curve for generator in grid.generators) == 235
     # GAS ZONE 13 sits at tap 2 of 1..19: PowerFactory's tap-dependent impedance raises |z| by 16.59 %
     # Looked up by name: a new export renumbers the FIDs.
     gas_zone_13: Transformer2W = [branch for branch in grid.transformers2w if branch.name == "GAS ZONE 13"][0]

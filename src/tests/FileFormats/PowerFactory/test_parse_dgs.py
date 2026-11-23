@@ -20,6 +20,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (DGSElement, ElmGenstat, ElmLod, E
                                                ElmStactrl, ElmSvs, ElmSym, ElmTerm, StaCubic, StaSwitch, TypTr2)
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import (_add_elmgenstat_devices, _add_elmlod_loads, _add_elmshnt_devices,
                                                   _add_elmsvs_devices, _add_elmsym_generators,
+                                                  _bind_dgs_station_voltage_controls,
                                                   _apply_elmtow_tower_coupling, build_switch_by_cubic_id,
                                                   convert_dgs_svs_to_droop_shunt, convert_dgs_to_line,
                                                   get_tap_dependent_impedance_factors)
@@ -156,8 +157,8 @@ def test_dgs_static_generator_voltage_control_mapping(
      ("Wind", "vdroop", 0, 0, 1, "", DeviceType.StaticGeneratorDevice, StaticGeneratorControlMode.PQ),
      ("Storage", "constq", 0, 0, 0, "", DeviceType.BatteryDevice, GeneratorControlMode.Q),
      ("Wind", "vdroop", 0, 0, 0, "vsc", DeviceType.VscDevice, None),
-     ("Wind", "vdroop", 0, 0, 0, "complete", DeviceType.GeneratorDevice, GeneratorControlMode.QVDroop),
-     ("Wind", "vdroop", 0, 0, 0, "wecc", DeviceType.GeneratorDevice, GeneratorControlMode.Q)),
+     ("Wind", "vdroop", 0, 0, 0, "complete", DeviceType.GeneratorDevice, GeneratorControlMode.V),
+     ("Wind", "vdroop", 0, 0, 0, "wecc", DeviceType.GeneratorDevice, GeneratorControlMode.V)),
 )
 def test_dgs_station_controller_sets_the_voltage_control_of_a_static_generator(
         category: str, control_mode: str, controller_outserv: int, i_ctrl: int, source_outserv: int,
@@ -166,7 +167,8 @@ def test_dgs_station_controller_sets_the_voltage_control_of_a_static_generator(
         parallel_count: int,
 ) -> None:
     """A voltage station controller has priority over the local mode of a static PV path (TechRef Static
-    Generator, 3.3); dynamic hosts keep their own law and a source outside the controller is unaffected.
+    Generator, 3.3). Dynamic hosts retain their RMS equations, while their PF
+    control follows the station. A source outside the controller is unaffected.
 
     :param category: Technology label in the DGS element.
     :param control_mode: Local PowerFactory voltage/reactive-power mode of the source.
@@ -251,12 +253,13 @@ def test_dgs_station_controller_reads_the_sources_it_acts_on() -> None:
 
     :return: None.
     """
-    header: list[str] = ["FID", "loc_name", "outserv", "psym:SIZEROW", "psym:0", "psym:1", "psym:2", "i_ctrl"]
+    header: list[str] = ["FID", "loc_name", "outserv", "psym:SIZEROW", "psym:0", "psym:1", "psym:2", "i_ctrl", "imode", "cpCtrlNode"]
     header_map: dict[str, int] = dict((name, index) for index, name in enumerate(header))
-    controller: ElmStactrl = ElmStactrl.parse_line("  4134;Zone 1;0;2;3898;;3896;0", header_map)
+    controller: ElmStactrl = ElmStactrl.parse_line("  4134;Zone 1;0;2;3898;;3896;0;1;remote-bus", header_map)
     assert controller.ID == "4134" and controller.loc_name == "Zone 1"
     assert controller.outserv == 0 and controller.i_ctrl == 0
     assert controller.psym == ["3898"]
+    assert controller.imode == 1 and controller.cpCtrlNode == "remote-bus"
 
 
 @pytest.mark.parametrize(
@@ -1343,3 +1346,161 @@ def test_fixed_q_svc_keeps_load_power_in_rms(qset: float, dynamic: bool) -> None
         np.testing.assert_allclose(values[-1], initial, atol=1e-6, rtol=0.0)
     else:
         pass
+
+
+@pytest.mark.parametrize("with_snapshot", (False, True))
+@pytest.mark.parametrize("parallel_count", (1, 2))
+@pytest.mark.parametrize("reactive_power", (-12.0, 12.0))
+@pytest.mark.parametrize("native_mode", ("constq", "constv", "vdroop"))
+def test_dgs_hvdc_terminal_configured_power_flow(
+        parallel_count: int, reactive_power: float, native_mode: str, with_snapshot: bool,
+) -> None:
+    """Preserve HVDC terminal control through DGS conversion and AC power flow.
+
+    :param parallel_count: Number of terminals represented by the DGS source.
+    :param reactive_power: Per-terminal Q setpoint in MVAr.
+    :param native_mode: Native constant-Q or constant-voltage control selection.
+    :param with_snapshot: Include stale exported results alongside configured setpoints.
+    :return: None.
+    """
+    # A finite branch lets the receiving voltage respond to its reactive balance.
+    grid: dev.MultiCircuit = dev.MultiCircuit()
+    slack: dev.Bus = grid.add_bus(dev.Bus(name="Reference", Vnom=110.0, is_slack=True))
+    terminal: dev.Bus = grid.add_bus(dev.Bus(name="HVDC terminal", Vnom=110.0))
+    grid.add_line(dev.Line(bus_from=slack, bus_to=terminal, r=0.02, x=0.15))
+    grid.add_generator(bus=slack, api_obj=dev.Generator(name="Reference source", vset=1.0))
+    grid.add_load(bus=terminal, api_obj=dev.Load(P=50.0, Q=20.0))
+
+    # Use the real native-object converter; each parallel terminal owns its setpoint.
+    native: DgsCircuit = DgsCircuit()
+    source: ElmGenstat = ElmGenstat()
+    source.ID = "hvdc-terminal"
+    source.loc_name = "HVDC terminal"
+    source.cCategory = "HVDC Terminal"
+    source.av_mode = native_mode
+    source.ngnum = parallel_count
+    source.pgini = 19.2
+    source.qgini = reactive_power
+    source.sgn = 50.0
+    source.usetp = 1.03
+    source.ddroop, source.usp_min, source.usp_max = 4.0, 0.9, 1.1
+    if with_snapshot:
+        # Solved fields can belong to a different study or pre-edit operating point.
+        source.load_flow_p_mw = parallel_count * 31.0
+        source.load_flow_q_mvar = parallel_count * 5.0
+    else:
+        pass
+    native.elmgenstats.append(source)
+    _add_elmgenstat_devices(
+        dgs_grid=native, grid=grid,
+        stacubic_dict=dict(((source.ID, list((1,))),)),
+        use_vsc_for_injections=False, logger=Logger(),
+        cubics_by_objid=dict(), bus_by_term_id=dict(),
+    )
+    driver: PowerFlowDriver = PowerFlowDriver(
+        grid=grid, options=PowerFlowOptions(control_q=False, tolerance=1e-10))
+    driver.run()
+    assert driver.results.converged
+    np.testing.assert_allclose(driver.results.Sbus[1].real, parallel_count * 19.2 - 50.0, atol=1e-7)
+
+    # Constant Q must remain specified; voltage control instead fixes terminal V.
+    if native_mode == "constq":
+        np.testing.assert_allclose(driver.results.gen_q[1:], reactive_power, atol=1e-7)
+        np.testing.assert_allclose(
+            driver.results.Sbus[1].imag,
+            parallel_count * reactive_power - 20.0, atol=1e-7)
+        assert abs(abs(driver.results.voltage[1]) - source.usetp) > 1e-3
+    elif native_mode == "vdroop":
+        voltage: float = float(abs(driver.results.voltage[1]))
+        per_terminal_q: float = reactive_power + 1250.0 * (source.usetp - float(np.clip(voltage, 0.9, 1.1)))
+        np.testing.assert_allclose(
+            driver.results.Sbus[1].imag, parallel_count * per_terminal_q - 20.0, atol=1e-7)
+    else:
+        np.testing.assert_allclose(abs(driver.results.voltage[1]), source.usetp, atol=1e-9)
+
+
+
+@pytest.mark.parametrize("complete_model", (False, True))
+def test_station_voltage_control_is_preserved_by_dynamic_host_power_flow(complete_model: bool) -> None:
+    """Keep station PF voltage control when a dynamic host replaces the static source.
+
+    :param complete_model: Select complete composition instead of WECC lookup support.
+    :return: None.
+    """
+    native: DgsCircuit = DgsCircuit()
+    source: ElmGenstat = ElmGenstat()
+    source.ID, source.loc_name = "wind", "Wind"
+    source.cCategory, source.av_mode = "Wind", "vdroop"
+    source.pgini, source.qgini, source.sgn = 20.0, 0.0, 50.0
+    source.usetp, source.ddroop = 1.02, 4.0
+    native.elmgenstats.append(source)
+    controller: ElmStactrl = ElmStactrl()
+    controller.i_ctrl = 0
+    controller.psym = list((source.ID,))
+    native.elmstactrls.append(controller)
+
+    # The finite branch makes fixed Q observably different from the native PV law.
+    grid: dev.MultiCircuit = dev.MultiCircuit()
+    slack: dev.Bus = grid.add_bus(dev.Bus(Vnom=110.0, is_slack=True))
+    terminal: dev.Bus = grid.add_bus(dev.Bus(Vnom=110.0))
+    grid.add_generator(bus=slack, api_obj=dev.Generator(vset=1.0))
+    grid.add_line(dev.Line(bus_from=slack, bus_to=terminal, r=0.02, x=0.15))
+    grid.add_load(bus=terminal, api_obj=dev.Load(P=50.0, Q=20.0))
+    _add_elmgenstat_devices(
+        dgs_grid=native, grid=grid, stacubic_dict=dict(((source.ID, list((1,))),)),
+        use_vsc_for_injections=False, logger=Logger(), cubics_by_objid=dict(),
+        bus_by_term_id=dict(), use_complete_models_for_injections=complete_model,
+        has_wecc_vdl_lookup=not complete_model)
+    driver: PowerFlowDriver = PowerFlowDriver(grid=grid, options=PowerFlowOptions(
+        control_q=False, tolerance=1e-10))
+    driver.run()
+    assert driver.results.converged
+    np.testing.assert_allclose(abs(driver.results.voltage[1]), source.usetp, atol=1e-9)
+
+
+@pytest.mark.parametrize('node_target', (False, True))
+def test_dgs_station_binds_shared_remote_voltage(tmp_path: Path, node_target: bool) -> None:
+    """Apply the DGS station voltage target to two remote sources.
+
+    :param tmp_path: Isolated DGS file location.
+    :param node_target: Use the target bus setting instead of the station setting.
+    :return: None.
+    """
+    path: Path = tmp_path / 'station.dgs'
+    path.write_text(
+        '$$ElmTerm;FID(a:40);loc_name(a:40);vtarget(r)\n'
+        'load;Controlled load;1.01\n'
+        '$$ElmStactrl;FID(a:40);loc_name(a:40);outserv(i);i_ctrl(i);imode(i);'
+        'cpCtrlNode(p);uset_mode(i);usetp(r);psym:SIZEROW(i);psym:0(p);psym:1(p)\n'
+        f'station;Shared station;0;0;1;load;{int(node_target)};1.02;2;first;second\n')
+    native: DgsCircuit = DgsCircuit()
+    native.parse_dgs(str(path))
+
+    grid: dev.MultiCircuit = dev.MultiCircuit()
+    slack: dev.Bus = grid.add_bus(dev.Bus(name='Reference', Vnom=110.0, is_slack=True))
+    first: dev.Bus = grid.add_bus(dev.Bus(name='First generator', Vnom=110.0))
+    second: dev.Bus = grid.add_bus(dev.Bus(name='Second generator', Vnom=110.0))
+    target_bus: dev.Bus = grid.add_bus(dev.Bus(name='Controlled load', Vnom=110.0))
+    grid.add_generator(slack, dev.Generator(name='Reference', vset=1.0, Snom=1000.0))
+    grid.add_generator(first, dev.Generator(name='First', idtag='first', P=20.0,
+                                           Snom=100.0, vset=1.0, Qmin=-1000.0, Qmax=1000.0))
+    grid.add_generator(second, dev.Generator(name='Second', idtag='second', P=30.0,
+                                            Snom=50.0, vset=1.0, Qmin=-1000.0, Qmax=1000.0))
+    grid.add_line(dev.Line(bus_from=slack, bus_to=first, r=0.01, x=0.1))
+    grid.add_line(dev.Line(bus_from=slack, bus_to=second, r=0.02, x=0.15))
+    grid.add_line(dev.Line(bus_from=first, bus_to=target_bus, r=0.01, x=0.08))
+    grid.add_line(dev.Line(bus_from=second, bus_to=target_bus, r=0.01, x=0.12))
+    grid.add_load(target_bus, dev.Load(P=100.0, Q=70.0))
+    grid.add_load(first, dev.Load(P=5.0, Q=10.0))
+
+    _bind_dgs_station_voltage_controls(
+        dgs_grid=native, grid=grid,
+        bus_by_term_id=dict((('load', target_bus),)), logger=Logger())
+    driver: PowerFlowDriver = PowerFlowDriver(
+        grid=grid, options=PowerFlowOptions(retry_with_other_methods=False, tolerance=1e-9))
+    driver.run()
+    assert driver.results.converged
+    target: float = 1.01 if node_target else 1.02
+    np.testing.assert_allclose(abs(driver.results.voltage[3]), target, atol=1e-8)
+    np.testing.assert_allclose(driver.results.gen_q[1] / 100.0,
+                               driver.results.gen_q[2] / 50.0, atol=1e-8)

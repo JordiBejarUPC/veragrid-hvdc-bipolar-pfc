@@ -317,7 +317,16 @@ def control_q_for_generalized_method(
             else:
                 pass
             target = voltage_control_bus[index]
-            if target not in i_u_vm and target not in new_voltage_indices:
+            # A shared target remains regulated while another source still has free Q.
+            has_remaining_source: bool = False
+            other: int
+            for other in pv:
+                if other not in changed and voltage_control_bus[other] == target:
+                    has_remaining_source = True
+                else:
+                    pass
+            if (not has_remaining_source and target not in i_u_vm
+                    and target not in new_voltage_indices):
                 new_voltage_indices.append(target)
             else:
                 pass

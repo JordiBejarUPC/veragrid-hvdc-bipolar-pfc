@@ -44,6 +44,7 @@ from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import 
 )
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Simulations.Rms.problems.rms_vectorized_nodal_balance import RmsVectorizedNodalBalanceLayout
+from VeraGridEngine.Simulations.Rms.problems.rms_category_inputs import bind_external_category_variables
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
@@ -1087,7 +1088,11 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                 )
         # Populating VSCs init guess
         for i, elm in enumerate(self.grid.get_vsc()):
-            if elm.rms_model.empty():
+            if not elm.active:
+                # Load flow excluded this converter, so its RMS model must
+                # not contribute equations or initial power.
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,
@@ -1211,7 +1216,10 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
 
         for elm in grid.get_vsc():
 
-            if elm.rms_model.empty():
+            if not elm.active:
+                # The first converter pass did not register this device.
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,
@@ -1648,6 +1656,22 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             if isinstance(eq, Const) and eq.value is None:
                 raise Exception(f' Event parameter {self._variable_parameters[it]} has None Value')
 
+        # Final equations can read remote voltages beyond the local terminals.
+        # Complete each category's input layout before any kernels are compiled.
+        category: int
+        equations: List[Expr]
+        for category in self.equivalence_dict:
+            for equations in (self._state_eqs_equiv_class_dict[category],
+                              self._algebraic_eqs_equiv_class_dict[category]):
+                bind_external_category_variables(
+                    equations, self._compiler_names_dict_vect[category],
+                    self._alias_names_dict_vect[category],
+                    self._state_vars_equiv_class_dict[category],
+                    self._algebraic_vars_equiv_class_dict[category],
+                    self._uid2idx_vars_vec[category], self._uid2idx_vars,
+                    self.get_states_number(), self.VARS_NAME)
+            self._class_n_vars[category] = len(self._uid2idx_vars_vec[category])
+
         # Complete assembly includes the original nodal balance rows.
 
     def _get_explicit_external_uid_values(self, mdl: Block) -> Dict[int, float]:
@@ -1977,7 +2001,14 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                     rhs_state_fn = None
                     j11_fn = None
                     j12_fn = None
-                    j21_fn = None
+                    # Algebraic-only categories may still read foreign states.
+                    if self._state_vars_equiv_class_dict[model_type]:
+                        j21_fn = rms_compiler.compile_sparse_jacobian(
+                            device_algebraic_equations,
+                            self._state_vars_equiv_class_dict[model_type],
+                            "j21_" + str(model_type), independent_partials=True)
+                    else:
+                        j21_fn = None
 
                 self._rhs_state_fn_by_types[model_type] = rhs_state_fn
                 self._rhs_algeb_fn_by_types[model_type] = rhs_algeb_fn
@@ -3071,7 +3102,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
 
             # we add bus variables for vectorization
             class_idx = self._class_n_vars.get(mdl.uid, 0)
-            if elm in self.grid.get_branches_iter():
+            if elm in self.grid.get_branches_iter(add_switch=True):
                 Vdcf, Vmf, Vaf = get_bus_rms_algebraic_vars(elm.bus_from.rms_model)
                 if Vdcf is not None:
                     self._compiler_names_dict_vect[mdl.uid][Vdcf.uid] = f"{self.VARS_NAME}[{class_idx}]"

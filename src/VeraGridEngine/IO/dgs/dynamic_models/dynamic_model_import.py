@@ -1446,12 +1446,30 @@ def get_unsupported_dgs_vsc_options(source: ElmVsc | ElmVscmono,
         and not inputs.intersection({'Pmd', 'Pmq', 'Pmr', 'Pmi', 'Pm_in',
                                      'i2d_ref', 'i2q_ref', 'u2r_in', 'u2i_in', 'u0r_in', 'u0i_in'})
         and all(value is not None and math.isfinite(value) and value >= 0. for value in controller_values))
+    independent_current_sources: bool = (
+        isinstance(source, ElmVscmono) and source.iVIsource == 1
+        and source.vsctype in (None, 0, 1, 2)
+        and source.i_mod in (None, 0, 1, 2)
+        and source.i_ctrl in (None, 0, 1) and source.iVacMax in (None, 0)
+        and source.Rdc is not None and math.isfinite(source.Rdc) and source.Rdc >= 0.
+        and source.Ldc is not None and math.isfinite(source.Ldc) and source.Ldc > 0.
+        and {'id_ref', 'iq_ref', 'cosref', 'sinref'}.issubset(inputs)
+        and not inputs.intersection({'u_in', 'u1r_in', 'u1i_in', 'u1d_in', 'u1q_in',
+                                     'uDC_in', 'iDC_in', 'Pmd', 'Pmq', 'Pmr', 'Pmi', 'Pm_in'}))
     options = [
-        ('iVIsource', source.iVIsource, 'independent AC/DC sources'),
+        ('iVIsource', None if independent_current_sources else source.iVIsource,
+         'independent AC/DC sources'),
     ]
-    if get_native_vsc_modulation_factor(source) is None:
+    if isinstance(source, ElmVscmono):
+        options.append(('vsctype', None if independent_current_sources else source.vsctype,
+                        'converter topology'))
+        options.append(('iVacMax', source.iVacMax, 'modulation-index limit'))
+    else:
+        pass
+    if not independent_current_sources and get_native_vsc_modulation_factor(source) is None:
         options.append(('i_mod', source.i_mod, 'modulation variant'))
-    if not (source.i_ctrl == 1 and (external_modulation or integrated_current_control)):
+    if not (independent_current_sources or
+            (source.i_ctrl == 1 and (external_modulation or integrated_current_control))):
         options.insert(0, ('i_ctrl', source.i_ctrl, 'integrated current controller'))
     return [f'{name}={value} ({description})' for name, value, description in options
             if value not in (None, 0)]

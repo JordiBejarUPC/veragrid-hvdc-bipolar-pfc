@@ -86,6 +86,35 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
 from VeraGridEngine.Utils.procedural_logic import BlockProceduralLogicUpdater
 
 
+def resolve_branch_input_bus_variable(
+        model_var: Var,
+        from_mapping: Dict[VarPowerFlowReferenceType, Var | None],
+        to_mapping: Dict[VarPowerFlowReferenceType, Var | None],
+) -> Var | None:
+    """Find the terminal bus owning a connected branch input.
+
+    A connected input adopts the bus variable's generic ``Vm`` or ``Va``
+    reference, so the reference alone no longer identifies its terminal.
+
+    :param model_var: Branch input, possibly already connected to a bus variable.
+    :param from_mapping: From-bus external variable mapping.
+    :param to_mapping: To-bus external variable mapping.
+    :return: Matching canonical bus variable, if one is available.
+    """
+    from_var: Var | None = from_mapping.get(model_var.ref, None)
+    to_var: Var | None = to_mapping.get(model_var.ref, None)
+    bus_var: Var | None
+    if to_var is not None and model_var.uid == to_var.uid:
+        bus_var = to_var
+    elif from_var is not None and model_var.uid == from_var.uid:
+        bus_var = from_var
+    elif from_var is not None:
+        bus_var = from_var
+    else:
+        bus_var = to_var
+    return bus_var
+
+
 def _tic():
     return time.perf_counter()
 
@@ -938,7 +967,11 @@ class RmsProblemDae(RmsProblemTemplate):
                 )
         # Populating VSCs init guess
         for i, elm in enumerate(self.grid.get_vsc()):
-            if elm.rms_model.empty():
+            if not elm.active:
+                # Keep an unsupported or out-of-service VSC out of the RMS
+                # network when load flow has already excluded its injections.
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,
@@ -1070,7 +1103,10 @@ class RmsProblemDae(RmsProblemTemplate):
 
         for elm in grid.get_vsc():
 
-            if elm.rms_model.empty():
+            if not elm.active:
+                # The equipment was not registered in the first VSC pass.
+                pass
+            elif elm.rms_model.empty():
                 if self.logger is not None:
                     self.logger.add_error("No RMS model",
                                           device_class=elm.device_type.value,
@@ -1198,7 +1234,6 @@ class RmsProblemDae(RmsProblemTemplate):
                         uid2idx_params=self._uid2idx_params,
                         uid2idx_event_params=self._uid2idx_event_params,
                         compiler_names_dict=self._compiler_names_dict,
-                        block_string_cache=self.get_block_string_cache(),
                         alias_names_dict=self._alias_names_dict,
                         VARIABLE_PARAMS_NAME=self.VARIABLE_PARAMS_NAME,
                         TIME_NAME=self.TIME_NAME,
@@ -1475,7 +1510,8 @@ class RmsProblemDae(RmsProblemTemplate):
             elm.bus_to.idtag
             for elm in grid.get_vsc()
             if (
-                VarPowerFlowReferenceType.Qt in elm.rms_model.external_mapping
+                elm.active
+                and VarPowerFlowReferenceType.Qt in elm.rms_model.external_mapping
                 and VarPowerFlowReferenceType.Vat not in elm.rms_model.external_mapping
             )
         ]
@@ -3689,11 +3725,11 @@ class RmsProblemDae(RmsProblemTemplate):
         model_var: Var
 
         for model_var in mdl.in_vars:
-            bus_var: Var | None = from_mapping.get(model_var.ref, None)
-            if bus_var is None:
-                bus_var = to_mapping.get(model_var.ref, None)
-            else:
-                pass
+            bus_var: Var | None = resolve_branch_input_bus_variable(
+                model_var=model_var,
+                from_mapping=from_mapping,
+                to_mapping=to_mapping,
+            )
 
             if bus_var is None:
                 pass
@@ -3745,11 +3781,11 @@ class RmsProblemDae(RmsProblemTemplate):
         in_var: Var
 
         for in_var in mdl.in_vars:
-            bus_var: Var | None = from_mapping.get(in_var.ref, None)
-            if bus_var is None:
-                bus_var = to_mapping.get(in_var.ref, None)
-            else:
-                pass
+            bus_var: Var | None = resolve_branch_input_bus_variable(
+                model_var=in_var,
+                from_mapping=from_mapping,
+                to_mapping=to_mapping,
+            )
 
             if bus_var is None:
                 pass

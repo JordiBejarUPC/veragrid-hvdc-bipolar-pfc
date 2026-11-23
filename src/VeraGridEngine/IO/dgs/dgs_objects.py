@@ -2609,14 +2609,23 @@ class ElmShnt(DGSElement):
 
 
 class ElmStactrl(DGSElement):
-    """Station controller. Read only: only the sources it drives and its control mode are imported, and
-    its sources are not written back to DGS. Without an exported control mode it controls nothing (-1)."""
+    """Read-only station ownership and voltage-control metadata.
+
+    Source references are not written back to DGS. Without an exported control
+    mode the controller owns no sources (-1).
+    """
     __slots__ = (
         "ID",
         "loc_name",
         "fold_id",
         "outserv",
         "i_ctrl",
+        "imode",
+        "cpCtrlNode",
+        "rembar",
+        "refbar",
+        "usetp",
+        "uset_mode",
         "psym",
     )
     element_type = 'ElmStactrl'
@@ -2626,6 +2635,12 @@ class ElmStactrl(DGSElement):
         DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
         DgsProperty('outserv', 'i', 'Out of service', py_name='outserv'),
         DgsProperty('i_ctrl', 'i', 'Control mode: 0 voltage control', py_name='i_ctrl'),
+        DgsProperty('imode', 'i', 'Reactive power distribution', py_name='imode', optional=True),
+        DgsProperty('cpCtrlNode', 'p', 'Controlled station bus', py_name='cpCtrlNode', optional=True),
+        DgsProperty('rembar', 'p', 'Remote controlled station bus', py_name='rembar', optional=True),
+        DgsProperty('refbar', 'p', 'Reference station bus', py_name='refbar', optional=True),
+        DgsProperty('usetp', 'r', 'Station voltage target', py_name='usetp', optional=True),
+        DgsProperty('uset_mode', 'i', 'Station voltage target selection', py_name='uset_mode', optional=True),
     ]
 
     def __init__(self) -> None:
@@ -2634,6 +2649,12 @@ class ElmStactrl(DGSElement):
         self.fold_id: str = ""
         self.outserv: int = 0
         self.i_ctrl: int = -1
+        self.imode: int = 3
+        self.cpCtrlNode: str = ""
+        self.rembar: str = ""
+        self.refbar: str = ""
+        self.usetp: float = 1.0
+        self.uset_mode: int = 0
         self.psym: List[str] = list()
 
     @classmethod

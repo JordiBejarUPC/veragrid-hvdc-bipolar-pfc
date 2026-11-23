@@ -51,6 +51,9 @@ def test_coupled_current_controller_step_and_power_balance(integration_time: flo
     template: RmsModelTemplate = RmsModelTemplate(name='Native PWM current controller electrical benchmark')
     template.block = block
     host.rms_template = template
+    # The native VSC mode in this fixture is unsupported and imported inactive.
+    # Enable this replacement model for both the load flow and RMS benchmark.
+    host.active = True
     # The complete native export includes ElmBattery. Its actual R/L source
     # supplies the converter; no synthetic energy source is added to the case.
     assert any(device.name == 'Battery' for device in grid.generators)
@@ -58,7 +61,7 @@ def test_coupled_current_controller_step_and_power_balance(integration_time: flo
     assert pf.converged
     problem: RmsProblemDae = RmsProblemDae(grid=grid, options=RmsOptions(time_step=.001,
         simulation_time=.3, max_iter=100, tolerance=1e-8,
-        initialization_method=RmsInitializationMethod.Explicit), pf_results=pf, logger=logger)
+        initialization_method=RmsInitializationMethod.Explicit, use_block_string_cache=False), pf_results=pf, logger=logger)
     group: RmsEventsGroup = RmsEventsGroup(name='Current-reference step')
     problem.set_events_group(RmsEventsGroup(name='Probe initialized commands'))
     grid.add_rms_events_group(group)
@@ -75,6 +78,11 @@ def test_coupled_current_controller_step_and_power_balance(integration_time: flo
     times, values, initialized, converged = solver.simulate()
     assert initialized and converged and np.isfinite(values).all()
     assert times[-1] == pytest.approx(.3)
+    # The replacement VSC participated in both PF and RMS initialization;
+    # the native battery therefore starts at its solved zero-current point.
+    battery_line: Any = next(device for device in grid.dc_lines if device.name == 'Battery impedance')
+    battery_current: Var = battery_line.rms_model.external_mapping[Ref.If_dc]
+    assert values[0, problem.uid2idx_vars[battery_current.uid]] == pytest.approx(0., abs=1e-10)
     outputs: dict[str, Var] = dict((variable.name, variable) for variable in host.rms_model.out_vars)
     current_d: np.ndarray = values[:, problem.uid2idx_vars[outputs['id'].uid]]
     current_q: np.ndarray = values[:, problem.uid2idx_vars[outputs['iq'].uid]]
@@ -86,3 +94,41 @@ def test_coupled_current_controller_step_and_power_balance(integration_time: flo
     pac: np.ndarray = values[:, problem.uid2idx_vars[host.rms_model.external_mapping[Ref.Pt].uid]]
     loss: np.ndarray = host.r_series * (current_d * current_d + current_q * current_q) * host.rate / grid.Sbase
     assert np.max(np.abs(pdc + pac - loss)) < 1e-8
+
+
+@pytest.mark.parametrize('name', ('battery_rl', 'battery_resistive'))
+def test_inactive_native_converter_leaves_battery_at_zero_current(name: str) -> None:
+    """An unsupported converter must not alter the battery's RMS initial state.
+
+    :param name: Native battery R/L export with a valid resistive PF path.
+    :return: None.
+    """
+    root: Path = Path(__file__).resolve().parents[3]
+    path: Path = root / 'trunk/dynamics/dgs/native_elmbattery_pf2024_20261120' / (name + '.dgs')
+    logger: Logger = Logger()
+    grid: gce.MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=True,
+        dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=logger)
+    host: Any = grid.vsc_devices[0]
+    assert not host.active
+    pf: Any = gce.power_flow(grid, options=gce.PowerFlowOptions(tolerance=1e-9, max_iter=100))
+    assert pf.converged
+    problem: RmsProblemDae = RmsProblemDae(grid=grid, options=RmsOptions(time_step=.001,
+        simulation_time=.01, max_iter=100, tolerance=1e-8,
+        initialization_method=RmsInitializationMethod.Explicit, use_block_string_cache=False),
+        pf_results=pf, logger=logger)
+    problem.set_events_group(RmsEventsGroup(name='No events'))
+    solver: BackEulerImplicitIntegration = BackEulerImplicitIntegration(problem, 0., .01, .001,
+        max_iter=100, tolerance=1e-8)
+    times: np.ndarray
+    values: np.ndarray
+    initialized: bool
+    converged: bool
+    times, values, initialized, converged = solver.simulate()
+    assert initialized and converged and times[-1] == pytest.approx(.01)
+    battery_line: Any = next(device for device in grid.dc_lines if device.name == 'Battery impedance')
+    if name == 'battery_rl':
+        current: Var = battery_line.rms_model.external_mapping[Ref.If_dc]
+    else:
+        battery: Any = next(device for device in grid.generators if device.name == 'Battery')
+        current = battery.rms_model.external_mapping[Ref.P]
+    assert np.max(np.abs(values[:, problem.uid2idx_vars[current.uid]])) < 1e-10

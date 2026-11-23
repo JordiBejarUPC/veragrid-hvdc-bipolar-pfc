@@ -46,6 +46,7 @@ import os
 from pathlib import Path
 import importlib.util
 import hashlib
+import json
 import scipy.sparse as sp
 from collections import defaultdict, ChainMap
 
@@ -120,11 +121,11 @@ def _get_cse_sort_key(entry: Tuple[str, str]) -> int:
     return int(entry[1][2:])
 
 
-def _get_triplet_sort_key(triplet: Tuple[int, int, Expr]) -> Tuple[int, int]:
+def _get_triplet_sort_key(triplet: Tuple[int, int, Expr | List[str]]) -> Tuple[int, int]:
     """
     Return the deterministic column-row ordering of one sparse Jacobian triplet.
 
-    :param triplet: Sparse Jacobian triplet ``(col, row, expr)``.
+    :param triplet: Sparse Jacobian triplet containing an expression or rendered source.
     :return: Sorting key ``(col, row)``.
     """
     return triplet[0], triplet[1]
@@ -3025,7 +3026,7 @@ class RMSCompiler(EquationCompiler):
     consistency with legacy systems while drastically reducing symbolic evaluation
     and compilation times.
     """
-    __slots__ = ['dt_var', 'compiler_names_dict', 'diff_vars', 'v_params', 'block_string_cache']
+    __slots__ = ['dt_var', 'compiler_names_dict', 'diff_vars', 'v_params', 'block_string_cache', '_expression_reserved_names']
 
     def __init__(self,
                  variables: List[Var],
@@ -3053,6 +3054,42 @@ class RMSCompiler(EquationCompiler):
         self.v_params = v_params
         self.block_string_cache: BlockStringCache | None = block_string_cache
         self.compiler_names_dict[self.dt_var.uid] = 'h'
+        # Discover scalar aliases once: temporaries must not overwrite a binding
+        # used by a later equation, even when that binding is absent from this one.
+        reserved_names: Set[str] = set(("vrs", "vars", "diff", "vprms", "cprms", "out", "h", "data_out"))
+        binding: str
+        for binding in self.compiler_names_dict.values():
+            try:
+                parsed_binding: ast.AST = ast.parse(binding, mode="eval")
+            except SyntaxError:
+                pass
+            else:
+                binding_node: ast.AST
+                for binding_node in ast.walk(parsed_binding):
+                    if isinstance(binding_node, ast.Name):
+                        reserved_names.add(binding_node.id)
+                    else:
+                        pass
+        self._expression_reserved_names: Tuple[str, ...] = tuple(reserved_names)
+
+    def render_expression_source(self, expression: Expr) -> List[str]:
+        """Render a scalar DAG as ordered assignments followed by its value.
+
+        :param expression: Residual or symbolic derivative to render.
+        :return: Indented declarations followed by the final scalar expression.
+        """
+        # Preserve operation order and the existing fallback for effectful or
+        # unsupported nodes. Only bindings read here need repeated inspection.
+        variable: Var
+        names: Dict[int, str] = dict((variable.uid, self.compiler_names_dict[variable.uid])
+                                    for variable in get_expression_vars(expression))
+        analyzer: SubexpressionAnalyzer = SubexpressionAnalyzer()
+        lines: List[str]
+        replacements: Dict[int, str]
+        lines, replacements = analyzer.emit_ordered_assignments(
+            expression, names, self._expression_reserved_names)
+        lines.append(expression2numba(expression, self.compiler_names_dict, 0, replacements))
+        return lines
 
     def get_expression_binding_digest(self, expr: Expr) -> str:
         """
@@ -3063,15 +3100,22 @@ class RMSCompiler(EquationCompiler):
         """
         # A structural block hash alone cannot identify source generated for two
         # instances of the same template: each instance can use different array rows.
-        binding_names: set[str] = set()
+        # Cached declarations also depend on the protected temporary namespace.
+        # The structural source ID records the expression shape, while this
+        # digest must record which concrete array slot fills each variable
+        # position. A sorted set loses that association when two bus inputs
+        # exchange positions, allowing a cached expression to reverse a flow.
+        binding_names: list[str] = list()
         variable: Var
         for variable in get_expression_vars(expr):
             compiler_name: str | None = self.compiler_names_dict.get(variable.uid, None)
             if compiler_name is None:
                 raise KeyError("Missing compiler name for symbolic variable " + str(variable.uid))
             else:
-                binding_names.add(compiler_name)
-        return hashlib.sha256(repr(sorted(binding_names)).encode()).hexdigest()
+                binding_names.append(compiler_name)
+        binding_identity: tuple[tuple[str, ...], tuple[str, ...]] = (
+            tuple(sorted(self._expression_reserved_names)), tuple(binding_names))
+        return hashlib.sha256(repr(binding_identity).encode()).hexdigest()
 
     def compile_rhs(self, equations: List[Expr], func_name: str,
                     source_ids: List[str | None] | None = None) -> Callable[[Vec, Vec, Vec, Vec], Vec]:
@@ -3103,7 +3147,7 @@ class RMSCompiler(EquationCompiler):
                     # concrete array bindings, so those bindings must distinguish
                     # cache entries while still permitting identical later runs.
                     binding_digest: str = self.get_expression_binding_digest(equations[equation_index])
-                    cache_keys.append(f"{source_id}:rhs:{binding_digest}")
+                    cache_keys.append(f"{source_id}:rhs-ordered-v1:{binding_digest}")
                 else:
                     cache_keys.append(None)
             if self.block_string_cache is not None:
@@ -3123,14 +3167,15 @@ class RMSCompiler(EquationCompiler):
             else:
                 pass
             if expr_str is None:
-                expr_str = expression2numba(eq, self.compiler_names_dict)
+                source_lines: List[str] = self.render_expression_source(eq)
                 if cache_key is not None and self.block_string_cache is not None:
-                    self.block_string_cache[cache_key] = expr_str
+                    self.block_string_cache[cache_key] = json.dumps(source_lines)
                 else:
                     pass
             else:
-                pass
-            lines.append(f"    out[{i}] = {expr_str}")
+                source_lines = json.loads(expr_str)
+            lines.extend(source_lines[:-1])
+            lines.append(f"    out[{i}] = {source_lines[-1]}")
 
         lines.append("    return out")
 
@@ -3188,7 +3233,7 @@ class RMSCompiler(EquationCompiler):
                     else:
                         derivative_mode: str = "partial" if independent_partials else "discretized"
                         derivative_cache_key = (
-                            f"{equation_source_id}:derivative:v1:{derivative_mode}:"
+                            f"{equation_source_id}:derivative:ordered-v2:{derivative_mode}:"
                             f"{derivative_binding}:{equation_binding_digest}"
                         )
                 else:
@@ -3202,9 +3247,9 @@ class RMSCompiler(EquationCompiler):
         else:
             pass
 
-        # The fourth field is pre-rendered derivative source on a cache hit. An
-        # empty source string records a proven zero partial and omits its triplet.
-        triplets: List[Tuple[int, int, Expr | None, str | None]] = list()
+        # Keep bounded source rather than retaining every derivative graph. An
+        # empty cache string records a proven zero partial and omits its triplet.
+        triplets: List[Tuple[int, int, List[str]]] = list()
         candidate_record: Tuple[int, int, Expr, Var, str | None]
         for candidate_record in candidate_records:
             column_index = candidate_record[0]
@@ -3229,16 +3274,16 @@ class RMSCompiler(EquationCompiler):
                     else:
                         pass
                 else:
+                    derivative_lines: List[str] = self.render_expression_source(derivative_expr)
                     if derivative_cache_key is not None and self.block_string_cache is not None:
-                        rendered_derivative: str = expression2numba(derivative_expr, self.compiler_names_dict)
-                        self.block_string_cache[derivative_cache_key] = rendered_derivative
-                        triplets.append((column_index, row, None, rendered_derivative))
+                        self.block_string_cache[derivative_cache_key] = json.dumps(derivative_lines)
                     else:
-                        triplets.append((column_index, row, derivative_expr, None))
+                        pass
+                    triplets.append((column_index, row, derivative_lines))
             elif cached_derivative_source == "":
                 pass
             else:
-                triplets.append((column_index, row, None, cached_derivative_source))
+                triplets.append((column_index, row, json.loads(cached_derivative_source)))
 
         triplets.sort(key=_get_triplet_sort_key)
 
@@ -3266,18 +3311,11 @@ class RMSCompiler(EquationCompiler):
         lines.append("    vars = vrs")
         triplet_index: int
         for triplet_index in range(len(triplets)):
-            derivative_expr = triplets[triplet_index][2]
-            expr_str = triplets[triplet_index][3]
-            if expr_str is None:
-                if derivative_expr is None:
-                    raise AssertionError("A Jacobian triplet must contain source or a symbolic derivative.")
-                else:
-                    expr_str = expression2numba(derivative_expr, self.compiler_names_dict)
-            else:
-                pass
-            # in case of vectorization
-            # lines.append(f"    data_out[{i}] = {expr_str}")
-            lines.append(f"    data_out[{triplet_index}] = {expr_str}")
+            derivative_lines = triplets[triplet_index][2]
+            # Each sparse entry owns its temporaries; write its scalar before
+            # reusing those names for the next entry in CSC order.
+            lines.extend(derivative_lines[:-1])
+            lines.append(f"    data_out[{triplet_index}] = {derivative_lines[-1]}")
 
         filler_fn = _compile_to_file("\n".join(lines), f"{func_name}_filler")
 
