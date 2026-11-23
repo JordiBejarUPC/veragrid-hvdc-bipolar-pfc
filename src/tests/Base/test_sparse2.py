@@ -12,6 +12,7 @@ from scipy.sparse import rand
 from scipy.sparse.linalg import MatrixRankWarning, spsolve as spsolve_scipy
 from VeraGridEngine.Utils.Sparse.csc2 import (sp_slice, sp_slice_rows, csc_stack_2d_ff, scipy_to_mat, spsolve_csc,
                                               extend, CSC, csc_multiply_ff, csc_add_ff, mat_to_scipy)
+from VeraGridEngine.Utils.Sparse.csc import sp_slice as csc_sp_slice
 
 
 def get_scipy_random_matrix(m: int | None = None, n: int | None = None) -> csc_matrix:
@@ -130,6 +131,25 @@ def test_spsolve() -> None:
 
         except RuntimeError:
             ok_a = False
+
+
+def test_slices_without_rows_have_no_entries() -> None:
+    """Slicing no rows gives an empty block, so a stacked Jacobian holds exactly its copied entries."""
+    a: csc_matrix = csc_matrix(np.array([[4.0, 1.0], [2.0, 3.0]]))
+    mat: CSC = scipy_to_mat(a)
+    # An empty view whose buffer starts with row 0: reading rows[0] past its end finds a matching row.
+    no_rows: np.ndarray = np.zeros(1, dtype=np.int64)[:0]
+    all_rows: np.ndarray = np.array([0, 1], dtype=np.int64)
+    cols: np.ndarray = np.array([0, 1], dtype=np.int64)
+    # The interpreted kernel checks its own indexing, so a read of rows[0] raises IndexError here.
+    checked: CSC = sp_slice.py_func(mat, no_rows, cols)
+    assert (checked.n_rows, checked.n_cols, checked.nnz) == (0, 2, 0)
+    empty: CSC = sp_slice(mat, no_rows, cols)
+    assert empty.nnz == 0 and len(empty.data) == 0
+    assert csc_sp_slice(a, no_rows, cols).nnz == 0
+    full: CSC = sp_slice(mat, all_rows, cols)
+    stacked: CSC = csc_stack_2d_ff(nb.typed.List([empty, full]), 2, 1)
+    assert stacked.nnz == len(stacked.data) == stacked.indptr[-1] == full.nnz
 
 
 def test_csc_add_ff_takes_more_rows_than_columns() -> None:

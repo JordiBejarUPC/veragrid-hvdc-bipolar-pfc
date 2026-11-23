@@ -90,7 +90,8 @@ def create_J_csr(nbus, dS_dVm_x, dS_dVa_x, Yp, Yj, pvpq, pq, Jx, Jj, Jp):  # pra
             cc = pvpq_lookup[Yj[c]]
 
             # entries for J11 and J12
-            if pvpq[cc] == Yj[c]:
+            # The lookup marks columns outside pvpq with -1.
+            if cc > -1 and pvpq[cc] == Yj[c]:
                 # entry found
                 # equals entry of J11: J[r,cc] = dS_dVa[c].real
                 Jx[nnz] = dS_dVa_x[c].real
@@ -112,7 +113,8 @@ def create_J_csr(nbus, dS_dVm_x, dS_dVa_x, Yp, Yj, pvpq, pq, Jx, Jj, Jp):  # pra
         # iterate columns of J21 = dS_dVa.imag at positions in pvpq
         for c in range(Yp[pq[r]], Yp[pq[r] + 1]):
             cc = pvpq_lookup[Yj[c]]
-            if pvpq[cc] == Yj[c]:
+            # The lookup marks columns outside pvpq with -1.
+            if cc > -1 and pvpq[cc] == Yj[c]:
                 # entry found
                 # equals entry of J21: J[r + lpvpq, cc] = dS_dVa[c].imag
                 Jx[nnz] = dS_dVa_x[c].imag
@@ -214,7 +216,8 @@ def create_J_csc(nbus, Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec, pvpq, pq) ->
             i = Yi[k]
             ii = lookup_dP[i]
 
-            if pvpq[ii] == i:
+            # The lookup marks unselected rows with -1; an empty selection has no element to compare.
+            if ii > -1 and pvpq[ii] == i:
                 J.data[nnz] = dS_dVa_x[k].real
                 J.indices[nnz] = ii
                 nnz += 1
@@ -224,7 +227,8 @@ def create_J_csc(nbus, Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec, pvpq, pq) ->
             i = Yi[k]
             ii = lookup_dQ[i]
 
-            if pq[ii] == i:
+            # The lookup marks unselected rows with -1; an empty selection has no element to compare.
+            if ii > -1 and pq[ii] == i:
                 J.data[nnz] = dS_dVa_x[k].imag
                 J.indices[nnz] = ii + npvpq
                 nnz += 1
@@ -240,7 +244,8 @@ def create_J_csc(nbus, Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec, pvpq, pq) ->
             i = Yi[k]
             ii = lookup_dP[i]
 
-            if pvpq[ii] == i:
+            # The lookup marks unselected rows with -1; an empty selection has no element to compare.
+            if ii > -1 and pvpq[ii] == i:
                 J.data[nnz] = dS_dVm_x[k].real
                 J.indices[nnz] = ii
                 nnz += 1
@@ -250,7 +255,8 @@ def create_J_csc(nbus, Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec, pvpq, pq) ->
             i = Yi[k]
             ii = lookup_dQ[i]
 
-            if pq[ii] == i:
+            # The lookup marks unselected rows with -1; an empty selection has no element to compare.
+            if ii > -1 and pq[ii] == i:
                 J.data[nnz] = dS_dVm_x[k].imag
                 J.indices[nnz] = ii + npvpq
                 nnz += 1
@@ -334,7 +340,8 @@ def create_J_vc_csc(nbus: int, Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec,
             i = Yi[k]
             ii = lookup_dP[i]
 
-            if idx_dtheta[ii] == i:
+            # The lookup marks unselected rows with -1; an empty selection has no element to compare.
+            if ii > -1 and idx_dtheta[ii] == i:
                 J.data[nnz] = dS_dVa_x[k].real
                 J.indices[nnz] = ii
                 nnz += 1
@@ -344,7 +351,8 @@ def create_J_vc_csc(nbus: int, Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec,
             i = Yi[k]
             ii = lookup_dQ[i]
 
-            if idx_dQ[ii] == i:
+            # The lookup marks unselected rows with -1; an empty selection has no element to compare.
+            if ii > -1 and idx_dQ[ii] == i:
                 J.data[nnz] = dS_dVa_x[k].imag
                 J.indices[nnz] = ii + n_no_slack
                 nnz += 1
@@ -360,7 +368,8 @@ def create_J_vc_csc(nbus: int, Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec,
             i = Yi[k]  # row at Y
             ii = lookup_dP[i]
 
-            if idx_dtheta[ii] == i:
+            # The lookup marks unselected rows with -1; an empty selection has no element to compare.
+            if ii > -1 and idx_dtheta[ii] == i:
                 J.data[nnz] = dS_dVm_x[k].real
                 J.indices[nnz] = ii
                 nnz += 1
@@ -370,7 +379,8 @@ def create_J_vc_csc(nbus: int, Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec,
             i = Yi[k]
             ii = lookup_dQ[i]
 
-            if idx_dQ[ii] == i:
+            # The lookup marks unselected rows with -1; an empty selection has no element to compare.
+            if ii > -1 and idx_dQ[ii] == i:
                 J.data[nnz] = dS_dVm_x[k].imag
                 J.indices[nnz] = ii + n_no_slack
                 nnz += 1

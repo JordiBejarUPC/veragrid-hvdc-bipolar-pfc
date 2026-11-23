@@ -934,7 +934,8 @@ def sp_slice(A: CSC, rows: IntVec, cols: IntVec):
             i = A.indices[k]
             ii = lookup[i]
 
-            if rows[ii] == i:
+            # Unselected rows also map to 0, so rows[0] confirms the match; with no rows there is nothing to read.
+            if n_rows > 0 and rows[ii] == i:
                 # entry found
                 B.data[nnz] = A.data[k]
                 B.indices[nnz] = ii
