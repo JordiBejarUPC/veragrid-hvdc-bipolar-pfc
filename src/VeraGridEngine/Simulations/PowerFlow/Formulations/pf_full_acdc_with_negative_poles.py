@@ -24,6 +24,7 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls imp
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import expand
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop import StaticGeneratorDroop
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop import ShuntDroop
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import build_remote_voltage_sharing
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import compute_fx_error
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_generalized_formulation import calc_autodiff_jacobian
@@ -36,7 +37,120 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
                                                                                     compute_asynchronous_generator_q_per_bus)
 from VeraGridEngine.enumerations import (TapPhaseControl, TapModuleControl, HvdcControlType, ConverterControlType,
                                          ShuntControlMode, GeneratorType)
-from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, Logger
+from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, BoolVec, Logger
+
+
+@njit()
+def accumulate_remote_q_column(block: CSC, column: int, q_count: int,
+                               source_positions: IntVec, reference_positions: IntVec,
+                               ratios: Vec, values: Vec, seen: BoolVec, touched: IntVec) -> int:
+    """Accumulate one sparse Q derivative column in equation-row order.
+
+    :param block: Expanded Q derivative block.
+    :param column: CSC column to process.
+    :param q_count: Number of ordinary fixed-Q equations.
+    :param source_positions: Source rows in the expanded block.
+    :param reference_positions: Reference rows in the expanded block.
+    :param ratios: Source-to-reference rating ratios.
+    :param values: Reused output-row accumulator.
+    :param seen: Reused marker for touched output rows.
+    :param touched: Reused output-row index storage.
+    :return: Number of touched output rows.
+    """
+    touched_count: int = 0
+    pairs: int = len(source_positions)
+    for entry in range(block.indptr[column], block.indptr[column + 1]):
+        input_row: int = block.indices[entry]
+        derivative: float = block.data[entry]
+        if input_row < q_count:
+            if not seen[input_row]:
+                seen[input_row] = True
+                values[input_row] = 0.0
+                touched[touched_count] = input_row
+                touched_count += 1
+            else:
+                pass
+            values[input_row] += derivative
+        else:
+            pass
+        for pair in range(pairs):
+            output_row: int = q_count + pair
+            if input_row == source_positions[pair] or input_row == reference_positions[pair]:
+                if not seen[output_row]:
+                    seen[output_row] = True
+                    values[output_row] = 0.0
+                    touched[touched_count] = output_row
+                    touched_count += 1
+                else:
+                    pass
+                if input_row == source_positions[pair]:
+                    values[output_row] += derivative
+                else:
+                    pass
+                if input_row == reference_positions[pair]:
+                    values[output_row] -= ratios[pair] * derivative
+                else:
+                    pass
+            else:
+                pass
+    return touched_count
+
+
+@njit()
+def assemble_remote_q_block(block: CSC, q_count: int, source_positions: IntVec,
+                            reference_positions: IntVec, ratios: Vec) -> CSC:
+    """Assemble ordinary Q rows followed by reactive sharing rows.
+
+    :param block: Expanded Q derivative block.
+    :param q_count: Number of ordinary fixed-Q equations.
+    :param source_positions: Source rows in the expanded block.
+    :param reference_positions: Reference rows in the expanded block.
+    :param ratios: Source-to-reference rating ratios.
+    :return: Q derivative block in residual order.
+    """
+    if len(source_positions) == 0:
+        return block
+    else:
+        output_rows: int = q_count + len(source_positions)
+        values: Vec = np.zeros(output_rows, dtype=np.float64)
+        seen: BoolVec = np.zeros(output_rows, dtype=np.bool_)
+        touched: IntVec = np.empty(output_rows, dtype=np.int32)
+        column_counts: IntVec = np.zeros(block.n_cols, dtype=np.int32)
+        column: int
+        touched_count: int
+        index: int
+        output_row: int
+        for column in range(block.n_cols):
+            touched_count = accumulate_remote_q_column(
+                block, column, q_count, source_positions, reference_positions,
+                ratios, values, seen, touched)
+            for index in range(touched_count):
+                output_row = touched[index]
+                if values[output_row] != 0.0:
+                    column_counts[column] += 1
+                else:
+                    pass
+                seen[output_row] = False
+        output_nnz: int = np.sum(column_counts)
+        result: CSC = CSC(output_rows, block.n_cols, output_nnz, False)
+        count: int = 0
+        for column in range(block.n_cols):
+            result.indptr[column] = count
+            touched_count = accumulate_remote_q_column(
+                block, column, q_count, source_positions, reference_positions,
+                ratios, values, seen, touched)
+            ordered_rows: IntVec = np.sort(touched[:touched_count])
+            for index in range(touched_count):
+                output_row = ordered_rows[index]
+                if values[output_row] != 0.0:
+                    result.indices[count] = output_row
+                    result.data[count] = values[output_row]
+                    count += 1
+                else:
+                    pass
+                seen[output_row] = False
+        result.indptr[block.n_cols] = count
+        return result
 
 
 @njit()
@@ -75,6 +189,10 @@ def adv_jacobian(nbus: int,
                  i_u_va: IntVec,
                  i_k_p: IntVec,
                  i_k_q: IntVec,
+                 ordinary_q_count: int,
+                 sharing_source_positions: IntVec,
+                 sharing_reference_positions: IntVec,
+                 sharing_ratios: Vec,
                  Ifp_vsc: Vec,
                  Udc_vsc: Vec,
                  k_vsc_pfp_droop: IntVec,
@@ -140,7 +258,11 @@ def adv_jacobian(nbus: int,
     :param i_u_vm: buses with unknown Vm
     :param i_u_va: buses with unknown Va
     :param i_k_p: buses with P balance (AC only)
-    :param i_k_q: buses with Q balance (of course AC only)
+    :param i_k_q: buses with fixed-Q balance or sharing derivatives
+    :param ordinary_q_count: number of fixed-Q balance equations
+    :param sharing_source_positions: source rows within the expanded Q derivative block
+    :param sharing_reference_positions: reference rows within the expanded Q derivative block
+    :param sharing_ratios: source-to-reference reactive participation ratios
     :param Ifp_vsc: VSC positive pole currents
     :param Udc_vsc: signed pole-to-return DC voltage per VSC
     :param k_vsc_pfp_droop: droop-controlled VSC indices
@@ -225,6 +347,21 @@ def adv_jacobian(nbus: int,
     dQ_dQthvdc = deriv.dPQ_dPQft_csc(nbus, nhvdc, i_k_q, hvdc_range, T_hvdc)
     dQ_dm = deriv.dSbus_dm_csc(nbus, i_k_q, u_cbr_m, F, T, Ys, Bc, tap, tap_modules, V).imag
     dQ_dtau = deriv.dSbus_dtau_csc(nbus, i_k_q, u_cbr_tau, F, T, Ys, tap, V).imag
+
+    # Express each independent controller-sharing equation directly in the Q
+    # block, before assembling the full Jacobian. Other equation rows are never
+    # converted or projected.
+    dQ_dVa = assemble_remote_q_block(dQ_dVa, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
+    dQ_dVm = assemble_remote_q_block(dQ_dVm, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
+    dQ_dIfpvsc = assemble_remote_q_block(dQ_dIfpvsc, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
+    dQ_dPtvsc = assemble_remote_q_block(dQ_dPtvsc, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
+    dQ_dQtvsc = assemble_remote_q_block(dQ_dQtvsc, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
+    dQ_dPfhvdc = assemble_remote_q_block(dQ_dPfhvdc, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
+    dQ_dPthvdc = assemble_remote_q_block(dQ_dPthvdc, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
+    dQ_dQfhvdc = assemble_remote_q_block(dQ_dQfhvdc, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
+    dQ_dQthvdc = assemble_remote_q_block(dQ_dQthvdc, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
+    dQ_dm = assemble_remote_q_block(dQ_dm, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
+    dQ_dtau = assemble_remote_q_block(dQ_dtau, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
 
     # -------- ROW 3 (Losses VSCs) --------
     dLvsc_dVa = CSC(nvsc, nva, 0, False)  # fully empty
@@ -702,6 +839,12 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         "qv_droop_control",
         "static_droop",
         "shunt_droop",
+        "sharing_sources",
+        "sharing_references",
+        "sharing_ratios",
+        "sharing_q_indices",
+        "sharing_source_positions",
+        "sharing_reference_positions",
     )
 
     def __init__(self, V0: CxVec, S0: CxVec, I0: CxVec, Y0: CxVec,
@@ -1031,6 +1174,9 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         """
         self.i_u_vm = i_u_vm
         self.i_k_q = i_k_q
+        fixed_voltage: np.ndarray = np.ones(self.nc.nbus, dtype=bool)
+        fixed_voltage[i_u_vm] = False
+        self._set_remote_sharing_indices(fixed_voltage)
 
     def _set_bus_control_indices(self) -> None:
         """
@@ -1045,6 +1191,27 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.i_k_p_dc = np.where((self.is_p_controlled == 1)
                                  & (self.nc.bus_data.is_dc != 0)
                                  & (self.nc.bus_data.is_grounded == 0))[0]
+
+        # Free Q buses sharing a voltage target need independent allocation rows.
+        self._set_remote_sharing_indices(self.is_vm_controlled)
+
+    def _set_remote_sharing_indices(self, fixed_voltage: BoolVec) -> None:
+        """Refresh sharing equations after bus control or Q-limit changes.
+
+        :param fixed_voltage: Fixed-voltage mask for the current control state.
+        :return: None.
+        """
+        self.sharing_sources, self.sharing_references, self.sharing_ratios = build_remote_voltage_sharing(
+            nc=self.nc, q_balance_buses=self.i_k_q, voltage_controlled=fixed_voltage)
+        paired_buses: IntVec = np.concatenate((self.sharing_sources, self.sharing_references))
+        extra_buses: IntVec = np.unique(paired_buses)
+        fixed_q: BoolVec = np.zeros(self.nc.nbus, dtype=bool)
+        fixed_q[self.i_k_q] = True
+        self.sharing_q_indices: IntVec = np.concatenate((self.i_k_q, extra_buses[~fixed_q[extra_buses]]))
+        q_position: IntVec = np.full(self.nc.nbus, -1, dtype=np.int32)
+        q_position[self.sharing_q_indices] = np.arange(len(self.sharing_q_indices), dtype=np.int32)
+        self.sharing_source_positions: IntVec = q_position[self.sharing_sources]
+        self.sharing_reference_positions: IntVec = q_position[self.sharing_references]
 
     def _set_branch_control_indices(self) -> None:
         """
@@ -2607,7 +2774,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             Pf_cbr - self.cbr_pf_set,
             Pt_cbr - self.cbr_pt_set,
             Qf_cbr - self.cbr_qf_set,
-            Qt_cbr - self.cbr_qt_set
+            Qt_cbr - self.cbr_qt_set,
+            (dS[self.sharing_sources].imag - self.sharing_ratios * dS[self.sharing_references].imag)
         ]
 
         tm[8] = time.time()
@@ -3227,7 +3395,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             Pf_cbr - self.cbr_pf_set,
             Pt_cbr - self.cbr_pt_set,
             Qf_cbr - self.cbr_qf_set,
-            Qt_cbr - self.cbr_qt_set
+            Qt_cbr - self.cbr_qt_set,
+            (dS[self.sharing_sources].imag - self.sharing_ratios * dS[self.sharing_references].imag)
         ]
 
         return self._f
@@ -3315,7 +3484,11 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 i_u_vm=self.i_u_vm,
                 i_u_va=self.i_u_va,
                 i_k_p=self.i_k_p,
-                i_k_q=self.i_k_q,
+                i_k_q=self.sharing_q_indices,
+                ordinary_q_count=len(self.i_k_q),
+                sharing_source_positions=self.sharing_source_positions,
+                sharing_reference_positions=self.sharing_reference_positions,
+                sharing_ratios=self.sharing_ratios,
                 Ifp_vsc=self.Ifp_vsc,
                 Udc_vsc=Udc_vsc,
                 k_vsc_pfp_droop=self.k_vsc_pfp_droop,
@@ -3388,6 +3561,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         rows += [f'dQf_{i}' for i in self.k_cbr_qf]
         rows += [f'dQt_{i}' for i in self.k_cbr_qt]
 
+        rows.extend(f'Q_share_{source}' for source in self.sharing_sources)
         return rows
 
     def get_solution(self, elapsed: float, iterations: int) -> NumericPowerFlowResults:
