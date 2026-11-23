@@ -1,0 +1,2029 @@
+{
+  "1": {
+    "ldf_code": 0,
+    "ldf_options": {
+      "iopt_net": 1,
+      "iopt_lim": 0,
+      "iopt_pq": 0,
+      "iopt_at": 0
+    },
+    "power_flow": {
+      "ElmTerm": [
+        {
+          "name": "ChopperTerminal",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\ChopperTerminal.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": -1.3854847250100402e-09,
+            "m:phiu": 0.0,
+            "m:U": -7.966537003645082e-10,
+            "m:u1": -1.3854847250100402e-09,
+            "m:phiu1": 0.0,
+            "m:u:A": -1.3854847250100402e-09,
+            "m:phiu:A": 0.0
+          },
+          "terminals": {}
+        },
+        {
+          "name": "ChopperTerminal(1)",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\ChopperTerminal(1).ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": -1.4030847249093645e-09,
+            "m:phiu": 0.0,
+            "m:U": -8.067737000968113e-10,
+            "m:u1": -1.4030847249093645e-09,
+            "m:phiu1": 0.0,
+            "m:u:A": -1.4030847249093645e-09,
+            "m:phiu:A": 0.0
+          },
+          "terminals": {}
+        },
+        {
+          "name": "Chopper_Bus",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\Chopper_Bus.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": -1.3942847247555947e-09,
+            "m:phiu": 0.0,
+            "m:U": -8.017137001132978e-10,
+            "m:u1": -1.3942847247555947e-09,
+            "m:phiu1": 0.0,
+            "m:u:A": -1.3942847247555947e-09,
+            "m:phiu:A": 0.0
+          },
+          "terminals": {}
+        },
+        {
+          "name": "CollectorGrid",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\CollectorGrid.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0101590736042048,
+            "m:phiu": -19.45481840913032,
+            "m:U": 38.49223046260222,
+            "m:u1": 1.0101590735928296,
+            "m:phiu1": -19.454818411918573,
+            "m:u:A": 1.0101590736042048,
+            "m:phiu:A": -19.45481840913032
+          },
+          "terminals": {}
+        },
+        {
+          "name": "DC+",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\DC+.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9999999290234556,
+            "m:phiu": 0.0,
+            "m:U": 0.5749999472675589,
+            "m:u1": 0.9999999290234556,
+            "m:phiu1": 0.0,
+            "m:u:A": 0.9999999290234556,
+            "m:phiu:A": 0.0
+          },
+          "terminals": {}
+        },
+        {
+          "name": "DC-",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\DC-.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": -1.0000000709765444,
+            "m:phiu": 0.0,
+            "m:U": -0.5750000288905832,
+            "m:u1": -1.0000000709765444,
+            "m:phiu1": 0.0,
+            "m:u:A": -1.0000000709765444,
+            "m:phiu:A": 0.0
+          },
+          "terminals": {}
+        },
+        {
+          "name": "LV",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\LV.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0119366717257752,
+            "m:phiu": 13.18262209368308,
+            "m:U": 0.3359390911839386,
+            "m:u1": 1.0119366716913387,
+            "m:phiu1": 13.182622092933729,
+            "m:u:A": 1.0119366717257752,
+            "m:phiu:A": 13.18262209368308
+          },
+          "terminals": {}
+        },
+        {
+          "name": "MV",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\MV.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.012132383117671,
+            "m:phiu": -19.332213440630806,
+            "m:U": 38.56742365400264,
+            "m:u1": 1.0121323831067648,
+            "m:phiu1": -19.332213443381498,
+            "m:u:A": 1.012132383117671,
+            "m:phiu:A": -19.332213440630806
+          },
+          "terminals": {}
+        },
+        {
+          "name": "POI",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\POI.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0018160309470254,
+            "m:phiu": 4.471251553498154,
+            "m:U": 69.40785061748971,
+            "m:u1": 1.001816030878932,
+            "m:phiu1": 4.4712515513351665,
+            "m:u:A": 1.0018160309470254,
+            "m:phiu:A": 4.471251553498154
+          },
+          "terminals": {}
+        },
+        {
+          "name": "SeriesReactor",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\SeriesReactor.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0063767825895744,
+            "m:phiu": 20.79913881746635,
+            "m:U": 0.3340933392157711,
+            "m:u1": 1.0063767825895904,
+            "m:phiu1": 20.799138817467405,
+            "m:u:A": 1.0063767825895744,
+            "m:phiu:A": 20.79913881746635
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS1",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS1.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.001816030880221,
+            "m:phiu": 4.4712515534981545,
+            "m:U": 69.40785061286138,
+            "m:u1": 1.0018160308121276,
+            "m:phiu1": 4.4712515513351665,
+            "m:u:A": 1.001816030880221,
+            "m:phiu:A": 4.4712515534981545
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS2",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS2.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.000000000042477,
+            "m:phiu": 1.6521065702373324e-09,
+            "m:U": 69.28203230569798,
+            "m:u1": 0.9999999999999999,
+            "m:phiu1": 1.869225843208769e-15,
+            "m:u:A": 1.000000000042477,
+            "m:phiu:A": 1.6521065702373324e-09
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS3",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS3.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9711428745769289,
+            "m:phiu": 0.3136081460144709,
+            "m:U": 67.28275200702923,
+            "m:u1": 0.9711428744724638,
+            "m:phiu1": 0.3136081424718572,
+            "m:u:A": 0.9711428745769289,
+            "m:phiu:A": 0.3136081460144709
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS4",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS4.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9637500683103338,
+            "m:phiu": -1.1298674613467816,
+            "m:U": 66.77056336445898,
+            "m:u1": 0.9637500681953491,
+            "m:phiu1": -1.1298674651238856,
+            "m:u:A": 0.9637500683103338,
+            "m:phiu:A": -1.1298674613467816
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS5",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS5.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9112839773384748,
+            "m:phiu": -35.75466017998172,
+            "m:U": 13.153251240614031,
+            "m:u1": 0.911283977371136,
+            "m:phiu1": -35.75466019432454,
+            "m:u:A": 0.9112839773384748,
+            "m:phiu:A": -35.75466017998172
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS7",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS7.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9032684671238354,
+            "m:phiu": -37.2993353729002,
+            "m:U": 13.037557316111176,
+            "m:u1": 0.903268467139245,
+            "m:phiu1": -37.29933538976174,
+            "m:u:A": 0.9032684671238354,
+            "m:phiu:A": -37.2993353729002
+          },
+          "terminals": {}
+        },
+        {
+          "name": "Fault",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Fault.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9711428745769289,
+            "m:phiu": 0.3136081460144709,
+            "m:U": 67.28275200702923,
+            "m:u1": 0.9711428744724638,
+            "m:phiu1": 0.3136081424718572,
+            "m:u:A": 0.9711428745769289,
+            "m:phiu:A": 0.3136081460144709
+          },
+          "terminals": {}
+        }
+      ],
+      "ElmLne": [
+        {
+          "name": "Line(6)",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\Line(6).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -22.367983515966284,
+            "m:Q:bus1": -2.380161274858273,
+            "m:P:bus2": 22.41071568183681,
+            "m:Q:bus2": -1.4886840406153432,
+            "m:P:bus1:A": -22.367983515966284,
+            "m:P:bus1:B": -22.367983526057994,
+            "m:P:bus1:C": -22.367983523205357,
+            "m:Q:bus1:A": -2.380161274858273,
+            "m:Q:bus1:B": -2.380161268946503,
+            "m:Q:bus1:C": -2.380161279026886,
+            "m:Psum:bus1": -67.10395056522964,
+            "m:Psum:bus1:A": -67.10395056522964,
+            "m:Psum:bus1:B": -67.10395056522964,
+            "m:Psum:bus1:C": -67.10395056522964,
+            "m:Qsum:bus1": -7.140483822831662,
+            "m:Qsum:bus1:A": -7.140483822831662,
+            "m:Qsum:bus1:B": -7.140483822831662,
+            "m:Qsum:bus1:C": -7.140483822831662,
+            "m:P:bus2:A": 22.41071568183681,
+            "m:P:bus2:B": 22.41071569196734,
+            "m:P:bus2:C": 22.410715689109207,
+            "m:Q:bus2:A": -1.4886840406153432,
+            "m:Q:bus2:B": -1.4886840466844073,
+            "m:Q:bus2:C": -1.488684035950549,
+            "m:Psum:bus2": 67.23214706291336,
+            "m:Psum:bus2:A": 67.23214706291336,
+            "m:Psum:bus2:B": 67.23214706291336,
+            "m:Psum:bus2:C": 67.23214706291336,
+            "m:Qsum:bus2": -4.4660521232503,
+            "m:Qsum:bus2:A": -4.4660521232503,
+            "m:Qsum:bus2:B": -4.4660521232503,
+            "m:Qsum:bus2:C": -4.4660521232503
+          },
+          "terminals": {
+            "bus1": "CollectorGrid",
+            "bus2": "MV"
+          }
+        },
+        {
+          "name": "Line",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line.ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 5.364861118421658,
+            "m:Q:bus1": 5.463537067132386,
+            "m:P:bus2": -5.281071364055709,
+            "m:Q:bus2": -5.952766946694987,
+            "m:P:bus1:A": 5.364861118421658,
+            "m:P:bus1:B": 5.364861143840495,
+            "m:P:bus1:C": 5.36486112200582,
+            "m:Q:bus1:A": 5.463537067132386,
+            "m:Q:bus1:B": 5.463537076386327,
+            "m:Q:bus1:C": 5.463537093374381,
+            "m:Psum:bus1": 16.094583384267974,
+            "m:Psum:bus1:A": 16.094583384267974,
+            "m:Psum:bus1:B": 16.094583384267974,
+            "m:Psum:bus1:C": 16.094583384267974,
+            "m:Qsum:bus1": 16.390611236893093,
+            "m:Qsum:bus1:A": 16.390611236893093,
+            "m:Qsum:bus1:B": 16.390611236893093,
+            "m:Qsum:bus1:C": 16.390611236893093,
+            "m:P:bus2:A": -5.281071364055709,
+            "m:P:bus2:B": -5.281071388964447,
+            "m:P:bus2:C": -5.281071367167597,
+            "m:Q:bus2:A": -5.952766946694987,
+            "m:Q:bus2:B": -5.952766953895134,
+            "m:Q:bus2:C": -5.952766970895444,
+            "m:Psum:bus2": -15.843214120187753,
+            "m:Psum:bus2:A": -15.843214120187753,
+            "m:Psum:bus2:B": -15.843214120187753,
+            "m:Psum:bus2:C": -15.843214120187753,
+            "m:Qsum:bus2": -17.858300871485564,
+            "m:Qsum:bus2:A": -17.858300871485564,
+            "m:Qsum:bus2:B": -17.858300871485564,
+            "m:Qsum:bus2:C": -17.858300871485564
+          },
+          "terminals": {
+            "bus1": "BUS2",
+            "bus2": "BUS4"
+          }
+        },
+        {
+          "name": "Line(1)",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(1).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -4.75339289983086,
+            "m:Q:bus1": -0.49771323425074626,
+            "m:P:bus2": 4.7856196736635255,
+            "m:Q:bus2": -0.1625395827388801,
+            "m:P:bus1:A": -4.75339289983086,
+            "m:P:bus1:B": -4.753392902222199,
+            "m:P:bus1:C": -4.753392897958065,
+            "m:Q:bus1:A": -0.49771323425074626,
+            "m:Q:bus1:B": -0.4977132357517193,
+            "m:Q:bus1:C": -0.497713237899422,
+            "m:Psum:bus1": -14.260178700011124,
+            "m:Psum:bus1:A": -14.260178700011124,
+            "m:Psum:bus1:B": -14.260178700011124,
+            "m:Psum:bus1:C": -14.260178700011124,
+            "m:Qsum:bus1": -1.4931397079018875,
+            "m:Qsum:bus1:A": -1.4931397079018875,
+            "m:Qsum:bus1:B": -1.4931397079018875,
+            "m:Qsum:bus1:C": -1.4931397079018875,
+            "m:P:bus2:A": 4.7856196736635255,
+            "m:P:bus2:B": 4.785619676095626,
+            "m:P:bus2:C": 4.785619671781785,
+            "m:Q:bus2:A": -0.1625395827388801,
+            "m:Q:bus2:B": -0.16253958090470513,
+            "m:Q:bus2:C": -0.16253957877131744,
+            "m:Psum:bus2": 14.356859021540938,
+            "m:Psum:bus2:A": 14.356859021540938,
+            "m:Psum:bus2:B": 14.356859021540938,
+            "m:Psum:bus2:C": 14.356859021540938,
+            "m:Qsum:bus2": -0.48761874241490266,
+            "m:Qsum:bus2:A": -0.48761874241490266,
+            "m:Qsum:bus2:B": -0.48761874241490266,
+            "m:Qsum:bus2:C": -0.48761874241490266
+          },
+          "terminals": {
+            "bus1": "BUS4",
+            "bus2": "BUS3"
+          }
+        },
+        {
+          "name": "Line(2)",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(2).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 0.2900496124689098,
+            "m:Q:bus1": 3.156634277451233,
+            "m:P:bus2": -0.2613164409659042,
+            "m:Q:bus2": -4.266646664733255,
+            "m:P:bus1:A": 0.2900496124689098,
+            "m:P:bus1:B": 0.29004962753958746,
+            "m:P:bus1:C": 0.2900496157196919,
+            "m:Q:bus1:A": 3.156634277451233,
+            "m:Q:bus1:B": 3.1566342821064217,
+            "m:Q:bus1:C": 3.156634292413043,
+            "m:Psum:bus1": 0.8701488557281891,
+            "m:Psum:bus1:A": 0.8701488557281891,
+            "m:Psum:bus1:B": 0.8701488557281891,
+            "m:Psum:bus1:C": 0.8701488557281891,
+            "m:Qsum:bus1": 9.469902851970698,
+            "m:Qsum:bus1:A": 9.469902851970698,
+            "m:Qsum:bus1:B": 9.469902851970698,
+            "m:Qsum:bus1:C": 9.469902851970698,
+            "m:P:bus2:A": -0.2613164409659042,
+            "m:P:bus2:B": -0.2613164559479924,
+            "m:P:bus2:C": -0.2613164439855324,
+            "m:Q:bus2:A": -4.266646664733255,
+            "m:Q:bus2:B": -4.2666466688781215,
+            "m:Q:bus2:C": -4.2666466784561505,
+            "m:Psum:bus2": -0.7839493408994289,
+            "m:Psum:bus2:A": -0.7839493408994289,
+            "m:Psum:bus2:B": -0.7839493408994289,
+            "m:Psum:bus2:C": -0.7839493408994289,
+            "m:Qsum:bus2": -12.799940012067527,
+            "m:Qsum:bus2:A": -12.799940012067527,
+            "m:Qsum:bus2:B": -12.799940012067527,
+            "m:Qsum:bus2:C": -12.799940012067527
+          },
+          "terminals": {
+            "bus1": "BUS2",
+            "bus2": "BUS3"
+          }
+        },
+        {
+          "name": "Line(3)",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(3).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -14.558164038277145,
+            "m:Q:bus1": -1.9959107980462596,
+            "m:P:bus2": 14.858711957606381,
+            "m:Q:bus2": 2.3180151558279345,
+            "m:P:bus1:A": -14.558164038277145,
+            "m:P:bus1:B": -14.558164050048807,
+            "m:P:bus1:C": -14.558164037259278,
+            "m:Q:bus1:A": -1.9959107980462596,
+            "m:Q:bus1:B": -1.9959108001747268,
+            "m:Q:bus1:C": -1.9959108113760244,
+            "m:Psum:bus1": -43.67449212558523,
+            "m:Psum:bus1:A": -43.67449212558523,
+            "m:Psum:bus1:B": -43.67449212558523,
+            "m:Psum:bus1:C": -43.67449212558523,
+            "m:Qsum:bus1": -5.987732409597011,
+            "m:Qsum:bus1:A": -5.987732409597011,
+            "m:Qsum:bus1:B": -5.987732409597011,
+            "m:Qsum:bus1:C": -5.987732409597011,
+            "m:P:bus2:A": 14.858711957606381,
+            "m:P:bus2:B": 14.858711969932711,
+            "m:P:bus2:C": 14.858711956736641,
+            "m:Q:bus2:A": 2.3180151558279345,
+            "m:Q:bus2:B": 2.3180151601957015,
+            "m:Q:bus2:C": 2.3180151700002356,
+            "m:Psum:bus2": 44.576135884275736,
+            "m:Psum:bus2:A": 44.576135884275736,
+            "m:Psum:bus2:B": 44.576135884275736,
+            "m:Psum:bus2:C": 44.576135884275736,
+            "m:Qsum:bus2": 6.954045486023871,
+            "m:Qsum:bus2:A": 6.954045486023871,
+            "m:Qsum:bus2:B": 6.954045486023871,
+            "m:Qsum:bus2:C": 6.954045486023871
+          },
+          "terminals": {
+            "bus1": "BUS3",
+            "bus2": "BUS1"
+          }
+        },
+        {
+          "name": "Line(4)",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(4).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -7.297927525300518,
+            "m:Q:bus1": 1.2153437778616671,
+            "m:P:bus2": 7.449764011551919,
+            "m:Q:bus2": -2.318006758394221,
+            "m:P:bus1:A": -7.297927525300518,
+            "m:P:bus1:B": -7.297927520499305,
+            "m:P:bus1:C": -7.297927523327019,
+            "m:Q:bus1:A": 1.2153437778616671,
+            "m:Q:bus1:B": 1.2153437794277362,
+            "m:Q:bus1:C": 1.2153437821460802,
+            "m:Psum:bus1": -21.89378256912684,
+            "m:Psum:bus1:A": -21.89378256912684,
+            "m:Psum:bus1:B": -21.89378256912684,
+            "m:Psum:bus1:C": -21.89378256912684,
+            "m:Qsum:bus1": 3.6460313394354835,
+            "m:Qsum:bus1:A": 3.6460313394354835,
+            "m:Qsum:bus1:B": 3.6460313394354835,
+            "m:Qsum:bus1:C": 3.6460313394354835,
+            "m:P:bus2:A": 7.449764011551919,
+            "m:P:bus2:B": 7.4497640065942665,
+            "m:P:bus2:C": 7.4497640095741104,
+            "m:Q:bus2:A": -2.318006758394221,
+            "m:Q:bus2:B": -2.318006760371414,
+            "m:Q:bus2:C": -2.3180067623201666,
+            "m:Psum:bus2": 22.349292027720296,
+            "m:Psum:bus2:A": 22.349292027720296,
+            "m:Psum:bus2:B": 22.349292027720296,
+            "m:Psum:bus2:C": 22.349292027720296,
+            "m:Qsum:bus2": -6.954020281085802,
+            "m:Qsum:bus2:A": -6.954020281085802,
+            "m:Qsum:bus2:B": -6.954020281085802,
+            "m:Qsum:bus2:C": -6.954020281085802
+          },
+          "terminals": {
+            "bus1": "BUS2",
+            "bus2": "BUS1"
+          }
+        },
+        {
+          "name": "Line(5)",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(5).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 3.4581010747878983e-09,
+            "m:Q:bus1": 7.170831961396465e-20,
+            "m:P:bus2": -3.4581010747878983e-09,
+            "m:Q:bus2": -7.170831961396465e-20,
+            "m:P:bus1:A": 3.4581010747878983e-09,
+            "m:P:bus1:B": 3.4581010649448824e-09,
+            "m:P:bus1:C": 3.4581010703272052e-09,
+            "m:Q:bus1:A": 7.170831961396465e-20,
+            "m:Q:bus1:B": 9.16918955667068e-18,
+            "m:Q:bus1:C": 2.268850816841419e-18,
+            "m:Psum:bus1": 1.0374303210059987e-08,
+            "m:Psum:bus1:A": 1.0374303210059987e-08,
+            "m:Psum:bus1:B": 1.0374303210059987e-08,
+            "m:Psum:bus1:C": 1.0374303210059987e-08,
+            "m:Qsum:bus1": 1.1509748693126064e-17,
+            "m:Qsum:bus1:A": 1.1509748693126064e-17,
+            "m:Qsum:bus1:B": 1.1509748693126064e-17,
+            "m:Qsum:bus1:C": 1.1509748693126064e-17,
+            "m:P:bus2:A": -3.4581010747878983e-09,
+            "m:P:bus2:B": -3.4581010649448824e-09,
+            "m:P:bus2:C": -3.4581010703272052e-09,
+            "m:Q:bus2:A": -7.170831961396465e-20,
+            "m:Q:bus2:B": -9.16918955667068e-18,
+            "m:Q:bus2:C": -2.268850816841419e-18,
+            "m:Psum:bus2": -1.0374303210059987e-08,
+            "m:Psum:bus2:A": -1.0374303210059987e-08,
+            "m:Psum:bus2:B": -1.0374303210059987e-08,
+            "m:Psum:bus2:C": -1.0374303210059987e-08,
+            "m:Qsum:bus2": -1.1509748693126064e-17,
+            "m:Qsum:bus2:A": -1.1509748693126064e-17,
+            "m:Qsum:bus2:B": -1.1509748693126064e-17,
+            "m:Qsum:bus2:C": -1.1509748693126064e-17
+          },
+          "terminals": {
+            "bus1": "BUS3",
+            "bus2": "Fault"
+          }
+        }
+      ],
+      "ElmSind": [
+        {
+          "name": "Chopper_neg",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\Chopper_neg.ElmSind",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -4.609853785610653e-19,
+            "m:Q:bus1": 0.0,
+            "m:P:bus2": 4.638948785578712e-19,
+            "m:Q:bus2": 0.0,
+            "m:P:bus1:A": -4.609853785610653e-19,
+            "m:Q:bus1:A": 0.0,
+            "m:Psum:bus1": -4.609853785610653e-19,
+            "m:Psum:bus1:A": -4.609853785610653e-19,
+            "m:Qsum:bus1": 0.0,
+            "m:Qsum:bus1:A": 0.0,
+            "m:P:bus2:A": 4.638948785578712e-19,
+            "m:Q:bus2:A": 0.0,
+            "m:Psum:bus2": 4.638948785578712e-19,
+            "m:Psum:bus2:A": 4.638948785578712e-19,
+            "m:Qsum:bus2": 0.0,
+            "m:Qsum:bus2:A": 0.0
+          },
+          "terminals": {
+            "bus1": "Chopper_Bus",
+            "bus2": "ChopperTerminal(1)"
+          }
+        },
+        {
+          "name": "Chopper_pos",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\Chopper_pos.ElmSind",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -4.580758574499425e-19,
+            "m:Q:bus1": 0.0,
+            "m:P:bus2": 4.609853571768161e-19,
+            "m:Q:bus2": 0.0,
+            "m:P:bus1:A": -4.580758574499425e-19,
+            "m:Q:bus1:A": 0.0,
+            "m:Psum:bus1": -4.580758574499425e-19,
+            "m:Psum:bus1:A": -4.580758574499425e-19,
+            "m:Qsum:bus1": 0.0,
+            "m:Qsum:bus1:A": 0.0,
+            "m:P:bus2:A": 4.609853571768161e-19,
+            "m:Q:bus2:A": 0.0,
+            "m:Psum:bus2": 4.609853571768161e-19,
+            "m:Psum:bus2:A": 4.609853571768161e-19,
+            "m:Qsum:bus2": 0.0,
+            "m:Qsum:bus2:A": 0.0
+          },
+          "terminals": {
+            "bus1": "ChopperTerminal",
+            "bus2": "Chopper_Bus"
+          }
+        },
+        {
+          "name": "Series Reactor",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\Series Reactor.ElmSind",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -22.45012018878292,
+            "m:Q:bus1": 2.808681302317106,
+            "m:P:bus2": 22.500014822259725,
+            "m:Q:bus2": 0.19063207316658648,
+            "m:P:bus1:A": -22.45012018878292,
+            "m:P:bus1:B": -22.450120196249852,
+            "m:P:bus1:C": -22.45012018590874,
+            "m:Q:bus1:A": 2.808681302317106,
+            "m:Q:bus1:B": 2.808681296670245,
+            "m:Q:bus1:C": 2.808681291243874,
+            "m:Psum:bus1": -67.35036057094152,
+            "m:Psum:bus1:A": -67.35036057094152,
+            "m:Psum:bus1:B": -67.35036057094152,
+            "m:Psum:bus1:C": -67.35036057094152,
+            "m:Qsum:bus1": 8.426043890231224,
+            "m:Qsum:bus1:A": 8.426043890231224,
+            "m:Qsum:bus1:B": 8.426043890231224,
+            "m:Qsum:bus1:C": 8.426043890231224,
+            "m:P:bus2:A": 22.500014822259725,
+            "m:P:bus2:B": 22.500014829760243,
+            "m:P:bus2:C": 22.50001481937328,
+            "m:Q:bus2:A": 0.19063207316658648,
+            "m:Q:bus2:B": 0.19063208082987812,
+            "m:Q:bus2:C": 0.19063208349351632,
+            "m:Psum:bus2": 67.50004447139325,
+            "m:Psum:bus2:A": 67.50004447139325,
+            "m:Psum:bus2:B": 67.50004447139325,
+            "m:Psum:bus2:C": 67.50004447139325,
+            "m:Qsum:bus2": 0.571896237489981,
+            "m:Qsum:bus2:A": 0.571896237489981,
+            "m:Qsum:bus2:B": 0.571896237489981,
+            "m:Qsum:bus2:C": 0.571896237489981
+          },
+          "terminals": {
+            "bus1": "LV",
+            "bus2": "SeriesReactor"
+          }
+        }
+      ],
+      "ElmTr2": [
+        {
+          "name": "WPTx",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\WPTx.ElmTr2",
+          "outserv": 0,
+          "values": {
+            "m:P:bushv": -22.308476381363874,
+            "m:Q:bushv": -8.184621931898542e-06,
+            "m:P:buslv": 22.367980233924957,
+            "m:Q:buslv": 2.3801624800335,
+            "m:P:bushv:A": -22.308476381363874,
+            "m:P:bushv:B": -22.308476388729797,
+            "m:P:bushv:C": -22.308476378511678,
+            "m:Q:bushv:A": -8.184621931898542e-06,
+            "m:Q:bushv:B": -8.1870084992867e-06,
+            "m:Q:bushv:C": -8.194868780009301e-06,
+            "m:Psum:bushv": -66.92542914860536,
+            "m:Psum:bushv:A": -66.92542914860536,
+            "m:Psum:bushv:B": -66.92542914860536,
+            "m:Psum:bushv:C": -66.92542914860536,
+            "m:Qsum:bushv": -2.4566499211194543e-05,
+            "m:Qsum:bushv:A": -2.4566499211194543e-05,
+            "m:Qsum:bushv:B": -2.4566499211194543e-05,
+            "m:Qsum:bushv:C": -2.4566499211194543e-05,
+            "m:P:buslv:A": 22.367980233924957,
+            "m:P:buslv:B": 22.36798024400497,
+            "m:P:buslv:C": 22.36798024117673,
+            "m:Q:buslv:A": 2.3801624800335,
+            "m:Q:buslv:B": 2.380162474128737,
+            "m:Q:buslv:C": 2.380162484208779,
+            "m:Psum:buslv": 67.10394071910665,
+            "m:Psum:buslv:A": 67.10394071910665,
+            "m:Psum:buslv:B": 67.10394071910665,
+            "m:Psum:buslv:C": 67.10394071910665,
+            "m:Qsum:buslv": 7.140487438371016,
+            "m:Qsum:buslv:A": 7.140487438371016,
+            "m:Qsum:buslv:B": 7.140487438371016,
+            "m:Qsum:buslv:C": 7.140487438371016
+          },
+          "terminals": {
+            "bushv": "POI",
+            "buslv": "CollectorGrid"
+          }
+        },
+        {
+          "name": "WTTx",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\WTTx.ElmTr2",
+          "outserv": 0,
+          "values": {
+            "m:P:bushv": -22.41071903914057,
+            "m:Q:bushv": 1.4886853310969788,
+            "m:P:buslv": 22.45011386153844,
+            "m:Q:buslv": -0.5038150721944579,
+            "m:P:bushv:A": -22.41071903914057,
+            "m:P:bushv:B": -22.410719049283585,
+            "m:P:bushv:C": -22.410719046400278,
+            "m:Q:bushv:A": 1.4886853310969788,
+            "m:Q:bushv:B": 1.488685337175306,
+            "m:Q:bushv:C": 1.4886853264404862,
+            "m:Psum:bushv": -67.23215713482443,
+            "m:Psum:bushv:A": -67.23215713482443,
+            "m:Psum:bushv:B": -67.23215713482443,
+            "m:Psum:bushv:C": -67.23215713482443,
+            "m:Qsum:bushv": 4.466055994712771,
+            "m:Qsum:bushv:A": 4.466055994712771,
+            "m:Qsum:bushv:B": 4.466055994712771,
+            "m:Qsum:bushv:C": 4.466055994712771,
+            "m:P:buslv:A": 22.45011386153844,
+            "m:P:buslv:B": 22.450113869015173,
+            "m:P:buslv:C": 22.450113858685484,
+            "m:Q:buslv:A": -0.5038150721944579,
+            "m:Q:buslv:B": -0.5038150667116691,
+            "m:Q:buslv:C": -0.5038150614078063,
+            "m:Psum:buslv": 67.3503415892391,
+            "m:Psum:buslv:A": 67.3503415892391,
+            "m:Psum:buslv:B": 67.3503415892391,
+            "m:Psum:buslv:C": 67.3503415892391,
+            "m:Qsum:buslv": -1.5114452003139331,
+            "m:Qsum:buslv:A": -1.5114452003139331,
+            "m:Qsum:buslv:B": -1.5114452003139331,
+            "m:Qsum:buslv:C": -1.5114452003139331
+          },
+          "terminals": {
+            "bushv": "MV",
+            "buslv": "LV"
+          }
+        },
+        {
+          "name": "2-Winding Transformer",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\2-Winding Transformer.ElmTr2",
+          "outserv": 0,
+          "values": {
+            "m:P:bushv": 10.033860753765204,
+            "m:Q:bushv": 6.425096944422983,
+            "m:P:buslv": -9.999993265569998,
+            "m:Q:buslv": -4.999953071598039,
+            "m:P:bushv:A": 10.033860753765204,
+            "m:P:bushv:B": 10.033860778085744,
+            "m:P:bushv:C": 10.033860757649007,
+            "m:Q:bushv:A": 6.425096944422983,
+            "m:Q:bushv:B": 6.425096948863183,
+            "m:Q:bushv:C": 6.425096967509704,
+            "m:Psum:bushv": 30.10158228949996,
+            "m:Psum:bushv:A": 30.10158228949996,
+            "m:Psum:bushv:B": 30.10158228949996,
+            "m:Psum:bushv:C": 30.10158228949996,
+            "m:Qsum:bushv": 19.27529086079587,
+            "m:Qsum:bushv:A": 19.27529086079587,
+            "m:Qsum:bushv:B": 19.27529086079587,
+            "m:Qsum:bushv:C": 19.27529086079587,
+            "m:P:buslv:A": -9.999993265569998,
+            "m:P:buslv:B": -9.999993279643965,
+            "m:P:buslv:C": -9.999993287451035,
+            "m:Q:buslv:A": -4.999953071598039,
+            "m:Q:buslv:B": -4.999953053714389,
+            "m:Q:buslv:C": -4.9999530759597475,
+            "m:Psum:buslv": -29.999979832664998,
+            "m:Psum:buslv:A": -29.999979832664998,
+            "m:Psum:buslv:B": -29.999979832664998,
+            "m:Psum:buslv:C": -29.999979832664998,
+            "m:Qsum:buslv": -14.999859201272177,
+            "m:Qsum:buslv:A": -14.999859201272177,
+            "m:Qsum:buslv:B": -14.999859201272177,
+            "m:Qsum:buslv:C": -14.999859201272177
+          },
+          "terminals": {
+            "bushv": "BUS3",
+            "buslv": "BUS5"
+          }
+        },
+        {
+          "name": "LoadTx1",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\LoadTx1.ElmTr2",
+          "outserv": 0,
+          "values": {
+            "m:P:bushv": 10.034464311097135,
+            "m:Q:bushv": 6.450480085560865,
+            "m:P:buslv": -9.999993136058404,
+            "m:Q:buslv": -4.9999331722588,
+            "m:P:bushv:A": 10.034464311097135,
+            "m:P:bushv:B": 10.034464338395622,
+            "m:P:bushv:C": 10.034464312334991,
+            "m:Q:bushv:A": 6.450480085560865,
+            "m:Q:bushv:B": 6.45048009426152,
+            "m:Q:bushv:C": 6.4504801134112375,
+            "m:Psum:bushv": 30.10339296182775,
+            "m:Psum:bushv:A": 30.10339296182775,
+            "m:Psum:bushv:B": 30.10339296182775,
+            "m:Psum:bushv:C": 30.10339296182775,
+            "m:Qsum:bushv": 19.351440293233622,
+            "m:Qsum:bushv:A": 19.351440293233622,
+            "m:Qsum:bushv:B": 19.351440293233622,
+            "m:Qsum:bushv:C": 19.351440293233622,
+            "m:P:buslv:A": -9.999993136058404,
+            "m:P:buslv:B": -9.999993154789124,
+            "m:P:buslv:C": -9.999993160853094,
+            "m:Q:buslv:A": -4.9999331722588,
+            "m:Q:buslv:B": -4.99993315345107,
+            "m:Q:buslv:C": -4.999933180509519,
+            "m:Psum:buslv": -29.99997945170062,
+            "m:Psum:buslv:A": -29.99997945170062,
+            "m:Psum:buslv:B": -29.99997945170062,
+            "m:Psum:buslv:C": -29.99997945170062,
+            "m:Qsum:buslv": -14.99979950621939,
+            "m:Qsum:buslv:A": -14.99979950621939,
+            "m:Qsum:buslv:B": -14.99979950621939,
+            "m:Qsum:buslv:C": -14.99979950621939
+          },
+          "terminals": {
+            "bushv": "BUS4",
+            "buslv": "BUS7"
+          }
+        }
+      ],
+      "ElmGenstat": [],
+      "ElmXnet": [],
+      "ElmVac": [
+        {
+          "name": "AC Voltage Source",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\AC Voltage Source.ElmVac",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -1.6430167907432969,
+            "m:Q:bus1": 9.835515122445331,
+            "m:P:bus1:A": -1.6430167907432969,
+            "m:P:bus1:B": -1.6430167454526075,
+            "m:P:bus1:C": -1.6430167819348291,
+            "m:Q:bus1:A": 9.835515122445331,
+            "m:Q:bus1:B": 9.835515137920533,
+            "m:Q:bus1:C": 9.835515167933405,
+            "m:Psum:bus1": -4.9290503181307335,
+            "m:Psum:bus1:A": -4.9290503181307335,
+            "m:Psum:bus1:B": -4.9290503181307335,
+            "m:Psum:bus1:C": -4.9290503181307335,
+            "m:Qsum:bus1": 29.50654542829927,
+            "m:Qsum:bus1:A": 29.50654542829927,
+            "m:Qsum:bus1:B": 29.50654542829927,
+            "m:Qsum:bus1:C": 29.50654542829927
+          },
+          "terminals": {
+            "bus1": "BUS2"
+          }
+        }
+      ],
+      "ElmLod": [
+        {
+          "name": "General Load",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\General Load.ElmLod",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 9.99999289273381,
+            "m:Q:bus1": 4.9999926920676705,
+            "m:P:bus1:A": 9.99999289273381,
+            "m:P:bus1:B": 9.999992906707917,
+            "m:P:bus1:C": 9.999992914507466,
+            "m:Q:bus1:A": 4.9999926920676705,
+            "m:Q:bus1:B": 4.999992675029378,
+            "m:Q:bus1:C": 4.999992696125708,
+            "m:Psum:bus1": 29.99997871394919,
+            "m:Psum:bus1:A": 29.99997871394919,
+            "m:Psum:bus1:B": 29.99997871394919,
+            "m:Psum:bus1:C": 29.99997871394919,
+            "m:Qsum:bus1": 14.999978063222756,
+            "m:Qsum:bus1:A": 14.999978063222756,
+            "m:Qsum:bus1:B": 14.999978063222756,
+            "m:Qsum:bus1:C": 14.999978063222756
+          },
+          "terminals": {
+            "bus1": "BUS5"
+          }
+        },
+        {
+          "name": "Load1",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Load1.ElmLod",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 9.999990355830262,
+            "m:Q:bus1": 4.999990589707662,
+            "m:P:bus1:A": 9.999990355830262,
+            "m:P:bus1:B": 9.999990374436619,
+            "m:P:bus1:C": 9.999990380581263,
+            "m:Q:bus1:A": 4.999990589707662,
+            "m:Q:bus1:B": 4.999990571958154,
+            "m:Q:bus1:C": 4.999990597532949,
+            "m:Psum:bus1": 29.999971110848143,
+            "m:Psum:bus1:A": 29.999971110848143,
+            "m:Psum:bus1:B": 29.999971110848143,
+            "m:Psum:bus1:C": 29.999971110848143,
+            "m:Qsum:bus1": 14.999971759198765,
+            "m:Qsum:bus1:A": 14.999971759198765,
+            "m:Qsum:bus1:B": 14.999971759198765,
+            "m:Qsum:bus1:C": 14.999971759198765
+          },
+          "terminals": {
+            "bus1": "BUS7"
+          }
+        }
+      ],
+      "ElmShnt": [
+        {
+          "name": "Filter1",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\Filter1.ElmShnt",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 1.601291743646982e-08,
+            "m:Q:bus1": -1.1526830818505358,
+            "m:P:bus1:A": 1.601291743646982e-08,
+            "m:P:bus1:B": 1.6012983790799257e-08,
+            "m:P:bus1:C": 1.6012980719182224e-08,
+            "m:Q:bus1:A": -1.1526830818505358,
+            "m:Q:bus1:B": -1.1526830817589966,
+            "m:Q:bus1:C": -1.1526830817066192,
+            "m:Psum:bus1": 4.80388819464513e-08,
+            "m:Psum:bus1:A": 4.80388819464513e-08,
+            "m:Psum:bus1:B": 4.80388819464513e-08,
+            "m:Psum:bus1:C": 4.80388819464513e-08,
+            "m:Qsum:bus1": -3.4580492453161513,
+            "m:Qsum:bus1:A": -3.4580492453161513,
+            "m:Qsum:bus1:B": -3.4580492453161513,
+            "m:Qsum:bus1:C": -3.4580492453161513
+          },
+          "terminals": {
+            "bus1": "LV"
+          }
+        },
+        {
+          "name": "Filter2",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\Filter2.ElmShnt",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 1.946906894959947e-09,
+            "m:Q:bus1": -1.1521817568020247,
+            "m:P:bus1:A": 1.946906894959947e-09,
+            "m:P:bus1:B": 1.9468074189769404e-09,
+            "m:P:bus1:C": 1.9468771779903213e-09,
+            "m:Q:bus1:A": -1.1521817568020247,
+            "m:Q:bus1:B": -1.15218175671056,
+            "m:Q:bus1:C": -1.152181756658289,
+            "m:Psum:bus1": 5.840591491927208e-09,
+            "m:Psum:bus1:A": 5.840591491927208e-09,
+            "m:Psum:bus1:B": 5.840591491927208e-09,
+            "m:Psum:bus1:C": 5.840591491927208e-09,
+            "m:Qsum:bus1": -3.456545270170874,
+            "m:Qsum:bus1:A": -3.456545270170874,
+            "m:Qsum:bus1:B": -3.456545270170874,
+            "m:Qsum:bus1:C": -3.456545270170874
+          },
+          "terminals": {
+            "bus1": "LV"
+          }
+        }
+      ],
+      "ElmCoup": [
+        {
+          "name": "Breaker/Switch",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\Breaker/Switch.ElmCoup",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -22.308476376196293,
+            "m:Q:bus1": -8.184621895187169e-06,
+            "m:P:bus2": 22.308476377683885,
+            "m:Q:bus2": 8.184621895483227e-06,
+            "m:P:bus1:A": -22.308476376196293,
+            "m:P:bus1:B": -22.308476383562223,
+            "m:P:bus1:C": -22.308476373344075,
+            "m:Q:bus1:A": -8.184621895187169e-06,
+            "m:Q:bus1:B": -8.187008512313318e-06,
+            "m:Q:bus1:C": -8.194868798957108e-06,
+            "m:Psum:bus1": -66.9254291331026,
+            "m:Psum:bus1:A": -66.9254291331026,
+            "m:Psum:bus1:B": -66.9254291331026,
+            "m:Psum:bus1:C": -66.9254291331026,
+            "m:Qsum:bus1": -2.4566499206457593e-05,
+            "m:Qsum:bus1:A": -2.4566499206457593e-05,
+            "m:Qsum:bus1:B": -2.4566499206457593e-05,
+            "m:Qsum:bus1:C": -2.4566499206457593e-05,
+            "m:P:bus2:A": 22.308476377683885,
+            "m:P:bus2:B": 22.30847638504982,
+            "m:P:bus2:C": 22.30847637483167,
+            "m:Q:bus2:A": 8.184621895483227e-06,
+            "m:Q:bus2:B": 8.187008513497554e-06,
+            "m:Q:bus2:C": 8.19486879777287e-06,
+            "m:Psum:bus2": 66.92542913756537,
+            "m:Psum:bus2:A": 66.92542913756537,
+            "m:Psum:bus2:B": 66.92542913756537,
+            "m:Psum:bus2:C": 66.92542913756537,
+            "m:Qsum:bus2": 2.456649920675365e-05,
+            "m:Qsum:bus2:A": 2.456649920675365e-05,
+            "m:Qsum:bus2:B": 2.456649920675365e-05,
+            "m:Qsum:bus2:C": 2.456649920675365e-05
+          },
+          "terminals": {
+            "bus1": "BUS1",
+            "bus2": "POI"
+          }
+        }
+      ]
+    }
+  },
+  "0": {
+    "ldf_code": 0,
+    "ldf_options": {
+      "iopt_net": 0,
+      "iopt_lim": 0,
+      "iopt_pq": 0,
+      "iopt_at": 0
+    },
+    "power_flow": {
+      "ElmTerm": [
+        {
+          "name": "ChopperTerminal",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\ChopperTerminal.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 2.2525382776256686e-09,
+            "m:phiu": 0.0,
+            "m:U": 1.2952094827824107e-09,
+            "m:u1": 2.2525382776256686e-09
+          },
+          "terminals": {}
+        },
+        {
+          "name": "ChopperTerminal(1)",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\ChopperTerminal(1).ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 2.2349382777263435e-09,
+            "m:phiu": 0.0,
+            "m:U": 1.285089483050107e-09,
+            "m:u1": 2.2349382777263435e-09
+          },
+          "terminals": {}
+        },
+        {
+          "name": "Chopper_Bus",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\Chopper_Bus.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 2.243738277347547e-09,
+            "m:phiu": 0.0,
+            "m:U": 1.290149482727395e-09,
+            "m:u1": 2.243738277347547e-09
+          },
+          "terminals": {}
+        },
+        {
+          "name": "CollectorGrid",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\CollectorGrid.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.01015907359161,
+            "m:phiu": -19.454818411984384,
+            "m:U": 38.49223046212229,
+            "m:u1": 1.01015907359161,
+            "m:u:A": 1.01015907359161,
+            "m:phiu:A": -19.454818411984384
+          },
+          "terminals": {}
+        },
+        {
+          "name": "DC+",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\DC+.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0000001142185004,
+            "m:phiu": 0.0,
+            "m:U": 0.5750000537547074,
+            "m:u1": 1.0000001142185004
+          },
+          "terminals": {}
+        },
+        {
+          "name": "DC-",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\DC-.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": -0.9999998857814995,
+            "m:phiu": 0.0,
+            "m:U": -0.5749999224034346,
+            "m:u1": -0.9999998857814995
+          },
+          "terminals": {}
+        },
+        {
+          "name": "LV",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\LV.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0119366716918503,
+            "m:phiu": 13.18262209284942,
+            "m:U": 0.3359390911726764,
+            "m:u1": 1.0119366716918503,
+            "m:u:A": 1.0119366716918503,
+            "m:phiu:A": 13.18262209284942
+          },
+          "terminals": {}
+        },
+        {
+          "name": "MV",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\MV.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0121323831055415,
+            "m:phiu": -19.332213443447092,
+            "m:U": 38.567423653540445,
+            "m:u1": 1.0121323831055415,
+            "m:u:A": 1.0121323831055415,
+            "m:phiu:A": -19.332213443447092
+          },
+          "terminals": {}
+        },
+        {
+          "name": "POI",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\POI.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0018160308789152,
+            "m:phiu": 4.4712515513323146,
+            "m:U": 69.4078506127709,
+            "m:u1": 1.0018160308789152,
+            "m:u:A": 1.0018160308789152,
+            "m:phiu:A": 4.4712515513323146
+          },
+          "terminals": {}
+        },
+        {
+          "name": "SeriesReactor",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\SeriesReactor.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.006376782589914,
+            "m:phiu": 20.799138817376935,
+            "m:U": 0.3340933392158838,
+            "m:u1": 1.006376782589914,
+            "m:u:A": 1.006376782589914,
+            "m:phiu:A": 20.799138817376935
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS1",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS1.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0018160308121111,
+            "m:phiu": 4.471251551332315,
+            "m:U": 69.40785060814257,
+            "m:u1": 1.0018160308121111,
+            "m:u:A": 1.0018160308121111,
+            "m:phiu:A": 4.471251551332315
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS2",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS2.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0,
+            "m:phiu": 0.0,
+            "m:U": 69.2820323027551,
+            "m:u1": 1.0,
+            "m:u:A": 1.0,
+            "m:phiu:A": 0.0
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS3",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS3.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9711428744724538,
+            "m:phiu": 0.3136081424707988,
+            "m:U": 67.28275199979099,
+            "m:u1": 0.9711428744724538,
+            "m:u:A": 0.9711428744724538,
+            "m:phiu:A": 0.3136081424707988
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS4",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS4.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9637500681953403,
+            "m:phiu": -1.1298674651242675,
+            "m:U": 66.77056335649199,
+            "m:u1": 0.9637500681953403,
+            "m:u:A": 0.9637500681953403,
+            "m:phiu:A": -1.1298674651242675
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS5",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS5.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9112839773711636,
+            "m:phiu": -35.754660194332615,
+            "m:U": 13.153251241085854,
+            "m:u1": 0.9112839773711636,
+            "m:u:A": 0.9112839773711636,
+            "m:phiu:A": -35.754660194332615
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS7",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS7.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9032684671392621,
+            "m:phiu": -37.29933538976835,
+            "m:U": 13.037557316333842,
+            "m:u1": 0.9032684671392621,
+            "m:u:A": 0.9032684671392621,
+            "m:phiu:A": -37.29933538976835
+          },
+          "terminals": {}
+        },
+        {
+          "name": "Fault",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Fault.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9711428744724538,
+            "m:phiu": 0.3136081424707988,
+            "m:U": 67.28275199979099,
+            "m:u1": 0.9711428744724538,
+            "m:u:A": 0.9711428744724538,
+            "m:phiu:A": 0.3136081424707988
+          },
+          "terminals": {}
+        }
+      ],
+      "ElmLne": [
+        {
+          "name": "Line(6)",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\Line(6).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -67.10395056511763,
+            "m:Q:bus1": -7.140483822738602,
+            "m:P:bus2": 67.23214706280038,
+            "m:Q:bus2": -4.466052123310593,
+            "m:P:bus1:A": -67.10395056511763,
+            "m:P:bus1:B": -67.10395056511763,
+            "m:P:bus1:C": -67.10395056511763,
+            "m:Q:bus1:A": -7.140483822738602,
+            "m:Q:bus1:B": -7.140483822738602,
+            "m:Q:bus1:C": -7.140483822738602,
+            "m:Psum:bus1": -67.10395056511763,
+            "m:Psum:bus1:A": -67.10395056511763,
+            "m:Psum:bus1:B": -67.10395056511763,
+            "m:Psum:bus1:C": -67.10395056511763,
+            "m:Qsum:bus1": -7.140483822738602,
+            "m:Qsum:bus1:A": -7.140483822738602,
+            "m:Qsum:bus1:B": -7.140483822738602,
+            "m:Qsum:bus1:C": -7.140483822738602,
+            "m:P:bus2:A": 67.23214706280038,
+            "m:P:bus2:B": 67.23214706280038,
+            "m:P:bus2:C": 67.23214706280038,
+            "m:Q:bus2:A": -4.466052123310593,
+            "m:Q:bus2:B": -4.466052123310593,
+            "m:Q:bus2:C": -4.466052123310593,
+            "m:Psum:bus2": 67.23214706280038,
+            "m:Psum:bus2:A": 67.23214706280038,
+            "m:Psum:bus2:B": 67.23214706280038,
+            "m:Psum:bus2:C": 67.23214706280038,
+            "m:Qsum:bus2": -4.466052123310593,
+            "m:Qsum:bus2:A": -4.466052123310593,
+            "m:Qsum:bus2:B": -4.466052123310593,
+            "m:Qsum:bus2:C": -4.466052123310593
+          },
+          "terminals": {
+            "bus1": "CollectorGrid",
+            "bus2": "MV"
+          }
+        },
+        {
+          "name": "Line",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line.ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 16.094583384272227,
+            "m:Q:bus1": 16.390611236895516,
+            "m:P:bus2": -15.843214120191897,
+            "m:Q:bus2": -17.858300871487202,
+            "m:P:bus1:A": 16.094583384272227,
+            "m:P:bus1:B": 16.094583384272227,
+            "m:P:bus1:C": 16.094583384272227,
+            "m:Q:bus1:A": 16.390611236895516,
+            "m:Q:bus1:B": 16.390611236895516,
+            "m:Q:bus1:C": 16.390611236895516,
+            "m:Psum:bus1": 16.094583384272227,
+            "m:Psum:bus1:A": 16.094583384272227,
+            "m:Psum:bus1:B": 16.094583384272227,
+            "m:Psum:bus1:C": 16.094583384272227,
+            "m:Qsum:bus1": 16.390611236895516,
+            "m:Qsum:bus1:A": 16.390611236895516,
+            "m:Qsum:bus1:B": 16.390611236895516,
+            "m:Qsum:bus1:C": 16.390611236895516,
+            "m:P:bus2:A": -15.843214120191897,
+            "m:P:bus2:B": -15.843214120191897,
+            "m:P:bus2:C": -15.843214120191897,
+            "m:Q:bus2:A": -17.858300871487202,
+            "m:Q:bus2:B": -17.858300871487202,
+            "m:Q:bus2:C": -17.858300871487202,
+            "m:Psum:bus2": -15.843214120191897,
+            "m:Psum:bus2:A": -15.843214120191897,
+            "m:Psum:bus2:B": -15.843214120191897,
+            "m:Psum:bus2:C": -15.843214120191897,
+            "m:Qsum:bus2": -17.858300871487202,
+            "m:Qsum:bus2:A": -17.858300871487202,
+            "m:Qsum:bus2:B": -17.858300871487202,
+            "m:Qsum:bus2:C": -17.858300871487202
+          },
+          "terminals": {
+            "bus1": "BUS2",
+            "bus2": "BUS4"
+          }
+        },
+        {
+          "name": "Line(1)",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(1).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -14.26017870000394,
+            "m:Q:bus1": -1.4931397079028454,
+            "m:P:bus2": 14.356859021533591,
+            "m:Q:bus2": -0.48761874241393866,
+            "m:P:bus1:A": -14.26017870000394,
+            "m:P:bus1:B": -14.26017870000394,
+            "m:P:bus1:C": -14.26017870000394,
+            "m:Q:bus1:A": -1.4931397079028454,
+            "m:Q:bus1:B": -1.4931397079028454,
+            "m:Q:bus1:C": -1.4931397079028454,
+            "m:Psum:bus1": -14.26017870000394,
+            "m:Psum:bus1:A": -14.26017870000394,
+            "m:Psum:bus1:B": -14.26017870000394,
+            "m:Psum:bus1:C": -14.26017870000394,
+            "m:Qsum:bus1": -1.4931397079028454,
+            "m:Qsum:bus1:A": -1.4931397079028454,
+            "m:Qsum:bus1:B": -1.4931397079028454,
+            "m:Qsum:bus1:C": -1.4931397079028454,
+            "m:P:bus2:A": 14.356859021533591,
+            "m:P:bus2:B": 14.356859021533591,
+            "m:P:bus2:C": 14.356859021533591,
+            "m:Q:bus2:A": -0.48761874241393866,
+            "m:Q:bus2:B": -0.48761874241393866,
+            "m:Q:bus2:C": -0.48761874241393866,
+            "m:Psum:bus2": 14.356859021533591,
+            "m:Psum:bus2:A": 14.356859021533591,
+            "m:Psum:bus2:B": 14.356859021533591,
+            "m:Psum:bus2:C": 14.356859021533591,
+            "m:Qsum:bus2": -0.48761874241393866,
+            "m:Qsum:bus2:A": -0.48761874241393866,
+            "m:Qsum:bus2:B": -0.48761874241393866,
+            "m:Qsum:bus2:C": -0.48761874241393866
+          },
+          "terminals": {
+            "bus1": "BUS4",
+            "bus2": "BUS3"
+          }
+        },
+        {
+          "name": "Line(2)",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(2).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 0.8701488557374122,
+            "m:Q:bus1": 9.469902851972462,
+            "m:P:bus2": -0.7839493409087692,
+            "m:Q:bus2": -12.799940012069085,
+            "m:P:bus1:A": 0.8701488557374122,
+            "m:P:bus1:B": 0.8701488557374122,
+            "m:P:bus1:C": 0.8701488557374122,
+            "m:Q:bus1:A": 9.469902851972462,
+            "m:Q:bus1:B": 9.469902851972462,
+            "m:Q:bus1:C": 9.469902851972462,
+            "m:Psum:bus1": 0.8701488557374122,
+            "m:Psum:bus1:A": 0.8701488557374122,
+            "m:Psum:bus1:B": 0.8701488557374122,
+            "m:Psum:bus1:C": 0.8701488557374122,
+            "m:Qsum:bus1": 9.469902851972462,
+            "m:Qsum:bus1:A": 9.469902851972462,
+            "m:Qsum:bus1:B": 9.469902851972462,
+            "m:Qsum:bus1:C": 9.469902851972462,
+            "m:P:bus2:A": -0.7839493409087692,
+            "m:P:bus2:B": -0.7839493409087692,
+            "m:P:bus2:C": -0.7839493409087692,
+            "m:Q:bus2:A": -12.799940012069085,
+            "m:Q:bus2:B": -12.799940012069085,
+            "m:Q:bus2:C": -12.799940012069085,
+            "m:Psum:bus2": -0.7839493409087692,
+            "m:Psum:bus2:A": -0.7839493409087692,
+            "m:Psum:bus2:B": -0.7839493409087692,
+            "m:Psum:bus2:C": -0.7839493409087692,
+            "m:Qsum:bus2": -12.799940012069085,
+            "m:Qsum:bus2:A": -12.799940012069085,
+            "m:Qsum:bus2:B": -12.799940012069085,
+            "m:Qsum:bus2:C": -12.799940012069085
+          },
+          "terminals": {
+            "bus1": "BUS2",
+            "bus2": "BUS3"
+          }
+        },
+        {
+          "name": "Line(3)",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(3).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -43.67449212556496,
+            "m:Q:bus1": -5.987732409599314,
+            "m:P:bus2": 44.57613588425462,
+            "m:Q:bus2": 6.954045486023627,
+            "m:P:bus1:A": -43.67449212556496,
+            "m:P:bus1:B": -43.67449212556496,
+            "m:P:bus1:C": -43.67449212556496,
+            "m:Q:bus1:A": -5.987732409599314,
+            "m:Q:bus1:B": -5.987732409599314,
+            "m:Q:bus1:C": -5.987732409599314,
+            "m:Psum:bus1": -43.67449212556496,
+            "m:Psum:bus1:A": -43.67449212556496,
+            "m:Psum:bus1:B": -43.67449212556496,
+            "m:Psum:bus1:C": -43.67449212556496,
+            "m:Qsum:bus1": -5.987732409599314,
+            "m:Qsum:bus1:A": -5.987732409599314,
+            "m:Qsum:bus1:B": -5.987732409599314,
+            "m:Qsum:bus1:C": -5.987732409599314,
+            "m:P:bus2:A": 44.57613588425462,
+            "m:P:bus2:B": 44.57613588425462,
+            "m:P:bus2:C": 44.57613588425462,
+            "m:Q:bus2:A": 6.954045486023627,
+            "m:Q:bus2:B": 6.954045486023627,
+            "m:Q:bus2:C": 6.954045486023627,
+            "m:Psum:bus2": 44.57613588425462,
+            "m:Psum:bus2:A": 44.57613588425462,
+            "m:Psum:bus2:B": 44.57613588425462,
+            "m:Psum:bus2:C": 44.57613588425462,
+            "m:Qsum:bus2": 6.954045486023627,
+            "m:Qsum:bus2:A": 6.954045486023627,
+            "m:Qsum:bus2:B": 6.954045486023627,
+            "m:Qsum:bus2:C": 6.954045486023627
+          },
+          "terminals": {
+            "bus1": "BUS3",
+            "bus2": "BUS1"
+          }
+        },
+        {
+          "name": "Line(4)",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(4).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -21.893782569109632,
+            "m:Q:bus1": 3.646031339434387,
+            "m:P:bus2": 22.349292027702177,
+            "m:Q:bus2": -6.954020281085476,
+            "m:P:bus1:A": -21.893782569109632,
+            "m:P:bus1:B": -21.893782569109632,
+            "m:P:bus1:C": -21.893782569109632,
+            "m:Q:bus1:A": 3.646031339434387,
+            "m:Q:bus1:B": 3.646031339434387,
+            "m:Q:bus1:C": 3.646031339434387,
+            "m:Psum:bus1": -21.893782569109632,
+            "m:Psum:bus1:A": -21.893782569109632,
+            "m:Psum:bus1:B": -21.893782569109632,
+            "m:Psum:bus1:C": -21.893782569109632,
+            "m:Qsum:bus1": 3.646031339434387,
+            "m:Qsum:bus1:A": 3.646031339434387,
+            "m:Qsum:bus1:B": 3.646031339434387,
+            "m:Qsum:bus1:C": 3.646031339434387,
+            "m:P:bus2:A": 22.349292027702177,
+            "m:P:bus2:B": 22.349292027702177,
+            "m:P:bus2:C": 22.349292027702177,
+            "m:Q:bus2:A": -6.954020281085476,
+            "m:Q:bus2:B": -6.954020281085476,
+            "m:Q:bus2:C": -6.954020281085476,
+            "m:Psum:bus2": 22.349292027702177,
+            "m:Psum:bus2:A": 22.349292027702177,
+            "m:Psum:bus2:B": 22.349292027702177,
+            "m:Psum:bus2:C": 22.349292027702177,
+            "m:Qsum:bus2": -6.954020281085476,
+            "m:Qsum:bus2:A": -6.954020281085476,
+            "m:Qsum:bus2:B": -6.954020281085476,
+            "m:Qsum:bus2:C": -6.954020281085476
+          },
+          "terminals": {
+            "bus1": "BUS2",
+            "bus2": "BUS1"
+          }
+        },
+        {
+          "name": "Line(5)",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(5).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 1.037430322324302e-08,
+            "m:Q:bus1": 4.1580687889951746e-19,
+            "m:P:bus2": -1.037430322324302e-08,
+            "m:Q:bus2": -4.1580687889951746e-19,
+            "m:P:bus1:A": 1.037430322324302e-08,
+            "m:P:bus1:B": 1.037430322324302e-08,
+            "m:P:bus1:C": 1.037430322324302e-08,
+            "m:Q:bus1:A": 4.1580687889951746e-19,
+            "m:Q:bus1:B": 4.1580687889951746e-19,
+            "m:Q:bus1:C": 4.1580687889951746e-19,
+            "m:Psum:bus1": 1.037430322324302e-08,
+            "m:Psum:bus1:A": 1.037430322324302e-08,
+            "m:Psum:bus1:B": 1.037430322324302e-08,
+            "m:Psum:bus1:C": 1.037430322324302e-08,
+            "m:Qsum:bus1": 4.1580687889951746e-19,
+            "m:Qsum:bus1:A": 4.1580687889951746e-19,
+            "m:Qsum:bus1:B": 4.1580687889951746e-19,
+            "m:Qsum:bus1:C": 4.1580687889951746e-19,
+            "m:P:bus2:A": -1.037430322324302e-08,
+            "m:P:bus2:B": -1.037430322324302e-08,
+            "m:P:bus2:C": -1.037430322324302e-08,
+            "m:Q:bus2:A": -4.1580687889951746e-19,
+            "m:Q:bus2:B": -4.1580687889951746e-19,
+            "m:Q:bus2:C": -4.1580687889951746e-19,
+            "m:Psum:bus2": -1.037430322324302e-08,
+            "m:Psum:bus2:A": -1.037430322324302e-08,
+            "m:Psum:bus2:B": -1.037430322324302e-08,
+            "m:Psum:bus2:C": -1.037430322324302e-08,
+            "m:Qsum:bus2": -4.1580687889951746e-19,
+            "m:Qsum:bus2:A": -4.1580687889951746e-19,
+            "m:Qsum:bus2:B": -4.1580687889951746e-19,
+            "m:Qsum:bus2:C": -4.1580687889951746e-19
+          },
+          "terminals": {
+            "bus1": "BUS3",
+            "bus2": "Fault"
+          }
+        }
+      ],
+      "ElmSind": [
+        {
+          "name": "Chopper_neg",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\Chopper_neg.ElmSind",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 7.41835909275826e-19,
+            "m:Q:bus1": 0.0,
+            "m:P:bus2": -7.389264096311794e-19,
+            "m:Q:bus2": 0.0,
+            "m:P:bus1:A": 7.41835909275826e-19,
+            "m:Q:bus1:A": 0.0,
+            "m:Psum:bus1": 7.41835909275826e-19,
+            "m:Psum:bus1:A": 7.41835909275826e-19,
+            "m:Qsum:bus1": 0.0,
+            "m:Qsum:bus1:A": 0.0,
+            "m:P:bus2:A": -7.389264096311794e-19,
+            "m:Q:bus2:A": 0.0,
+            "m:Psum:bus2": -7.389264096311794e-19,
+            "m:Psum:bus2:A": -7.389264096311794e-19,
+            "m:Qsum:bus2": 0.0,
+            "m:Qsum:bus2:A": 0.0
+          },
+          "terminals": {
+            "bus1": "Chopper_Bus",
+            "bus2": "ChopperTerminal(1)"
+          }
+        },
+        {
+          "name": "Chopper_pos",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\Chopper_pos.ElmSind",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 7.447454647327323e-19,
+            "m:Q:bus1": 0.0,
+            "m:P:bus2": -7.418359646536989e-19,
+            "m:Q:bus2": 0.0,
+            "m:P:bus1:A": 7.447454647327323e-19,
+            "m:Q:bus1:A": 0.0,
+            "m:Psum:bus1": 7.447454647327323e-19,
+            "m:Psum:bus1:A": 7.447454647327323e-19,
+            "m:Qsum:bus1": 0.0,
+            "m:Qsum:bus1:A": 0.0,
+            "m:P:bus2:A": -7.418359646536989e-19,
+            "m:Q:bus2:A": 0.0,
+            "m:Psum:bus2": -7.418359646536989e-19,
+            "m:Psum:bus2:A": -7.418359646536989e-19,
+            "m:Qsum:bus2": 0.0,
+            "m:Qsum:bus2:A": 0.0
+          },
+          "terminals": {
+            "bus1": "ChopperTerminal",
+            "bus2": "Chopper_Bus"
+          }
+        },
+        {
+          "name": "Series Reactor",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\Series Reactor.ElmSind",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -67.35036057094138,
+            "m:Q:bus1": 8.426043890324095,
+            "m:P:bus2": 67.50004447139283,
+            "m:Q:bus2": 0.571896237391261,
+            "m:P:bus1:A": -67.35036057094138,
+            "m:P:bus1:B": -67.35036057094138,
+            "m:P:bus1:C": -67.35036057094138,
+            "m:Q:bus1:A": 8.426043890324095,
+            "m:Q:bus1:B": 8.426043890324095,
+            "m:Q:bus1:C": 8.426043890324095,
+            "m:Psum:bus1": -67.35036057094138,
+            "m:Psum:bus1:A": -67.35036057094138,
+            "m:Psum:bus1:B": -67.35036057094138,
+            "m:Psum:bus1:C": -67.35036057094138,
+            "m:Qsum:bus1": 8.426043890324095,
+            "m:Qsum:bus1:A": 8.426043890324095,
+            "m:Qsum:bus1:B": 8.426043890324095,
+            "m:Qsum:bus1:C": 8.426043890324095,
+            "m:P:bus2:A": 67.50004447139283,
+            "m:P:bus2:B": 67.50004447139283,
+            "m:P:bus2:C": 67.50004447139283,
+            "m:Q:bus2:A": 0.571896237391261,
+            "m:Q:bus2:B": 0.571896237391261,
+            "m:Q:bus2:C": 0.571896237391261,
+            "m:Psum:bus2": 67.50004447139283,
+            "m:Psum:bus2:A": 67.50004447139283,
+            "m:Psum:bus2:B": 67.50004447139283,
+            "m:Psum:bus2:C": 67.50004447139283,
+            "m:Qsum:bus2": 0.571896237391261,
+            "m:Qsum:bus2:A": 0.571896237391261,
+            "m:Qsum:bus2:B": 0.571896237391261,
+            "m:Qsum:bus2:C": 0.571896237391261
+          },
+          "terminals": {
+            "bus1": "LV",
+            "bus2": "SeriesReactor"
+          }
+        }
+      ],
+      "ElmTr2": [
+        {
+          "name": "WPTx",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\WPTx.ElmTr2",
+          "outserv": 0,
+          "values": {
+            "m:P:bushv": -66.925429148566,
+            "m:Q:bushv": -2.4566499312150825e-05,
+            "m:P:buslv": 67.10394071899505,
+            "m:Q:buslv": 7.140487438284623,
+            "m:P:bushv:A": -66.925429148566,
+            "m:P:bushv:B": -66.925429148566,
+            "m:P:bushv:C": -66.925429148566,
+            "m:Q:bushv:A": -2.4566499312150825e-05,
+            "m:Q:bushv:B": -2.4566499312150825e-05,
+            "m:Q:bushv:C": -2.4566499312150825e-05,
+            "m:Psum:bushv": -66.925429148566,
+            "m:Psum:bushv:A": -66.925429148566,
+            "m:Psum:bushv:B": -66.925429148566,
+            "m:Psum:bushv:C": -66.925429148566,
+            "m:Qsum:bushv": -2.4566499312150825e-05,
+            "m:Qsum:bushv:A": -2.4566499312150825e-05,
+            "m:Qsum:bushv:B": -2.4566499312150825e-05,
+            "m:Qsum:bushv:C": -2.4566499312150825e-05,
+            "m:P:buslv:A": 67.10394071899505,
+            "m:P:buslv:B": 67.10394071899505,
+            "m:P:buslv:C": 67.10394071899505,
+            "m:Q:buslv:A": 7.140487438284623,
+            "m:Q:buslv:B": 7.140487438284623,
+            "m:Q:buslv:C": 7.140487438284623,
+            "m:Psum:buslv": 67.10394071899505,
+            "m:Psum:buslv:A": 67.10394071899505,
+            "m:Psum:buslv:B": 67.10394071899505,
+            "m:Psum:buslv:C": 67.10394071899505,
+            "m:Qsum:buslv": 7.140487438284623,
+            "m:Qsum:buslv:A": 7.140487438284623,
+            "m:Qsum:buslv:B": 7.140487438284623,
+            "m:Qsum:buslv:C": 7.140487438284623
+          },
+          "terminals": {
+            "bushv": "POI",
+            "buslv": "CollectorGrid"
+          }
+        },
+        {
+          "name": "WTTx",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\WTTx.ElmTr2",
+          "outserv": 0,
+          "values": {
+            "m:P:bushv": -67.23215713470671,
+            "m:Q:bushv": 4.466055994769427,
+            "m:P:buslv": 67.35034158923898,
+            "m:Q:buslv": -1.5114452004006562,
+            "m:P:bushv:A": -67.23215713470671,
+            "m:P:bushv:B": -67.23215713470671,
+            "m:P:bushv:C": -67.23215713470671,
+            "m:Q:bushv:A": 4.466055994769427,
+            "m:Q:bushv:B": 4.466055994769427,
+            "m:Q:bushv:C": 4.466055994769427,
+            "m:Psum:bushv": -67.23215713470671,
+            "m:Psum:bushv:A": -67.23215713470671,
+            "m:Psum:bushv:B": -67.23215713470671,
+            "m:Psum:bushv:C": -67.23215713470671,
+            "m:Qsum:bushv": 4.466055994769427,
+            "m:Qsum:bushv:A": 4.466055994769427,
+            "m:Qsum:bushv:B": 4.466055994769427,
+            "m:Qsum:bushv:C": 4.466055994769427,
+            "m:P:buslv:A": 67.35034158923898,
+            "m:P:buslv:B": 67.35034158923898,
+            "m:P:buslv:C": 67.35034158923898,
+            "m:Q:buslv:A": -1.5114452004006562,
+            "m:Q:buslv:B": -1.5114452004006562,
+            "m:Q:buslv:C": -1.5114452004006562,
+            "m:Psum:buslv": 67.35034158923898,
+            "m:Psum:buslv:A": 67.35034158923898,
+            "m:Psum:buslv:B": 67.35034158923898,
+            "m:Psum:buslv:C": 67.35034158923898,
+            "m:Qsum:buslv": -1.5114452004006562,
+            "m:Qsum:buslv:A": -1.5114452004006562,
+            "m:Qsum:buslv:B": -1.5114452004006562,
+            "m:Qsum:buslv:C": -1.5114452004006562
+          },
+          "terminals": {
+            "bushv": "MV",
+            "buslv": "LV"
+          }
+        },
+        {
+          "name": "2-Winding Transformer",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\2-Winding Transformer.ElmTr2",
+          "outserv": 0,
+          "values": {
+            "m:P:bushv": 30.1015822894964,
+            "m:Q:bushv": 19.27529086079877,
+            "m:P:buslv": -29.999979832664945,
+            "m:Q:buslv": -14.999859201272152,
+            "m:P:bushv:A": 30.1015822894964,
+            "m:P:bushv:B": 30.1015822894964,
+            "m:P:bushv:C": 30.1015822894964,
+            "m:Q:bushv:A": 19.27529086079877,
+            "m:Q:bushv:B": 19.27529086079877,
+            "m:Q:bushv:C": 19.27529086079877,
+            "m:Psum:bushv": 30.1015822894964,
+            "m:Psum:bushv:A": 30.1015822894964,
+            "m:Psum:bushv:B": 30.1015822894964,
+            "m:Psum:bushv:C": 30.1015822894964,
+            "m:Qsum:bushv": 19.27529086079877,
+            "m:Qsum:bushv:A": 19.27529086079877,
+            "m:Qsum:bushv:B": 19.27529086079877,
+            "m:Qsum:bushv:C": 19.27529086079877,
+            "m:P:buslv:A": -29.999979832664945,
+            "m:P:buslv:B": -29.999979832664945,
+            "m:P:buslv:C": -29.999979832664945,
+            "m:Q:buslv:A": -14.999859201272152,
+            "m:Q:buslv:B": -14.999859201272152,
+            "m:Q:buslv:C": -14.999859201272152,
+            "m:Psum:buslv": -29.999979832664945,
+            "m:Psum:buslv:A": -29.999979832664945,
+            "m:Psum:buslv:B": -29.999979832664945,
+            "m:Psum:buslv:C": -29.999979832664945,
+            "m:Qsum:buslv": -14.999859201272152,
+            "m:Qsum:buslv:A": -14.999859201272152,
+            "m:Qsum:buslv:B": -14.999859201272152,
+            "m:Qsum:buslv:C": -14.999859201272152
+          },
+          "terminals": {
+            "bushv": "BUS3",
+            "buslv": "BUS5"
+          }
+        },
+        {
+          "name": "LoadTx1",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\LoadTx1.ElmTr2",
+          "outserv": 0,
+          "values": {
+            "m:P:bushv": 30.103392961824774,
+            "m:Q:bushv": 19.351440293236426,
+            "m:P:buslv": -29.99997945170054,
+            "m:Q:buslv": -14.999799506219425,
+            "m:P:bushv:A": 30.103392961824774,
+            "m:P:bushv:B": 30.103392961824774,
+            "m:P:bushv:C": 30.103392961824774,
+            "m:Q:bushv:A": 19.351440293236426,
+            "m:Q:bushv:B": 19.351440293236426,
+            "m:Q:bushv:C": 19.351440293236426,
+            "m:Psum:bushv": 30.103392961824774,
+            "m:Psum:bushv:A": 30.103392961824774,
+            "m:Psum:bushv:B": 30.103392961824774,
+            "m:Psum:bushv:C": 30.103392961824774,
+            "m:Qsum:bushv": 19.351440293236426,
+            "m:Qsum:bushv:A": 19.351440293236426,
+            "m:Qsum:bushv:B": 19.351440293236426,
+            "m:Qsum:bushv:C": 19.351440293236426,
+            "m:P:buslv:A": -29.99997945170054,
+            "m:P:buslv:B": -29.99997945170054,
+            "m:P:buslv:C": -29.99997945170054,
+            "m:Q:buslv:A": -14.999799506219425,
+            "m:Q:buslv:B": -14.999799506219425,
+            "m:Q:buslv:C": -14.999799506219425,
+            "m:Psum:buslv": -29.99997945170054,
+            "m:Psum:buslv:A": -29.99997945170054,
+            "m:Psum:buslv:B": -29.99997945170054,
+            "m:Psum:buslv:C": -29.99997945170054,
+            "m:Qsum:buslv": -14.999799506219425,
+            "m:Qsum:buslv:A": -14.999799506219425,
+            "m:Qsum:buslv:B": -14.999799506219425,
+            "m:Qsum:buslv:C": -14.999799506219425
+          },
+          "terminals": {
+            "bushv": "BUS4",
+            "buslv": "BUS7"
+          }
+        }
+      ],
+      "ElmGenstat": [],
+      "ElmXnet": [],
+      "ElmVac": [
+        {
+          "name": "AC Voltage Source",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\AC Voltage Source.ElmVac",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -4.9290503181000105,
+            "m:Q:bus1": 29.506545428302434,
+            "m:P:bus1:A": -4.9290503181000105,
+            "m:P:bus1:B": -4.9290503181000105,
+            "m:P:bus1:C": -4.9290503181000105,
+            "m:Q:bus1:A": 29.506545428302434,
+            "m:Q:bus1:B": 29.506545428302434,
+            "m:Q:bus1:C": 29.506545428302434,
+            "m:Psum:bus1": -4.9290503181000105,
+            "m:Psum:bus1:A": -4.9290503181000105,
+            "m:Psum:bus1:B": -4.9290503181000105,
+            "m:Psum:bus1:C": -4.9290503181000105,
+            "m:Qsum:bus1": 29.506545428302434,
+            "m:Qsum:bus1:A": 29.506545428302434,
+            "m:Qsum:bus1:B": 29.506545428302434,
+            "m:Qsum:bus1:C": 29.506545428302434
+          },
+          "terminals": {
+            "bus1": "BUS2"
+          }
+        }
+      ],
+      "ElmLod": [
+        {
+          "name": "General Load",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\General Load.ElmLod",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 30.0,
+            "m:Q:bus1": 14.999999999999998,
+            "m:P:bus1:A": 30.0,
+            "m:P:bus1:B": 30.0,
+            "m:P:bus1:C": 30.0,
+            "m:Q:bus1:A": 14.999999999999998,
+            "m:Q:bus1:B": 14.999999999999998,
+            "m:Q:bus1:C": 14.999999999999998,
+            "m:Psum:bus1": 30.0,
+            "m:Psum:bus1:A": 30.0,
+            "m:Psum:bus1:B": 30.0,
+            "m:Psum:bus1:C": 30.0,
+            "m:Qsum:bus1": 14.999999999999998,
+            "m:Qsum:bus1:A": 14.999999999999998,
+            "m:Qsum:bus1:B": 14.999999999999998,
+            "m:Qsum:bus1:C": 14.999999999999998
+          },
+          "terminals": {
+            "bus1": "BUS5"
+          }
+        },
+        {
+          "name": "Load1",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Load1.ElmLod",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 29.999999999999996,
+            "m:Q:bus1": 14.999999999999998,
+            "m:P:bus1:A": 29.999999999999996,
+            "m:P:bus1:B": 29.999999999999996,
+            "m:P:bus1:C": 29.999999999999996,
+            "m:Q:bus1:A": 14.999999999999998,
+            "m:Q:bus1:B": 14.999999999999998,
+            "m:Q:bus1:C": 14.999999999999998,
+            "m:Psum:bus1": 29.999999999999996,
+            "m:Psum:bus1:A": 29.999999999999996,
+            "m:Psum:bus1:B": 29.999999999999996,
+            "m:Psum:bus1:C": 29.999999999999996,
+            "m:Qsum:bus1": 14.999999999999998,
+            "m:Qsum:bus1:A": 14.999999999999998,
+            "m:Qsum:bus1:B": 14.999999999999998,
+            "m:Qsum:bus1:C": 14.999999999999998
+          },
+          "terminals": {
+            "bus1": "BUS7"
+          }
+        }
+      ],
+      "ElmShnt": [
+        {
+          "name": "Filter1",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\Filter1.ElmShnt",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 4.8038770072977854e-08,
+            "m:Q:bus1": -3.4580492453194833,
+            "m:P:bus1:A": 4.8038770072977854e-08,
+            "m:P:bus1:B": 4.8038770072977854e-08,
+            "m:P:bus1:C": 4.8038770072977854e-08,
+            "m:Q:bus1:A": -3.4580492453194833,
+            "m:Q:bus1:B": -3.4580492453194833,
+            "m:Q:bus1:C": -3.4580492453194833,
+            "m:Psum:bus1": 4.8038770072977854e-08,
+            "m:Psum:bus1:A": 4.8038770072977854e-08,
+            "m:Psum:bus1:B": 4.8038770072977854e-08,
+            "m:Psum:bus1:C": 4.8038770072977854e-08,
+            "m:Qsum:bus1": -3.4580492453194833,
+            "m:Qsum:bus1:A": -3.4580492453194833,
+            "m:Qsum:bus1:B": -3.4580492453194833,
+            "m:Qsum:bus1:C": -3.4580492453194833
+          },
+          "terminals": {
+            "bus1": "LV"
+          }
+        },
+        {
+          "name": "Filter2",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\Filter2.ElmShnt",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 5.840726791106476e-09,
+            "m:Q:bus1": -3.456545270174001,
+            "m:P:bus1:A": 5.840726791106476e-09,
+            "m:P:bus1:B": 5.840726791106476e-09,
+            "m:P:bus1:C": 5.840726791106476e-09,
+            "m:Q:bus1:A": -3.456545270174001,
+            "m:Q:bus1:B": -3.456545270174001,
+            "m:Q:bus1:C": -3.456545270174001,
+            "m:Psum:bus1": 5.840726791106476e-09,
+            "m:Psum:bus1:A": 5.840726791106476e-09,
+            "m:Psum:bus1:B": 5.840726791106476e-09,
+            "m:Psum:bus1:C": 5.840726791106476e-09,
+            "m:Qsum:bus1": -3.456545270174001,
+            "m:Qsum:bus1:A": -3.456545270174001,
+            "m:Qsum:bus1:B": -3.456545270174001,
+            "m:Qsum:bus1:C": -3.456545270174001
+          },
+          "terminals": {
+            "bus1": "LV"
+          }
+        }
+      ],
+      "ElmCoup": [
+        {
+          "name": "Breaker/Switch",
+          "path": "\\PC.IntUser\\VeraGrid T4 audit dc3cbb914d\\T4_RMS_CSC_Simple_mdlWIP.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\FSC_CSC_RMS\\Breaker/Switch.ElmCoup",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -66.92542913306322,
+            "m:Q:bus1": -2.4566499293499078e-05,
+            "m:P:bus2": 66.92542913752601,
+            "m:Q:bus2": 2.4566499294387256e-05,
+            "m:P:bus1:A": -66.92542913306322,
+            "m:P:bus1:B": -66.92542913306322,
+            "m:P:bus1:C": -66.92542913306322,
+            "m:Q:bus1:A": -2.4566499293499078e-05,
+            "m:Q:bus1:B": -2.4566499293499078e-05,
+            "m:Q:bus1:C": -2.4566499293499078e-05,
+            "m:Psum:bus1": -66.92542913306322,
+            "m:Psum:bus1:A": -66.92542913306322,
+            "m:Psum:bus1:B": -66.92542913306322,
+            "m:Psum:bus1:C": -66.92542913306322,
+            "m:Qsum:bus1": -2.4566499293499078e-05,
+            "m:Qsum:bus1:A": -2.4566499293499078e-05,
+            "m:Qsum:bus1:B": -2.4566499293499078e-05,
+            "m:Qsum:bus1:C": -2.4566499293499078e-05,
+            "m:P:bus2:A": 66.92542913752601,
+            "m:P:bus2:B": 66.92542913752601,
+            "m:P:bus2:C": 66.92542913752601,
+            "m:Q:bus2:A": 2.4566499294387256e-05,
+            "m:Q:bus2:B": 2.4566499294387256e-05,
+            "m:Q:bus2:C": 2.4566499294387256e-05,
+            "m:Psum:bus2": 66.92542913752601,
+            "m:Psum:bus2:A": 66.92542913752601,
+            "m:Psum:bus2:B": 66.92542913752601,
+            "m:Psum:bus2:C": 66.92542913752601,
+            "m:Qsum:bus2": 2.4566499294387256e-05,
+            "m:Qsum:bus2:A": 2.4566499294387256e-05,
+            "m:Qsum:bus2:B": 2.4566499294387256e-05,
+            "m:Qsum:bus2:C": 2.4566499294387256e-05
+          },
+          "terminals": {
+            "bus1": "BUS1",
+            "bus2": "POI"
+          }
+        }
+      ]
+    }
+  }
+}
