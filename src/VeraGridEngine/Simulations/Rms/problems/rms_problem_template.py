@@ -1334,18 +1334,18 @@ class RmsProblemTemplate(ABC):
         else:
             return complex(0.0, 0.0)
 
-    @staticmethod
-    def injection_takes_part(elm: INJECTION_DEVICE_TYPES) -> bool:
+    def injection_takes_part(self, elm: INJECTION_DEVICE_TYPES) -> bool:
         """Whether an injection's RMS model takes part in the problem.
 
-        An out-of-service injection may own controller states; its subsystem is omitted rather than initialized
-        at zero. A load is kept even out of service: that exception stands in for "an event can connect it" until
-        participation follows the events of the group.
+        An injection out of service at the problem's profile row (t_idx, scn_idx) may own controller states; its
+        subsystem is omitted rather than initialized at zero. The row is the one the injection data reads, so a
+        device takes part exactly when it injects. A load is kept even out of service: that exception stands in for
+        "an event can connect it" until participation follows the events of the group.
 
         :param elm: Injection device.
         :return: True when the problem assembles its model.
         """
-        return bool(elm.active) or isinstance(elm, Load)
+        return bool(elm.get_active_at(self.t_idx, scn_idx=self.scn_idx)) or isinstance(elm, Load)
 
     def get_injection_init_data(self, bus_dict: Dict[Bus, int]) -> Dict[str, complex]:
         injection_init_data: Dict[str, complex] = dict()

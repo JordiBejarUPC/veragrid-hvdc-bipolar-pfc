@@ -784,7 +784,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                 # As in RmsProblemDae: a zero-filled power-flow placeholder (an island left out of the
                 # power flow) is not an operating point, so seed from the bus's stored voltage guess.
                 operating_voltage: complex = complex(
-                    elm.get_voltage_guess_at(t_idx=None, scn_idx=0, use_stored_guess=True)
+                    elm.get_voltage_guess_at(t_idx=self.t_idx, scn_idx=self.scn_idx, use_stored_guess=True)
                 )
             else:
                 operating_voltage = power_flow_voltage

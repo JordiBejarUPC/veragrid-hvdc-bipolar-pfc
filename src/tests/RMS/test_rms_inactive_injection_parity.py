@@ -3,7 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 """Out-of-service injections, and the buses they leave without power, are handled alike by every power-balance
-problem (RmsProblemDae, RmsProblemDaeVec, RmsProblemDaeFullVec and its numba_comp copy)."""
+problem (RmsProblemDae and its numba_comp copy, RmsProblemDaeVec, RmsProblemDaeFullVec and its numba_comp copy)."""
 from __future__ import annotations
 
 from typing import Callable, Dict, List, Tuple
@@ -27,6 +27,8 @@ from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDa
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized import RmsProblemDaeFullVec
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized_numba_comp import (
     RmsProblemDaeFullVec as RmsProblemDaeFullVecNumbaComp)
+from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_numba_comp import (
+    RmsProblemDae as RmsProblemDaeNumbaComp)
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_vectorized import RmsProblemDaeVec
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_template import RmsProblemTemplate
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
@@ -37,8 +39,8 @@ from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_templa
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from tests.RMS.test_rms_terminal_power_assembly import build_supported_vectorized_ac_load_case
 
-# The numba_comp FullVec copy is not in the problem factory, so every problem is built from its class.
-PROBLEM_CLASSES: Tuple[type, ...] = (RmsProblemDae, RmsProblemDaeVec, RmsProblemDaeFullVec,
+# The numba_comp copies are not in the problem factory, so every problem is built from its class.
+PROBLEM_CLASSES: Tuple[type, ...] = (RmsProblemDae, RmsProblemDaeNumbaComp, RmsProblemDaeVec, RmsProblemDaeFullVec,
                                      RmsProblemDaeFullVecNumbaComp)
 
 
@@ -82,19 +84,20 @@ def _grid(kind: str, add_out_of_service: bool) -> Tuple[MultiCircuit, Generator 
 
 
 def _problem(grid: MultiCircuit, problem_class: type, initialize: bool = True,
-             logger: Logger | None = None) -> RmsProblemTemplate:
+             logger: Logger | None = None, t_idx: int | None = None) -> RmsProblemTemplate:
     """Assemble the problem from its class; with initialize, also run its t = 0 consistent initialization.
 
     :param grid: Grid with RMS models.
     :param problem_class: RMS problem class.
     :param initialize: Whether set_events_group runs the consistent initialization.
     :param logger: Problem logger.
+    :param t_idx: Profile row of the problem, or None for the snapshot.
     :return: The assembled problem.
     """
     pf: PowerFlowResults = power_flow(grid, scn_idx=0)
     problem: RmsProblemTemplate = problem_class(grid=grid, options=RmsOptions(
         initialization_method=RmsInitializationMethod.ConsistentNewton, use_block_string_cache=False),
-        pf_results=pf, logger=Logger() if logger is None else logger)
+        pf_results=pf, logger=Logger() if logger is None else logger, t_idx=t_idx)
     if initialize:
         problem.set_events_group(RmsEventsGroup("t0"))
     return problem
@@ -217,3 +220,41 @@ def test_isolated_capacitive_dc_bus_keeps_its_voltage_state(problem_class: type)
     assert matched[bridge - n_states] >= 0
     assert [(entry.msg, entry.severity) for entry in logger.entries if entry.device == dc_bus.name] == [
         ("Isolated active bus", LogSeverity.Warning)]
+
+
+@pytest.mark.parametrize("snapshot_active", (True, False), ids=("in_service_then_out", "out_of_service_then_in"))
+@pytest.mark.parametrize("problem_class", PROBLEM_CLASSES)
+def test_participation_follows_the_profile_row(problem_class: type, snapshot_active: bool) -> None:
+    """At each profile row an injection takes part exactly when it is in service at that row, whatever its snapshot
+    state: row 0 equals the snapshot, row 1 flips it."""
+    grid, _, _ = _grid("generator", add_out_of_service=False)
+    machine: Generator = _add_generator(grid, grid.buses[1], "G2", snapshot_active)
+    grid.create_profiles(steps=2, step_length=1.0, step_unit="h")
+    machine.active_prof = np.array((snapshot_active, not snapshot_active))
+    reference_grid, _, _ = _grid("generator", add_out_of_service=False)
+    reference_grid.create_profiles(steps=2, step_length=1.0, step_unit="h")
+    for t_idx, active in ((0, snapshot_active), (1, not snapshot_active)):
+        problem: RmsProblemTemplate = _problem(grid, problem_class, initialize=False, t_idx=t_idx)
+        assert problem.injection_takes_part(machine) == active
+        assert all((uid in problem.uid2idx_vars) == active for uid in _model_uids(machine))
+        if not active:
+            # Registration follows the row (the power flow is the snapshot's): at a row where the device is out of
+            # service the problem has the sizes of the grid without it.
+            reference: RmsProblemTemplate = _problem(reference_grid, problem_class, initialize=False, t_idx=t_idx)
+            assert len(problem.state_vars) == len(reference.state_vars)
+            assert len(problem.algebraic_vars) == len(reference.algebraic_vars)
+
+
+@pytest.mark.parametrize("problem_class", PROBLEM_CLASSES)
+def test_lonely_bus_is_seeded_from_the_problem_row(problem_class: type) -> None:
+    """A bus left out of the power flow (zero placeholder) is seeded from its stored guess at the problem's row."""
+    grid, _ = build_supported_vectorized_ac_load_case()
+    lonely: Bus = Bus(name="lonely", Vnom=10.0)
+    grid.buses.insert(0, lonely)
+    initialize_bus_rms(bus=lonely, vf=grid.var_factory)
+    _add_generator(grid, grid.buses[2], "G1", True)
+    grid.create_profiles(steps=2, step_length=1.0, step_unit="h")
+    lonely.Vm0_prof = np.array((1.0, 0.93))
+    for t_idx, vm in ((0, 1.0), (1, 0.93)):
+        problem: RmsProblemTemplate = _problem(grid, problem_class, initialize=False, t_idx=t_idx)
+        assert problem.init_guess[lonely.rms_model.E(VarPowerFlowReferenceType.Vm).uid] == pytest.approx(vm)
