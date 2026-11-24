@@ -805,96 +805,13 @@ class MultiCircuit(Assets):
         """
         Returns a deep (true) copy of this circuit.
         """
-        cpy = MultiCircuit(name=self.name, Sbase=self.Sbase, fbase=self.fBase, idtag=self.idtag)
+        # Copy the complete asset graph with one memo so shared references stay shared.
+        cpy: MultiCircuit = copy.deepcopy(self)
 
-        # TODO: make this list automatic
-        ppts = ['branch_groups',
-                'lines',
-                'dc_lines',
-                'transformers2w',
-                'hvdc_lines',
-                'vsc_devices',
-                'upfc_devices',
-                'switch_devices',
-                'transformers3w',
-                'windings',
-                'series_reactances',
-                'buses',
-                'loads',
-                'generators',
-                'external_grids',
-                'shunts',
-                'batteries',
-                'static_generators',
-                'current_injections',
-                'controllable_shunts',
-                # 'connectivity_nodes',
-                'bus_bars',
-                'overhead_line_types',
-                'wire_types',
-                'underground_cable_constructions',
-                'underground_cable_types',
-                'sequence_line_types',
-                'transformer_types',
-                'substations',
-                'voltage_levels',
-                'areas',
-                'zones',
-                'countries',
-                'communities',
-                'regions',
-                'municipalities',
-                'time_profile',
-                'contingencies',
-                'contingency_groups',
-                'short_circuit_event',
-                'investments',
-                'investments_groups',
-                'technologies',
-                'fuels',
-                'emission_gases',
-                # 'generators_technologies',
-                # 'generators_fuels',
-                # 'generators_emissions',
-                'fluid_nodes',
-                'fluid_paths',
-                'pi_measurements',
-                'qi_measurements',
-                'vm_measurements',
-                'pf_measurements',
-                'qf_measurements',
-                'if_measurements',
-                'modelling_authorities',
-                'diagrams',
-                'var_factory',
-                'manufacturer_native_models',
-                'rms_models',
-                'emt_models',
-                'fmu_templates',
-                'rms_events',
-                'emt_events',
-                'rms_events_groups',
-                'emt_events_groups',
-                ]
-
-        copy_memo = dict()
-        for pr in ppts:
-            if pr != 'diagrams':
-                setattr(cpy, pr, copy.deepcopy(getattr(self, pr), copy_memo))
-
-        cpy._scenarios = [scenario.copy() for scenario in self._scenarios]
-        cpy._overcurrent_relays = copy.deepcopy(self._overcurrent_relays, copy_memo)
-        cpy._fuses = copy.deepcopy(self._fuses, copy_memo)
-        cpy._reclosers = copy.deepcopy(self._reclosers, copy_memo)
-        cpy._protection_coordination_pairs = copy.deepcopy(self._protection_coordination_pairs, copy_memo)
-        cpy._protection_device_groups = copy.deepcopy(self._protection_device_groups, copy_memo)
-        cpy._protection_group_members = copy.deepcopy(self._protection_group_members, copy_memo)
-        cpy._protection_sequence_cases = copy.deepcopy(self._protection_sequence_cases, copy_memo)
-
+        # Rebind device and diagram references to the canonical copied assets.
         cpy.rebind_internal_device_references()
-
-        obj_dict = cpy.get_all_elements_dict_by_type(add_locations=True)
-        cpy.diagrams = dev.copy_diagrams(self.diagrams, obj_dict=obj_dict)
+        cpy.diagrams = dev.copy_diagrams(
+            self.diagrams, obj_dict=cpy.get_all_elements_dict_by_type(add_locations=True))
 
         return cpy
 
@@ -902,9 +819,7 @@ class MultiCircuit(Assets):
         """
         Rebind copied device-pointer properties to the canonical objects in this circuit.
 
-        ``MultiCircuit.copy()`` copies device lists independently for historical compatibility.
-        Any pointer crossing from one list to another must therefore be repaired by idtag after
-        all lists have been copied.
+        Resolve device pointers by idtag after copying or importing the complete circuit.
         """
         objects_by_idtag, _ = self.get_all_elements_dict()
 
