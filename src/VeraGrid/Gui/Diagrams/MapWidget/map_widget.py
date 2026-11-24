@@ -479,7 +479,8 @@ class MapWidget(QWidget):
                  start_level: int,
                  editor: GridMapWidget,
                  zoom_callback: Callable[[int], None],
-                 position_callback: Callable[[float, float, float, float], None]):
+                 position_callback: Callable[[float, float, float, float], None],
+                 scale_callback: Callable[[], None] | None = None):
         """
         Initialize the widget.
         :param parent: the GUI parent widget
@@ -521,6 +522,7 @@ class MapWidget(QWidget):
         # callbacks
         self.zoom_callback: Callable[[int], None] = zoom_callback
         self.position_callback: Callable[[float, float, float, float], None] = position_callback
+        self.scale_callback: Callable[[], None] | None = scale_callback
 
         # define position and tile coords of the "key" tile
         self.key_tile_left = 0  # tile coordinates of key tile
@@ -1679,6 +1681,10 @@ class MapWidget(QWidget):
         self.view.scale(scale_factor, scale_factor)
         self.view.center_schema()
         self.view.update_label_position()
+        if self.scale_callback is not None:
+            self.scale_callback()
+        else:
+            pass
         return True
 
     def apply_fractional_zoom_steps(self, steps: float, view_x: float | None = None, view_y: float | None = None) -> bool:
@@ -1755,6 +1761,10 @@ class MapWidget(QWidget):
         self.view.scale(overlay_scale_factor, overlay_scale_factor)
         self.view.center_schema()
         self.view.update_label_position()
+        if self.scale_callback is not None:
+            self.scale_callback()
+        else:
+            pass
         self.update()
 
         return True

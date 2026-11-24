@@ -77,7 +77,7 @@ import VeraGrid.Gui.Visualization.visualization as viz
 import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.Diagrams.graphics_manager import ALL_MAP_GRAPHICS
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
-from VeraGrid.Gui.Diagrams.MapSettings.map_settings_window import MapSettingsWindow
+from VeraGrid.Gui.Diagrams.MapSettings.map_settings_window import MapSettingsWindow, MapSizePreset
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.openfreemap import OpenFreeMapTiles
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapLayer
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
@@ -304,13 +304,18 @@ class GridMapWidget(BaseDiagramWidget):
             tile_src = OpenFreeMapTiles(tile_src.base_tiles_dir, tile_src.style, False, MapLayer(self.diagram.map_layers))
         else:
             pass
+        self._device_sizes_ready: bool = False
+        self._last_branch_width: float | None = None
+        self._last_arrow_width: float | None = None
+        self._last_substation_width: float | None = None
         # declare the map
         self.map = MapWidget(parent=self,
                              tile_src=tile_src,
                              start_level=render_level,
                              editor=self,
                              zoom_callback=self.zoom_callback,
-                             position_callback=self.position_callback)
+                             position_callback=self.position_callback,
+                             scale_callback=self.update_automatic_device_sizes)
         self.register_video_time_label_canvas(view=self.map.view)
         # Scope navigation and selection to the map canvas.
         center_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+E"), self.map.view)
@@ -357,6 +362,12 @@ class GridMapWidget(BaseDiagramWidget):
         self.presets_menu_button: QToolButton = gf.create_menu_button(
             self, self.map_toolbar, country_action, [country_action, region_action, municipality_action, street_action])
         self.presets_menu_button.setIconSize(self.map_toolbar.iconSize())
+        self.presets_menu_button.setEnabled(not self.diagram.automatic_device_scaling)
+        self.automatic_scaling_action: QAction = self.map_toolbar.addAction(
+            QIcon(':/Icons/icons/map_autoscale.png'), self.tr('Automatically scale grid elements'))
+        self.automatic_scaling_action.setCheckable(True)
+        self.automatic_scaling_action.setChecked(self.diagram.automatic_device_scaling)
+        self.automatic_scaling_action.toggled.connect(self.set_automatic_device_scaling)
         self.substation_names_action: QAction = self.map_toolbar.addAction(
             QIcon(':/Icons/icons/schematic_labels.png'), self.tr('Show substation names'))
         self.substation_names_action.setCheckable(True)
@@ -415,10 +426,9 @@ class GridMapWidget(BaseDiagramWidget):
                                 latitude=self.diagram.latitude)
 
         self.center()
-        self._last_branch_width: float | None = None
-        self._last_arrow_width: float | None = None
-        self._last_substation_width: float | None = None
         self._settings_window: MapSettingsWindow | None = None
+        self._device_sizes_ready = True
+        self.update_device_sizes()
 
     def populate_diagram_context_menu(self, menu: QMenu) -> None:
         """
@@ -514,6 +524,32 @@ class GridMapWidget(BaseDiagramWidget):
         else:
             pass
 
+    def set_automatic_device_scaling(self, enabled: bool) -> None:
+        """Switch between automatic and manually configured map graphic sizes.
+
+        :param enabled: Keep graphic sizes readable as the map zoom changes.
+        :return: None.
+        """
+        self.diagram.automatic_device_scaling = enabled
+        self.presets_menu_button.setEnabled(not enabled)
+        with QSignalBlocker(self.automatic_scaling_action):
+            self.automatic_scaling_action.setChecked(enabled)
+        if is_dialog_available(self._settings_window):
+            self._settings_window.update_size_controls()
+        else:
+            pass
+        self.update_device_sizes()
+
+    def update_automatic_device_sizes(self) -> None:
+        """Recalculate automatic sizes after the map's zoom transform changes.
+
+        :return: None.
+        """
+        if self._device_sizes_ready and self.diagram.automatic_device_scaling:
+            self.update_device_sizes()
+        else:
+            pass
+
     def set_country_preset(self) -> None:
         """Apply the country-scale graphic sizes.
 
@@ -583,6 +619,7 @@ class GridMapWidget(BaseDiagramWidget):
         self.diagram = diagram
         with QSignalBlocker(self.substation_names_action):
             self.substation_names_action.setChecked(diagram.show_substation_names)
+        self.set_automatic_device_scaling(diagram.automatic_device_scaling)
 
     def set_data(self, diagram: MapDiagram) -> None:
         """Replace the map and synchronize its toolbar toggle.
@@ -593,6 +630,10 @@ class GridMapWidget(BaseDiagramWidget):
         super().set_data(diagram)
         with QSignalBlocker(self.substation_names_action):
             self.substation_names_action.setChecked(diagram.show_substation_names)
+        self._last_branch_width = None
+        self._last_arrow_width = None
+        self._last_substation_width = None
+        self.set_automatic_device_scaling(diagram.automatic_device_scaling)
 
     def delete_element_utility_function(self,
                                         device: ALL_DEV_TYPES,
@@ -955,7 +996,7 @@ class GridMapWidget(BaseDiagramWidget):
                                                  lat=lat,
                                                  lon=lon,
                                                  index=index,
-                                                 r=self.diagram.min_branch_width)
+                                                 r=self.get_branch_width())
 
         self.graphics_manager.add_device(elm=api_object, graphic=graphic_object)
 
@@ -1152,6 +1193,7 @@ class GridMapWidget(BaseDiagramWidget):
 
         # create the nodes
         line_container.draw_all()
+        line_container.set_width_scale(width=self.get_branch_width(), arrow_width=self.get_arrow_scale())
 
         # there is nt need to add to the scene
         return line_container
@@ -1168,6 +1210,7 @@ class GridMapWidget(BaseDiagramWidget):
 
         # create the nodes
         line_container.draw_all()
+        line_container.set_width_scale(width=self.get_branch_width(), arrow_width=self.get_arrow_scale())
 
         # there is not need to add to the scene
 
@@ -1185,6 +1228,7 @@ class GridMapWidget(BaseDiagramWidget):
 
         # create the nodes
         line_container.draw_all()
+        line_container.set_width_scale(width=self.get_branch_width(), arrow_width=self.get_arrow_scale())
 
         # there is not need to add to the scene
 
@@ -1202,6 +1246,7 @@ class GridMapWidget(BaseDiagramWidget):
 
         # create the nodes
         line_container.draw_all()
+        line_container.set_width_scale(width=self.get_branch_width(), arrow_width=self.get_arrow_scale())
 
         # there is not need to add to the scene
 
@@ -1224,7 +1269,7 @@ class GridMapWidget(BaseDiagramWidget):
                                                api_object=api_object,
                                                lat=lat,
                                                lon=lon,
-                                               size=self.diagram.min_bus_width,
+                                               size=self.get_substation_scale(),
                                                draw_labels=draw_labels)
 
         self.graphics_manager.add_device(elm=api_object,
@@ -1277,7 +1322,7 @@ class GridMapWidget(BaseDiagramWidget):
             api_object=api_object,
             lat=lat,
             lon=lon,
-            size=self.diagram.min_bus_width
+            size=self.get_substation_scale()
         )
 
         self.graphics_manager.add_device(elm=api_object,
@@ -1303,7 +1348,7 @@ class GridMapWidget(BaseDiagramWidget):
             api_object=api_object,
             lat=lat,
             lon=lon,
-            size=self.diagram.min_bus_width
+            size=self.get_substation_scale()
         )
 
         self.graphics_manager.add_device(elm=api_object,
@@ -1329,7 +1374,7 @@ class GridMapWidget(BaseDiagramWidget):
             api_object=api_object,
             lat=lat,
             lon=lon,
-            size=self.diagram.min_bus_width
+            size=self.get_substation_scale()
         )
 
         self.graphics_manager.add_device(elm=api_object,
@@ -1355,7 +1400,7 @@ class GridMapWidget(BaseDiagramWidget):
             api_object=api_object,
             lat=lat,
             lon=lon,
-            size=self.diagram.min_bus_width
+            size=self.get_substation_scale()
         )
 
         self.graphics_manager.add_device(elm=api_object,
@@ -1381,7 +1426,7 @@ class GridMapWidget(BaseDiagramWidget):
             api_object=api_object,
             lat=lat,
             lon=lon,
-            size=self.diagram.min_bus_width
+            size=self.get_substation_scale()
         )
 
         self.graphics_manager.add_device(elm=api_object,
@@ -1636,38 +1681,50 @@ class GridMapWidget(BaseDiagramWidget):
             if ok:
                 self.new_substation_diagram(substation=se_object)
 
+    def get_automatic_map_size(self, size_index: int) -> float:
+        """Interpolate the existing scale presets at the current map zoom.
+
+        :param size_index: Index of the size in a map preset.
+        :return: Graphic size in map scene units.
+        """
+        zoom: float = self.map.level + math.log2(self.map.fractional_zoom)
+        country: tuple = MapSizePreset.Country.value
+        region: tuple = MapSizePreset.Region.value
+        municipality: tuple = MapSizePreset.Municipality.value
+        street: tuple = MapSizePreset.Street.value
+        if zoom <= country[0]:
+            return country[size_index] * 2.0 ** (country[0] - zoom)
+        elif zoom >= street[0]:
+            return street[size_index] * 2.0 ** (street[0] - zoom)
+        elif zoom <= region[0]:
+            lower, upper = country, region
+        elif zoom <= municipality[0]:
+            lower, upper = region, municipality
+        else:
+            lower, upper = municipality, street
+        fraction: float = (zoom - lower[0]) / (upper[0] - lower[0])
+        return lower[size_index] * (upper[size_index] / lower[size_index]) ** fraction
+
     def get_branch_width(self) -> float:
         """
         Get the desired branch width
         :return:
         """
-        max_zoom = self.map.max_level
-        min_zoom = self.map.min_level
-        zoom = self.map.zoom_factor
-        scale = self.diagram.min_branch_width + (zoom - min_zoom) / (max_zoom - min_zoom)
-        return scale
+        return self.get_automatic_map_size(3) if self.diagram.automatic_device_scaling else self.diagram.min_branch_width
 
     def get_arrow_scale(self) -> float:
         """
         Get the desired branch width
         :return:
         """
-        max_zoom = self.map.max_level
-        min_zoom = self.map.min_level
-        zoom = self.map.zoom_factor
-        scale = self.diagram.arrow_size + (zoom - min_zoom) / (max_zoom - min_zoom)
-        return scale
+        return self.get_automatic_map_size(5) if self.diagram.automatic_device_scaling else self.diagram.arrow_size
 
     def get_substation_scale(self) -> float:
         """
         Get the desired branch width
         :return:
         """
-        max_zoom = self.map.max_level
-        min_zoom = self.map.min_level
-        zoom = self.map.zoom_factor
-        scale = self.diagram.min_bus_width + (zoom - min_zoom) / (max_zoom - min_zoom)
-        return scale
+        return self.get_automatic_map_size(1) if self.diagram.automatic_device_scaling else self.diagram.min_bus_width
 
     def update_device_sizes(self, asynchronously: bool = True) -> None:
         """
@@ -1691,9 +1748,9 @@ class GridMapWidget(BaseDiagramWidget):
         Update the devices' sizes
         :return:
         """
-        branch_width = self.diagram.min_branch_width  # self.get_branch_width()
-        arrow_width = self.diagram.arrow_size  # self.get_arrow_scale()
-        se_width = self.diagram.min_bus_width  # self.get_substation_scale()
+        branch_width: float = self.get_branch_width()
+        arrow_width: float = self.get_arrow_scale()
+        se_width: float = self.get_substation_scale()
 
         if self._last_branch_width == branch_width and self._last_arrow_width == arrow_width and self._last_substation_width == se_width:
             return
@@ -1730,7 +1787,6 @@ class GridMapWidget(BaseDiagramWidget):
                             DeviceType.StaticGeneratorDevice]:
                 data: Dict[str, SubstationGraphicItem] = self.graphics_manager.get_device_type_dict(dev_tpe)
                 for se_key, elm_graphics in data.items():
-                    elm_graphics.set_api_object_color()
                     elm_graphics.set_size(r=se_width)
 
             self._last_branch_width = branch_width
@@ -1942,7 +1998,7 @@ class GridMapWidget(BaseDiagramWidget):
         #         latitudes[i] = bus.latitude
         #         nodes_dict[bus.name] = (bus.latitude, bus.longitude)
 
-        arrow_size = self.diagram.arrow_size  # self.get_arrow_scale()
+        arrow_size: float = self.get_arrow_scale()
 
         # Try colouring the branches
         if self.circuit.get_branch_number(add_hvdc=False, add_vsc=False, add_switch=True):
@@ -1996,7 +2052,7 @@ class GridMapWidget(BaseDiagramWidget):
 
                     color = QColor(r, g, b, a)
                     style = Qt.PenStyle.SolidLine
-                    if use_flow_based_width:
+                    if use_flow_based_width and not self.diagram.automatic_device_scaling:
                         weight = int(
                             np.floor(min_branch_width + Sfnorm[i] * (max_branch_width - min_branch_width) * 0.1)
                         )
@@ -2047,7 +2103,7 @@ class GridMapWidget(BaseDiagramWidget):
 
                     color = QColor(r, g, b, a)
                     style = Qt.PenStyle.SolidLine
-                    if use_flow_based_width:
+                    if use_flow_based_width and not self.diagram.automatic_device_scaling:
                         weight = int(
                             np.floor(min_branch_width + Sfnorm[i] * (max_branch_width - min_branch_width) * 0.1)
                         )

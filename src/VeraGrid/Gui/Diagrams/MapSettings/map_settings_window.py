@@ -3,6 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 from typing import TYPE_CHECKING
+from enum import Enum
 
 from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import QCheckBox, QDialog, QGroupBox, QVBoxLayout
@@ -18,6 +19,15 @@ if TYPE_CHECKING:
     from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget
 
 
+class MapSizePreset(Enum):
+    """Graphic sizes and representative zoom levels for map scales."""
+
+    Country = (6, 2.0, 8.0, 1.0, 3.0, 1.5)
+    Region = (10, 1.0, 2.0, 0.1, 0.2, 0.15)
+    Municipality = (14, 0.1, 0.2, 0.01, 0.02, 0.015)
+    Street = (18, 0.01, 0.02, 0.001, 0.002, 0.0015)
+
+
 class MapSettingsWindow(QDialog):
     """Settings window owned by one map diagram."""
 
@@ -31,6 +41,9 @@ class MapSettingsWindow(QDialog):
         self.editor: GridMapWidget = editor
         self.ui: Ui_MapSettingsWindow = Ui_MapSettingsWindow()
         self.ui.setupUi(self)
+        self.automatic_scaling_checkbox: QCheckBox = QCheckBox(self.tr('Automatically scale grid elements'), self)
+        self.ui.verticalLayout.insertWidget(2, self.automatic_scaling_checkbox)
+        self.automatic_scaling_checkbox.toggled.connect(self.editor.set_automatic_device_scaling)
         self.layers_group: QGroupBox = QGroupBox(self.tr('Map layers'), self)
         layers_layout: QVBoxLayout = QVBoxLayout(self.layers_group)
         self.layer_checkboxes: list[tuple[MapLayer, QCheckBox]] = list()
@@ -60,6 +73,7 @@ class MapSettingsWindow(QDialog):
         self.ui.max_node_size_spinBox.setValue(editor.diagram.max_bus_width)
         self.ui.arrow_size_size_spinBox.setValue(editor.diagram.arrow_size)
         self.ui.branch_width_based_on_flow_checkBox.setChecked(editor.diagram.use_flow_based_width)
+        self.update_size_controls()
         self.ui.palette_comboBox.currentIndexChanged.connect(self.set_palette)
         self.ui.redraw_pushButton.clicked.connect(self.redraw)
         self.ui.min_branch_size_spinBox.valueChanged.connect(self.set_sizes)
@@ -91,6 +105,21 @@ class MapSettingsWindow(QDialog):
                     checkbox.setToolTip('')
             else:
                 checkbox.setEnabled(False)
+
+    def update_size_controls(self) -> None:
+        """Show whether the diagram's size controls are automatic or manual.
+
+        :return: None.
+        """
+        automatic: bool = self.editor.diagram.automatic_device_scaling
+        with QSignalBlocker(self.automatic_scaling_checkbox):
+            self.automatic_scaling_checkbox.setChecked(automatic)
+        self.ui.min_branch_size_spinBox.setEnabled(not automatic)
+        self.ui.max_branch_size_spinBox.setEnabled(not automatic)
+        self.ui.min_node_size_spinBox.setEnabled(not automatic)
+        self.ui.max_node_size_spinBox.setEnabled(not automatic)
+        self.ui.arrow_size_size_spinBox.setEnabled(not automatic)
+        self.ui.branch_width_based_on_flow_checkBox.setEnabled(not automatic)
 
     def set_layers(self) -> None:
         """Apply the checked vector-layer groups to this map.
@@ -128,50 +157,47 @@ class MapSettingsWindow(QDialog):
                                          min_bus_width=self.ui.min_node_size_spinBox.value(),
                                          max_bus_width=self.ui.max_node_size_spinBox.value(),
                                          arrow_size=self.ui.arrow_size_size_spinBox.value())
+        self.editor.update_device_sizes()
 
     def set_country_preset(self) -> None:
         """Set country-scale drawing sizes.
 
         :return: None.
         """
-        self.set_preset(min_node=2.0, max_node=8.0, min_branch=1.0, max_branch=3.0, arrow=1.5)
+        self.set_preset(MapSizePreset.Country)
 
     def set_region_preset(self) -> None:
         """Set region-scale drawing sizes.
 
         :return: None.
         """
-        self.set_preset(min_node=1.0, max_node=2.0, min_branch=0.1, max_branch=0.2, arrow=0.15)
+        self.set_preset(MapSizePreset.Region)
 
     def set_municipality_preset(self) -> None:
         """Set municipality-scale drawing sizes.
 
         :return: None.
         """
-        self.set_preset(min_node=0.1, max_node=0.2, min_branch=0.01, max_branch=0.02, arrow=0.015)
+        self.set_preset(MapSizePreset.Municipality)
 
     def set_street_preset(self) -> None:
         """Set street-scale drawing sizes.
 
         :return: None.
         """
-        self.set_preset(min_node=0.01, max_node=0.02, min_branch=0.001, max_branch=0.002, arrow=0.0015)
+        self.set_preset(MapSizePreset.Street)
 
-    def set_preset(self, min_node: float, max_node: float, min_branch: float, max_branch: float, arrow: float) -> None:
+    def set_preset(self, preset: MapSizePreset) -> None:
         """Set every size control for one map scale preset.
 
-        :param min_node: Minimum node size.
-        :param max_node: Maximum node size.
-        :param min_branch: Minimum branch size.
-        :param max_branch: Maximum branch size.
-        :param arrow: Branch-arrow size.
+        :param preset: Map scale and its size values.
         :return: None.
         """
-        self.ui.min_node_size_spinBox.setValue(min_node)
-        self.ui.max_node_size_spinBox.setValue(max_node)
-        self.ui.min_branch_size_spinBox.setValue(min_branch)
-        self.ui.max_branch_size_spinBox.setValue(max_branch)
-        self.ui.arrow_size_size_spinBox.setValue(arrow)
+        self.ui.min_node_size_spinBox.setValue(preset.value[1])
+        self.ui.max_node_size_spinBox.setValue(preset.value[2])
+        self.ui.min_branch_size_spinBox.setValue(preset.value[3])
+        self.ui.max_branch_size_spinBox.setValue(preset.value[4])
+        self.ui.arrow_size_size_spinBox.setValue(preset.value[5])
 
     def redraw(self) -> None:
         """Redraw the owned map using its current graphics settings.

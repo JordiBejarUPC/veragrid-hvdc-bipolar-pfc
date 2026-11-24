@@ -412,6 +412,28 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
     assert first.export_menu_button.popupMode() == QtWidgets.QToolButton.ToolButtonPopupMode.MenuButtonPopup
     assert first.presets_menu_button.popupMode() == QtWidgets.QToolButton.ToolButtonPopupMode.MenuButtonPopup
     assert len(first.presets_menu_button.menu().actions()) == 4
+    assert first.automatic_scaling_action.isChecked()
+    assert not first.automatic_scaling_action.icon().isNull()
+    assert not first.presets_menu_button.isEnabled()
+    graphic = first.graphics_manager.query(substation)
+    assert first.map.apply_zoom_level(10)
+    assert abs(graphic.size - 1.0) < 0.00001
+    assert abs(first.get_branch_width() - 0.1) < 0.00001
+    assert abs(first.get_arrow_scale() - 0.15) < 0.00001
+    first.zoom_in()
+    assert abs(graphic.size - 0.1 ** 0.25) < 0.00001
+    assert first.map.apply_fractional_zoom_steps(0.5)
+    assert abs(graphic.size - 0.1 ** 0.375) < 0.00001
+    assert first.map.apply_zoom_level(14)
+    assert abs(graphic.size - 0.1) < 0.00001
+    assert abs(first.get_branch_width() - 0.01) < 0.00001
+    assert abs(first.get_arrow_scale() - 0.015) < 0.00001
+    first.automatic_scaling_action.setChecked(False)
+    assert first.presets_menu_button.isEnabled()
+    assert graphic.size == first.diagram.min_bus_width
+    manual_size: float = graphic.size
+    first.zoom_in()
+    assert graphic.size == manual_size
     first.tile_provider_combo.setCurrentIndex(1)
     assert first.diagram.tile_source == first.tile_provider_combo.currentText()
     assert first.map.tile_src.tile_set_name == first.diagram.tile_source
@@ -423,6 +445,14 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
     settings = first.get_settings_window()
     assert settings.findChild(QtWidgets.QComboBox, 'tile_provider_comboBox') is None
     assert settings.findChild(QtWidgets.QPushButton, 'preset1_pushButton') is None
+    assert not settings.automatic_scaling_checkbox.isChecked()
+    assert settings.ui.min_node_size_spinBox.isEnabled()
+    settings.automatic_scaling_checkbox.setChecked(True)
+    assert first.automatic_scaling_action.isChecked()
+    assert not settings.ui.min_node_size_spinBox.isEnabled()
+    assert not first.presets_menu_button.isEnabled()
+    settings.automatic_scaling_checkbox.setChecked(False)
+    assert graphic.size == first.diagram.min_bus_width
     assert settings.layers_group.isEnabled()
     roads_checkbox: QtWidgets.QCheckBox = next(box for layer, box in settings.layer_checkboxes if layer == MapLayer.Roads)
     old_cache: str = first.map.tile_src.tiles_dir
@@ -449,6 +479,8 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
     assert not reloaded.diagrams[1].show_substation_names
     assert reloaded.diagrams[0].tile_source == first.diagram.tile_source
     assert not MapLayer(reloaded.diagrams[0].map_layers) & MapLayer.Roads
+    assert not reloaded.diagrams[0].automatic_device_scaling
+    assert reloaded.diagrams[1].automatic_device_scaling
     gui.remove_all_diagrams()
     gui.circuit = reloaded
     gui.create_circuit_stored_diagrams()
@@ -458,6 +490,8 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
                                                if layer == MapLayer.Roads)
     assert not restored_roads.isChecked()
     assert not restored.map.tile_src.layers & MapLayer.Roads
+    assert not restored.automatic_scaling_action.isChecked()
+    assert restored.presets_menu_button.isEnabled()
     gui.stop_all_threads()
 
 

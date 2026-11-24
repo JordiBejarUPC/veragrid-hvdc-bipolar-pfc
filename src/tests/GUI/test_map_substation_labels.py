@@ -47,6 +47,13 @@ class MapLabelEditor:
         """
         self.scene.addItem(graphic_object)
 
+    def get_substation_scale(self) -> float:
+        """Provide the map's substation size for the test fixture.
+
+        :return: Substation size in scene units.
+        """
+        return self.diagram.min_bus_width
+
     def to_x_y(self, lat: float, lon: float) -> tuple[float, float]:
         """Map geographic coordinates to the test scene.
 
