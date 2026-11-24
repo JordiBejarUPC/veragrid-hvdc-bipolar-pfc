@@ -8,7 +8,7 @@ from typing import List, TYPE_CHECKING, Tuple, Union
 from PySide6 import QtWidgets
 from PySide6.QtWidgets import QMenu, QGraphicsSceneContextMenuEvent, QGraphicsSceneMouseEvent, QGraphicsRectItem
 from PySide6.QtCore import Qt, QPointF
-from PySide6.QtGui import QBrush, QColor
+from PySide6.QtGui import QBrush, QColor, QPen
 from VeraGrid.Gui.Diagrams.MapWidget.Injections.map_static_generator_graphics import (StaticGenerator)
 from VeraGrid.Gui.Diagrams.MapWidget.Injections.map_external_grid_graphics import (ExternalGrid)
 from VeraGrid.Gui.Diagrams.MapWidget.Injections.map_battery_graphics import Battery
@@ -17,7 +17,7 @@ from VeraGrid.Gui.Diagrams.MapWidget.Injections.map_load_graphics import Load
 from VeraGrid.Gui.Diagrams.MapWidget.Branches.map_line_container import MapLineContainer
 from VeraGrid.Gui.Diagrams.MapWidget.Substation.node_template import NodeTemplate
 from VeraGrid.Gui.DeviceEditors.TemplateDeviceEditor.template_device_editor import TemplateDeviceEditor
-from VeraGrid.Gui.Diagrams.generic_graphics import GenericDiagramWidget
+from VeraGrid.Gui.Diagrams.generic_graphics import GenericDiagramWidget, DraggableLabelItem, ACTIVE
 from VeraGrid.Gui.gui_functions import add_menu_entry, translate_context_menu_text
 from VeraGrid.Gui.messages import yes_no_question, info_msg
 from VeraGrid.Gui.general_dialogues import InputNumberDialogue, CheckListDialogue, ElementsDialogue
@@ -30,6 +30,7 @@ from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES, 
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices import VoltageLevel
 from VeraGridEngine.Devices.Substation.substation import Substation
+from VeraGridEngine.Devices.Diagrams.map_location import MapLocation
 from VeraGridEngine.enumerations import DeviceType
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
@@ -108,6 +109,38 @@ class SubstationGraphicItem(NodeTemplate, QGraphicsRectItem):
 
         self.select_bus_dlg = None
         self._drag_offset: QPointF | None = None
+
+        # Keep names legible at all map zoom levels and save manual displacements.
+        self.label: DraggableLabelItem = DraggableLabelItem(self, moved_callback=self.save_label_offset)
+        self.label.setFlag(self.GraphicsItemFlag.ItemIgnoresTransformations, True)
+        self.label.setPlainText(self.api_object.name)
+        self.label.setDefaultTextColor(QColor(ACTIVE['text']))
+        self.label_background: QGraphicsRectItem = QGraphicsRectItem(self.label)
+        self.label_background.setFlag(self.GraphicsItemFlag.ItemStacksBehindParent, True)
+        self.label_background.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
+        self.label_background.setPen(QPen(QColor(ACTIVE['text'])))
+        self.label_background.setBrush(QBrush(QColor(ACTIVE['background'])))
+        self.label_background.setRect(self.label.boundingRect())
+        location: MapLocation | None = self.editor.diagram.query_point(self.api_object)
+        if isinstance(location, MapLocation):
+            self.label.set_offset(QPointF(location.label_offset_x, location.label_offset_y))
+        else:
+            pass
+        self.label.setVisible(self.editor.diagram.show_substation_names)
+        self.label.set_anchor_position(self.rect().topRight())
+
+    def save_label_offset(self) -> None:
+        """Persist the label's manual displacement in this map diagram.
+
+        :return: None.
+        """
+        location: MapLocation | None = self.editor.diagram.query_point(self.api_object)
+        if isinstance(location, MapLocation):
+            offset: QPointF = self.label.get_offset()
+            location.label_offset_x = offset.x()
+            location.label_offset_y = offset.y()
+        else:
+            pass
 
     @property
     def color(self) -> QColor:
@@ -200,6 +233,7 @@ class SubstationGraphicItem(NodeTemplate, QGraphicsRectItem):
 
             # Set the new rectangle with the updated dimensions
             self.setRect(new_x, new_y, r, r)
+            self.label.set_anchor_position(self.rect().topRight())
 
             # Resizing around the same center does not move the hosted endpoints.
             # Only trigger callbacks if a numeric drift moved the center.
@@ -260,6 +294,7 @@ class SubstationGraphicItem(NodeTemplate, QGraphicsRectItem):
             self.rect().width(),
             self.rect().height()
         )
+        self.label.set_anchor_position(self.rect().topRight())
 
         for vl in self.voltage_level_graphics:
             vl.center_on_substation()
@@ -329,6 +364,7 @@ class SubstationGraphicItem(NodeTemplate, QGraphicsRectItem):
         x = pos.x() - self.rect().width() / 2
         y = pos.y() - self.rect().height() / 2
         self.setRect(x, y, self.rect().width(), self.rect().height())
+        self.label.set_anchor_position(self.rect().topRight())
         self.set_callbacks(pos.x(), pos.y())
 
         for vl_graphics in self.voltage_level_graphics:
@@ -346,6 +382,7 @@ class SubstationGraphicItem(NodeTemplate, QGraphicsRectItem):
         width = self.rect().width()
         height = self.rect().height()
         self.setRect(x, y, width, height)
+        self.label.set_anchor_position(self.rect().topRight())
 
         xc = x + width / 2.0
         yc = y + height / 2.0

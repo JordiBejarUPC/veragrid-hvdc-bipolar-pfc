@@ -26,6 +26,7 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.slot_geometry import (Schema
                                                                           parse_explicit_slot_key,
                                                                           requires_explicit_attachment_anchor)
 from VeraGrid.Gui.Diagrams.SchematicWidget.terminal_item import BarTerminalItem, RoundTerminalItem
+from VeraGrid.Gui.Diagrams.SchematicWidget.virtual_node_graphics import VirtualNodeGraphic
 from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Fluid.fluid_node_graphics import FluidNodeGraphicItem
 from VeraGrid.Gui.messages import yes_no_question, warning_msg
@@ -2191,7 +2192,18 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
                     attachment["anchor_auto"] = True
                 else:
                     pass
-                owner_device = owner_graphic.api_object
+                if isinstance(owner_graphic, VirtualNodeGraphic) and isinstance(self.api_object, BranchParent):
+                    # The diagram-only node must not replace the branch's real electrical endpoint.
+                    from_bus: Bus | None = self.api_object.bus_from
+                    to_bus: Bus | None = self.api_object.bus_to
+                    if from_bus is not None and from_bus.idtag in owner_graphic.node.bus_ids:
+                        owner_device = from_bus
+                    elif to_bus is not None and to_bus.idtag in owner_graphic.node.bus_ids:
+                        owner_device = to_bus
+                    else:
+                        owner_device = None
+                else:
+                    owner_device = owner_graphic.api_object
 
             self.editor.diagram.set_attachment(api_object=self.api_object,
                                                endpoint=endpoint_key,

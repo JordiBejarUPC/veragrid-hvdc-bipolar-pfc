@@ -31,6 +31,9 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (SimulationTypes, Colormaps, DeviceType,
                                          MethodShortCircuit, SchematicAutoRouteStyle, DynamicSimulationMode)
 from VeraGridEngine.Devices.Diagrams.schematic_diagram import SchematicDiagram
+from VeraGridEngine.Devices.Diagrams.diagram_group import DiagramGroup
+from VeraGridEngine.Devices.Diagrams.grouped_schematic_graph import (create_schematic_groups,
+                                                                   get_bus_group_association)
 
 import VeraGridEngine.Devices as dev
 import VeraGridEngine.Simulations as sim
@@ -42,6 +45,8 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import (SchematicWid
                                                                     make_vicinity_diagram,
                                                                     make_diagram_from_buses)
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
+from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_auto_layout import (should_auto_layout_before_first_draw,
+                                                                         apply_initial_auto_layout_to_diagram)
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget, generate_map_diagram
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
 from VeraGrid.Gui.Diagrams.SchematicWidget.diagram_bus_selection_dialogue import DiagramBusSelectorDialogue
@@ -57,6 +62,7 @@ from VeraGrid.Gui.ShortCircuitEditor.short_circuit_selector import ShortCircuitS
 from VeraGrid.Gui.general_dialogues import (CheckListDialogue, StartEndSelectionDialogue,
                                             InputNumberDialogue)
 from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely
+from VeraGrid.Gui.Icons.icon_associations import device_type_icons
 
 ALL_EDITORS = Union[SchematicWidget, GridMapWidget, BaseDiagramWidget]
 ALL_EDITORS_NONE = Union[None, SchematicWidget, GridMapWidget]
@@ -2520,11 +2526,15 @@ class DiagramsMain(ServerMain):
         if diagram:
             self.set_diagram_widget(diagram)
 
-    def add_complete_bus_branch_diagram_now(self, name='All bus branches') -> SchematicWidget:
+    def add_complete_bus_branch_diagram_now(self, name: str = 'All bus branches',
+                                            group_by: DeviceType | None = None,
+                                            subgroup_by: DeviceType | None = None) -> SchematicWidget:
         """
         Add a general bus-branch diagram
         :param name: Name of the diagram
-        :return DiagramEditorWidget
+        :param group_by: Association used to create groups before drawing, or None.
+        :param subgroup_by: Optional association for nested groups.
+        :return: DiagramEditorWidget.
         """
         diagram = generate_schematic_diagram(buses=self.circuit.get_buses(),
                                              lines=self.circuit.get_lines(),
@@ -2544,6 +2554,22 @@ class DiagramsMain(ServerMain):
                                              prog_func=None,
                                              text_func=None,
                                              name=name)
+
+        # Lay out the stored network before calculating group positions and creating graphics.
+        if group_by is not None:
+            if should_auto_layout_before_first_draw(diagram=diagram):
+                apply_initial_auto_layout_to_diagram(diagram=diagram, layout_name='power_system_layout')
+            else:
+                pass
+            created_groups: list[DiagramGroup] = create_schematic_groups(diagram=diagram, group_by=group_by,
+                                                                         subgroup_by=subgroup_by)
+            if not created_groups:
+                self.show_warning_toast(self.tr('No buses have the selected grouping association.'))
+            else:
+                pass
+            diagram.grouped_overview = True
+        else:
+            pass
 
         diagram_widget = SchematicWidget(
             gui=self,
@@ -2565,6 +2591,65 @@ class DiagramsMain(ServerMain):
         Add a general bus-branch diagram
         """
         self.add_complete_bus_branch_diagram_now(name='All bus-branch')
+
+    def create_schematic_with_options(self) -> None:
+        """Choose grouping options and create a schematic.
+
+        :return: None.
+        """
+        # The choice is made before building the scene to avoid drawing group members.
+        available_types: list[DeviceType] = [DeviceType.AreaDevice, DeviceType.ZoneDevice,
+                                             DeviceType.CountryDevice, DeviceType.RegionDevice,
+                                             DeviceType.SubstationDevice, DeviceType.VoltageLevelDevice]
+        choices: list[DeviceType | None] = [None]
+        labels: list[str] = [self.tr('No grouping')]
+        for choice in available_types:
+            if len(self.circuit.get_elements_by_type(device_type=choice)) > 0:
+                choices.append(choice)
+                labels.append(self.tr(choice.value))
+            else:
+                pass
+        selected: str
+        accepted: bool
+        dialog: QtWidgets.QInputDialog = QtWidgets.QInputDialog(self)
+        dialog.setWindowTitle(self.tr('New schematic'))
+        dialog.setLabelText(self.tr('Group buses by:'))
+        dialog.setComboBoxItems(labels)
+        dialog.setComboBoxEditable(False)
+        # Reuse the database icons so the same categories are recognizable here.
+        combo: QtWidgets.QComboBox | None = dialog.findChild(QtWidgets.QComboBox)
+        if combo is not None:
+            for index, choice in enumerate(choices):
+                if choice is not None:
+                    icon_path: str | None = device_type_icons.get(choice.value, None)
+                    if icon_path is not None:
+                        combo.setItemIcon(index, QtGui.QIcon(icon_path))
+                    else:
+                        pass
+                else:
+                    pass
+        else:
+            pass
+        try:
+            accepted = bool(exec_dialog_safely(dialog=dialog))
+            selected = dialog.textValue()
+        finally:
+            delete_dialog_safely(dialog=dialog)
+        if accepted and selected in labels:
+            group_by: DeviceType | None = choices[labels.index(selected)]
+            if group_by is None:
+                self.add_complete_bus_branch_diagram()
+            else:
+                # Check the database before constructing a diagram or any graphics.
+                entries: List[ALL_DEV_TYPES] = list(self.circuit.get_elements_by_type(device_type=group_by))
+                if not entries:
+                    self.show_warning_toast(self.tr('Cannot group: the selected category has no database entries.'))
+                elif not any(get_bus_group_association(bus, group_by) is not None for bus in self.circuit.get_buses()):
+                    self.show_warning_toast(self.tr('Cannot group: no buses have the selected association.'))
+                else:
+                    self.add_complete_bus_branch_diagram_now(name=self.tr('Grouped schematic'), group_by=group_by)
+        else:
+            pass
 
     def add_bus_vicinity_diagram_from_model(self):
         """
@@ -2663,6 +2748,7 @@ class DiagramsMain(ServerMain):
             diagram_widget.center_nodes()
             self.add_diagram_widget_and_diagram(diagram_widget=diagram_widget, diagram=diagram)
             self.set_diagrams_list_view()
+            self.set_diagram_widget(diagram_widget)
             self.show_info_toast(f"{diagram.name} added")
 
     def new_bus_branch_diagram_from_substation(self, substations: List[dev.Substation]):
@@ -3932,7 +4018,7 @@ class DiagramsMain(ServerMain):
         gf.add_menu_entry(menu=context_menu,
                           text=self.tr("New schematic"),
                           icon_path=":/Icons/icons/schematic.png",
-                          function_ptr=self.add_complete_bus_branch_diagram)
+                          function_ptr=self.create_schematic_with_options)
 
         diagram_widget: SchematicWidget | GridMapWidget | None = self.get_selected_diagram_widget()
         if isinstance(diagram_widget, SchematicWidget) or isinstance(diagram_widget, GridMapWidget):

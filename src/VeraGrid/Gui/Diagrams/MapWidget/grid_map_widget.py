@@ -371,6 +371,10 @@ class GridMapWidget(BaseDiagramWidget):
                           function_ptr=self.zoom_out)
         gf.add_menu_entry(menu=menu, text=self.tr("Center view"), icon_path=":/Icons/icons/resize.png",
                           function_ptr=self.center_view)
+        gf.add_menu_entry(menu=menu, text=self.tr("Show substation names"),
+                          icon_path=":/Icons/icons/schematic_labels.png",
+                          function_ptr=self.set_substation_names_visible, checkeable=True,
+                          checked_value=self.diagram.show_substation_names)
         gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"),
                           icon_path=":/Icons/icons/schematic.png", function_ptr=self.new_schematic_from_selection)
 
@@ -395,6 +399,20 @@ class GridMapWidget(BaseDiagramWidget):
                           function_ptr=self.show_picture_settings)
         gf.add_menu_entry(menu=menu, text=self.tr("Record video"), icon_path=":/Icons/icons/record.png",
                           function_ptr=self.show_video_settings)
+
+    def set_substation_names_visible(self, visible: bool) -> None:
+        """Show or hide all substation names in this map.
+
+        :param visible: Whether substation names are displayed.
+        :return: None.
+        """
+        self.diagram.show_substation_names = visible
+        # Apply the saved map setting to substations already drawn.
+        for graphic in self.graphics_manager.get_device_type_list(DeviceType.SubstationDevice):
+            if isinstance(graphic, SubstationGraphicItem):
+                graphic.label.setVisible(visible)
+            else:
+                pass
 
     def show_settings(self) -> None:
         """Open the settings window owned by this map editor.
@@ -764,11 +782,15 @@ class GridMapWidget(BaseDiagramWidget):
         :param altitude:
         :param graphic_object: Graphic object associated
         """
-        self.diagram.set_point(device=device,
-                               location=MapLocation(latitude=latitude,
-                                                    longitude=longitude,
-                                                    altitude=altitude,
-                                                    api_object=device))
+        # Update the existing location so label settings survive substation movement.
+        location: MapLocation | None = self.diagram.query_point(device)
+        if isinstance(location, MapLocation):
+            location.latitude = latitude
+            location.longitude = longitude
+            location.altitude = altitude
+        else:
+            location = MapLocation(latitude=latitude, longitude=longitude, altitude=altitude, api_object=device)
+            self.diagram.set_point(device=device, location=location)
 
         self.graphics_manager.add_device(elm=device, graphic=graphic_object)
 
@@ -1056,21 +1078,26 @@ class GridMapWidget(BaseDiagramWidget):
         :param lon:
         :return:
         """
+        location: MapLocation | None = self.diagram.query_point(api_object)
+        draw_labels: bool = location.draw_labels if isinstance(location, MapLocation) else True
         graphic_object = SubstationGraphicItem(editor=self,
                                                api_object=api_object,
                                                lat=lat,
                                                lon=lon,
-                                               size=self.diagram.min_bus_width)
+                                               size=self.diagram.min_bus_width,
+                                               draw_labels=draw_labels)
 
         self.graphics_manager.add_device(elm=api_object,
                                          graphic=graphic_object)
 
         self.add_to_scene(graphic_object=graphic_object)
 
-        self.diagram.set_point(device=api_object,
-                               location=MapLocation(latitude=lat,
-                                                    longitude=lon,
-                                                    api_object=api_object))
+        if isinstance(location, MapLocation):
+            location.latitude = lat
+            location.longitude = lon
+        else:
+            self.diagram.set_point(device=api_object,
+                                   location=MapLocation(latitude=lat, longitude=lon, api_object=api_object))
 
         return graphic_object
 

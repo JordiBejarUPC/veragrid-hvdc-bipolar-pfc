@@ -19,6 +19,7 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGra
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_auto_layout import calculate_schematic_layout
 from VeraGrid.Gui.Diagrams.SchematicWidget.grouping_dialog import GroupingDistanceDialog
+from VeraGrid.Gui.Diagrams.SchematicWidget.virtual_node_graphics import VirtualNodeGraphic
 from VeraGrid.Gui.Diagrams.graphics_manager import ALL_GRAPHICS
 from VeraGrid.Gui.Icons import icons_rc
 from VeraGridEngine.Devices.Branches.line import Line
@@ -37,6 +38,7 @@ from VeraGridEngine.Devices.Protection.fuse import FuseDevice
 from VeraGridEngine.Devices.Protection.coordination_pair import ProtectionCoordinationPair
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Diagrams.diagram_group import DiagramGroup
+from VeraGridEngine.Devices.Diagrams.diagram_virtual_node import DiagramVirtualNode
 from VeraGridEngine.Devices.Diagrams.schematic_diagram import SchematicDiagram
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.file_save import FileSave
@@ -45,7 +47,7 @@ from VeraGrid.Gui.DeviceEditors.RelayDeviceEditor.relay_device_editor import Rel
 from VeraGrid.Gui.DeviceEditors.FuseDeviceEditor.fuse_device_editor import FuseDeviceEditor
 from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 from VeraGrid.Gui.Main.SubClasses.Model.diagrams import DiagramsMain
-from VeraGrid.Gui.general_dialogues import DeleteDialogue
+from VeraGrid.Gui.general_dialogues import DeleteDialogue, InputNumberDialogue
 from VeraGridEngine.Devices.Aggregation.area import Area
 from VeraGridEngine.Devices.Aggregation.zone import Zone
 from VeraGridEngine.Devices.Substation.substation import Substation
@@ -391,7 +393,7 @@ class _DiagramGuiStub:
     Minimal GUI object required by ``SchematicWidget``.
     """
 
-    __slots__ = ("circuit", "new_diagram", "new_widget", "widgets", "__weakref__")
+    __slots__ = ("circuit", "new_diagram", "new_widget", "widgets", "navigation_bus", "diagram_widgets_list", "__weakref__")
 
     def __init__(self, circuit: MultiCircuit) -> None:
         """
@@ -404,6 +406,16 @@ class _DiagramGuiStub:
         self.new_diagram: SchematicDiagram | None = None
         self.new_widget: SchematicWidget | None = None
         self.widgets: list[SchematicWidget] = list()
+        self.diagram_widgets_list: list[SchematicWidget] = list()
+        self.navigation_bus: Bus | None = None
+
+    def new_bus_branch_diagram_from_bus(self, root_bus: Bus) -> None:
+        """Record the bus passed to the existing navigation workflow.
+
+        :param root_bus: Bus from which to create a vicinity diagram.
+        :return: None.
+        """
+        self.navigation_bus = root_bus
 
     def refresh_schematic_protection(self) -> None:
         """Refresh registered schematic branch indicators.
@@ -498,6 +510,69 @@ class _DiagramGuiStub:
     def select_buses_by(self) -> None:
         """Provide the canvas menu's bus-selection action."""
         pass
+
+
+class _VirtualNavigationGui(_DiagramGuiStub):
+    """Exercise the real vicinity-diagram action with the lightweight GUI fixture."""
+
+    __slots__ = ("active_widget",)
+
+    def __init__(self, circuit: MultiCircuit) -> None:
+        """Track which schematic is selected after navigation.
+
+        :param circuit: Active circuit.
+        :return: None.
+        """
+        super().__init__(circuit)
+        self.active_widget: SchematicWidget | None = None
+
+    def set_diagram_widget(self, widget: SchematicWidget) -> None:
+        """Record the schematic selected by the navigation action.
+
+        :param widget: Schematic to select.
+        :return: None.
+        """
+        self.active_widget = widget
+
+    def tr(self, text: str) -> str:
+        """Return untranslated fixture text.
+
+        :param text: Source text.
+        :return: The source text.
+        """
+        return text
+
+    def show_info_toast(self, message: str) -> None:
+        """Accept the creation notification.
+
+        :param message: Notification text.
+        :return: None.
+        """
+        pass
+
+    def new_bus_branch_diagram_from_bus(self, root_bus: Bus) -> None:
+        """Run the application's real vicinity-diagram workflow.
+
+        :param root_bus: Starting bus.
+        :return: None.
+        """
+        DiagramsMain.new_bus_branch_diagram_from_bus(self, root_bus)
+
+
+class _VicinityDialogDriver:
+    """Accept the existing vicinity-depth dialog."""
+
+    __slots__ = ()
+
+    def accept(self) -> None:
+        """Choose one expansion level and accept.
+
+        :return: None.
+        """
+        dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+        assert isinstance(dialog, InputNumberDialogue)
+        dialog.input_box.setValue(1)
+        dialog.accept_click()
 
 
 class _SchematicCreationStub(QtWidgets.QWidget):
@@ -1619,6 +1694,8 @@ def test_create_diagram_from_group_menu(qt_app: QtWidgets.QApplication) -> None:
     diagram.set_branch_route_points(internal, [(100, 120), (250, 220), (400, 120)],
                                     kind='manual-polyline', locked=True)
     diagram.update_graphic_location(api_object=boundary)
+    diagram.set_branch_route_points(boundary, [(400, 120), (550, 200), (700, 120)],
+                                    kind='manual-polyline', locked=True)
     group: DiagramGroup = DiagramGroup(name='area', bus_ids=[buses[0].idtag, buses[1].idtag], x=300, y=100)
     diagram.add_group(group)
     gui: _DiagramGuiStub = _DiagramGuiStub(grid)
@@ -1644,14 +1721,509 @@ def test_create_diagram_from_group_menu(qt_app: QtWidgets.QApplication) -> None:
     assert copied.query_point(buses[1]).x == 450
     assert copied.query_point(buses[2]) is None
     assert copied.query_point(load).x == 170
-    assert copied.query_point(boundary) is None
+    assert copied.query_point(boundary) is not None
+    assert copied.get_branch_route_record(boundary).locked
+    assert len(copied.virtual_nodes) == 1
+    assert copied.virtual_nodes[0].bus_ids == [buses[2].idtag]
     assert copied.get_branch_route_points(internal) == [(150, 145), (300, 245), (450, 145)]
     assert copied.get_branch_route_record(internal).locked
     assert diagram.query_point(buses[0]).x == 100
     assert diagram.get_branch_route_points(internal) == [(100, 120), (250, 220), (400, 120)]
     assert group in diagram.groups and group.collapsed
     assert gui.new_widget is not None
+    assert isinstance(gui.new_widget.graphics_manager.query(boundary), LineGraphicItem)
     gui.new_widget.close()
+    widget.close()
+
+
+def test_partial_schematic_virtual_endpoint_round_trip(qt_app: QtWidgets.QApplication, tmp_path: Path) -> None:
+    """Show and persist both directions of a connection to a missing bus.
+
+    :param qt_app: Application used to create the schematic.
+    :param tmp_path: Directory for the project round trip.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    inside: Bus = grid.add_bus(Bus(name='inside'))
+    outside: Bus = grid.add_bus(Bus(name='outside'))
+    forward: Line = grid.add_line(Line(name='forward', bus_from=inside, bus_to=outside))
+    reverse: Line = grid.add_line(Line(name='reverse', bus_from=outside, bus_to=inside))
+    diagram: SchematicDiagram = SchematicDiagram(name='partial')
+    diagram.update_graphic_location(api_object=inside, x=100, y=100, w=180, h=40)
+    grid.add_diagram(diagram)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.show()
+    qt_app.processEvents()
+    node: VirtualNodeGraphic = widget._virtual_node_graphics[outside.idtag]
+    assert node.node.name == 'outside'
+    assert diagram.query_point(outside) is None
+    assert diagram.query_point(forward) is not None and diagram.query_point(reverse) is not None
+    assert widget.graphics_manager.query(outside) is None
+    assert isinstance(widget.graphics_manager.query(forward), LineGraphicItem)
+    assert isinstance(widget.graphics_manager.query(reverse), LineGraphicItem)
+    widget.center_nodes()
+    viewport: QtWidgets.QWidget = widget.editor_graphics_view.viewport()
+    point: QtCore.QPoint = widget.editor_graphics_view.mapFromScene(node.scenePos())
+    old_position: QtCore.QPointF = node.pos()
+    QtTest.QTest.mousePress(viewport, QtCore.Qt.MouseButton.LeftButton, pos=point)
+    QtTest.QTest.mouseMove(viewport, point + QtCore.QPoint(30, 20))
+    QtTest.QTest.mouseRelease(viewport, QtCore.Qt.MouseButton.LeftButton, pos=point + QtCore.QPoint(30, 20))
+    assert node.pos() != old_position
+    node.setPos(525, 325)
+    assert node.node.x == 525 and node.node.y == 325
+    forward_graphic: LineGraphicItem = widget.graphics_manager.query(forward)
+    assert (forward_graphic.pos2 - node.terminal.mapToScene(node.terminal.rect().center())).manhattanLength() < 1e-6
+    assert forward.bus_to is outside and reverse.bus_from is outside
+    assert diagram.get_attachment(forward, 'to').get('owner_device_id') == outside.idtag
+    assert diagram.get_attachment(reverse, 'from').get('owner_device_id') == outside.idtag
+    output: Path = tmp_path / 'virtual-node.veragrid'
+    assert not FileSave(circuit=grid, file_name=str(output)).save().has_errors()
+    loaded: MultiCircuit = FileOpen(str(output)).open()
+    restored: SchematicDiagram = loaded.diagrams[0]
+    restored_widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(loaded), diagram=restored)
+    restored_node: VirtualNodeGraphic = restored_widget._virtual_node_graphics[outside.idtag]
+    assert restored_node.pos() == QtCore.QPointF(525, 325)
+    assert restored.query_point(loaded.buses[1]) is None
+    assert isinstance(restored_widget.graphics_manager.query(loaded.lines[0]), LineGraphicItem)
+    assert isinstance(restored_widget.graphics_manager.query(loaded.lines[1]), LineGraphicItem)
+    # Adding the actual bus replaces its virtual endpoint without changing the circuit.
+    bus_graphic: BusGraphicItem = restored_widget.add_api_bus(loaded.buses[1], injections_by_tpe=dict())
+    assert not restored.virtual_nodes
+    assert restored_widget.graphics_manager.query(loaded.lines[0]).get_terminal_to() is bus_graphic.terminal
+    assert restored_widget.graphics_manager.query(loaded.lines[1]).get_terminal_from() is bus_graphic.terminal
+    assert loaded.lines[0].bus_to is loaded.buses[1] and loaded.lines[1].bus_from is loaded.buses[1]
+    restored_widget.close()
+    widget.close()
+
+
+def test_virtual_bus_context_menu_expands_and_navigates(qt_app: QtWidgets.QApplication) -> None:
+    """Navigate from a virtual bus or expand it in place with its nearby equipment.
+
+    :param qt_app: Application used to deliver the context-menu events.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    buses: list[Bus] = [grid.add_bus(Bus(name=f'bus {index}')) for index in range(4)]
+    lines: list[Line] = [grid.add_line(Line(bus_from=buses[index], bus_to=buses[index + 1])) for index in range(3)]
+    diagram: SchematicDiagram = SchematicDiagram(name='partial')
+    diagram.update_graphic_location(api_object=buses[0], x=100, y=100, w=180, h=40)
+    gui: _DiagramGuiStub = _DiagramGuiStub(grid)
+    widget: SchematicWidget = SchematicWidget(gui=gui, diagram=diagram)
+    widget.resize(800, 600)
+    widget.show()
+    qt_app.processEvents()
+    node: VirtualNodeGraphic = widget._virtual_node_graphics[buses[1].idtag]
+    node.setPos(600, 300)
+    widget.center_nodes()
+    view: QtWidgets.QGraphicsView = widget.editor_graphics_view
+    for action_name in ('New diagram from here', 'Expand schematic'):
+        scene_point: QtCore.QPointF = (node.label.mapToScene(node.label.boundingRect().center())
+                                       if action_name == 'New diagram from here' else node.scenePos())
+        point: QtCore.QPoint = view.mapFromScene(scene_point)
+        QtTest.QTest.mouseClick(view.viewport(), QtCore.Qt.MouseButton.RightButton, pos=point)
+        event: QtGui.QContextMenuEvent = QtGui.QContextMenuEvent(QtGui.QContextMenuEvent.Reason.Mouse,
+                                                                 point, view.viewport().mapToGlobal(point))
+        driver: _GroupMenuDriver = _GroupMenuDriver(action_name=action_name)
+        driver.timeout.start(2000)
+        QtCore.QTimer.singleShot(0, driver.select_action)
+        QtWidgets.QApplication.sendEvent(view.viewport(), event)
+        driver.timeout.stop()
+        assert driver.found
+    assert gui.navigation_bus is buses[1]
+    root_graphic: BusGraphicItem = widget.graphics_manager.query(buses[1])
+    assert isinstance(root_graphic, BusGraphicItem)
+    root_center: QtCore.QPointF = root_graphic.mapToScene(root_graphic.rect().center())
+    assert (root_center - QtCore.QPointF(600, 300)).manhattanLength() < 1e-6
+    assert widget.graphics_manager.query(buses[2]) is not None
+    assert widget.graphics_manager.query(lines[1]) is not None
+    assert buses[1].idtag not in widget._virtual_node_graphics
+    assert buses[3].idtag in widget._virtual_node_graphics
+    assert diagram.query_point(buses[0]).x == 100
+    assert len(grid.buses) == 4 and len(grid.lines) == 3
+    widget.close()
+
+
+def test_virtual_bus_creates_separate_vicinity_diagram(qt_app: QtWidgets.QApplication) -> None:
+    """Use the existing depth dialog to create a separate navigable schematic.
+
+    :param qt_app: Application used to deliver the dialog event.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    buses: list[Bus] = [grid.add_bus(Bus(name=f'bus {index}')) for index in range(3)]
+    for index in range(2):
+        grid.add_line(Line(bus_from=buses[index], bus_to=buses[index + 1]))
+    diagram: SchematicDiagram = SchematicDiagram(name='original')
+    diagram.update_graphic_location(api_object=buses[0], x=100, y=100, w=180, h=40)
+    grid.add_diagram(diagram)
+    gui: _VirtualNavigationGui = _VirtualNavigationGui(grid)
+    widget: SchematicWidget = SchematicWidget(gui=gui, diagram=diagram)
+    widget.show()
+    qt_app.processEvents()
+    node: VirtualNodeGraphic = widget._virtual_node_graphics[buses[1].idtag]
+    driver: _VicinityDialogDriver = _VicinityDialogDriver()
+    QtCore.QTimer.singleShot(0, driver.accept)
+    node.new_diagram_from_here()
+    assert gui.new_diagram is not None and gui.new_diagram is not diagram
+    assert gui.new_diagram.query_point(buses[1]) is not None
+    assert gui.new_diagram.query_point(buses[2]) is not None
+    assert diagram.query_point(buses[1]) is None
+    assert buses[1].idtag in widget._virtual_node_graphics
+    assert gui.new_widget is not None
+    assert gui.active_widget is gui.new_widget
+    gui.new_widget.close()
+    widget.close()
+
+
+def test_virtual_group_is_not_treated_as_a_bus(qt_app: QtWidgets.QApplication) -> None:
+    """A group endpoint with one boundary bus does not expose bus navigation.
+
+    :param qt_app: Application used to create the schematic.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    inside: Bus = grid.add_bus(Bus(name='inside'))
+    outside: Bus = grid.add_bus(Bus(name='outside'))
+    grid.add_line(Line(bus_from=inside, bus_to=outside))
+    diagram: SchematicDiagram = SchematicDiagram(name='partial')
+    diagram.update_graphic_location(api_object=inside, x=100, y=100, w=180, h=40)
+    node_data: DiagramVirtualNode = DiagramVirtualNode(name='other group', bus_ids=[outside.idtag], x=400, y=100,
+                                                       target_group_id='group-id')
+    assert diagram.add_virtual_node(node_data)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    qt_app.processEvents()
+    assert widget._virtual_node_graphics[outside.idtag].get_represented_bus() is None
+    widget.close()
+
+
+def test_virtual_group_context_menu_navigates_to_source(qt_app: QtWidgets.QApplication) -> None:
+    """Open a group endpoint's source diagram through its context menu.
+
+    :param qt_app: Application used to deliver the context-menu event.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    inside: Bus = grid.add_bus(Bus(name='inside'))
+    outside: Bus = grid.add_bus(Bus(name='outside'))
+    grid.add_line(Line(bus_from=inside, bus_to=outside))
+    source: SchematicDiagram = SchematicDiagram(name='source')
+    diagram: SchematicDiagram = SchematicDiagram(name='partial')
+    diagram.update_graphic_location(api_object=inside, x=100, y=100, w=180, h=40)
+    node_data: DiagramVirtualNode = DiagramVirtualNode(name='other group', bus_ids=[outside.idtag], x=400, y=100,
+                                                       target_diagram_id=source.idtag, target_group_id='group-id')
+    assert diagram.add_virtual_node(node_data)
+    gui: _DiagramGuiStub = _DiagramGuiStub(grid)
+    source_widget: SchematicWidget = SchematicWidget(gui=gui, diagram=source)
+    gui.diagram_widgets_list.append(source_widget)
+    widget: SchematicWidget = SchematicWidget(gui=gui, diagram=diagram)
+    widget.resize(800, 600)
+    widget.show()
+    widget.center_nodes()
+    qt_app.processEvents()
+    node: VirtualNodeGraphic = widget._virtual_node_graphics[outside.idtag]
+    view: QtWidgets.QGraphicsView = widget.editor_graphics_view
+    point: QtCore.QPoint = view.mapFromScene(node.label.mapToScene(node.label.boundingRect().center()))
+    QtTest.QTest.mouseClick(view.viewport(), QtCore.Qt.MouseButton.RightButton, pos=point)
+    event: QtGui.QContextMenuEvent = QtGui.QContextMenuEvent(QtGui.QContextMenuEvent.Reason.Mouse,
+                                                             point, view.viewport().mapToGlobal(point))
+    driver: _GroupMenuDriver = _GroupMenuDriver(action_name='Open source diagram')
+    driver.timeout.start(2000)
+    QtCore.QTimer.singleShot(0, driver.select_action)
+    QtWidgets.QApplication.sendEvent(view.viewport(), event)
+    driver.timeout.stop()
+    assert driver.found
+    assert 'Expand schematic' not in driver.action_names
+    assert gui.new_widget is source_widget
+    source_widget.close()
+    widget.close()
+
+
+def test_group_detail_uses_one_virtual_node_for_external_group(qt_app: QtWidgets.QApplication) -> None:
+    """Keep external group connections on a shared diagram-only endpoint.
+
+    :param qt_app: Application used to create the schematic.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    buses: list[Bus] = [grid.add_bus(Bus(name=f'bus {index}')) for index in range(3)]
+    lines: list[Line] = [grid.add_line(Line(bus_from=buses[0], bus_to=bus)) for bus in buses[1:]]
+    diagram: SchematicDiagram = SchematicDiagram(name='overview')
+    for index, bus in enumerate(buses):
+        diagram.update_graphic_location(api_object=bus, x=100 + index * 300, y=100, w=180, h=40)
+    for line in lines:
+        diagram.update_graphic_location(api_object=line)
+    internal: DiagramGroup = DiagramGroup(name='inside', bus_ids=[buses[0].idtag], x=100, y=100)
+    external: DiagramGroup = DiagramGroup(name='outside', bus_ids=[bus.idtag for bus in buses[1:]], x=700, y=100)
+    assert diagram.add_group(internal) and diagram.add_group(external)
+    diagram.grouped_overview = True
+    gui: _DiagramGuiStub = _DiagramGuiStub(grid)
+    widget: SchematicWidget = SchematicWidget(gui=gui, diagram=diagram)
+    widget.show()
+    qt_app.processEvents()
+    detail: SchematicDiagram = widget.create_schematic_from_group(internal)
+    assert len(detail.virtual_nodes) == 1
+    assert detail.virtual_nodes[0].name == 'outside'
+    assert detail.virtual_nodes[0].target_diagram_id == diagram.idtag
+    assert detail.virtual_nodes[0].target_group_id == external.idtag
+    assert set(detail.virtual_nodes[0].bus_ids) == {bus.idtag for bus in buses[1:]}
+    detail_widget: SchematicWidget = SchematicWidget(gui=gui, diagram=detail)
+    assert detail_widget._virtual_node_graphics[buses[1].idtag] is detail_widget._virtual_node_graphics[buses[2].idtag]
+    assert all(isinstance(detail_widget.graphics_manager.query(line), LineGraphicItem) for line in lines)
+    real_bus: BusGraphicItem = detail_widget.add_api_bus(buses[1], injections_by_tpe=dict())
+    assert detail_widget.graphics_manager.query(lines[0]).get_terminal_to() is real_bus.terminal
+    assert detail_widget.graphics_manager.query(lines[1]).get_terminal_to() is detail_widget._virtual_node_graphics[
+        buses[2].idtag].terminal
+    assert detail.virtual_nodes[0].bus_ids == [buses[2].idtag]
+    detail_widget.close()
+    widget.close()
+
+
+def test_grouped_partial_schematic_keeps_virtual_boundary(qt_app: QtWidgets.QApplication) -> None:
+    """Keep an external endpoint visible before and after expanding a group.
+
+    :param qt_app: Application used to create the schematic.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    inside: Bus = grid.add_bus(Bus(name='inside'))
+    outside: Bus = grid.add_bus(Bus(name='outside'))
+    branch: Line = grid.add_line(Line(bus_from=inside, bus_to=outside))
+    diagram: SchematicDiagram = SchematicDiagram(name='grouped partial')
+    diagram.update_graphic_location(api_object=inside, x=100, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=branch)
+    group: DiagramGroup = DiagramGroup(name='inside group', bus_ids=[inside.idtag], x=200, y=120)
+    assert diagram.add_group(group)
+    diagram.grouped_overview = True
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.show()
+    qt_app.processEvents()
+    assert outside.idtag in widget._virtual_node_graphics
+    assert len(widget._overview_connections) == 1
+    widget.expand_diagram_group(group, remove=True)
+    assert isinstance(widget.graphics_manager.query(branch), LineGraphicItem)
+    assert outside.idtag in widget._virtual_node_graphics
+    widget.close()
+
+
+def test_selection_schematic_includes_boundary_branch(qt_app: QtWidgets.QApplication) -> None:
+    """A schematic made from selected buses keeps connections to unselected buses.
+
+    :param qt_app: Application used to create the schematic.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    inside: Bus = grid.add_bus(Bus(name='inside'))
+    outside: Bus = grid.add_bus(Bus(name='outside'))
+    branch: Line = grid.add_line(Line(bus_from=inside, bus_to=outside))
+    diagram: SchematicDiagram = SchematicDiagram(name='original')
+    diagram.update_graphic_location(api_object=inside, x=100, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=outside, x=500, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=branch)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.show()
+    qt_app.processEvents()
+    widget.set_selected_buses([inside])
+    partial: SchematicDiagram = widget.create_schematic_from_selection()
+    assert partial.query_point(inside) is not None
+    assert partial.query_point(outside) is None
+    assert partial.query_point(branch) is not None
+    assert partial.virtual_nodes[0].bus_ids == [outside.idtag]
+    partial_widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=partial)
+    assert isinstance(partial_widget.graphics_manager.query(branch), LineGraphicItem)
+    partial_widget.close()
+    widget.close()
+
+
+def test_add_partial_schematic_includes_virtual_endpoint(qt_app: QtWidgets.QApplication) -> None:
+    """Add a partial schematic to an existing canvas with its boundary intact.
+
+    :param qt_app: Application used to create the schematic.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    inside: Bus = grid.add_bus(Bus(name='inside'))
+    outside: Bus = grid.add_bus(Bus(name='outside'))
+    branch: Line = grid.add_line(Line(bus_from=inside, bus_to=outside))
+    partial: SchematicDiagram = SchematicDiagram(name='partial')
+    partial.update_graphic_location(api_object=inside, x=100, y=100, w=180, h=40)
+    partial.update_graphic_location(api_object=branch)
+    diagram: SchematicDiagram = SchematicDiagram(name='destination')
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.draw_additional_diagram(partial)
+    qt_app.processEvents()
+    assert diagram.query_point(inside) is not None
+    assert diagram.query_point(branch) is not None
+    assert len(diagram.virtual_nodes) == 1
+    assert diagram.virtual_nodes[0].bus_ids == [outside.idtag]
+    assert isinstance(widget.graphics_manager.query(branch), LineGraphicItem)
+    widget.close()
+
+
+def test_virtual_nodes_preserve_three_terminal_converter(qt_app: QtWidgets.QApplication) -> None:
+    """Connect missing converter terminals and replace one with a real bus.
+
+    :param qt_app: Application used to create the schematic.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    positive: Bus = grid.add_bus(Bus(name='positive', is_dc=True))
+    negative: Bus = grid.add_bus(Bus(name='negative', is_dc=True))
+    ac: Bus = grid.add_bus(Bus(name='ac'))
+    converter: VSC = VSC(bus_from=positive, bus_to=ac, bus_dc_n=negative)
+    grid.add_vsc(converter)
+    diagram: SchematicDiagram = SchematicDiagram(name='partial converter')
+    diagram.update_graphic_location(api_object=ac, x=100, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=converter, x=300, y=300, w=80, h=80)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.show()
+    qt_app.processEvents()
+    graphic: VscGraphicItem3Term = widget.graphics_manager.query(converter)
+    assert isinstance(graphic, VscGraphicItem3Term)
+    assert graphic.conn_line_dc_p is not None and graphic.conn_line_dc_n is not None
+    assert len(diagram.virtual_nodes) == 2
+    bus_graphic: BusGraphicItem = widget.add_api_bus(positive, injections_by_tpe=dict())
+    assert graphic.conn_line_dc_p.get_terminal_from() is bus_graphic.terminal
+    assert negative.idtag in widget._virtual_node_graphics
+    assert converter.bus_from is positive and converter.bus_dc_n is negative
+    widget.close()
+
+
+def test_expand_virtual_third_converter_terminal(qt_app: QtWidgets.QApplication) -> None:
+    """Follow a three-terminal converter from its third bus when expanding.
+
+    :param qt_app: Application used to create the schematic.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    positive: Bus = grid.add_bus(Bus(name='positive', is_dc=True))
+    negative: Bus = grid.add_bus(Bus(name='negative', is_dc=True))
+    ac: Bus = grid.add_bus(Bus(name='ac'))
+    converter: VSC = VSC(bus_from=positive, bus_to=ac, bus_dc_n=negative)
+    grid.add_vsc(converter)
+    diagram: SchematicDiagram = SchematicDiagram(name='converter')
+    diagram.update_graphic_location(api_object=ac, x=100, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=converter, x=300, y=300, w=80, h=80)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.show()
+    qt_app.processEvents()
+    widget._virtual_node_graphics[negative.idtag].expand_from_here()
+    graphic: VscGraphicItem3Term = widget.graphics_manager.query(converter)
+    assert isinstance(graphic, VscGraphicItem3Term)
+    assert widget.graphics_manager.query(negative) is not None
+    assert widget.graphics_manager.query(positive) is not None
+    assert graphic.conn_line_ac is not None and graphic.conn_line_dc_p is not None and graphic.conn_line_dc_n is not None
+    assert not diagram.virtual_nodes
+    assert converter.bus_dc_n is negative
+    widget.close()
+
+
+def test_grouped_partial_converter_preserves_virtual_terminals(qt_app: QtWidgets.QApplication) -> None:
+    """Draw all converter terminals when its visible bus is grouped.
+
+    :param qt_app: Application used to create the schematic.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    positive: Bus = grid.add_bus(Bus(name='positive', is_dc=True))
+    negative: Bus = grid.add_bus(Bus(name='negative', is_dc=True))
+    ac: Bus = grid.add_bus(Bus(name='ac'))
+    converter: VSC = VSC(bus_from=positive, bus_to=ac, bus_dc_n=negative)
+    grid.add_vsc(converter)
+    diagram: SchematicDiagram = SchematicDiagram(name='grouped partial converter')
+    diagram.update_graphic_location(api_object=ac, x=100, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=converter, x=300, y=300, w=80, h=80)
+    group: DiagramGroup = DiagramGroup(name='ac group', bus_ids=[ac.idtag], x=100, y=100)
+    assert diagram.add_group(group)
+    diagram.grouped_overview = True
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.show()
+    qt_app.processEvents()
+    graphic: VscGraphicItem3Term = widget.graphics_manager.query(converter)
+    assert isinstance(graphic, VscGraphicItem3Term)
+    assert graphic.conn_line_dc_p is not None and graphic.conn_line_dc_n is not None
+    assert len(widget._overview_connections) == 1
+    widget.expand_diagram_group(group, remove=True)
+    assert graphic.conn_line_ac is not None
+    assert len(widget._virtual_node_graphics) == 2
+    widget.close()
+
+
+def test_group_detail_preserves_boundary_transformer_windings(qt_app: QtWidgets.QApplication, tmp_path: Path) -> None:
+    """Show missing winding buses through virtual nodes in a group detail.
+
+    :param qt_app: Application used to create the schematic.
+    :param tmp_path: Directory for the project round trip.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    buses: list[Bus] = [grid.add_bus(Bus(name=f'bus {index}')) for index in range(3)]
+    transformer: Transformer3W = Transformer3W(bus1=buses[0], bus2=buses[1], bus3=buses[2])
+    grid.add_transformer3w(transformer)
+    diagram: SchematicDiagram = SchematicDiagram(name='source')
+    for index, bus in enumerate(buses):
+        diagram.update_graphic_location(api_object=bus, x=index * 300, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=transformer, x=300, y=300, w=80, h=80)
+    group: DiagramGroup = DiagramGroup(name='inside', bus_ids=[buses[0].idtag], x=100, y=100)
+    assert diagram.add_group(group)
+    gui: _DiagramGuiStub = _DiagramGuiStub(grid)
+    widget: SchematicWidget = SchematicWidget(gui=gui, diagram=diagram)
+    widget.show()
+    qt_app.processEvents()
+    detail: SchematicDiagram = widget.create_schematic_from_group(group)
+    assert detail.query_point(transformer) is not None
+    assert {node.bus_ids[0] for node in detail.virtual_nodes} == {buses[1].idtag, buses[2].idtag}
+    grid.add_diagram(detail)
+    output: Path = tmp_path / 'virtual-transformer.veragrid'
+    assert not FileSave(circuit=grid, file_name=str(output)).save().has_errors()
+    loaded: MultiCircuit = FileOpen(str(output)).open()
+    restored_widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(loaded), diagram=loaded.diagrams[0])
+    restored_graphic: Transformer3WGraphicItem = restored_widget.graphics_manager.query(loaded.get_transformers3w()[0])
+    assert isinstance(restored_graphic, Transformer3WGraphicItem)
+    assert all(connection is not None for connection in restored_graphic.connection_lines)
+    restored_widget.close()
+    detail_widget: SchematicWidget = SchematicWidget(gui=gui, diagram=detail)
+    graphic: Transformer3WGraphicItem = detail_widget.graphics_manager.query(transformer)
+    assert isinstance(graphic, Transformer3WGraphicItem)
+    assert all(connection is not None for connection in graphic.connection_lines)
+    # A virtual winding endpoint can be replaced by its actual bus later.
+    bus_graphic: BusGraphicItem = detail_widget.add_api_bus(buses[1], injections_by_tpe=dict())
+    assert graphic.connection_lines[1].get_terminal_to() is bus_graphic.terminal
+    assert transformer.bus2 is buses[1]
+    detail_widget.close()
+    # The same boundary remains visible when the partial diagram is grouped again.
+    nested: DiagramGroup = DiagramGroup(name='inside again', bus_ids=[buses[0].idtag], x=100, y=100)
+    assert detail.add_group(nested)
+    detail.grouped_overview = True
+    grouped_widget: SchematicWidget = SchematicWidget(gui=gui, diagram=detail)
+    assert len(grouped_widget._overview_connections) >= 1
+    assert buses[2].idtag in grouped_widget._virtual_node_graphics
+    grouped_widget.close()
+    widget.close()
+
+
+def test_partial_schematic_preserves_multiwinding_boundary(qt_app: QtWidgets.QApplication) -> None:
+    """Represent external buses on every winding of a partial transformer.
+
+    :param qt_app: Application used to create the schematic.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    buses: list[Bus] = [grid.add_bus(Bus(name=f'bus {index}')) for index in range(4)]
+    transformer: TransformerNW = TransformerNW(buses=buses)
+    grid.add_transformer_nw(transformer)
+    diagram: SchematicDiagram = SchematicDiagram(name='partial transformer')
+    diagram.update_graphic_location(api_object=buses[0], x=100, y=100, w=180, h=40)
+    diagram.add_boundary_branches(grid)
+    diagram.ensure_virtual_nodes()
+    assert len(diagram.virtual_nodes) == 3
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.show()
+    qt_app.processEvents()
+    graphic: TransformerNWGraphicItem = widget.graphics_manager.query(transformer)
+    assert isinstance(graphic, TransformerNWGraphicItem)
+    assert all(connection is not None for connection in graphic.connection_lines)
+    actual: BusGraphicItem = widget.add_api_bus(buses[1], injections_by_tpe=dict())
+    assert graphic.connection_lines[1].get_terminal_to() is actual.terminal
     widget.close()
 
 
@@ -2113,13 +2685,20 @@ def test_group_with_three_winding_transformer(qt_app: QtWidgets.QApplication) ->
     widget.close()
 
 
-def test_geometry_change_expands_moved_group(qt_app: QtWidgets.QApplication) -> None:
-    """A geometry operation applies after the group's displacement is materialized."""
+def test_geometry_change_preserves_moved_group(qt_app: QtWidgets.QApplication) -> None:
+    """Scaling preserves a collapsed group's pending move and its members."""
     grid: MultiCircuit = MultiCircuit()
     buses: list[Bus] = [grid.add_bus(Bus(name=f'bus {index}')) for index in range(2)]
+    load: Load = grid.add_load(bus=buses[0])
+    line: Line = grid.add_line(Line(bus_from=buses[0], bus_to=buses[1]))
     diagram: SchematicDiagram = SchematicDiagram(name='group layout')
     for index, bus in enumerate(buses):
         diagram.update_graphic_location(api_object=bus, x=100 + index * 300, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=load, x=120, y=250, w=40, h=40)
+    diagram.set_dock(load, {'auto_layout': False, 'nexus_route_points': [(120, 250), (120, 120)]})
+    diagram.update_graphic_location(api_object=line)
+    diagram.set_branch_route_points(line, [(100, 120), (250, 220), (400, 120)],
+                                    kind='manual-polyline', locked=True)
     group: DiagramGroup = DiagramGroup(name='area', bus_ids=[bus.idtag for bus in buses], x=200, y=100)
     diagram.add_group(group)
     widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
@@ -2127,9 +2706,72 @@ def test_geometry_change_expands_moved_group(qt_app: QtWidgets.QApplication) -> 
     qt_app.processEvents()
     widget._group_graphics[group.idtag].setPos(250, 120)
     widget.apply_expansion_factor(2.0)
-    assert not group.collapsed
+    assert group.collapsed
+    assert widget._group_graphics[group.idtag].isVisible()
+    assert group.x == 500 and group.y == 240
+    widget.expand_diagram_group(group, remove=False)
     assert diagram.query_point(buses[0]).x == 300
     assert diagram.query_point(buses[0]).y == 240
+    assert diagram.query_point(load).x == 320
+    assert diagram.get_dock(load)['nexus_route_points'] == [(320, 390), (320, 260)]
+    assert diagram.get_branch_route_points(line) == [(300, 280), (600, 480), (900, 280)]
+    widget.close()
+
+
+def test_expansion_preserves_nested_group_overview_and_virtual_endpoint(qt_app: QtWidgets.QApplication,
+                                                                         tmp_path: Path) -> None:
+    """Scale nested groups without drawing their hidden buses or losing boundary nodes.
+
+    :param qt_app: Application used to create the schematic.
+    :param tmp_path: Directory for the project round trip.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    first: Bus = grid.add_bus(Bus(name='first'))
+    second: Bus = grid.add_bus(Bus(name='second'))
+    outside: Bus = grid.add_bus(Bus(name='outside'))
+    branch: Line = grid.add_line(Line(bus_from=second, bus_to=outside))
+    diagram: SchematicDiagram = SchematicDiagram(name='nested overview')
+    diagram.update_graphic_location(api_object=first, x=100, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=second, x=400, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=branch)
+    child: DiagramGroup = DiagramGroup(name='child', bus_ids=[first.idtag], x=100, y=100)
+    parent: DiagramGroup = DiagramGroup(name='parent', bus_ids=[second.idtag], x=300, y=100,
+                                        child_group_ids=[child.idtag])
+    assert diagram.add_group(child) and diagram.add_group(parent)
+    diagram.grouped_overview = True
+    grid.add_diagram(diagram)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.show()
+    qt_app.processEvents()
+    virtual: VirtualNodeGraphic = widget._virtual_node_graphics[outside.idtag]
+    original_virtual: QtCore.QPointF = virtual.pos()
+    widget._group_graphics[parent.idtag].setPos(350, 120)
+    widget.expand_and_center_nodes()
+    assert parent.collapsed and widget._group_graphics[parent.idtag].isVisible()
+    widget.shrink_and_center_nodes()
+    assert parent.collapsed and widget._group_graphics[parent.idtag].isVisible()
+    widget.apply_expansion_factor(2.0)
+    assert parent.collapsed and child.collapsed
+    assert widget._group_graphics[parent.idtag].isVisible()
+    assert widget.graphics_manager.query(first) is None and widget.graphics_manager.query(second) is None
+    assert virtual.pos() == original_virtual * 2.0
+    assert np.isclose(diagram.query_point(first).x, 200) and np.isclose(diagram.query_point(second).x, 800)
+    output: Path = tmp_path / 'scaled-groups.veragrid'
+    assert not FileSave(circuit=grid, file_name=str(output)).save().has_errors()
+    loaded: MultiCircuit = FileOpen(str(output)).open()
+    loaded_diagram: SchematicDiagram = loaded.diagrams[0]
+    assert all(group.collapsed for group in loaded_diagram.groups)
+    assert np.isclose(loaded_diagram.groups[-1].x, 700) and np.isclose(loaded_diagram.groups[-1].anchor_x, 600)
+    assert loaded_diagram.virtual_nodes[0].x == virtual.node.x
+    widget.apply_expansion_factor(0.5)
+    assert np.isclose(parent.x, 350) and np.isclose(parent.y, 120)
+    assert virtual.pos() == original_virtual
+    widget.expand_diagram_group(parent, remove=True)
+    assert widget._group_graphics[child.idtag].isVisible()
+    assert np.isclose(diagram.query_point(second).x, 450)
+    widget.expand_diagram_group(child, remove=True)
+    assert np.isclose(diagram.query_point(first).x, 150)
     widget.close()
 
 
