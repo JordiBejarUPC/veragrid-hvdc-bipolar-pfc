@@ -946,6 +946,8 @@ class RouteSegmentHandleItem(QGraphicsEllipseItem):
             super().mouseMoveEvent(event)
         else:
             delta = event.scenePos() - self._drag_origin_scene_pos
+            delta = self.parent_branch.editor.snap_route_segment_delta(self._drag_origin_route_points,
+                                                                        self.segment_index, delta)
             self.parent_branch.move_route_segment(segment_index=self.segment_index,
                                                   original_points=self._drag_origin_route_points,
                                                   delta_x=delta.x(),
@@ -1007,7 +1009,8 @@ class RouteVertexHandleItem(QGraphicsRectItem):
         :param event: Mouse event.
         :return: ``None``.
         """
-        self.parent_branch.move_route_vertex(vertex_index=self.vertex_index, scene_pos=event.scenePos())
+        self.parent_branch.move_route_vertex(vertex_index=self.vertex_index,
+                                             scene_pos=self.parent_branch.editor.snap_scene_position(event.scenePos()))
         event.accept()
 
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
@@ -1075,7 +1078,8 @@ class EndpointAlignmentHandleItem(QGraphicsEllipseItem):
         :param event: Mouse event.
         :return: ``None``.
         """
-        self.parent_branch.move_endpoint_alignment(endpoint=self.endpoint, scene_pos=event.scenePos())
+        self.parent_branch.move_endpoint_alignment(endpoint=self.endpoint,
+                                                   scene_pos=self.parent_branch.editor.snap_scene_position(event.scenePos()))
         event.accept()
 
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
@@ -1203,6 +1207,8 @@ class ProtectionMarkerItem(QGraphicsTextItem):
         :return: None.
         """
         QGraphicsTextItem.mouseMoveEvent(self, event)
+        scene_position: QPointF = self.parent_branch.editor.snap_scene_position(self.scenePos())
+        self.setPos(self.parent_branch.mapFromScene(scene_position))
         point: QPointF
         segment: tuple[tuple[float, float], tuple[float, float]]
         point, segment = self.parent_branch.get_route_sample(0.82 if self.device.terminal_to else 0.18)

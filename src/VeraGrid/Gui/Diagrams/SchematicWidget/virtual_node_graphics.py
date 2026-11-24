@@ -5,14 +5,16 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
+import shiboken6
 from PySide6.QtCore import QPoint, QPointF, Qt
-from PySide6.QtGui import QBrush, QColor, QPen
+from PySide6.QtGui import QAction, QBrush, QColor, QPen
 from PySide6.QtWidgets import (QGraphicsEllipseItem, QGraphicsItem, QGraphicsTextItem, QGraphicsSceneContextMenuEvent,
                                QMenu)
 
 from VeraGrid.Gui.Diagrams.generic_graphics import ACTIVE
 from VeraGrid.Gui.Diagrams.SchematicWidget.terminal_item import RoundTerminalItem
 from VeraGrid.Gui.gui_functions import add_menu_entry
+from VeraGrid.Gui.dialog_lifecycle import is_dialog_available
 from VeraGridEngine.Devices.Diagrams.diagram_virtual_node import DiagramVirtualNode
 from VeraGridEngine.Devices.Substation.bus import Bus
 
@@ -111,7 +113,7 @@ class VirtualNodeGraphic(QGraphicsEllipseItem):
         :return: None.
         """
         for widget in self.editor.gui.diagram_widgets_list:
-            if widget.diagram.idtag == self.node.target_diagram_id:
+            if is_dialog_available(widget) and widget.diagram.idtag == self.node.target_diagram_id:
                 self.editor.gui.set_diagram_widget(widget)
                 return
             else:
@@ -124,19 +126,39 @@ class VirtualNodeGraphic(QGraphicsEllipseItem):
         :param screen_pos: Menu position in screen coordinates.
         :return: None.
         """
-        menu: QMenu = QMenu()
+        menu: QMenu = QMenu(self.editor)
+        expand_action: QAction | None = None
+        new_diagram_action: QAction | None = None
+        source_action: QAction | None = None
         if self.node.target_group_id is not None:
-            add_menu_entry(menu, text=self.editor.tr('Open source diagram'),
-                           icon_path=':/Icons/icons/schematic.png', function_ptr=self.open_source_diagram)
+            source_action = add_menu_entry(menu, text=self.editor.tr('Open source diagram'),
+                                           icon_path=':/Icons/icons/schematic.png')
         elif len(self.node.bus_ids) == 1:
-            add_menu_entry(menu, text=self.editor.tr('Expand schematic'), icon_path=':/Icons/icons/grid_icon.png',
-                           function_ptr=self.expand_from_here)
-            add_menu_entry(menu, text=self.editor.tr('New diagram from here'), icon_path=':/Icons/icons/schematic.png',
-                           function_ptr=self.new_diagram_from_here)
+            expand_action = add_menu_entry(menu, text=self.editor.tr('Expand schematic'),
+                                           icon_path=':/Icons/icons/grid_icon.png')
+            new_diagram_action = add_menu_entry(menu, text=self.editor.tr('New diagram from here'),
+                                                icon_path=':/Icons/icons/schematic.png')
         else:
             pass
+        chosen: QAction | None
         if not menu.isEmpty():
-            menu.exec(screen_pos)
+            chosen = menu.exec(screen_pos)
+        else:
+            chosen = None
+        if is_dialog_available(menu):
+            menu.deleteLater()
+        else:
+            pass
+        # The menu runs a nested event loop, during which the scene may be destroyed.
+        if shiboken6.isValid(self) and is_dialog_available(self.editor) and self.scene() is not None:
+            if chosen is not None and chosen == expand_action:
+                self.expand_from_here()
+            elif chosen is not None and chosen == new_diagram_action:
+                self.new_diagram_from_here()
+            elif chosen is not None and chosen == source_action:
+                self.open_source_diagram()
+            else:
+                pass
         else:
             pass
 
@@ -146,5 +168,5 @@ class VirtualNodeGraphic(QGraphicsEllipseItem):
         :param event: Context-menu event.
         :return: None.
         """
-        self.show_context_menu(event.screenPos())
         event.accept()
+        self.show_context_menu(event.screenPos())

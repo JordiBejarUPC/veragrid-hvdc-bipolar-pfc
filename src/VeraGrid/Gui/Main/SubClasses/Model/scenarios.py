@@ -482,7 +482,7 @@ class ScenariosMain(ConfigurationMain):
             self.show_warning_toast(f"'{node.circuit.name}' is already the active scenario")
             return
 
-        if self.session.is_anything_running() or self.any_thread_running():
+        if self.session.is_anything_running() or self.any_thread_running() or self.is_ai_turn_running():
             self.show_warning_toast(self.tr("Wait until the running operations finish before changing scenario."))
             return
         else:

@@ -667,7 +667,10 @@ class GridMapWidget(BaseDiagramWidget):
         """
         Stop map-specific background work before widget destruction.
         """
-        self.map.tile_src.shutdown()
+        if self.map.tile_src.shutdown():
+            pass
+        else:
+            self.gui.retain_stopping_tile_source(self.map.tile_src)
         super().prepare_to_delete()
 
     def remove_element(self,

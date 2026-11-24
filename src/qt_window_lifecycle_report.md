@@ -1,5 +1,19 @@
 # VeraGrid Qt window-lifecycle audit
 
+## Lifecycle follow-up (2026-11-24)
+
+Virtual-node menus now defer actions until their nested menu loop returns, discard actions
+whose scene was destroyed, and use parent-owned deferred menu cleanup. Schematic-creation
+dialogs check their owner and project after returning. A subprocess regression destroys a
+diagram while its virtual-node menu is open. Main-window shutdown now respects a managed
+child that refuses to close, and keeps the AI dialogue operational if another window cancels
+shutdown. The existing plot registry and guarded plot cleanup described in the follow-ups
+below already address several historical findings.
+
+This is not a complete proof of all nested-modal and dynamic-editor callback paths. In
+particular, pending callbacks during workspace/tab replacement and platform-specific native
+failures still require targeted review and reproduction.
+
 ## Plotting audit fixes (2026-10-19)
 
 The five defects confirmed in the plotting follow-up audit are now repaired:

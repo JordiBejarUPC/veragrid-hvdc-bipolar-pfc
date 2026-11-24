@@ -3,6 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
+import math
 from typing import Any, Dict, Iterable, List, TYPE_CHECKING, Tuple
 from VeraGridEngine.Devices.Diagrams.base_diagram import BaseDiagram
 from VeraGridEngine.Devices.Diagrams.diagram_group import DiagramGroup
@@ -116,7 +117,7 @@ class SchematicDiagram(BaseDiagram):
     Diagram
     """
 
-    __slots__ = ('_groups', '_grouped_overview', '_virtual_nodes')
+    __slots__ = ('_groups', '_grouped_overview', '_virtual_nodes', 'orthogonal_grid_enabled', 'orthogonal_grid_spacing')
 
     def __init__(self, idtag=None, name=''):
         """
@@ -132,6 +133,8 @@ class SchematicDiagram(BaseDiagram):
         self._groups: List[DiagramGroup] = list()
         self._virtual_nodes: List[DiagramVirtualNode] = list()
         self._grouped_overview: bool = False
+        self.orthogonal_grid_enabled: bool = False
+        self.orthogonal_grid_spacing: float = 20.0
 
     @property
     def grouped_overview(self) -> bool:
@@ -443,6 +446,8 @@ class SchematicDiagram(BaseDiagram):
         copied._groups = [group.copy() for group in self._groups]
         copied._virtual_nodes = [node.copy() for node in self._virtual_nodes]
         copied._grouped_overview = self._grouped_overview
+        copied.orthogonal_grid_enabled = self.orthogonal_grid_enabled
+        copied.orthogonal_grid_spacing = self.orthogonal_grid_spacing
         return copied
 
     def get_data_dict(self) -> Dict[str, Any]:
@@ -451,6 +456,8 @@ class SchematicDiagram(BaseDiagram):
         data['groups'] = [group.get_data_dict() for group in self.groups]
         data['virtual_nodes'] = [node.get_data_dict() for node in self.virtual_nodes]
         data['grouped_overview'] = self._grouped_overview
+        data['orthogonal_grid_enabled'] = self.orthogonal_grid_enabled
+        data['orthogonal_grid_spacing'] = self.orthogonal_grid_spacing
         return data
 
     def delete_device(self, device: ALL_DEV_TYPES) -> object | None:
@@ -519,6 +526,13 @@ class SchematicDiagram(BaseDiagram):
         """
         super().parse_data(data=data, obj_dict=obj_dict, logger=logger)
         self._grouped_overview = data.get('grouped_overview', False)
+        enabled: object = data.get('orthogonal_grid_enabled', False)
+        spacing: object = data.get('orthogonal_grid_spacing', 20.0)
+        self.orthogonal_grid_enabled = enabled if isinstance(enabled, bool) else False
+        if isinstance(spacing, (int, float)) and not isinstance(spacing, bool) and math.isfinite(spacing) and 1 <= spacing <= 1000:
+            self.orthogonal_grid_spacing = float(spacing)
+        else:
+            self.orthogonal_grid_spacing = 20.0
         self._groups = list()
         self._virtual_nodes = list()
         buses: Dict[str, ALL_DEV_TYPES] = obj_dict.get(DeviceType.BusDevice.value, dict())

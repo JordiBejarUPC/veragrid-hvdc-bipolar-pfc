@@ -4,6 +4,8 @@
 # SPDX-License-Identifier: MPL-2.0
 from pathlib import Path
 from copy import deepcopy
+import faulthandler
+import multiprocessing
 import xml.etree.ElementTree as ET
 import numpy as np
 
@@ -20,6 +22,7 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidg
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_auto_layout import calculate_schematic_layout
 from VeraGrid.Gui.Diagrams.SchematicWidget.grouping_dialog import GroupingDistanceDialog
 from VeraGrid.Gui.Diagrams.SchematicWidget.virtual_node_graphics import VirtualNodeGraphic
+from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.shunt_graphics import ShuntGraphicItem
 from VeraGrid.Gui.Diagrams.graphics_manager import ALL_GRAPHICS
 from VeraGrid.Gui.Icons import icons_rc
 from VeraGridEngine.Devices.Branches.line import Line
@@ -37,8 +40,10 @@ from VeraGridEngine.Devices.Protection.relay_device import OvercurrentRelayDevic
 from VeraGridEngine.Devices.Protection.fuse import FuseDevice
 from VeraGridEngine.Devices.Protection.coordination_pair import ProtectionCoordinationPair
 from VeraGridEngine.Devices.Injections.load import Load
+from VeraGridEngine.Devices.Injections.shunt import Shunt
 from VeraGridEngine.Devices.Diagrams.diagram_group import DiagramGroup
 from VeraGridEngine.Devices.Diagrams.diagram_virtual_node import DiagramVirtualNode
+from VeraGridEngine.Devices.Diagrams.graphic_location import GraphicLocation
 from VeraGridEngine.Devices.Diagrams.schematic_diagram import SchematicDiagram
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.file_save import FileSave
@@ -417,6 +422,13 @@ class _DiagramGuiStub:
         """
         self.navigation_bus = root_bus
 
+    def get_time_series_scn_idx(self) -> int:
+        """Return the active scenario index for the object editor.
+
+        :return: Default scenario index.
+        """
+        return 0
+
     def refresh_schematic_protection(self) -> None:
         """Refresh registered schematic branch indicators.
 
@@ -572,6 +584,30 @@ class _VicinityDialogDriver:
         dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
         assert isinstance(dialog, InputNumberDialogue)
         dialog.input_box.setValue(1)
+        dialog.accept_click()
+
+
+class _ReplaceCircuitDuringVicinityDialog:
+    """Replace the active project while the vicinity dialog is open."""
+
+    __slots__ = ('gui',)
+
+    def __init__(self, gui: _VirtualNavigationGui) -> None:
+        """Store the GUI whose circuit will be replaced.
+
+        :param gui: Diagram owner.
+        :return: None.
+        """
+        self.gui: _VirtualNavigationGui = gui
+
+    def accept(self) -> None:
+        """Replace the project before accepting the old dialog.
+
+        :return: None.
+        """
+        self.gui.circuit = MultiCircuit()
+        dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+        assert isinstance(dialog, InputNumberDialogue)
         dialog.accept_click()
 
 
@@ -901,6 +937,8 @@ def test_schematic_add_relay_and_save(qt_app: QtWidgets.QApplication, tmp_path: 
     gui: _DiagramGuiStub = _DiagramGuiStub(grid)
     widget: SchematicWidget = SchematicWidget(gui=gui, diagram=diagram)
     second_diagram: SchematicDiagram = SchematicDiagram(name='second protection view')
+    second_diagram.orthogonal_grid_enabled = True
+    second_diagram.orthogonal_grid_spacing = 25.0
     second_diagram.update_graphic_location(api_object=bus_from, x=0, y=0, w=180, h=40)
     second_diagram.update_graphic_location(api_object=bus_to, x=300, y=0, w=180, h=40)
     second_diagram.update_graphic_location(api_object=line)
@@ -990,6 +1028,7 @@ def test_schematic_add_relay_and_save(qt_app: QtWidgets.QApplication, tmp_path: 
                               pos=drag_start + QtCore.QPoint(45, 30))
     qt_app.processEvents()
     assert diagram.query_point(relays[0]).x != second_diagram.query_point(relays[0]).x
+    assert second_marker.scenePos().x() % 25 == 0 and second_marker.scenePos().y() % 25 == 0
     output: Path = tmp_path / 'schematic_protection.veragrid'
     assert not FileSave(grid, str(output)).save().has_errors()
     restored: MultiCircuit = FileOpen(str(output)).open()
@@ -1875,6 +1914,22 @@ def test_virtual_bus_creates_separate_vicinity_diagram(qt_app: QtWidgets.QApplic
     widget.close()
 
 
+def test_virtual_navigation_cancels_after_project_replacement(qt_app: QtWidgets.QApplication) -> None:
+    """Do not add an old project's vicinity diagram to its replacement.
+
+    :param qt_app: Application used to deliver the dialog event.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    bus: Bus = grid.add_bus(Bus(name='original'))
+    gui: _VirtualNavigationGui = _VirtualNavigationGui(grid)
+    driver: _ReplaceCircuitDuringVicinityDialog = _ReplaceCircuitDuringVicinityDialog(gui)
+    QtCore.QTimer.singleShot(0, driver.accept)
+    gui.new_bus_branch_diagram_from_bus(bus)
+    assert gui.circuit is not grid
+    assert gui.new_diagram is None
+
+
 def test_virtual_group_is_not_treated_as_a_bus(qt_app: QtWidgets.QApplication) -> None:
     """A group endpoint with one boundary bus does not expose bus navigation.
 
@@ -1936,6 +1991,84 @@ def test_virtual_group_context_menu_navigates_to_source(qt_app: QtWidgets.QAppli
     assert gui.new_widget is source_widget
     source_widget.close()
     widget.close()
+
+
+class _DisposeVirtualMenuDriver:
+    """Dispose the owning schematic while its virtual-node menu is open."""
+
+    __slots__ = ('widget',)
+
+    def __init__(self, widget: SchematicWidget) -> None:
+        """Store the schematic to dispose.
+
+        :param widget: Diagram owning the active menu.
+        :return: None.
+        """
+        self.widget: SchematicWidget = widget
+
+    def dispose_and_select(self) -> None:
+        """Clear the scene before choosing an action from its open menu.
+
+        :return: None.
+        """
+        menu: QtWidgets.QWidget | None = QtWidgets.QApplication.activePopupWidget()
+        if isinstance(menu, QtWidgets.QMenu):
+            self.widget.prepare_to_delete()
+            QtTest.QTest.mouseClick(menu, QtCore.Qt.MouseButton.LeftButton,
+                                    pos=menu.actionGeometry(menu.actions()[0]).center())
+        else:
+            pass
+
+
+def run_virtual_menu_disposal() -> None:
+    """Exercise diagram disposal during a virtual-node menu in a subprocess.
+
+    :return: None.
+    """
+    faulthandler.enable()
+    app: QtWidgets.QApplication = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+    grid: MultiCircuit = MultiCircuit()
+    inside: Bus = grid.add_bus(Bus(name='inside'))
+    outside: Bus = grid.add_bus(Bus(name='outside'))
+    grid.add_line(Line(bus_from=inside, bus_to=outside))
+    diagram: SchematicDiagram = SchematicDiagram(name='partial')
+    diagram.update_graphic_location(api_object=inside, x=100, y=100, w=180, h=40)
+    gui: _DiagramGuiStub = _DiagramGuiStub(grid)
+    widget: SchematicWidget = SchematicWidget(gui=gui, diagram=diagram)
+    widget.resize(800, 600)
+    widget.show()
+    widget.center_nodes()
+    app.processEvents()
+    node: VirtualNodeGraphic = widget._virtual_node_graphics[outside.idtag]
+    view: QtWidgets.QGraphicsView = widget.editor_graphics_view
+    point: QtCore.QPoint = view.mapFromScene(node.scenePos())
+    event: QtGui.QContextMenuEvent = QtGui.QContextMenuEvent(QtGui.QContextMenuEvent.Reason.Mouse,
+                                                             point, view.viewport().mapToGlobal(point))
+    driver: _DisposeVirtualMenuDriver = _DisposeVirtualMenuDriver(widget)
+    QtCore.QTimer.singleShot(0, driver.dispose_and_select)
+    QtWidgets.QApplication.sendEvent(view.viewport(), event)
+    assert gui.navigation_bus is None
+    assert diagram.query_point(outside) is None
+    widget.close()
+    widget.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+
+
+def test_virtual_menu_survives_diagram_disposal() -> None:
+    """Detect native crashes and stale actions during nested menu execution.
+
+    :return: None.
+    """
+    context: multiprocessing.context.BaseContext = multiprocessing.get_context('spawn')
+    process: multiprocessing.Process = context.Process(target=run_virtual_menu_disposal)
+    process.start()
+    process.join(45.0)
+    if process.is_alive():
+        process.terminate()
+        process.join(5.0)
+        raise AssertionError('Virtual-node menu lifecycle subprocess timed out')
+    else:
+        assert process.exitcode == 0, f'Virtual-node menu lifecycle process exited with {process.exitcode}'
 
 
 def test_group_detail_uses_one_virtual_node_for_external_group(qt_app: QtWidgets.QApplication) -> None:
@@ -2224,6 +2357,249 @@ def test_partial_schematic_preserves_multiwinding_boundary(qt_app: QtWidgets.QAp
     assert all(connection is not None for connection in graphic.connection_lines)
     actual: BusGraphicItem = widget.add_api_bus(buses[1], injections_by_tpe=dict())
     assert graphic.connection_lines[1].get_terminal_to() is actual.terminal
+    widget.close()
+
+
+def test_orthogonal_grid_settings_drag_and_round_trip(qt_app: QtWidgets.QApplication, tmp_path: Path) -> None:
+    """Configure, use, save, and reopen a schematic's snap grid.
+
+    :param qt_app: Application used to deliver mouse events.
+    :param tmp_path: Directory for the saved circuit.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    bus: Bus = grid.add_bus(Bus(name='grid bus'))
+    diagram: SchematicDiagram = SchematicDiagram(name='grid')
+    diagram.update_graphic_location(api_object=bus, x=100, y=100, w=180, h=40)
+    grid.add_diagram(diagram)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.resize(800, 600)
+    widget.show()
+    widget.center_nodes()
+    widget.show_settings()
+    settings = widget._settings_window
+    assert settings is not None
+    assert not settings.ui.orthogonal_grid_checkBox.isChecked()
+    settings.ui.gridSpacingSpinBox.setValue(25.0)
+    settings.ui.orthogonal_grid_checkBox.setChecked(True)
+    settings.hide()
+    qt_app.processEvents()
+    image: QtGui.QImage = QtGui.QImage(100, 100, QtGui.QImage.Format.Format_ARGB32)
+    image.fill(QtCore.Qt.GlobalColor.white)
+    painter: QtGui.QPainter = QtGui.QPainter(image)
+    widget.diagram_scene.drawBackground(painter, QtCore.QRectF(0, 0, 100, 100))
+    painter.end()
+    assert image.pixelColor(25, 25) != QtGui.QColor('white')
+    assert image.pixelColor(12, 12) == QtGui.QColor('white')
+    image.fill(QtCore.Qt.GlobalColor.black)
+    painter = QtGui.QPainter(image)
+    widget.diagram_scene.drawBackground(painter, QtCore.QRectF(0, 0, 100, 100))
+    painter.end()
+    assert image.pixelColor(25, 25) != QtGui.QColor('black')
+    assert image.pixelColor(12, 12) == QtGui.QColor('black')
+    graphic: BusGraphicItem = widget.graphics_manager.query(bus)
+    view: QtWidgets.QGraphicsView = widget.editor_graphics_view
+    start: QtCore.QPoint = view.mapFromScene(graphic.mapToScene(graphic.rect().center()))
+    end: QtCore.QPoint = start + QtCore.QPoint(43, 33)
+    QtTest.QTest.mousePress(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=start)
+    QtTest.QTest.mouseMove(view.viewport(), end, delay=10)
+    QtTest.QTest.mouseRelease(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=end)
+    assert graphic.pos() != QtCore.QPointF(100, 100)
+    assert graphic.scenePos().x() % 25 == 0 and graphic.scenePos().y() % 25 == 0
+    assert diagram.query_point(bus).x == graphic.scenePos().x()
+    assert diagram.query_point(bus).y == graphic.scenePos().y()
+    output: Path = tmp_path / 'orthogonal-grid.veragrid'
+    assert not FileSave(circuit=grid, file_name=str(output)).save().has_errors()
+    loaded: MultiCircuit = FileOpen(str(output)).open()
+    restored: SchematicDiagram = loaded.diagrams[0]
+    assert restored.orthogonal_grid_enabled and restored.orthogonal_grid_spacing == 25.0
+    assert restored.copy().orthogonal_grid_spacing == 25.0
+    settings.ui.orthogonal_grid_checkBox.setChecked(False)
+    assert not diagram.orthogonal_grid_enabled
+    image.fill(QtCore.Qt.GlobalColor.white)
+    painter = QtGui.QPainter(image)
+    widget.diagram_scene.drawBackground(painter, QtCore.QRectF(0, 0, 100, 100))
+    painter.end()
+    assert image.pixelColor(25, 25) == QtGui.QColor('white')
+    start = view.mapFromScene(graphic.mapToScene(graphic.rect().center()))
+    end = start + QtCore.QPoint(13, 17)
+    QtTest.QTest.mousePress(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=start)
+    QtTest.QTest.mouseMove(view.viewport(), end, delay=10)
+    QtTest.QTest.mouseRelease(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=end)
+    assert graphic.scenePos().x() % 25 != 0 or graphic.scenePos().y() % 25 != 0
+    widget.close()
+
+
+def test_orthogonal_grid_snaps_group_and_virtual_bus(qt_app: QtWidgets.QApplication) -> None:
+    """Snap both collapsed groups and external bus endpoints while dragging.
+
+    :param qt_app: Application used to deliver mouse events.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    inside: Bus = grid.add_bus(Bus(name='inside'))
+    outside: Bus = grid.add_bus(Bus(name='outside'))
+    grid.add_line(Line(bus_from=inside, bus_to=outside))
+    diagram: SchematicDiagram = SchematicDiagram(name='partial')
+    diagram.update_graphic_location(api_object=inside, x=100, y=100, w=180, h=40)
+    group: DiagramGroup = DiagramGroup(name='group', bus_ids=[inside.idtag], x=100, y=100)
+    assert diagram.add_group(group)
+    diagram.orthogonal_grid_enabled = True
+    diagram.orthogonal_grid_spacing = 25.0
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.resize(800, 600)
+    widget.show()
+    qt_app.processEvents()
+    widget.center_nodes()
+    view: QtWidgets.QGraphicsView = widget.editor_graphics_view
+    node: VirtualNodeGraphic = widget._virtual_node_graphics[outside.idtag]
+    for item in (node, widget._group_graphics[group.idtag]):
+        original: QtCore.QPointF = item.scenePos()
+        start: QtCore.QPoint = view.mapFromScene(original)
+        end: QtCore.QPoint = start + QtCore.QPoint(37, 28)
+        QtTest.QTest.mousePress(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=start)
+        QtTest.QTest.mouseMove(view.viewport(), end, delay=10)
+        QtTest.QTest.mouseRelease(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=end)
+        assert item.scenePos() != original
+        assert item.scenePos().x() % 25 == 0 and item.scenePos().y() % 25 == 0
+    assert node.node.x == node.scenePos().x() and node.node.y == node.scenePos().y()
+    assert group.x % 25 == 0 and group.y % 25 == 0
+    widget.close()
+
+
+def test_orthogonal_grid_snaps_branch_route_markers(qt_app: QtWidgets.QApplication, tmp_path: Path) -> None:
+    """Snap route markers during a real drag and retain the route after saving.
+
+    :param qt_app: Application used to deliver mouse events.
+    :param tmp_path: Directory for the saved circuit.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    first: Bus = grid.add_bus(Bus(name='first'))
+    second: Bus = grid.add_bus(Bus(name='second'))
+    line: Line = grid.add_line(Line(bus_from=first, bus_to=second))
+    diagram: SchematicDiagram = SchematicDiagram(name='routes')
+    diagram.update_graphic_location(api_object=first, x=100, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=second, x=500, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=line)
+    diagram.set_branch_route_points(line, [(190, 140), (190, 250), (590, 250), (590, 140)],
+                                    kind='manual-polyline', locked=False)
+    diagram.orthogonal_grid_enabled = True
+    diagram.orthogonal_grid_spacing = 25.0
+    grid.add_diagram(diagram)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.resize(800, 600)
+    widget.show()
+    widget.center_nodes()
+    qt_app.processEvents()
+    branch: LineGraphicItem = widget.graphics_manager.query(line)
+    branch.setSelected(True)
+    branch.set_route_edit_active(True)
+    handle = branch._route_handles[0]
+    original_marker: QtCore.QPointF = handle.scenePos()
+    view: QtWidgets.QGraphicsView = widget.editor_graphics_view
+    start: QtCore.QPoint = view.mapFromScene(handle.scenePos())
+    end: QtCore.QPoint = start + QtCore.QPoint(36, 43)
+    QtTest.QTest.mousePress(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=start)
+    QtTest.QTest.mouseMove(view.viewport(), end, delay=10)
+    QtTest.QTest.mouseRelease(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=end)
+    marker: QtCore.QPointF = branch._route_handles[0].scenePos()
+    assert marker != original_marker
+    assert marker.x() % 25 == 0 and marker.y() % 25 == 0
+    vertex = branch._vertex_handles[0]
+    original_marker = vertex.scenePos()
+    start = view.mapFromScene(vertex.scenePos())
+    end = start + QtCore.QPoint(37, -28)
+    QtTest.QTest.mousePress(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=start)
+    QtTest.QTest.mouseMove(view.viewport(), end, delay=10)
+    QtTest.QTest.mouseRelease(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=end)
+    marker = branch._vertex_handles[0].scenePos()
+    assert marker != original_marker
+    assert marker.x() % 25 == 0 and marker.y() % 25 == 0
+    points = diagram.get_branch_route_points(line)
+    output: Path = tmp_path / 'grid-route.veragrid'
+    assert not FileSave(circuit=grid, file_name=str(output)).save().has_errors()
+    loaded: MultiCircuit = FileOpen(str(output)).open()
+    assert loaded.diagrams[0].get_branch_route_points(loaded.lines[0]) == points
+    diagram.orthogonal_grid_enabled = False
+    vertex = branch._vertex_handles[0]
+    start = view.mapFromScene(vertex.scenePos())
+    end = start + QtCore.QPoint(13, 17)
+    QtTest.QTest.mousePress(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=start)
+    QtTest.QTest.mouseMove(view.viewport(), end, delay=10)
+    QtTest.QTest.mouseRelease(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=end)
+    marker = branch._vertex_handles[0].scenePos()
+    assert marker.x() % 25 != 0 or marker.y() % 25 != 0
+    widget.close()
+
+
+def test_orthogonal_grid_snaps_shunt(qt_app: QtWidgets.QApplication, tmp_path: Path) -> None:
+    """Snap a bus-connected shunt and retain its manual dock coordinates.
+
+    :param qt_app: Application used to deliver mouse events.
+    :param tmp_path: Directory for the saved circuit.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    bus: Bus = grid.add_bus(Bus(name='bus'))
+    shunt: Shunt = grid.add_shunt(bus=bus, api_obj=Shunt(name='shunt'))
+    diagram: SchematicDiagram = SchematicDiagram(name='shunt')
+    diagram.update_graphic_location(api_object=bus, x=100, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=shunt, x=150, y=250, w=40, h=40)
+    diagram.orthogonal_grid_enabled = True
+    diagram.orthogonal_grid_spacing = 25.0
+    grid.add_diagram(diagram)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.resize(800, 600)
+    widget.show()
+    widget.center_nodes()
+    qt_app.processEvents()
+    graphic: ShuntGraphicItem = widget.graphics_manager.query(shunt)
+    assert isinstance(graphic, ShuntGraphicItem)
+    original: QtCore.QPointF = graphic.scenePos()
+    view: QtWidgets.QGraphicsView = widget.editor_graphics_view
+    start: QtCore.QPoint = view.mapFromScene(graphic.mapToScene(graphic.boundingRect().center()))
+    end: QtCore.QPoint = start + QtCore.QPoint(43, 33)
+    QtTest.QTest.mousePress(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=start)
+    QtTest.QTest.mouseMove(view.viewport(), end, delay=10)
+    QtTest.QTest.mouseRelease(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=end)
+    assert graphic.scenePos() != original
+    assert graphic.scenePos().x() % 25 == 0 and graphic.scenePos().y() % 25 == 0
+    location: GraphicLocation = diagram.query_point(shunt)
+    assert location.x == graphic.scenePos().x() and location.y == graphic.scenePos().y()
+    dock = diagram.get_dock(shunt)
+    dock['nexus_route_kind'] = 'manual-polyline'
+    dock['nexus_route_points'] = [(200, 250), (200, 350), (350, 350), (350, 140)]
+    dock['nexus_route_locked'] = True
+    diagram.set_dock(shunt, dock)
+    graphic.update_nexus(graphic.scenePos())
+    graphic.set_nexus_edit_active(True)
+    handle = graphic._nexus_segment_handles[0]
+    original_marker: QtCore.QPointF = handle.scenePos()
+    start = view.mapFromScene(handle.scenePos())
+    end = start + QtCore.QPoint(36, 32)
+    QtTest.QTest.mousePress(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=start)
+    QtTest.QTest.mouseMove(view.viewport(), end, delay=10)
+    QtTest.QTest.mouseRelease(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=end)
+    marker: QtCore.QPointF = graphic._nexus_segment_handles[0].scenePos()
+    assert marker != original_marker
+    assert marker.x() % 25 == 0 and marker.y() % 25 == 0
+    vertex = graphic._nexus_vertex_handles[0]
+    original_marker = vertex.scenePos()
+    start = view.mapFromScene(vertex.scenePos())
+    end = start + QtCore.QPoint(31, -26)
+    QtTest.QTest.mousePress(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=start)
+    QtTest.QTest.mouseMove(view.viewport(), end, delay=10)
+    QtTest.QTest.mouseRelease(view.viewport(), QtCore.Qt.MouseButton.LeftButton, pos=end)
+    marker = graphic._nexus_vertex_handles[0].scenePos()
+    assert marker != original_marker
+    assert marker.x() % 25 == 0 and marker.y() % 25 == 0
+    dock = diagram.get_dock(shunt)
+    output: Path = tmp_path / 'grid-shunt.veragrid'
+    assert not FileSave(circuit=grid, file_name=str(output)).save().has_errors()
+    loaded: MultiCircuit = FileOpen(str(output)).open()
+    saved_points = loaded.diagrams[0].get_dock(loaded.get_shunts()[0])['nexus_route_points']
+    assert [tuple(point) for point in saved_points] == [tuple(point) for point in dock['nexus_route_points']]
     widget.close()
 
 

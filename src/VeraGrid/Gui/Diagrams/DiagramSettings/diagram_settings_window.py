@@ -32,10 +32,32 @@ class DiagramSettingsWindow(QDialog):
         self.ui.use_schematic_objects_color_checkBox.setChecked(editor.diagram.use_api_colors)
         self.ui.defaultBusVoltageSpinBox.setValue(editor.diagram.default_bus_voltage)
         self.ui.explosion_factor_doubleSpinBox.setValue(editor.expand_factor)
+        self.ui.orthogonal_grid_checkBox.setChecked(editor.diagram.orthogonal_grid_enabled)
+        self.ui.gridSpacingSpinBox.setValue(editor.diagram.orthogonal_grid_spacing)
         self.ui.palette_comboBox.currentIndexChanged.connect(self.set_palette)
         self.ui.use_schematic_objects_color_checkBox.clicked.connect(self.set_object_colours)
         self.ui.defaultBusVoltageSpinBox.valueChanged.connect(self.set_default_bus_voltage)
         self.ui.explosion_factor_doubleSpinBox.valueChanged.connect(self.set_expansion_factor)
+        self.ui.orthogonal_grid_checkBox.toggled.connect(self.set_orthogonal_grid)
+        self.ui.gridSpacingSpinBox.valueChanged.connect(self.set_grid_spacing)
+
+    def set_orthogonal_grid(self, enabled: bool) -> None:
+        """Toggle the visible grid and snapping for this schematic.
+
+        :param enabled: Whether the grid is enabled.
+        :return: None.
+        """
+        self.editor.diagram.orthogonal_grid_enabled = enabled
+        self.editor.diagram_scene.update()
+
+    def set_grid_spacing(self, spacing: float) -> None:
+        """Set the grid spacing in schematic coordinates.
+
+        :param spacing: Distance between neighboring grid points.
+        :return: None.
+        """
+        self.editor.diagram.orthogonal_grid_spacing = spacing
+        self.editor.diagram_scene.update()
 
     def set_palette(self) -> None:
         """Apply the selected palette to the owned schematic diagram.

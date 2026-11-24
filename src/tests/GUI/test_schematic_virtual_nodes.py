@@ -29,3 +29,21 @@ def test_virtual_nodes_round_trip_and_copy() -> None:
     loaded.parse_data(diagram.get_data_dict(), {DeviceType.BusDevice.value: {first.idtag: first, second.idtag: second}},
                       Logger())
     assert loaded.virtual_nodes[0].get_data_dict() == node.get_data_dict()
+
+
+def test_schematic_grid_defaults_for_legacy_and_invalid_data() -> None:
+    """Older or malformed schematic settings cannot enable an invalid grid.
+
+    :return: None.
+    """
+    source: SchematicDiagram = SchematicDiagram()
+    data = source.get_data_dict()
+    data.pop('orthogonal_grid_enabled')
+    data.pop('orthogonal_grid_spacing')
+    loaded: SchematicDiagram = SchematicDiagram()
+    loaded.parse_data(data, dict(), Logger())
+    assert not loaded.orthogonal_grid_enabled and loaded.orthogonal_grid_spacing == 20.0
+    data['orthogonal_grid_enabled'] = True
+    data['orthogonal_grid_spacing'] = 0
+    loaded.parse_data(data, dict(), Logger())
+    assert loaded.orthogonal_grid_enabled and loaded.orthogonal_grid_spacing == 20.0

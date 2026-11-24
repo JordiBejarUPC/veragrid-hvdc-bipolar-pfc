@@ -35,7 +35,7 @@ class GroupResizeHandle(QGraphicsEllipseItem):
 
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         """Resize from the drag position in the circle's local coordinates."""
-        position: QPointF = self.owner.mapFromScene(event.scenePos())
+        position: QPointF = self.owner.mapFromScene(self.owner.editor.snap_scene_position(event.scenePos()))
         diameter: float = max(80.0, 2.0 * (position.x() ** 2 + position.y() ** 2) ** 0.5)
         self.owner.resize_circle(diameter)
         event.accept()

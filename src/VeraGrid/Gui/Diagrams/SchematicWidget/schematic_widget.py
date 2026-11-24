@@ -5,6 +5,7 @@
 from __future__ import annotations
 import sys
 import os
+import math
 import numpy as np
 import networkx as nx
 import shiboken6
@@ -21,6 +22,7 @@ from PySide6.QtGui import (QIcon, QPixmap, QImage, QPainter, QStandardItemModel,
                            QMouseEvent,
                            QContextMenuEvent, QPainterPath, QKeySequence, QShortcut)
 from PySide6.QtWidgets import (QGraphicsView, QGraphicsScene, QGraphicsSceneMouseEvent, QGraphicsItem, QGraphicsLineItem, QMenu,
+                               QStyleOptionGraphicsItem,
                                QInputDialog)
 from PySide6.QtSvg import QSvgGenerator
 
@@ -81,11 +83,11 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformer3w_graphics impor
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformerNw_graphics import TransformerNWGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.generator_graphics import GeneratorGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.injections_template_graphics import InjectionTemplateGraphicItem
-from VeraGrid.Gui.Diagrams.generic_graphics import ACTIVE, GenericDiagramWidget
+from VeraGrid.Gui.Diagrams.generic_graphics import ACTIVE, GenericDiagramWidget, DraggableLabelItem
 from VeraGrid.Gui.Diagrams.graphics_manager import ALL_GRAPHICS
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
 from VeraGrid.Gui.general_dialogues import InputNumberDialogue
-from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
+from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely, is_dialog_available
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.PlotDialogue.qt_chart_widget import GraphsWidget
 import VeraGrid.Gui.Visualization.visualization as viz
@@ -347,6 +349,41 @@ class SchematicScene(QGraphicsScene):
         self.parent_ = parent
         self.displacement = QPoint(0, 0)
 
+    def drawBackground(self, painter: QPainter, rect: QRectF) -> None:
+        """Draw the optional grid only over the exposed portion of the scene.
+
+        :param painter: Scene painter.
+        :param rect: Exposed scene rectangle.
+        :return: None.
+        """
+        super().drawBackground(painter, rect)
+        if self.parent_.diagram.orthogonal_grid_enabled:
+            spacing: float = self.parent_.diagram.orthogonal_grid_spacing
+            level: float = QStyleOptionGraphicsItem.levelOfDetailFromTransform(painter.worldTransform())
+            if level > 0:
+                while spacing * level < 8.0:
+                    spacing *= 2.0
+                first_x: int = math.ceil(rect.left() / spacing)
+                last_x: int = math.floor(rect.right() / spacing)
+                first_y: int = math.ceil(rect.top() / spacing)
+                last_y: int = math.floor(rect.bottom() / spacing)
+                points: list[QPointF] = [QPointF(x * spacing, y * spacing)
+                                         for x in range(first_x, last_x + 1)
+                                         for y in range(first_y, last_y + 1)]
+                painter.save()
+                try:
+                    pen: QPen = QPen(QColor(170, 170, 170, 180))
+                    pen.setCosmetic(True)
+                    pen.setWidth(2)
+                    painter.setPen(pen)
+                    painter.drawPoints(points)
+                finally:
+                    painter.restore()
+            else:
+                pass
+        else:
+            pass
+
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         """
 
@@ -357,6 +394,26 @@ class SchematicScene(QGraphicsScene):
 
         # call the parent event
         super(SchematicScene, self).mouseMoveEvent(event)
+        grabbed: QGraphicsItem | None = self.mouseGrabberItem()
+        if (self.parent_.diagram.orthogonal_grid_enabled
+                and isinstance(grabbed, (GenericDiagramWidget, DiagramGroupGraphic, VirtualNodeGraphic, DraggableLabelItem))
+                and grabbed.flags() & QGraphicsItem.GraphicsItemFlag.ItemIsMovable):
+            moved: list[QGraphicsItem] = self.selectedItems() if grabbed.isSelected() else [grabbed]
+            # Snap parents before children so a moved parent cannot displace a snapped child.
+            for top_level in (True, False):
+                for item in moved:
+                    if (isinstance(item, (GenericDiagramWidget, DiagramGroupGraphic, VirtualNodeGraphic, DraggableLabelItem))
+                            and item.flags() & QGraphicsItem.GraphicsItemFlag.ItemIsMovable):
+                        parent: QGraphicsItem | None = item.parentItem()
+                        if (parent is None) == top_level:
+                            snapped: QPointF = self.parent_.snap_scene_position(item.scenePos())
+                            item.setPos(snapped if parent is None else parent.mapFromScene(snapped))
+                        else:
+                            pass
+                    else:
+                        pass
+        else:
+            pass
         self.parent_.refresh_overview_connections()
 
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
@@ -465,8 +522,8 @@ class CustomGraphicsView(QGraphicsView):
         while item is not None and not isinstance(item, VirtualNodeGraphic):
             item = item.parentItem()
         if isinstance(item, VirtualNodeGraphic):
-            item.show_context_menu(event.globalPos())
             event.accept()
+            item.show_context_menu(event.globalPos())
         elif self.itemAt(event.pos()) is None:
             self._parent.show_diagram_context_menu(global_position=event.globalPos())
             event.accept()
@@ -1285,6 +1342,35 @@ class SchematicWidget(BaseDiagramWidget):
     def set_straight_branch_style(self) -> None:
         """Apply straight auto-routing to every schematic branch."""
         self.set_all_branch_drawing_styles(SchematicAutoRouteStyle.STRAIGHT)
+
+    def snap_scene_position(self, position: QPointF) -> QPointF:
+        """Apply this schematic's optional grid to a scene coordinate.
+
+        :param position: Requested position in scene coordinates.
+        :return: Grid position, or the original position when snapping is disabled.
+        """
+        if self.diagram.orthogonal_grid_enabled:
+            spacing: float = self.diagram.orthogonal_grid_spacing
+            return QPointF(round(position.x() / spacing) * spacing, round(position.y() / spacing) * spacing)
+        else:
+            return position
+
+    def snap_route_segment_delta(self, points: list[tuple[float, float]],
+                                 segment_index: int, delta: QPointF) -> QPointF:
+        """Snap a segment's draggable midpoint while preserving its shape.
+
+        :param points: Route coordinates at the start of the drag.
+        :param segment_index: Index of the segment being moved.
+        :param delta: Requested scene-coordinate displacement.
+        :return: Displacement placing the segment marker on the grid.
+        """
+        if self.diagram.orthogonal_grid_enabled and 0 <= segment_index < len(points) - 1:
+            start: tuple[float, float] = points[segment_index]
+            end: tuple[float, float] = points[segment_index + 1]
+            origin: QPointF = QPointF((start[0] + end[0]) * 0.5, (start[1] + end[1]) * 0.5)
+            return self.snap_scene_position(origin + delta) - origin
+        else:
+            return delta
 
     def select_all_diagram_items(self) -> None:
         """Select all selectable items in the schematic scene.
@@ -2911,7 +2997,9 @@ class SchematicWidget(BaseDiagramWidget):
             self.gui.show_warning_toast(self.tr('At least two ungrouped buses are needed.'))
         else:
             dialog: GroupingDistanceDialog = GroupingDistanceDialog(self)
-            if exec_dialog_safely(dialog=dialog):
+            if (exec_dialog_safely(dialog=dialog) and is_dialog_available(self) and is_dialog_available(dialog)
+                    and all(shiboken6.isValid(graphic) and graphic.scene() is self.diagram_scene
+                            for _, _, graphic in buses)):
                 distance: float = float(dialog.distance.value())
             else:
                 return
