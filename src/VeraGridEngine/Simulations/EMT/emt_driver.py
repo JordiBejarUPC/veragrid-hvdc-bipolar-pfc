@@ -126,6 +126,8 @@ def _collect_emt_group_parameter_values(problem: EmtProblemDae,
 
 class EmtSimulationDriver(DriverTemplate):
     __slots__ = (
+        "t_idx",
+        "scn_idx",
         "pf_results_3Ph",
         "pf_results",
         "options",
@@ -146,17 +148,23 @@ class EmtSimulationDriver(DriverTemplate):
                  options: EmtOptions,
                  pf_results_3ph: PowerFlowResults3Ph | None = None,
                  pf_results: PowerFlowResults | None = None,
-                 engine: EngineType = EngineType.VeraGrid) -> None:
+                 engine: EngineType = EngineType.VeraGrid,
+                 t_idx: int | None = None,
+                 scn_idx: int = 0) -> None:
         """
         DynamicDriver class constructor
         :param grid: MultiCircuit instance
         :param options: EmtOptions instance (optional)
         :param pf_results_3ph: PowerFlowResults3ph
         :param pf_results: PowerFlowResults
+        :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
+        :param scn_idx: Scenario column matching the power-flow result.
         :param engine: EngineType (i.e., EngineType.VeraGrid) (optional)
         """
 
         DriverTemplate.__init__(self, grid=grid, engine=engine)
+        self.t_idx: int | None = t_idx
+        self.scn_idx: int = scn_idx
 
         self.simulation_mode: DynamicSimulationMode = DynamicSimulationMode.EMT
 
@@ -224,6 +232,8 @@ class EmtSimulationDriver(DriverTemplate):
             pf_results_3ph=self.pf_results_3Ph,
             progress_signal=self.progress_signal,
             logger= self.logger,
+            t_idx=self.t_idx,
+            scn_idx=self.scn_idx,
         )
         self.problem = problem
 

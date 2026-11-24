@@ -565,7 +565,8 @@ def csc_sub_matrix(Am, Annz, Ap, Ai, Ax, rows, cols):
             i = Ai[k]
             ii = lookup[i]
 
-            if rows[ii] == i:
+            # Unselected rows also map to 0, so rows[0] confirms the match; with no rows there is nothing to read.
+            if n_rows > 0 and rows[ii] == i:
                 # entry found
                 Bx[nnz] = Ax[k]
                 Bi[nnz] = ii

@@ -511,7 +511,9 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                  progress_signal: DummySignal | None = None,
                  progress_text: DummySignal | None = None,
                  cancel_checker: bool = False,
-                 logger: Logger | None = None) -> None:
+                 logger: Logger | None = None,
+                 t_idx: int | None = None,
+                 scn_idx: int = 0) -> None:
         """Build the fully vectorized RMS differential-algebraic problem.
 
         :param grid: Grid containing the static network and RMS models.
@@ -521,12 +523,16 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         :param progress_text: Optional signal used to report progress messages.
         :param cancel_checker: Compatibility flag reserved for cancellation checks.
         :param logger: Optional logger used for model and initialization diagnostics.
+        :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
+        :param scn_idx: Scenario column matching the power-flow result.
         :return: None.
         """
         super().__init__(progress_signal=progress_signal,
                          progress_text=progress_text,
                          sparse_solver=options.sparse_solver,
-                         logger=logger)
+                         logger=logger,
+                         t_idx=t_idx,
+                         scn_idx=scn_idx)
 
         self.logger: Logger | None = logger
         self.grid: MultiCircuit = grid
@@ -778,7 +784,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                 # As in RmsProblemDae: a zero-filled power-flow placeholder (an island left out of the
                 # power flow) is not an operating point, so seed from the bus's stored voltage guess.
                 operating_voltage: complex = complex(
-                    elm.get_voltage_guess_at(t_idx=None, scn_idx=0, use_stored_guess=True)
+                    elm.get_voltage_guess_at(t_idx=self.t_idx, scn_idx=self.scn_idx, use_stored_guess=True)
                 )
             else:
                 operating_voltage = power_flow_voltage
@@ -813,7 +819,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                                                             device=elm,
                                                             mdl=elm.rms_model,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self.logger)
+                                                            logger=self.logger, t_idx=self.t_idx, scn_idx=self.scn_idx)
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
                 register_rms_fmu_cs_device(self, elm, elm.rms_model)
@@ -960,7 +966,7 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                                                             device=elm,
                                                             mdl=mdl,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self.logger)
+                                                            logger=self.logger, t_idx=self.t_idx, scn_idx=self.scn_idx)
 
 
                 St_vsc = self.power_flow_results.St_vsc / self.grid.Sbase
@@ -1185,6 +1191,8 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
                     mdl=elm.rms_model,
                     problem_mapping=self._static_parameters_values_mapping,
                     logger=self.logger,
+                    t_idx=self.t_idx,
+                    scn_idx=self.scn_idx,
                 )
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)

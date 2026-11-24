@@ -13,7 +13,8 @@ from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Injections.load import Load
-from VeraGridEngine.enumerations import StaticGeneratorControlMode, ShuntControlMode, BusMode, GeneratorControlMode
+from VeraGridEngine.enumerations import (StaticGeneratorControlMode, ShuntControlMode, BusMode,
+                                         GeneratorControlMode, VarPowerFlowReferenceType)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (
     voltage_q_droop, split_reactive_power_between_generators_and_batteries,
 )
@@ -31,7 +32,7 @@ from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state, solve_rms_newton_correction,
 )
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
-from VeraGridEngine.basic_structures import Vec, Logger
+from VeraGridEngine.basic_structures import Vec, ObjVec, Logger
 from VeraGridEngine.enumerations import SparseSolver, DynamicEventTransitionType
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Sparse.sparse_solve import resolve_sparse_lu_provider
@@ -454,6 +455,8 @@ class RmsProblemTemplate(ABC):
     FMI adapters; non-empty lists keep the backward-Euler integrator on fresh Jacobians).
     """
     __slots__ = (
+        "t_idx",
+        "scn_idx",
         "_is_initialized",
         "_sparse_solver_backend_provider",
         "_requested_sparse_solver",
@@ -475,15 +478,21 @@ class RmsProblemTemplate(ABC):
                  sparse_solver: SparseSolver | None = None,
                  logger: Logger | None = None,
                  use_block_string_cache: bool = True,
-                 block_string_cache_path: str | None = None) -> None:
+                 block_string_cache_path: str | None = None,
+                 t_idx: int | None = None,
+                 scn_idx: int = 0) -> None:
         """Bind selection before a concrete constructor can initialize devices.
 
         :param progress_signal: Existing numeric progress sink.
         :param progress_text: Existing text progress sink.
         :param sparse_solver: Selected LU enum, or None for an unconfigured generic problem.
         :param logger: Existing owner of availability/fallback diagnostics.
+        :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
+        :param scn_idx: Scenario column matching the power-flow result.
         :return: None.
         """
+        self.t_idx: int | None = t_idx
+        self.scn_idx: int = scn_idx
         self._sparse_solver_backend_provider: SparseLinearSolverBackendProvider | None = None
         self._requested_sparse_solver: SparseSolver | None = sparse_solver
         if sparse_solver is not None:
@@ -1147,7 +1156,7 @@ class RmsProblemTemplate(ABC):
         return NotImplementedError("get_dt_value")
 
     def get_generator_injection_data(self, i: int, elm: ALL_DEV_TYPES) -> complex:
-        if elm.active:
+        if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             # The power-flow worker already allocates the solved slack-bus
             # active and reactive power among its individual generators (and
             # batteries) in gen_p/gen_q.  Using the aggregate Sbus here would
@@ -1162,35 +1171,35 @@ class RmsProblemTemplate(ABC):
             return complex(0.0, 0.0)
 
     def get_battery_injection_data(self, i: int, elm: ALL_DEV_TYPES) -> complex:
-        if elm.active:
+        if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             return complex(self.power_flow_results.battery_p[i], self.power_flow_results.battery_q[i]) / self.grid.Sbase
         else:
             return complex(0.0, 0.0)
 
     def get_load_injection_data(self, elm: ALL_DEV_TYPES, bus_dict: Dict[Bus, int]) -> complex:
-        if elm.active:
+        if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             bus_index = bus_dict[elm.bus]
             Vm = abs(self.power_flow_results.voltage[bus_index])
             scale = 1000.0 if elm.use_kw else 1.0
-            S0 = -elm.get_S_at(None, scn_idx=0) / scale / self.grid.Sbase
-            I0 = -elm.get_I_at(None, scn_idx=0) / scale / self.grid.Sbase
-            Y0 = -elm.get_Y_at(None, scn_idx=0) / scale / self.grid.Sbase
+            S0 = -elm.get_S_at(self.t_idx, scn_idx=self.scn_idx) / scale / self.grid.Sbase
+            I0 = -elm.get_I_at(self.t_idx, scn_idx=self.scn_idx) / scale / self.grid.Sbase
+            Y0 = -elm.get_Y_at(self.t_idx, scn_idx=self.scn_idx) / scale / self.grid.Sbase
             return S0 + np.conj(I0 + Y0 * Vm) * Vm
         else:
             return complex(0.0, 0.0)
 
     def get_external_grid_injection_data(self, elm: ALL_DEV_TYPES) -> complex:
-        if elm.active:
+        if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             scale = 1000.0 if elm.use_kw else 1.0
-            return -elm.get_S_at(None, scn_idx=0) / scale / self.grid.Sbase
+            return -elm.get_S_at(self.t_idx, scn_idx=self.scn_idx) / scale / self.grid.Sbase
         else:
             return complex(0.0, 0.0)
 
     def get_static_generator_injection_data(self, elm: StaticGenerator,
                                             bus_dict: Dict[Bus, int]) -> complex:
-        if elm.active:
+        if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             scale = 1000.0 if elm.use_kw else 1.0
-            reference = elm.get_S_at(None, scn_idx=0) / scale / self.grid.Sbase
+            reference = elm.get_S_at(self.t_idx, scn_idx=self.scn_idx) / scale / self.grid.Sbase
             if elm.control_mode == StaticGeneratorControlMode.QVDroop and elm.droop > 0.0:
                 voltage = self.power_flow_results.voltage[bus_dict[elm.bus]]
                 return static_generator_droop_power(
@@ -1202,14 +1211,14 @@ class RmsProblemTemplate(ABC):
             return complex(0.0, 0.0)
 
     def get_shunt_injection_data(self, elm: ALL_DEV_TYPES, bus_dict: Dict[Bus, int]) -> complex:
-        if elm.active:
+        if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             bus_index = bus_dict[elm.bus]
             Vbus = self.power_flow_results.voltage[bus_index]
             scale = 1000.0 if elm.use_kw else 1.0
             # The RMS problem stores power injected into the bus. A shunt
             # admittance consumes ``V * conj(Y * V)``, so its network injection
             # is the negative of that consumed complex power.
-            return -Vbus * np.conj((elm.get_Y_at(None, scn_idx=0) / scale / self.grid.Sbase) * Vbus)
+            return -Vbus * np.conj((elm.get_Y_at(self.t_idx, scn_idx=self.scn_idx) / scale / self.grid.Sbase) * Vbus)
         else:
             return complex(0.0, 0.0)
 
@@ -1223,7 +1232,7 @@ class RmsProblemTemplate(ABC):
         :return: Injected complex power in system per unit.
         """
         injection: complex = self.get_shunt_injection_data(elm=elm, bus_dict=bus_dict)
-        if elm.active:
+        if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             if shunt_index is None:
                 shunt_index = len(self.grid.shunts) + self.grid.controllable_shunts.index(elm)
             else:
@@ -1244,11 +1253,11 @@ class RmsProblemTemplate(ABC):
         """
         # Only continuous voltage control lacks an explicit per-shunt output.
         # Fixed and droop devices retain their existing initialization paths.
-        selected: bool = any(elm.active and elm.control_mode == ShuntControlMode.Continuous
+        selected: bool = any(elm.get_active_at(self.t_idx, scn_idx=self.scn_idx) and elm.control_mode == ShuntControlMode.Continuous
                              and not elm.bus.is_slack for elm in self.grid.controllable_shunts)
         if selected:
             nc: NumericalCircuit = compile_numerical_circuit_at(
-                circuit=self.grid, bus_dict=bus_dict, logger=Logger())
+                circuit=self.grid, t_idx=self.t_idx, scn_idx=self.scn_idx, bus_dict=bus_dict, logger=Logger())
             # PF solves the contracted electrical nodes. Recover controller Q
             # on those same nodes before assigning it back to physical devices.
             nc.process_reducible_branches()
@@ -1295,13 +1304,13 @@ class RmsProblemTemplate(ABC):
             affected: np.ndarray = np.zeros(nc.nbus, dtype=bool)
             affected[shunt_bus] = True
             for i, elm in enumerate(self.grid.generators):
-                if affected[nc.generator_data.bus_idx[i]] and elm.active:
+                if affected[nc.generator_data.bus_idx[i]] and elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
                     initial: complex = injection_init_data[elm.idtag]
                     injection_init_data[elm.idtag] = complex(initial.real, generator_q[i] / nc.Sbase)
                 else:
                     pass
             for i, elm in enumerate(self.grid.batteries):
-                if affected[nc.battery_data.bus_idx[i]] and elm.active:
+                if affected[nc.battery_data.bus_idx[i]] and elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
                     initial = injection_init_data[elm.idtag]
                     injection_init_data[elm.idtag] = complex(initial.real, battery_q[i] / nc.Sbase)
                 else:
@@ -1318,26 +1327,132 @@ class RmsProblemTemplate(ABC):
             pass
 
     def get_current_injection_data(self, elm: ALL_DEV_TYPES, bus_dict: Dict[Bus, int]) -> complex:
-        if elm.active:
+        if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
             bus_index = bus_dict[elm.bus]
             Vbus = self.power_flow_results.voltage[bus_index]
             scale = 1000.0 if elm.use_kw else 1.0
-            return -Vbus * np.conj(elm.get_I_at(None, scn_idx=0) / scale / self.grid.Sbase)
+            return -Vbus * np.conj(elm.get_I_at(self.t_idx, scn_idx=self.scn_idx) / scale / self.grid.Sbase)
         else:
             return complex(0.0, 0.0)
 
-    @staticmethod
-    def injection_takes_part(elm: INJECTION_DEVICE_TYPES) -> bool:
+    def injection_takes_part(self, elm: INJECTION_DEVICE_TYPES) -> bool:
         """Whether an injection's RMS model takes part in the problem.
 
-        An out-of-service injection may own controller states; its subsystem is omitted rather than initialized
-        at zero. A load is kept even out of service: that exception stands in for "an event can connect it" until
-        participation follows the events of the group.
+        An injection out of service at the problem's profile row (t_idx, scn_idx) may own controller states; its
+        subsystem is omitted rather than initialized at zero. The row is the one the injection data reads, so a
+        device takes part exactly when it injects. A load is kept even out of service: that exception stands in for
+        "an event can connect it" until participation follows the events of the group.
 
         :param elm: Injection device.
         :return: True when the problem assembles its model.
         """
-        return bool(elm.active) or isinstance(elm, Load)
+        return bool(elm.get_active_at(self.t_idx, scn_idx=self.scn_idx)) or isinstance(elm, Load)
+
+    def _seed_ideal_connector_flows(self, active_balances: ObjVec, reactive_balances: ObjVec) -> None:
+        """Restore ideal-connector transfers without discarding recovered PF flows.
+
+        Redundant RMS chords have zero transfer by construction. Retain the
+        recovered PF transfers on the constraint forest, then apply only the
+        corrections required by the restored original-bus power balances.
+
+        :param active_balances: Original-bus active-power residual expressions.
+        :param reactive_balances: Original-bus reactive-power residual expressions.
+        :return: None.
+        """
+        bus_indices: Dict[str, int] = {bus.idtag: i for i, bus in enumerate(self.grid.buses)}
+        adjacency: List[List[Tuple[int, int]]] = [[] for _ in self.grid.buses]
+        edges: List[Tuple[int, int, Var, Var, Var, Var]] = []
+
+        branch_index: int
+        for branch_index, device in enumerate(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
+            if not device.get_active_at(self.t_idx, scn_idx=self.scn_idx):
+                continue
+            mapping = device.rms_model.external_mapping
+            # The template publishes forest membership by typed reference; it
+            # is distinct from conduction (u), which a redundant chord keeps at 1.
+            topology_parameter: Var | None = mapping.get(VarPowerFlowReferenceType.topology_constraint_status, None)
+            topology_status: float | None = None
+            if topology_parameter is not None:
+                for child in device.rms_model.get_all_blocks():
+                    for parameter, value in child.event_dict.items():
+                        if parameter.uid == topology_parameter.uid and isinstance(value, Const):
+                            topology_status = float(value.value)
+                        else:
+                            pass
+            else:
+                pass
+            pf = mapping.get(VarPowerFlowReferenceType.Pf)
+            pt = mapping.get(VarPowerFlowReferenceType.Pt)
+            qf = mapping.get(VarPowerFlowReferenceType.Qf)
+            qt = mapping.get(VarPowerFlowReferenceType.Qt)
+            if pf is None or pt is None or qf is None or qt is None:
+                continue
+            if topology_status in (0.0, 1.0):
+                # PF may already have recovered this transfer. Restore its
+                # lossless pair before calculating corrections; a redundant
+                # chord instead has zero flow in the chosen RMS forest.
+                recovered_power: complex = complex(self.Sf[branch_index]) if topology_status == 1.0 else 0.0j
+                self.init_guess[pf.uid] = recovered_power.real
+                self.init_guess[pt.uid] = -recovered_power.real
+                self.init_guess[qf.uid] = recovered_power.imag
+                self.init_guess[qt.uid] = -recovered_power.imag
+            else:
+                pass
+            if topology_status != 1.0:
+                continue
+            from_index = bus_indices[device.bus_from.idtag]
+            to_index = bus_indices[device.bus_to.idtag]
+            edge_index = len(edges)
+            edges.append((from_index, to_index, pf, pt, qf, qt))
+            adjacency[from_index].append((to_index, edge_index))
+            adjacency[to_index].append((from_index, edge_index))
+
+        if not edges:
+            return
+
+        values: Dict[int, float] = {
+            uid: float(value)
+            for uid, value in self.init_guess.items()
+            if value is not None and not isinstance(value, complex)
+        }
+        residual_p = np.zeros(len(self.grid.buses))
+        residual_q = np.zeros(len(self.grid.buses))
+        for bus_index, neighbors in enumerate(adjacency):
+            if not neighbors:
+                continue
+            for balance, residual in ((active_balances, residual_p), (reactive_balances, residual_q)):
+                equation = balance[bus_index]
+                if isinstance(equation, (Expr, Var)):
+                    bindings = {variable.uid: values.get(variable.uid, 0.0)
+                                for variable in equation.get_vars()}
+                    residual[bus_index] = float(equation.eval_uid(bindings))
+
+        visited: Set[int] = set()
+        for root in range(len(self.grid.buses)):
+            if root in visited or not adjacency[root]:
+                continue
+            visited.add(root)
+            parent: Dict[int, Tuple[int, int]] = dict()
+            order: List[int] = [root]
+            for bus_index in order:
+                for neighbor, edge_index in adjacency[bus_index]:
+                    if neighbor in visited:
+                        continue
+                    visited.add(neighbor)
+                    parent[neighbor] = (bus_index, edge_index)
+                    order.append(neighbor)
+            for bus_index in reversed(order[1:]):
+                parent_index, edge_index = parent[bus_index]
+                from_index, _, pf, pt, qf, qt = edges[edge_index]
+                orientation = 1.0 if bus_index == from_index else -1.0
+                active_flow = values.get(pf.uid, 0.0) + orientation * residual_p[bus_index]
+                reactive_flow = values.get(qf.uid, 0.0) + orientation * residual_q[bus_index]
+                self.init_guess[pf.uid] = active_flow
+                self.init_guess[pt.uid] = -active_flow
+                self.init_guess[qf.uid] = reactive_flow
+                self.init_guess[qt.uid] = -reactive_flow
+                residual_p[parent_index] += residual_p[bus_index]
+                residual_q[parent_index] += residual_q[bus_index]
 
     def get_injection_init_data(self, bus_dict: Dict[Bus, int]) -> Dict[str, complex]:
         injection_init_data: Dict[str, complex] = dict()

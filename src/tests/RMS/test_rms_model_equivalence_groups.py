@@ -261,3 +261,81 @@ def test_switch_model_receives_a_vectorized_category() -> None:
     groups, variables, composition, owners = build_equivalence_classes_dict(grid)
     assert connector.rms_model.uid in groups
     assert connector.rms_model.uid in owners[connector.rms_model.uid]
+
+
+@pytest.mark.parametrize("shared_first", (False, True))
+def test_cross_equation_sharing_keeps_models_apart(shared_first: bool) -> None:
+    """Keep apart models with equal equation hashes whose variable reuse across equations differs.
+
+    Equation hashes cannot see a variable shared by two equations. With the distinct model as
+    representative (shared_first=False), the walk pairs its two variables onto the shared one and
+    only the one-to-one rule rejects the class. With the shared model first, the walk itself
+    rejects it, because one representative variable would need two partners.
+
+    :param shared_first: Classify the model with the shared variable first.
+    :return: None.
+    """
+    a: Var = Var("a")
+    b: Var = Var("b")
+    u: Var = Var("u")
+    x: Var = Var("a")
+    y: Var = Var("b")
+    p: Var = Var("u")
+    q: Var = Var("u")
+    shared: Block = Block(algebraic_vars=[a, b, u], algebraic_eqs=[a - u, b - u, u - 1.0])
+    distinct: Block = Block(algebraic_vars=[x, y, p, q], algebraic_eqs=[x - p, y - q, p - 1.0])
+    blocks: List[Block] = [shared, distinct] if shared_first else [distinct, shared]
+
+    groups, alignments = compare_n_blocks_structurally(blocks, by_class=True)
+
+    assert groups == {blocks[0].uid: [], blocks[1].uid: []}
+    assert alignments == dict()
+
+
+def _equation_variable_uids(model: Block) -> set[int]:
+    """Collect the variables read by every equation of a model hierarchy.
+
+    :param model: Classified model.
+    :return: Variable uids of all its equations.
+    """
+    uids: set[int] = set()
+    child: Block
+    for child in model.get_all_blocks():
+        for equation in child.get_all_equations_list():
+            uids.update(variable.uid for variable in equation.get_vars())
+    return uids
+
+
+def test_accepted_classes_pair_every_equation_variable() -> None:
+    """Pair every equation variable of the representative and of each member in an accepted class.
+
+    Regression oracle for the variable walk: these corpora use only Var, Const and BinOp nodes.
+
+    :return: None.
+    """
+    reference: Var = Var("speed")
+    shared: Var = Var("shared")
+    outputs: List[Var] = list(Var("output") for _ in range(4))
+    corpus: List[List[Block]] = [
+        [_machine("A", reference)[0], _machine("B", reference)[0], _machine("R", None)[0],
+         _governor("C", reference)[0], _governor("D", reference)[0]],
+        [_limiters("A", REP)[0], _limiters("B", MEMBER_CROSSED)[0], _limiters("C", MEMBER_ORDERED)[0]],
+        list(Block(in_vars=[shared], algebraic_vars=[output], algebraic_eqs=[output - 2.0 * shared])
+             for output in outputs),
+    ]
+    accepted: int = 0
+    blocks: List[Block]
+    for blocks in corpus:
+        by_uid: Dict[int, Block] = dict((block.uid, block) for block in blocks)
+        groups, alignments = compare_n_blocks_structurally(blocks, by_class=True)
+        for representative, members in groups.items():
+            if members:
+                mapping: Dict[int, List[int]] = alignments[representative]
+                assert set(mapping) == _equation_variable_uids(by_uid[representative])
+                for position, member in enumerate(members):
+                    assert set(targets[position] for targets in mapping.values()) == _equation_variable_uids(
+                        by_uid[member])
+                accepted += len(members)
+            else:
+                pass
+    assert accepted == 7

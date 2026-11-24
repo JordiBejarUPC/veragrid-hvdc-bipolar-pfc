@@ -124,22 +124,34 @@ class Comparison:
 
     def to_expression(self) -> "Expr":
         """
-        Convert the comparison into a heaviside-based symbolic expression.
+        Convert the comparison into a heaviside-based 0/1 symbolic expression.
+
+        Strict and inclusive comparisons are exact: ``a < b`` is ``heaviside(b - a)``, ``a <= b`` is
+        ``1 - heaviside(a - b)``, ``a > b`` is ``heaviside(a - b)`` and ``a >= b`` is ``1 - heaviside(b - a)``, so
+        ``(a < b) + (a >= b)`` and ``(a > b) + (a <= b)`` are 1 for every finite value. This relies on
+        ``heaviside(0) = 0`` in every evaluator (see :func:`heaviside`). A NaN operand makes ``<`` and ``>`` 0 and
+        ``<=`` and ``>=`` 1. ``a == b`` keeps a two-sided band of 1e-6. Do not shift the strict or inclusive forms: a
+        tolerance that a model needs belongs in that model as a named parameter.
+
+        A time comparison such as ``t >= ts`` is evaluated on the solver grid ``t0 + (i + 1) h``, whose points can
+        land one rounding unit below ``ts``; it therefore fires at the first grid point not below ``ts``, at most one
+        step after the grid point nearest to ``ts``. A saved model stores the lowered expression, so a model saved with
+        an earlier lowering keeps it until it is imported again.
 
         :return: Equivalent symbolic expression.
         """
         rhs_expr: Expr = _to_expr(self.rhs)
-        eps: Const = Const(1e-6)
         if self.op == CmpOp.LT:
-            return heaviside(rhs_expr - self.lhs - eps)
+            return heaviside(rhs_expr - self.lhs)
         elif self.op == CmpOp.LE:
-            return heaviside(rhs_expr - self.lhs + eps)
+            return Const(1.0) - heaviside(self.lhs - rhs_expr)
         elif self.op == CmpOp.GT:
-            return heaviside(self.lhs - rhs_expr - eps)
+            return heaviside(self.lhs - rhs_expr)
         elif self.op == CmpOp.GE:
-            return heaviside(self.lhs - rhs_expr + eps)
+            return Const(1.0) - heaviside(rhs_expr - self.lhs)
         elif self.op == CmpOp.EQ:
-            return heaviside(self.lhs - rhs_expr + eps) * heaviside(rhs_expr - self.lhs + eps)
+            equality_band: Const = Const(1e-6)
+            return heaviside(self.lhs - rhs_expr + equality_band) * heaviside(rhs_expr - self.lhs + equality_band)
         else:
             raise ValueError(f"operator not supported {self.op}")
 
@@ -1129,6 +1141,12 @@ class UnOp(Expr):
 # ----------------------------------------------------------------------------------------------------------------------
 @nb.jit
 def heaviside_num(x):
+    """
+    Numeric heaviside: 1 for x > 0, else 0 (also at x = 0 and for NaN).
+
+    Comparison.to_expression relies on heaviside(0) = 0; the JIT header, the FMU C runtimes (vg_heaviside) and the
+    GSLV native EMT evaluator (opcode Heaviside) implement the same rule.
+    """
     return (x > 0) * 1.0
 
 
@@ -1624,6 +1642,12 @@ def frac(x: Expr) -> Expr:
 
 
 def heaviside(x: Expr) -> Expr:
+    """
+    Symbolic heaviside: 1 for x > 0, else 0 (heaviside(0) = 0 in every evaluator; see heaviside_num).
+
+    :param x: Argument expression.
+    :return: Heaviside expression.
+    """
     return Func(_to_expr(x), "heaviside")
 
 

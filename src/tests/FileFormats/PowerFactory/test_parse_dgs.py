@@ -12,8 +12,6 @@ from types import SimpleNamespace
 
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import assign_static_api_object_mapping_for_device
-from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
 from VeraGridEngine.IO.dgs.dgs_objects import (DGSElement, ElmGenstat, ElmLod, ElmShnt, ElmSind, ElmLne, ElmLnesec,
@@ -25,7 +23,7 @@ from VeraGridEngine.IO.dgs.dgs_to_veragrid import (_add_elmgenstat_devices, _add
                                                   convert_dgs_svs_to_droop_shunt, convert_dgs_to_line,
                                                   get_tap_dependent_impedance_factors)
 from VeraGridEngine.enumerations import (DeviceType, GeneratorControlMode, ShuntConnectionType, ShuntControlMode,
-                                         StaticGeneratorControlMode, ConverterControlType, TapChangerTypes, VarPowerFlowReferenceType,
+                                         StaticGeneratorControlMode, ConverterControlType, TapChangerTypes,
                                          TapModuleControl)
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
@@ -335,7 +333,7 @@ def test_dgs_open_cubicle_breaker_takes_the_injection_out_of_service(element_cla
     elif element_class is ElmShnt:
         _add_elmshnt_devices(phase_map=dict(), frequency=50.0, **arguments)
     else:
-        _add_elmsvs_devices(use_vsc_for_injections=False, use_dynamic_information=False, **arguments)
+        _add_elmsvs_devices(use_vsc_for_injections=False, **arguments)
 
     devices: list = (list(grid.generators) + list(grid.static_generators) + list(grid.batteries) + list(grid.loads)
                      + list(grid.shunts) + list(grid.controllable_shunts) + list(grid.vsc_devices))
@@ -1262,13 +1260,13 @@ def test_droop_svs_imports_as_a_qv_droop_shunt(uset_mode: int, node: str, expect
     assert shunt.conn == ShuntConnectionType.Delta
 
 
-@pytest.mark.parametrize("qset", (-15.0, 15.0))
+@pytest.mark.parametrize("susceptance", (-15.0, 15.0))
 @pytest.mark.parametrize("dynamic", (False, True))
-def test_fixed_q_svc_keeps_load_power_in_rms(qset: float, dynamic: bool) -> None:
-    """Import native fixed-Q SVCs with the same power at different voltages.
+def test_locked_svc_preserves_susceptance_in_rms(susceptance: float, dynamic: bool) -> None:
+    """Preserve a native SVC bank in power flow and at RMS startup.
 
-    :param qset: Native consumption-positive reactive-power setpoint in MVAr.
-    :param dynamic: Whether the importer must install its RMS fallback.
+    :param susceptance: Signed bank susceptance in MVAr at nominal voltage.
+    :param dynamic: Whether to run RMS preparation and integration.
     :return: None.
     """
     grid: dev.MultiCircuit = dev.MultiCircuit(Sbase=100.0)
@@ -1276,47 +1274,24 @@ def test_fixed_q_svc_keeps_load_power_in_rms(qset: float, dynamic: bool) -> None
     grid.add_bus(bus)
     dgs: DgsCircuit = DgsCircuit()
     source: ElmSvs = ElmSvs()
-    source.ID, source.loc_name = "fixed_svc", "Fixed Q SVC"
-    source.i_ctrl, source.qsetp, source.outserv = 2, qset, 0
+    source.ID, source.loc_name = "locked_svc", "Locked SVC"
+    source.i_ctrl, source.outserv = 0, 0
+    source.Qfixcap, source.nfixcap = susceptance, 1
     dgs.elmsvss.append(source)
 
-    # Preserve native consumption-positive Q on the imported load.
+    # Static conversion preserves the native bank and the locked control mode.
     _add_elmsvs_devices(
-        dgs_grid=dgs, grid=grid, stacubic_dict=dict((("fixed_svc", list((0,))),)),
+        dgs_grid=dgs, grid=grid, stacubic_dict=dict(((source.ID, list((0,))),)),
         use_vsc_for_injections=False, logger=Logger(), cubics_by_objid=dict(),
-        bus_by_term_id=dict(), use_dynamic_information=dynamic)
-    assert len(grid.static_generators) == 0
-    assert len(grid.loads) == 1
-    assert len(grid.controllable_shunts) == 0
-    injection: dev.Load = grid.loads[0]
-    assert injection.P == 0.0
-    assert injection.Q == pytest.approx(qset)
-    assert injection.idtag == "fixed_svc"
-    if dynamic:
-        assert injection.rms_template is not None
-        assert injection.rms_template.tpe == DeviceType.LoadDevice
-        mapping: dict[Var, Const] = dict()
-        assign_static_api_object_mapping_for_device(
-            grid=grid, device=injection, mdl=injection.rms_template.block,
-            problem_mapping=mapping, logger=None)
-        bindings: dict[int, float] = dict()
-        parameter: Var
-        value: Const
-        for parameter, value in mapping.items():
-            bindings[parameter.uid] = float(value.value)
-        # The physical law must retain Q even away from nominal voltage.
-        voltage: float
-        for voltage in (0.9, 1.0, 1.1):
-            bindings[injection.rms_template.block.E(VarPowerFlowReferenceType.Vm).uid] = voltage
-            bindings[injection.rms_template.block.E(VarPowerFlowReferenceType.Va).uid] = 0.0
-            bindings[injection.rms_template.block.E(VarPowerFlowReferenceType.P).uid] = 0.0
-            bindings[injection.rms_template.block.E(VarPowerFlowReferenceType.Q).uid] = -qset / grid.Sbase
-            residuals: list[float] = list(
-                float(equation.eval_uid(bindings))
-                for equation in injection.rms_template.block.children[0].algebraic_eqs)
-            np.testing.assert_allclose(residuals, 0.0, atol=1e-12)
-    else:
-        assert injection.rms_template is None
+        bus_by_term_id=dict())
+    assert not grid.static_generators
+    assert not grid.loads
+    assert len(grid.controllable_shunts) == 1
+    injection: dev.ControllableShunt = grid.controllable_shunts[0]
+    assert injection.idtag == source.ID
+    assert injection.control_mode == ShuntControlMode.Locked
+    assert injection.B == pytest.approx(susceptance)
+    assert injection.rms_model.empty()
 
     # Verify the imported host in an electrical network, then preserve that
     # solved operating point through RMS initialization and a backward Euler step.
@@ -1326,10 +1301,13 @@ def test_fixed_q_svc_keeps_load_power_in_rms(qset: float, dynamic: bool) -> None
     power_flow: PowerFlowDriver = PowerFlowDriver(grid, PowerFlowOptions(tolerance=1e-10))
     power_flow.run()
     assert power_flow.results.converged
-    assert power_flow.results.Sbus[0].imag == pytest.approx(-qset, abs=1e-6)
+    terminal_voltage: float = abs(power_flow.results.voltage[0])
+    assert power_flow.results.Sbus[0].imag == pytest.approx(-susceptance * terminal_voltage ** 2, abs=1e-6)
     if dynamic:
         prepare_dgs_circuit_for_rms(
-            circuit=grid, external_grid_source_ids=set((generator.idtag,)), logger=Logger())
+            circuit=grid, external_grid_source_ids=set((generator.idtag,)),
+            logger=Logger(), dgs_circuit=dgs)
+        assert not injection.rms_model.empty()
         problem: RmsProblemDae = RmsProblemDae(grid, RmsOptions(), power_flow.results)
         problem.set_events_group(RmsEventsGroup())
         initial: np.ndarray = problem.get_x0()

@@ -294,7 +294,9 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                  pf_results: PowerFlowResults,
                  progress_signal: DummySignal | None = None,
                  progress_text: DummySignal | None = None,
-                 logger: Logger | None = None):
+                 logger: Logger | None = None,
+                 t_idx: int | None = None,
+                 scn_idx: int = 0):
         """
 
         :param grid: MultiCircuit
@@ -303,13 +305,16 @@ class RmsProblemDaeVec(RmsProblemTemplate):
         :param progress_signal: DummySignal
         :param progress_text: DummySignal
         :param logger: Logger
+        :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
+        :param scn_idx: Scenario column matching the power-flow result.
         """
         super().__init__(progress_signal=progress_signal,
                          progress_text=progress_text,
                          sparse_solver=options.sparse_solver,
                          logger=logger,
                          use_block_string_cache=options.use_block_string_cache,
-                         block_string_cache_path=options.block_string_cache_path)
+                         block_string_cache_path=options.block_string_cache_path,
+                         t_idx=t_idx, scn_idx=scn_idx)
 
         # The driver owns the logger. Direct problem construction may remain
         # silent without changing any numerical mapping behavior.
@@ -530,7 +535,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                 # As in RmsProblemDae: a zero-filled power-flow placeholder (an island left out of the
                 # power flow) is not an operating point, so seed from the bus's stored voltage guess.
                 operating_voltage: complex = complex(
-                    elm.get_voltage_guess_at(t_idx=None, scn_idx=0, use_stored_guess=True)
+                    elm.get_voltage_guess_at(t_idx=self.t_idx, scn_idx=self.scn_idx, use_stored_guess=True)
                 )
             else:
                 operating_voltage = power_flow_voltage
@@ -565,7 +570,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                                                             device=elm,
                                                             mdl=elm.rms_model,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self.logger)
+                                                            logger=self.logger, t_idx=self.t_idx, scn_idx=self.scn_idx)
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
                 register_rms_fmu_cs_device(self, elm, elm.rms_model)
@@ -709,7 +714,7 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                                                             device=elm,
                                                             mdl=mdl,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self.logger)
+                                                            logger=self.logger, t_idx=self.t_idx, scn_idx=self.scn_idx)
 
 
                 St_vsc = self.power_flow_results.St_vsc / self.grid.Sbase
@@ -910,6 +915,8 @@ class RmsProblemDaeVec(RmsProblemTemplate):
                     mdl=elm.rms_model,
                     problem_mapping=self._static_parameters_values_mapping,
                     logger=self.logger,
+                    t_idx=self.t_idx,
+                    scn_idx=self.scn_idx,
                 )
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)

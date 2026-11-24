@@ -9,7 +9,7 @@ from typing import Dict, List, Set, Tuple, Sequence
 
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import DGSElement, ElmAsm, ElmGenstat, ElmSvs, TypAsmo
+from VeraGridEngine.IO.dgs.dgs_objects import DGSElement, ElmAsm, ElmDcibi, ElmGenstat, ElmSvs, TypAsmo
 from VeraGridEngine.IO.dgs.dgs_asm import build_dgs_asm_template
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_voltage_block
 from VeraGridEngine.IO.dgs.dynamic_models.dgs_genstat_protection import apply_genstat_voltage_protection
@@ -41,6 +41,7 @@ from VeraGridEngine.enumerations import (
     DgsImportField,
 )
 from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template import get_genrow_rms_template
+from VeraGridEngine.Templates.Rms.dc_line.dc_voltage_source import build_dc_constant_current_rms_template
 from VeraGridEngine.Templates.Rms.line.line_rms_template import (
     get_dc_line_rms_template,
     get_ideal_ac_connector_rms_template,
@@ -838,7 +839,7 @@ def build_dgs_rms_equipment_sources(
     elements: Dict[str, DGSElement] = dict()
     element: DGSElement
     collection: Sequence[DGSElement]
-    for collection in (source.elmasms, source.typasmos, source.elmsvss):
+    for collection in (source.elmasms, source.typasmos, source.elmsvss, source.elmdcibis):
         for element in collection:
             elements[str(element.ID).strip().lstrip('#')] = element
     controlled_ids: Set[str] = set(
@@ -898,7 +899,10 @@ def _build_dgs_default_rms_template(
             pass
     else:
         pass
-    if isinstance(native_source, ElmAsm) and isinstance(device, Generator):
+    if isinstance(native_source, ElmDcibi) and isinstance(device, CurrentInjection):
+        # Both terminal injections retain the FID of the supported ideal source.
+        return build_dc_constant_current_rms_template(circuit.var_factory)
+    elif isinstance(native_source, ElmAsm) and isinstance(device, Generator):
         # Do not disguise a failed active composite as an independent machine.
         if (not device.active or native_source.outserv != 0
                 or native_source.idfig not in (0, 2)

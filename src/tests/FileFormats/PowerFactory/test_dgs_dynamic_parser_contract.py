@@ -163,6 +163,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic import (
 from VeraGridEngine.Utils.procedural_logic import (
     ConditionalDiagnosticLogic,
     DelayedSwitchEventLogic,
+    FixedSampleLogic,
     SampledValueLogic,
 )
 from VeraGridEngine.Templates.basic_block_runtime import (
@@ -7265,3 +7266,28 @@ def test_graphical_initialized_internal_alias_survives_template_instantiation() 
     read_variables: list[Var] = instance.children[0].algebraic_eqs[0].get_vars()
     assert any(variable is instance_reference for variable in read_variables)
     assert instance.event_dict[instance_reference].eval_uid(dict()) == 1.03
+
+
+@pytest.mark.parametrize("pe,expected", [(0.0, 1.0), (5e-7, 1.0), (1e-6, 0.0), (0.3, 0.0)])
+def test_dgs_strict_threshold_selects_the_zero_power_branch(pe: float, expected: float) -> None:
+    """Sample ``Pe < 0.000001`` as PowerFactory does: an HVDC link at P = 0 takes the zero branch.
+
+    GB REEC_C initializes ``PFAref`` with ``selfix(Pe < 0.000001, 0.0, ...)``. Taking the other branch at P = 0
+    gives ``acos(0) = pi/2`` and ``tan(PFAref)`` of about 1.6e16.
+
+    :param pe: Active power at the start.
+    :param expected: Sampled truth value.
+    :return: None.
+    """
+    definition: BlkDef = BlkDef()
+    definition.ID = "ZERO_POWER_THRESHOLD_DEFINITION"
+    definition.loc_name = "Zero power threshold"
+    definition.inputs = ["Pe"]
+    definition.outputs = ["PFAref"]
+    definition.equations_raw = ["PFAref=selfix(Pe < 0.000001, 0.0, 1.0)"]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.blkdefs.append(definition)
+    parsed: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)[definition.ID]
+    condition: Expr = next(logic.condition_expr for logic in parsed.procedural_logic
+                           if isinstance(logic, FixedSampleLogic))
+    assert _evaluate_by_local_name(condition, dict(Pe=pe)) == expected
