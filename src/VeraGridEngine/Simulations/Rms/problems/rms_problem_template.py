@@ -13,7 +13,8 @@ from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Injections.load import Load
-from VeraGridEngine.enumerations import StaticGeneratorControlMode, ShuntControlMode, BusMode, GeneratorControlMode
+from VeraGridEngine.enumerations import (StaticGeneratorControlMode, ShuntControlMode, BusMode,
+                                         GeneratorControlMode, VarPowerFlowReferenceType)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (
     voltage_q_droop, split_reactive_power_between_generators_and_batteries,
 )
@@ -31,7 +32,7 @@ from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state, solve_rms_newton_correction,
 )
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
-from VeraGridEngine.basic_structures import Vec, Logger
+from VeraGridEngine.basic_structures import Vec, ObjVec, Logger
 from VeraGridEngine.enumerations import SparseSolver, DynamicEventTransitionType
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Sparse.sparse_solve import resolve_sparse_lu_provider
@@ -1346,6 +1347,112 @@ class RmsProblemTemplate(ABC):
         :return: True when the problem assembles its model.
         """
         return bool(elm.get_active_at(self.t_idx, scn_idx=self.scn_idx)) or isinstance(elm, Load)
+
+    def _seed_ideal_connector_flows(self, active_balances: ObjVec, reactive_balances: ObjVec) -> None:
+        """Restore ideal-connector transfers without discarding recovered PF flows.
+
+        Redundant RMS chords have zero transfer by construction. Retain the
+        recovered PF transfers on the constraint forest, then apply only the
+        corrections required by the restored original-bus power balances.
+
+        :param active_balances: Original-bus active-power residual expressions.
+        :param reactive_balances: Original-bus reactive-power residual expressions.
+        :return: None.
+        """
+        bus_indices: Dict[str, int] = {bus.idtag: i for i, bus in enumerate(self.grid.buses)}
+        adjacency: List[List[Tuple[int, int]]] = [[] for _ in self.grid.buses]
+        edges: List[Tuple[int, int, Var, Var, Var, Var]] = []
+
+        branch_index: int
+        for branch_index, device in enumerate(self.grid.get_branches_iter(add_vsc=False, add_hvdc=False, add_switch=True)):
+            if not device.get_active_at(self.t_idx, scn_idx=self.scn_idx):
+                continue
+            mapping = device.rms_model.external_mapping
+            # The template publishes forest membership by typed reference; it
+            # is distinct from conduction (u), which a redundant chord keeps at 1.
+            topology_parameter: Var | None = mapping.get(VarPowerFlowReferenceType.topology_constraint_status, None)
+            topology_status: float | None = None
+            if topology_parameter is not None:
+                for child in device.rms_model.get_all_blocks():
+                    for parameter, value in child.event_dict.items():
+                        if parameter.uid == topology_parameter.uid and isinstance(value, Const):
+                            topology_status = float(value.value)
+                        else:
+                            pass
+            else:
+                pass
+            pf = mapping.get(VarPowerFlowReferenceType.Pf)
+            pt = mapping.get(VarPowerFlowReferenceType.Pt)
+            qf = mapping.get(VarPowerFlowReferenceType.Qf)
+            qt = mapping.get(VarPowerFlowReferenceType.Qt)
+            if pf is None or pt is None or qf is None or qt is None:
+                continue
+            if topology_status in (0.0, 1.0):
+                # PF may already have recovered this transfer. Restore its
+                # lossless pair before calculating corrections; a redundant
+                # chord instead has zero flow in the chosen RMS forest.
+                recovered_power: complex = complex(self.Sf[branch_index]) if topology_status == 1.0 else 0.0j
+                self.init_guess[pf.uid] = recovered_power.real
+                self.init_guess[pt.uid] = -recovered_power.real
+                self.init_guess[qf.uid] = recovered_power.imag
+                self.init_guess[qt.uid] = -recovered_power.imag
+            else:
+                pass
+            if topology_status != 1.0:
+                continue
+            from_index = bus_indices[device.bus_from.idtag]
+            to_index = bus_indices[device.bus_to.idtag]
+            edge_index = len(edges)
+            edges.append((from_index, to_index, pf, pt, qf, qt))
+            adjacency[from_index].append((to_index, edge_index))
+            adjacency[to_index].append((from_index, edge_index))
+
+        if not edges:
+            return
+
+        values: Dict[int, float] = {
+            uid: float(value)
+            for uid, value in self.init_guess.items()
+            if value is not None and not isinstance(value, complex)
+        }
+        residual_p = np.zeros(len(self.grid.buses))
+        residual_q = np.zeros(len(self.grid.buses))
+        for bus_index, neighbors in enumerate(adjacency):
+            if not neighbors:
+                continue
+            for balance, residual in ((active_balances, residual_p), (reactive_balances, residual_q)):
+                equation = balance[bus_index]
+                if isinstance(equation, (Expr, Var)):
+                    bindings = {variable.uid: values.get(variable.uid, 0.0)
+                                for variable in equation.get_vars()}
+                    residual[bus_index] = float(equation.eval_uid(bindings))
+
+        visited: Set[int] = set()
+        for root in range(len(self.grid.buses)):
+            if root in visited or not adjacency[root]:
+                continue
+            visited.add(root)
+            parent: Dict[int, Tuple[int, int]] = dict()
+            order: List[int] = [root]
+            for bus_index in order:
+                for neighbor, edge_index in adjacency[bus_index]:
+                    if neighbor in visited:
+                        continue
+                    visited.add(neighbor)
+                    parent[neighbor] = (bus_index, edge_index)
+                    order.append(neighbor)
+            for bus_index in reversed(order[1:]):
+                parent_index, edge_index = parent[bus_index]
+                from_index, _, pf, pt, qf, qt = edges[edge_index]
+                orientation = 1.0 if bus_index == from_index else -1.0
+                active_flow = values.get(pf.uid, 0.0) + orientation * residual_p[bus_index]
+                reactive_flow = values.get(qf.uid, 0.0) + orientation * residual_q[bus_index]
+                self.init_guess[pf.uid] = active_flow
+                self.init_guess[pt.uid] = -active_flow
+                self.init_guess[qf.uid] = reactive_flow
+                self.init_guess[qt.uid] = -reactive_flow
+                residual_p[parent_index] += residual_p[bus_index]
+                residual_q[parent_index] += residual_q[bus_index]
 
     def get_injection_init_data(self, bus_dict: Dict[Bus, int]) -> Dict[str, complex]:
         injection_init_data: Dict[str, complex] = dict()
