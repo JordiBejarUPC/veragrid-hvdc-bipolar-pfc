@@ -91,3 +91,12 @@ def test_toolbar_selection_stays_with_original_diagram(tmp_path: Path) -> None:
     :return: None.
     """
     _run_gui_scenario(tmp_path=tmp_path, scenario="toolbar_selects_original_diagram")
+
+
+def test_map_toolbar_stays_with_original_diagram(tmp_path: Path) -> None:
+    """Map toolbar actions target their own map and persist label visibility.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="map_toolbar")

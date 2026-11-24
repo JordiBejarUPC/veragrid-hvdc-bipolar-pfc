@@ -22,6 +22,8 @@ from VeraGrid.Gui.Main.object_select_window import ListSelectWindow, ObjectSelec
 from VeraGrid.Gui.Main.SubClasses.Model.data_base import DataBaseTableMain
 from VeraGrid.Gui.object_proxy_model import ObjectModelFilterProxy
 from VeraGridEngine.enumerations import DeviceType
+from VeraGridEngine.Devices.Diagrams.map_diagram import MapDiagram
+from VeraGridEngine.Devices.Diagrams.map_location import MapLocation
 
 
 def _build_grid_with_two_schematic_diagrams() -> tuple[vge.MultiCircuit, vge.Line]:
@@ -309,7 +311,7 @@ class _ColorAreaDriver:
 
     __slots__ = ('gui', 'other')
 
-    def __init__(self, gui: IoMain, other: SchematicWidget) -> None:
+    def __init__(self, gui: IoMain, other: SchematicWidget | GridMapWidget) -> None:
         """Store the window and the diagram to activate.
 
         :param gui: Main window owning the color dialog.
@@ -317,7 +319,7 @@ class _ColorAreaDriver:
         :return: None.
         """
         self.gui: IoMain = gui
-        self.other: SchematicWidget = other
+        self.other: SchematicWidget | GridMapWidget = other
 
     def choose_category(self) -> None:
         """Switch diagrams and choose colors by area.
@@ -377,6 +379,70 @@ def _scenario_toolbar_selects_original_diagram() -> None:
     gui.stop_all_threads()
 
 
+def _scenario_map_toolbar(tmp_path: Path) -> None:
+    """Exercise map toolbar state and its diagram ownership.
+
+    :param tmp_path: Temporary workspace for the saved project.
+    :return: None.
+    """
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
+    gui: IoMain = IoMain()
+    grid: vge.MultiCircuit = vge.MultiCircuit()
+    area: vge.Area = vge.Area(name='Area')
+    area.color = '#ef1357'
+    grid.add_area(area)
+    substation: vge.Substation = vge.Substation(name='North', latitude=28.0, longitude=-15.0, area=area)
+    grid.add_substation(substation)
+    for name in ('first', 'second'):
+        diagram: MapDiagram = MapDiagram(name=name, tile_source=gui.tile_sources[0].tile_set_name,
+                                         start_level=6, latitude=28.0, longitude=-15.0)
+        diagram.set_point(substation, MapLocation(latitude=28.0, longitude=-15.0, api_object=substation))
+        grid.add_diagram(diagram)
+    gui.circuit = grid
+    gui.create_circuit_stored_diagrams()
+    first: GridMapWidget = gui.diagram_widgets_list[0]
+    second: GridMapWidget = gui.diagram_widgets_list[1]
+    gui.set_diagram_widget(first)
+    gui.show()
+    app.processEvents()
+
+    assert first.map_toolbar.iconSize() == QtCore.QSize(16, 16)
+    assert first.coordinates_menu_button.popupMode() == QtWidgets.QToolButton.ToolButtonPopupMode.MenuButtonPopup
+    assert first.export_menu_button.popupMode() == QtWidgets.QToolButton.ToolButtonPopupMode.MenuButtonPopup
+    assert first.presets_menu_button.popupMode() == QtWidgets.QToolButton.ToolButtonPopupMode.MenuButtonPopup
+    assert len(first.presets_menu_button.menu().actions()) == 4
+    first.tile_provider_combo.setCurrentIndex(1)
+    assert first.diagram.tile_source == first.tile_provider_combo.currentText()
+    assert first.map.tile_src.tile_set_name == first.diagram.tile_source
+    assert second.diagram.tile_source != first.diagram.tile_source
+    first.presets_menu_button.menu().actions()[3].trigger()
+    assert first.diagram.min_branch_width == 0.001
+    assert first.diagram.arrow_size == 0.0015
+    assert second.diagram.min_branch_width != first.diagram.min_branch_width
+    settings = first.get_settings_window()
+    assert settings.findChild(QtWidgets.QComboBox, 'tile_provider_comboBox') is None
+    assert settings.findChild(QtWidgets.QPushButton, 'preset1_pushButton') is None
+    assert not first.substation_names_action.isChecked()
+    first.substation_names_action.trigger()
+    assert first.diagram.show_substation_names
+    assert not second.diagram.show_substation_names
+    first.set_substation_names_visible(False)
+    assert not first.substation_names_action.isChecked()
+    first.substation_names_action.trigger()
+
+    color_driver: _ColorAreaDriver = _ColorAreaDriver(gui, second)
+    QtCore.QTimer.singleShot(0, color_driver.choose_category)
+    color_action = next(action for action in first.map_toolbar.actions() if action.text() == 'Color substations by...')
+    color_action.trigger()
+    assert first.graphics_manager.query(substation).color.name() == '#ef1357'
+    assert second.graphics_manager.query(substation).color.name() != '#ef1357'
+    reloaded: vge.MultiCircuit = _save_and_reload_grid(grid, tmp_path)
+    assert reloaded.diagrams[0].show_substation_names
+    assert not reloaded.diagrams[1].show_substation_names
+    assert reloaded.diagrams[0].tile_source == first.diagram.tile_source
+    gui.stop_all_threads()
+
+
 def main() -> None:
     """
     Dispatch one regression scenario in an isolated child process.
@@ -401,6 +467,8 @@ def main() -> None:
         _scenario_map_sources_survive_project_replacement()
     elif scenario == "toolbar_selects_original_diagram":
         _scenario_toolbar_selects_original_diagram()
+    elif scenario == "map_toolbar":
+        _scenario_map_toolbar(tmp_path)
     else:
         raise ValueError(f"Unknown scenario: {scenario}")
 

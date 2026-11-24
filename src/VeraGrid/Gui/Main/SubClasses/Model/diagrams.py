@@ -3929,11 +3929,15 @@ class DiagramsMain(ServerMain):
             else:
                 self.show_warning_toast(self.tr("Voltage-level colouring is available for schematic diagrams."))
 
-    def color_substations_by(self):
+    def color_substations_by(self, diagram_widget: GridMapWidget | None = None) -> None:
         """
         Launch substation coloring
-        """
 
+        :param diagram_widget: Map to colour, or None for the active map.
+        :return: None.
+        """
+        circuit: MultiCircuit = self.circuit
+        diagram: MapDiagram | None = diagram_widget.diagram if diagram_widget is not None else None
         object_select_window = ListSelectWindow(title='Select association',
                                                 elements=["area", "zone", "country",
                                                           "community", "region", "municipality",
@@ -3942,14 +3946,17 @@ class DiagramsMain(ServerMain):
         object_select_window.setModal(True)
         try:
             exec_dialog_safely(dialog=object_select_window)
-            selected_object = object_select_window.selected_object
+            selected_object = object_select_window.selected_object if is_dialog_available(object_select_window) else None
         finally:
             delete_dialog_safely(dialog=object_select_window)
 
-        if selected_object is not None:
+        if (is_dialog_available(self) and self.circuit is circuit and selected_object is not None
+                and (diagram_widget is None or
+                     (is_dialog_available(diagram_widget) and diagram_widget.diagram is diagram))):
             any_op = False
 
-            for k, substation, graphic_obj in self.get_current_diagram_substations():
+            for k, substation, graphic_obj in (diagram_widget.get_substations() if diagram_widget is not None
+                                               else self.get_current_diagram_substations()):
 
                 if selected_object == "area":
                     hex_color = substation.area.color if substation.area is not None else None
@@ -3974,7 +3981,7 @@ class DiagramsMain(ServerMain):
                 else:
                     hex_color = None
 
-                if hex_color is not None:
+                if hex_color is not None and graphic_obj is not None:
                     color = QtGui.QColor(hex_color)
                     graphic_obj.color = color
                     graphic_obj.border_color = color
@@ -4183,19 +4190,30 @@ class DiagramsMain(ServerMain):
         except ValueError as e:
             print(e)
 
-    def consolidate_diagram_coordinates(self):
+    def consolidate_diagram_coordinates(self, diagram_widget: ALL_EDITORS | None = None) -> None:
         """
         Consolidate the diagram coordinates into the DB
-        :return:
+        :param diagram_widget: Diagram to update, or None for the active diagram.
+        :return: None.
         """
-        diagram_widget = self.get_selected_diagram_widget()
+        if not isinstance(diagram_widget, (SchematicWidget, GridMapWidget, BaseDiagramWidget)):
+            diagram_widget = self.get_selected_diagram_widget()
+        else:
+            pass
 
         if diagram_widget is not None:
+            circuit: MultiCircuit = self.circuit
+            diagram: dev.BaseDiagram = diagram_widget.diagram
             ok = yes_no_question(text=self.tr("The diagram coordinates will be saved into the corresponding properties "
                                       "of the database, overwriting the existing ones. Do you want to do this?"),
-                                 title=self.tr("Consolidate diagram coordinates into the DB"))
-            if ok:
+                                 title=self.tr("Consolidate diagram coordinates into the DB"), parent=self)
+            if (ok and is_dialog_available(self) and is_dialog_available(diagram_widget)
+                    and self.circuit is circuit and diagram_widget.diagram is diagram):
                 diagram_widget.consolidate_coordinates()
+            else:
+                pass
+        else:
+            pass
 
     def select_buses_from_substation(self, substation: dev.Substation) -> List[dev.Bus]:
         """
@@ -4461,21 +4479,32 @@ class DiagramsMain(ServerMain):
                              f"{len(x_vec)} branches updated")
         return None
 
-    def reset_diagram_coordinates(self):
+    def reset_diagram_coordinates(self, diagram_widget: ALL_EDITORS | None = None) -> None:
         """
         Reset the diagram coordinates using the DB
-        :return:
+        :param diagram_widget: Diagram to reset, or None for the active diagram.
+        :return: None.
         """
-        diagram_widget = self.get_selected_diagram_widget()
+        if not isinstance(diagram_widget, (SchematicWidget, GridMapWidget, BaseDiagramWidget)):
+            diagram_widget = self.get_selected_diagram_widget()
+        else:
+            pass
 
         if diagram_widget is not None:
+            circuit: MultiCircuit = self.circuit
+            diagram: dev.BaseDiagram = diagram_widget.diagram
             ok = yes_no_question(text=self.tr("The diagram coordinates will be reset to its database values. "
                                       "Do you want to do this?"),
-                                 title=self.tr("Reset diagram coordinates using the DB"))
-            if ok:
+                                 title=self.tr("Reset diagram coordinates using the DB"), parent=self)
+            if (ok and is_dialog_available(self) and is_dialog_available(diagram_widget)
+                    and self.circuit is circuit and diagram_widget.diagram is diagram):
                 diagram_widget.reset_coordinates()
                 self.show_info_toast(message='Coordinates of substations and line '
                                              'locations set to its database values.')
+            else:
+                pass
+        else:
+            pass
 
     def rotate(self):
         """

@@ -29,10 +29,18 @@ class MapSettingsWindow(QDialog):
         self.ui.setupUi(self)
         self.ui.palette_comboBox.setModel(gf.ComboModel(enum_values=list(palettes.Colormaps)))
         self.ui.palette_comboBox.setCurrentIndex(self.ui.palette_comboBox.findData(editor.diagram.palette))
-        self.ui.tile_provider_comboBox.setModel(gf.ComboModel(text_items=[(tile.tile_set_name, tile) for tile in editor.gui.tile_sources]))
-        self.ui.tile_provider_comboBox.setCurrentIndex(editor.gui.tile_index_dict[editor.map.tile_src.tile_set_name])
+        self.ui.min_branch_size_spinBox.setDecimals(6)
+        self.ui.max_branch_size_spinBox.setDecimals(6)
+        self.ui.min_node_size_spinBox.setDecimals(6)
+        self.ui.max_node_size_spinBox.setDecimals(6)
+        self.ui.arrow_size_size_spinBox.setDecimals(6)
+        self.ui.min_branch_size_spinBox.setValue(editor.diagram.min_branch_width)
+        self.ui.max_branch_size_spinBox.setValue(editor.diagram.max_branch_width)
+        self.ui.min_node_size_spinBox.setValue(editor.diagram.min_bus_width)
+        self.ui.max_node_size_spinBox.setValue(editor.diagram.max_bus_width)
+        self.ui.arrow_size_size_spinBox.setValue(editor.diagram.arrow_size)
+        self.ui.branch_width_based_on_flow_checkBox.setChecked(editor.diagram.use_flow_based_width)
         self.ui.palette_comboBox.currentIndexChanged.connect(self.set_palette)
-        self.ui.tile_provider_comboBox.currentIndexChanged.connect(self.set_tile_provider)
         self.ui.redraw_pushButton.clicked.connect(self.redraw)
         self.ui.min_branch_size_spinBox.valueChanged.connect(self.set_sizes)
         self.ui.max_branch_size_spinBox.valueChanged.connect(self.set_sizes)
@@ -40,10 +48,6 @@ class MapSettingsWindow(QDialog):
         self.ui.max_node_size_spinBox.valueChanged.connect(self.set_sizes)
         self.ui.arrow_size_size_spinBox.valueChanged.connect(self.set_sizes)
         self.ui.branch_width_based_on_flow_checkBox.clicked.connect(self.set_sizes)
-        self.ui.preset1_pushButton.clicked.connect(self.set_country_preset)
-        self.ui.preset2_pushButton.clicked.connect(self.set_region_preset)
-        self.ui.preset3_pushButton.clicked.connect(self.set_municipality_preset)
-        self.ui.preset4_pushButton.clicked.connect(self.set_street_preset)
 
     def set_palette(self) -> None:
         """Apply the selected palette to the owned map diagram.
@@ -112,17 +116,6 @@ class MapSettingsWindow(QDialog):
         self.ui.min_branch_size_spinBox.setValue(min_branch)
         self.ui.max_branch_size_spinBox.setValue(max_branch)
         self.ui.arrow_size_size_spinBox.setValue(arrow)
-
-    def set_tile_provider(self) -> None:
-        """Apply the selected tile source to the owned map diagram.
-
-        :return: None.
-        """
-        tile_source = self.ui.tile_provider_comboBox.currentData()
-        if tile_source is not None:
-            self.editor.map.tile_src = tile_source
-        else:
-            pass
 
     def redraw(self) -> None:
         """Redraw the owned map using its current graphics settings.
