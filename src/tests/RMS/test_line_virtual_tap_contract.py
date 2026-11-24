@@ -29,6 +29,43 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from tests.RMS.test_rms_terminal_power_assembly import build_supported_vectorized_ac_load_case
 
 
+def test_polar_line_public_output_order() -> None:
+    """Expose line powers in the same order as the default output connector.
+
+    The solver keeps its established algebraic-vector order independently of
+    the graphical terminal interface. This check prevents a GUI port reorder
+    from silently changing the DAE state-vector contract.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    model: Block = get_line_rms_template(grid.var_factory).block
+    child: Block = model.children[0]
+    public_references: tuple[VarPowerFlowReferenceType | None, ...] = tuple(
+        variable.reference for variable in model.out_vars
+    )
+    child_references: tuple[VarPowerFlowReferenceType | None, ...] = tuple(
+        variable.reference for variable in child.out_vars
+    )
+    algebraic_references: tuple[VarPowerFlowReferenceType | None, ...] = tuple(
+        variable.reference for variable in child.algebraic_vars
+    )
+
+    assert public_references == (
+        VarPowerFlowReferenceType.Pf,
+        VarPowerFlowReferenceType.Qf,
+        VarPowerFlowReferenceType.Pt,
+        VarPowerFlowReferenceType.Qt,
+    )
+    assert child_references == public_references
+    assert algebraic_references == (
+        VarPowerFlowReferenceType.Pf,
+        VarPowerFlowReferenceType.Pt,
+        VarPowerFlowReferenceType.Qf,
+        VarPowerFlowReferenceType.Qt,
+    )
+
+
 @pytest.mark.parametrize("from_ratio,to_ratio", ((1.0, 1.0), (0.97, 1.0), (1.0, 0.97)))
 @pytest.mark.parametrize("conductance", (0.0, 0.003))
 @pytest.mark.parametrize("status", (0.0, 1.0))

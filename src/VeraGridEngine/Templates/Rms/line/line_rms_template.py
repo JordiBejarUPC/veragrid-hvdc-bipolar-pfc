@@ -75,7 +75,11 @@ def get_line_rms_template(vfactory: VarFactory, name: str = "Line_rms_template")
     ]
 
     block.in_vars = inputs
-    block.out_vars = [Pf, Pt, Qf, Qt]
+    # Keep the public terminal interface aligned with the default OUTPUT_CONN:
+    # active and reactive power at the from terminal, followed by both powers
+    # at the to terminal. The algebraic variable and residual order above is a
+    # separate solver contract and intentionally remains Pf, Pt, Qf, Qt.
+    block.out_vars = [Pf, Qf, Pt, Qt]
 
     block.name = name
 
@@ -106,7 +110,7 @@ def get_line_rms_template(vfactory: VarFactory, name: str = "Line_rms_template")
     }
 
     templ.block.in_vars = inputs
-    templ.block.out_vars = [Pf, Pt, Qf, Qt]
+    templ.block.out_vars = [Pf, Qf, Pt, Qt]
 
     templ.comment = 'AC line RMS pi-equivalent model'
     return templ
