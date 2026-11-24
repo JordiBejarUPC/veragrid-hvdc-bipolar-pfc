@@ -821,6 +821,9 @@
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/magnifying_glass.png</normaloff>:/Icons/icons/magnifying_glass.png</iconset>
                          </property>
+                         <property name="flat">
+                          <bool>true</bool>
+                         </property>
                         </widget>
                        </item>
                        <item>
@@ -850,6 +853,9 @@
                          <property name="icon">
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/histogram.png</normaloff>:/Icons/icons/histogram.png</iconset>
+                         </property>
+                         <property name="flat">
+                          <bool>true</bool>
                          </property>
                         </widget>
                        </item>
@@ -905,6 +911,9 @@
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/time_series (search).png</normaloff>:/Icons/icons/time_series (search).png</iconset>
                          </property>
+                         <property name="flat">
+                          <bool>true</bool>
+                         </property>
                         </widget>
                        </item>
                        <item>
@@ -918,6 +927,9 @@
                          <property name="icon">
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/copy2left.png</normaloff>:/Icons/icons/copy2left.png</iconset>
+                         </property>
+                         <property name="flat">
+                          <bool>true</bool>
                          </property>
                         </widget>
                        </item>
@@ -972,6 +984,9 @@
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/plus.png</normaloff>:/Icons/icons/plus.png</iconset>
                          </property>
+                         <property name="flat">
+                          <bool>true</bool>
+                         </property>
                         </widget>
                        </item>
                        <item>
@@ -985,6 +1000,9 @@
                          <property name="icon">
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/minus.png</normaloff>:/Icons/icons/minus.png</iconset>
+                         </property>
+                         <property name="flat">
+                          <bool>true</bool>
                          </property>
                         </widget>
                        </item>
@@ -1183,6 +1201,9 @@
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/new.png</normaloff>:/Icons/icons/new.png</iconset>
                          </property>
+                         <property name="flat">
+                          <bool>true</bool>
+                         </property>
                         </widget>
                        </item>
                        <item>
@@ -1196,6 +1217,9 @@
                          <property name="icon">
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/new (delete).png</normaloff>:/Icons/icons/new (delete).png</iconset>
+                         </property>
+                         <property name="flat">
+                          <bool>true</bool>
                          </property>
                         </widget>
                        </item>
@@ -1212,7 +1236,7 @@
                            <normaloff>:/Icons/icons/import_profiles.png</normaloff>:/Icons/icons/import_profiles.png</iconset>
                          </property>
                          <property name="flat">
-                          <bool>false</bool>
+                          <bool>true</bool>
                          </property>
                         </widget>
                        </item>
@@ -1229,7 +1253,7 @@
                            <normaloff>:/Icons/icons/import_models.png</normaloff>:/Icons/icons/import_models.png</iconset>
                          </property>
                          <property name="flat">
-                          <bool>false</bool>
+                          <bool>true</bool>
                          </property>
                         </widget>
                        </item>
@@ -1246,7 +1270,7 @@
                            <normaloff>:/Icons/icons/time_series_crop.png</normaloff>:/Icons/icons/time_series_crop.png</iconset>
                          </property>
                          <property name="flat">
-                          <bool>false</bool>
+                          <bool>true</bool>
                          </property>
                         </widget>
                        </item>
@@ -1263,7 +1287,7 @@
                            <normaloff>:/Icons/icons/time_series_crop_cluster.png</normaloff>:/Icons/icons/time_series_crop_cluster.png</iconset>
                          </property>
                          <property name="flat">
-                          <bool>false</bool>
+                          <bool>true</bool>
                          </property>
                         </widget>
                        </item>
@@ -1291,6 +1315,9 @@
                          <property name="icon">
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/plot.png</normaloff>:/Icons/icons/plot.png</iconset>
+                         </property>
+                         <property name="flat">
+                          <bool>true</bool>
                          </property>
                         </widget>
                        </item>
@@ -1346,6 +1373,9 @@
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/copy.png</normaloff>:/Icons/icons/copy.png</iconset>
                          </property>
+                         <property name="flat">
+                          <bool>true</bool>
+                         </property>
                         </widget>
                        </item>
                        <item>
@@ -1360,6 +1390,9 @@
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/paste.png</normaloff>:/Icons/icons/paste.png</iconset>
                          </property>
+                         <property name="flat">
+                          <bool>true</bool>
+                         </property>
                         </widget>
                        </item>
                        <item>
@@ -1373,6 +1406,9 @@
                          <property name="icon">
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/copy2right.png</normaloff>:/Icons/icons/copy2right.png</iconset>
+                         </property>
+                         <property name="flat">
+                          <bool>true</bool>
                          </property>
                         </widget>
                        </item>
@@ -1414,6 +1450,9 @@
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/plus.png</normaloff>:/Icons/icons/plus.png</iconset>
                          </property>
+                         <property name="flat">
+                          <bool>true</bool>
+                         </property>
                         </widget>
                        </item>
                        <item>
@@ -1427,6 +1466,9 @@
                          <property name="icon">
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/minus.png</normaloff>:/Icons/icons/minus.png</iconset>
+                         </property>
+                         <property name="flat">
+                          <bool>true</bool>
                          </property>
                         </widget>
                        </item>
@@ -1442,6 +1484,9 @@
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/multiply.png</normaloff>:/Icons/icons/multiply.png</iconset>
                          </property>
+                         <property name="flat">
+                          <bool>true</bool>
+                         </property>
                         </widget>
                        </item>
                        <item>
@@ -1456,6 +1501,9 @@
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/divide.png</normaloff>:/Icons/icons/divide.png</iconset>
                          </property>
+                         <property name="flat">
+                          <bool>true</bool>
+                         </property>
                         </widget>
                        </item>
                        <item>
@@ -1469,6 +1517,9 @@
                          <property name="icon">
                           <iconset resource="../Icons/icons.qrc">
                            <normaloff>:/Icons/icons/copy2up.png</normaloff>:/Icons/icons/copy2up.png</iconset>
+                         </property>
+                         <property name="flat">
+                          <bool>true</bool>
                          </property>
                         </widget>
                        </item>
@@ -1641,7 +1692,7 @@
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>98</width>
+                 <width>86</width>
                  <height>88</height>
                 </rect>
                </property>
@@ -1935,6 +1986,9 @@
                          <iconset resource="../Icons/icons.qrc">
                           <normaloff>:/Icons/icons/copy.png</normaloff>:/Icons/icons/copy.png</iconset>
                         </property>
+                        <property name="flat">
+                         <bool>true</bool>
+                        </property>
                        </widget>
                       </item>
                       <item>
@@ -1948,6 +2002,9 @@
                         <property name="icon">
                          <iconset resource="../Icons/icons.qrc">
                           <normaloff>:/Icons/icons/array.png</normaloff>:/Icons/icons/array.png</iconset>
+                        </property>
+                        <property name="flat">
+                         <bool>true</bool>
                         </property>
                        </widget>
                       </item>
@@ -1963,6 +2020,9 @@
                          <iconset resource="../Icons/icons.qrc">
                           <normaloff>:/Icons/icons/save.png</normaloff>:/Icons/icons/save.png</iconset>
                         </property>
+                        <property name="flat">
+                         <bool>true</bool>
+                        </property>
                        </widget>
                       </item>
                       <item>
@@ -1976,6 +2036,9 @@
                         <property name="icon">
                          <iconset resource="../Icons/icons.qrc">
                           <normaloff>:/Icons/icons/plot.png</normaloff>:/Icons/icons/plot.png</iconset>
+                        </property>
+                        <property name="flat">
+                         <bool>true</bool>
                         </property>
                        </widget>
                       </item>
@@ -2018,30 +2081,144 @@
                    <property name="toolTip">
                     <string>Select a case or report to inspect its results</string>
                    </property>
+                   <property name="frameShape">
+                    <enum>QFrame::Shape::NoFrame</enum>
+                   </property>
                    <property name="headerHidden">
                     <bool>true</bool>
                    </property>
                   </widget>
                   <widget class="QSplitter" name="protectionDetailsSplitter">
-                   <property name="orientation"><enum>Qt::Orientation::Vertical</enum></property>
+                   <property name="orientation">
+                    <enum>Qt::Orientation::Vertical</enum>
+                   </property>
                    <widget class="QWidget" name="protectionPlotPage">
                     <layout class="QVBoxLayout" name="protectionPlotLayout">
-                     <property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property>
+                     <property name="leftMargin">
+                      <number>0</number>
+                     </property>
+                     <property name="topMargin">
+                      <number>0</number>
+                     </property>
+                     <property name="rightMargin">
+                      <number>0</number>
+                     </property>
+                     <property name="bottomMargin">
+                      <number>0</number>
+                     </property>
                      <item>
                       <layout class="QHBoxLayout" name="protectionPlotToolbarLayout">
-                       <item><widget class="QToolButton" name="protectionPlotSaveButton"><property name="toolTip"><string>Save plot as PNG or SVG</string></property><property name="icon"><iconset resource="../Icons/icons.qrc"><normaloff>:/Icons/icons/save.png</normaloff>:/Icons/icons/save.png</iconset></property></widget></item>
-                       <item><widget class="QToolButton" name="protectionPlotZoomInButton"><property name="toolTip"><string>Zoom in</string></property><property name="icon"><iconset resource="../Icons/icons.qrc"><normaloff>:/Icons/icons/zoom_in.png</normaloff>:/Icons/icons/zoom_in.png</iconset></property></widget></item>
-                       <item><widget class="QToolButton" name="protectionPlotZoomOutButton"><property name="toolTip"><string>Zoom out</string></property><property name="icon"><iconset resource="../Icons/icons.qrc"><normaloff>:/Icons/icons/zoom_out.png</normaloff>:/Icons/icons/zoom_out.png</iconset></property></widget></item>
-                       <item><widget class="QToolButton" name="protectionPlotResetButton"><property name="toolTip"><string>Reset zoom and show the full plot</string></property><property name="icon"><iconset resource="../Icons/icons.qrc"><normaloff>:/Icons/icons/redo.png</normaloff>:/Icons/icons/redo.png</iconset></property></widget></item>
-                       <item><spacer name="protectionPlotToolbarSpacer"><property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
+                       <item>
+                        <widget class="QToolButton" name="protectionPlotSaveButton">
+                         <property name="toolTip">
+                          <string>Save plot as PNG or SVG</string>
+                         </property>
+                         <property name="icon">
+                          <iconset resource="../Icons/icons.qrc">
+                           <normaloff>:/Icons/icons/save.png</normaloff>:/Icons/icons/save.png</iconset>
+                         </property>
+                        </widget>
+                       </item>
+                       <item>
+                        <widget class="QToolButton" name="protectionPlotZoomInButton">
+                         <property name="toolTip">
+                          <string>Zoom in</string>
+                         </property>
+                         <property name="icon">
+                          <iconset resource="../Icons/icons.qrc">
+                           <normaloff>:/Icons/icons/zoom_in.png</normaloff>:/Icons/icons/zoom_in.png</iconset>
+                         </property>
+                        </widget>
+                       </item>
+                       <item>
+                        <widget class="QToolButton" name="protectionPlotZoomOutButton">
+                         <property name="toolTip">
+                          <string>Zoom out</string>
+                         </property>
+                         <property name="icon">
+                          <iconset resource="../Icons/icons.qrc">
+                           <normaloff>:/Icons/icons/zoom_out.png</normaloff>:/Icons/icons/zoom_out.png</iconset>
+                         </property>
+                        </widget>
+                       </item>
+                       <item>
+                        <widget class="QToolButton" name="protectionPlotResetButton">
+                         <property name="toolTip">
+                          <string>Reset zoom and show the full plot</string>
+                         </property>
+                         <property name="icon">
+                          <iconset resource="../Icons/icons.qrc">
+                           <normaloff>:/Icons/icons/redo.png</normaloff>:/Icons/icons/redo.png</iconset>
+                         </property>
+                        </widget>
+                       </item>
+                       <item>
+                        <spacer name="protectionPlotToolbarSpacer">
+                         <property name="orientation">
+                          <enum>Qt::Orientation::Horizontal</enum>
+                         </property>
+                         <property name="sizeHint" stdset="0">
+                          <size>
+                           <width>40</width>
+                           <height>20</height>
+                          </size>
+                         </property>
+                        </spacer>
+                       </item>
                       </layout>
                      </item>
-                     <item><widget class="QWidget" name="protectionChartContainer"><layout class="QVBoxLayout" name="protectionChartLayout"><property name="leftMargin"><number>0</number></property><property name="topMargin"><number>0</number></property><property name="rightMargin"><number>0</number></property><property name="bottomMargin"><number>0</number></property></layout></widget></item>
+                     <item>
+                      <widget class="QFrame" name="frame_24">
+                       <property name="frameShape">
+                        <enum>QFrame::Shape::NoFrame</enum>
+                       </property>
+                       <property name="frameShadow">
+                        <enum>QFrame::Shadow::Raised</enum>
+                       </property>
+                       <layout class="QVBoxLayout" name="verticalLayout_4">
+                        <property name="leftMargin">
+                         <number>0</number>
+                        </property>
+                        <property name="topMargin">
+                         <number>0</number>
+                        </property>
+                        <property name="rightMargin">
+                         <number>0</number>
+                        </property>
+                        <property name="bottomMargin">
+                         <number>0</number>
+                        </property>
+                        <item>
+                         <layout class="QVBoxLayout" name="protectionChartLayout">
+                          <property name="leftMargin">
+                           <number>0</number>
+                          </property>
+                          <property name="topMargin">
+                           <number>0</number>
+                          </property>
+                          <property name="rightMargin">
+                           <number>0</number>
+                          </property>
+                          <property name="bottomMargin">
+                           <number>0</number>
+                          </property>
+                         </layout>
+                        </item>
+                       </layout>
+                      </widget>
+                     </item>
                     </layout>
                    </widget>
                    <widget class="QTableView" name="protectionResultsTableView">
-                    <property name="toolTip"><string>Details of the selected protection result</string></property>
-                    <property name="alternatingRowColors"><bool>true</bool></property>
+                    <property name="toolTip">
+                     <string>Details of the selected protection result</string>
+                    </property>
+                    <property name="frameShape">
+                     <enum>QFrame::Shape::NoFrame</enum>
+                    </property>
+                    <property name="alternatingRowColors">
+                     <bool>true</bool>
+                    </property>
                    </widget>
                   </widget>
                  </widget>
@@ -2166,6 +2343,9 @@
                       <iconset resource="../Icons/icons.qrc">
                        <normaloff>:/Icons/icons/plus (gray).png</normaloff>:/Icons/icons/plus (gray).png</iconset>
                      </property>
+                     <property name="flat">
+                      <bool>true</bool>
+                     </property>
                     </widget>
                    </item>
                    <item>
@@ -2180,6 +2360,9 @@
                       <iconset resource="../Icons/icons.qrc">
                        <normaloff>:/Icons/icons/minus (gray).png</normaloff>:/Icons/icons/minus (gray).png</iconset>
                      </property>
+                     <property name="flat">
+                      <bool>true</bool>
+                     </property>
                     </widget>
                    </item>
                    <item>
@@ -2193,6 +2376,9 @@
                      <property name="icon">
                       <iconset resource="../Icons/icons.qrc">
                        <normaloff>:/Icons/icons/plot.png</normaloff>:/Icons/icons/plot.png</iconset>
+                     </property>
+                     <property name="flat">
+                      <bool>true</bool>
                      </property>
                     </widget>
                    </item>
@@ -2232,6 +2418,9 @@
                       <property name="toolTip">
                        <string>Drag and drop the Var to the desired plot. Double click to plot directly.</string>
                       </property>
+                      <property name="frameShape">
+                       <enum>QFrame::Shape::NoFrame</enum>
+                      </property>
                      </widget>
                     </item>
                    </layout>
@@ -2261,7 +2450,11 @@
                       <number>0</number>
                      </property>
                      <item>
-                      <widget class="QTreeView" name="dynamicsPlotsTreeView"/>
+                      <widget class="QTreeView" name="dynamicsPlotsTreeView">
+                       <property name="frameShape">
+                        <enum>QFrame::Shape::NoFrame</enum>
+                       </property>
+                      </widget>
                      </item>
                     </layout>
                    </widget>
@@ -2286,7 +2479,11 @@
                       <number>0</number>
                      </property>
                      <item>
-                      <widget class="QTableView" name="dynamicsTableView"/>
+                      <widget class="QTableView" name="dynamicsTableView">
+                       <property name="frameShape">
+                        <enum>QFrame::Shape::NoFrame</enum>
+                       </property>
+                      </widget>
                      </item>
                     </layout>
                    </widget>
@@ -2352,6 +2549,9 @@
                      <property name="icon">
                       <iconset resource="../Icons/icons.qrc">
                        <normaloff>:/Icons/icons/save.png</normaloff>:/Icons/icons/save.png</iconset>
+                     </property>
+                     <property name="flat">
+                      <bool>true</bool>
                      </property>
                     </widget>
                    </item>
@@ -2492,6 +2692,9 @@
                      <iconset resource="../Icons/icons.qrc">
                       <normaloff>:/Icons/icons/new2c.png</normaloff>:/Icons/icons/new2c.png</iconset>
                     </property>
+                    <property name="flat">
+                     <bool>true</bool>
+                    </property>
                    </widget>
                   </item>
                   <item>
@@ -2505,6 +2708,9 @@
                     <property name="icon">
                      <iconset resource="../Icons/icons.qrc">
                       <normaloff>:/Icons/icons/save.png</normaloff>:/Icons/icons/save.png</iconset>
+                    </property>
+                    <property name="flat">
+                     <bool>true</bool>
                     </property>
                    </widget>
                   </item>
@@ -2540,6 +2746,9 @@
                     <property name="icon">
                      <iconset resource="../Icons/icons.qrc">
                       <normaloff>:/Icons/icons/next.png</normaloff>:/Icons/icons/next.png</iconset>
+                    </property>
+                    <property name="flat">
+                     <bool>true</bool>
                     </property>
                    </widget>
                   </item>
@@ -2667,6 +2876,9 @@
                              <iconset resource="../Icons/icons.qrc">
                               <normaloff>:/Icons/icons/transform.png</normaloff>:/Icons/icons/transform.png</iconset>
                             </property>
+                            <property name="flat">
+                             <bool>true</bool>
+                            </property>
                            </widget>
                           </item>
                           <item>
@@ -2693,6 +2905,9 @@
                             <property name="icon">
                              <iconset resource="../Icons/icons.qrc">
                               <normaloff>:/Icons/icons/clear_runs.png</normaloff>:/Icons/icons/clear_runs.png</iconset>
+                            </property>
+                            <property name="flat">
+                             <bool>true</bool>
                             </property>
                            </widget>
                           </item>
@@ -3669,6 +3884,9 @@
                  <property name="icon">
                   <iconset resource="../Icons/icons.qrc">
                    <normaloff>:/Icons/icons/calculator.png</normaloff>:/Icons/icons/calculator.png</iconset>
+                 </property>
+                 <property name="flat">
+                  <bool>true</bool>
                  </property>
                 </widget>
                </item>

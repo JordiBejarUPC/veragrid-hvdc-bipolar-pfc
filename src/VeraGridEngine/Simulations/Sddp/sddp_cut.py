@@ -221,74 +221,51 @@ def prune_dominated_cuts(
     rel_tol: float = 1e-6,
 ) -> List[SddpCut]:
     """
-    Prune dominated Benders cuts by evaluating all cuts across the set of visited
-    trial states and retaining every cut that is active (within ``rel_tol``) at one
-    or more trial points, plus the most recent cuts up to ``max_cuts``.
+    Prune only cuts globally dominated by another cut with identical slopes.
+
+    Parallel-cut dominance holds at every state, including states whose trial
+    cuts were removed in an earlier pass. Boundary cuts are always retained.
 
     :param cuts: Current list of Benders cuts for a stage.
     :param max_cuts: Threshold count above which dominated cuts are pruned.
-    :param rel_tol: Relative tolerance for considering a cut active at a trial point.
+    :param rel_tol: Relative margin required before removing a strictly lower cut.
     :return: Pruned list of ``SddpCut`` objects.
     """
     n_cuts: int = len(cuts)
     if max_cuts <= 0 or n_cuts <= max_cuts:
         return list(cuts)
     else:
-        # Evaluate matrix V[c, p] = value of cut c at trial point of cut p
-        val_matrix: np.ndarray = np.zeros((n_cuts, n_cuts), dtype=float)
-        c_idx: int
-        p_idx: int
-        for c_idx in range(n_cuts):
-            cut_c: SddpCut = cuts[c_idx]
-            for p_idx in range(n_cuts):
-                cut_p: SddpCut = cuts[p_idx]
-                val_matrix[c_idx, p_idx] = cut_c.evaluate_lp_cost(
-                    battery_energy_mwh=cut_p.trial_battery_energy_mwh,
-                    fluid_level_m3=cut_p.trial_fluid_level_m3,
-                )
-
-        max_per_point: Vec = np.max(val_matrix, axis=0)
-        keep_flags: List[bool] = [False] * n_cuts
-
-        # Always retain boundary/salvage cuts (iteration < 0)
-        for c_idx in range(n_cuts):
-            if cuts[c_idx].iteration < 0:
-                keep_flags[c_idx] = True
+        best: Dict[tuple, int] = dict()
+        for index, cut in enumerate(cuts):
+            if (np.isfinite(cut.sbase) and np.isfinite(cut.lp_intercept)
+                    and np.all(np.isfinite(cut.lp_pi_battery_pu)) and np.all(np.isfinite(cut.lp_pi_fluid))):
+                key: tuple = (cut.sbase, tuple(cut.lp_pi_battery_pu), tuple(cut.lp_pi_fluid))
+                previous: int | None = best.get(key, None)
+                if previous is None or cut.lp_intercept > cuts[previous].lp_intercept:
+                    best[key] = index
+                elif cut.lp_intercept == cuts[previous].lp_intercept and cut.iteration < 0:
+                    best[key] = index
+                else:
+                    pass
             else:
                 pass
 
-        # Retain cuts that achieve the envelope maximum at any visited trial point
-        for p_idx in range(n_cuts):
-            env_val: float = float(max_per_point[p_idx])
-            tol: float = max(1e-9, abs(env_val) * rel_tol)
-            best_c: int = int(np.argmax(val_matrix[:, p_idx]))
-            keep_flags[best_c] = True
-            for c_idx in range(n_cuts):
-                if val_matrix[c_idx, p_idx] >= env_val - tol:
-                    keep_flags[c_idx] = True
+        retained: List[SddpCut] = list()
+        for index, cut in enumerate(cuts):
+            if (np.isfinite(cut.sbase) and np.isfinite(cut.lp_intercept)
+                    and np.all(np.isfinite(cut.lp_pi_battery_pu)) and np.all(np.isfinite(cut.lp_pi_fluid))):
+                key = (cut.sbase, tuple(cut.lp_pi_battery_pu), tuple(cut.lp_pi_fluid))
+                best_index: int = best[key]
+                difference: float = cuts[best_index].lp_intercept - cut.lp_intercept
+                margin: float = max(0.0, rel_tol) * max(1.0, abs(cuts[best_index].lp_intercept))
+                duplicate: bool = difference == 0.0 and index != best_index
+                if cut.iteration < 0 or not (difference > margin or duplicate):
+                    retained.append(cut)
                 else:
                     pass
-
-        active_indices: List[int] = [i for i in range(n_cuts) if keep_flags[i]]
-        if len(active_indices) > max_cuts:
-            # Keep the highest-scoring cuts at their own trial points and the newest cuts
-            active_indices = active_indices[-max_cuts:]
-        elif len(active_indices) < max_cuts:
-            # Fill remaining budget with the most recent cuts
-            for c_idx in range(n_cuts - 1, -1, -1):
-                if len(active_indices) >= max_cuts:
-                    break
-                else:
-                    if not keep_flags[c_idx]:
-                        keep_flags[c_idx] = True
-                        active_indices.append(c_idx)
-                    else:
-                        pass
-            active_indices.sort()
-        else:
-            pass
-
-        return [cuts[i] for i in active_indices]
+            else:
+                retained.append(cut)
+        return retained
 
 
 def evaluate_fcf_cuts(
@@ -312,7 +289,7 @@ def evaluate_fcf_cuts(
     if len(cuts) == 0:
         return 0.0, np.zeros(n_fluid, dtype=float), np.zeros(n_batt, dtype=float)
     else:
-        best_val: float = -1e30
+        best_val: float = -np.inf
         best_idx: int = 0
         idx: int
         cut: SddpCut

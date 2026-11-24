@@ -62,14 +62,14 @@ class ProtectionResultsHandler:
 
     def __init__(self, results: ProtectionCoordinationResults | ProtectionSequenceResults,
                  tree: QtWidgets.QTreeView, table: QtWidgets.QTableView, circuit: MultiCircuit,
-                 plot_page: QtWidgets.QWidget | None = None) -> None:
+                 plot_layout: QtWidgets.QLayout | None = None) -> None:
         """Build the study tree.
 
         :param results: Protection study results.
         :param tree: Case and report navigation tree.
         :param table: Table displaying the selected result.
         :param circuit: Circuit used to resolve device names.
-        :param plot_page: Optional Designer-owned plot page.
+        :param plot_layout: Optional Designer-owned plot layout.
         :return: None.
         """
         self.results: ProtectionCoordinationResults | ProtectionSequenceResults = results
@@ -78,15 +78,14 @@ class ProtectionResultsHandler:
         self.devices, _ = circuit.get_all_elements_dict()
         self.plot_case_index: int = -1
         self.plot: ProtectionResultsPlot | None = None
-        if plot_page is not None and plot_page.layout() is not None:
-            plot_layout: QtWidgets.QLayout = plot_page.layout()
+        if plot_layout is not None:
             while plot_layout.count():
                 item: QtWidgets.QLayoutItem | None = plot_layout.takeAt(0)
                 if item is not None and item.widget() is not None:
                     item.widget().deleteLater()
                 else:
                     pass
-            self.plot = ProtectionResultsPlot(plot_page, circuit)
+            self.plot = ProtectionResultsPlot(plot_layout.parentWidget(), circuit)
             plot_layout.addWidget(self.plot.view)
             self.plot.clear()
         else:

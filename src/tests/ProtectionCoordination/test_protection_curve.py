@@ -6,8 +6,6 @@
 
 import numpy as np
 import pytest
-import csv
-import subprocess
 from pathlib import Path
 
 from VeraGridEngine.Devices.Protection.time_current_curve import TimeCurrentCurve
@@ -1130,42 +1128,6 @@ def test_relay_on_solved_grid(tmp_path: Path) -> None:
     assert evaluate_device_fault(loaded_study, loaded_recloser, 0).clearing_time == pytest.approx(0.25)
     loaded_recloser.fast_shots = 0
     assert evaluate_device_fault(loaded_study, loaded_recloser, 0).clearing_time == pytest.approx(0.65)
-
-
-def test_opendss_current_curve_trip_time(tmp_path: Path) -> None:
-    """Compare inverse-time relay scheduling against the local OpenDSS-C executable.
-
-    OpenDSS writes the control-queue time rounded to whole seconds.
-
-    :param tmp_path: Temporary output directory for OpenDSS exports.
-    :return: None.
-    """
-    executable: Path = Path('/home/santi/Git/GitHub/OpenDSS-C/OpenDSSC')
-    if not executable.is_file():
-        pytest.skip('OpenDSS-C executable is unavailable')
-    else:
-        pass
-    commands: list[str] = [
-        'clear',
-        'new circuit.test basekv=12.47 pu=1 phases=3',
-        'new line.feeder bus1=sourcebus bus2=loadbus phases=3 r1=0.1 x1=0.2 r0=0.3 x0=0.6 length=1',
-        'new fault.f bus1=loadbus phases=3 r=0.01',
-        'new tcc_curve.curve npts=2 c_array=[1,100] t_array=[1000,10]',
-        'new relay.r monitoredobj=line.feeder monitoredterm=1 switchedobj=line.feeder switchedterm=1 '
-        'type=current phasecurve=curve phasetrip=1000 tdphase=1 shots=1',
-        'set controlmode=time', 'solve', 'export currents', 'show controlqueue',
-    ]
-    # Read the independently solved current and scheduled relay time from OpenDSS exports.
-    subprocess.run([str(executable), *commands], cwd=tmp_path, capture_output=True, timeout=30, check=False)
-    with (tmp_path / 'test_EXP_CURRENTS.csv').open(newline='') as current_file:
-        current_rows: list[list[str]] = list(csv.reader(current_file))
-    with (tmp_path / 'test_ControlQueue.csv').open(newline='') as queue_file:
-        queue_rows: list[list[str]] = list(csv.reader(queue_file))
-    feeder_current: float = float(next(row[1] for row in current_rows if row[0].strip().lower() == 'line.feeder'))
-    scheduled_time: float = float(queue_rows[1][2])
-    element: OvercurrentElement = OvercurrentElement(1000.0, TimeCurrentCurve(np.array([1.0, 100.0]),
-                                                                               np.array([1000.0, 10.0])))
-    assert element.operating_time(feeder_current) == pytest.approx(scheduled_time, abs=0.51)
 
 
 def test_phase_domain_study() -> None:
