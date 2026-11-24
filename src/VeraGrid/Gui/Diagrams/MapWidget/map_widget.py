@@ -604,7 +604,8 @@ class MapWidget(QWidget):
 
         level, longitude, latitude = self.get_level_and_position()
 
-        if tile_src.tile_set_name != self._tile_src.tile_set_name:  # avoid changing tile sets to themselves
+        if (tile_src.tile_set_name != self._tile_src.tile_set_name
+                or tile_src.tiles_dir != self._tile_src.tiles_dir):
             old_tile_src: Tiles = self._tile_src
             if old_tile_src.shutdown():
                 pass

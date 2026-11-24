@@ -78,6 +78,8 @@ import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.Diagrams.graphics_manager import ALL_MAP_GRAPHICS
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
 from VeraGrid.Gui.Diagrams.MapSettings.map_settings_window import MapSettingsWindow
+from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.openfreemap import OpenFreeMapTiles
+from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapLayer
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
 from VeraGrid.Gui.messages import error_msg, yes_no_question, warning_msg
 
@@ -297,6 +299,11 @@ class GridMapWidget(BaseDiagramWidget):
             time_index=None,
         )
 
+        # Configure the provider before its map-owned workers are started.
+        if isinstance(tile_src, OpenFreeMapTiles):
+            tile_src = OpenFreeMapTiles(tile_src.base_tiles_dir, tile_src.style, False, MapLayer(self.diagram.map_layers))
+        else:
+            pass
         # declare the map
         self.map = MapWidget(parent=self,
                              tile_src=tile_src,
@@ -480,8 +487,30 @@ class GridMapWidget(BaseDiagramWidget):
         """
         tile_source: Tiles | None = self.tile_provider_combo.currentData()
         if tile_source is not None:
+            if isinstance(tile_source, OpenFreeMapTiles):
+                tile_source = OpenFreeMapTiles(tile_source.base_tiles_dir, tile_source.style, False,
+                                              MapLayer(self.diagram.map_layers))
+            else:
+                pass
             self.map.tile_src = tile_source
             self.diagram.tile_source = tile_source.tile_set_name
+            if is_dialog_available(self._settings_window):
+                self._settings_window.update_layer_controls()
+            else:
+                pass
+        else:
+            pass
+
+    def set_map_layers(self, layers: MapLayer) -> None:
+        """Update and redraw the vector layers owned by this map.
+
+        :param layers: Selected feature groups.
+        :return: None.
+        """
+        self.diagram.map_layers = int(layers)
+        source: Tiles = self.map.tile_src
+        if isinstance(source, OpenFreeMapTiles):
+            self.map.tile_src = OpenFreeMapTiles(source.base_tiles_dir, source.style, False, layers)
         else:
             pass
 

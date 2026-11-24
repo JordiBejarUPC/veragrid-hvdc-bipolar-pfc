@@ -24,6 +24,7 @@ from VeraGrid.Gui.object_proxy_model import ObjectModelFilterProxy
 from VeraGridEngine.enumerations import DeviceType
 from VeraGridEngine.Devices.Diagrams.map_diagram import MapDiagram
 from VeraGridEngine.Devices.Diagrams.map_location import MapLocation
+from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapLayer
 
 
 def _build_grid_with_two_schematic_diagrams() -> tuple[vge.MultiCircuit, vge.Line]:
@@ -422,6 +423,13 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
     settings = first.get_settings_window()
     assert settings.findChild(QtWidgets.QComboBox, 'tile_provider_comboBox') is None
     assert settings.findChild(QtWidgets.QPushButton, 'preset1_pushButton') is None
+    assert settings.layers_group.isEnabled()
+    roads_checkbox: QtWidgets.QCheckBox = next(box for layer, box in settings.layer_checkboxes if layer == MapLayer.Roads)
+    old_cache: str = first.map.tile_src.tiles_dir
+    roads_checkbox.setChecked(False)
+    assert not MapLayer(first.diagram.map_layers) & MapLayer.Roads
+    assert first.map.tile_src.tiles_dir != old_cache
+    assert MapLayer(second.diagram.map_layers) & MapLayer.Roads
     assert not first.substation_names_action.isChecked()
     first.substation_names_action.trigger()
     assert first.diagram.show_substation_names
@@ -440,6 +448,16 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
     assert reloaded.diagrams[0].show_substation_names
     assert not reloaded.diagrams[1].show_substation_names
     assert reloaded.diagrams[0].tile_source == first.diagram.tile_source
+    assert not MapLayer(reloaded.diagrams[0].map_layers) & MapLayer.Roads
+    gui.remove_all_diagrams()
+    gui.circuit = reloaded
+    gui.create_circuit_stored_diagrams()
+    restored: GridMapWidget = gui.diagram_widgets_list[0]
+    restored_settings = restored.get_settings_window()
+    restored_roads: QtWidgets.QCheckBox = next(box for layer, box in restored_settings.layer_checkboxes
+                                               if layer == MapLayer.Roads)
+    assert not restored_roads.isChecked()
+    assert not restored.map.tile_src.layers & MapLayer.Roads
     gui.stop_all_threads()
 
 
