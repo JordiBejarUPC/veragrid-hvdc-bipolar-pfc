@@ -970,6 +970,7 @@ class Ui_mainWindow(object):
         self.filter_pushButton = QPushButton(self.frame_54)
         self.filter_pushButton.setObjectName(u"filter_pushButton")
         self.filter_pushButton.setIcon(icon55)
+        self.filter_pushButton.setFlat(True)
 
         self.horizontalLayout_28.addWidget(self.filter_pushButton)
 
@@ -987,6 +988,7 @@ class Ui_mainWindow(object):
         icon97 = QIcon()
         icon97.addFile(u":/Icons/icons/histogram.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.structure_analysis_pushButton.setIcon(icon97)
+        self.structure_analysis_pushButton.setFlat(True)
 
         self.horizontalLayout_28.addWidget(self.structure_analysis_pushButton)
 
@@ -1016,6 +1018,7 @@ class Ui_mainWindow(object):
         icon98 = QIcon()
         icon98.addFile(u":/Icons/icons/time_series (search).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.goToTsPointButton.setIcon(icon98)
+        self.goToTsPointButton.setFlat(True)
 
         self.horizontalLayout_25.addWidget(self.goToTsPointButton)
 
@@ -1024,6 +1027,7 @@ class Ui_mainWindow(object):
         icon99 = QIcon()
         icon99.addFile(u":/Icons/icons/copy2left.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.set_profile_state_button.setIcon(icon99)
+        self.set_profile_state_button.setFlat(True)
 
         self.horizontalLayout_25.addWidget(self.set_profile_state_button)
 
@@ -1049,6 +1053,7 @@ class Ui_mainWindow(object):
         icon100 = QIcon()
         icon100.addFile(u":/Icons/icons/plus.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.add_object_pushButton.setIcon(icon100)
+        self.add_object_pushButton.setFlat(True)
 
         self.horizontalLayout_25.addWidget(self.add_object_pushButton)
 
@@ -1057,6 +1062,7 @@ class Ui_mainWindow(object):
         icon101 = QIcon()
         icon101.addFile(u":/Icons/icons/minus.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.delete_selected_objects_pushButton.setIcon(icon101)
+        self.delete_selected_objects_pushButton.setFlat(True)
 
         self.horizontalLayout_25.addWidget(self.delete_selected_objects_pushButton)
 
@@ -1140,6 +1146,7 @@ class Ui_mainWindow(object):
         self.new_profiles_structure_pushButton = QPushButton(self.frame)
         self.new_profiles_structure_pushButton.setObjectName(u"new_profiles_structure_pushButton")
         self.new_profiles_structure_pushButton.setIcon(icon17)
+        self.new_profiles_structure_pushButton.setFlat(True)
 
         self.horizontalLayout.addWidget(self.new_profiles_structure_pushButton)
 
@@ -1148,6 +1155,7 @@ class Ui_mainWindow(object):
         icon103 = QIcon()
         icon103.addFile(u":/Icons/icons/new (delete).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.delete_profiles_structure_pushButton.setIcon(icon103)
+        self.delete_profiles_structure_pushButton.setFlat(True)
 
         self.horizontalLayout.addWidget(self.delete_profiles_structure_pushButton)
 
@@ -1156,7 +1164,7 @@ class Ui_mainWindow(object):
         icon104 = QIcon()
         icon104.addFile(u":/Icons/icons/import_profiles.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.edit_profiles_pushButton.setIcon(icon104)
-        self.edit_profiles_pushButton.setFlat(False)
+        self.edit_profiles_pushButton.setFlat(True)
 
         self.horizontalLayout.addWidget(self.edit_profiles_pushButton)
 
@@ -1165,7 +1173,7 @@ class Ui_mainWindow(object):
         icon105 = QIcon()
         icon105.addFile(u":/Icons/icons/import_models.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.edit_profiles_from_models_pushButton.setIcon(icon105)
-        self.edit_profiles_from_models_pushButton.setFlat(False)
+        self.edit_profiles_from_models_pushButton.setFlat(True)
 
         self.horizontalLayout.addWidget(self.edit_profiles_from_models_pushButton)
 
@@ -1174,7 +1182,7 @@ class Ui_mainWindow(object):
         icon106 = QIcon()
         icon106.addFile(u":/Icons/icons/time_series_crop.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.crop_profiles_pushButton.setIcon(icon106)
-        self.crop_profiles_pushButton.setFlat(False)
+        self.crop_profiles_pushButton.setFlat(True)
 
         self.horizontalLayout.addWidget(self.crop_profiles_pushButton)
 
@@ -1183,7 +1191,7 @@ class Ui_mainWindow(object):
         icon107 = QIcon()
         icon107.addFile(u":/Icons/icons/time_series_crop_cluster.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.crop_cluster_profiles_pushButton.setIcon(icon107)
-        self.crop_cluster_profiles_pushButton.setFlat(False)
+        self.crop_cluster_profiles_pushButton.setFlat(True)
 
         self.horizontalLayout.addWidget(self.crop_cluster_profiles_pushButton)
 
@@ -1196,6 +1204,7 @@ class Ui_mainWindow(object):
         icon108 = QIcon()
         icon108.addFile(u":/Icons/icons/plot.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.plot_time_series_pushButton.setIcon(icon108)
+        self.plot_time_series_pushButton.setFlat(True)
 
         self.horizontalLayout.addWidget(self.plot_time_series_pushButton)
 
@@ -1222,6 +1231,7 @@ class Ui_mainWindow(object):
         icon109 = QIcon()
         icon109.addFile(u":/Icons/icons/copy.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.copy_profile_pushButton.setIcon(icon109)
+        self.copy_profile_pushButton.setFlat(True)
 
         self.horizontalLayout_4.addWidget(self.copy_profile_pushButton)
 
@@ -1230,6 +1240,7 @@ class Ui_mainWindow(object):
         icon110 = QIcon()
         icon110.addFile(u":/Icons/icons/paste.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.paste_profiles_pushButton.setIcon(icon110)
+        self.paste_profiles_pushButton.setFlat(True)
 
         self.horizontalLayout_4.addWidget(self.paste_profiles_pushButton)
 
@@ -1238,6 +1249,7 @@ class Ui_mainWindow(object):
         icon111 = QIcon()
         icon111.addFile(u":/Icons/icons/copy2right.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.set_linear_combination_profile_pushButton.setIcon(icon111)
+        self.set_linear_combination_profile_pushButton.setFlat(True)
 
         self.horizontalLayout_4.addWidget(self.set_linear_combination_profile_pushButton)
 
@@ -1254,12 +1266,14 @@ class Ui_mainWindow(object):
         self.profile_add_pushButton = QPushButton(self.frame_12)
         self.profile_add_pushButton.setObjectName(u"profile_add_pushButton")
         self.profile_add_pushButton.setIcon(icon100)
+        self.profile_add_pushButton.setFlat(True)
 
         self.horizontalLayout_4.addWidget(self.profile_add_pushButton)
 
         self.profile_subtract_pushButton = QPushButton(self.frame_12)
         self.profile_subtract_pushButton.setObjectName(u"profile_subtract_pushButton")
         self.profile_subtract_pushButton.setIcon(icon101)
+        self.profile_subtract_pushButton.setFlat(True)
 
         self.horizontalLayout_4.addWidget(self.profile_subtract_pushButton)
 
@@ -1268,6 +1282,7 @@ class Ui_mainWindow(object):
         icon112 = QIcon()
         icon112.addFile(u":/Icons/icons/multiply.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.profile_multiply_pushButton.setIcon(icon112)
+        self.profile_multiply_pushButton.setFlat(True)
 
         self.horizontalLayout_4.addWidget(self.profile_multiply_pushButton)
 
@@ -1276,6 +1291,7 @@ class Ui_mainWindow(object):
         icon113 = QIcon()
         icon113.addFile(u":/Icons/icons/divide.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.profile_divide_pushButton.setIcon(icon113)
+        self.profile_divide_pushButton.setFlat(True)
 
         self.horizontalLayout_4.addWidget(self.profile_divide_pushButton)
 
@@ -1284,6 +1300,7 @@ class Ui_mainWindow(object):
         icon114 = QIcon()
         icon114.addFile(u":/Icons/icons/copy2up.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.set_profile_value_pushButton.setIcon(icon114)
+        self.set_profile_value_pushButton.setFlat(True)
 
         self.horizontalLayout_4.addWidget(self.set_profile_value_pushButton)
 
@@ -1368,7 +1385,7 @@ class Ui_mainWindow(object):
         self.toolBox_3.addItem(self.toolBox_3Page1, icon108, u"Results")
         self.toolBox_3Page2 = QWidget()
         self.toolBox_3Page2.setObjectName(u"toolBox_3Page2")
-        self.toolBox_3Page2.setGeometry(QRect(0, 0, 98, 88))
+        self.toolBox_3Page2.setGeometry(QRect(0, 0, 86, 88))
         self.verticalLayout_44 = QVBoxLayout(self.toolBox_3Page2)
         self.verticalLayout_44.setObjectName(u"verticalLayout_44")
         self.verticalLayout_44.setContentsMargins(0, 0, 6, 0)
@@ -1483,24 +1500,28 @@ class Ui_mainWindow(object):
         self.copy_results_pushButton = QPushButton(self.frame_8)
         self.copy_results_pushButton.setObjectName(u"copy_results_pushButton")
         self.copy_results_pushButton.setIcon(icon109)
+        self.copy_results_pushButton.setFlat(True)
 
         self.horizontalLayout_2.addWidget(self.copy_results_pushButton)
 
         self.copy_numpy_button = QPushButton(self.frame_8)
         self.copy_numpy_button.setObjectName(u"copy_numpy_button")
         self.copy_numpy_button.setIcon(icon84)
+        self.copy_numpy_button.setFlat(True)
 
         self.horizontalLayout_2.addWidget(self.copy_numpy_button)
 
         self.saveResultsButton = QPushButton(self.frame_8)
         self.saveResultsButton.setObjectName(u"saveResultsButton")
         self.saveResultsButton.setIcon(icon18)
+        self.saveResultsButton.setFlat(True)
 
         self.horizontalLayout_2.addWidget(self.saveResultsButton)
 
         self.plot_data_pushButton = QPushButton(self.frame_8)
         self.plot_data_pushButton.setObjectName(u"plot_data_pushButton")
         self.plot_data_pushButton.setIcon(icon108)
+        self.plot_data_pushButton.setFlat(True)
 
         self.horizontalLayout_2.addWidget(self.plot_data_pushButton)
 
@@ -1528,6 +1549,7 @@ class Ui_mainWindow(object):
         self.protectionResultsSplitter.setOrientation(Qt.Orientation.Horizontal)
         self.protectionResultsTreeView = QTreeView(self.protectionResultsSplitter)
         self.protectionResultsTreeView.setObjectName(u"protectionResultsTreeView")
+        self.protectionResultsTreeView.setFrameShape(QFrame.Shape.NoFrame)
         self.protectionResultsTreeView.setHeaderHidden(True)
         self.protectionResultsSplitter.addWidget(self.protectionResultsTreeView)
         self.protectionDetailsSplitter = QSplitter(self.protectionResultsSplitter)
@@ -1577,17 +1599,26 @@ class Ui_mainWindow(object):
 
         self.protectionPlotLayout.addLayout(self.protectionPlotToolbarLayout)
 
-        self.protectionChartContainer = QWidget(self.protectionPlotPage)
-        self.protectionChartContainer.setObjectName(u"protectionChartContainer")
-        self.protectionChartLayout = QVBoxLayout(self.protectionChartContainer)
+        self.frame_24 = QFrame(self.protectionPlotPage)
+        self.frame_24.setObjectName(u"frame_24")
+        self.frame_24.setFrameShape(QFrame.Shape.NoFrame)
+        self.frame_24.setFrameShadow(QFrame.Shadow.Raised)
+        self.verticalLayout_4 = QVBoxLayout(self.frame_24)
+        self.verticalLayout_4.setObjectName(u"verticalLayout_4")
+        self.verticalLayout_4.setContentsMargins(0, 0, 0, 0)
+        self.protectionChartLayout = QVBoxLayout()
         self.protectionChartLayout.setObjectName(u"protectionChartLayout")
         self.protectionChartLayout.setContentsMargins(0, 0, 0, 0)
 
-        self.protectionPlotLayout.addWidget(self.protectionChartContainer)
+        self.verticalLayout_4.addLayout(self.protectionChartLayout)
+
+
+        self.protectionPlotLayout.addWidget(self.frame_24)
 
         self.protectionDetailsSplitter.addWidget(self.protectionPlotPage)
         self.protectionResultsTableView = QTableView(self.protectionDetailsSplitter)
         self.protectionResultsTableView.setObjectName(u"protectionResultsTableView")
+        self.protectionResultsTableView.setFrameShape(QFrame.Shape.NoFrame)
         self.protectionResultsTableView.setAlternatingRowColors(True)
         self.protectionDetailsSplitter.addWidget(self.protectionResultsTableView)
         self.protectionResultsSplitter.addWidget(self.protectionDetailsSplitter)
@@ -1640,18 +1671,21 @@ class Ui_mainWindow(object):
         icon125 = QIcon()
         icon125.addFile(u":/Icons/icons/plus (gray).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.addDynamicPlotButton.setIcon(icon125)
+        self.addDynamicPlotButton.setFlat(True)
 
         self.horizontalLayout_15.addWidget(self.addDynamicPlotButton)
 
         self.deleteDynamicPlotButton = QPushButton(self.frame_3)
         self.deleteDynamicPlotButton.setObjectName(u"deleteDynamicPlotButton")
         self.deleteDynamicPlotButton.setIcon(icon28)
+        self.deleteDynamicPlotButton.setFlat(True)
 
         self.horizontalLayout_15.addWidget(self.deleteDynamicPlotButton)
 
         self.dynamicsTablePlotButton = QPushButton(self.frame_3)
         self.dynamicsTablePlotButton.setObjectName(u"dynamicsTablePlotButton")
         self.dynamicsTablePlotButton.setIcon(icon108)
+        self.dynamicsTablePlotButton.setFlat(True)
 
         self.horizontalLayout_15.addWidget(self.dynamicsTablePlotButton)
 
@@ -1672,6 +1706,7 @@ class Ui_mainWindow(object):
         self.verticalLayout_36.setContentsMargins(6, 0, -1, 0)
         self.dynamicsDeviceTreeView = QTreeView(self.frame_22)
         self.dynamicsDeviceTreeView.setObjectName(u"dynamicsDeviceTreeView")
+        self.dynamicsDeviceTreeView.setFrameShape(QFrame.Shape.NoFrame)
 
         self.verticalLayout_36.addWidget(self.dynamicsDeviceTreeView)
 
@@ -1688,6 +1723,7 @@ class Ui_mainWindow(object):
         self.verticalLayout_17.setContentsMargins(6, 0, 6, 0)
         self.dynamicsPlotsTreeView = QTreeView(self.frame_30)
         self.dynamicsPlotsTreeView.setObjectName(u"dynamicsPlotsTreeView")
+        self.dynamicsPlotsTreeView.setFrameShape(QFrame.Shape.NoFrame)
 
         self.verticalLayout_17.addWidget(self.dynamicsPlotsTreeView)
 
@@ -1701,6 +1737,7 @@ class Ui_mainWindow(object):
         self.verticalLayout_43.setContentsMargins(6, 0, 6, 0)
         self.dynamicsTableView = QTableView(self.frame_39)
         self.dynamicsTableView.setObjectName(u"dynamicsTableView")
+        self.dynamicsTableView.setFrameShape(QFrame.Shape.NoFrame)
 
         self.verticalLayout_43.addWidget(self.dynamicsTableView)
 
@@ -1731,6 +1768,7 @@ class Ui_mainWindow(object):
         self.saveResultsLogsButton = QPushButton(self.frame_56)
         self.saveResultsLogsButton.setObjectName(u"saveResultsLogsButton")
         self.saveResultsLogsButton.setIcon(icon18)
+        self.saveResultsLogsButton.setFlat(True)
 
         self.horizontalLayout_5.addWidget(self.saveResultsLogsButton)
 
@@ -1795,12 +1833,14 @@ class Ui_mainWindow(object):
         self.clearSourceCodeButton = QPushButton(self.frame_55)
         self.clearSourceCodeButton.setObjectName(u"clearSourceCodeButton")
         self.clearSourceCodeButton.setIcon(icon3)
+        self.clearSourceCodeButton.setFlat(True)
 
         self.horizontalLayout_3.addWidget(self.clearSourceCodeButton)
 
         self.saveSourceCodeButton = QPushButton(self.frame_55)
         self.saveSourceCodeButton.setObjectName(u"saveSourceCodeButton")
         self.saveSourceCodeButton.setIcon(icon18)
+        self.saveSourceCodeButton.setFlat(True)
 
         self.horizontalLayout_3.addWidget(self.saveSourceCodeButton)
 
@@ -1824,6 +1864,7 @@ class Ui_mainWindow(object):
         icon127 = QIcon()
         icon127.addFile(u":/Icons/icons/next.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.runSourceCodeButton.setIcon(icon127)
+        self.runSourceCodeButton.setFlat(True)
 
         self.horizontalLayout_3.addWidget(self.runSourceCodeButton)
 
@@ -1876,6 +1917,7 @@ class Ui_mainWindow(object):
         icon128 = QIcon()
         icon128.addFile(u":/Icons/icons/transform.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.resetConsoleButton.setIcon(icon128)
+        self.resetConsoleButton.setFlat(True)
 
         self.horizontalLayout_11.addWidget(self.resetConsoleButton)
 
@@ -1886,6 +1928,7 @@ class Ui_mainWindow(object):
         self.clearConsoleButton = QPushButton(self.frame_57)
         self.clearConsoleButton.setObjectName(u"clearConsoleButton")
         self.clearConsoleButton.setIcon(icon59)
+        self.clearConsoleButton.setFlat(True)
 
         self.horizontalLayout_11.addWidget(self.clearConsoleButton)
 
@@ -2284,6 +2327,7 @@ class Ui_mainWindow(object):
         icon130 = QIcon()
         icon130.addFile(u":/Icons/icons/calculator.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.find_automatic_precission_Button.setIcon(icon130)
+        self.find_automatic_precission_Button.setFlat(True)
 
         self.gridLayout_22.addWidget(self.find_automatic_precission_Button, 8, 2, 1, 1)
 

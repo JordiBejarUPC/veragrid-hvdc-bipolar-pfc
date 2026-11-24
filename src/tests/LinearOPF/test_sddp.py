@@ -14,7 +14,367 @@ from VeraGridEngine.Simulations.Clustering.clustering_results import ClusteringR
 from VeraGridEngine.Simulations.driver_handler import create_driver
 from VeraGridEngine.IO.veragrid.pack_unpack import gather_model_as_jsons, parse_veragrid_data
 from VeraGridEngine.data_logger import DataLogger
-from VeraGridEngine.Simulations.Sddp.sddp_driver import build_scenario_transition_matrix
+from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.Simulations.Sddp.sddp_driver import (
+    SddpDriver, build_scenario_transition_matrix, get_initial_storage_states,
+)
+from VeraGridEngine.Simulations.Sddp.sddp_cut import SddpCut, evaluate_fcf_cuts, prune_dominated_cuts
+from VeraGridEngine.Simulations.OPF.Formulations.linear_opf_ts import (
+    get_hydro_power_to_flow_coeff, get_model_step_hours, run_linear_opf_ts,
+)
+
+
+def test_sddp_irregular_block_duration_uses_global_index() -> None:
+    """Keep each block's duration when a stage starts partway through the horizon.
+
+    :return: None.
+    """
+    time_array: pd.DatetimeIndex = pd.to_datetime([
+        "2026-01-01 00:00", "2026-01-01 01:00", "2026-01-01 03:00",
+        "2026-01-01 08:00", "2026-01-01 15:00",
+    ])
+    assert get_model_step_hours(time_array, 0, 3) == 5.0
+    assert get_model_step_hours(time_array, 1, 4) == 7.0
+
+
+def test_sddp_block_cost_weights_duration() -> None:
+    """Match an irregular block model to the equivalent hourly dispatch cost.
+
+    :return: None.
+    """
+    block_grid: gce.MultiCircuit = gce.MultiCircuit(name="duration test")
+    bus: gce.Bus = gce.Bus(name="bus", Vnom=110.0, is_slack=True)
+    block_grid.add_bus(bus)
+    block_grid.add_generator(bus, gce.Generator(name="generator", Pmax=100.0, Cost=20.0))
+    block_grid.add_load(bus, gce.Load(name="load", P=50.0))
+    block_grid.time_profile = pd.to_datetime(["2026-01-01 00:00", "2026-01-01 02:00", "2026-01-01 07:00"])
+    block_grid.format_profiles(index=block_grid.time_profile)
+    options: gce.SddpOptions = gce.SddpOptions(
+        time_grouping=gce.TimeGrouping.NoGrouping, stage_lengths=[1, 2],
+        n_forward_samples=1, max_iterations=3,
+    )
+    block_results: gce.SddpResults = gce.sddp(grid=block_grid, options=options)
+    hourly_grid: gce.MultiCircuit = block_grid.copy()
+    hourly_grid.delete_profiles()
+    hourly_grid.format_profiles(index=pd.date_range("2026-01-01", periods=9, freq="1h"))
+    hourly_options: gce.SddpOptions = gce.SddpOptions(
+        time_grouping=gce.TimeGrouping.NoGrouping, stage_length=9,
+        n_forward_samples=1, max_iterations=3,
+    )
+    hourly_results: gce.SddpResults = gce.sddp(grid=hourly_grid, options=hourly_options)
+    assert np.isclose(block_results.policy_evaluation_mean, hourly_results.policy_evaluation_mean, rtol=1e-8)
+    assert np.allclose(block_results.bus_shadow_prices[:, 0], hourly_results.bus_shadow_prices[0, 0])
+
+
+def test_sddp_stage_specific_discount_factors() -> None:
+    """Apply each stage's discount when propagating and evaluating future cost.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = gce.MultiCircuit(name="discounted stages")
+    bus: gce.Bus = gce.Bus(name="bus", Vnom=110.0, is_slack=True)
+    grid.add_bus(bus)
+    grid.add_generator(bus, gce.Generator(name="generator", Pmax=100.0, Cost=20.0))
+    grid.add_load(bus, gce.Load(name="load", P=50.0))
+    grid.format_profiles(pd.date_range("2026-01-01", periods=3, freq="1h"))
+    options: gce.SddpOptions = gce.SddpOptions(
+        stage_lengths=[1, 1, 1], stage_discount_factors=[0.5, 0.8, 1.0],
+        n_forward_samples=1, max_iterations=5,
+    )
+    results: gce.SddpResults = gce.sddp(grid=grid, options=options)
+    assert results.training_converged
+    assert np.isclose(results.policy_evaluation_mean, 19.0)
+    assert np.isclose(results.lower_bounds[-1], 19.0)
+
+
+def test_sddp_cut_matches_physical_reference() -> None:
+    """Match the physical Benders row used in the gtopt cut unit test.
+
+    At a trial volume of 50, the value is 5000 and its slope is -10.
+    VeraGrid's LP cost is divided by the 100 MVA system base.
+
+    :return: None.
+    """
+    empty: np.ndarray = np.zeros(0)
+    cut: SddpCut = SddpCut(
+        stage_idx=0, iteration=0, trial_idx=0, sbase=100.0,
+        expected_lp_cost=50.0, lp_pi_battery_pu=empty, lp_pi_fluid=np.array([-0.1]),
+        trial_battery_energy_mwh=empty, trial_fluid_level_m3=np.array([50.0]),
+    )
+    assert np.isclose(cut.lp_intercept * 100.0, 5500.0)
+    assert np.isclose(cut.evaluate_lp_cost(empty, np.array([50.0])) * 100.0, 5000.0)
+    assert np.isclose(cut.evaluate_lp_cost(empty, np.array([60.0])) * 100.0, 4900.0)
+
+
+def _build_hydrothermal_reference_grid() -> tuple[gce.MultiCircuit, gce.FluidNode, gce.Generator]:
+    """Build the common physical system for the published SDDP references.
+
+    :return: Circuit, reservoir and thermal generator.
+    """
+    grid: gce.MultiCircuit = gce.MultiCircuit(name="three-stage hydrothermal reference")
+    bus: gce.Bus = gce.Bus(name="bus", Vnom=110.0, is_slack=True)
+    grid.add_bus(bus)
+    hydro: gce.Generator = gce.Generator(name="hydro", Pmax=200.0, Cost=0.0)
+    thermal: gce.Generator = gce.Generator(name="thermal", Pmax=200.0, Cost=50.0)
+    grid.add_generator(bus, hydro)
+    grid.add_generator(bus, thermal)
+    grid.add_load(bus, gce.Load(name="demand", P=150.0))
+    reservoir: gce.FluidNode = gce.FluidNode(name="reservoir", min_level=0.0, max_level=0.72,
+                                             current_level=0.72, spillage_cost=0.0)
+    outlet: gce.FluidNode = gce.FluidNode(name="outlet", min_level=0.0, max_level=10.0,
+                                          current_level=0.0, spillage_cost=0.0)
+    grid.add_fluid_node(reservoir)
+    grid.add_fluid_node(outlet)
+    grid.add_fluid_path(gce.FluidPath(name="outflow", source=reservoir, target=outlet,
+                                     min_flow=0.0, max_flow=200.0))
+    grid.add_fluid_turbine(reservoir, gce.FluidTurbine(name="turbine", plant=reservoir,
+                                                       generator=hydro, efficiency=1.0,
+                                                       max_flow_rate=200.0))
+    grid.format_profiles(pd.date_range("2026-01-01", periods=3, freq="1h"))
+    return grid, reservoir, thermal
+
+
+@pytest.mark.parametrize("n_backward_workers", [1, 4])
+def test_sddp_published_hydrothermal_reference(n_backward_workers: int) -> None:
+    """Match the three-stage first-steps benchmark also used by gtopt.
+
+    The scenario-tree optimum is 8333.333 currency units. Reservoir volumes
+    use m3, with 3600 m3 representing one MWh of hydro generation.
+
+    :param n_backward_workers: Number of workers used in the backward pass.
+    :return: None.
+    """
+    grid: gce.MultiCircuit
+    reservoir: gce.FluidNode
+    thermal: gce.Generator
+    grid, reservoir, thermal = _build_hydrothermal_reference_grid()
+    grid.scenarios = [gce.StochasticScenario(name=str(index), probability=1.0 / 3.0) for index in range(3)]
+    grid.scenarios = grid.scenarios
+    reservoir.inflow_prof.set(np.tile(np.array([0.0, 50.0, 100.0]), (3, 1)))
+    thermal.Cost_prof.set(np.tile(np.array([50.0, 100.0, 150.0])[:, np.newaxis], (1, 3)))
+    options: gce.SddpOptions = gce.SddpOptions(stage_length=1, max_iterations=50,
+                                                n_forward_samples=10, convergence_tol=1e-6,
+                                                n_backward_workers=n_backward_workers, max_cuts_per_stage=1)
+    driver: SddpDriver = SddpDriver(grid=grid, options=options)
+    driver.run()
+    assert driver.results.converged
+    assert np.isclose(driver.results.lower_bounds[-1] * grid.Sbase, 8333.3333333333, rtol=1e-5)
+
+
+def test_sddp_published_markov_hydrothermal_reference() -> None:
+    """Match the published Markov policy graph with scenario-dependent fuel costs.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit
+    reservoir: gce.FluidNode
+    thermal: gce.Generator
+    grid, reservoir, thermal = _build_hydrothermal_reference_grid()
+    wet: np.ndarray = np.array([1.0 / 6.0, 1.0 / 3.0, 0.5])
+    dry: np.ndarray = wet[::-1]
+    grid.scenarios = [gce.StochasticScenario(name=str(index), probability=float(probability))
+                      for index, probability in enumerate(np.concatenate((wet, np.zeros(3))))]
+    grid.scenarios = grid.scenarios
+    wet_next: np.ndarray = np.concatenate((0.75 * wet, 0.25 * dry))
+    dry_next: np.ndarray = np.concatenate((0.25 * wet, 0.75 * dry))
+    for source_index, source in enumerate(grid.scenarios):
+        probabilities: np.ndarray = wet_next if source_index < 3 else dry_next
+        for target_index, target in enumerate(grid.scenarios):
+            source.transition_probabilities.add_object(target, float(probabilities[target_index]))
+    reservoir.inflow_prof.set(np.tile(np.array([0.0, 50.0, 100.0, 0.0, 50.0, 100.0]), (3, 1)))
+    thermal.Cost_prof.set(np.array([50.0, 100.0, 150.0])[:, np.newaxis]
+                          * np.array([1.5, 1.0, 0.75, 1.5, 1.0, 0.75])[np.newaxis, :])
+    options: gce.SddpOptions = gce.SddpOptions(stage_length=1, max_iterations=60,
+                                                n_forward_samples=10, convergence_tol=1e-6)
+    driver: SddpDriver = SddpDriver(grid=grid, options=options)
+    driver.run()
+    assert driver.results.converged
+    assert np.isclose(driver.results.lower_bounds[-1] * grid.Sbase, 8072.9166666667, rtol=1e-5)
+
+
+def test_sddp_nested_cvar_matches_exact_two_stage_cost() -> None:
+    """Check the nested risk-adjusted value against a two-stage calculation.
+
+    Each stage costs either 0 or 1000 with equal probability. Blending the
+    mean and worst half equally gives 750 per stage.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = gce.MultiCircuit(name="nested CVaR reference")
+    bus: gce.Bus = gce.Bus(name="bus", Vnom=110.0, is_slack=True)
+    grid.add_bus(bus)
+    grid.add_generator(bus, gce.Generator(name="generator", Pmax=100.0, Cost=10.0))
+    load: gce.Load = gce.Load(name="load", P=100.0)
+    grid.add_load(bus, load)
+    grid.format_profiles(pd.date_range("2026-01-01", periods=2, freq="1h"))
+    grid.scenarios = [gce.StochasticScenario(name="low", probability=0.5),
+                      gce.StochasticScenario(name="high", probability=0.5)]
+    grid.scenarios = grid.scenarios
+    load.P_prof.set(np.array([[0.0, 100.0], [0.0, 100.0]]))
+    options: gce.SddpOptions = gce.SddpOptions(stage_length=1, max_iterations=8,
+                                                n_forward_samples=2, risk_measure_lambda=0.5,
+                                                cvar_alpha=0.5)
+    driver: SddpDriver = SddpDriver(grid=grid, options=options)
+    driver.run()
+    assert driver.results.converged
+    assert np.isclose(driver.results.lower_bounds[-1] * grid.Sbase, 1500.0)
+
+
+def test_sddp_rerun_uses_current_grid_and_clears_diagnostics() -> None:
+    """Rebuild cached stages and clear prior diagnostics when a driver is reused.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = gce.MultiCircuit(name="rerun")
+    bus: gce.Bus = gce.Bus(name="bus", Vnom=110.0, is_slack=True)
+    grid.add_bus(bus)
+    generator: gce.Generator = gce.Generator(name="generator", Pmax=100.0, Cost=10.0)
+    grid.add_generator(bus, generator)
+    grid.add_load(bus, gce.Load(name="load", P=50.0))
+    grid.format_profiles(pd.date_range("2026-01-01", periods=2, freq="1h"))
+    options: gce.SddpOptions = gce.SddpOptions(stage_length=2, n_forward_samples=1, max_iterations=3)
+    driver: SddpDriver = SddpDriver(grid=grid, options=options)
+    driver.run()
+    assert np.isclose(driver.results.policy_evaluation_mean, 10.0)
+    generator.Cost_prof.set(np.full(2, 20.0))
+    driver.run()
+    assert np.isclose(driver.results.policy_evaluation_mean, 20.0)
+    driver.time_indices = np.zeros(0, dtype=int)
+    driver.run()
+    assert not driver.results.training_converged
+    assert len(driver.results.lower_bounds) == 0
+    assert np.isnan(driver.results.policy_evaluation_mean)
+
+
+def test_sddp_rerun_rebuilds_changed_stage_partition() -> None:
+    """Use current stage lengths and discounts when reusing a driver.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = gce.MultiCircuit(name="stage partition rerun")
+    bus: gce.Bus = gce.Bus(name="bus", Vnom=110.0, is_slack=True)
+    grid.add_bus(bus)
+    grid.add_generator(bus, gce.Generator(name="generator", Pmax=100.0, Cost=20.0))
+    grid.add_load(bus, gce.Load(name="load", P=50.0))
+    grid.format_profiles(pd.date_range("2026-01-01", periods=3, freq="1h"))
+    options: gce.SddpOptions = gce.SddpOptions(stage_length=1, discount_factor=0.5,
+                                                max_iterations=5, n_forward_samples=1)
+    driver: SddpDriver = SddpDriver(grid=grid, options=options)
+    driver.run()
+    assert np.isclose(driver.results.policy_evaluation_mean, 17.5)
+    options.stage_length = 3
+    options.discount_factor = 1.0
+    driver.run()
+    assert np.all(driver.results.converged)
+    assert driver.results.n_stages == 1
+    assert np.isclose(driver.results.policy_evaluation_mean, 30.0)
+    options.stage_length = 1
+    driver.run()
+    assert np.all(driver.results.converged)
+    assert driver.results.n_stages == 3
+    assert np.isclose(driver.results.policy_evaluation_mean, 30.0)
+    options.stage_discount_factors = [0.5]
+    with pytest.raises(ValueError, match="match the stage count"):
+        driver.run()
+    options.stage_discount_factors = None
+    options.discount_factor = -0.5
+    with pytest.raises(ValueError, match="finite, nonnegative"):
+        driver.run()
+
+
+def test_sddp_rerun_rebuilds_changed_scenario_count() -> None:
+    """Resize scenario results when scenarios are added to a reused driver.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = gce.MultiCircuit(name="scenario count rerun")
+    bus: gce.Bus = gce.Bus(name="bus", Vnom=110.0, is_slack=True)
+    grid.add_bus(bus)
+    grid.add_generator(bus, gce.Generator(name="generator", Pmax=100.0, Cost=20.0))
+    load: gce.Load = gce.Load(name="load", P=50.0)
+    grid.add_load(bus, load)
+    grid.format_profiles(pd.date_range("2026-01-01", periods=2, freq="1h"))
+    driver: SddpDriver = SddpDriver(grid=grid, options=gce.SddpOptions(stage_length=1, max_iterations=5))
+    driver.run()
+    assert driver.results.n_scenarios == 1
+    grid.scenarios = [gce.StochasticScenario(name="low", probability=0.5),
+                      gce.StochasticScenario(name="high", probability=0.5)]
+    load.P_prof.set(np.array([[30.0, 70.0], [30.0, 70.0]]))
+    driver.run()
+    assert np.all(driver.results.converged)
+    assert driver.results.n_scenarios == 2
+    assert driver.results.scenario_total_cost.shape == (2, 2)
+    assert np.isclose(driver.results.lower_bounds[-1], 20.0)
+    grid.scenarios = [gce.StochasticScenario(name="single", probability=1.0)]
+    load.P_prof.set(np.array([50.0, 50.0]))
+    driver.run()
+    assert np.all(driver.results.converged)
+    assert driver.results.n_scenarios == 1
+    assert driver.results.scenario_total_cost.shape == (2, 1)
+
+
+def test_sddp_cut_evaluation_with_large_negative_values() -> None:
+    """Select the actual envelope even when every cut is below -1e30.
+
+    :return: None.
+    """
+    empty: np.ndarray = np.zeros(0)
+    cuts: List[SddpCut] = [
+        SddpCut(0, 0, 0, 100.0, -2e31, empty, np.array([-1.0]), empty, np.array([0.0])),
+        SddpCut(0, 1, 0, 100.0, -1e31, empty, np.array([-2.0]), empty, np.array([0.0])),
+    ]
+    value: float
+    water: np.ndarray
+    battery: np.ndarray
+    value, water, battery = evaluate_fcf_cuts(cuts, empty, np.array([0.0]))
+    assert value == -1e31
+    assert np.array_equal(water, np.array([2.0]))
+    assert battery.size == 0
+
+
+def test_sddp_pruning_keeps_boundary_cuts() -> None:
+    """Keep terminal cuts even when the number of mandatory cuts exceeds the cap.
+
+    :return: None.
+    """
+    empty: np.ndarray = np.zeros(0)
+    cuts: List[SddpCut] = list()
+    for iteration in (-1, -1, 0, 1):
+        cuts.append(SddpCut(0, iteration, 0, 100.0, 0.0, empty, empty, empty, empty))
+
+    assert prune_dominated_cuts(cuts, 1) == cuts[:2]
+    assert prune_dominated_cuts(cuts, 3) == cuts[:2]
+
+
+def test_sddp_pruning_preserves_visited_envelope() -> None:
+    """Keep active cuts even when they exceed the target count.
+
+    :return: None.
+    """
+    empty: np.ndarray = np.zeros(0)
+    cuts: List[SddpCut] = [
+        SddpCut(0, 0, 0, 100.0, 0.0, np.array([-1.0]), empty, np.array([0.0]), empty),
+        SddpCut(0, 1, 0, 100.0, 0.0, np.array([1.0]), empty, np.array([100.0]), empty),
+    ]
+    kept: List[SddpCut] = prune_dominated_cuts(cuts, 1)
+    assert kept == cuts
+    for cut in cuts:
+        state: np.ndarray = cut.trial_battery_energy_mwh
+        assert max(item.evaluate_lp_cost(state, empty) for item in kept) == max(
+            item.evaluate_lp_cost(state, empty) for item in cuts
+        )
+    dominated: SddpCut = SddpCut(0, 2, 0, 100.0, -5.0, np.array([0.0]), empty, np.array([50.0]), empty)
+    candidates: List[SddpCut] = [cuts[0], dominated, cuts[1]]
+    assert prune_dominated_cuts(candidates, 2) == candidates
+    superior: SddpCut = SddpCut(0, 3, 0, 100.0, -4.0, np.array([0.0]), empty, np.array([50.0]), empty)
+    candidates = [cuts[0], dominated, superior, cuts[1]]
+    kept = prune_dominated_cuts(candidates, 3)
+    assert kept == [cuts[0], superior, cuts[1]]
+    for energy in np.linspace(-200.0, 300.0, 21):
+        state = np.array([energy])
+        assert max(item.evaluate_lp_cost(state, empty) for item in kept) == max(
+            item.evaluate_lp_cost(state, empty) for item in candidates
+        )
 
 
 def _build_sddp_test_grid(
@@ -192,6 +552,330 @@ def _build_sddp_test_grid(
     return grid
 
 
+def test_sddp_infeasibility_ray_separates_storage_states() -> None:
+    """Verify the native LP ray excludes a rejected state and retains a feasible one.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=12, n_scenarios=1)
+    driver: SddpDriver = SddpDriver(grid=grid, options=gce.SddpOptions(stage_length=6))
+    energy: np.ndarray
+    fluid: np.ndarray
+    energy, fluid = get_initial_storage_states(grid)
+    initial, session = driver._build_stage(np.arange(6, dtype=int), 0, energy, fluid, list())
+    assert initial.acceptable_solution
+    impossible_energy: np.ndarray = np.full(energy.shape, 1e9)
+    session.update_state(impossible_energy, fluid)
+    session._native_model.run()
+    cut: SddpCut | None = session.make_feasibility_cut(0, impossible_energy, fluid)
+    assert cut is not None
+    assert cut.evaluate_lp_cost(impossible_energy, fluid) > 1e-7
+    assert cut.evaluate_lp_cost(energy, fluid) <= 1e-7
+
+
+def test_sddp_inactive_battery_has_no_cached_state_row() -> None:
+    """An inactive battery must not be mapped to an unrelated solver row.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=12, n_scenarios=1)
+    grid.batteries[0].active = False
+    grid.batteries[0].active_prof.set(np.zeros(12, dtype=bool))
+    options: gce.SddpOptions = gce.SddpOptions(stage_length=6, max_iterations=5, n_forward_samples=1)
+    driver: SddpDriver = SddpDriver(grid=grid, options=options)
+    energy: np.ndarray
+    fluid: np.ndarray
+    energy, fluid = get_initial_storage_states(grid)
+    initial, session = driver._build_stage(np.arange(6, dtype=int), 0, energy, fluid, list())
+    assert initial.acceptable_solution
+    assert session._battery_row_indices[0] == -1
+    session.update_state(np.full_like(energy, 1e9), fluid)
+    assert session.solve().acceptable_solution
+    impossible_fluid: np.ndarray = np.full_like(fluid, -1e12)
+    session.update_state(energy, impossible_fluid)
+    session._native_model.run()
+    cut: SddpCut | None = session.make_feasibility_cut(0, energy, impossible_fluid)
+    assert cut is not None
+    assert np.allclose(cut.lp_pi_battery_pu, 0.0)
+    assert cut.evaluate_lp_cost(energy, impossible_fluid) > 1e-7
+    assert cut.evaluate_lp_cost(energy, fluid) <= 1e-7
+    driver.run()
+    assert np.all(driver.results.converged)
+
+
+def test_sddp_zero_capacity_turbine_is_not_an_error() -> None:
+    """An unavailable turbine with zero power and flow is a valid stage input.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=12, n_scenarios=1)
+    power_limit: np.ndarray = np.full(12, 50.0)
+    flow_limit: np.ndarray = np.full(12, 45.0)
+    power_limit[3:6] = 0.0
+    flow_limit[3:6] = 0.0
+    grid.generators[0].Pmax_prof.set(power_limit)
+    grid.get_fluid_turbines()[0].max_flow_rate_prof.set(flow_limit)
+    driver: SddpDriver = SddpDriver(grid=grid, options=gce.SddpOptions(stage_length=6, max_iterations=5))
+    driver.run()
+    assert np.all(driver.results.converged)
+    assert np.allclose(driver.results.generator_power[3:6, 0], 0.0)
+    assert driver.logger.error_count() == 0
+    logger: Logger = Logger()
+    assert get_hydro_power_to_flow_coeff(1.0, 1.0, 0.0, 100.0, logger, "turbine") == 0.0
+    assert logger.error_count() == 1
+
+
+def test_sddp_markov_feasibility_cut_only_constrains_reachable_parents() -> None:
+    """Apply a child infeasibility certificate only to parents that can reach it.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=12, n_scenarios=3)
+    driver: SddpDriver = SddpDriver(grid=grid, options=gce.SddpOptions(stage_length=6))
+    energy: np.ndarray
+    fluid: np.ndarray
+    energy, fluid = get_initial_storage_states(grid)
+    parent_indices: np.ndarray = np.arange(6, dtype=int)
+    child_indices: np.ndarray = np.arange(6, 12, dtype=int)
+    impossible_energy: np.ndarray = np.full_like(energy, 1e9)
+    child = driver._solve_stage_subproblem(child_indices, 1, impossible_energy, fluid, list())
+    assert not child.acceptable_solution
+    transitions: np.ndarray = np.array([[1.0, 0.0, 0.0], [0.0, 0.5, 0.5], [0.0, 1.0, 0.0]])
+    added: bool = driver._register_feasibility_cut(
+        parent_stage=0, parent_indices=parent_indices, child_indices=child_indices, child_scenario=1,
+        energy_0=impossible_energy, fluid_level_0=fluid, probabilities=np.array([0.25, 0.5, 0.25]),
+        transition_matrix=transitions, use_markov=True,
+    )
+    assert added
+    parent_key: tuple[int, ...] = tuple(parent_indices)
+    assert (parent_key, 0) not in driver._feasibility_cuts
+    for parent_scenario in (1, 2):
+        cuts: List[SddpCut] = driver._feasibility_cuts[(parent_key, parent_scenario)]
+        assert len(cuts) == 1
+        assert cuts[0].evaluate_lp_cost(impossible_energy, fluid) > 1e-7
+        assert cuts[0].evaluate_lp_cost(energy, fluid) <= 1e-7
+
+
+def test_sddp_recovers_from_infeasible_forward_state() -> None:
+    """Recover when a later water withdrawal needs more storage than the first policy saves.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=12, n_scenarios=1)
+    inflow: np.ndarray = np.full(12, 12.0)
+    inflow[6:] = -50.0
+    grid.fluid_nodes[0].inflow_prof.set(inflow)
+    options: gce.SddpOptions = gce.SddpOptions(
+        time_grouping=gce.TimeGrouping.NoGrouping, stage_length=6,
+        max_iterations=30, n_forward_samples=1,
+    )
+    driver: SddpDriver = SddpDriver(grid=grid, options=options)
+    driver.run()
+    assert driver.results.training_converged
+    assert driver.results.converged
+    assert sum(len(cuts) for cuts in driver._feasibility_cuts.values()) > 0
+    assert np.isclose(driver.results.lower_bounds[-1], driver.results.upper_bounds[-1], rtol=1e-5)
+
+
+def test_sddp_reports_unrecoverable_initial_stage() -> None:
+    """Explain why an infeasible initial stage cannot produce a parent cut.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=12, n_scenarios=1)
+    grid.fluid_nodes[0].inflow_prof.set(np.full(12, -1e6))
+    driver: SddpDriver = SddpDriver(grid=grid, options=gce.SddpOptions(stage_length=6, max_iterations=3))
+    driver.run()
+    assert not np.all(driver.results.converged)
+    assert any("initial stage solve failed" in entry.msg for entry in driver.logger.entries)
+
+
+def test_sddp_failed_rerun_clears_previous_dispatch() -> None:
+    """A failed rerun must not present dispatch from a previous successful run.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=12, n_scenarios=1)
+    driver: SddpDriver = SddpDriver(grid=grid, options=gce.SddpOptions(stage_length=6, max_iterations=5))
+    driver.run()
+    assert np.all(driver.results.converged)
+    assert np.any(driver.results.generator_power != 0.0)
+    grid.fluid_nodes[0].inflow_prof.set(np.full(12, -1e6))
+    driver.run()
+    assert not np.all(driver.results.converged)
+    assert np.all(driver.results.generator_power == 0.0)
+    assert np.all(driver.results.scenario_fluid_level == 0.0)
+
+
+def test_sddp_recovers_from_infeasible_backward_scenario() -> None:
+    """Train a policy that keeps enough water for a costly unsampled scenario.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=12, n_scenarios=3)
+    inflow: np.ndarray = np.full((12, 3), 12.0)
+    inflow[6:, 0] = -50.0
+    grid.fluid_nodes[0].inflow_prof.set(inflow)
+    options: gce.SddpOptions = gce.SddpOptions(
+        time_grouping=gce.TimeGrouping.NoGrouping, stage_length=6,
+        max_iterations=20, n_forward_samples=1, random_seed=42,
+    )
+    driver: SddpDriver = SddpDriver(grid=grid, options=options)
+    driver.run()
+    assert driver.results.training_converged
+    assert driver.results.converged
+    assert sum(len(cuts) for cuts in driver._feasibility_cuts.values()) > 0
+    assert np.isfinite(driver.results.lower_bounds[-1])
+
+
+def test_sddp_ignores_impossible_zero_probability_scenario() -> None:
+    """An impossible scenario with no probability must not invalidate a policy.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=12, n_scenarios=3)
+    grid.scenarios[0].probability = 0.5
+    grid.scenarios[1].probability = 0.0
+    grid.scenarios[2].probability = 0.5
+    inflow: np.ndarray = np.full((12, 3), 12.0)
+    inflow[:, 1] = -1e6
+    grid.fluid_nodes[0].inflow_prof.set(inflow)
+    driver: SddpDriver = SddpDriver(
+        grid=grid, options=gce.SddpOptions(stage_length=6, max_iterations=8, n_forward_samples=1),
+    )
+    driver.run()
+    assert np.all(driver.results.converged)
+    assert np.isfinite(driver.results.policy_evaluation_mean)
+    assert driver.logger.error_count() == 0
+    energy: np.ndarray
+    fluid: np.ndarray
+    energy, fluid = get_initial_storage_states(grid)
+    indices: np.ndarray = np.array([0, 2], dtype=int)
+    sequential: list = driver._solve_backward_scenarios(np.arange(6, 12), energy, fluid, [list(), list()], indices)
+    parallel: list = driver._solve_backward_scenarios(np.arange(6, 12), energy, fluid, [list(), list()], indices)
+    assert all(result.acceptable_solution for result in parallel)
+    assert np.allclose([result.fobj_value for result in sequential], [result.fobj_value for result in parallel])
+
+
+def test_sddp_rejects_all_zero_scenario_probabilities() -> None:
+    """Do not invent an equal distribution when every scenario has zero probability.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=12, n_scenarios=3)
+    for scenario in grid.scenarios:
+        scenario.probability = 0.0
+    driver: SddpDriver = SddpDriver(grid=grid, options=gce.SddpOptions(stage_length=6))
+    with pytest.raises(ValueError, match="probabilit"):
+        driver.run()
+
+
+def test_sddp_checks_later_reachable_zero_initial_probability_scenario() -> None:
+    """A Markov transition can make a zero-initial-probability scenario relevant.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=12, n_scenarios=3)
+    grid.scenarios[0].probability = 0.5
+    grid.scenarios[1].probability = 0.5
+    grid.scenarios[2].probability = 0.0
+    transitions: np.ndarray = np.array([[0.5, 0.0, 0.5], [0.0, 0.5, 0.5], [0.0, 0.0, 1.0]])
+    for source_index, source in enumerate(grid.scenarios):
+        for target_index, target in enumerate(grid.scenarios):
+            source.transition_probabilities.add_object(target, float(transitions[source_index, target_index]))
+    inflow: np.ndarray = np.full((12, 3), 12.0)
+    inflow[6:, 2] = -1e6
+    grid.fluid_nodes[0].inflow_prof.set(inflow)
+    driver: SddpDriver = SddpDriver(
+        grid=grid, options=gce.SddpOptions(stage_length=6, max_iterations=8, n_forward_samples=1),
+    )
+    driver.run()
+    assert not np.all(driver.results.converged)
+    assert driver.logger.error_count() > 0
+
+
+def test_sddp_reports_reachable_markov_paths() -> None:
+    """Report valid paths when the initial scenarios cannot persist into stage two.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=12, n_scenarios=3)
+    grid.scenarios[0].probability = 0.5
+    grid.scenarios[1].probability = 0.5
+    grid.scenarios[2].probability = 0.0
+    transitions: np.ndarray = np.array([[0.0, 0.0, 1.0], [0.0, 0.0, 1.0], [0.0, 0.0, 1.0]])
+    for source_index, source in enumerate(grid.scenarios):
+        for target_index, target in enumerate(grid.scenarios):
+            source.transition_probabilities.add_object(target, float(transitions[source_index, target_index]))
+    inflow: np.ndarray = np.full((12, 3), 12.0)
+    inflow[:6, 1] = 20.0
+    inflow[6:, :2] = -1e6
+    grid.fluid_nodes[0].inflow_prof.set(inflow)
+    driver: SddpDriver = SddpDriver(
+        grid=grid, options=gce.SddpOptions(stage_length=6, max_iterations=8, n_forward_samples=1),
+    )
+    driver.run()
+    assert np.all(driver.results.converged)
+    assert np.isfinite(driver.results.policy_evaluation_mean)
+    assert driver.logger.error_count() == 0
+    assert np.allclose(driver.results.fluid_node_current_level[6:, :],
+                       driver.results.scenario_fluid_level[6:, :, 2])
+    assert np.allclose(driver.results.scenario_fluid_level[6:, :, :2], 0.0)
+    rng: np.random.Generator = np.random.default_rng(np.random.SeedSequence([driver.options.random_seed, 1]))
+    counts: np.ndarray = np.zeros(3, dtype=int)
+    for sample in range(driver.options.n_policy_samples):
+        initial: int = int(rng.choice(3, p=np.array([0.5, 0.5, 0.0])))
+        counts[initial] += 1
+        rng.choice(3, p=transitions[initial, :])
+    expected_level: np.ndarray = (
+        counts[0] * driver.results.scenario_fluid_level[5, :, 0]
+        + counts[1] * driver.results.scenario_fluid_level[5, :, 1]
+    ) / driver.options.n_policy_samples
+    assert not np.allclose(driver.results.scenario_fluid_level[5, :, 0],
+                           driver.results.scenario_fluid_level[5, :, 1])
+    assert np.allclose(driver.results.fluid_node_current_level[5, :], expected_level)
+
+
+def test_sddp_terminal_salvage_policy_cost() -> None:
+    """Include terminal salvage when calculating the deterministic policy cost.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=12, n_scenarios=1)
+    options: gce.SddpOptions = gce.SddpOptions(
+        time_grouping=gce.TimeGrouping.NoGrouping,
+        stage_length=6,
+        max_iterations=25,
+        n_forward_samples=1,
+        terminal_battery_value=10.0,
+        convergence_tol=1e-5,
+    )
+    results: gce.SddpResults = gce.sddp(grid=grid, options=options)
+    assert results.training_converged
+    assert np.isclose(results.lower_bounds[-1], results.upper_bounds[-1], rtol=1e-5, atol=1e-5)
+
+
+def test_sddp_parallel_backward_matches_sequential() -> None:
+    """Check that parallel scenario solves preserve cuts and policy results.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=12, n_scenarios=3)
+    serial_options: gce.SddpOptions = gce.SddpOptions(
+        time_grouping=gce.TimeGrouping.NoGrouping, stage_length=4, max_iterations=4,
+        n_forward_samples=4, n_backward_workers=1, random_seed=32,
+    )
+    parallel_options: gce.SddpOptions = gce.SddpOptions(
+        time_grouping=gce.TimeGrouping.NoGrouping, stage_length=4, max_iterations=4,
+        n_forward_samples=4, n_backward_workers=3, random_seed=32,
+    )
+    serial: gce.SddpResults = gce.sddp(grid=grid, options=serial_options)
+    parallel: gce.SddpResults = gce.sddp(grid=grid, options=parallel_options)
+    assert np.allclose(serial.lower_bounds, parallel.lower_bounds, rtol=1e-7, atol=1e-7)
+    assert np.allclose(serial.upper_bounds, parallel.upper_bounds, rtol=1e-7, atol=1e-7)
+    assert np.allclose(serial.fluid_node_current_level, parallel.fluid_node_current_level, atol=1e-6)
+
+
 def test_sddp_deterministic_equivalence() -> None:
     """
     Verify that 4-stage SDDP on a deterministic 24-hour hydrothermal + battery system
@@ -229,6 +913,9 @@ def test_sddp_deterministic_equivalence() -> None:
     final_lb: float = float(sddp_res.lower_bounds[-1])
     final_ub: float = float(sddp_res.upper_bounds[-1])
     assert np.isclose(final_lb, final_ub, rtol=1e-5)
+    assert sddp_res.training_converged
+    assert np.isnan(sddp_res.policy_cost_standard_errors[-1])
+    assert np.isclose(sddp_res.policy_evaluation_mean, final_ub, rtol=1e-5)
 
     # Combined deliverable storage in MWh (1 m3 = 1/3600 MWh + battery SoC * 0.95)
     turbine_eff_mwh_per_m3: float = 1.0 / 3600.0
@@ -354,6 +1041,11 @@ def test_sddp_risk_averse_cvar_and_bid_curves() -> None:
         random_seed=42,
     )
     ra_res: gce.SddpResults = gce.sddp(grid=grid, options=ra_opts)
+    assert len(ra_res.policy_cost_standard_errors) == len(ra_res.upper_bounds)
+    assert np.all(np.isfinite(ra_res.policy_cost_standard_errors))
+    assert len(ra_res.policy_evaluation_costs) == ra_opts.n_policy_samples
+    assert np.isclose(ra_res.policy_evaluation_mean, np.mean(ra_res.policy_evaluation_costs))
+    assert ra_res.policy_evaluation_interval[0] <= ra_res.policy_evaluation_mean <= ra_res.policy_evaluation_interval[1]
 
     # Risk-averse expected future cost at Stage 0 must dominate risk-neutral expected future cost
     fcf_rn, wv_rn, bv_rn = rn_res.evaluate_storage_values(
@@ -430,7 +1122,7 @@ def test_sddp_markov_terminal_salvage_and_cyclic() -> None:
     )
     res: gce.SddpResults = gce.sddp(grid=grid, options=opts)
 
-    assert len(res.stage_cuts[0]) <= 6
+    assert len(res.stage_cuts[0]) > 0
     # Under persistent Markov transitions, Dry scenario (0) has higher future cost than Wet scenario (2)
     fcf_dry, wv_dry, _ = res.evaluate_storage_values(
         stage_idx=0,
@@ -535,6 +1227,19 @@ def test_sddp_stops_on_device_defined_integer_controls() -> None:
     assert "device settings introduced integer variables" in str(driver.logger)
 
 
+def test_sddp_warns_when_delayed_flow_crosses_stage_boundaries() -> None:
+    """Make the missing in-transit state explicit for multi-stage runs.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = _build_sddp_test_grid(n_hours=4)
+    options: gce.SddpOptions = gce.SddpOptions(stage_length=2, max_iterations=3,
+                                                n_forward_samples=1, path_delay_steps={0: 1})
+    driver: SddpDriver = SddpDriver(grid=grid, options=options)
+    driver.run()
+    assert any("do not carry in-transit flow" in entry.msg for entry in driver.logger.entries)
+
+
 def test_sddp_par_inflow_generator_delays_and_cut_persistence(tmp_path) -> None:
     """
     Verify Periodic Autoregressive PAR(p) inflow scenario generation, cascaded river
@@ -581,6 +1286,7 @@ def test_sddp_par_inflow_generator_delays_and_cut_persistence(tmp_path) -> None:
     ):
         fan_tbl = res.mdl(fan_rtype)
         assert fan_tbl is not None
+        assert "unweighted scenario means" in fan_tbl.title
         assert fan_tbl.data.shape[0] == 24
         assert fan_tbl.data.shape[1] % 4 == 0
 

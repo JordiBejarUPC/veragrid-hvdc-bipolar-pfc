@@ -67,11 +67,16 @@ def test_forest_connector_is_seeded_independently_of_parameter_name(topology_nam
     assert seeded[mapping[VarPowerFlowReferenceType.Qt].uid] == pytest.approx(0.1)
 
 
-def test_redundant_chord_conducts_but_is_not_seeded() -> None:
-    """A redundant closed chord keeps u=1 and c_topology=0, so it is no forest edge.
+def test_redundant_chord_conducts_with_zero_seeded_flows() -> None:
+    """A redundant closed chord keeps u=1 and c_topology=0, so it is no forest edge: its flows are seeded at zero,
+    as its own rows require, and the residual stays with the forest.
 
     :return: None.
     """
     seeded: dict[int, float]
-    seeded = _seed(False, 'c_topology')[0]
-    assert not seeded
+    template: RmsModelTemplate
+    seeded, template = _seed(False, 'c_topology')
+    mapping = template.block.external_mapping
+    assert [seeded[mapping[reference].uid] for reference in (
+        VarPowerFlowReferenceType.Pf, VarPowerFlowReferenceType.Pt,
+        VarPowerFlowReferenceType.Qf, VarPowerFlowReferenceType.Qt)] == [0.0, 0.0, 0.0, 0.0]

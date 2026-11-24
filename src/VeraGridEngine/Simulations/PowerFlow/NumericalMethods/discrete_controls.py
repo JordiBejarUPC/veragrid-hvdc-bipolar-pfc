@@ -271,7 +271,7 @@ def get_reactive_power_control_contributions(
     return fixed_q, voltage_q
 
 
-@nb.jit()
+@nb.jit(cache=True)
 def control_q_for_generalized_method(
         Scalc: CxVec, S0: CxVec, pv: IntVec, i_u_vm: IntVec, i_k_q: IntVec,
         Qmin: Vec, Qmax: Vec, Qfixed: Vec, Qvoltage: Vec, voltage_control_bus: IntVec,
@@ -339,7 +339,7 @@ def control_q_for_generalized_method(
     return changed, i_u_vm, i_k_q
 
 
-@nb.jit()
+@nb.jit(cache=True)
 def control_q_inside_method(
         Scalc: CxVec, S0: CxVec, pv: IntVec, pq: IntVec, pqv: IntVec, p: IntVec,
         Qmin: Vec, Qmax: Vec, Qfixed: Vec, Qvoltage: Vec, voltage_control_bus: IntVec,

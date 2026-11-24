@@ -14,7 +14,7 @@ import numpy as np
 from scipy.sparse import csc_matrix
 from scipy.sparse.linalg import splu
 from scipy.sparse.linalg._dsolve._superlu import SuperLU
-from VeraGridEngine.basic_structures import IntVec, IntMat, Vec, CxVec
+from VeraGridEngine.basic_structures import IntVec, Vec, CxVec, Mat, CxMat
 
 
 @jitclass([
@@ -31,7 +31,7 @@ class CSC:
     numba CSC matrix struct
     """
 
-    def __init__(self, n_rows: int, n_cols: int, nnz: int, force_zeros: bool):
+    def __init__(self, n_rows: int, n_cols: int, nnz: int, force_zeros: bool) -> None:
         """
         Constructor
         :param n_rows:
@@ -70,7 +70,7 @@ class CSC:
         self.indptr[0] = 0  # always
         return self
 
-    def fill_from_coo(self, Ti: IntVec, Tj: IntVec, Tx: CxVec, nnz: int):
+    def fill_from_coo(self, Ti: IntVec, Tj: IntVec, Tx: Vec, nnz: int) -> None:
         """
         C = compressed-column form of a triplet matrix T.
         The columns of T are not sorted, and duplicate entries may be present in T.
@@ -101,14 +101,14 @@ class CSC:
             self.data[p] = Tx[k]
 
     @property
-    def shape(self):
+    def shape(self) -> tuple[int, int]:
         """
         Shape for scipy compatibility
         :return: n_rows, n_cols
         """
         return self.n_rows, self.n_cols
 
-    def resize(self, nnz: np.int32):
+    def resize(self, nnz: np.int32) -> None:
         """
         Resize this matrix
         :param nnz: number of non-zeros
@@ -117,7 +117,7 @@ class CSC:
         self.data = self.data[:nnz]
         self.indices = self.indices[:nnz]  # np.resize is not suported by numba
 
-    def todense(self):
+    def todense(self) -> Mat:
         """
         Get dense array representation
         :return:
@@ -129,14 +129,14 @@ class CSC:
                 val[self.indices[p], j] = self.data[p]
         return val
 
-    def toarray(self):
+    def toarray(self) -> Mat:
         """
         Get dense array representation
         :return:
         """
         return self.todense()
 
-    def copy(self):
+    def copy(self) -> CSC:
         """
         Create a copy of this matrix
         :return:
@@ -147,7 +147,7 @@ class CSC:
         res.indptr = self.indptr.copy()
         return res
 
-    def dot(self, x: np.ndarray):
+    def dot(self, x: Vec) -> Vec:
         """
         Mat-vector multiplication
         :param x: vector
@@ -196,7 +196,7 @@ class CSC:
         """
         return csc_multiply_ff(self, B)
 
-    def sum(self, B: "CSC") -> "CSC" | np.ndarray:
+    def sum(self, B: "CSC") -> "CSC":
         """
         @ operator
         :param B: CSC matrix or ndarray
@@ -275,7 +275,7 @@ class CxCSC:
     numba CSC matrix struct
     """
 
-    def __init__(self, n_rows: int, n_cols: int, nnz: int, force_zeros: bool):
+    def __init__(self, n_rows: int, n_cols: int, nnz: int, force_zeros: bool) -> None:
         """
         Constructor
         :param n_rows:
@@ -314,7 +314,7 @@ class CxCSC:
 
         return self
 
-    def fill_from_coo(self, Ti: IntVec, Tj: IntVec, Tx: CxVec, nnz: int):
+    def fill_from_coo(self, Ti: IntVec, Tj: IntVec, Tx: CxVec, nnz: int) -> None:
         """
         C = compressed-column form of a triplet matrix T.
         The columns of T are not sorted, and duplicate entries may be present in T.
@@ -352,7 +352,7 @@ class CxCSC:
             self.data[p] = Tx[k]
 
     @property
-    def shape(self):
+    def shape(self) -> tuple[int, int]:
         """
         Shape for scipy compatibility
         :return: n_rows, n_cols
@@ -383,7 +383,7 @@ class CxCSC:
         A.data = self.data.imag
         return A
 
-    def resize(self, nnz: nb.int32):
+    def resize(self, nnz: nb.int32) -> None:
         """
         Resize this matrix
         :param nnz: number of non-zeros
@@ -392,7 +392,7 @@ class CxCSC:
         self.data = self.data[:nnz]
         self.indices = self.indices[:nnz]  # np.resize is not suported by numba
 
-    def todense(self):
+    def todense(self) -> CxMat:
         """
         Get dense array representation
         :return:
@@ -404,14 +404,14 @@ class CxCSC:
                 val[self.indices[p], j] = self.data[p]
         return val
 
-    def toarray(self):
+    def toarray(self) -> CxMat:
         """
         Get dense array representation
         :return:
         """
         return self.todense()
 
-    def copy(self):
+    def copy(self) -> CSC:
         """
         Create a copy of this matrix
         :return:
@@ -422,7 +422,7 @@ class CxCSC:
         res.indptr = self.indptr.copy()
         return res
 
-    def dot(self, x: np.ndarray) -> np.ndarray:
+    def dot(self, x: Vec | CxVec) -> CxVec:
         """
         Mat-vector multiplication
         :param x: vector
@@ -430,7 +430,7 @@ class CxCSC:
         """
         return csc_matvec_cx(self, x)
 
-    def __matmul__(self, B: "CxCSC" | np.ndarray) -> "CxCSC" | np.ndarray:
+    def __matmul__(self, B: CSC | Vec | CxVec) -> CxCSC | CxVec:
         """
 
         :param B:
@@ -443,7 +443,7 @@ class CxCSC:
         else:
             raise TypeError
 
-    def __add__(self, B: "CxCSC" | float) -> "CxCSC" | np.ndarray:
+    def __add__(self, B: "CxCSC" | float) -> "CxCSC" | CSC:
         """
         @ operator
         :param B: CSC matrix or ndarray
@@ -803,7 +803,7 @@ def pack_3_by_4(A: CSC, B: CSC, C: CSC) -> CSC:
 
 
 @nb.jit(cache=True)
-def csc_cumsum_i(p, c, n):
+def csc_cumsum_i(p: IntVec, c: IntVec, n: int) -> int:
     """
     p [0..n] = cumulative sum of c [0..n-1], and then copy p [0..n-1] into c
 
@@ -851,7 +851,7 @@ def sp_transpose(A: CSC) -> CSC:
 
 
 @nb.jit(cache=False)
-def sp_slice_cols(A: CSC, cols: IntMat) -> CSC:
+def sp_slice_cols(A: CSC, cols: IntVec) -> CSC:
     """
     Slice columns
     :param A: Matrix to slice
@@ -885,7 +885,7 @@ def sp_slice_cols(A: CSC, cols: IntMat) -> CSC:
 
 
 @nb.jit(cache=False)
-def sp_slice_rows(mat: CSC, rows: np.ndarray) -> CSC:
+def sp_slice_rows(mat: CSC, rows: IntVec) -> CSC:
     """
     Slice rows
     :param mat:
@@ -898,7 +898,7 @@ def sp_slice_rows(mat: CSC, rows: np.ndarray) -> CSC:
 
 
 @nb.jit()
-def sp_slice(A: CSC, rows: IntVec, cols: IntVec):
+def sp_slice(A: CSC, rows: IntVec, cols: IntVec) -> CSC:
     """
     /*
      * This function performs the trivial slicing of the CSC sparse matrix A
@@ -934,7 +934,8 @@ def sp_slice(A: CSC, rows: IntVec, cols: IntVec):
             i = A.indices[k]
             ii = lookup[i]
 
-            if rows[ii] == i:
+            # Unselected rows also map to 0, so rows[0] confirms the match; with no rows there is nothing to read.
+            if n_rows > 0 and rows[ii] == i:
                 # entry found
                 B.data[nnz] = A.data[k]
                 B.indices[nnz] = ii
@@ -1201,8 +1202,8 @@ def csc_multiply_ff(A: CSC, B: CSC) -> CSC:
 
 
 @nb.jit(cache=True)
-def csc_multiply_ff2(Am, An, Ap, Ai, Ax,
-                     Bm, Bn, Bp, Bi, Bx):
+def csc_multiply_ff2(Am: int, An: int, Ap: IntVec, Ai: IntVec, Ax: Vec,
+                     Bm: int, Bn: int, Bp: IntVec, Bi: IntVec, Bx: Vec) -> tuple[int, int, IntVec, IntVec, Vec, int]:
     """
     Sparse matrix multiplication, C = A*B where A and B are CSC sparse matrices
     :param Am: number of rows in A
@@ -1364,7 +1365,7 @@ def csc_multiply_cx(A: CxCSC, B: CSC) -> CxCSC:
 
 
 @nb.jit(cache=True)
-def csc_matvec_ff(A: CSC, x: np.ndarray) -> np.ndarray:
+def csc_matvec_ff(A: CSC, x: Vec) -> Vec:
     """
 
     :param A:
@@ -1392,7 +1393,7 @@ def csc_matvec_ff(A: CSC, x: np.ndarray) -> np.ndarray:
 
 
 @nb.jit(cache=True)
-def csc_matvec_cx(A: CxCSC, x: np.ndarray) -> np.ndarray:
+def csc_matvec_cx(A: CxCSC, x: Vec | CxVec) -> CxVec:
     """
 
     :param A:
@@ -1421,7 +1422,8 @@ def csc_matvec_cx(A: CxCSC, x: np.ndarray) -> np.ndarray:
 
 # @nb.jit("i8(i4[:], i4[:], f8[:], i8, f8, i4[:], f8[:], i8, i4[:], i8)")
 @nb.jit(cache=True)
-def csc_scatter_f(Ap, Ai, Ax, j, beta, w, x, mark, Ci, nz):
+def csc_scatter_f(Ap: IntVec, Ai: IntVec, Ax: Vec, j: int, beta: float,
+                  w: IntVec, x: Vec, mark: int, Ci: IntVec, nz: int) -> int:
     """
     Scatters and sums a sparse vector A(:,j) into a dense vector, x = x + beta * A(:,j)
     :param Ap:
@@ -1450,7 +1452,8 @@ def csc_scatter_f(Ap, Ai, Ax, j, beta, w, x, mark, Ci, nz):
 
 
 @nb.jit(cache=True)
-def csc_scatter_cx(Ap, Ai, Ax, j, beta, w, x, mark, Ci, nz):
+def csc_scatter_cx(Ap: IntVec, Ai: IntVec, Ax: CxVec, j: int, beta: complex,
+                   w: IntVec, x: CxVec, mark: int, Ci: IntVec, nz: int) -> int:
     """
     Scatters and sums a sparse vector A(:,j) into a dense vector, x = x + beta * A(:,j)
     :param Ap:
@@ -1478,7 +1481,7 @@ def csc_scatter_cx(Ap, Ai, Ax, j, beta, w, x, mark, Ci, nz):
     return nz
 
 @nb.jit(cache=True)
-def csc_spalloc_f(m, n, nzmax):
+def csc_spalloc_f(m: int, n: int, nzmax: int) -> tuple[int, int, IntVec, IntVec, Vec, int]:
     """
     Allocate a sparse matrix (triplet form or compressed-column form).
 
@@ -1495,7 +1498,7 @@ def csc_spalloc_f(m, n, nzmax):
 
 
 @nb.jit(cache=True)
-def csc_spalloc_cx(m, n, nzmax):
+def csc_spalloc_cx(m: int, n: int, nzmax: int) -> tuple[int, int, IntVec, IntVec, CxVec, int]:
     """
     Allocate a sparse matrix (triplet form or compressed-column form).
 
@@ -1510,8 +1513,9 @@ def csc_spalloc_cx(m, n, nzmax):
     Adata = np.zeros(Anzmax, dtype=np.complex128)
     return m, n, Aindptr, Aindices, Adata, Anzmax
 
-@nb.jit(cache=True)
-def csc_add_ff(A: CSC, B: CSC, alpha = 1.0, beta = 1.0) -> CSC:
+# CSC is a jitclass, so its compiled constructor cannot be cached across processes.
+@nb.jit(cache=False)
+def csc_add_ff(A: CSC, B: CSC, alpha: float = 1.0, beta: float = 1.0) -> CSC:
     """
     C = alpha*A + beta*B
 
@@ -1552,7 +1556,8 @@ def csc_add_ff(A: CSC, B: CSC, alpha = 1.0, beta = 1.0) -> CSC:
 
 
 @nb.jit(cache=True)
-def csc_add_ff2(Am, An, Aindptr, Aindices, Adata, Bn, Bindptr, Bindices, Bdata):
+def csc_add_ff2(Am: int, An: int, Aindptr: IntVec, Aindices: IntVec, Adata: Vec,
+                Bn: int, Bindptr: IntVec, Bindices: IntVec, Bdata: Vec) -> tuple[int, int, IntVec, IntVec, Vec, int]:
     """
     C = A + B
 
@@ -1588,7 +1593,8 @@ def csc_add_ff2(Am, An, Aindptr, Aindices, Adata, Bn, Bindptr, Bindices, Bdata):
 
 
 @nb.jit(cache=True)
-def csc_add_cx2(Am, An, Aindptr, Aindices, Adata, Bn, Bindptr, Bindices, Bdata):
+def csc_add_cx2(Am: int, An: int, Aindptr: IntVec, Aindices: IntVec, Adata: CxVec,
+                Bn: int, Bindptr: IntVec, Bindices: IntVec, Bdata: CxVec) -> tuple[int, int, IntVec, IntVec, CxVec, int]:
     """
     C = A + B
 

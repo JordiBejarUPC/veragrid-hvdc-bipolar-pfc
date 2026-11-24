@@ -12,7 +12,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_options import SolverType
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.Topology.topology import find_islands
-from VeraGridEngine.api import FileOpen
+from VeraGridEngine.api import FileOpen, MultiCircuit, Bus, Generator, Load
 
 
 def test_ieee14_islands():
@@ -137,6 +137,22 @@ def test_islands():
 
         for computed_indices, expected_indices in zip(computed_islands, expected_islands):
             assert (computed_indices == expected_indices).all()
+
+
+def test_isolated_slack_bus_keeps_its_setpoint() -> None:
+    """Solve a slack bus without branches as energized at its voltage setpoint.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=100.0)
+    bus: Bus = grid.add_bus(Bus(name="Isolated slack", Vnom=10.0, is_slack=True))
+    grid.add_generator(bus, Generator(name="Source", vset=1.02))
+    grid.add_load(bus, Load(name="Load", P=30.0, Q=12.0))
+    flow: PowerFlowDriver = PowerFlowDriver(grid, PowerFlowOptions(
+        solver_type=SolverType.NR, retry_with_other_methods=False, tolerance=1e-10, max_iter=50))
+    flow.run()
+    assert flow.results.converged
+    assert np.allclose(np.abs(flow.results.voltage), 1.02)
 
 
 if __name__ == '__main__':

@@ -4474,9 +4474,8 @@ def attach_underexcitation(template: RmsModelTemplate, machine: Block, controlle
         else:
             pass
         voltage_bias_parameter: Var = voltage_bias_parameters[0]
-        voltage_high: Expr = sym.heaviside(signals[3]-Const(1.0)-Const(1e-6))
-        voltage_above_bias: Expr = sym.heaviside(
-            signals[3]-voltage_bias_parameter-Const(1e-6))
+        voltage_high: Expr = sym.heaviside(signals[3]-Const(1.0))
+        voltage_above_bias: Expr = sym.heaviside(signals[3]-voltage_bias_parameter)
         voltage_bias_signal: Expr = (
             voltage_high*signals[3]
             + (Const(1.0)-voltage_high)

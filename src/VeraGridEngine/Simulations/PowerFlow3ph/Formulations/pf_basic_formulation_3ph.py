@@ -320,7 +320,8 @@ def pack_J_Ibus_csc(
             i = Yi[k]
             ii = lookup_dP[i]
 
-            if idx_dtheta[ii] == i:
+            # The lookup marks unselected rows with -1; an empty selection has no element to compare.
+            if ii > -1 and idx_dtheta[ii] == i:
                 J.data[nnz] = dI_dVa_x[k].real
                 J.indices[nnz] = ii
                 nnz += 1
@@ -330,7 +331,8 @@ def pack_J_Ibus_csc(
             i = Yi[k]
             ii = lookup_dQ[i]
 
-            if idx_dQ[ii] == i:
+            # The lookup marks unselected rows with -1; an empty selection has no element to compare.
+            if ii > -1 and idx_dQ[ii] == i:
                 J.data[nnz] = dI_dVa_x[k].imag
                 J.indices[nnz] = ii + n_no_slack
                 nnz += 1
@@ -346,7 +348,8 @@ def pack_J_Ibus_csc(
             i = Yi[k]  # row at Y
             ii = lookup_dP[i]
 
-            if idx_dtheta[ii] == i:
+            # The lookup marks unselected rows with -1; an empty selection has no element to compare.
+            if ii > -1 and idx_dtheta[ii] == i:
                 J.data[nnz] = dI_dVm_x[k].real
                 J.indices[nnz] = ii
                 nnz += 1
@@ -356,7 +359,8 @@ def pack_J_Ibus_csc(
             i = Yi[k]
             ii = lookup_dQ[i]
 
-            if idx_dQ[ii] == i:
+            # The lookup marks unselected rows with -1; an empty selection has no element to compare.
+            if ii > -1 and idx_dQ[ii] == i:
                 J.data[nnz] = dI_dVm_x[k].imag
                 J.indices[nnz] = ii + n_no_slack
                 nnz += 1

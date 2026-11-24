@@ -17,7 +17,7 @@ from collections.abc import Callable
 from PySide6.QtCore import (Qt, QMimeData, QIODevice, QByteArray, QDataStream, QModelIndex, QRunnable, QThreadPool,
                             QCoreApplication)
 from PySide6.QtGui import (QIcon, QPixmap, QImage, QStandardItemModel, QStandardItem, QColor, QDropEvent,
-                           QWheelEvent, QPainter)
+                           QWheelEvent, QPainter, QPainterPath, QKeySequence, QShortcut)
 
 from VeraGrid.Gui.Diagrams.MapWidget.Branches.map_line_container import MapLineContainer
 from VeraGrid.Gui.Diagrams.MapWidget.Branches.map_line_polyline import MapLinePolyline
@@ -304,6 +304,23 @@ class GridMapWidget(BaseDiagramWidget):
                              zoom_callback=self.zoom_callback,
                              position_callback=self.position_callback)
         self.register_video_time_label_canvas(view=self.map.view)
+        # Scope navigation and selection to the map canvas.
+        center_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+E"), self.map.view)
+        center_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        center_shortcut.activated.connect(self.center_view)
+
+        zoom_in_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl++"), self.map.view)
+        zoom_in_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        zoom_in_shortcut.activated.connect(self.zoom_in)
+
+        zoom_out_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+-"), self.map.view)
+        zoom_out_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        zoom_out_shortcut.activated.connect(self.zoom_out)
+
+        select_all_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+A"), self.map.view)
+        select_all_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        select_all_shortcut.activated.connect(self.select_all_diagram_items)
+
         self.diagram_scene.selectionChanged.connect(self._sync_line_handle_visibility)
 
         # Draw the overlay at a stable base zoom, then move to the persisted
@@ -399,6 +416,16 @@ class GridMapWidget(BaseDiagramWidget):
         for substation_graphic in self.get_selected_substations():
             substations.append(substation_graphic.api_object)
         self.gui.new_bus_branch_diagram_from_substation(substations=substations)
+
+    def select_all_diagram_items(self) -> None:
+        """Select all selectable items in the map scene.
+
+        :return: None.
+        """
+        # The selection area covers off-screen items as well as the viewport.
+        path: QPainterPath = QPainterPath()
+        path.addRect(self.diagram_scene.itemsBoundingRect())
+        self.diagram_scene.setSelectionArea(path)
 
     def center_view(self) -> None:
         """Center this map diagram in its viewport."""

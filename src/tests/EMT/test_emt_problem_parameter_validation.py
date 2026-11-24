@@ -485,7 +485,7 @@ def _build_shunt_sizing_case(
 
     :param kind: Built-in R, L or C family to dimension from nonzero scheduled power.
     :param nominal: Current owner-declared nominal, including an unusable null fixture.
-    :return: Grid, load, declared source and unchanged zero-voltage PF handoff.
+    :return: Grid, load, declared source and an explicitly de-energized PF handoff.
     """
     grid: MultiCircuit = MultiCircuit(Sbase=100.0, fbase=50.0)
     bus: Bus = grid.add_bus(Bus(name="Cold bus", Vnom=10.0, is_slack=True))
@@ -519,10 +519,11 @@ def _build_shunt_sizing_case(
         tolerance=1e-10, max_iter=50, control_q=False,
     ))
     flow.run()
-    # Conventional PF keeps the slack bus at its setpoint; this fixture models
-    # the explicitly de-energized operating point consumed by EMT initialization.
+    # The isolated slack bus keeps its setpoint. This fixture then hands EMT
+    # initialization an explicitly de-energized operating point.
+    assert flow.results.converged
+    assert np.allclose(flow.results.voltage, 1.0)
     flow.results.voltage[:] = 0.0
-    assert np.all(flow.results.voltage == 0.0)
     return grid, load, source, flow.results
 
 

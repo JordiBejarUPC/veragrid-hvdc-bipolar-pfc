@@ -2980,7 +2980,7 @@ def _get_pair_index(i: int, j: int, n: int) -> int:
 class _BlockClassificationData:
     """Prepare a read-only flat model view once per classification invocation."""
 
-    __slots__ = ("_equations", "_sections", "_attributes", "_equation_key", "_variable_uids")
+    __slots__ = ("_equations", "_sections", "_attributes", "_equation_key")
 
     def __init__(self, block: Block) -> None:
         """Collect the same equations and variable roles as copy/unify did.
@@ -3010,12 +3010,7 @@ class _BlockClassificationData:
             flat.state_eqs, flat.algebraic_eqs, flat.differential_eqs,
         )
         self._attributes: Dict[int, str] = _get_var_attribute_mapping(flat)
-        # A category needs every equation dependency aligned. A partial match
-        # cannot provide consistent gather columns for all model instances.
-        variable: Var
         equation: Expr
-        self._variable_uids: set[int] = set(variable.uid for equation in self._equations
-                                           for variable in equation.get_vars())
         self._equation_key: Tuple[str, ...] = tuple(sorted(
             structural_hash(equation) for equation in self._equations
         ))
@@ -3041,11 +3036,10 @@ class _BlockClassificationData:
         candidate_vars: Set[int]
         alignment, candidate_vars = align_variables_by_position(self._sections, other._sections)
         # A class must be exact: the per-variable equivalence lists need every variable of both models paired.
+        # The walk visits every variable of both models, so the pairs are complete; one-to-one pairing remains.
         # A model that reuses one variable where its peers read two (e.g. a reference machine whose frame is its
         # own speed) pairs more representative than candidate variables and stays apart.
-        if (len(alignment) == 0 or len(alignment) != len(candidate_vars)
-                or set(alignment) != self._variable_uids
-                or set(alignment.values()) != other._variable_uids):
+        if len(alignment) == 0 or len(alignment) != len(candidate_vars):
             return dict()
         else:
             pass

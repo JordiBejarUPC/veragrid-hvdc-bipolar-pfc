@@ -1479,6 +1479,9 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         )
         self._n_event_params += 1
 
+        # As RmsProblemDae: recover the ideal-connector transfers on the restored bus objects.
+        self._seed_ideal_connector_flows(P, Q)
+
         self._runtime_all_eqs_source0 = list(self._runtime_all_eqs_source)
 
         ##################### To be removed when order is preserved in the first part #############################

@@ -82,13 +82,6 @@ def get_hydro_power_to_flow_coeff(flow_rate: float,
     else:
         pass
 
-    if not np.isfinite(rated_power) or rated_power <= 0.0:
-        logger.add_error(msg=f'Invalid {device_label} generator power bound for hydro OPF coefficient',
-                         value=rated_power)
-        return 0.0
-    else:
-        pass
-
     if not np.isfinite(sbase) or sbase <= 0.0:
         logger.add_error(msg='Invalid system base power for hydro OPF coefficient',
                          value=sbase)
@@ -96,7 +89,15 @@ def get_hydro_power_to_flow_coeff(flow_rate: float,
     else:
         pass
 
-    return flow_rate / (rated_power / sbase * efficiency)
+    if rated_power == 0.0 and flow_rate == 0.0:
+        # A device with no available power or flow is simply unavailable.
+        return 0.0
+    elif not np.isfinite(rated_power) or rated_power <= 0.0:
+        logger.add_error(msg=f'Invalid {device_label} generator power bound for hydro OPF coefficient',
+                         value=rated_power)
+        return 0.0
+    else:
+        return flow_rate / (rated_power / sbase * efficiency)
 
 
 class BusVars:
@@ -943,11 +944,7 @@ def get_model_step_hours(time_array: DateVec, local_t: int, global_t: Union[int,
     """
     Return the time-step duration in hours for a local optimization row.
     """
-    idx: int = local_t
-    if local_t == 0 and global_t is not None:
-        idx = global_t
-    else:
-        idx = local_t
+    idx = local_t if global_t is None else global_t
     return get_time_increment_hours(time_array=time_array, idx=idx)
 
 
@@ -3393,12 +3390,14 @@ def run_linear_opf_ts(grid: MultiCircuit,
                       mip_framework: MIPFramework = MIPFramework.PuLP,
                       *,
                       scn_idx: int,
-                      use_numerical_circuit_update: bool = True) -> Tuple[OpfVars, LpModel]:
+                      use_numerical_circuit_update: bool = True,
+                      weight_time_steps: bool = False) -> Tuple[OpfVars, LpModel]:
     """
     Formulate linear optimal power flow
     :param grid: MultiCircuit instance
     :param scn_idx: Stochastic scenario column to compile
     :param use_numerical_circuit_update: Reuse numerical data between time steps when possible.
+    :param weight_time_steps: Weight operating costs by interval duration.
     :param time_indices: Time indices (in the general scheme)
     :param dispatch_mode: OpfDispatchMode
     :param solver_type: MIP solver to use
@@ -3496,9 +3495,15 @@ def run_linear_opf_ts(grid: MultiCircuit,
 
     # objective function
     f_obj: Union[LpExp, float] = 0.0
+    weighted_objective: Union[LpExp, float] = 0.0
 
     nc: NumericalCircuit | None = None
     for local_t_idx, global_t_idx in enumerate(time_indices):  # use time_indices = [None] to simulate the snapshot
+
+        if weight_time_steps:
+            f_obj = 0.0
+        else:
+            pass
 
         # time indices:
         # imagine that the complete VeraGrid DB time goes from 0 to 1000
@@ -3986,8 +3991,19 @@ def run_linear_opf_ts(grid: MultiCircuit,
         # NOTE: The production == demand, happens with the Kirchhoff equation for the grid and with the
         # copper plate balance for the copper plate scenario
 
+        if weight_time_steps:
+            step_hours: float = 1.0 if global_t_idx is None else get_time_increment_hours(grid.time_profile, global_t_idx)
+            weighted_objective += f_obj * step_hours
+        else:
+            pass
+
         if progress_func is not None:
             progress_func((local_t_idx + 1) / nt * 100.0)
+
+    if weight_time_steps:
+        f_obj = weighted_objective
+    else:
+        pass
 
     # Append SDDP Future Cost Function (FCF) Benders cuts when provided
     if fcf_cuts is not None and len(fcf_cuts) > 0:
