@@ -472,8 +472,10 @@ def build_ac11c_template(
         control, 'Oel', error, regulator_initial / Const(p.kpo),
         p.kpo, p.tio, p.vrmin, p.vrmax, regulator_initial,
     )
-    active_uel: Expr = sym.heaviside(sym.abs(underexcitation) - Const(1.0e-6))
-    active_oel: Expr = sym.heaviside(sym.abs(overexcitation) - Const(1.0e-6))
+    # A limiter signal whose magnitude does not exceed this threshold counts as inactive.
+    limiter_activity_threshold: Const = Const(1.0e-6)
+    active_uel: Expr = sym.heaviside(sym.abs(underexcitation) - limiter_activity_threshold)
+    active_oel: Expr = sym.heaviside(sym.abs(overexcitation) - limiter_activity_threshold)
     pss_input: Expr = stabilizer
     if p.pss_location is Ac11cPssLocation.SWLIM:
         limiter_active: Expr = sym.max(active_uel, active_oel)

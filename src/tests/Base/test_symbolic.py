@@ -14,7 +14,7 @@ from typing import Any, Callable, Dict
 import VeraGridEngine.Utils.Symbolic.symbolic as sym
 from VeraGridEngine.Utils.Symbolic.compiled_functions import SymbolicJacobian, SymbolicVector
 from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import build_explicit_init_graph
-from VeraGridEngine.Utils.Symbolic.jit_compiler import SubexpressionAnalyzer
+from VeraGridEngine.Utils.Symbolic.jit_compiler import EquationCompiler, SubexpressionAnalyzer
 from VeraGridEngine.Utils.Symbolic.compare_expressions_structure import DAGNode, structural_hash, to_dag
 from VeraGridEngine.Utils.Symbolic.block import (
     Block,
@@ -42,7 +42,8 @@ from VeraGridEngine.Devices.Diagrams.block_diagram import (
     BlockDiagramNode,
 )
 from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
-from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, VarPowerFlowReferenceType
+from VeraGridEngine.enumerations import (DynamicIntegrationMethod, ParamPowerFlowReferenceType,
+                                      VarPowerFlowReferenceType)
 from VeraGridEngine.Utils.procedural_logic import AnalogFlipFlopLogic, FixedSampleLogic, SampledValueLogic, aflipflop
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_models import copy_block_state
 from tests.symbolic_block_roundtrip import parse_saved_blocks
@@ -2627,3 +2628,117 @@ def test_nested_procedural_remapping_preserves_signal_scope(bulk: bool) -> None:
     bindings: Dict[int, float] = dict(((first_input.uid, 0.0), (replacement.uid, 1.0)))
     assert initializers[first_mode].eval_uid(bindings) == 0.0
     assert initializers[second_mode].eval_uid(bindings) == 1.0
+
+
+@pytest.mark.parametrize("op,lhs,rhs,expected", [
+    (sym.CmpOp.LT, 0.0, 1e-6, 1.0),
+    (sym.CmpOp.LT, 5e-7, 1e-6, 1.0),
+    (sym.CmpOp.LT, 1e-6, 1e-6, 0.0),
+    (sym.CmpOp.LE, 1e-6, 1e-6, 1.0),
+    (sym.CmpOp.LE, 1.5e-6, 1e-6, 0.0),
+    (sym.CmpOp.GT, 1e-6, 0.0, 1.0),
+    (sym.CmpOp.GT, 0.0, 0.0, 0.0),
+    (sym.CmpOp.GE, 0.0, 0.0, 1.0),
+    (sym.CmpOp.GE, -5e-7, 0.0, 0.0),
+    (sym.CmpOp.LT, 1e-6 - 1e-13, 1e-6, 1.0),
+    (sym.CmpOp.LE, 1e-6 + 1e-13, 1e-6, 0.0),
+    (sym.CmpOp.GE, -1e-13, 0.0, 0.0),
+])
+def test_comparison_holds_exactly_at_its_threshold(op: sym.CmpOp, lhs: float, rhs: float, expected: float) -> None:
+    """Evaluate a strict or inclusive comparison exactly at and next to its threshold.
+
+    PowerFactory REEC_C writes ``selfix(Pe < 0.000001, 0.0, ...)``: a unit at P = 0 must take the zero branch.
+
+    :param op: Comparison operator.
+    :param lhs: Left operand value.
+    :param rhs: Right operand value.
+    :param expected: Zero-or-one truth value.
+    :return: None.
+    """
+    left: sym.Var = sym.Var("left")
+    expression: sym.Expr = sym.Comparison(lhs=left, op=op, rhs=sym.Const(rhs)).to_expression()
+    assert expression.eval_uid({left.uid: lhs}) == expected
+
+
+@pytest.mark.parametrize("lhs", [-1.0, 1e-6 - 1e-13, 0.0, 5e-7, 1e-6, 1e-6 + 1e-13, 2e-6, 1.0])
+def test_strict_and_inclusive_comparisons_are_complements(lhs: float) -> None:
+    """Check that ``a < b`` and ``a >= b`` (and ``a > b`` and ``a <= b``) always add up to one.
+
+    Piecewise lookups multiply ``x >= x_i`` by ``x < x_i+1``; a gap or an overlap between the two leaves a breakpoint
+    with no segment or with two.
+
+    :param lhs: Left operand value tested against the threshold 1e-6.
+    :return: None.
+    """
+    left: sym.Var = sym.Var("left")
+    threshold: sym.Const = sym.Const(1e-6)
+    values: Dict[sym.CmpOp, float] = dict()
+    for op in (sym.CmpOp.LT, sym.CmpOp.LE, sym.CmpOp.GT, sym.CmpOp.GE):
+        values[op] = sym.Comparison(lhs=left, op=op, rhs=threshold).to_expression().eval_uid({left.uid: lhs})
+    assert values[sym.CmpOp.LT] + values[sym.CmpOp.GE] == 1.0
+    assert values[sym.CmpOp.GT] + values[sym.CmpOp.LE] == 1.0
+
+
+@pytest.mark.parametrize("op,lhs,rhs,expected", [
+    (sym.CmpOp.LT, math.nan, 0.0, 0.0),
+    (sym.CmpOp.LE, math.nan, 0.0, 1.0),
+    (sym.CmpOp.GT, math.nan, 0.0, 0.0),
+    (sym.CmpOp.GE, math.nan, 0.0, 1.0),
+    (sym.CmpOp.EQ, 1.0 + 5e-7, 1.0, 1.0),
+    (sym.CmpOp.EQ, 1.0 + 2e-6, 1.0, 0.0),
+    (sym.CmpOp.EQ, 1.0 - 2e-6, 1.0, 0.0),
+])
+def test_comparison_nan_and_equality_band(op: sym.CmpOp, lhs: float, rhs: float, expected: float) -> None:
+    """Pin the documented edge semantics: NaN and the two-sided equality band.
+
+    A NaN operand makes strict comparisons 0 and inclusive ones 1 (heaviside(NaN) = 0); equality keeps its 1e-6 band.
+    The right side is a variable expression, not a constant.
+
+    :param op: Comparison operator.
+    :param lhs: Left operand value.
+    :param rhs: Right operand value.
+    :param expected: Zero-or-one truth value.
+    :return: None.
+    """
+    left: sym.Var = sym.Var("left")
+    right: sym.Var = sym.Var("right")
+    expression: sym.Expr = sym.Comparison(lhs=left, op=op, rhs=right * sym.Const(1.0)).to_expression()
+    assert expression.eval_uid({left.uid: lhs, right.uid: rhs}) == expected
+
+
+@pytest.mark.parametrize("op", [sym.CmpOp.LT, sym.CmpOp.LE, sym.CmpOp.GT, sym.CmpOp.GE])
+@pytest.mark.parametrize("lhs", [0.0, 1e-6 - 1e-13, 1e-6, 1e-6 + 1e-13, 2e-6])
+def test_generated_comparison_matches_the_interpreted_value(op: sym.CmpOp, lhs: float) -> None:
+    """Evaluate the numba-generated source of a comparison with the JIT heaviside and compare with the interpreter.
+
+    :param op: Comparison operator.
+    :param lhs: Left operand value tested against the threshold 1e-6.
+    :return: None.
+    """
+    left: sym.Var = sym.Var("left")
+    expression: sym.Expr = sym.Comparison(lhs=left, op=op, rhs=sym.Const(1e-6)).to_expression()
+    generated: str = sym.expression2numba(expr=expression, compiler_names_dict={left.uid: "left"})
+    compiled_value: float = eval(generated, dict(_heaviside=sym.heaviside_num, left=lhs))
+    assert compiled_value == expression.eval_uid({left.uid: lhs})
+    assert sym.heaviside_num(0.0) == 0.0
+
+
+@pytest.mark.parametrize("lhs", [0.3 - 5e-7, 0.3, 0.3 + 5e-7])
+def test_solver_compiled_comparisons_match_the_interpreter(lhs: float) -> None:
+    """Generate the residual kernel of the four comparisons with EquationCompiler (SymbolicToPythonVisitor, the
+    generated module and its JIT header heaviside) and compare each residual with the interpreted value at the
+    threshold and 5e-7 from it.
+
+    :param lhs: Left operand value tested against the threshold 0.3.
+    :return: None.
+    """
+    left: sym.Var = sym.Var("left")
+    expressions = [sym.Comparison(lhs=left, op=op, rhs=sym.Const(0.3)).to_expression()
+                   for op in (sym.CmpOp.LT, sym.CmpOp.LE, sym.CmpOp.GT, sym.CmpOp.GE)]
+    compiler: EquationCompiler = EquationCompiler([left], method=DynamicIntegrationMethod.DaeTrapezoidal)
+    step = compiler.compile(expressions)
+    one: np.ndarray = np.array([lhs], dtype=np.float64)
+    residual: np.ndarray = step(one, np.zeros(0), one, np.zeros(1), 0.1, np.zeros(1))
+    interpreted = [expression.eval_uid({left.uid: lhs}) for expression in expressions]
+    assert [float(value) for value in residual] == interpreted
+    assert interpreted == [float(lhs < 0.3), float(lhs <= 0.3), float(lhs > 0.3), float(lhs >= 0.3)]
