@@ -47,8 +47,7 @@ class DiagramSettingsWindow(QDialog):
         :param enabled: Whether the grid is enabled.
         :return: None.
         """
-        self.editor.diagram.orthogonal_grid_enabled = enabled
-        self.editor.diagram_scene.update()
+        self.editor.set_orthogonal_grid_enabled(enabled)
 
     def set_grid_spacing(self, spacing: float) -> None:
         """Set the grid spacing in schematic coordinates.
@@ -76,8 +75,7 @@ class DiagramSettingsWindow(QDialog):
 
         :return: None.
         """
-        self.editor.diagram.use_api_colors = self.ui.use_schematic_objects_color_checkBox.isChecked()
-        self.editor.recolour_mode()
+        self.editor.set_use_object_colours(self.ui.use_schematic_objects_color_checkBox.isChecked())
 
     def set_expansion_factor(self) -> None:
         """Set the distance-expansion factor for the owned schematic.

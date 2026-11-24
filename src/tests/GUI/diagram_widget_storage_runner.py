@@ -18,6 +18,7 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import (
     generate_schematic_diagram,
 )
 from VeraGrid.Gui.Main.SubClasses.io import IoMain
+from VeraGrid.Gui.Main.object_select_window import ListSelectWindow, ObjectSelectWindow
 from VeraGrid.Gui.Main.SubClasses.Model.data_base import DataBaseTableMain
 from VeraGrid.Gui.object_proxy_model import ObjectModelFilterProxy
 from VeraGridEngine.enumerations import DeviceType
@@ -265,6 +266,117 @@ def _scenario_map_sources_survive_project_replacement() -> None:
     app.processEvents()
 
 
+class _SelectAreaDriver:
+    """Choose an area while switching the active diagram between dialogs."""
+
+    __slots__ = ('gui', 'other')
+
+    def __init__(self, gui: IoMain, other: SchematicWidget) -> None:
+        """Store the main window and the diagram to activate.
+
+        :param gui: Main window owning the selection dialogs.
+        :param other: Diagram to activate while the dialog is open.
+        :return: None.
+        """
+        self.gui: IoMain = gui
+        self.other: SchematicWidget = other
+
+    def choose_category(self) -> None:
+        """Switch diagrams and choose the area category.
+
+        :return: None.
+        """
+        dialog = QtWidgets.QApplication.activeModalWidget()
+        assert isinstance(dialog, ListSelectWindow)
+        self.gui.set_diagram_widget(self.other)
+        dialog.list_widget.setCurrentRow(0)
+        QtCore.QTimer.singleShot(0, self.choose_area)
+        dialog.dbl_clicked(dialog.list_widget.currentIndex())
+
+    def choose_area(self) -> None:
+        """Choose the first available area.
+
+        :return: None.
+        """
+        dialog = QtWidgets.QApplication.activeModalWidget()
+        assert isinstance(dialog, ObjectSelectWindow)
+        dialog.list_widget.setCurrentRow(0)
+        dialog.dbl_clicked(dialog.list_widget.currentIndex())
+
+
+class _ColorAreaDriver:
+    """Choose area colors while activating a different diagram."""
+
+    __slots__ = ('gui', 'other')
+
+    def __init__(self, gui: IoMain, other: SchematicWidget) -> None:
+        """Store the window and the diagram to activate.
+
+        :param gui: Main window owning the color dialog.
+        :param other: Diagram to activate while the dialog is open.
+        :return: None.
+        """
+        self.gui: IoMain = gui
+        self.other: SchematicWidget = other
+
+    def choose_category(self) -> None:
+        """Switch diagrams and choose colors by area.
+
+        :return: None.
+        """
+        dialog = QtWidgets.QApplication.activeModalWidget()
+        assert isinstance(dialog, ListSelectWindow)
+        self.gui.set_diagram_widget(self.other)
+        dialog.list_widget.setCurrentRow(0)
+        dialog.dbl_clicked(dialog.list_widget.currentIndex())
+
+
+def _scenario_toolbar_selects_original_diagram() -> None:
+    """Keep a grouped toolbar command bound to its original schematic.
+
+    :return: None.
+    """
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
+    gui: IoMain = IoMain()
+    grid: vge.MultiCircuit = vge.MultiCircuit()
+    area: vge.Area = vge.Area(name='Area')
+    grid.add_area(area)
+    bus: vge.Bus = grid.add_bus(vge.Bus(name='Bus', area=area))
+    other_bus: vge.Bus = grid.add_bus(vge.Bus(name='Other', area=area))
+    line: vge.Line = grid.add_line(vge.Line(name='Line', bus_from=bus, bus_to=other_bus))
+    for name in ('first', 'second'):
+        diagram = vge.SchematicDiagram(name=name)
+        diagram.update_graphic_location(api_object=bus, x=100, y=100, w=180, h=40)
+        diagram.update_graphic_location(api_object=other_bus, x=400, y=100, w=180, h=40)
+        diagram.update_graphic_location(api_object=line)
+        grid.add_diagram(diagram)
+    gui.circuit = grid
+    gui.create_circuit_stored_diagrams()
+    first: SchematicWidget = gui.diagram_widgets_list[0]
+    second: SchematicWidget = gui.diagram_widgets_list[1]
+    gui.set_diagram_widget(first)
+    gui.show()
+    app.processEvents()
+    driver: _SelectAreaDriver = _SelectAreaDriver(gui, second)
+    QtCore.QTimer.singleShot(0, driver.choose_category)
+    first.colour_select_button.menu().actions()[2].trigger()
+    assert first.graphics_manager.query(bus).isSelected()
+    assert not second.graphics_manager.query(bus).isSelected()
+    area.color = '#ef1357'
+    gui.set_diagram_widget(first)
+    color_driver: _ColorAreaDriver = _ColorAreaDriver(gui, second)
+    QtCore.QTimer.singleShot(0, color_driver.choose_category)
+    first.colour_select_button.menu().actions()[0].trigger()
+    assert first.graphics_manager.query(bus).tile.brush().color().name() == '#ef1357'
+    assert second.graphics_manager.query(bus).tile.brush().color().name() != '#ef1357'
+    gui.set_diagram_widget(first)
+    QtCore.QTimer.singleShot(0, color_driver.choose_category)
+    first.colour_select_button.menu().actions()[1].trigger()
+    assert first.graphics_manager.query(line)._route_item.pen().color().name() == '#ff0000'
+    assert second.graphics_manager.query(line)._route_item.pen().color().name() != '#ff0000'
+    gui.stop_all_threads()
+
+
 def main() -> None:
     """
     Dispatch one regression scenario in an isolated child process.
@@ -287,6 +399,8 @@ def main() -> None:
         _scenario_activate_scenario_without_diagrams()
     elif scenario == "map_sources_survive_project_replacement":
         _scenario_map_sources_survive_project_replacement()
+    elif scenario == "toolbar_selects_original_diagram":
+        _scenario_toolbar_selects_original_diagram()
     else:
         raise ValueError(f"Unknown scenario: {scenario}")
 

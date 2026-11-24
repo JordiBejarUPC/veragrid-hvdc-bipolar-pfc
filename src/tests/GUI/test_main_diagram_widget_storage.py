@@ -82,3 +82,12 @@ def test_map_sources_survive_project_replacement(tmp_path: Path) -> None:
     :return: None.
     """
     _run_gui_scenario(tmp_path=tmp_path, scenario="map_sources_survive_project_replacement")
+
+
+def test_toolbar_selection_stays_with_original_diagram(tmp_path: Path) -> None:
+    """A diagram switch during selection cannot retarget the toolbar action.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="toolbar_selects_original_diagram")

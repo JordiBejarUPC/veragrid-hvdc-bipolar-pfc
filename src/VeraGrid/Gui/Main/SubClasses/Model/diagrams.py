@@ -31,6 +31,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (SimulationTypes, Colormaps, DeviceType,
                                          MethodShortCircuit, SchematicAutoRouteStyle, DynamicSimulationMode)
 from VeraGridEngine.Devices.Diagrams.schematic_diagram import SchematicDiagram
+from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Diagrams.diagram_group import DiagramGroup
 from VeraGridEngine.Devices.Diagrams.grouped_schematic_graph import (create_schematic_groups,
                                                                    get_bus_group_association)
@@ -3666,11 +3667,15 @@ class DiagramsMain(ServerMain):
             else:
                 self.show_warning_toast("Select some buses in the diagram!")
 
-    def select_buses_by_property(self, prop: str):
+    def select_buses_by_property(self, prop: str, diagram_widget: SchematicWidget | None = None) -> None:
         """
         Select the current diagram buses by prop
         :param prop: area, zone, country
+        :param diagram_widget: Schematic to select in, or None for the active schematic.
+        :return: None.
         """
+        circuit: MultiCircuit = self.circuit
+        diagram: SchematicDiagram | None = diagram_widget.diagram if diagram_widget is not None else None
         if prop == 'area':
             object_select_window: ObjectSelectWindow = ObjectSelectWindow(title='Area',
                                                                           object_list=self.circuit.areas,
@@ -3678,13 +3683,19 @@ class DiagramsMain(ServerMain):
             object_select_window.setModal(True)
             try:
                 exec_dialog_safely(dialog=object_select_window)
-                selected_object: object | None = object_select_window.selected_object
+                selected_object: object | None = object_select_window.selected_object if is_dialog_available(object_select_window) else None
             finally:
                 delete_dialog_safely(dialog=object_select_window)
 
-            if selected_object is not None:
+            if not is_dialog_available(self) or self.circuit is not circuit:
+                return
+            else:
+                pass
 
-                for k, bus, graphic_obj in self.get_current_diagram_buses():
+            if (selected_object is not None and (diagram_widget is None or
+                    (is_dialog_available(diagram_widget) and diagram_widget.diagram is diagram))):
+
+                for k, bus, graphic_obj in (diagram_widget.get_buses() if diagram_widget is not None else self.get_current_diagram_buses()):
                     if bus.area == selected_object:
                         graphic_obj.setSelected(True)
                     else:
@@ -3699,12 +3710,18 @@ class DiagramsMain(ServerMain):
             object_select_window.setModal(True)
             try:
                 exec_dialog_safely(dialog=object_select_window)
-                selected_object = object_select_window.selected_object
+                selected_object = object_select_window.selected_object if is_dialog_available(object_select_window) else None
             finally:
                 delete_dialog_safely(dialog=object_select_window)
 
-            if selected_object is not None:
-                for k, bus, graphic_obj in self.get_current_diagram_buses():
+            if not is_dialog_available(self) or self.circuit is not circuit:
+                return
+            else:
+                pass
+
+            if (selected_object is not None and (diagram_widget is None or
+                    (is_dialog_available(diagram_widget) and diagram_widget.diagram is diagram))):
+                for k, bus, graphic_obj in (diagram_widget.get_buses() if diagram_widget is not None else self.get_current_diagram_buses()):
                     if bus.country == selected_object:
                         graphic_obj.setSelected(True)
                     else:
@@ -3719,12 +3736,18 @@ class DiagramsMain(ServerMain):
             object_select_window.setModal(True)
             try:
                 exec_dialog_safely(dialog=object_select_window)
-                selected_object = object_select_window.selected_object
+                selected_object = object_select_window.selected_object if is_dialog_available(object_select_window) else None
             finally:
                 delete_dialog_safely(dialog=object_select_window)
 
-            if selected_object is not None:
-                for k, bus, graphic_obj in self.get_current_diagram_buses():
+            if not is_dialog_available(self) or self.circuit is not circuit:
+                return
+            else:
+                pass
+
+            if (selected_object is not None and (diagram_widget is None or
+                    (is_dialog_available(diagram_widget) and diagram_widget.diagram is diagram))):
+                for k, bus, graphic_obj in (diagram_widget.get_buses() if diagram_widget is not None else self.get_current_diagram_buses()):
                     if bus.zone == selected_object:
                         graphic_obj.setSelected(True)
                     else:
@@ -3735,23 +3758,29 @@ class DiagramsMain(ServerMain):
             error_msg(self.tr("Unrecognized option {option_name}").format(option_name=str(prop)))
             return
 
-    def select_buses_by(self):
+    def select_buses_by(self, diagram_widget: SchematicWidget | None = None) -> None:
         """
         Select buses by...
         launched a dialogue to select the category, and then another to select the element
+
+        :param diagram_widget: Schematic to select in, or None for the active schematic.
+        :return: None.
         """
+        circuit: MultiCircuit = self.circuit
+        diagram: SchematicDiagram | None = diagram_widget.diagram if diagram_widget is not None else None
         object_select_window: ListSelectWindow = ListSelectWindow(title='Area',
                                                                   elements=["area", "zone", "country"],
                                                                   parent=self)
         object_select_window.setModal(True)
         try:
             exec_dialog_safely(dialog=object_select_window)
-            selected_object: object | None = object_select_window.selected_object
+            selected_object: object | None = object_select_window.selected_object if is_dialog_available(object_select_window) else None
         finally:
             delete_dialog_safely(dialog=object_select_window)
 
-        if selected_object is not None:
-            self.select_buses_by_property(str(selected_object))
+        if (is_dialog_available(self) and self.circuit is circuit and selected_object is not None and (diagram_widget is None or
+                (is_dialog_available(diagram_widget) and diagram_widget.diagram is diagram))):
+            self.select_buses_by_property(str(selected_object), diagram_widget=diagram_widget)
         else:
             pass
 
@@ -3818,31 +3847,37 @@ class DiagramsMain(ServerMain):
             error_msg(self.tr("Unrecognized option {option_name}").format(option_name=str(prop)))
             return
 
-    def color_buses_by(self):
+    def color_buses_by(self, diagram_widget: SchematicWidget | None = None) -> None:
         """
         Launch the bus coloring
+
+        :param diagram_widget: Schematic to colour, or None for the active schematic.
+        :return: None.
         """
+        circuit: MultiCircuit = self.circuit
+        diagram: SchematicDiagram | None = diagram_widget.diagram if diagram_widget is not None else None
         object_select_window = ListSelectWindow(title='Select association',
                                                 elements=["area", "zone", "country", "substation", "voltage level"],
                                                 parent=self)
         object_select_window.setModal(True)
         try:
             exec_dialog_safely(dialog=object_select_window)
-            selected_object = object_select_window.selected_object
+            selected_object = object_select_window.selected_object if is_dialog_available(object_select_window) else None
         finally:
             delete_dialog_safely(dialog=object_select_window)
-        if selected_object is None:
+        if (not is_dialog_available(self) or self.circuit is not circuit or selected_object is None or (diagram_widget is not None and
+                (not is_dialog_available(diagram_widget) or diagram_widget.diagram is not diagram))):
             return
         if selected_object == "voltage level":
-            diagram = self.get_selected_diagram_widget()
-            if isinstance(diagram, SchematicWidget):
-                diagram.colour_by_voltage(colour_buses=True, colour_lines=False)
+            target = diagram_widget if diagram_widget is not None else self.get_selected_diagram_widget()
+            if isinstance(target, SchematicWidget):
+                target.colour_by_voltage(colour_buses=True, colour_lines=False)
             else:
                 self.show_warning_toast(self.tr("Voltage-level colouring is available for schematic diagrams."))
             return
         any_op = False
 
-        for k, bus, graphic_obj in self.get_current_diagram_buses():
+        for k, bus, graphic_obj in (diagram_widget.get_buses() if diagram_widget is not None else self.get_current_diagram_buses()):
 
             if selected_object == "area":
                 hex_color = bus.area.color if bus.area is not None else None
@@ -3871,19 +3906,26 @@ class DiagramsMain(ServerMain):
         else:
             pass
 
-    def color_lines_by(self):
-        """Apply an explicitly selected line colour scheme to the current schematic."""
+    def color_lines_by(self, diagram_widget: SchematicWidget | None = None) -> None:
+        """Apply an explicitly selected line colour scheme.
+
+        :param diagram_widget: Schematic to colour, or None for the active schematic.
+        :return: None.
+        """
+        circuit: MultiCircuit = self.circuit
+        diagram: SchematicDiagram | None = diagram_widget.diagram if diagram_widget is not None else None
         dialog = ListSelectWindow(title='Color lines by', elements=["voltage level"], parent=self)
         dialog.setModal(True)
         try:
             exec_dialog_safely(dialog=dialog)
-            selected_object = dialog.selected_object
+            selected_object = dialog.selected_object if is_dialog_available(dialog) else None
         finally:
             delete_dialog_safely(dialog=dialog)
-        if selected_object == "voltage level":
-            diagram = self.get_selected_diagram_widget()
-            if isinstance(diagram, SchematicWidget):
-                diagram.colour_by_voltage(colour_buses=False, colour_lines=True)
+        if (is_dialog_available(self) and self.circuit is circuit and selected_object == "voltage level" and (diagram_widget is None or
+                (is_dialog_available(diagram_widget) and diagram_widget.diagram is diagram))):
+            target = diagram_widget if diagram_widget is not None else self.get_selected_diagram_widget()
+            if isinstance(target, SchematicWidget):
+                target.colour_by_voltage(colour_buses=False, colour_lines=True)
             else:
                 self.show_warning_toast(self.tr("Voltage-level colouring is available for schematic diagrams."))
 

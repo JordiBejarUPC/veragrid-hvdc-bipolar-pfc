@@ -20,6 +20,8 @@
     <file>icons/schematic_group_diagram.png</file>
     <file>icons/schematic_route_reticular.png</file>
     <file>icons/schematic_route_straight.png</file>
+    <file>icons/schematic_rotate.png</file>
+    <file>icons/schematic_object_colours.png</file>
     <file>icons/schematic_active.png</file>
     <file>icons/schematic_labels.png</file>
     <file>icons/schematic_regulation_bus.png</file>
