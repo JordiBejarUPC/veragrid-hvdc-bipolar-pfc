@@ -100,10 +100,11 @@ class RemedialActionGroup(EditableDevice):
         self._monitored_device: PhysicalDevice | None = None
         self._property_type: RemedialActionPropertyEnum | None = None
 
-        # self.conn_group = conn_group
-        # self.parent_ra = remedial_action_dependency
-        # self.monitored_device = monitored_device
-        # self.property_type = property_type
+        self.conn_group = conn_group
+        self.prev_ra = remedial_action_dependency
+        # The limit setter validates against the monitored equipment.
+        self.monitored_device = monitored_device
+        self.property_type = property_type
 
     @property
     def conn_group(self) -> ContingencyGroup | None:

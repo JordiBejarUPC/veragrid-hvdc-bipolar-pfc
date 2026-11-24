@@ -1074,7 +1074,8 @@ def parse_object_type_from_dataframe(
         data: Dict[str, Union[float, str, pd.DataFrame]],
         logger: Logger,
         reflexive_references: List[Tuple[ALL_DEV_TYPES, GCProp, str]],
-        physical_device_references: List[Tuple[ALL_DEV_TYPES, GCProp, str]]) -> Tuple[
+        physical_device_references: List[Tuple[ALL_DEV_TYPES, GCProp, str]],
+        dependent_properties: List[Tuple[ALL_DEV_TYPES, GCProp, Any]] | None = None) -> Tuple[
             List[ALL_DEV_TYPES], Dict[str, ALL_DEV_TYPES], CreatedOnTheFly]:
     """
     Convert a DataFrame to a list of VeraGrid devices
@@ -1088,6 +1089,7 @@ def parse_object_type_from_dataframe(
     :param logger: Logger instance
     :param reflexive_references: References to resolve after all device types are loaded
     :param physical_device_references: References to resolve against all physical devices
+    :param dependent_properties: Values validated only after physical references resolve
     :return: devices, devices_dict
     """
     # dictionary to be filled with this type of objects
@@ -1126,6 +1128,12 @@ def parse_object_type_from_dataframe(
                 if gc_prop is not None:
 
                     if valid_value(property_value):
+
+                        if (isinstance(elm, dev.RemedialActionGroup)
+                                and gc_prop.name == 'property_type'
+                                and dependent_properties is not None):
+                            dependent_properties.append((elm, gc_prop, property_value))
+                            continue
 
                         if gc_prop.has_profile():
                             prof = elm.get_profile(magnitude=gc_prop.name)
@@ -1444,7 +1452,8 @@ def parse_object_type_from_json(template_elm: ALL_DEV_TYPES,
                                 logger: Logger,
                                 text_func: Union[Callable, None] = None,
                                 reflexive_references: List[Tuple[ALL_DEV_TYPES, GCProp, str]] | None = None,
-                                physical_device_references: List[Tuple[ALL_DEV_TYPES, GCProp, str]] | None = None):
+                                physical_device_references: List[Tuple[ALL_DEV_TYPES, GCProp, str]] | None = None,
+                                dependent_properties: List[Tuple[ALL_DEV_TYPES, GCProp, Any]] | None = None):
     """
 
     :param template_elm:
@@ -1456,6 +1465,7 @@ def parse_object_type_from_json(template_elm: ALL_DEV_TYPES,
     :param text_func:
     :param reflexive_references:
     :param physical_device_references:
+    :param dependent_properties: Values validated only after physical references resolve
     :return:
     """
     # dictionary to be filled with this type of objects
@@ -1489,6 +1499,12 @@ def parse_object_type_from_json(template_elm: ALL_DEV_TYPES,
                     if gc_prop is not None:
 
                         if valid_value(property_value):
+
+                            if (isinstance(elm, dev.RemedialActionGroup)
+                                    and gc_prop.name == 'property_type'
+                                    and dependent_properties is not None):
+                                dependent_properties.append((elm, gc_prop, property_value))
+                                continue
 
                             if isinstance(gc_prop.tpe, DeviceType):
 
@@ -2312,6 +2328,7 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
     # Reflexive references need all objects registered before resolving their IDs.
     reflexive_references: List[Tuple[ALL_DEV_TYPES, GCProp, str]] = list()
     physical_device_references: List[Tuple[ALL_DEV_TYPES, GCProp, str]] = list()
+    dependent_properties: List[Tuple[ALL_DEV_TYPES, GCProp, Any]] = list()
 
     # ------------------------------------------------------------------------------------------------------------------
     # Legacy DataFrame processing
@@ -2341,7 +2358,8 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
                     data=data,
                     logger=logger,
                     reflexive_references=reflexive_references,
-                    physical_device_references=physical_device_references
+                    physical_device_references=physical_device_references,
+                    dependent_properties=dependent_properties,
                 )
 
                 # add the elements that were created on the fly...
@@ -2451,7 +2469,8 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
                         logger=logger,
                         text_func=text_func,
                         reflexive_references=reflexive_references,
-                        physical_device_references=physical_device_references
+                        physical_device_references=physical_device_references,
+                        dependent_properties=dependent_properties,
                     )
 
                     # set/augment the dictionary per type for later
@@ -2507,6 +2526,13 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
                                  value=ref_idtag)
     else:
         pass
+
+    # RA limits depend on the resolved equipment type. Parsing the enum before
+    # its deferred physical-device pointer invokes the setter against None and
+    # silently leaves a valid serialized condition unset.
+    for source_elm, gc_prop, property_value in dependent_properties:
+        set_enum_snapshot_value(elm=source_elm, gc_prop=gc_prop,
+                                property_value=property_value, logger=logger)
 
     # fill in device into pointer devices ------------------------------------------------------------------------------
 
