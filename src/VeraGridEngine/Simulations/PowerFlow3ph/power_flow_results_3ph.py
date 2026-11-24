@@ -100,6 +100,7 @@ class PowerFlowResults3Ph(ResultsTemplate):
         ResultsProperty(name='It_vsc_C', tpe=CxVec, old_names=list(), expandable=False),
         ResultsProperty(name='loading_vsc', tpe=Vec, old_names=list(), expandable=False),
         ResultsProperty(name='gen_q_A', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='gen_q_total', tpe=Vec, old_names=list(), expandable=False),
         ResultsProperty(name='gen_q_B', tpe=Vec, old_names=list(), expandable=False),
         ResultsProperty(name='gen_q_C', tpe=Vec, old_names=list(), expandable=False),
         ResultsProperty(name='battery_q_A', tpe=Vec, old_names=list(), expandable=False),
@@ -185,6 +186,7 @@ class PowerFlowResults3Ph(ResultsTemplate):
         "losses_vsc",
         "loading_vsc",
         "gen_q_A",
+        "gen_q_total",
         "gen_q_B",
         "gen_q_C",
         "battery_q_A",
@@ -464,6 +466,7 @@ class PowerFlowResults3Ph(ResultsTemplate):
         self.loading_vsc = np.zeros(n_vsc, dtype=float)
 
         self.gen_q_A: Vec = np.zeros(n_gen)
+        self.gen_q_total: Vec = np.full(n_gen, np.nan)
         self.gen_q_B: Vec = np.zeros(n_gen)
         self.gen_q_C: Vec = np.zeros(n_gen)
 

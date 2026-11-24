@@ -17,6 +17,7 @@ from VeraGridEngine.basic_structures import CxVec
 from VeraGridEngine.Devices.Profiles import ProfileBool, ProfileFloat
 from VeraGridEngine.Devices.Aggregation.facility import Facility
 from VeraGridEngine.Devices.Parents.editable_device import get_at, GCProp
+from VeraGridEngine.Devices.harmonic_spectrum import HarmonicSpectrum
 
 if TYPE_CHECKING:
     from VeraGridEngine.Devices.Associations.technology import Technology
@@ -55,9 +56,12 @@ class InjectionParent(DynamicDevice):
         "_phC",
         'color',
         '_market_unit',
+        'harmonic_spectrum',
     )
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
+        GCProp(prop_name='harmonic_spectrum', tpe=DeviceType.HarmonicSpectrumDevice,
+               definition='Harmonic current spectrum associated with this injection.', cat=[PrpCat.PF3]),
         GCProp(
             prop_name='bus',
             units='',
@@ -295,6 +299,7 @@ class InjectionParent(DynamicDevice):
         self.opex = opex
 
         self.facility: Facility | None = None
+        self.harmonic_spectrum: HarmonicSpectrum | None = None
 
         self.use_facility_control = False
 

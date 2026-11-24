@@ -167,11 +167,16 @@ class BaseMainGui(QMainWindow):
         self.simulation_end_index: int = -1
         # Menu buttons -------------------------------------------------------------------------------------------------
 
+        self.harmonics_3ph_action: QtGui.QAction = QtGui.QAction(self.tr('Harmonics 3ph'), self)
+        self.harmonics_3ph_action.setIcon(QtGui.QIcon(':/Icons/icons/harmonics_3ph.png'))
+        self.ui.menuSimulations.insertAction(self.ui.actionShort_Circuit, self.harmonics_3ph_action)
+
         self.pf_menu_button = gf.create_menu_button(
             parent=self,
             toolbar=self.ui.toolBar,
             actions=[self.ui.actionPower_flow,
                      self.ui.actionPower_flow_3ph,
+                     self.harmonics_3ph_action,
                      self.ui.actionLinearAnalysis,
                      self.ui.actionSigma_analysis],
             position=self.ui.actionPower_flow,

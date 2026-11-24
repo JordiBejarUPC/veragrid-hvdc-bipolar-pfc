@@ -16,6 +16,7 @@ from VeraGridEngine.basic_structures import IntVec, StrVec, Vec, Mat, ObjVec, Bo
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, BRANCH_TYPES, INJECTION_DEVICE_TYPES, FLUID_TYPES
 from VeraGridEngine.Devices.Parents.editable_device import GCPROP_TYPES
+from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Parents.pointer_device_parent import PointerDeviceParent
 from VeraGridEngine.Utils.procedural_logic import (
     IeeeCigreDllParameterOverride,
@@ -131,6 +132,7 @@ class Assets:
         '_it_measurements',
         '_overhead_line_types',
         '_wire_types',
+        '_harmonic_spectra',
         '_underground_cable_constructions',
         '_underground_cable_types',
         '_sequence_line_types',
@@ -294,6 +296,7 @@ class Assets:
 
         # list of wire types
         self._wire_types: List[dev.Wire] = list()
+        self._harmonic_spectra: List[dev.HarmonicSpectrum] = list()
 
         # physical single-core underground cable constructions
         self._underground_cable_constructions: List[dev.UndergroundCableType] = list()
@@ -514,6 +517,7 @@ class Assets:
                 dev.FmuTemplate(),
             ],
             "Catalogue": [
+                dev.HarmonicSpectrum(),
                 dev.Wire(),
                 dev.OverheadLineType(),
                 dev.UndergroundCableType(),
@@ -3954,6 +3958,14 @@ class Assets:
     # ------------------------------------------------------------------------------------------------------------------
     # Wire types
     # ------------------------------------------------------------------------------------------------------------------
+
+    @property
+    def harmonic_spectra(self) -> List[dev.HarmonicSpectrum]:
+        """Return the reusable harmonic spectra.
+
+        :return: Spectrum catalogue.
+        """
+        return self._harmonic_spectra
 
     @property
     def wire_types(self) -> List[dev.Wire]:
@@ -8473,6 +8485,9 @@ class Assets:
         elif device_type == DeviceType.SequenceLineDevice:
             return self._sequence_line_types
 
+        elif device_type == DeviceType.HarmonicSpectrumDevice:
+            return self._harmonic_spectra
+
         elif device_type == DeviceType.WireDevice:
             return self._wire_types
 
@@ -8807,6 +8822,9 @@ class Assets:
                 d.set_var_factory(self._var_factory)
             self._sequence_line_types = devices
 
+        elif device_type == DeviceType.HarmonicSpectrumDevice:
+            self._harmonic_spectra = devices
+
         elif device_type == DeviceType.WireDevice:
             self._wire_types = devices
 
@@ -9098,6 +9116,9 @@ class Assets:
         elif obj.device_type == DeviceType.SequenceLineDevice:
             self.add_sequence_line(obj=obj)
 
+        elif obj.device_type == DeviceType.HarmonicSpectrumDevice:
+            self._harmonic_spectra.append(obj)
+
         elif obj.device_type == DeviceType.WireDevice:
             self.add_wire(obj=obj)
 
@@ -9374,6 +9395,14 @@ class Assets:
 
         elif obj.device_type == DeviceType.SequenceLineDevice:
             self.delete_sequence_line(obj)
+
+        elif obj.device_type == DeviceType.HarmonicSpectrumDevice:
+            for injection in self.get_injection_devices_iter():
+                if injection.harmonic_spectrum is obj:
+                    injection.harmonic_spectrum = None
+                else:
+                    pass
+            self._harmonic_spectra.remove(obj)
 
         elif obj.device_type == DeviceType.WireDevice:
             self.delete_wire(obj)
@@ -9772,6 +9801,7 @@ class Assets:
                 DeviceType.Owner: self.owners,
                 DeviceType.ModellingAuthority: self.modelling_authorities,
                 DeviceType.FacilityDevice: self.facilities,
+                DeviceType.HarmonicSpectrumDevice: self.harmonic_spectra,
                 DeviceType.BusDevice: self.buses,
                 DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(elm_type),
                 DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
@@ -10129,6 +10159,9 @@ class Assets:
         elif elm_type == DeviceType.EmissionGasDevice:
             elm = dev.EmissionGas()
 
+        elif elm_type == DeviceType.HarmonicSpectrumDevice:
+            elm = dev.HarmonicSpectrum()
+
         elif elm_type == DeviceType.WireDevice:
             elm = dev.Wire()
 
@@ -10416,6 +10449,10 @@ class Assets:
         else:
             pass
 
+        if isinstance(elm, InjectionParent):
+            dictionary_of_lists[DeviceType.HarmonicSpectrumDevice] = self.harmonic_spectra
+        else:
+            pass
         return elm, dictionary_of_lists
 
     def new_idtags(self) -> None:

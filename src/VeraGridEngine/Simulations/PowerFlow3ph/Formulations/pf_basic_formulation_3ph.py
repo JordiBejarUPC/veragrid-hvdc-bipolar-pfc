@@ -26,7 +26,7 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
 from VeraGridEngine.Topology.simulation_indices import compile_types
 from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, CxMat, BoolVec, Logger
 from VeraGridEngine.Utils.Sparse.csc2 import CSC, scipy_to_mat
-from VeraGridEngine.enumerations import BusMode, WindingType, GeneratorType, ShuntConnectionType
+from VeraGridEngine.enumerations import BusMode, WindingType, GeneratorType, GeneratorControlMode, ShuntConnectionType
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.positive_sequence_control import PositiveSequenceControl
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.common_mode_control import CommonModeControl
 
@@ -3522,6 +3522,20 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             branch_lookup=self.branch_lookup
         )
 
+        # Preserve unambiguous individual PV generator Q for downstream studies.
+        generator_q_total: Vec = np.full(self.nc.ngen, np.nan)
+        for group_index, bus in enumerate(self.positive_sequence.bus_idx):
+            members: IntVec = np.flatnonzero(self.nc.generator_data.active
+                                             & (self.nc.generator_data.bus_idx == bus)
+                                             & (self.nc.generator_data.tpe_int != GeneratorType.Asynchronous.idx())
+                                             & (self.nc.generator_data.control_mode_int == GeneratorControlMode.V.idx()))
+            if len(members) == 1:
+                generator_q_total[members[0]] = (self.positive_sequence.generator_offset[group_index]
+                                                 + self.positive_sequence.generator_share[group_index]
+                                                 * self.positive_sequence.q[group_index]) * self.nc.Sbase
+            else:
+                pass
+
         return NumericPowerFlowResults(
             V=V_expanded,
             Scalc=Sbus * (self.nc.Sbase / 3),
@@ -3547,5 +3561,6 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             norm_f=self.error,
             converged=self.converged,
             iterations=iterations,
-            elapsed=elapsed
+            elapsed=elapsed,
+            generator_q_total=generator_q_total
         )

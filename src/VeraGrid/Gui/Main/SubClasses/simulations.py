@@ -375,6 +375,7 @@ class SimulationsMain(TimeEventsMain):
 
         self.ui.actionPower_flow.triggered.connect(self.power_flow_dispatcher)
         self.ui.actionPower_flow_3ph.triggered.connect(self.power_flow_3ph_dispatcher)
+        self.harmonics_3ph_action.triggered.connect(self.run_harmonics_3ph)
         self.ui.actionShort_Circuit.triggered.connect(self.run_short_circuit)
         self.protection_coordination_action: QtGui.QAction = QtGui.QAction(self.tr('Protection coordination'), self)
         self.protection_coordination_action.setIcon(QtGui.QIcon(':/Icons/icons/protection.png'))
@@ -1890,6 +1891,45 @@ class SimulationsMain(TimeEventsMain):
         finally:
             if not self.session.is_anything_running():
                 self.UNLOCK()
+
+    def run_harmonics_3ph(self) -> None:
+        """Start a harmonic study with an internally computed three-phase power flow.
+
+        :return: None.
+        """
+        if self.circuit.valid_for_simulation():
+            if not self.session.is_this_running(SimulationTypes.Harmonics3phase_run):
+                self.LOCK()
+                self.add_simulation(SimulationTypes.Harmonics3phase_run)
+                driver: sim.Harmonics3phaseDriver = sim.Harmonics3phaseDriver(
+                    grid=self.circuit, options=self.get_selected_power_flow_options())
+                self.session.run(driver, post_func=self.post_harmonics_3ph,
+                                 prog_func=self.ui.progressBar.setValue,
+                                 text_func=self.ui.progress_label.setText)
+            else:
+                self.show_warning_toast(self.tr('Another harmonics study is running.'))
+        else:
+            pass
+
+    def post_harmonics_3ph(self) -> None:
+        """Publish harmonic results or show the study failure diagnostics.
+
+        :return: None.
+        """
+        driver, results = self.session.get_driver_results(SimulationTypes.Harmonics3phase_run)
+        self.remove_simulation(SimulationTypes.Harmonics3phase_run)
+        try:
+            if results is not None:
+                self.update_available_results()
+            elif driver is not None and driver.logger.has_errors():
+                self.show_logs(logger=driver.logger, name=self.tr('Harmonics 3ph failed'))
+            else:
+                self.show_warning_toast(self.tr('No harmonic results are available.'))
+        finally:
+            if not self.session.is_anything_running():
+                self.UNLOCK()
+            else:
+                pass
 
     def run_power_flow_time_series_3ph(self):
         """

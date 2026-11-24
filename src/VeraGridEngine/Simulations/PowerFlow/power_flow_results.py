@@ -46,6 +46,7 @@ class NumericPowerFlowResults:
         "iterations",
         "elapsed",
         "method",
+        "generator_q_total",
     )
 
     def __init__(self,
@@ -74,7 +75,8 @@ class NumericPowerFlowResults:
                  converged: bool,
                  iterations: int,
                  elapsed: float,
-                 Vdc_vsc: Vec | None = None):
+                 Vdc_vsc: Vec | None = None,
+                 generator_q_total: Vec | None = None):
         """
         Object to store the results returned by a numeric power flow routine
         :param V: Voltage vector
@@ -138,6 +140,7 @@ class NumericPowerFlowResults:
         self.iterations = iterations
         self.elapsed = elapsed
         self.method = None
+        self.generator_q_total: Vec | None = generator_q_total
 
 
 class PowerFlowResults(ResultsTemplate):

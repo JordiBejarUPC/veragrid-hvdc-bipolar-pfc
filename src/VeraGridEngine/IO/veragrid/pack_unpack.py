@@ -78,6 +78,8 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'emt_model_template': dev.EmtModelTemplate(),
         'fmu_template': dev.FmuTemplate(),
 
+        'harmonic_spectra': dev.HarmonicSpectrum(),
+
         'bus': dev.Bus(),
 
         'bus_bar': dev.BusBar(),

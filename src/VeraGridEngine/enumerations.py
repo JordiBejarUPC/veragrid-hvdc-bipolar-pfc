@@ -3075,6 +3075,7 @@ class DeviceType(Enum):
     IfMeasurementDevice = 'If Measurement'
     ItMeasurementDevice = 'It Measurement'
 
+    HarmonicSpectrumDevice = 'Harmonic spectrum'
     WireDevice = 'Wire'
     UndergroundCableTypeDevice = 'Underground cable'
     DcCableTypeDevice = 'DC cable type'
@@ -3406,6 +3407,7 @@ class StudyResultsType(Enum):
     Types of simulation results
     """
     PowerFlow = 'PowerFlow'
+    Harmonics3phase = 'Harmonics3phase'
     PowerFlowTimeSeries = 'PowerFlowTimeSeries'
     OptimalPowerFlow = 'PowerFlow'
     OptimalPowerFlowTimeSeries = 'PowerFlowTimeSeries'
@@ -3957,6 +3959,15 @@ class ResultTypes(Enum):
     """
     ResultTypes
     """
+    HarmonicVoltageMagnitude = 'Harmonic voltage magnitude'
+    HarmonicVoltageAngle = 'Harmonic voltage angle'
+    HarmonicCurrentFromMagnitude = 'Harmonic branch current from'
+    HarmonicCurrentToMagnitude = 'Harmonic branch current to'
+    HarmonicCurrentFromAngle = 'Harmonic branch current angle from'
+    HarmonicCurrentToAngle = 'Harmonic branch current angle to'
+    HarmonicCurrentFromTHD = 'Harmonic branch current THD from'
+    HarmonicCurrentToTHD = 'Harmonic branch current THD to'
+    HarmonicVoltageTHD = 'Harmonic voltage THD'
     # Power flow
     BusActivePower = 'P: Active power'
 
@@ -4531,6 +4542,7 @@ class SimulationTypes(Enum):
     TemplateDriver = 'Template'
     PowerFlow_run = 'Power flow'
     PowerFlow3ph_run = 'Power flow 3ph'
+    Harmonics3phase_run = 'Harmonics 3ph'
     PowerFlowTimeSeries3ph_run = 'Power flow time series 3ph'
     StateEstimation_run = 'State estimation'
     ShortCircuit_run = 'Short circuit'

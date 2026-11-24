@@ -1815,6 +1815,10 @@ class DataBaseTableMain(DiagramsMain):
                 obj = dev.SequenceLineType(name=name)
                 self.circuit.add_sequence_line(obj)
 
+            elif elm_type == DeviceType.HarmonicSpectrumDevice:
+                name = f'Harmonic spectrum {len(self.circuit.harmonic_spectra) + 1}'
+                self.circuit.add_element(dev.HarmonicSpectrum(name=name))
+
             elif elm_type == DeviceType.WireDevice:
 
                 name = f'Wire {len(self.circuit.wire_types) + 1}'
