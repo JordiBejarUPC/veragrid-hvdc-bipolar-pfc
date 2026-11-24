@@ -71,11 +71,15 @@ from the source. Multiverse checkouts use the same copy operation.
 before its limit is validated. Incompatible device/limit combinations raise the
 same validation errors as assigning those properties explicitly.
 
-When loading native JSON or legacy DataFrame data, the reader resolves monitored
-equipment references before validating the dependent `property_type`. Group rows
-and DataFrame columns do not need to be arranged in dependency order. These rules
-preserve serialized conditions; they do not reconstruct metadata that was already
-missing from an input file.
+During native JSON or legacy DataFrame loading, `RemedialActionGroup` can receive
+a limit through `set_snapshot_value()` before its equipment reference resolves.
+The class keeps that limit pending and validates it when the monitored equipment
+is assigned; the generic reader does not need special handling for this class.
+An unresolved limit remains visible and cannot be evaluated as an unconditional
+group. Explicit assignments through `property_type` still validate immediately.
+Group rows and DataFrame columns do not need to be arranged in dependency order.
+These rules preserve serialized conditions; they do not reconstruct metadata
+that was already missing from an input file.
 
 ### Loading a grid
 

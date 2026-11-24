@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import List, Union, Tuple
+from typing import Any, List, Union, Tuple
 from VeraGridEngine.Devices.Parents.editable_device import EditableDevice, DeviceType, GCProp
 from VeraGridEngine.Devices.Parents.physical_device import PhysicalDevice
 from VeraGridEngine.Devices.Events.contingency_group import ContingencyGroup
@@ -27,6 +27,7 @@ class RemedialActionGroup(EditableDevice):
         '_prev_ra',
         '_monitored_device',
         '_property_type',
+        '_pending_property_type',
     )
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
@@ -99,12 +100,30 @@ class RemedialActionGroup(EditableDevice):
         self._prev_ra: RemedialActionGroup | None = None
         self._monitored_device: PhysicalDevice | None = None
         self._property_type: RemedialActionPropertyEnum | None = None
+        self._pending_property_type: RemedialActionPropertyEnum | None = None
 
         self.conn_group = conn_group
         self.prev_ra = remedial_action_dependency
         # The limit setter validates against the monitored equipment.
         self.monitored_device = monitored_device
         self.property_type = property_type
+
+    def set_snapshot_value(self, property_name: str, value: Any) -> None:
+        """Accept a serialized limit before its equipment reference resolves.
+
+        The regular property setter remains strict. Snapshot loading may visit
+        the enum before its physical-device pointer, so keep that enum pending
+        until the monitored-device setter can validate it.
+
+        :param property_name: Snapshot property being assigned.
+        :param value: Decoded snapshot value.
+        :return: None.
+        """
+        if (property_name == 'property_type' and self.monitored_device is None
+                and isinstance(value, RemedialActionPropertyEnum)):
+            self._pending_property_type = value
+        else:
+            EditableDevice.set_snapshot_value(self, property_name, value)
 
     @property
     def conn_group(self) -> ContingencyGroup | None:
@@ -181,6 +200,8 @@ class RemedialActionGroup(EditableDevice):
         """
         Set the monitored physical model element.
 
+        A pending snapshot limit is validated before accepting the equipment.
+
         :param value: Physical device, or None.
         :return: None.
         """
@@ -191,8 +212,17 @@ class RemedialActionGroup(EditableDevice):
                 DeviceType.Transformer2WDevice,
             )
             if value is None or value.device_type in allowed_device_types:
+                allowed_property_types: List[RemedialActionPropertyEnum] = \
+                    self.get_allowed_property_types_for_device(value)
+                if self._pending_property_type is not None and value is not None:
+                    if self._pending_property_type not in allowed_property_types:
+                        raise ValueError('property_type is not applicable to monitored_device')
+                    else:
+                        self._property_type = self._pending_property_type
+                else:
+                    pass
                 self._monitored_device = value
-                allowed_property_types: List[RemedialActionPropertyEnum] = self.get_allowed_property_types()
+                self._pending_property_type = None
                 if self._property_type is not None and self._property_type not in allowed_property_types:
                     self._property_type = None
                 else:
@@ -245,9 +275,12 @@ class RemedialActionGroup(EditableDevice):
         """
         Return the monitored result property.
 
-        :return: Selected monitored limit.
+        :return: Selected limit, including an unresolved snapshot limit.
         """
-        return self._property_type
+        if self._pending_property_type is not None:
+            return self._pending_property_type
+        else:
+            return self._property_type
 
     @property_type.setter
     def property_type(self, value: RemedialActionPropertyEnum | None) -> None:
@@ -259,10 +292,12 @@ class RemedialActionGroup(EditableDevice):
         """
         if value is None:
             self._property_type = None
+            self._pending_property_type = None
         elif isinstance(value, RemedialActionPropertyEnum):
             allowed_property_types: List[RemedialActionPropertyEnum] = self.get_allowed_property_types()
             if value in allowed_property_types:
                 self._property_type = value
+                self._pending_property_type = None
             else:
                 raise ValueError('property_type is not applicable to monitored_device')
         else:

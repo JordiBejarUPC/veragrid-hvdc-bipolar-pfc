@@ -98,6 +98,68 @@ def test_constructor_rejects_incompatible_condition() -> None:
         dev.RemedialActionGroup(monitored_device=dev.Generator())
 
 
+def test_snapshot_limit_waits_for_its_monitored_device() -> None:
+    """Resolve a pending snapshot limit without treating it as unconditional.
+
+    :return: None.
+    """
+    group: dev.RemedialActionGroup = dev.RemedialActionGroup()
+    line: dev.Line = dev.Line()
+    group.set_snapshot_value('property_type', RemedialActionPropertyEnum.Loading)
+    assert group.property_type == RemedialActionPropertyEnum.Loading
+    with pytest.raises(ValueError, match='monitored device is required'):
+        group.is_condition_met(observed_value=1.1)
+    group.set_snapshot_value('monitored_device', line)
+    assert group.monitored_device is line
+    assert group.get_limit_value() == 1.0
+    assert group.is_condition_met(observed_value=1.1)
+
+
+def test_direct_limit_assignment_still_requires_a_device() -> None:
+    """Keep deferred loading separate from the strict public setter.
+
+    :return: None.
+    """
+    group: dev.RemedialActionGroup = dev.RemedialActionGroup()
+    with pytest.raises(ValueError, match='property_type is not applicable'):
+        group.property_type = RemedialActionPropertyEnum.Loading
+    assert group.property_type is None
+
+
+def test_pending_limit_rejects_incompatible_equipment() -> None:
+    """Reject a mismatched target without accepting an unconditional group.
+
+    :return: None.
+    """
+    group: dev.RemedialActionGroup = dev.RemedialActionGroup()
+    bus: dev.Bus = dev.Bus()
+    group.set_snapshot_value('property_type', RemedialActionPropertyEnum.Vmin)
+    with pytest.raises(ValueError, match='property_type is not applicable'):
+        group.set_snapshot_value('monitored_device', dev.Line())
+    assert group.monitored_device is None
+    assert group.property_type == RemedialActionPropertyEnum.Vmin
+    group.set_snapshot_value('monitored_device', bus)
+    assert group.monitored_device is bus
+    assert group.property_type == RemedialActionPropertyEnum.Vmin
+
+
+@pytest.mark.parametrize('cleared_field', ['property_type', 'monitored_device'])
+def test_explicit_clear_discards_a_pending_limit(cleared_field: str) -> None:
+    """Prevent a cancelled snapshot limit from reappearing on a later target.
+
+    :param cleared_field: Condition field explicitly cleared by the caller.
+    :return: None.
+    """
+    group: dev.RemedialActionGroup = dev.RemedialActionGroup()
+    group.set_snapshot_value('property_type', RemedialActionPropertyEnum.Loading)
+    if cleared_field == 'property_type':
+        group.property_type = None
+    else:
+        group.monitored_device = None
+    group.monitored_device = dev.Line()
+    assert group.property_type is None
+
+
 @pytest.mark.parametrize('operation', ['copy', 'checkout'])
 def test_copy_and_server_checkout_preserve_conditions(operation: str) -> None:
     """Preserve conditions while isolating copied mutable assets.
@@ -153,3 +215,32 @@ def test_parser_resolves_device_before_dependent_limit(
         result = parse_veragrid_data(data=data, logger=logger)
     assert_conditions(result)
     assert not any(entry.severity == LogSeverity.Error for entry in logger.entries)
+
+
+@pytest.mark.parametrize('storage_format', ['native', 'dataframe'])
+def test_invalid_serialized_limit_is_reported(storage_format: str) -> None:
+    """Keep invalid loaded limits visible and report incompatible references.
+
+    :param storage_format: Native JSON or legacy DataFrame parsing path.
+    :return: None.
+    """
+    records: Dict[str, List[Dict[str, Any]]] = {
+        'bus': [{'idtag': 'bus-a'}, {'idtag': 'bus-b'}],
+        'line': [{'idtag': 'line-ab', 'bus_from': 'bus-a', 'bus_to': 'bus-b'}],
+        'remedial_action_group': [{
+            'idtag': 'condition', 'monitored_device': 'line-ab',
+            'property_type': RemedialActionPropertyEnum.Vmin.value}],
+    }
+    data: Dict[str, Any]
+    if storage_format == 'native':
+        data = {'model_data': records}
+    else:
+        data = {key: pd.DataFrame(value) for key, value in records.items()}
+    logger: Logger = Logger()
+    grid: dev.MultiCircuit = parse_veragrid_data(data=data, logger=logger)
+    group: dev.RemedialActionGroup = grid.remedial_action_groups[0]
+    assert any(entry.severity == LogSeverity.Error for entry in logger.entries)
+    assert group.monitored_device is None
+    assert group.property_type == RemedialActionPropertyEnum.Vmin
+    with pytest.raises(ValueError, match='monitored device is required'):
+        group.is_condition_met(observed_value=0.9)

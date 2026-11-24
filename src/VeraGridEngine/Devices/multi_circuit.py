@@ -814,8 +814,9 @@ class MultiCircuit(Assets):
         """
         Rebind copied device-pointer properties to the canonical objects in this circuit.
 
-        Resolve device pointers by idtag after copying or composing a circuit so every
-        reference uses the canonical object registered in this circuit.
+        ``MultiCircuit.copy()`` copies device lists independently for historical compatibility.
+        Any pointer crossing from one list to another must therefore be repaired by idtag after
+        all lists have been copied.
         """
         objects_by_idtag, _ = self.get_all_elements_dict()
 
