@@ -244,7 +244,7 @@ class ResultsMain(SimulationsMain):
                     self.protection_results_handler = ProtectionResultsHandler(
                         results=driver.results, tree=self.ui.protectionResultsTreeView,
                         table=self.ui.protectionResultsTableView, circuit=self.circuit,
-                        plot_page=self.ui.protectionChartContainer)
+                        plot_layout=self.ui.protectionChartLayout)
                 else:
                     pass
             else:

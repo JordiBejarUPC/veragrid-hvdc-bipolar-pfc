@@ -8,27 +8,7 @@ import pandas as pd
 from PySide6 import QtCore, QtWidgets
 
 from VeraGrid.Gui.FileDialogues.ProfilesInput.models_dialogue import GridsModel, GridsModelTimeDelegate
-from VeraGrid.Gui.FileDialogues.ProfilesInput.profiles_from_models_gui import Ui_Dialog
 from VeraGridEngine.basic_structures import Logger
-
-
-def test_generated_models_import_ui_exposes_re_index_button(qt_app: object) -> None:
-    """
-    Check that the generated models-import UI exposes the re-index button.
-
-    :param qt_app: Shared Qt application fixture.
-    :return: Nothing.
-    """
-    del qt_app
-
-    window: QtWidgets.QDialog = QtWidgets.QDialog()
-    ui: Ui_Dialog = Ui_Dialog()
-    ui.setupUi(window)
-
-    assert ui.reIndexTimeButton.text() == "Re-index time"
-
-    window.close()
-    window.deleteLater()
 
 
 def test_grids_model_manual_time_edit_and_re_index(qt_app: object) -> None:

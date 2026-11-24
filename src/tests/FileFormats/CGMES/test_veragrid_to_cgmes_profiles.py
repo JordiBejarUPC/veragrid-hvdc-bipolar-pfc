@@ -15,6 +15,37 @@ from VeraGridEngine.data_logger import DataLogger
 from VeraGridEngine.enumerations import CGMESVersions, TapChangerTypes
 
 
+@pytest.mark.parametrize("version", [CGMESVersions.v2_4_15, CGMESVersions.v3_0_0])
+def test_converter_export_for_both_cgmes_versions(version: CGMESVersions) -> None:
+    """Export native VSC and simplified HVDC equipment for each supported schema."""
+    grid: dev.MultiCircuit = dev.MultiCircuit(name="converter-export")
+    ac_from: dev.Bus = dev.Bus(name="AC from", Vnom=110.0)
+    ac_to: dev.Bus = dev.Bus(name="AC to", Vnom=110.0)
+    dc_bus: dev.Bus = dev.Bus(name="DC", Vnom=200.0, is_dc=True)
+    dc_to: dev.Bus = dev.Bus(name="DC to", Vnom=200.0, is_dc=True)
+    grid.add_bus(ac_from)
+    grid.add_bus(ac_to)
+    grid.add_bus(dc_bus)
+    grid.add_bus(dc_to)
+    grid.add_vsc(dev.VSC(bus_from=dc_bus, bus_to=ac_from, name="native VSC"))
+    grid.add_hvdc(dev.HvdcLine(bus_from=ac_from, bus_to=ac_to, name="HVDC", r=5.0))
+    grid.add_dc_line(dev.DcLine(bus_from=dc_bus, bus_to=dc_to, name="DC line", r=0.02))
+
+    # Exercise the complete conversion so both converter creation paths are covered.
+    exported: CgmesCircuit = veragrid_to_cgmes(
+        gc_model=grid, num_circ=None, pf_results=None,
+        cgmes_model=CgmesCircuit(cgmes_version=version), logger=DataLogger(), scn_idx=0,
+    )
+    assert len(exported.cgmes_assets.VsConverter_list) == 3
+    assert any(converter.name == "native VSC" for converter in exported.cgmes_assets.VsConverter_list)
+    assert len(exported.cgmes_assets.DCLineSegment_list) == 2
+    for segment in exported.cgmes_assets.DCLineSegment_list:
+        if segment.name == "DC line":
+            assert segment.resistance == pytest.approx(0.02 * 200.0 ** 2 / grid.Sbase)
+        else:
+            assert segment.resistance == 5.0
+
+
 def test_veragrid_to_cgmes_uses_profile_values_when_t_idx_is_provided() -> None:
     """CGMES export must use profile values when ``t_idx`` is provided."""
 

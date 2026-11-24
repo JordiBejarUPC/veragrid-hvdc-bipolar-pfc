@@ -18,7 +18,7 @@ from PySide6.QtCore import (Qt, QPoint, QSize, QPointF, QRect, QRectF, QMimeData
 from PySide6.QtGui import (QIcon, QPixmap, QImage, QPainter, QStandardItemModel, QStandardItem, QColor, QPen, QBrush,
                            QDragEnterEvent, QDragMoveEvent, QDragLeaveEvent, QDropEvent, QWheelEvent, QKeyEvent,
                            QMouseEvent,
-                           QContextMenuEvent)
+                           QContextMenuEvent, QPainterPath, QKeySequence, QShortcut)
 from PySide6.QtWidgets import (QGraphicsView, QGraphicsScene, QGraphicsSceneMouseEvent, QGraphicsItem, QMenu,
                                QInputDialog)
 from PySide6.QtSvg import QSvgGenerator
@@ -750,6 +750,43 @@ class SchematicWidget(BaseDiagramWidget):
         self.editor_graphics_view.wheelEvent = self.graphicsWheelEvent
         self.editor_graphics_view.keyPressEvent = self.graphicsKeyPressEvent
 
+        # Scope diagram commands to the schematic canvas.
+        center_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+E"), self.editor_graphics_view)
+        center_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        center_shortcut.activated.connect(self.center_view)
+
+        zoom_in_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl++"), self.editor_graphics_view)
+        zoom_in_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        zoom_in_shortcut.activated.connect(self.zoom_in)
+
+        zoom_out_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+-"), self.editor_graphics_view)
+        zoom_out_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        zoom_out_shortcut.activated.connect(self.zoom_out)
+
+        expand_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+Shift++"), self.editor_graphics_view)
+        expand_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        expand_shortcut.activated.connect(self.expand_and_center_nodes)
+
+        shrink_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+Shift+-"), self.editor_graphics_view)
+        shrink_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        shrink_shortcut.activated.connect(self.shrink_and_center_nodes)
+
+        group_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+G"), self.editor_graphics_view)
+        group_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        group_shortcut.activated.connect(self.group_selected_buses)
+
+        ungroup_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+Shift+G"), self.editor_graphics_view)
+        ungroup_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        ungroup_shortcut.activated.connect(self.ungroup_all_groups)
+
+        select_all_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+A"), self.editor_graphics_view)
+        select_all_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        select_all_shortcut.activated.connect(self.select_all_diagram_items)
+
+        layout_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+L"), self.editor_graphics_view)
+        layout_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        layout_shortcut.activated.connect(self.run_automatic_layout)
+
         self.addWidget(self.editor_graphics_view)
         self.setStretchFactor(0, 0)
         self.setStretchFactor(1, 2000)
@@ -792,7 +829,8 @@ class SchematicWidget(BaseDiagramWidget):
         self._layout_settings_window: LayoutSettingsWindow | None = None
         self._group_graphics: Dict[str, DiagramGroupGraphic] = dict()
         self._group_branches: Dict[str, set[LineGraphicTemplateItem]] = dict()
-        self._group_nodes: Dict[str, list[Transformer3WGraphicItem | TransformerNWGraphicItem | VscGraphicItem3Term]] = dict()
+        self._group_nodes: Dict[
+            str, list[Transformer3WGraphicItem | TransformerNWGraphicItem | VscGraphicItem3Term]] = dict()
 
         if diagram is not None:
             self.draw()
@@ -865,7 +903,7 @@ class SchematicWidget(BaseDiagramWidget):
                           function_ptr=self.rotate_diagram)
 
         branch_style_menu: QMenu = gf.add_sub_menu(menu=menu, text=self.tr("Branches drawing style"),
-                                                  icon_path=":/Icons/icons/move_bus.png")
+                                                   icon_path=":/Icons/icons/move_bus.png")
         gf.add_menu_entry(menu=branch_style_menu, text=self.tr("Reticular"),
                           icon_path=":/Icons/icons/schematic_route_reticular.png",
                           function_ptr=self.set_reticular_branch_style)
@@ -962,7 +1000,7 @@ class SchematicWidget(BaseDiagramWidget):
         dy: float = group.y - group.anchor_y
         members: set[str] = self.diagram.get_group_bus_ids(group)
         children: Dict[str, DiagramGroup] = {child.idtag: child for child in self.diagram.groups
-                                            if child.idtag in group.child_group_ids}
+                                             if child.idtag in group.child_group_ids}
         child_by_bus: Dict[str, str] = dict()
         for child in children.values():
             for bus_id in self.diagram.get_group_bus_ids(child):
@@ -1009,7 +1047,8 @@ class SchematicWidget(BaseDiagramWidget):
                         dock: Dict[str, Any] = diagram.get_dock(child.api_object)
                         nexus_points: Any = dock.get('nexus_route_points', None)
                         if isinstance(nexus_points, list) and nexus_points:
-                            dock['nexus_route_points'] = [(point[0] + bus_dx, point[1] + bus_dy) for point in nexus_points]
+                            dock['nexus_route_points'] = [(point[0] + bus_dx, point[1] + bus_dy) for point in
+                                                          nexus_points]
                             diagram.set_dock(child.api_object, dock)
                         else:
                             pass
@@ -1032,7 +1071,8 @@ class SchematicWidget(BaseDiagramWidget):
                     if isinstance(connections, dict):
                         for connection in connections.values():
                             if isinstance(connection, dict) and isinstance(connection.get('points', None), list):
-                                connection['points'] = [(point[0] + node_dx, point[1] + node_dy) for point in connection['points']]
+                                connection['points'] = [(point[0] + node_dx, point[1] + node_dy) for point in
+                                                        connection['points']]
                             else:
                                 pass
                     else:
@@ -1048,8 +1088,12 @@ class SchematicWidget(BaseDiagramWidget):
             if branch.group_from is group and branch.group_to is group and branch.api_object is not None:
                 from_owner = branch.get_terminal_from_parent()
                 to_owner = branch.get_terminal_to_parent()
-                from_child: str | None = child_by_bus.get(from_owner.api_object.idtag, None) if isinstance(from_owner, BusGraphicItem) else child_by_node.get(from_owner, None)
-                to_child: str | None = child_by_bus.get(to_owner.api_object.idtag, None) if isinstance(to_owner, BusGraphicItem) else child_by_node.get(to_owner, None)
+                from_child: str | None = child_by_bus.get(from_owner.api_object.idtag, None) if isinstance(from_owner,
+                                                                                                           BusGraphicItem) else child_by_node.get(
+                    from_owner, None)
+                to_child: str | None = child_by_bus.get(to_owner.api_object.idtag, None) if isinstance(to_owner,
+                                                                                                       BusGraphicItem) else child_by_node.get(
+                    to_owner, None)
                 deferred: bool = from_child is not None and from_child == to_child
                 branch_location: GraphicLocation | None = self.diagram.query_point(branch.api_object)
                 if branch_location is None:
@@ -1151,6 +1195,16 @@ class SchematicWidget(BaseDiagramWidget):
     def set_straight_branch_style(self) -> None:
         """Apply straight auto-routing to every schematic branch."""
         self.set_all_branch_drawing_styles(SchematicAutoRouteStyle.STRAIGHT)
+
+    def select_all_diagram_items(self) -> None:
+        """Select all selectable items in the schematic scene.
+
+        :return: None.
+        """
+        # The selection area covers off-screen items as well as the viewport.
+        path: QPainterPath = QPainterPath()
+        path.addRect(self.diagram_scene.itemsBoundingRect())
+        self.diagram_scene.setSelectionArea(path)
 
     def center_view(self) -> None:
         """Center the selected buses, or the complete schematic when none are selected."""
@@ -1435,7 +1489,7 @@ class SchematicWidget(BaseDiagramWidget):
         self.editor_graphics_view.scale(1.0 / self.scale_factor, 1.0 / self.scale_factor)
 
     def create_bus_graphics(self, bus: Bus, x: float, y: float, h: float, w: float,
-                            draw_labels: bool = True, r: float = 0.0) -> BusGraphicItem | None:
+                            draw_labels: bool = True, r: float = 0.0) -> BusGraphicItem:
         """
         create the Bus graphics
         :param bus: VeraGrid Bus object
@@ -2396,7 +2450,7 @@ class SchematicWidget(BaseDiagramWidget):
         """Create a collapsed group from selected buses and group circles."""
         selected: List[Tuple[int, Bus, BusGraphicItem]] = self.get_selected_buses()
         selected_groups: List[DiagramGroupGraphic] = [graphic for graphic in self._group_graphics.values()
-                                                        if graphic.isVisible() and graphic.isSelected()]
+                                                      if graphic.isVisible() and graphic.isSelected()]
         selected_ids: set[str] = {bus.idtag for _, bus, _ in selected}
         existing_ids: set[str] = {bus_id for group in self.diagram.groups for bus_id in group.bus_ids}
         if len(selected_ids) + len(selected_groups) < 2:
@@ -2442,7 +2496,7 @@ class SchematicWidget(BaseDiagramWidget):
         """Cluster the diagram's ungrouped buses by their schematic positions."""
         existing_ids: set[str] = {bus_id for group in self.diagram.groups for bus_id in group.bus_ids}
         buses: List[Tuple[int, Bus, BusGraphicItem]] = [entry for entry in self.get_buses()
-                                                       if entry[1].idtag not in existing_ids and entry[2].isVisible()]
+                                                        if entry[1].idtag not in existing_ids and entry[2].isVisible()]
         if len(buses) < 2:
             self.gui.show_warning_toast(self.tr('At least two ungrouped buses are needed.'))
         else:
@@ -2465,7 +2519,8 @@ class SchematicWidget(BaseDiagramWidget):
                     while name in existing_names:
                         group_number += 1
                         name = self.tr('Group {number}').format(number=group_number)
-                    self.add_bus_group(name=name, buses=[buses[int(index)] for index in np.flatnonzero(labels == label)])
+                    self.add_bus_group(name=name,
+                                       buses=[buses[int(index)] for index in np.flatnonzero(labels == label)])
                     existing_names.add(name)
                     group_number += 1
                 else:
@@ -2621,7 +2676,7 @@ class SchematicWidget(BaseDiagramWidget):
                     else:
                         pass
                 if expected >= 2 and len(member_groups) == expected and all(group is member_groups[0]
-                                                                              for group in member_groups):
+                                                                            for group in member_groups):
                     node_groups[node] = member_groups[0]
                     self._group_nodes[member_groups[0].idtag].append(node)
                     node.setVisible(False)
@@ -2635,8 +2690,12 @@ class SchematicWidget(BaseDiagramWidget):
         for branch in branches:
             from_owner = branch.get_terminal_from_parent()
             to_owner = branch.get_terminal_to_parent()
-            branch.group_from = by_bus.get(from_owner.api_object.idtag, None) if isinstance(from_owner, BusGraphicItem) else node_groups.get(from_owner, None)
-            branch.group_to = by_bus.get(to_owner.api_object.idtag, None) if isinstance(to_owner, BusGraphicItem) else node_groups.get(to_owner, None)
+            branch.group_from = by_bus.get(from_owner.api_object.idtag, None) if isinstance(from_owner,
+                                                                                            BusGraphicItem) else node_groups.get(
+                from_owner, None)
+            branch.group_to = by_bus.get(to_owner.api_object.idtag, None) if isinstance(to_owner,
+                                                                                        BusGraphicItem) else node_groups.get(
+                to_owner, None)
             branch.group_offset = 0.0
             if branch.group_from is not None:
                 self._group_branches[branch.group_from.idtag].add(branch)
@@ -2696,7 +2755,7 @@ class SchematicWidget(BaseDiagramWidget):
         branches: set[LineGraphicTemplateItem] = set(self._group_branches.get(group.idtag, set()))
         child_by_bus: Dict[str, str] = dict()
         children: Dict[str, DiagramGroup] = {child.idtag: child for child in self.diagram.groups
-                                            if child.idtag in group.child_group_ids}
+                                             if child.idtag in group.child_group_ids}
         for child in children.values():
             for bus_id in self.diagram.get_group_bus_ids(child):
                 child_by_bus[bus_id] = child.idtag
@@ -2785,8 +2844,12 @@ class SchematicWidget(BaseDiagramWidget):
             for branch in branches:
                 from_owner = branch.get_terminal_from_parent()
                 to_owner = branch.get_terminal_to_parent()
-                from_child: str | None = child_by_bus.get(from_owner.api_object.idtag, None) if isinstance(from_owner, BusGraphicItem) else child_by_node.get(from_owner, None)
-                to_child: str | None = child_by_bus.get(to_owner.api_object.idtag, None) if isinstance(to_owner, BusGraphicItem) else child_by_node.get(to_owner, None)
+                from_child: str | None = child_by_bus.get(from_owner.api_object.idtag, None) if isinstance(from_owner,
+                                                                                                           BusGraphicItem) else child_by_node.get(
+                    from_owner, None)
+                to_child: str | None = child_by_bus.get(to_owner.api_object.idtag, None) if isinstance(to_owner,
+                                                                                                       BusGraphicItem) else child_by_node.get(
+                    to_owner, None)
                 deferred: bool = from_child is not None and from_child == to_child
                 if branch.group_from is group and branch.group_to is group and branch.api_object is not None and not deferred:
                     points: List[Tuple[float, float]] = self.diagram.get_branch_route_points(branch.api_object)
@@ -3515,8 +3578,9 @@ class SchematicWidget(BaseDiagramWidget):
 
         elements_s: set = set(elements)
         for group in self.diagram.groups:
-            if group.collapsed and any(isinstance(element, Bus) and element.idtag in self.diagram.get_group_bus_ids(group)
-                                       for element in elements):
+            if group.collapsed and any(
+                    isinstance(element, Bus) and element.idtag in self.diagram.get_group_bus_ids(group)
+                    for element in elements):
                 group_graphic: DiagramGroupGraphic | None = self._group_graphics.get(group.idtag, None)
                 if group_graphic is not None and group_graphic.isVisible():
                     group_bounds: QRectF = group_graphic.sceneBoundingRect()
@@ -3651,7 +3715,8 @@ class SchematicWidget(BaseDiagramWidget):
                 group_graphic = self._group_graphics.get(group.idtag, None)
                 if group_graphic is not None and not group_graphic.isVisible():
                     for visible_group in self.diagram.groups:
-                        visible_graphic: DiagramGroupGraphic | None = self._group_graphics.get(visible_group.idtag, None)
+                        visible_graphic: DiagramGroupGraphic | None = self._group_graphics.get(visible_group.idtag,
+                                                                                               None)
                         if (visible_graphic is not None and visible_graphic.isVisible()
                                 and self.diagram.get_group_bus_ids(group).issubset(
                                     self.diagram.get_group_bus_ids(visible_group))):

@@ -45,6 +45,40 @@ from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 from VeraGrid.Gui.general_dialogues import DeleteDialogue
 
 
+def test_diagram_keyboard_shortcuts(qt_app: QtWidgets.QApplication) -> None:
+    """Check selection and zoom shortcuts on a visible schematic.
+
+    :param qt_app: Qt application used to deliver keyboard events.
+    :return: None.
+    """
+    # Place two buses apart so selection must include the whole scene.
+    grid: MultiCircuit = MultiCircuit()
+    first: Bus = grid.add_bus(Bus(name="first", Vnom=20.0))
+    second: Bus = grid.add_bus(Bus(name="second", Vnom=20.0))
+    diagram: SchematicDiagram = SchematicDiagram(name="shortcuts")
+    diagram.update_graphic_location(api_object=first, x=0, y=0, w=180, h=40)
+    diagram.update_graphic_location(api_object=second, x=3000, y=0, w=180, h=40)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    widget.show()
+    widget.editor_graphics_view.setFocus()
+    qt_app.processEvents()
+
+    # Exercise actual key delivery, including selection outside the viewport.
+    QtTest.QTest.keyClick(widget.editor_graphics_view, QtCore.Qt.Key.Key_A, QtCore.Qt.KeyboardModifier.ControlModifier)
+    assert widget.graphics_manager.query(first).isSelected()
+    assert widget.graphics_manager.query(second).isSelected()
+    scale: float = widget.editor_graphics_view.transform().m11()
+    QtTest.QTest.keyClick(widget.editor_graphics_view, QtCore.Qt.Key.Key_Plus, QtCore.Qt.KeyboardModifier.ControlModifier)
+    assert widget.editor_graphics_view.transform().m11() > scale
+    widget.diagram_scene.clearSelection()
+    second_graphic: BusGraphicItem = widget.graphics_manager.query(second)
+    position: QtCore.QPointF = second_graphic.pos()
+    QtTest.QTest.keyClick(widget.editor_graphics_view, QtCore.Qt.Key.Key_Plus,
+                          QtCore.Qt.KeyboardModifier.ControlModifier | QtCore.Qt.KeyboardModifier.ShiftModifier)
+    assert second_graphic.pos() != position
+    widget.close()
+
+
 class _DiagramGuiStub:
     """
     Minimal GUI object required by ``SchematicWidget``.

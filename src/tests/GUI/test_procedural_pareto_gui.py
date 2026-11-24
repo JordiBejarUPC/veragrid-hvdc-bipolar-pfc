@@ -120,8 +120,7 @@ def add_humber_substations(gui: VeraGridMainGUI, map_widget: GridMapWidget) -> N
             gui.circuit.add_generator(bus=bus, api_obj=dev.Generator(name=name, P=p, Pmax=p, Snom=p))
         else:
             gui.circuit.add_load(bus=bus, api_obj=dev.Load(name=name, P=p, Q=0.2 * p))
-        graphic = map_widget.add_api_substation(api_object=substation, lat=lat, lon=lon)
-        graphic.setSelected(True)
+        map_widget.add_api_substation(api_object=substation, lat=lat, lon=lon)
 
     # The dialog can only choose candidates displayed on the active map. Add
     # the same nearest existing substations used by the engine-level workflow.
@@ -145,11 +144,21 @@ def add_humber_substations(gui: VeraGridMainGUI, map_widget: GridMapWidget) -> N
     candidate_indices: List[int] = list(np.argsort(np.asarray(distances), kind="stable")[:2])
     for index in candidate_indices:
         candidate: dev.Substation = existing_substations[index]
-        map_widget.add_api_substation(
-            api_object=candidate,
-            lat=candidate.latitude,
-            lon=candidate.longitude,
-        )
+        if map_widget.graphics_manager.query(elm=candidate) is None:
+            map_widget.add_api_substation(
+                api_object=candidate,
+                lat=candidate.latitude,
+                lon=candidate.longitude,
+            )
+        else:
+            pass
+
+    # Finish map updates before making the selection used by the dialog.
+    QtWidgets.QApplication.processEvents()
+    for substation in target_substations:
+        graphic = map_widget.graphics_manager.query(elm=substation)
+        assert graphic is not None
+        graphic.setSelected(True)
 
 
 def open_dialog_and_generate(gui: VeraGridMainGUI, app: QtWidgets.QApplication) -> ProceduralGridWindow:
