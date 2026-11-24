@@ -20,6 +20,17 @@ from trunk.GridsForLoads_dynamic.gfm_load_rms_demo.gfm_load_rms_demo import (
     DemoCase,
     build_case,
 )
+from trunk.GridsForLoads_dynamic.gfm_load_rms_demo.models.external_grid import (
+    BreakerRmsModel,
+    get_grid_breaker_rms,
+)
+from trunk.GridsForLoads_dynamic.gfm_load_rms_demo.models.common import build_rms_pll
+from trunk.GridsForLoads_dynamic.gfm_load_rms_demo.models.gfm_load import (
+    get_complete_gfm_load_rms,
+)
+from trunk.GridsForLoads_dynamic.gfm_load_rms_demo.models.res_converter import (
+    get_complete_res_rms,
+)
 
 
 class RmsBlockExportRoot:
@@ -27,52 +38,73 @@ class RmsBlockExportRoot:
 
     __slots__ = (
         "block",
+        "complete_comment",
+        "component_comments_by_uid",
         "device_name",
         "device_type",
         "model_name",
+        "omitted_component_uids",
     )
 
     def __init__(
             self,
             block: Block,
+            complete_comment: str,
+            component_comments_by_uid: dict[int, str],
             device_name: str,
             device_type: DeviceType,
             model_name: str,
+            omitted_component_uids: set[int],
     ) -> None:
         """Initialize one RMS device export root.
 
         :param block: Complete RMS model assigned to the physical device.
+        :param complete_comment: Functional description stored on the complete device archive.
+        :param component_comments_by_uid: Functional descriptions indexed by component UID.
         :param device_name: Physical-device name used in generated file names.
         :param device_type: Device family stored on the complete template.
         :param model_name: Explicit reusable-model name shown in the Dynamic Library.
+        :param omitted_component_uids: Library or shared subtrees omitted from device-specific exports.
         :return: None.
         """
         self.block: Block = block
+        self.complete_comment: str = complete_comment
+        self.component_comments_by_uid: dict[int, str] = component_comments_by_uid
         self.device_name: str = device_name
         self.device_type: DeviceType = device_type
         self.model_name: str = model_name
+        self.omitted_component_uids: set[int] = omitted_component_uids
 
 
-class RmsStandaloneComponent:
-    """Describe one custom non-device block used beside an official model."""
+class RmsSharedComponentExport:
+    """Describe one reusable RMS component shared by several device hierarchies."""
 
     __slots__ = (
+        "archive_name",
         "block",
+        "comment",
         "model_name",
-        "owner_name",
     )
 
-    def __init__(self, block: Block, model_name: str, owner_name: str) -> None:
-        """Initialize one standalone RMS component export.
+    def __init__(
+            self,
+            archive_name: str,
+            block: Block,
+            comment: str,
+            model_name: str,
+    ) -> None:
+        """Initialize one shared component export.
 
-        :param block: Custom non-device block to package independently.
-        :param model_name: Explicit reusable-model name shown in the Dynamic Library.
-        :param owner_name: Physical-device context used in the generated file name.
+        :param archive_name: Stable archive file name including the ``.vgblock`` suffix.
+        :param block: Generic reusable block to export.
+        :param comment: Functional description stored with the reusable template.
+        :param model_name: Human-readable model name shown in the Dynamic Library.
         :return: None.
         """
+        self.archive_name: str = archive_name
         self.block: Block = block
+        self.comment: str = comment
         self.model_name: str = model_name
-        self.owner_name: str = owner_name
 
 
 def make_file_token(value: str) -> str:
@@ -89,72 +121,197 @@ def make_file_token(value: str) -> str:
         raise ValueError("RMS export names must not be empty")
 
 
-def collect_export_roots(case: DemoCase) -> list[RmsBlockExportRoot]:
+def collect_export_roots(
+        case: DemoCase,
+        export_var_factory: VarFactory,
+) -> tuple[list[RmsBlockExportRoot], list[RmsSharedComponentExport]]:
     """Collect only the GridForLoads-specific complete RMS device models.
 
-    Standard buses, the feeder, the voltage-dependent resistor and the ideal
-    voltage source are supplied by the VeraGrid Dynamic Library and are
+    Standard buses, the feeder, the constant-impedance disturbance load and the
+    ideal voltage source are supplied by the VeraGrid Dynamic Library and are
     intentionally omitted. Only complete GridForLoads-specific devices remain.
 
-    :param case: Fully assembled but unsimulated RMS demonstration.
-    :return: Ordered RMS device export roots.
+    The export hierarchies are rebuilt in an isolated variable factory before
+    circuit-level terminal and cross-device substitutions are applied. This
+    preserves unambiguous reusable port names such as ``gfl_vm`` and
+    ``grid_pll_vm`` instead of serializing two unrelated ports both named
+    ``Vm``.
+
+    :param case: Fully assembled but unsimulated RMS demonstration used for physical-device metadata.
+    :param export_var_factory: Isolated factory owning the reusable hierarchies.
+    :return: Ordered device roots and shared reusable component exports.
     """
     roots: list[RmsBlockExportRoot] = list()
-    roots.append(RmsBlockExportRoot(
-        block=case.res_model.template.block,
-        device_name=case.res_device.name,
-        device_type=case.res_device.device_type,
-        model_name=case.res_model.template.name,
-    ))
-    roots.append(RmsBlockExportRoot(
-        block=case.load_model.template.block,
-        device_name=case.load_device.name,
-        device_type=case.load_device.device_type,
-        model_name=case.load_model.template.name,
-    ))
-    roots.append(RmsBlockExportRoot(
-        block=case.breaker_model.template.block,
-        device_name=case.breaker_device.name,
-        device_type=case.breaker_device.device_type,
-        model_name=case.breaker_model.template.name,
-    ))
-    return roots
+    res_template: RmsModelTemplate = get_complete_res_rms(
+        vfactory=export_var_factory,
+    ).template
+    load_template: RmsModelTemplate = get_complete_gfm_load_rms(
+        vfactory=export_var_factory,
+    ).template
+    breaker_model: BreakerRmsModel = get_grid_breaker_rms(
+        vfactory=export_var_factory,
+    )
+    breaker_template: RmsModelTemplate = breaker_model.template
+    breaker_library_block_uids: set[int] = set()
+    library_block: Block
+    for library_block in breaker_model.library_blocks:
+        breaker_library_block_uids.add(library_block.uid)
 
+    # Component comments start with functional information because the Dynamic
+    # Library shows this field in a narrow column. Parent and hierarchy context
+    # is appended later by the recursive exporter.
+    res_children: list[Block] = list(res_template.block.children)
+    res_component_comments: dict[int, str] = dict({
+        res_children[0].uid: (
+            "Balanced positive-sequence dq electrical plant of the aggregated RES. "
+            "It combines the two proportional EMT reactor sections, reconstructs "
+            "the filter midpoint voltage and calculates terminal P, Q and dq current."
+        ),
+        res_children[1].uid: (
+            "Synchronous-reference-frame PLL that measures the reconstructed RES "
+            "filter-midpoint voltage and estimates its electrical angle and frequency."
+        ),
+        res_children[2].uid: (
+            "Internal grid-forming RES oscillator that supplies the nominal 50 Hz "
+            "angle and angular-frequency reference before the converter changes to GFL mode."
+        ),
+        res_children[3].uid: (
+            "Dynamic dq virtual admittance that converts midpoint-voltage error into "
+            "the RES grid-forming current reference while retaining the EMT R-X dynamics."
+        ),
+        res_children[4].uid: (
+            "Bumpless RES transition between GFM and GFL operation. It rate-limits the "
+            "mode weights and preserves phase and current continuity while blending references."
+        ),
+        res_children[5].uid: (
+            "Circular q-priority RES current limiter. It preserves the requested q-axis "
+            "current first and assigns the remaining current capacity to the d axis."
+        ),
+        res_children[6].uid: (
+            "Two-axis RES current PI controller with rotating-frame cross-coupling "
+            "compensation. It converts limited dq current references into converter voltage commands."
+        ),
+    })
 
-def collect_standalone_components(case: DemoCase) -> list[RmsStandaloneComponent]:
-    """Collect custom controls that accompany official Dynamic Library blocks.
+    load_children: list[Block] = list(load_template.block.children)
+    load_component_comments: dict[int, str] = dict({
+        load_children[0].uid: (
+            "Balanced dq electrical and DC-link plant of the grid-forming load. It retains "
+            "both AC reactor sections, the internal measurement node, converter currents, "
+            "terminal P-Q and DC-link energy dynamics."
+        ),
+        load_children[1].uid: (
+            "Grid-forming-load DC demand controller. It ramps the requested load power, "
+            "applies squared-DC-voltage feedback and converts the result into DC load current."
+        ),
+        load_children[2].uid: (
+            "Synchronous-reference-frame PLL measuring the GFM-load terminal voltage. "
+            "Its angle and frequency are used by the grid synchronizer."
+        ),
+        load_children[3].uid: (
+            "Synchronous-reference-frame PLL measuring the remote external-grid source. "
+            "It provides the grid-side angle and frequency used for synchronization."
+        ),
+        load_children[4].uid: (
+            "External-grid synchronizer for the GFM load. It compares grid and load PLLs, "
+            "applies phase/frequency tolerances and qualification time, latches breaker close "
+            "and generates the temporary frequency adjustment."
+        ),
+        load_children[5].uid: (
+            "Load-Altering Grid-Forming Mechanism (LAGFM). It converts DC-link energy and "
+            "AC/DC power imbalance into the load's internal angle and frequency."
+        ),
+        load_children[6].uid: (
+            "Minimal two-state dq realization of the validated GFM-load virtual admittance. "
+            "It converts internal-voltage error into converter current references."
+        ),
+        load_children[7].uid: (
+            "Circular q-priority current limiter for the GFM load, preserving the original "
+            "EMT controller's physical axis priority and total-current limit."
+        ),
+        load_children[8].uid: (
+            "Continuous dq current PI for the GFM load with voltage feed-forward and "
+            "rotating-frame decoupling. It produces converter d- and q-axis voltage commands."
+        ),
+    })
 
-    The external generator uses VeraGrid's official RMS ideal-voltage-source
-    model. Only its GridForLoads measurement PLL is portable user content.
+    breaker_children: list[Block] = list(breaker_template.block.children)
+    breaker_component_comments: dict[int, str] = dict({
+        breaker_children[0].uid: (
+            "Signal-controlled positive-sequence RMS Thevenin branch. Its engagement input "
+            "interpolates between 1e-8 pu open conductance and the closed 0.01+j0.10 pu "
+            "series impedance while calculating P and Q at both terminals."
+        ),
+    })
 
-    :param case: Fully assembled but unsimulated RMS demonstration.
-    :return: Ordered standalone non-device component exports.
-    :raises ValueError: If the external-source hierarchy no longer matches its declared contract.
-    """
-    external_grid_block: Block = case.external_grid_model.template.block
-    if len(external_grid_block.children) == 2:
-        pass
-    else:
-        raise ValueError(
-            "External-grid RMS composite must contain the official source equations and one PLL"
-        )
-
-    external_grid_pll: Block = external_grid_block.children[1]
-    expected_pll_name: str = "External-grid RMS PLL"
-    if external_grid_pll.name == expected_pll_name:
-        pass
-    else:
-        raise ValueError(
-            f"Expected external-grid PLL '{expected_pll_name}', found '{external_grid_pll.name}'"
-        )
-
-    return list([
-        RmsStandaloneComponent(
-            block=external_grid_pll,
-            model_name=expected_pll_name,
-            owner_name="External ideal voltage source",
+    # All three measurement locations use the same SRF-PLL equations and
+    # parameters. Export one generic definition and omit the three role-named
+    # instances from their device-specific component lists. Users instantiate
+    # this shared model once per independent measurement location.
+    shared_pll: Block = build_rms_pll(
+        vfactory=export_var_factory,
+        name="RMS PLL",
+        symbol_prefix="pll",
+    )
+    shared_components: list[RmsSharedComponentExport] = list([
+        RmsSharedComponentExport(
+            archive_name="00_rms_pll__shared_gridforloads_component.vgblock",
+            block=shared_pll,
+            comment=(
+                "Reusable synchronous-reference-frame PLL for the GridForLoads RMS model. "
+                "It converts phasor voltage magnitude and angle into an independently "
+                "estimated electrical angle and angular frequency. Instantiate it for the "
+                "RES filter midpoint, GFM-load terminal and external-grid source measurements."
+            ),
+            model_name="RMS PLL",
         ),
     ])
+
+    res_omitted_component_uids: set[int] = set((res_children[1].uid,))
+    load_omitted_component_uids: set[int] = set((
+        load_children[2].uid,
+        load_children[3].uid,
+    ))
+    roots.append(RmsBlockExportRoot(
+        block=res_template.block,
+        complete_comment=(
+            "Complete positive-sequence RMS model of the aggregated RES converter, including "
+            "its electrical plant, midpoint PLL, GFM oscillator, virtual admittance, GFM/GFL "
+            "transition, q-priority current limiter and current PI controller."
+        ),
+        component_comments_by_uid=res_component_comments,
+        device_name=case.res_device.name,
+        device_type=case.res_device.device_type,
+        model_name=res_template.name,
+        omitted_component_uids=res_omitted_component_uids,
+    ))
+    roots.append(RmsBlockExportRoot(
+        block=load_template.block,
+        complete_comment=(
+            "Complete RMS envelope of the GridForLoads grid-forming load, retaining the AC/DC "
+            "plant, demand controller, terminal and grid PLLs, synchronizer, LAGFM energy-to-"
+            "frequency law, virtual admittance, current limiter and current PI controller."
+        ),
+        component_comments_by_uid=load_component_comments,
+        device_name=case.load_device.name,
+        device_type=case.load_device.device_type,
+        model_name=load_template.name,
+        omitted_component_uids=load_omitted_component_uids,
+    ))
+    roots.append(RmsBlockExportRoot(
+        block=breaker_template.block,
+        complete_comment=(
+            "Signal-controlled fixed-dimension RMS connection between the external Thevenin "
+            "source and island PCC. It combines the switched 0.01+j0.10 pu branch with the "
+            "official rate-limited engagement used after synchronization qualification."
+        ),
+        component_comments_by_uid=breaker_component_comments,
+        device_name=case.breaker_device.name,
+        device_type=case.breaker_device.device_type,
+        model_name=breaker_template.name,
+        omitted_component_uids=breaker_library_block_uids,
+    ))
+    return roots, shared_components
 
 
 def export_one_block(
@@ -248,61 +405,75 @@ def export_component_descendants(
     child_index: int
     child_block: Block
     for child_index, child_block in enumerate(parent_block.children, start=1):
-        if child_block.uid in visited_block_uids:
+        if child_block.uid in root.omitted_component_uids:
             pass
         else:
-            visited_block_uids.add(child_block.uid)
-            if len(child_block.name.strip()) > 0:
-                child_model_name: str = child_block.name
+            if child_block.uid in visited_block_uids:
+                pass
             else:
-                raise ValueError(
-                    f"RMS component {child_index} below '{root.model_name}' has no explicit name"
+                visited_block_uids.add(child_block.uid)
+                if len(child_block.name.strip()) > 0:
+                    child_model_name: str = child_block.name
+                else:
+                    raise ValueError(
+                        f"RMS component {child_index} below '{root.model_name}' has no explicit name"
+                    )
+                component_function_comment: str | None = root.component_comments_by_uid.get(
+                    child_block.uid,
+                    None,
                 )
-            child_token: str = f"{child_index:02d}_{make_file_token(child_block.name)}"
-            child_hierarchy_tokens: list[str] = list(hierarchy_tokens)
-            child_hierarchy_tokens.append(child_token)
-            hierarchy_file_token: str = "__".join(child_hierarchy_tokens)
-            root_context_token: str = (
-                make_file_token(root.model_name)
-                + "__"
-                + make_file_token(root.device_name)
-            )
-            archive_path: Path = component_directory / (
-                hierarchy_file_token + "__" + root_context_token + ".vgblock"
-            )
-            export_one_block(
-                block=child_block,
-                model_name=child_model_name,
-                model_comment=(
-                    f"RMS non-device component from '{root.device_name}'. "
-                    f"Hierarchy: {' / '.join(child_hierarchy_tokens)}."
-                ),
-                device_type=DeviceType.NoDevice,
-                source_var_factory=source_var_factory,
-                archive_path=archive_path,
-            )
-            exported_count += 1
-            exported_count += export_component_descendants(
-                parent_block=child_block,
-                root=root,
-                hierarchy_tokens=child_hierarchy_tokens,
-                source_var_factory=source_var_factory,
-                component_directory=component_directory,
-                visited_block_uids=visited_block_uids,
-            )
+                if component_function_comment is None:
+                    raise ValueError(
+                        f"RMS component '{child_model_name}' has no functional export comment"
+                    )
+                else:
+                    pass
+                child_token: str = f"{child_index:02d}_{make_file_token(child_block.name)}"
+                child_hierarchy_tokens: list[str] = list(hierarchy_tokens)
+                child_hierarchy_tokens.append(child_token)
+                hierarchy_file_token: str = "__".join(child_hierarchy_tokens)
+                root_context_token: str = (
+                    make_file_token(root.model_name)
+                    + "__"
+                    + make_file_token(root.device_name)
+                )
+                archive_path: Path = component_directory / (
+                    hierarchy_file_token + "__" + root_context_token + ".vgblock"
+                )
+                export_one_block(
+                    block=child_block,
+                    model_name=child_model_name,
+                    model_comment=(
+                        f"{component_function_comment} "
+                        f"Used by '{root.device_name}'. "
+                        f"Hierarchy: {' / '.join(child_hierarchy_tokens)}."
+                    ),
+                    device_type=DeviceType.NoDevice,
+                    source_var_factory=source_var_factory,
+                    archive_path=archive_path,
+                )
+                exported_count += 1
+                exported_count += export_component_descendants(
+                    parent_block=child_block,
+                    root=root,
+                    hierarchy_tokens=child_hierarchy_tokens,
+                    source_var_factory=source_var_factory,
+                    component_directory=component_directory,
+                    visited_block_uids=visited_block_uids,
+                )
     return exported_count
 
 
 def export_rms_hierarchies(
         roots: list[RmsBlockExportRoot],
-        standalone_components: list[RmsStandaloneComponent],
+        shared_components: list[RmsSharedComponentExport],
         source_var_factory: VarFactory,
         output_directory: Path,
 ) -> tuple[int, int]:
     """Export every complete RMS device and its custom component hierarchy.
 
     :param roots: GridForLoads-specific RMS device roots.
-    :param standalone_components: Custom controls used with official library models.
+    :param shared_components: Generic components instantiated by more than one device role.
     :param source_var_factory: Factory owning all source blocks.
     :param output_directory: RMS export directory.
     :return: Complete-device count and component count.
@@ -314,6 +485,22 @@ def export_rms_hierarchies(
 
     device_count: int = 0
     component_count: int = 0
+
+    # Shared definitions are exported once before the device-specific trees.
+    # Their file names begin with 00 so they remain easy to find in the GUI
+    # construction workflow without pretending to belong to one device.
+    shared_component: RmsSharedComponentExport
+    for shared_component in shared_components:
+        export_one_block(
+            block=shared_component.block,
+            model_name=shared_component.model_name,
+            model_comment=shared_component.comment,
+            device_type=DeviceType.NoDevice,
+            source_var_factory=source_var_factory,
+            archive_path=component_directory / shared_component.archive_name,
+        )
+        component_count += 1
+
     root_index: int
     root: RmsBlockExportRoot
     for root_index, root in enumerate(roots, start=1):
@@ -324,10 +511,7 @@ def export_rms_hierarchies(
         export_one_block(
             block=root.block,
             model_name=root.model_name,
-            model_comment=(
-                f"Complete RMS model for '{root.device_name}' "
-                f"({root.device_type.value})."
-            ),
+            model_comment=root.complete_comment,
             device_type=root.device_type,
             source_var_factory=source_var_factory,
             archive_path=device_directory / (root_file_token + ".vgblock"),
@@ -343,25 +527,6 @@ def export_rms_hierarchies(
             visited_block_uids=visited_block_uids,
         )
 
-    standalone_index: int
-    standalone_component: RmsStandaloneComponent
-    for standalone_index, standalone_component in enumerate(standalone_components, start=1):
-        standalone_file_token: str = (
-            f"{standalone_index:02d}_{make_file_token(standalone_component.model_name)}"
-            f"__{make_file_token(standalone_component.owner_name)}"
-        )
-        export_one_block(
-            block=standalone_component.block,
-            model_name=standalone_component.model_name,
-            model_comment=(
-                f"RMS non-device component for '{standalone_component.owner_name}'. "
-                "Use it beside the official VeraGrid ideal voltage-source model."
-            ),
-            device_type=DeviceType.NoDevice,
-            source_var_factory=source_var_factory,
-            archive_path=component_directory / (standalone_file_token + ".vgblock"),
-        )
-        component_count += 1
     return device_count, component_count
 
 
@@ -371,16 +536,21 @@ def main() -> int:
     :return: Zero after the RMS archives are generated.
     """
     case: DemoCase = build_case()
-    roots: list[RmsBlockExportRoot] = collect_export_roots(case=case)
-    standalone_components: list[RmsStandaloneComponent] = collect_standalone_components(case=case)
+    export_var_factory: VarFactory = VarFactory()
+    roots: list[RmsBlockExportRoot]
+    shared_components: list[RmsSharedComponentExport]
+    roots, shared_components = collect_export_roots(
+        case=case,
+        export_var_factory=export_var_factory,
+    )
     output_directory: Path = Path(__file__).resolve().parent / "vgblock_exports_rms"
     remove_existing_archives(output_directory=output_directory)
     device_count: int
     component_count: int
     device_count, component_count = export_rms_hierarchies(
         roots=roots,
-        standalone_components=standalone_components,
-        source_var_factory=case.grid.var_factory,
+        shared_components=shared_components,
+        source_var_factory=export_var_factory,
         output_directory=output_directory,
     )
     print(

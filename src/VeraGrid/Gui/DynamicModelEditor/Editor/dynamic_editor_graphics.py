@@ -2647,23 +2647,42 @@ class PairedItem(QGraphicsPolygonItem):
 
         :return: None.
         """
-        scene = self.scene()
+        scene: QGraphicsScene | None = self.scene()
+        signal_input_item: PairedItem | None
+        paired_item: PairedItem
+
         if scene is None:
             return
         else:
             pass
 
         scene.clearSelection()
-        self.setSelected(True)
 
-        if self.paired_items:
-            for item in self.paired_items:
-                if item is not None:
-                    item.setSelected(True)
+        # The From tag owns the complete one-to-many relationship. A To tag
+        # stores only its From owner, so first resolve that owner and then select
+        # the complete family. This gives double-clicking From or any To the same
+        # deterministic result.
+        if self.is_signal_in:
+            signal_input_item = self
+        elif self.paired_items is None:
+            signal_input_item = None
+        else:
+            signal_input_item = None
+            for paired_item in self.paired_items:
+                if paired_item.is_signal_in and signal_input_item is None:
+                    signal_input_item = paired_item
                 else:
                     pass
+
+        if signal_input_item is None:
+            self.setSelected(True)
         else:
-            pass
+            signal_input_item.setSelected(True)
+            if signal_input_item.paired_items is not None:
+                for paired_item in signal_input_item.paired_items:
+                    paired_item.setSelected(True)
+            else:
+                pass
 
 
 class BlockItem(QGraphicsRectItem):

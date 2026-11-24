@@ -6721,59 +6721,99 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             signal_output_items: List[graph.PairedItem],
     ) -> None:
         """
-        Restore signal-pair relationships from persistent names and legacy UIDs.
+        Restore each To tag to exactly one From tag without merging signals.
+
+        The stable variable identity is authoritative because connecting a
+        From tag changes the variable's mutable UID and visible name. Block
+        name suffixes are retained only as a compatibility fallback for older
+        files that did not preserve the stable identity consistently.
 
         :param signal_input_items: Rebuilt From/input tags.
         :param signal_output_items: Rebuilt To/output tags.
         :return: None.
         """
-        bound_output_ids: set[int] = set()
+        bound_output_uids: set[int] = set()
         signal_input_item: graph.PairedItem
         signal_output_item: graph.PairedItem
         input_suffix: str | None
         output_suffix: str | None
-        matching_outputs: List[graph.PairedItem]
         output_var: Var | None
         input_var: Var | None
         candidate_input: graph.PairedItem | None
         candidate_count: int
 
-        # Current files preserve the pair number in From/To block names. This
-        # path is deterministic and also supports one From with multiple To tags.
-        for signal_input_item in signal_input_items:
-            input_suffix = graph.get_signal_pair_suffix(
-                block_name=signal_input_item.subsys.name,
-                is_signal_input=True,
-            )
-            matching_outputs = list()
+        # A signal pair is created from one Var object, and every duplicated To
+        # keeps that Var's non-mutable UID. Resolve outputs one by one so a To can
+        # never become associated with two different From owners.
+        for signal_output_item in signal_output_items:
+            output_var = signal_output_item.get_signal_var()
+            candidate_input = None
+            candidate_count = 0
 
-            if input_suffix is None:
+            if output_var is None:
                 pass
             else:
-                for signal_output_item in signal_output_items:
-                    output_suffix = graph.get_signal_pair_suffix(
-                        block_name=signal_output_item.subsys.name,
-                        is_signal_input=False,
-                    )
-                    if output_suffix == input_suffix:
-                        matching_outputs.append(signal_output_item)
-                        bound_output_ids.add(id(signal_output_item))
+                for signal_input_item in signal_input_items:
+                    input_var = signal_input_item.get_signal_var()
+                    if (input_var is not None
+                            and input_var.non_mutable_uid == output_var.non_mutable_uid):
+                        candidate_input = signal_input_item
+                        candidate_count += 1
                     else:
                         pass
 
-            if len(matching_outputs) > 0:
+            if candidate_input is not None and candidate_count == 1:
                 graph.bind_signal_pair_items(
-                    signal_input_item=signal_input_item,
-                    signal_output_items=matching_outputs,
+                    signal_input_item=candidate_input,
+                    signal_output_items=list((signal_output_item,)),
                 )
+                bound_output_uids.add(signal_output_item.subsys.uid)
             else:
                 pass
 
-        # Older duplicated To blocks could have lost their To-prefix because the
-        # visible variable label was saved as the block name. Use mutable UID only
-        # when it identifies exactly one From tag; ambiguous matches are ignored.
+        # Legacy files normally retain the From/To suffix even when their Var
+        # identities were serialized separately. Use it only when it selects one
+        # unique From; duplicated suffixes are deliberately left unresolved.
         for signal_output_item in signal_output_items:
-            if id(signal_output_item) in bound_output_ids:
+            if signal_output_item.subsys.uid in bound_output_uids:
+                pass
+            else:
+                output_suffix = graph.get_signal_pair_suffix(
+                    block_name=signal_output_item.subsys.name,
+                    is_signal_input=False,
+                )
+                candidate_input = None
+                candidate_count = 0
+
+                if output_suffix is None:
+                    pass
+                else:
+                    for signal_input_item in signal_input_items:
+                        input_suffix = graph.get_signal_pair_suffix(
+                            block_name=signal_input_item.subsys.name,
+                            is_signal_input=True,
+                        )
+                        if input_suffix == output_suffix:
+                            candidate_input = signal_input_item
+                            candidate_count += 1
+                        else:
+                            pass
+
+                if candidate_input is not None and candidate_count == 1:
+                    graph.bind_signal_pair_items(
+                        signal_input_item=candidate_input,
+                        signal_output_items=list((signal_output_item,)),
+                    )
+                    bound_output_uids.add(signal_output_item.subsys.uid)
+                else:
+                    pass
+
+        # Very old duplicated To blocks could lose their To-prefix. Their last
+        # usable association is the propagated mutable UID. Accept it only when
+        # exactly one From carries that UID, otherwise preserve separation by
+        # leaving the malformed legacy tag unbound.
+        for signal_output_item in signal_output_items:
+            if signal_output_item.subsys.uid in bound_output_uids:
                 pass
             else:
                 output_var = signal_output_item.get_signal_var()
@@ -11537,6 +11577,24 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     signal_in_items.append(item)
                 else:
                     signal_out_items.append(item)
+
+                # Reopening or rebuilding an editor must advance the creation
+                # counter beyond every persisted pair number. Otherwise the
+                # next drop reuses names such as From1/To1 and a later rebuild
+                # cannot use those names as an unambiguous legacy fallback.
+                signal_pair_suffix: str | None = graph.get_signal_pair_suffix(
+                    block_name=block_model.name,
+                    is_signal_input=node.tpe == "signal_in",
+                )
+                if signal_pair_suffix is not None and signal_pair_suffix.isdecimal():
+                    signal_pair_index: int = int(signal_pair_suffix)
+                    current_signal_pair_index: int = self.block_counters.get(BlockType.FROM_GOTO, 0)
+                    if signal_pair_index > current_signal_pair_index:
+                        self.block_counters[BlockType.FROM_GOTO] = signal_pair_index
+                    else:
+                        pass
+                else:
+                    pass
             elif block_type == BlockType.SUM or block_type == BlockType.PRODUCT:
                 count: int = self.block_counters.get(block_type, 0) + 1
                 if len(block_model.in_vars) <= 3:

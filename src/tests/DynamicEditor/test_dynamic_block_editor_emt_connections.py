@@ -198,6 +198,35 @@ def _dispose_editor(editor: DynamicBlockEditorGUI) -> None:
     gc.collect()
 
 
+def _build_empty_signal_pair_editor() -> DynamicBlockEditorGUI:
+    """
+    Build an internal editor with no device-interface wiring for pair tests.
+
+    :return: Editor whose working block can receive standalone signal pairs.
+    """
+    circuit: MultiCircuit = gce.MultiCircuit(Sbase=100.0, fbase=50.0)
+    bus: gce.Bus = gce.Bus(name="Signal pair bus", Vnom=10.0)
+    load: Load = gce.Load(name="Signal pair load")
+    working_block: Block = Block(name="signal_pair_container")
+    circuit.add_bus(bus)
+    circuit.add_load(bus=bus, api_obj=load)
+
+    # An internal editor is sufficient here because signal-pair ownership is a
+    # canvas concern and must not depend on root device connector generation.
+    return DynamicBlockEditorGUI(
+        var_factory=circuit.var_factory,
+        current_block=working_block,
+        root_block=working_block,
+        api_object=load,
+        current_theme="Light",
+        circuit=circuit,
+        mode=DynamicSimulationMode.EMT,
+        templates_list=list(),
+        is_root_editor=False,
+        modal=False,
+    )
+
+
 def _build_phase_bus_block(name: str,
                            mask: list[bool],
                            is_dc: bool = False) -> Block:
@@ -2807,5 +2836,157 @@ def test_branch_template_open_keeps_from_and_to_voltage_refs_separate() -> None:
         assert VarPowerFlowReferenceType.vt_A in input_refs
         assert VarPowerFlowReferenceType.vt_B in input_refs
         assert VarPowerFlowReferenceType.vt_C in input_refs
+    finally:
+        _dispose_editor(editor)
+
+
+def test_signal_pair_rebuild_keeps_duplicate_name_suffixes_separate() -> None:
+    """
+    Keep distinct signal identities separate when legacy names collide.
+
+    :return: None.
+    """
+    _get_app()
+    editor: DynamicBlockEditorGUI = _build_empty_signal_pair_editor()
+    try:
+        first_pair: tuple[graph.PairedItem, graph.PairedItem] | None = editor.create_signal_pair_item(
+            x_pos=100.0,
+            y_pos=100.0,
+        )
+        second_pair: tuple[graph.PairedItem, graph.PairedItem] | None = editor.create_signal_pair_item(
+            x_pos=300.0,
+            y_pos=100.0,
+        )
+        assert first_pair is not None
+        assert second_pair is not None
+        duplicated_first_output: graph.PairedItem | None = graph.duplicate_paired_item(first_pair[1])
+        assert duplicated_first_output is not None
+
+        first_input: graph.PairedItem = first_pair[0]
+        second_input: graph.PairedItem = second_pair[0]
+        second_output: graph.PairedItem = second_pair[1]
+        first_var: Var | None = first_input.get_signal_var()
+        second_var: Var | None = second_input.get_signal_var()
+        assert first_var is not None
+        assert second_var is not None
+        first_identity: int = first_var.non_mutable_uid
+        second_identity: int = second_var.non_mutable_uid
+
+        # Reproduce a document created after the editor counter was reset: two
+        # independent families carry the same From1/To1 presentation suffix.
+        second_input.subsys.name = first_input.subsys.name
+        second_output.subsys.name = first_pair[1].subsys.name
+        editor.rebuild_scene_from_diagram()
+
+        rebuilt_inputs: list[graph.PairedItem] = list()
+        scene_item: QtWidgets.QGraphicsItem
+        for scene_item in editor.scene.items():
+            if isinstance(scene_item, graph.PairedItem) and scene_item.is_signal_in:
+                rebuilt_inputs.append(scene_item)
+            else:
+                pass
+
+        assert len(rebuilt_inputs) == 2
+        rebuilt_input: graph.PairedItem
+        rebuilt_identities: set[int] = set()
+        for rebuilt_input in rebuilt_inputs:
+            rebuilt_var: Var | None = rebuilt_input.get_signal_var()
+            assert rebuilt_var is not None
+            rebuilt_identities.add(rebuilt_var.non_mutable_uid)
+            assert rebuilt_input.paired_items is not None
+            expected_output_count: int = 2 if rebuilt_var.non_mutable_uid == first_identity else 1
+            assert len(rebuilt_input.paired_items) == expected_output_count
+            paired_item: graph.PairedItem
+            for paired_item in rebuilt_input.paired_items:
+                paired_var: Var | None = paired_item.get_signal_var()
+                assert paired_var is not None
+                assert paired_var.non_mutable_uid == rebuilt_var.non_mutable_uid
+
+        assert rebuilt_identities == set((first_identity, second_identity))
+
+        # Selecting from either side must highlight only this pair family. In
+        # particular, selecting one To must include its sibling Tos through the
+        # authoritative From owner without reaching another signal identity.
+        first_rebuilt_input: graph.PairedItem | None = None
+        for rebuilt_input in rebuilt_inputs:
+            rebuilt_var = rebuilt_input.get_signal_var()
+            if rebuilt_var is not None and rebuilt_var.non_mutable_uid == first_identity:
+                first_rebuilt_input = rebuilt_input
+            else:
+                pass
+        assert first_rebuilt_input is not None
+        assert first_rebuilt_input.paired_items is not None
+        first_rebuilt_output: graph.PairedItem = first_rebuilt_input.paired_items[0]
+        first_rebuilt_output.select_group()
+        selected_pair_items: list[graph.PairedItem] = list()
+        for scene_item in editor.scene.selectedItems():
+            if isinstance(scene_item, graph.PairedItem):
+                selected_pair_items.append(scene_item)
+            else:
+                pass
+        assert len(selected_pair_items) == 3
+        for scene_item in selected_pair_items:
+            selected_var: Var | None = scene_item.get_signal_var()
+            assert selected_var is not None
+            assert selected_var.non_mutable_uid == first_identity
+
+        # Deleting one From family must leave the other family materialized.
+        input_to_remove: graph.PairedItem | None = None
+        for rebuilt_input in rebuilt_inputs:
+            rebuilt_var = rebuilt_input.get_signal_var()
+            if rebuilt_var is not None and rebuilt_var.non_mutable_uid == first_identity:
+                input_to_remove = rebuilt_input
+            else:
+                pass
+        assert input_to_remove is not None
+        editor.remove_block_item(input_to_remove)
+
+        remaining_pair_items: list[graph.PairedItem] = list()
+        for scene_item in editor.scene.items():
+            if isinstance(scene_item, graph.PairedItem):
+                remaining_pair_items.append(scene_item)
+            else:
+                pass
+        assert len(remaining_pair_items) == 2
+        for scene_item in remaining_pair_items:
+            remaining_var: Var | None = scene_item.get_signal_var()
+            assert remaining_var is not None
+            assert remaining_var.non_mutable_uid == second_identity
+    finally:
+        _dispose_editor(editor)
+
+
+def test_signal_pair_rebuild_advances_creation_counter_to_persisted_maximum() -> None:
+    """
+    Allocate a fresh pair suffix after every pair restored from the diagram.
+
+    :return: None.
+    """
+    _get_app()
+    editor: DynamicBlockEditorGUI = _build_empty_signal_pair_editor()
+    try:
+        first_pair: tuple[graph.PairedItem, graph.PairedItem] | None = editor.create_signal_pair_item(
+            x_pos=100.0,
+            y_pos=100.0,
+        )
+        second_pair: tuple[graph.PairedItem, graph.PairedItem] | None = editor.create_signal_pair_item(
+            x_pos=300.0,
+            y_pos=100.0,
+        )
+        assert first_pair is not None
+        assert second_pair is not None
+
+        # A newly constructed editor starts its runtime counters from zero, so
+        # rebuilding must recover the highest suffix from persisted blocks.
+        editor.block_counters.clear()
+        editor.rebuild_scene_from_diagram()
+        third_pair: tuple[graph.PairedItem, graph.PairedItem] | None = editor.create_signal_pair_item(
+            x_pos=500.0,
+            y_pos=100.0,
+        )
+
+        assert third_pair is not None
+        assert third_pair[0].subsys.name == "From3"
+        assert third_pair[1].subsys.name == "To3"
     finally:
         _dispose_editor(editor)
