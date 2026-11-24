@@ -623,6 +623,134 @@ La orientación sigue el terminal físico de cada rama. Para el equivalente ElmV
 
 Trabajo VM100 `6919e49b9f9f4ff6b86927767ea791a1`. [Convenciones de potencia trifásica en DIgSILENT](https://www.digsilent.de/en/faq-reader-powerfactory/how-are-the-apparent-power-parameters-calculated.html)
 
+## Prueba RMS con la fuente compensada y los dos ajustes de inicialización
+
+Los tres ajustes se aplicaron en memoria al DGS de referencia antes de construir el problema RMS. La fuente conserva su impedancia y usa una tensión interna de 1,007995511426962 p.u., calculada con la potencia de PowerFactory en su terminal. Se conservaron las sustituciones algebraicas y las semillas d/q de los cuatro filtros.
+
+El flujo convergió con BUS2 en 0.999999548165 p.u. Se guardó y comparó el estado tras la proyección algebraica, con residuo 2.33868e-10, antes de llamar al integrador. La muestra inicial del integrador coincidió exactamente con ese estado.
+
+Con las tolerancias absoluta y relativa de 1e-8, 36 declaraciones coinciden con PowerFactory, 70 difieren y 5 carecen de lectura emparejada. El caso sin eventos se intentó hasta 0,1 s con paso de 1 ms. Newton agotó las 1000 iteraciones en el primer paso, con un residuo de 25,352389803812184. La única muestra aceptada fue t=0.
+
+| Instancia | Variable PowerFactory | PowerFactory tras ComInc | Variable VeraGrid | VeraGrid tras la proyección | Resultado |
+|---|---|---:|---|---:|---|
+| GSC inner-loop and internal voltage (`947/949`) | `x` | -0.000429812303534 | `Kp+Ki/s__x` | 0 | Difiere |
+| GSC inner-loop and internal voltage (`947/949`) | `x1` | -0.012585011341 | `Kp+Ki/s__x` | 0 | Difiere |
+| GSC inner-loop and internal voltage (`947/949`) | `x2` | 0.475756343664 | `1/(1+sT)__x` | 0 | Difiere |
+| GSC inner-loop and internal voltage (`947/949`) | `x3` | -0.0210131107208 | `1/(1+sT)__x` | 0 | Difiere |
+| GSC inner-loop and internal voltage (`947/949`) | `El_dg0` | 1.87628567605 | `El_dg0` | 1.05147608703 | Difiere |
+| GSC inner-loop and internal voltage (`947/949`) | `El_qg0` | -0.0697971305663 | `El_qg0` | 0 | Difiere |
+| LV voltage regulator secondary / FRT (`947/950/373`) | `FRT` | — | `FRT` | — | Sin lectura emparejada |
+| LV voltage regulator secondary / FRT (`947/950/373`) | `x` | — | `FRT__x` | — | Sin lectura emparejada |
+| LV voltage regulator / FRT (`947/951/381`) | `FRT` | — | `FRT` | — | Sin lectura emparejada |
+| LV voltage regulator / FRT (`947/951/381`) | `x` | — | `FRT__x` | — | Sin lectura emparejada |
+| P->Ird_ref (`947/952`) | `Vs_dg` | 1.87628567605 | `dpos` | 1.05147608703 | Difiere |
+| P->Ird_ref (`947/952`) | `Vs_qg` | -0.0697971305663 | `qpos` | 0 | Difiere |
+| P->Ird_ref (`947/952`) | `o2` | 1.87758344091 | `mag` | 1.05147608703 | Difiere |
+| PLL_Uq (`947/953`) | `yi1` | -2.81980407488 | `yo` | 0 | Difiere |
+| PLL_Uq (`947/953`) | `x` | -0.0279188522265 | `Kp+Ki/s__x` | 0 | Difiere |
+| PLL_Uq (`947/953`) | `x1` | 0.0714346708096 | `1/s__x` | 0.0540927287688 | Difiere |
+| PLL_Uq (`947/953`) | `x2` | -0.0697971305663 | `1/(1+sT)__x` | 0 | Difiere |
+| PLL_Uq (`947/953`) | `Fmeas` | 59.5512142429 | `Fmeas` | 60 | Difiere |
+| PLL_Uq (`947/953`) | `fmeas` | 0.992520237382 | `fmeas` | 1 | Difiere |
+| PLL_Uq (`947/953`) | `w_pu` | 1 | — | — | Sin lectura emparejada |
+| PLL_Uq (`947/953`) | `wt` | 0.0714346708096 | `yo` | 0.0540927287688 | Difiere |
+| PLL_Uq (`947/953`) | `Uq` | -0.0802667001512 | `Uq` | -0.0273905513061 | Difiere |
+| PLL_Uq (`947/953`) | `deta_Cita` | 0.0714346708096 | `deta_Cita` | 0.0540927287688 | Difiere |
+| PLL_Uq (`947/953`) | `sinwt` | 0.0713739321668 | `sinwt` | 0.0540663531971 | Difiere |
+| PLL_Uq (`947/953`) | `coswt` | 0.997449628707 | `coswt` | 0.998537345046 | Difiere |
+| Rotor current limiter pos (`947/954`) | `Igcd_ref_out` | -0.141479068397 | `Igcd_ref_out` | 9.90430407922e-33 | Difiere |
+| Rotor current limiter pos (`947/954`) | `Igcq_ref_out` | 0 | `Igcq_ref_out` | 0 | Coincide |
+| Rotor current limiter pos (`947/954`) | `FRT` | 0 | `FRT` | 0 | Coincide |
+| Rotor current limiter pos (`947/954`) | `Igcq_pos_ref` | 0 | `Igcq_ref` | 0 | Coincide |
+| Rotor current limiter (`947/955`) | `FRT` | 0 | `FRT` | 0 | Coincide |
+| Rotor current limiter (`947/955`) | `Ird_ref_out` | 0.42424304922 | `Ird_ref_out` | 0.757555719963 | Difiere |
+| Rotor current limiter (`947/955`) | `Ird_pos_ref` | 0.42424304922 | `Ird_ref` | 0.757555719963 | Difiere |
+| Rotor current limiter (`947/955`) | `Irq_ref_out` | 1.12250516043 | `Irq_ref_out` | -0.253235652035 | Difiere |
+| Rotor current limiter (`947/955`) | `Irq_pos_ref` | 1.21666570866 | `Iqref` | -0.253235652035 | Difiere |
+| Rotor state and internal voltage (`947/956`) | `x1` | -0.00016437959865 | `Kp+Ki/s__x` | 0 | Difiere |
+| Rotor state and internal voltage (`947/956`) | `x2` | -0.000416294421097 | `Kp+Ki/s__x` | 0 | Difiere |
+| Rotor state and internal voltage (`947/956`) | `x3` | -3.70675948724e-05 | `1/s__x` | 0 | Difiere |
+| Rotor state and internal voltage (`947/956`) | `x4` | -9.3874380249e-05 | `1/s__x` | 0 | Difiere |
+| Rotor state and internal voltage (`947/956`) | `Ir_dg0` | -0.95361531835 | `Ir_dg0` | 0.107886781375 | Difiere |
+| Rotor state and internal voltage (`947/956`) | `Ir_qg0` | 2.40916749081 | `Ir_qg0` | 0.00387864449388 | Difiere |
+| Vdc calc (`947/957`) | `x` | 1229.36630666 | `1/s__x` | 1150 | Difiere |
+| Vdc calc (`947/957`) | `Vdc0` | 1229.36630666 | `Vdc0` | 1150 | Difiere |
+| Vdc calc (`947/957`) | `Pr` | 20149731.6976 | `Pr0` | 31078.9372761 | Difiere |
+| Vdc calc (`947/957`) | `Pl` | 266073520.718 | `Pl0` | -9998172.08637 | Difiere |
+| Vdc controller (`947/958`) | `x` | -0.00345070898529 | `Kp+Ki/s__x` | 0 | Difiere |
+| Vdc controller (`947/958`) | `Vdc` | 1229.36630666 | `Vdc0` | 1150 | Difiere |
+| Vdc controller (`947/958`) | `Igcd_ref` | -0.141479068397 | `Igcd_ref` | -5.00406841203e-34 | Difiere |
+| ab->dq_Igsc (`947/959`) | `x6` | 0.94448339231 | `LPF__x` | -0.0570522080891 | Difiere |
+| ab->dq_Igsc (`947/959`) | `x7` | 2.51700226821 | `LPF__x` | -0.000928927304109 | Difiere |
+| ab->dq_Igsc (`947/959`) | `x8` | 0 | `LPF__x` | 0 | Coincide |
+| ab->dq_Igsc (`947/959`) | `x9` | 0 | `LPF__x` | 0 | Coincide |
+| ab->dq_Igsc (`947/959`) | `dpos` | 0.94448339231 | `dpos` | -0.0570522080891 | Difiere |
+| ab->dq_Igsc (`947/959`) | `qpos` | 2.51700226821 | `qpos` | -0.000928927304109 | Difiere |
+| ab->dq_Igsc (`947/959`) | `dneg` | 0 | `dneg` | 0 | Coincide |
+| ab->dq_Igsc (`947/959`) | `qneg` | 0 | `qneg` | 0 | Coincide |
+| ab->dq_Igsc (`947/959`) | `sinphi` | 0.0713739321668 | `sinwt` | 0.0540663531971 | Difiere |
+| ab->dq_Igsc (`947/959`) | `cosphi` | 0.997449628707 | `coswt` | 0.998537345046 | Difiere |
+| ab->dq_Igsc (`947/959`) | `sinphi2` | 0 | `sinphi2` | 0 | Coincide |
+| ab->dq_Igsc (`947/959`) | `cosphi2` | 0 | `cosphi2` | 0 | Coincide |
+| ab->dq_Igsc (`947/959`) | `xr_neg` | 0 | `xr_neg` | 0 | Coincide |
+| ab->dq_Igsc (`947/959`) | `xi_neg` | 0 | `xi_neg` | 0 | Coincide |
+| ab->dq_Istator (`947/960`) | `x6` | 1.00140990372 | `LPF__x` | -0.11383915552 | Difiere |
+| ab->dq_Istator (`947/960`) | `x7` | -2.55429045785 | `LPF__x` | -0.00409263867285 | Difiere |
+| ab->dq_Istator (`947/960`) | `x8` | 0 | `LPF__x` | 0 | Coincide |
+| ab->dq_Istator (`947/960`) | `x9` | 0 | `LPF__x` | 0 | Coincide |
+| ab->dq_Istator (`947/960`) | `dpos` | 1.00140990372 | `dpos` | -0.11383915552 | Difiere |
+| ab->dq_Istator (`947/960`) | `qpos` | -2.55429045785 | `qpos` | -0.00409263867285 | Difiere |
+| ab->dq_Istator (`947/960`) | `dneg` | 0 | `dneg` | 0 | Coincide |
+| ab->dq_Istator (`947/960`) | `qneg` | 0 | `qneg` | 0 | Coincide |
+| ab->dq_Istator (`947/960`) | `sinphi` | 0.0713739321668 | `sinwt` | 0.0540663531971 | Difiere |
+| ab->dq_Istator (`947/960`) | `cosphi` | 0.997449628707 | `coswt` | 0.998537345046 | Difiere |
+| ab->dq_Istator (`947/960`) | `sinphi2` | 0 | `sinphi2` | 0 | Coincide |
+| ab->dq_Istator (`947/960`) | `cosphi2` | 0 | `cosphi2` | 0 | Coincide |
+| ab->dq_Istator (`947/960`) | `xr_neg` | 0 | `xr_neg` | 0 | Coincide |
+| ab->dq_Istator (`947/960`) | `xi_neg` | 0 | `xi_neg` | 0 | Coincide |
+| ab->dq_Vgsc (`947/961`) | `x6` | 1.02916465957 | `LPF__x` | 1.0527371292 | Difiere |
+| ab->dq_Vgsc (`947/961`) | `x7` | -0.011516068417 | `LPF__x` | 0.0378470190508 | Difiere |
+| ab->dq_Vgsc (`947/961`) | `x8` | 0 | `LPF__x` | 0 | Coincide |
+| ab->dq_Vgsc (`947/961`) | `x9` | 0 | `LPF__x` | 0 | Coincide |
+| ab->dq_Vgsc (`947/961`) | `dpos` | 1.02916465957 | `dpos` | 1.0527371292 | Difiere |
+| ab->dq_Vgsc (`947/961`) | `qpos` | -0.011516068417 | `qpos` | 0.0378470190508 | Difiere |
+| ab->dq_Vgsc (`947/961`) | `dneg` | 0 | `dneg` | 0 | Coincide |
+| ab->dq_Vgsc (`947/961`) | `qneg` | 0 | `qneg` | 0 | Coincide |
+| ab->dq_Vgsc (`947/961`) | `sinphi` | 0.0713739321668 | `sinwt` | 0.0540663531971 | Difiere |
+| ab->dq_Vgsc (`947/961`) | `cosphi` | 0.997449628707 | `coswt` | 0.998537345046 | Difiere |
+| ab->dq_Vgsc (`947/961`) | `sinphi2` | 0 | `sinphi2` | 0 | Coincide |
+| ab->dq_Vgsc (`947/961`) | `cosphi2` | 0 | `cosphi2` | 0 | Coincide |
+| ab->dq_Vgsc (`947/961`) | `xr_neg` | 0 | `xr_neg` | 0 | Coincide |
+| ab->dq_Vgsc (`947/961`) | `xi_neg` | 0 | `xi_neg` | 0 | Coincide |
+| ab->dq_Vs (`947/962`) | `x6` | 1.87628567605 | `LPF__x` | 1.05147608703 | Difiere |
+| ab->dq_Vs (`947/962`) | `x7` | -0.0697971305663 | `LPF__x` | 0 | Difiere |
+| ab->dq_Vs (`947/962`) | `x8` | 0 | `LPF__x` | 0 | Coincide |
+| ab->dq_Vs (`947/962`) | `x9` | 0 | `LPF__x` | 0 | Coincide |
+| ab->dq_Vs (`947/962`) | `dpos` | 1.87628567605 | `dpos` | 1.05147608703 | Difiere |
+| ab->dq_Vs (`947/962`) | `qpos` | -0.0697971305663 | `qpos` | 0 | Difiere |
+| ab->dq_Vs (`947/962`) | `dneg` | 0 | `dneg` | 0 | Coincide |
+| ab->dq_Vs (`947/962`) | `qneg` | 0 | `qneg` | 0 | Coincide |
+| ab->dq_Vs (`947/962`) | `sinphi` | 0.0713739321668 | `sinwt` | 0.0540663531971 | Difiere |
+| ab->dq_Vs (`947/962`) | `cosphi` | 0.997449628707 | `coswt` | 0.998537345046 | Difiere |
+| ab->dq_Vs (`947/962`) | `sinphi2` | 0 | `sinphi2` | 0 | Coincide |
+| ab->dq_Vs (`947/962`) | `cosphi2` | 0 | `cosphi2` | 0 | Coincide |
+| ab->dq_Vs (`947/962`) | `xr_neg` | 0 | `xr_neg` | 0 | Coincide |
+| ab->dq_Vs (`947/962`) | `xi_neg` | 0 | `xi_neg` | 0 | Coincide |
+| dq->ab_PLL_GSC (`947/963`) | `ur_RSC` | 1.87648214659 | `ur_Out` | 1.04993814033 | Difiere |
+| dq->ab_PLL_GSC (`947/963`) | `ui_RSC` | 0.0642987645998 | `ui_Out` | 0.0568494774999 | Difiere |
+| dq->ab_PLL_GSC (`947/963`) | `Vd_ref` | 1.87628567605 | `El_dg0` | 1.05147608703 | Difiere |
+| dq->ab_PLL_GSC (`947/963`) | `Vq_ref` | -0.0697971305663 | `El_qg0` | 0 | Difiere |
+| dq->ab_PLL_stator (`947/964`) | `ur_RSC` | 0.0343990598378 | `ur_Out` | -5.60778737559e-21 | Difiere |
+| dq->ab_PLL_stator (`947/964`) | `ui_RSC` | -0.0108158669927 | `ui_Out` | 7.2542760931e-22 | Difiere |
+| dq->ab_PLL_stator (`947/964`) | `Vd_ref` | 0.0335393585061 | `Es_dg0` | -5.56883384586e-21 | Difiere |
+| dq->ab_PLL_stator (`947/964`) | `Vq_ref` | -0.0132434786795 | `Es_qg0` | 1.11035234029e-21 | Difiere |
+
+## Prueba con valores de PowerFactory impuestos al vector inicial
+
+Se importó el DGS con la fuente compensada. Después de construir el problema RMS se reemplazaron las variables emparejadas por las lecturas locales de PowerFactory tras ComInc. No se volvieron a aplicar las sustituciones algebraicas ni las semillas de los filtros. El emparejamiento usó la instancia DGS y la estructura del bloque. Se sustituyeron 31 estados diferenciales, 233 variables algebraicas y 16 parámetros de ejecución. De 476 lecturas DSL, 342 se asociaron a los 280 UID y 134 quedaron sin correspondencia. Las lecturas de red no se volcaron en el vector porque se conservaron los resultados del flujo compensado.
+
+El máximo residuo algebraico antes de proyectar fue 2.9195852. La proyección normal de VeraGrid terminó correctamente y modificó 42 de los valores impuestos en el vector. Backward Euler aceptó la muestra inicial y agotó 1000 iteraciones a 0,001 s, con residuo de 116,08371137339054. Por tanto, el integrador todavía falló con todos los estados diferenciales inicializados desde PowerFactory. La prueba no cubre un vector completo idéntico al de PowerFactory.
+
 ## Fuentes y alcance
 
 - Se revisaron las declaraciones `inc(...)` que corresponden a instancias del compuesto RMS exportado, incluidas las macros anidadas. Las variables sin declaración explícita y los modelos de otras plantillas del PFD quedan fuera de la tabla.

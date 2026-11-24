@@ -335,7 +335,9 @@ def run_hvdc_vdc_control_simulation(
         "v_grid_2_a": get_signal(problem, bus_grid_2.emt_model, "v_A", trajectory),
         "v_grid_2_b": get_signal(problem, bus_grid_2.emt_model, "v_B", trajectory),
         "v_grid_2_c": get_signal(problem, bus_grid_2.emt_model, "v_C", trajectory),
-        "p_ctrl": get_signal(problem, dc_line_mdl, "Pctrl", trajectory),
+        # Only the controlled line has a PI output. Keep the passive signal at zero.
+        "p_ctrl": (get_signal(problem, dc_line_mdl, "Pctrl", trajectory) if use_line_vdc_control
+                   else np.zeros(time_s.shape, dtype=np.float64)),
         "p_f_dc": get_signal(problem, dc_line_mdl, "p_f_dc", trajectory),
         "p_t_dc": get_signal(problem, dc_line_mdl, "p_t_dc", trajectory),
         "p_vsc2": get_signal(problem, converter_2_mdl, "P", trajectory),
