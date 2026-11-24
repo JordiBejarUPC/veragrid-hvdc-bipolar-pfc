@@ -371,6 +371,10 @@ def update_load_data(data: LoadData,
         else:
             i = int(data.bus_idx[ii])
 
+            # LoadData uses the consumption-positive convention. A static generator
+            # injects power, so its scheduled P and Q are stored with opposite signs.
+            # The load-data arrays were cleared before processing the devices, making
+            # this assignment independent of the previously compiled time step.
             data.S[ii] -= elm.get_S_at(t_idx, scn_idx=scn_idx)
             data.active[ii] = elm.get_active_at(t_idx, scn_idx=scn_idx)
             data.cost[ii] = elm.get_Cost_at(t_idx, scn_idx=scn_idx)
@@ -464,12 +468,19 @@ def update_load_data(data: LoadData,
                 data.S[ii] /= 1000.0
                 data.cost[ii] /= 1000.0
 
-            # reactive power-sharing data
+            # q_fixed is an injected reactive power used when sharing the solved bus
+            # reactive power among voltage-controlling devices. Convert from the
+            # consumption-positive LoadData convention by negating the stored Q.
+            # For example, a generator injecting 1 Mvar is stored as -1 Mvar in
+            # data.S; subtracting that value contributes +1 Mvar to the bus total.
+            # The conversion above has already put this value in Mvar when use_kw is set.
+            #
+            # A Q-V droop generator starts from the same scheduled Q reference. The
+            # power-flow calculation applies its voltage-dependent change separately,
+            # so both droop and fixed-Q generators contribute their reference with the
+            # same sign here. Exclude inactive units from the bus total.
             if data.active[ii]:
-                if data.q_droop[ii] > 0.0:
-                    bus_data.q_fixed[i] -= data.S[ii].imag
-                else:
-                    bus_data.q_fixed[i] += data.S[ii].imag
+                bus_data.q_fixed[i] -= data.S[ii].imag
                 # bus_data.ii_fixed[i] += data.I[ii].imag
                 # bus_data.b_fixed[i] += data.Y[ii].imag
 
