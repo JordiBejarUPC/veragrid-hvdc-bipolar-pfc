@@ -73,7 +73,6 @@ def test_every_gui_preference_has_a_persistence_path(qt_app: QtWidgets.QApplicat
         resultsReportTextEdit="Generated study report",
         diagram_step_slider="Selected time point in the current circuit",
         db_step_slider="Selected time point in the current circuit",
-        sourceCodeNameLineEdit="Current script name",
         diagramSearchLineEdit="Transient diagram search",
         device_tree_search_lineEdit="Transient device search",
         smart_search_lineEdit="Transient data search",

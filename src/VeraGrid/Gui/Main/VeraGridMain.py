@@ -20,7 +20,8 @@ from PySide6.QtCore import QDirIterator, QResource
 from PySide6.QtSvg import QSvgRenderer
 from VeraGrid.Gui.i18n import ApplicationTranslator, read_saved_language
 from VeraGrid.Gui.update_gui_all import update_all_icons
-from VeraGrid.Gui.Main.SubClasses.Scripting.scripting import ScriptingMain
+from VeraGrid.Gui.Main.SubClasses.io import IoMain
+from VeraGrid.Gui.Scripting.scripting import ScriptingWindow
 from VeraGrid.Gui.OperatorsView.operator_view import OperatorView
 from VeraGrid.Gui.messages import yes_no_question
 from VeraGrid.Gui.dialog_lifecycle import is_dialog_available
@@ -146,7 +147,7 @@ def write_runtime_state_log(window: "VeraGridMainGUI", title: str) -> None:
 # Main Window
 ########################################################################################################################
 
-class VeraGridMainGUI(ScriptingMain):
+class VeraGridMainGUI(IoMain):
     """
     MainGUI
     """
@@ -157,7 +158,8 @@ class VeraGridMainGUI(ScriptingMain):
         """
 
         # create main window
-        ScriptingMain.__init__(self, parent=None)
+        IoMain.__init__(self, parent=None)
+        self.ui.actionScripting.triggered.connect(self.show_scripting_window)
         if translation_controller is not None:
             self.set_translation_controller(translation_controller)
         else:
@@ -208,6 +210,26 @@ class VeraGridMainGUI(ScriptingMain):
         # global delete function
         self.ui.actionClear_cache.triggered.connect(self.clear_cache)
         self.ui.actionOperator_View.toggled.connect(self.set_operator_view_visible)
+
+    def show_scripting_window(self) -> None:
+        """Open or raise the managed scripting window.
+
+        :return: None.
+        """
+        window: QtWidgets.QMainWindow | QtWidgets.QDialog | None = self.window_manager.get("scripting")
+        if window is None:
+            scripting_window: ScriptingWindow = ScriptingWindow(app=self, parent=self)
+            scripting_window.setFont(self.font())
+            if self.isVisible():
+                scripting_window.resize(self.ui.mainTabWidget.currentWidget().size())
+            else:
+                pass
+            self.ui.dark_mode_checkBox.toggled.connect(scripting_window.recolour_script_editors)
+            scripting_window.recolour_script_editors(self.ui.dark_mode_checkBox.isChecked())
+            window = scripting_window
+        else:
+            pass
+        self.window_manager.show(win=window, key="scripting", delete_on_close=False)
 
     @QtCore.Slot(bool)
     def set_operator_view_visible(self, is_visible: bool) -> None:

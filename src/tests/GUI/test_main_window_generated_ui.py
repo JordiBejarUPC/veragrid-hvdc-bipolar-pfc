@@ -5,8 +5,12 @@
 from typing import Tuple
 
 from PySide6 import QtCore, QtWidgets
+from shiboken6 import isValid
 
 from VeraGrid.Gui.Main.MainWindow import Ui_mainWindow
+from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
+from VeraGrid.Gui.Scripting.scripting import ScriptingWindow
+from VeraGrid.Gui.Main.SubClasses.window_manager import WindowManager
 
 
 def get_splitter_section_hint(splitter: QtWidgets.QSplitter, section_index: int) -> int:
@@ -73,6 +77,54 @@ def build_main_window() -> Tuple[QtWidgets.QMainWindow, Ui_mainWindow]:
     ui: Ui_mainWindow = Ui_mainWindow()
     ui.setupUi(window)
     return window, ui
+
+
+def test_scripting_window_lifecycle(qt_app: QtWidgets.QApplication) -> None:
+    """Open, reuse, close and reopen the managed scripting window.
+
+    :param qt_app: Shared Qt application.
+    :return: None.
+    """
+    main: QtWidgets.QMainWindow = QtWidgets.QMainWindow()
+    main.ui = Ui_mainWindow()
+    main.ui.setupUi(main)
+    main.window_manager = WindowManager(main_window=main)
+    main.circuit = object()
+    assert main.ui.actionScripting in main.ui.toolBar.actions()
+    assert main.ui.actionScripting in main.ui.menuUtils.actions()
+
+    VeraGridMainGUI.show_scripting_window(main)
+    first: QtWidgets.QMainWindow | QtWidgets.QDialog | None = main.window_manager.get("scripting")
+    assert isinstance(first, ScriptingWindow)
+    assert first.font() == main.font()
+    console: QtWidgets.QWidget = first.console
+    editor: QtWidgets.QWidget = first.code_editor
+    model: QtCore.QObject = first.python_fs_model
+    first.code_editor.setPlainText("preserved script")
+    VeraGridMainGUI.show_scripting_window(main)
+    assert main.window_manager.get("scripting") is first
+    assert first.close()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    qt_app.processEvents()
+    assert isValid(first)
+    assert not first.isVisible()
+    assert main.window_manager.get("scripting") is first
+
+    VeraGridMainGUI.show_scripting_window(main)
+    second: QtWidgets.QMainWindow | QtWidgets.QDialog | None = main.window_manager.get("scripting")
+    assert isinstance(second, ScriptingWindow)
+    assert second is first
+    assert second.isVisible()
+    assert first.code_editor.toPlainText() == "preserved script"
+    assert main.window_manager.close_all()
+    assert isValid(first)
+    main.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    qt_app.processEvents()
+    assert not isValid(second)
+    assert not isValid(console)
+    assert not isValid(editor)
+    assert not isValid(model)
 
 
 def test_refresh_translated_splitter_layouts_respects_updated_widget_hints(qt_app: object) -> None:

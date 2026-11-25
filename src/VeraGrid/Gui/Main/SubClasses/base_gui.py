@@ -49,8 +49,6 @@ from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import Dy
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_window import DynamicEditorWorkspaceWindow
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_session import DynamicEditorWorkspaceSession
 from VeraGrid.Gui.Diagrams.generic_graphics import is_dark_mode
-from VeraGrid.Gui.python_console import PythonConsole
-from VeraGrid.Gui.python_script_editor import ScriptingPythonEditor
 from VeraGrid.Gui.toast_widget import ToastManager
 from VeraGrid.Gui.AiAgent.ai_chat_dialogue import AiChatDialogue, AiBackendState
 from VeraGrid.AI import ProviderType
@@ -216,13 +214,6 @@ class BaseMainGui(QMainWindow):
             position=self.ui.actionPower_flow_Stochastic,
             remove_actions=True
         )
-
-        # Add console --------------------------------------------------------------------------------------------------
-        self.console = PythonConsole(banner="VeraGrid Python Console!")
-        self.ui.consoleLayout.addWidget(self.console)
-
-        self.code_editor = ScriptingPythonEditor(vars_dict={}, )
-        self.ui.codeEditorLayout.addWidget(self.code_editor)
 
         # window pointers ----------------------------------------------------------------------------------------------
         self.window_manager = WindowManager(main_window=self)
