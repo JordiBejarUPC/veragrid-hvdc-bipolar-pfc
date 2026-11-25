@@ -97,19 +97,20 @@ def test_constructor_rejects_incompatible_condition() -> None:
     with pytest.raises(ValueError, match='bus, line, or two-winding transformer'):
         dev.RemedialActionGroup(monitored_device=dev.Generator())
 
-
 def test_snapshot_limit_waits_for_its_monitored_device() -> None:
-    """Resolve a pending snapshot limit without treating it as unconditional.
+    """Resolve a deferred limit when auto-updates are disabled without treating it as unconditional.
 
     :return: None.
     """
     group: dev.RemedialActionGroup = dev.RemedialActionGroup()
     line: dev.Line = dev.Line()
+    group.disable_auto_updates()
     group.set_snapshot_value('property_type', RemedialActionPropertyEnum.Loading)
     assert group.property_type == RemedialActionPropertyEnum.Loading
     with pytest.raises(ValueError, match='monitored device is required'):
         group.is_condition_met(observed_value=1.1)
     group.set_snapshot_value('monitored_device', line)
+    group.enable_auto_updates()
     assert group.monitored_device is line
     assert group.get_limit_value() == 1.0
     assert group.is_condition_met(observed_value=1.1)
@@ -133,28 +134,33 @@ def test_pending_limit_rejects_incompatible_equipment() -> None:
     """
     group: dev.RemedialActionGroup = dev.RemedialActionGroup()
     bus: dev.Bus = dev.Bus()
+    group.disable_auto_updates()
     group.set_snapshot_value('property_type', RemedialActionPropertyEnum.Vmin)
     with pytest.raises(ValueError, match='property_type is not applicable'):
         group.set_snapshot_value('monitored_device', dev.Line())
     assert group.monitored_device is None
     assert group.property_type == RemedialActionPropertyEnum.Vmin
     group.set_snapshot_value('monitored_device', bus)
+    group.enable_auto_updates()
     assert group.monitored_device is bus
     assert group.property_type == RemedialActionPropertyEnum.Vmin
 
 
 @pytest.mark.parametrize('cleared_field', ['property_type', 'monitored_device'])
 def test_explicit_clear_discards_a_pending_limit(cleared_field: str) -> None:
-    """Prevent a cancelled snapshot limit from reappearing on a later target.
+    """Prevent a cancelled deferred limit from reappearing on a later target.
 
     :param cleared_field: Condition field explicitly cleared by the caller.
     :return: None.
     """
     group: dev.RemedialActionGroup = dev.RemedialActionGroup()
+    group.disable_auto_updates()
     group.set_snapshot_value('property_type', RemedialActionPropertyEnum.Loading)
     if cleared_field == 'property_type':
         group.property_type = None
+        group.enable_auto_updates()
     else:
+        group.enable_auto_updates()
         group.monitored_device = None
     group.monitored_device = dev.Line()
     assert group.property_type is None
