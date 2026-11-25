@@ -1488,7 +1488,7 @@ def parse_object_type_from_dataframe(
         # Legacy voltage control uses the to-bus when no regulation bus was saved.
         if isinstance(elm, dev.Transformer2W) and 'control_mode' in row and elm.regulation_bus is None:
             for t_idx in range(nt):
-                if elm.get_tap_module_control_mode_at(t_idx) == TapModuleControl.Vm:
+                if elm.get_tap_module_control_mode_at(t_idx, 0) == TapModuleControl.Vm:
                     elm.regulation_bus = elm.bus_to
                 else:
                     pass
