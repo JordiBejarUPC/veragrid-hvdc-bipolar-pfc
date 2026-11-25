@@ -556,6 +556,19 @@ def check_all_folders_contain_init_py(
         else:
             excluded_relative_paths.add(exception_path)
 
+    # Removed packages can leave a chain of directories containing only caches.
+    cache_only: set[Path] = set()
+    if '__pycache__' in excluded_names:
+        for root, directories, files in os.walk(package_root, topdown=False):
+            current_root: Path = Path(root)
+            if not files and directories and all(
+                    name == '__pycache__' or current_root / name in cache_only for name in directories):
+                cache_only.add(current_root)
+            else:
+                pass
+    else:
+        pass
+
     for root, directories, files in os.walk(package_root):
         current_root: Path = Path(root)
         relative_root: Path = current_root.relative_to(package_root)
@@ -564,7 +577,8 @@ def check_all_folders_contain_init_py(
         # Pruning here prevents excluded resource descendants from being visited.
         for directory_name in directories:
             relative_directory: Path = relative_root / directory_name
-            if directory_name in excluded_names or relative_directory in excluded_relative_paths:
+            if (directory_name in excluded_names or relative_directory in excluded_relative_paths
+                    or current_root / directory_name in cache_only):
                 pass
             else:
                 retained_directories.append(directory_name)
