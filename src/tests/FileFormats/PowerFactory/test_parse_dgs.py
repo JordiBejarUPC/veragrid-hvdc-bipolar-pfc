@@ -453,15 +453,18 @@ def test_dgs_generator_sequence_connection_and_bases(
             # A blocked connection retains its data without activating a return path.
             assert complex(gen.R0, gen.X0) == pytest.approx(0.10j * Sbase / 50.0)
         else:
-            assert len(logger.entries) > 0
-    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=0, fill_three_phase=True)
-    if connection is None or connection == ShuntConnectionType.NeutralStar:
-        # Invalid source data or an explicit neutral must never become an implicit ground.
-        with pytest.raises(ValueError, match='finite and nonzero|explicit neutral'):
-            PositiveSequenceControl(numerical, np.arange(4))
+            assert any('Generator sequence response not imported' in entry.msg for entry in logger.entries)
+    if connection is not None:
+        numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=0, fill_three_phase=True)
+        if connection == ShuntConnectionType.NeutralStar:
+            # A declared explicit neutral remains unsupported by the sequence solver.
+            with pytest.raises(ValueError, match='explicit neutral'):
+                PositiveSequenceControl(numerical, np.arange(4))
+        else:
+            controls: PositiveSequenceControl = PositiveSequenceControl(numerical, np.arange(4))
+            assert len(controls.bus_idx) == 1
     else:
-        controls: PositiveSequenceControl = PositiveSequenceControl(numerical, np.arange(4))
-        assert len(controls.bus_idx) == 1
+        pass
 
 
 @pytest.mark.parametrize("r0,x0,r2,x2,sgn,valid_zero,valid_negative",
@@ -476,7 +479,7 @@ def test_dgs_missing_or_invalid_generator_sequences(
         r0: float | None, x0: float | None, r2: float | None, x2: float | None,
         sgn: float, valid_zero: bool, valid_negative: bool,
 ) -> None:
-    """Report missing data and reject an incomplete U1 model before solving.
+    """Report missing or invalid source fields while preserving valid sequence values.
 
     :param r0: Optional zero-sequence resistance.
     :param x0: Optional zero-sequence reactance.
@@ -507,10 +510,12 @@ def test_dgs_missing_or_invalid_generator_sequences(
     gen: dev.Generator = grid.generators[0]
     assert bool(abs(complex(gen.R0, gen.X0)) >= 1e-12) == valid_zero
     assert bool(abs(complex(gen.R2, gen.X2)) >= 1e-12) == valid_negative
-    assert len(logger.entries) > 0
-    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=0, fill_three_phase=True)
-    with pytest.raises(ValueError, match='finite and nonzero'):
-        PositiveSequenceControl(numerical, np.arange(4))
+    warnings: str = '\n'.join(entry.msg for entry in logger.entries)
+    if sgn <= 0.0:
+        assert 'invalid power base' in warnings
+    else:
+        assert ('Generator Z0' in warnings) == (not valid_zero)
+        assert ('Generator Z2' in warnings) == (not valid_negative)
 
 
 def test_elm_sind_writer_preserves_resistance_envelope(

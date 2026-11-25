@@ -16,12 +16,14 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droo
 
 
 
-def generator_sequence_admittance(data: GeneratorData, members: IntVec) -> np.ndarray:
+def generator_sequence_admittance(data: GeneratorData, members: IntVec,
+                                  ideal_sequences: BoolVec) -> np.ndarray:
     """Build the passive sequence response shared by generators and batteries.
 
     :param data: Compiled generator or battery data, on the system base.
     :param members: Active device indices to combine.
-    :return: Finite ABC admittance; an ideal Z0=0 is constrained by CommonModeControl.
+    :param ideal_sequences: Bus flags for ideal zero and negative sequences, updated in place.
+    :return: Finite ABC admittance. CommonModeControl handles ideal sequences.
     """
     y0: complex = 0j
     y2: complex = 0j
@@ -30,29 +32,28 @@ def generator_sequence_admittance(data: GeneratorData, members: IntVec) -> np.nd
         connection: int = data.conn[member]
         if connection == ShuntConnectionType.GroundedStar.idx():
             z0: complex = complex(data.r0[member], data.x0[member])
-            if z0 == 0j:
-                # The ABC formulation imposes U0=0 and recovers I0 from KCL.
-                pass
-            elif not np.isfinite(z0) or abs(z0) < 1e-12:
-                raise ValueError('U1 power-flow Z0 must be finite and nonzero (at least 1e-12 pu), '
-                                 'or exactly zero for an ideal grounded source: '
-                                 + str(data.names[member])
-                                 + '. Check R0/X0; for DGS imports, export r0 and x0 from PowerFactory.')
-            else:
+            if not np.isfinite(z0):
+                raise ValueError('U1 power-flow Z0 must be finite: '
+                                 + str(data.names[member]) + '. Check R0/X0.')
+            elif abs(z0) >= 1e-12:
                 y0 += 1.0 / z0
+            else:
+                # An ideal grounded source imposes U0=0 and recovers I0 from KCL.
+                ideal_sequences[0] = True
         elif connection in (ShuntConnectionType.FloatingStar.idx(), ShuntConnectionType.Delta.idx()):
             pass
         else:
             raise ValueError('U1 power-flow control does not support an explicit neutral connection: '
                              + str(data.names[member]))
         z2: complex = complex(data.r2[member], data.x2[member])
-        if not np.isfinite(z2) or abs(z2) < 1e-12:
-            raise ValueError('U1 power-flow Z2 must be finite and nonzero: '
-                             + str(data.names[member])
-                             + '. Check R2/X2; for DGS imports, export r2 and x2 from PowerFactory.')
-        else:
+        if not np.isfinite(z2):
+            raise ValueError('U1 power-flow Z2 must be finite: '
+                             + str(data.names[member]) + '. Check R2/X2.')
+        elif abs(z2) >= 1e-12:
             y2 += 1.0 / z2
-    # An ideal Z0=0 has no finite stamp; it is distinct from a blocked I0 path.
+        else:
+            # An ideal negative-sequence source imposes U2=0 and recovers I2 from KCL.
+            ideal_sequences[1] = True
     return fortescue_012_to_abc(y0, 0j, y2)
 
 
@@ -171,7 +172,7 @@ class PositiveSequenceControl:
                  'shunt_slope', 'shunt_offset', 'battery_phases', 'battery_power', 'battery_yabc',
                  'pq_phases', 'pq_power', 'pq_yabc', 'generator_droop_idx',
                  'shunt_droop', 'droop_shunt_phases', 'droop_shunt_pattern',
-                 'slack_bus_idx', 'slack_phases', 'slack_yabc', 'slack_vset')
+                 'slack_bus_idx', 'slack_phases', 'slack_yabc', 'slack_vset', 'ideal_sequences')
 
     def __init__(self, nc: NumericalCircuit, bus_lookup: IntVec) -> None:
         """Group active U1 regulators on each non-reference bus.
@@ -218,9 +219,11 @@ class PositiveSequenceControl:
             pass
         self.slack_vset: CxVec = nc.bus_data.Vbus[self.slack_bus_idx].copy()
         self.slack_yabc: np.ndarray = np.zeros((len(self.slack_bus_idx), 3, 3), dtype=complex)
+        self.ideal_sequences: np.ndarray = np.zeros((nc.nbus, 2), dtype=bool)
         for index, bus in enumerate(self.slack_bus_idx):
             members: IntVec = np.flatnonzero(slack & (nc.generator_data.bus_idx == bus))
-            self.slack_yabc[index] = generator_sequence_admittance(nc.generator_data, members)
+            self.slack_yabc[index] = generator_sequence_admittance(
+                nc.generator_data, members, self.ideal_sequences[bus])
         selected: BoolVec = pv & (
             nc.bus_data.bus_types[nc.generator_data.bus_idx] != BusMode.Slack_tpe.value)
         pq: BoolVec = nc.generator_data.active.astype(bool) & ~asynchronous & (
@@ -278,7 +281,8 @@ class PositiveSequenceControl:
         for data, indices, admittance in ((nc.generator_data, pq_idx, self.pq_yabc),
                                          (nc.battery_data, battery_idx, self.battery_yabc)):
             for index, member in enumerate(indices):
-                admittance[index] = generator_sequence_admittance(data, np.array((member,)))
+                admittance[index] = generator_sequence_admittance(
+                    data, np.array((member,)), self.ideal_sequences[data.bus_idx[member]])
         self.yabc: np.ndarray = np.zeros((count, 3, 3), dtype=complex)
         self.generator_share: Vec = np.ones(count)
         self.generator_offset: Vec = np.zeros(count)
@@ -349,7 +353,7 @@ class PositiveSequenceControl:
                     self.p[index] += np.sum(data.p[indices]) / nc.Sbase
                     self.qmin[index] += np.sum(data.qmin[indices]) / nc.Sbase
                     self.qmax[index] += np.sum(data.qmax[indices]) / nc.Sbase
-                    self.yabc[index] += generator_sequence_admittance(data, indices)
+                    self.yabc[index] += generator_sequence_admittance(data, indices, self.ideal_sequences[bus])
 
             # One shared U1 constraint avoids duplicate equations for colocated units.
             # Share the group variable over their available Q / nominal-B ranges.
