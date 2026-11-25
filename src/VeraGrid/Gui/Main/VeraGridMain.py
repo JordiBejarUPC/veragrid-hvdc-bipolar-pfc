@@ -166,7 +166,6 @@ class VeraGridMainGUI(ScriptingMain):
         self.setAcceptDrops(True)
 
         self.ui.mainTabWidget.setCurrentIndex(0)
-        self.ui.modelTabWidget.setCurrentIndex(0)
         self.ui.settingsTabWidget.setCurrentIndex(0)
         self.ui.resultsTabWidget.setCurrentIndex(0)
 
@@ -193,9 +192,6 @@ class VeraGridMainGUI(ScriptingMain):
         self.ui.actionSync.setVisible(False)
 
         self.modify_ui_options_according_to_the_engine()
-
-        # this is the contingency planner tab, invisible until done
-        self.ui.modelTabWidget.setTabVisible(4, True)
 
         self.clear_results()
 
@@ -300,15 +296,10 @@ class VeraGridMainGUI(ScriptingMain):
         Function to dispatch what to do when [supr] is pressed
         :return:
         """
-        if self.ui.mainTabWidget.currentIndex() == 0:  # Model
-            if self.ui.modelTabWidget.currentIndex() == 0:  # Diagrams
-                self.delete_selected_diagram_widgets()
-
-            elif self.ui.modelTabWidget.currentIndex() == 1:  # Database
-                self.delete_selected_db_table_objects()
-
-            else:
-                self.show_warning_toast(self.tr("No effect, select diagrams or database"))
+        if self.ui.mainTabWidget.currentWidget() is self.ui.GridSectionTab:
+            self.delete_selected_diagram_widgets()
+        elif self.ui.mainTabWidget.currentWidget() is self.ui.DataTab:
+            self.delete_selected_db_table_objects()
         else:
             self.show_warning_toast(self.tr("No effect, select diagrams or database"))
 

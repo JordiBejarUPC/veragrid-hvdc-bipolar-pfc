@@ -684,18 +684,6 @@ class Ui_mainWindow(object):
         self.verticalLayout_49.setContentsMargins(2, 2, 2, 2)
         self.mainTabWidget = QTabWidget(self.centralwidget)
         self.mainTabWidget.setObjectName(u"mainTabWidget")
-        self.GridTab = QWidget()
-        self.GridTab.setObjectName(u"GridTab")
-        self.verticalLayout_9 = QVBoxLayout(self.GridTab)
-        self.verticalLayout_9.setSpacing(0)
-        self.verticalLayout_9.setObjectName(u"verticalLayout_9")
-        self.verticalLayout_9.setContentsMargins(0, 0, 0, 0)
-        self.modelTabWidget = QTabWidget(self.GridTab)
-        self.modelTabWidget.setObjectName(u"modelTabWidget")
-        self.modelTabWidget.setTabPosition(QTabWidget.TabPosition.South)
-        self.modelTabWidget.setTabShape(QTabWidget.TabShape.Rounded)
-        self.modelTabWidget.setElideMode(Qt.TextElideMode.ElideNone)
-        self.modelTabWidget.setDocumentMode(True)
         self.GridSectionTab = QWidget()
         self.GridSectionTab.setObjectName(u"GridSectionTab")
         self.verticalLayout_30 = QVBoxLayout(self.GridSectionTab)
@@ -897,7 +885,7 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_30.addWidget(self.frame_6)
 
-        self.modelTabWidget.addTab(self.GridSectionTab, icon57, "")
+        self.mainTabWidget.addTab(self.GridSectionTab, icon57, "")
         self.DataTab = QWidget()
         self.DataTab.setObjectName(u"DataTab")
         self.verticalLayout_8 = QVBoxLayout(self.DataTab)
@@ -1319,14 +1307,6 @@ class Ui_mainWindow(object):
         icon116 = QIcon()
         icon116.addFile(u":/Icons/icons/time_series.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
         self.tabWidget_5.addTab(self.tab_16, icon116, "")
-
-        self.verticalLayout_26.addWidget(self.tabWidget_5)
-
-        self.dataStructuresSplitter.addWidget(self.frame_38)
-
-        self.verticalLayout_8.addWidget(self.dataStructuresSplitter)
-
-        self.modelTabWidget.addTab(self.DataTab, icon47, "")
         self.commentsTab = QWidget()
         self.commentsTab.setObjectName(u"commentsTab")
         self.verticalLayout_18 = QVBoxLayout(self.commentsTab)
@@ -1338,11 +1318,15 @@ class Ui_mainWindow(object):
 
         icon117 = QIcon()
         icon117.addFile(u":/Icons/icons/edit.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.modelTabWidget.addTab(self.commentsTab, icon117, "")
+        self.tabWidget_5.addTab(self.commentsTab, icon117, "")
 
-        self.verticalLayout_9.addWidget(self.modelTabWidget)
+        self.verticalLayout_26.addWidget(self.tabWidget_5)
 
-        self.mainTabWidget.addTab(self.GridTab, icon57, "")
+        self.dataStructuresSplitter.addWidget(self.frame_38)
+
+        self.verticalLayout_8.addWidget(self.dataStructuresSplitter)
+
+        self.mainTabWidget.addTab(self.DataTab, icon47, "")
         self.ResultsTab = QWidget()
         self.ResultsTab.setObjectName(u"ResultsTab")
         self.verticalLayout_13 = QVBoxLayout(self.ResultsTab)
@@ -5620,7 +5604,6 @@ class Ui_mainWindow(object):
         self.retranslateUi(mainWindow)
 
         self.mainTabWidget.setCurrentIndex(0)
-        self.modelTabWidget.setCurrentIndex(0)
         self.tabWidget_6.setCurrentIndex(0)
         self.tabWidget_5.setCurrentIndex(0)
         self.resultsTabWidget.setCurrentIndex(0)
@@ -6033,7 +6016,7 @@ class Ui_mainWindow(object):
 #if QT_CONFIG(tooltip)
         self.diagram_step_slider.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p><span style=\" font-weight:700;\">Time slider</span></p><p>Move this time slider to select the appropriate time slot to view.</p><p>The first position sets the snapshot values, the rest attend to the time series values.</p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
-        self.modelTabWidget.setTabText(self.modelTabWidget.indexOf(self.GridSectionTab), QCoreApplication.translate("mainWindow", u"Diagrams", None))
+        self.mainTabWidget.setTabText(self.mainTabWidget.indexOf(self.GridSectionTab), QCoreApplication.translate("mainWindow", u"Diagrams", None))
 #if QT_CONFIG(tooltip)
         self.device_tree_search_lineEdit.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>Type anything to search the device. </p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
@@ -6150,13 +6133,12 @@ class Ui_mainWindow(object):
 #endif // QT_CONFIG(tooltip)
         self.set_profile_value_pushButton.setText("")
         self.tabWidget_5.setTabText(self.tabWidget_5.indexOf(self.tab_16), QCoreApplication.translate("mainWindow", u"Time series", None))
-        self.modelTabWidget.setTabText(self.modelTabWidget.indexOf(self.DataTab), QCoreApplication.translate("mainWindow", u"Database", None))
 #if QT_CONFIG(tooltip)
         self.comments_textEdit.setToolTip(QCoreApplication.translate("mainWindow", u"Write here some comments about the grid", None))
 #endif // QT_CONFIG(tooltip)
         self.comments_textEdit.setPlaceholderText(QCoreApplication.translate("mainWindow", u"Type here your comments about the model", None))
-        self.modelTabWidget.setTabText(self.modelTabWidget.indexOf(self.commentsTab), QCoreApplication.translate("mainWindow", u"Comments", None))
-        self.mainTabWidget.setTabText(self.mainTabWidget.indexOf(self.GridTab), QCoreApplication.translate("mainWindow", u"Model", None))
+        self.tabWidget_5.setTabText(self.tabWidget_5.indexOf(self.commentsTab), QCoreApplication.translate("mainWindow", u"Comments", None))
+        self.mainTabWidget.setTabText(self.mainTabWidget.indexOf(self.DataTab), QCoreApplication.translate("mainWindow", u"Database", None))
 #if QT_CONFIG(tooltip)
         self.toolBox_3.setToolTip("")
 #endif // QT_CONFIG(tooltip)
