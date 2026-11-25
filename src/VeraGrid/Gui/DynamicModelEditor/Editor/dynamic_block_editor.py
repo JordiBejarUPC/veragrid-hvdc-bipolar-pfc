@@ -5758,7 +5758,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
     def create_measurements_block_item(self,
                                        x_pos: float,
                                        y_pos: float,
-                                       bus: ALL_DEV_TYPES | None = None,
+                                       bus: Bus | None = None,
                                        block_type: BlockType = BlockType.INPUT_CONN,
                                        ref_inputs: List[VarPowerFlowReferenceType] | None = None,
                                        ref_outputs: List[VarPowerFlowReferenceType] | None = None,
@@ -5766,16 +5766,32 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         Create and place a measurements block item in the canvas scene.
 
-        :param bus:
-        :param block_type:
-        :param ref_inputs:
-        :param ref_outputs:
+        :param bus: Grid bus whose electrical variables feed the measurement. When omitted, use the edited
+                    injection bus or the from-side bus of the edited branch.
+        :param block_type: Measurement operation represented by the new block.
+        :param ref_inputs: Measurement references exposed as input ports.
+        :param ref_outputs: Measurement references exposed as output ports.
         :param color: Optional persisted fill colour to apply to the diagram node.
-        :return:
+        :return: Created graphics item, or ``None`` when the edited device has no usable bus.
         """
 
         if bus is None:
-            bus = self.api_object.bus
+            # A measurement belongs to one electrical terminal. Injections have
+            # one bus, while branches default to their from-side terminal and
+            # can later be changed to the to-side through the edit dialogue.
+            if isinstance(self.api_object, Bus):
+                bus = self.api_object
+            elif isinstance(self.api_object, InjectionParent):
+                bus = self.api_object.bus
+            elif isinstance(self.api_object, BranchParent):
+                bus = self.api_object.bus_from
+            else:
+                pass
+        else:
+            pass
+
+        if bus is None:
+            return None
         else:
             pass
 
