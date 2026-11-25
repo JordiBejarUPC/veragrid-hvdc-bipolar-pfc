@@ -107,7 +107,7 @@ class _ExpansionDiagramStub:
     Minimal diagram persistence adapter for schematic expansion tests.
     """
 
-    __slots__ = ("positions",)
+    __slots__ = ("positions", "groups", "virtual_nodes", "data")
 
     def __init__(self) -> None:
         """
@@ -116,6 +116,17 @@ class _ExpansionDiagramStub:
         :return: None.
         """
         self.positions: dict[int, QPointF] = dict()
+        self.groups: list = list()
+        self.virtual_nodes: list = list()
+        self.data: dict = dict()
+
+    def query_by_type(self, device_type: DeviceType) -> None:
+        """Return no hidden locations for the requested device type.
+
+        :param device_type: Requested device type.
+        :return: None.
+        """
+        return None
 
     def update_xy(self, api_object: object, x: float, y: float) -> None:
         """
