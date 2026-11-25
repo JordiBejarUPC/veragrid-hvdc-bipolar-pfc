@@ -18,6 +18,8 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
 from PySide6.QtWidgets import (QApplication, QDialog, QHBoxLayout, QHeaderView,
     QPushButton, QSizePolicy, QSpacerItem, QTableWidget,
     QTableWidgetItem, QVBoxLayout, QWidget)
+
+from VeraGrid.Gui.PlotDialogue.qt_chart_widget import GraphsWidget
 from VeraGrid.Gui.Icons.icons_rc import *
 
 class Ui_HarmonicSpectrumEditorDialog(object):
@@ -40,10 +42,10 @@ class Ui_HarmonicSpectrumEditorDialog(object):
 
         self.verticalLayout.addWidget(self.table)
 
-        self.plotLayout = QVBoxLayout()
-        self.plotLayout.setObjectName(u"plotLayout")
+        self.spectrumPlot = GraphsWidget(HarmonicSpectrumEditorDialog)
+        self.spectrumPlot.setObjectName(u"spectrumPlot")
 
-        self.verticalLayout.addLayout(self.plotLayout)
+        self.verticalLayout.addWidget(self.spectrumPlot)
 
         self.dialogButtonsLayout = QHBoxLayout()
         self.dialogButtonsLayout.setObjectName(u"dialogButtonsLayout")

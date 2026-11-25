@@ -536,6 +536,10 @@ class ConfigurationMain(ResultsMain):
                 "initialize_angles": self.ui.initialize_pf_angles_checkBox,
                 "controls_start_tolerance": self.ui.controls_start_tolerance_spinBox
             },
+            "harmonics": {
+                "use_spectra": self.ui.harmonics_use_spectra_checkBox,
+                "order": self.ui.harmonics_order_doubleSpinBox,
+            },
             "state_estimation": {
                 "solver": self.ui.se_solver_comboBox,
                 "tolerance": self.ui.se_tolerance_spinBox,

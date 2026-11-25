@@ -5,8 +5,6 @@
 
 import numpy as np
 from PySide6 import QtCore, QtWidgets
-from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
-from matplotlib.figure import Figure
 from VeraGrid.Gui.DeviceEditors.HarmonicSpectrumEditor.harmonic_spectrum_editor_ui import Ui_HarmonicSpectrumEditorDialog
 from VeraGrid.Gui.gui_functions import FloatDelegate
 from VeraGridEngine.Devices.harmonic_spectrum import HarmonicSpectrum
@@ -66,9 +64,6 @@ class HarmonicSpectrumEditor(QtWidgets.QDialog):
         self.table.setItemDelegateForColumn(0, FloatDelegate(self.table, min_=1.000000000001, decimals=12))
         self.table.setItemDelegateForColumn(1, FloatDelegate(self.table, min_=0.0, decimals=12))
         self.table.setItemDelegateForColumn(2, FloatDelegate(self.table, decimals=12))
-        self.figure: Figure = Figure(figsize=(5, 2))
-        self.canvas: FigureCanvasQTAgg = FigureCanvasQTAgg(self.figure)
-        self.ui.plotLayout.addWidget(self.canvas)
         for record in spectrum.entries.split(';') if spectrum.entries.strip() else list():
             row: int = self.table.rowCount()
             self.table.insertRow(row)
@@ -135,18 +130,32 @@ class HarmonicSpectrumEditor(QtWidgets.QDialog):
 
         :return: None.
         """
-        self.figure.clear()
-        axes = self.figure.add_subplot(111)
+        self.ui.spectrumPlot.clear()
+        self.ui.spectrumPlot.set_legend_visible(False)
+        self.ui.spectrumPlot.set_axis_titles(self.tr('Harmonic order'), self.tr('Magnitude (pu)'))
         try:
             candidate: HarmonicSpectrum = HarmonicSpectrum(entries=self.read_entries())
             orders, values = candidate.get_values()
-            axes.bar(orders, np.abs(values), width=0.4)
+            if orders.size:
+                sorted_indices: np.ndarray = np.argsort(orders)
+                x_values: np.ndarray = np.repeat(orders[sorted_indices], 3)
+                y_values: np.ndarray = np.zeros(3 * orders.size, dtype=float)
+                y_values[1::3] = np.abs(values[sorted_indices])
+                self.ui.spectrumPlot.add_line_series(self.tr('Spectrum'), x_values, y_values)
+            else:
+                pass
         except ValueError:
             pass
-        axes.set_xlabel(self.tr('Harmonic order'))
-        axes.set_ylabel(self.tr('Magnitude (pu)'))
-        self.figure.tight_layout()
-        self.canvas.draw_idle()
+        self.ui.spectrumPlot.redraw()
+
+    def done(self, result: int) -> None:
+        """Release native plotting resources when the editor closes.
+
+        :param result: Qt dialog result.
+        :return: None.
+        """
+        self.ui.spectrumPlot.dispose()
+        QtWidgets.QDialog.done(self, result)
 
     def accept(self) -> None:
         """Apply valid changes and keep the dialog open on invalid input.

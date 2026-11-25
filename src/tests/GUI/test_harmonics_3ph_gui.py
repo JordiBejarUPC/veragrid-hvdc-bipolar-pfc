@@ -195,6 +195,22 @@ def test_spectrum_editor_rejects_invalid_numeric_cells(qt_app: QtWidgets.QApplic
     assert editor.spectrum.entries == '5,0.2,-30'
 
 
+def test_spectrum_editor_native_plot_updates(qt_app: QtWidgets.QApplication) -> None:
+    """Render ordered spectrum stems and refresh them after numeric edits.
+
+    :param qt_app: Shared Qt application.
+    :return: None.
+    """
+    editor: HarmonicSpectrumEditor = HarmonicSpectrumEditor(HarmonicSpectrum(entries='7,0.1,0;5,0.2,90'))
+    chart = editor.ui.spectrumPlot
+    assert chart.get_series_count() == 1
+    np.testing.assert_array_equal(chart._series[0].get_x_data(), [5, 5, 5, 7, 7, 7])
+    np.testing.assert_allclose(chart._series[0].get_y_data(), [0, .2, 0, 0, .1, 0])
+    editor.table.item(0, 1).setText('0.4')
+    np.testing.assert_allclose(chart._series[0].get_y_data(), [0, .2, 0, 0, .4, 0])
+    editor.close()
+
+
 def test_plot_zero_harmonic_voltage_without_cell_selection(qt_app: QtWidgets.QApplication) -> None:
     """Plot every bus, including zero-valued neutral voltages, without a selection.
 
