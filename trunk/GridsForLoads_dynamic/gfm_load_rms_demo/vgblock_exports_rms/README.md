@@ -222,18 +222,17 @@ Component file convention:
 child_index__component__complete_model__physical_device.vgblock
 ```
 
-A standalone custom control used beside an official library model has no
-user-defined complete-model token:
+Components reused by several devices use the shared convention:
 
 ```text
-index__component__physical_device.vgblock
+00_component__shared_gridforloads_component.vgblock
 ```
 
 For example:
 
 ```text
 04_res_rms_virtual_admittance__res_complete_converter_rms__aggregated_res.vgblock
-01_external_grid_rms_pll__external_ideal_voltage_source.vgblock
+00_rms_pll__shared_gridforloads_component.vgblock
 ```
 
 Empty names are rejected by the exporter; it does not generate
@@ -245,19 +244,17 @@ Empty names are rejected by the exporter; it does not generate
 
 - **No complete user-defined device model is exported.**
 - Use the official RMS `Voltage source` model from the Dynamic Library.
-- Import `External-grid RMS PLL` separately as `NoDevice` and add it beside the
-  official source in the external generator's Dynamic Model Editor.
 
 This avoids packaging a maintained VeraGrid source inside a user archive. The
-resulting GUI hierarchy is still equivalent to the scripted composite: the
-official ideal source provides `Vm`, `Va`, `P` and `Q`, while the custom PLL
-provides the measured grid angle and frequency required by the synchroniser.
+official ideal source provides `Vm`, `Va`, `P` and `Q`. Its `Vm` and `Va` are
+connected to explicit remote-measurement inputs of the complete GFM-load model;
+the external-grid PLL itself is already inside that load hierarchy.
 
 ### Aggregated RES — `GeneratorDevice`
 
 - Complete `RES_complete_converter_RMS` device model.
   - `RES RMS electrical plant` — `NoDevice`.
-  - `RES RMS PLL` — `NoDevice`.
+  - One instance of the shared `RMS PLL` — `NoDevice`.
   - `RES RMS internal oscillator` — `NoDevice`.
   - `RES RMS virtual admittance` — `NoDevice`.
   - `RES RMS mode transition` — `NoDevice`.
@@ -269,7 +266,8 @@ provides the measured grid angle and frequency required by the synchroniser.
 - Complete `GFM_complete_load_RMS` device model.
   - `GFM RMS electrical plant` — `NoDevice`.
   - `GFM RMS DC-load control` — `NoDevice`.
-  - `GFM RMS terminal PLL` — `NoDevice`.
+  - Two independent instances of the shared `RMS PLL` — `NoDevice`: one for
+    the GFM-load terminal and one for the external grid.
   - `GFM RMS synchronizer` — `NoDevice`.
   - `GFM RMS LAGFM controller` — `NoDevice`.
   - `GFM RMS virtual admittance` — `NoDevice`.
@@ -279,11 +277,23 @@ provides the measured grid angle and frequency required by the synchroniser.
 ### Synchronisation breaker and Thevenin branch — `LineDevice`
 
 - Complete `Grid_breaker_RMS` device model.
-  - Internal switched-Thevenin branch equations — `NoDevice`.
+  - `RMS switched Thevenin impedance` — `NoDevice`.
+  - Official Basic `gradlim_const` — `NoDevice`, obtained from the Dynamic Library.
 
-This model combines the synchronisation breaker, external-grid series
-impedance and gradual electrical engagement used after the synchroniser
-qualifies the closing command.
+The complete device is a thin root interface over one exported GridForLoads
+component and one official GUI block. The custom component owns the
+two-terminal electrical equations; the library gradient limiter owns the
+gradual electrical engagement used after the synchroniser qualifies the
+closing command. The open-state conductance is a parameter of the electrical
+block, not a third physical component.
+
+### Shared RMS PLL — `NoDevice`
+
+`00_rms_pll__shared_gridforloads_component.vgblock` is the only exported PLL
+definition. The RES midpoint PLL, GFM-load terminal PLL and external-grid PLL
+have identical equations, parameters and initialization; only their measured
+signals and independent state instances differ. Import this archive once and
+place three instances when assembling the complete system manually.
 
 ## 7. Blocks obtained from the Dynamic Library
 
@@ -295,12 +305,21 @@ copied `.vgblock`:
 - RMS bus model for `GFM load terminal` (`initialize_bus_rms`);
 - official RMS line model for `GFM load feeder`
   (`get_line_rms_template`);
-- official voltage-dependent-power model for `Parallel resistive disturbance`,
-  configured with `VoltageDependentPowerModel.ConstantImpedance`;
+- official RMS `Constant impedance load` model for
+  `Parallel resistive disturbance`;
 - official RMS `Voltage source` model for `External ideal voltage source`.
+- Basic `gradlim_const` from `Limits and nonlinearities → Rate limiter` for
+  the S0 electrical engagement. Configure `gradmin=-100` and `gradmax=100`.
 
 Using the official library versions prevents the demo from accumulating stale
 copies of maintained catalogue models.
+
+In the Dynamic Library, select `Devices → Loads → Constant impedance load`.
+Do not select the neighbouring `Load`: that is the constant-power model and
+does not reproduce `P,Q proportional to Vm^2`. The constant-impedance entry is
+the official GUI exposure of
+`get_voltage_dependent_power_rms_template(..., ConstantImpedance)` used by the
+scripted demo.
 
 ## 8. Import and assign the dynamic models
 
@@ -315,15 +334,12 @@ Import and assign these three files from `device_models/`:
 For `External ideal voltage source`:
 
 1. Assign the official RMS `Voltage source` from the Dynamic Library.
-2. Import
-   `component_models/01_external_grid_rms_pll__external_ideal_voltage_source.vgblock`.
-3. Open the external generator in the Dynamic Model Editor and add the imported
-   `External-grid RMS PLL` as a child beside the official source equations.
-4. Connect the source/root `Vm` signal to the PLL voltage-magnitude input.
-5. Connect the source/root `Va` signal to the PLL voltage-angle input.
 
-Then assign the official RMS bus models, official feeder model and official
-constant-impedance load model listed in the previous section.
+Do not add a PLL to the external generator. The external-grid PLL is already
+an independent instance inside the complete `GFM_complete_load_RMS` archive.
+
+Then assign the official RMS bus, feeder and constant-impedance load models
+listed in the previous section.
 
 The S0 dynamic model uses:
 
@@ -338,21 +354,216 @@ solution seed the next Newton solve because the current RMS procedural event
 path does not perform a separate network-consistency initialisation when an
 internally qualified signal changes a branch admittance.
 
-## 9. Restore cross-device signals
+## 9. Assemble the RES and GFM load from component blocks
 
-Connections inside each complete device archive are already preserved. The two
-`Vm`/`Va` connections between the official source and its PLL are created in
-the previous section. Restore these three cross-device connections:
+Assigning the complete device archives preserves all connections automatically.
+Use this section only when the objective is to reconstruct the two devices
+manually from the separately exported blocks. In that workflow, do not also
+assign the corresponding complete-device archive: each physical equation and
+controller must appear exactly once.
 
-1. `External-grid RMS PLL.angle` → external-grid-angle input of
-   `GFM RMS synchronizer`.
-2. `External-grid RMS PLL.frequency` → external-grid-frequency input of
-   `GFM RMS synchronizer`.
-3. `GFM RMS synchronizer.breaker_closed` → `Grid_breaker_RMS.close`.
+The `Connection label` column gives the shared label used by the scripted case.
+The source and destination columns give the actual block ports visible in the
+imported components.
 
-The first two signals correspond to `gfl_th_grid` and `gfl_w_grid` in the
-scripted model. S0 is therefore closed by qualified synchronisation rather than
-by a fixed-time breaker event.
+Import `00_rms_pll__shared_gridforloads_component.vgblock` once. Create three
+instances and rename them by role so the wiring remains unambiguous:
+
+1. `RES midpoint PLL`;
+2. `GFM-load terminal PLL`;
+3. `External-grid PLL`.
+
+All three instances use the same ports: `pll_vm`, `pll_va`, `pll_th` and
+`pll_w`. They must remain separate instances because each PLL owns independent
+angle and integral states.
+
+### 9.1 Aggregated RES
+
+Create a root model named `RES_complete_converter_RMS` with
+`DeviceType.GeneratorDevice`. Add these component archives as children:
+
+1. `01_res_rms_electrical_plant__res_complete_converter_rms__aggregated_res.vgblock`
+2. One `RMS PLL` instance from the shared archive, renamed `RES midpoint PLL`.
+3. `03_res_rms_internal_oscillator__res_complete_converter_rms__aggregated_res.vgblock`
+4. `04_res_rms_virtual_admittance__res_complete_converter_rms__aggregated_res.vgblock`
+5. `05_res_rms_mode_transition__res_complete_converter_rms__aggregated_res.vgblock`
+6. `06_res_rms_current_limiter__res_complete_converter_rms__aggregated_res.vgblock`
+7. `07_res_rms_current_controller__res_complete_converter_rms__aggregated_res.vgblock`
+
+Connect them as follows:
+
+| Source block.port | Destination block.port | Connection label | Meaning |
+|---|---|---|---|
+| `RES RMS electrical plant.res_mvm` | `RES midpoint PLL.pll_vm` | `res_mvm` | Midpoint RMS voltage magnitude measured by PLL |
+| `RES RMS electrical plant.res_mva` | `RES midpoint PLL.pll_va` | `res_mva` | Midpoint voltage angle measured by PLL |
+| `RES midpoint PLL.pll_th` | `RES RMS mode transition.res_pll_th` | `res_pll_th` | GFL-frame angle |
+| `RES midpoint PLL.pll_w` | `RES RMS mode transition.res_pll_w` | `res_pll_w` | GFL-frame angular frequency |
+| `RES RMS internal oscillator.res_osc_th` | `RES RMS mode transition.res_osc_th` | `res_osc_th` | Primitive-GFM angle |
+| `RES RMS internal oscillator.res_osc_w` | `RES RMS mode transition.res_osc_w` | `res_osc_w` | Primitive-GFM angular frequency |
+| `RES RMS electrical plant.res_md` | `RES RMS virtual admittance.res_md` | `res_md` | Measured d-axis midpoint voltage |
+| `RES RMS electrical plant.res_mq` | `RES RMS virtual admittance.res_mq` | `res_mq` | Measured q-axis midpoint voltage |
+| `RES RMS internal oscillator.res_osc_w` | `RES RMS virtual admittance.res_osc_w` | `res_osc_w` | GFM virtual-admittance frame speed |
+| `RES RMS virtual admittance.res_va_idr` | `RES RMS mode transition.res_va_idr` | `res_id_gfm` | Primitive-GFM d-axis current reference |
+| `RES RMS virtual admittance.res_va_iqr` | `RES RMS mode transition.res_va_iqr` | `res_iq_gfm` | Primitive-GFM q-axis current reference |
+| `RES RMS mode transition.res_tr_idr` | `RES RMS current limiter.res_tr_idr` | `res_idr` | Blended d-axis reference |
+| `RES RMS mode transition.res_tr_iqr` | `RES RMS current limiter.res_tr_iqr` | `res_iqr` | Blended q-axis reference |
+| `RES RMS electrical plant.res_id` | `RES RMS current controller.res_id` | `res_id` | Measured d-axis current |
+| `RES RMS electrical plant.res_iq` | `RES RMS current controller.res_iq` | `res_iq` | Measured q-axis current |
+| `RES RMS current limiter.res_lim_idl` | `RES RMS current controller.res_lim_idl` | `res_idl` | Limited d-axis reference |
+| `RES RMS current limiter.res_lim_iql` | `RES RMS current controller.res_lim_iql` | `res_iql` | Limited q-axis reference |
+| `RES RMS mode transition.res_tr_w` | `RES RMS current controller.res_tr_w` | `res_w` | Selected controller-frame speed |
+| `RES RMS mode transition.res_tr_th` | `RES RMS electrical plant.res_tr_th` | `res_th` | Selected plant-frame angle |
+| `RES RMS mode transition.res_tr_w` | `RES RMS electrical plant.res_tr_w` | `res_w` | Selected plant-frame speed |
+| `RES RMS current controller.res_cc_ed` | `RES RMS electrical plant.res_cc_ed` | `res_ed` | Converter d-axis voltage command |
+| `RES RMS current controller.res_cc_eq` | `RES RMS electrical plant.res_cc_eq` | `res_eq` | Converter q-axis voltage command |
+
+Expose the RES root interface exactly as follows:
+
+| Root role | Child variable |
+|---|---|
+| Input and external mapping `Vm` | `RES RMS electrical plant.res_vm` |
+| Input and external mapping `Va` | `RES RMS electrical plant.res_va` |
+| Output and external mapping `P` | `RES RMS electrical plant.res_p` |
+| Output and external mapping `Q` | `RES RMS electrical plant.res_q` |
+| Optional diagnostic output | `RES RMS mode transition.res_tr_w` |
+
+Keep the component parameters stored in the exported blocks. In particular,
+the mode-transition archive is already configured to start with
+`gfm_command=1`, `gfl_command=0`, `gfm_weight=1` and `gfl_weight=0`; the two
+timed events at `2.00 s` reverse those commands.
+
+### 9.2 Grid-forming load
+
+Create a root model named `GFM_complete_load_RMS` with `DeviceType.LoadDevice`.
+Add these component archives as children:
+
+1. `01_gfm_rms_electrical_plant__gfm_complete_load_rms__grid_forming_load.vgblock`
+2. `02_gfm_rms_dc_load_control__gfm_complete_load_rms__grid_forming_load.vgblock`
+3. One shared `RMS PLL` instance renamed `GFM-load terminal PLL`.
+4. A second shared `RMS PLL` instance renamed `External-grid PLL`.
+5. `05_gfm_rms_synchronizer__gfm_complete_load_rms__grid_forming_load.vgblock`
+6. `06_gfm_rms_lagfm_controller__gfm_complete_load_rms__grid_forming_load.vgblock`
+7. `07_gfm_rms_virtual_admittance__gfm_complete_load_rms__grid_forming_load.vgblock`
+8. `08_gfm_rms_current_limiter__gfm_complete_load_rms__grid_forming_load.vgblock`
+9. `09_gfm_rms_current_controller__gfm_complete_load_rms__grid_forming_load.vgblock`
+
+Connect the load-terminal measurement and voltage-control chain:
+
+| Source block.port | Destination block.port | Connection label | Meaning |
+|---|---|---|---|
+| `GFM RMS electrical plant.gfl_vm` | `GFM-load terminal PLL.pll_vm` | `gfl_vm` | Load-terminal RMS magnitude |
+| `GFM RMS electrical plant.gfl_va` | `GFM-load terminal PLL.pll_va` | `gfl_va` | Load-terminal voltage angle |
+| `GFM RMS electrical plant.gfl_md` | `GFM RMS virtual admittance.gfl_md` | `gfl_md` | Internal measured d-axis voltage |
+| `GFM RMS electrical plant.gfl_mq` | `GFM RMS virtual admittance.gfl_mq` | `gfl_mq` | Internal measured q-axis voltage |
+| `GFM RMS virtual admittance.gfl_va_idr` | `GFM RMS current limiter.gfl_va_idr` | `gfl_idr` | d-axis current reference |
+| `GFM RMS virtual admittance.gfl_va_iqr` | `GFM RMS current limiter.gfl_va_iqr` | `gfl_iqr` | q-axis current reference |
+| `GFM RMS current limiter.gfl_lim_idl` | `GFM RMS current controller.gfl_lim_idl` | `gfl_idl_ref` | Limited d-axis current reference |
+| `GFM RMS current limiter.gfl_lim_iql` | `GFM RMS current controller.gfl_lim_iql` | `gfl_iql_ref` | Limited q-axis current reference |
+| `GFM RMS electrical plant.gfl_igd` | `GFM RMS current controller.gfl_igd` | `gfl_igd` | Measured grid-side d-axis current |
+| `GFM RMS electrical plant.gfl_igq` | `GFM RMS current controller.gfl_igq` | `gfl_igq` | Measured grid-side q-axis current |
+| `GFM RMS LAGFM controller.gfl_lag_w` | `GFM RMS current controller.gfl_lag_w` | `gfl_w` | Controller-frame angular frequency |
+| `GFM RMS current controller.gfl_cc_ed` | `GFM RMS electrical plant.gfl_cc_ed` | `gfl_ed` | Converter d-axis voltage command |
+| `GFM RMS current controller.gfl_cc_eq` | `GFM RMS electrical plant.gfl_cc_eq` | `gfl_eq` | Converter q-axis voltage command |
+
+Connect the DC-energy and LAGFM chain. Two rows with the same source indicate a
+fan-out: connect that one output to both destinations.
+
+| Source block.port | Destination block.port | Connection label | Meaning |
+|---|---|---|---|
+| `GFM RMS electrical plant.gfl_vdc` | `GFM RMS DC-load control.gfl_vdc` | `gfl_vdc` | DC-link voltage feedback |
+| `GFM RMS electrical plant.gfl_vdc` | `GFM RMS LAGFM controller.gfl_vdc` | `gfl_vdc` | LAGFM energy feedback |
+| `GFM RMS electrical plant.gfl_pc` | `GFM RMS LAGFM controller.gfl_pc` | `gfl_pc` | Converter active-power feedback |
+| `GFM RMS DC-load control.i_dc_load_command_dc` | `GFM RMS electrical plant.i_dc_load_command_dc` | `gfl_idl` | Applied DC-load current |
+| `GFM RMS DC-load control.i_dc_load_command_dc` | `GFM RMS LAGFM controller.i_dc_load_command_dc` | `gfl_idl` | DC-load current used by LAGFM |
+| `GFM RMS synchronizer.frequency_adjustment_sy` | `GFM RMS LAGFM controller.frequency_adjustment_sy` | `gfl_sync` | Temporary synchronization correction |
+| `GFM-load terminal PLL.pll_w` | `GFM RMS LAGFM controller.gfl_pll_w` | `gfl_pll_w` | Measured terminal angular frequency |
+| `GFM RMS LAGFM controller.gfl_lag_th` | `GFM RMS electrical plant.gfl_lag_th` | `gfl_th` | Internal load-forming angle |
+| `GFM RMS LAGFM controller.gfl_lag_w` | `GFM RMS electrical plant.gfl_lag_w` | `gfl_w` | Internal load-forming angular frequency |
+
+Connect the synchronization measurement chain:
+
+| Source block.port | Destination block.port | Connection label | Meaning |
+|---|---|---|---|
+| `External-grid PLL.pll_th` | `GFM RMS synchronizer.grid_pll_th` | `gfl_th_grid` | External-grid measured angle |
+| `External-grid PLL.pll_w` | `GFM RMS synchronizer.grid_pll_w` | `gfl_w_grid` | External-grid measured angular frequency |
+| `GFM-load terminal PLL.pll_th` | `GFM RMS synchronizer.gfl_pll_th` | `gfl_pll_th` | Load-terminal measured angle |
+| `GFM-load terminal PLL.pll_w` | `GFM RMS synchronizer.gfl_pll_w` | `gfl_pll_w` | Load-terminal measured angular frequency |
+
+Expose the GFM-load root interface exactly as follows:
+
+| Root role | Child variable |
+|---|---|
+| Input and external mapping `Vm` | `GFM RMS electrical plant.gfl_vm` |
+| Input and external mapping `Va` | `GFM RMS electrical plant.gfl_va` |
+| Additional input `grid_pll_vm` | `External-grid PLL.pll_vm` |
+| Additional input `grid_pll_va` | `External-grid PLL.pll_va` |
+| Output and external mapping `P` | `GFM RMS electrical plant.gfl_p` |
+| Output and external mapping `Q` | `GFM RMS electrical plant.gfl_q` |
+| Output `breaker_closed` | `GFM RMS synchronizer.breaker_closed_sy` |
+
+Do not connect `grid_pll_vm` or `grid_pll_va` to the load terminal. They must
+remain additional root inputs and receive the remote external-source voltage
+through the cross-device connections below.
+
+### 9.3 Synchronisation breaker and Thevenin branch
+
+Create a root model named `Grid_breaker_RMS` with `DeviceType.LineDevice`.
+Import this GridForLoads-specific component archive:
+
+1. `01_rms_switched_thevenin_impedance__grid_breaker_rms__synchronization_breaker_s0_with_external_thevenin_impedance.vgblock`
+
+Then add `Basic → Limits and nonlinearities → Rate limiter → gradlim_const`
+from the Dynamic Library. Do not import or create a copied `.vgblock` for the
+limiter. Configure:
+
+| Gradient-limiter option | Value |
+|---|---:|
+| `gradmin` | `-100` |
+| `gradmax` | `100` |
+
+Connect the two blocks as follows:
+
+| Source block.port | Destination block.port | Connection label | Meaning |
+|---|---|---|---|
+| `gradlim_const.yo` | `RMS switched Thevenin impedance.brk_eng_in` | `brk_engagement` | Applied fraction of the Thévenin branch admittance |
+
+Expose the root interface exactly as follows:
+
+| Root role | Child variable |
+|---|---|
+| Input and external mapping `Vmf` | `RMS switched Thevenin impedance.brk_vmf` |
+| Input and external mapping `Vaf` | `RMS switched Thevenin impedance.brk_vaf` |
+| Input and external mapping `Vmt` | `RMS switched Thevenin impedance.brk_vmt` |
+| Input and external mapping `Vat` | `RMS switched Thevenin impedance.brk_vat` |
+| Input `close` | `gradlim_const.yi` |
+| Output and external mapping `Pf` | `RMS switched Thevenin impedance.brk_pf` |
+| Output and external mapping `Pt` | `RMS switched Thevenin impedance.brk_pt` |
+| Output and external mapping `Qf` | `RMS switched Thevenin impedance.brk_qf` |
+| Output and external mapping `Qt` | `RMS switched Thevenin impedance.brk_qt` |
+| Diagnostic output `electrical_engagement` | `gradlim_const.yo` |
+
+This is intentionally not an official fixed-parameter RMS line plus an ideal
+switch. The present RMS solver keeps one fixed symbolic network dimension and
+does not reinitialise the network consistency problem when this internally
+qualified close signal operates. The switched electrical block therefore
+interpolates its own admittance between the open conductance and the full
+`0.01 + j0.10 pu` admittance. Splitting the hierarchy makes the construction
+explicit in the GUI without changing that numerical formulation.
+
+### 9.4 Restore the cross-device signals
+
+After either assigning the complete archives or assembling the components,
+restore these three circuit-level connections:
+
+1. Official external `Voltage source.Vm` →
+   `GFM_complete_load_RMS.grid_pll_vm`.
+2. Official external `Voltage source.Va` →
+   `GFM_complete_load_RMS.grid_pll_va`.
+3. `GFM_complete_load_RMS.breaker_closed` → `Grid_breaker_RMS.close`.
+
+The first two scripted connections are named `gfl_grid_vm` and `gfl_grid_va`.
+S0 is therefore closed by qualified synchronization rather than by a fixed-time
+breaker event.
 
 ## 10. Dynamic-model details
 
@@ -376,7 +587,9 @@ The implementation in `../models/gfm_load.py` includes:
 - The controlled DC load and original one-way demand ramp.
 - The Load-Altering Grid-Forming Mechanism (LAGFM).
 - Internal frequency and phase dynamics.
-- A synchronous-reference-frame PLL.
+- A load-terminal synchronous-reference-frame PLL.
+- A second synchronous-reference-frame PLL which measures the external source
+  through the complete model's explicit `grid_pll_vm` and `grid_pll_va` inputs.
 - The external-grid synchroniser.
 - Terminal active- and reactive-power calculations.
 
@@ -423,11 +636,16 @@ power response.
 ### External grid and synchronisation branch
 
 The implementation in `../models/external_grid.py` contains the constant
-external voltage source, its measurement PLL and switched external-grid
-Thevenin branch. The source is an ideal constant phasor, not GENCLS: it has no
+external voltage source and switched external-grid Thevenin branch. The source
+is an ideal constant phasor, not GENCLS: it has no
 rotor, inertia or additional machine-reactance states. Together with the
 `0.01 + j0.10 pu` branch it is the intended fundamental-frequency Thevenin
 source seen from the island PCC.
+
+The measurement PLL is owned by the complete GFM-load model. This keeps all
+load synchronization controls in one GUI hierarchy while still measuring the
+true source-side voltage through explicit `grid_pll_vm` and `grid_pll_va`
+connections.
 
 Requesting synchronisation does not close S0 immediately. The close command is
 issued only after the external-grid and GFM-load terminal PLL phase and
@@ -437,22 +655,28 @@ qualification time.
 ### Shared functions
 
 `../models/common.py` contains only the synchronous-reference-frame PLL shared
-by the RES and GFM load and the typed symbolic connection helper used to
-preserve stable Dynamic Model Editor labels.
+by the RES, the GFM-load terminal measurement and the load-owned external-grid
+measurement, plus the typed symbolic connection helper used to preserve stable
+Dynamic Model Editor labels.
 
 ## 11. Create the RMS event sequence
 
 Create one RMS event group named `RMS webinar sequence`. Enable forced step
 alignment for every event.
 
-| Time | Device | Target | Value | Meaning |
-|---:|---|---|---:|---|
-| `0.50 s` | Grid-forming load | DC-load `power_command` | `1.0` | Starts the internal demand ramp |
-| `2.00 s` | Aggregated RES | mode-transition `gfm_command` | `0.0` | Starts removing primitive-GFM participation |
-| `2.00 s` | Aggregated RES | mode-transition `gfl_command` | `1.0` | Starts enabling GFL participation |
-| `3.00 s` | Parallel resistive disturbance | constant-impedance `P0` | `-0.025 pu` | Connects a `0.1 MW` equivalent resistor; RMS powers use injection sign |
-| `3.40 s` | Parallel resistive disturbance | constant-impedance `P0` | `0.0` | Disconnects the resistor |
-| `4.00 s` | Grid-forming load | synchroniser `sync_start` | `1.0` | Enables external-grid synchronisation |
+The **Target variable** column gives the exact case-sensitive symbolic name to
+select in the RMS event editor. The shorter control names used elsewhere in
+this document are descriptive names and must not be used to create a different
+variable with the same meaning.
+
+| Time | Device | Owning component | Target variable (exact name) | Value | Meaning |
+|---:|---|---|---|---:|---|
+| `0.50 s` | Grid-forming load | `GFM RMS DC-load control` | `power_command_dc` | `1.0` | Starts the internal demand ramp |
+| `2.00 s` | Aggregated RES | `RES RMS mode transition` | `res_tr_cg` | `0.0` | Starts removing primitive-GFM participation; this is the primitive-GFM command, not the slew-limited weight `res_tr_kg` |
+| `2.00 s` | Aggregated RES | `RES RMS mode transition` | `res_tr_cl` | `1.0` | Starts enabling GFL participation; this is the GFL command, not the slew-limited weight `res_tr_kl` |
+| `3.00 s` | Parallel resistive disturbance | Official constant-impedance RMS load model | `P0` | `-0.025 pu` | Connects a `0.1 MW` equivalent resistor; RMS powers use injection sign |
+| `3.40 s` | Parallel resistive disturbance | Official constant-impedance RMS load model | `P0` | `0.0` | Disconnects the resistor |
+| `4.00 s` | Grid-forming load | `GFM RMS synchronizer` | `sync_start_command_sy` | `1.0` | Enables external-grid synchronisation |
 
 The two RES commands pass through internal `2 pu/s` slew limiters, so the
 GFM-to-GFL transfer is progressive from `2.00` to approximately `2.50 s`. The
@@ -488,14 +712,13 @@ all been configured.
 2. Add the two generators, two loads, S0 line and GFM feeder using the static
    parameters in Part A.
 3. Run and verify the initial power flow.
-4. Assign official bus, feeder and constant-impedance models from the Dynamic
-   Library.
-5. Generate and import the three complete device archives and the standalone
-   external-grid PLL archive.
-6. Assign the official RMS voltage source to the external generator and add
-   the imported PLL beside it.
-7. Connect source `Vm`/`Va` to the PLL and assign the other three imported
-   device models to their matching devices.
+4. Assign official bus, feeder and `Constant impedance load` models from the
+   Dynamic Library.
+5. Generate and import the three complete device archives.
+6. Assign the official RMS voltage source to the external generator.
+7. Assign the three imported device models to their matching devices. If the
+   RES or GFM load is being built manually, import its component archives and
+   follow Section 9 instead of assigning its complete archive.
 8. Restore the three cross-device signals.
 9. Add the RMS event group and six timed events.
 10. Configure the fixed-step RMS solver.
@@ -511,7 +734,8 @@ The main case script:
 
 - builds the physical network and devices;
 - assigns the RMS models;
-- connects the GFM-load synchroniser to the external-grid PLL and breaker;
+- connects external-source `Vm`/`Va` to the load-owned external-grid PLL and
+  connects the GFM-load synchroniser to the breaker;
 - creates the event sequence;
 - defines power-flow and RMS options;
 - saves `../gfm_load_rms_demo.veragrid`;

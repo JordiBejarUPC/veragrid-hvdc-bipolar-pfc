@@ -33,7 +33,6 @@ from VeraGridEngine.enumerations import (
 
 from trunk.GridsForLoads_dynamic.gfm_load_rms_demo.models.external_grid import (
     BreakerRmsModel,
-    ExternalGridRmsModel,
     get_external_grid_rms,
     get_grid_breaker_rms,
 )
@@ -58,7 +57,7 @@ class DemoCase:
     def __init__(self, grid: gce.MultiCircuit, res_device: gce.Generator,
                  load_device: gce.Load, resistor_device: gce.Load,
                  breaker_device: gce.Line,
-                 external_grid_model: ExternalGridRmsModel,
+                 external_grid_model: RmsModelTemplate,
                  res_model: ResRmsModel, load_model: GfmLoadRmsModel,
                  resistor_model: RmsModelTemplate,
                  resistor_active_power_parameter: Var,
@@ -70,7 +69,7 @@ class DemoCase:
         :param load_device: Grid-forming load device.
         :param resistor_device: Parallel disturbance resistor represented as a constant admittance.
         :param breaker_device: Grid synchronization branch.
-        :param external_grid_model: Constant source and external-grid PLL model.
+        :param external_grid_model: Official constant external-voltage-source model.
         :param res_model: RES symbolic model and controls.
         :param load_model: GFM-load symbolic model and controls.
         :param resistor_model: Constant-impedance RMS model of the parallel resistor.
@@ -84,7 +83,7 @@ class DemoCase:
         self.load_device: gce.Load = load_device
         self.resistor_device: gce.Load = resistor_device
         self.breaker_device: gce.Line = breaker_device
-        self.external_grid_model: ExternalGridRmsModel = external_grid_model
+        self.external_grid_model: RmsModelTemplate = external_grid_model
         self.res_model: ResRmsModel = res_model
         self.load_model: GfmLoadRmsModel = load_model
         self.resistor_model: RmsModelTemplate = resistor_model
@@ -266,22 +265,32 @@ def build_case() -> DemoCase:
         var_to_subs=breaker_model.close_command,
         incoming_var=load_model.breaker_closed,
     )
-    external_grid_model: ExternalGridRmsModel = get_external_grid_rms(
+    external_grid_model: RmsModelTemplate = get_external_grid_rms(
         grid.var_factory, name="External Thevenin ideal source RMS",
     )
+    external_grid_voltage_magnitude: Var = external_grid_model.block.external_mapping[
+        VarPowerFlowReferenceType.Vm
+    ]
+    external_grid_voltage_angle: Var = external_grid_model.block.external_mapping[
+        VarPowerFlowReferenceType.Va
+    ]
+    # The external-grid PLL is owned by the complete GFM-load hierarchy. Its
+    # inputs must nevertheless measure the source-side bus while S0 is open;
+    # using the load's own terminal voltage would compare the island with
+    # itself and could qualify an unsafe breaker closure.
     connect_signal(
         grid.var_factory,
-        load_model.external_grid_angle_input,
-        external_grid_model.angle,
-        "gfl_th_grid",
+        load_model.external_grid_voltage_magnitude_input,
+        external_grid_voltage_magnitude,
+        "gfl_grid_vm",
     )
     connect_signal(
         grid.var_factory,
-        load_model.external_grid_frequency_input,
-        external_grid_model.frequency,
-        "gfl_w_grid",
+        load_model.external_grid_voltage_angle_input,
+        external_grid_voltage_angle,
+        "gfl_grid_va",
     )
-    set_rms_model(external_grid, external_grid_model.template.block, grid.var_factory)
+    set_rms_model(external_grid, external_grid_model.block, grid.var_factory)
     set_rms_model(res_device, res_model.template.block, grid.var_factory)
     set_rms_model(load_device, load_model.template.block, grid.var_factory)
     set_rms_model(resistor_device, resistor_model.block, grid.var_factory)
@@ -443,7 +452,7 @@ def collect_demo_signals(case: DemoCase, results: RmsResults) -> DemoSignals:
     load_voltage: np.ndarray = result_series(results, load_vm_var)
     load_angle: np.ndarray = result_series(results, load_va_var)
     grid_voltage: np.ndarray = result_series(results, grid_vm_var)
-    grid_angle: np.ndarray = result_series(results, case.external_grid_model.angle)
+    grid_angle: np.ndarray = result_series(results, case.load_model.external_grid_angle)
     res_angle: np.ndarray = result_series(results, case.res_model.angle)
     gfm_angle: np.ndarray = result_series(results, case.load_model.angle)
     synchronization_angle: np.ndarray = result_series(

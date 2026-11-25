@@ -24,7 +24,8 @@ class GfmLoadRmsModel:
 
     __slots__ = ("template", "power_command", "sync_start", "initially_synchronized",
                  "breaker_closed", "angle", "frequency", "dc_voltage", "dc_power",
-                 "external_grid_angle_input", "external_grid_frequency_input",
+                 "external_grid_voltage_magnitude_input", "external_grid_voltage_angle_input",
+                 "external_grid_angle", "external_grid_frequency",
                  "synchronization_angle", "current_d", "current_q",
                  "current_reference_d", "current_reference_q",
                  "limited_current_d", "limited_current_q",
@@ -33,7 +34,9 @@ class GfmLoadRmsModel:
     def __init__(self, template: RmsModelTemplate, power_command: Var, sync_start: Var,
                  initially_synchronized: Var, breaker_closed: Var, angle: Var,
                  frequency: Var, dc_voltage: Var, dc_power: Var,
-                 external_grid_angle_input: Var, external_grid_frequency_input: Var,
+                 external_grid_voltage_magnitude_input: Var,
+                 external_grid_voltage_angle_input: Var,
+                 external_grid_angle: Var, external_grid_frequency: Var,
                  synchronization_angle: Var, current_d: Var, current_q: Var,
                  current_reference_d: Var, current_reference_q: Var,
                  limited_current_d: Var, limited_current_q: Var,
@@ -50,8 +53,10 @@ class GfmLoadRmsModel:
         :param frequency: LAGFM angular frequency in rad/s.
         :param dc_voltage: DC-link voltage in per unit.
         :param dc_power: Controlled DC-load power on the system base.
-        :param external_grid_angle_input: Synchronizer input connected to the external-grid PLL angle.
-        :param external_grid_frequency_input: Synchronizer input connected to the external-grid PLL frequency.
+        :param external_grid_voltage_magnitude_input: External-grid PLL magnitude input connected to source ``Vm``.
+        :param external_grid_voltage_angle_input: External-grid PLL angle input connected to source ``Va``.
+        :param external_grid_angle: Measured external-grid PLL angle relative to the synchronous frame.
+        :param external_grid_frequency: Measured external-grid PLL angular frequency in rad/s.
         :param synchronization_angle: GFM-load terminal-PLL angle used by the synchronizer.
         :param current_d: Grid-side d-axis current in peak pu.
         :param current_q: Grid-side q-axis current in peak pu.
@@ -73,8 +78,10 @@ class GfmLoadRmsModel:
         self.frequency: Var = frequency
         self.dc_voltage: Var = dc_voltage
         self.dc_power: Var = dc_power
-        self.external_grid_angle_input: Var = external_grid_angle_input
-        self.external_grid_frequency_input: Var = external_grid_frequency_input
+        self.external_grid_voltage_magnitude_input: Var = external_grid_voltage_magnitude_input
+        self.external_grid_voltage_angle_input: Var = external_grid_voltage_angle_input
+        self.external_grid_angle: Var = external_grid_angle
+        self.external_grid_frequency: Var = external_grid_frequency
         self.synchronization_angle: Var = synchronization_angle
         self.current_d: Var = current_d
         self.current_q: Var = current_q
@@ -556,6 +563,9 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
     dc_control: Block = get_gfm_dc_load_control(vfactory, "dc").block
     dc_control.name = "GFM RMS DC-load control"
     pll: Block = build_rms_pll(vfactory, "GFM RMS terminal PLL", "gfl_pll")
+    external_pll: Block = build_rms_pll(
+        vfactory, "External-grid RMS PLL", "grid_pll",
+    )
     synchronizer: Block = get_gfm_synchronizer(vfactory, "sy").block
     synchronizer.name = "GFM RMS synchronizer"
     lagfm: Block = _build_lagfm_rms(vfactory, "GFM RMS LAGFM controller", "gfl_lag")
@@ -611,9 +621,18 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
     # internal LAGFM oscillator angle and frequency. This distinction matters
     # under load because the retained RL sections create a physical angle drop
     # between the controlled internal voltage and the breaker-side voltage.
-    # The two external-grid inputs are connected by the case after the external
-    # Thevenin-source PLL has been assembled.
+    # The external PLL is part of the GFM-load hierarchy, but its voltage
+    # measurement comes from the remote source bus. The case connects its two
+    # explicit root inputs to the official voltage-source ``Vm`` and ``Va``
+    # variables. This prevents the synchronizer from accidentally comparing
+    # the load-terminal PLL with a second measurement of the same load bus.
+    connect_signal(
+        vfactory, synchronizer.in_vars[0], external_pll.out_vars[0], "gfl_th_grid",
+    )
     connect_signal(vfactory, synchronizer.in_vars[1], pll.out_vars[0], "gfl_pll_th")
+    connect_signal(
+        vfactory, synchronizer.in_vars[2], external_pll.out_vars[1], "gfl_w_grid",
+    )
     connect_signal(vfactory, synchronizer.in_vars[3], pll.out_vars[1], "gfl_pll_w")
 
     connect_signal(vfactory, dc_control.in_vars[0], plant.out_vars[2], "gfl_vdc")
@@ -639,10 +658,15 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
     connect_signal(vfactory, plant.in_vars[5], current_controller.out_vars[1], "gfl_eq")
 
     template.block.children = list([
-        plant, dc_control, pll, synchronizer, lagfm,
+        plant, dc_control, pll, external_pll, synchronizer, lagfm,
         virtual_admittance, limiter, current_controller,
     ])
-    template.block.in_vars = list(plant.in_vars[0:2])
+    # The first two root ports are the load terminal. The final two ports are
+    # the remote external-grid voltage measurement required before S0 closes.
+    template.block.in_vars = list([
+        plant.in_vars[0], plant.in_vars[1],
+        external_pll.in_vars[0], external_pll.in_vars[1],
+    ])
     template.block.out_vars = list([plant.out_vars[0], plant.out_vars[1], synchronizer.out_vars[0]])
     template.block.external_mapping = dict({
         VarPowerFlowReferenceType.Vm: plant.in_vars[0],
@@ -654,7 +678,8 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
         template, dc_parameters[0], synchronizer_parameters[0],
         synchronizer_parameters[1], synchronizer.out_vars[0],
         lagfm.out_vars[0], lagfm.out_vars[1], plant.out_vars[2],
-        dc_control.out_vars[1], synchronizer.in_vars[0], synchronizer.in_vars[2],
+        dc_control.out_vars[1], external_pll.in_vars[0], external_pll.in_vars[1],
+        external_pll.out_vars[0], external_pll.out_vars[1],
         pll.out_vars[0], plant.out_vars[8], plant.out_vars[9],
         virtual_admittance.out_vars[0], virtual_admittance.out_vars[1],
         limiter.out_vars[0], limiter.out_vars[1],
