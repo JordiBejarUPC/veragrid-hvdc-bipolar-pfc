@@ -1240,6 +1240,30 @@ def test_sddp_warns_when_delayed_flow_crosses_stage_boundaries() -> None:
     assert any("do not carry in-transit flow" in entry.msg for entry in driver.logger.entries)
 
 
+def test_sddp_scenario_statistics_keep_multiple_asset_columns() -> None:
+    """Keep percentiles separate and aligned with each asset across scenarios.
+
+    :return: None.
+    """
+    empty: np.ndarray = np.array([], dtype=str)
+    res: gce.SddpResults = gce.SddpResults(
+        bus_names=empty, branch_names=empty, load_names=empty, generator_names=empty,
+        battery_names=np.array(['Battery A', 'Battery B']), shunt_like_names=empty,
+        hvdc_names=empty, vsc_names=empty, fuel_names=empty, emission_names=empty,
+        technology_names=empty, fluid_node_names=np.array(['Reservoir A', 'Reservoir B']),
+        fluid_path_names=empty, fluid_injection_names=empty, nt=2, n_scenarios=3,
+        time_array=np.array(['2026-01-01', '2026-01-02'], dtype='datetime64[D]'))
+    res.scenario_fluid_level[:] = np.array([[[1, 2, 3], [10, 20, 30]],
+                                            [[4, 5, 6], [40, 50, 60]]]) * 1e6
+    res.scenario_battery_energy[:] = res.scenario_fluid_level / 1e6
+    p50 = res.mdl(gce.ResultTypes.SddpScenarioFluidLevelP50)
+    assert list(p50.cols_c) == ['Reservoir A', 'Reservoir B']
+    np.testing.assert_allclose(p50.data_c, [[2, 20], [5, 50]])
+    p90 = res.mdl(gce.ResultTypes.SddpScenarioBatteryEnergyP90)
+    assert list(p90.cols_c) == ['Battery A', 'Battery B']
+    np.testing.assert_allclose(p90.data_c, [[2.8, 28], [5.8, 58]])
+
+
 def test_sddp_par_inflow_generator_delays_and_cut_persistence(tmp_path) -> None:
     """
     Verify Periodic Autoregressive PAR(p) inflow scenario generation, cascaded river
@@ -1278,17 +1302,32 @@ def test_sddp_par_inflow_generator_delays_and_cut_persistence(tmp_path) -> None:
     assert len(res.stage_cuts) == 4
     assert len(res.stage_cuts[0]) > 0
 
-    # 3. Verify Scenario Quantile Fan Tables (P10 / P50 / P90 / Mean)
-    for fan_rtype in (
-        gce.ResultTypes.SddpScenarioFluidLevelFan,
-        gce.ResultTypes.SddpScenarioWaterValueFan,
-        gce.ResultTypes.SddpScenarioBatteryEnergyFan,
+    # 3. Check each statistic independently against the underlying scenarios.
+    for values, scale, names, group, device_type, statistics in (
+        (res.scenario_fluid_level, 1e-6, res.fluid_node_names, gce.ResultTypes.FluidNodeResults,
+         gce.DeviceType.FluidNodeDevice, (gce.ResultTypes.SddpScenarioFluidLevelP10,
+         gce.ResultTypes.SddpScenarioFluidLevelP50, gce.ResultTypes.SddpScenarioFluidLevelP90,
+         gce.ResultTypes.SddpScenarioFluidLevelMean)),
+        (res.scenario_fluid_value, 1.0, res.fluid_node_names, gce.ResultTypes.FluidNodeResults,
+         gce.DeviceType.FluidNodeDevice, (gce.ResultTypes.SddpScenarioWaterValueP10,
+         gce.ResultTypes.SddpScenarioWaterValueP50, gce.ResultTypes.SddpScenarioWaterValueP90,
+         gce.ResultTypes.SddpScenarioWaterValueMean)),
+        (res.scenario_battery_energy, 1.0, res.battery_names, gce.ResultTypes.BatteryResults,
+         gce.DeviceType.BatteryDevice, (gce.ResultTypes.SddpScenarioBatteryEnergyP10,
+         gce.ResultTypes.SddpScenarioBatteryEnergyP50, gce.ResultTypes.SddpScenarioBatteryEnergyP90,
+         gce.ResultTypes.SddpScenarioBatteryEnergyMean)),
     ):
-        fan_tbl = res.mdl(fan_rtype)
-        assert fan_tbl is not None
-        assert "unweighted scenario means" in fan_tbl.title
-        assert fan_tbl.data.shape[0] == 24
-        assert fan_tbl.data.shape[1] % 4 == 0
+        for offset, statistic in enumerate(statistics):
+            table = res.mdl(statistic)
+            assert statistic in res.available_results[group]
+            assert table.cols_device_type == device_type
+            np.testing.assert_array_equal(table.cols_c, names)
+            assert 'unweighted scenario means' in table.title
+            if offset == 3:
+                expected = np.mean(values, axis=2) * scale
+            else:
+                expected = np.percentile(values, (10, 50, 90)[offset], axis=2) * scale
+            np.testing.assert_allclose(table.data_c, expected)
 
     # 4. Save cuts to JSON and warm-start a new SDDP run from loaded cuts
     cuts_json_path: str = str(tmp_path / "sddp_cuts.json")

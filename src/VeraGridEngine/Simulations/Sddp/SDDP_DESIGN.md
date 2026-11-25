@@ -235,7 +235,7 @@ If HiGHS still cannot provide a usable certificate, the run stops.
    - Partially implemented: `add_hydro_formulation()` supports integer time-step river transport delays within a stage. SDDP does not carry in-transit flow between stages, so multi-stage results and cuts with nonzero delays do not model cross-stage water transport.
 8. **Benders Cut JSON Persistence & Warm-Starting (`save_cuts_json`, `load_cuts_from_json`, `SddpOptions.initial_cuts`):**
    - Implemented: Exports learned Benders cuts to JSON and imports them to warm-start SDDP runs or couple into short-term OPF Time Series.
-9. **Scenario Quantile Fan Tables (`SddpScenarioFluidLevelFan`, `SddpScenarioWaterValueFan`, `SddpScenarioBatteryEnergyFan`):**
+9. **Scenario statistic tables (fluid level, water value and battery energy):**
    - The tables summarize scenario columns with unweighted percentiles and means. In stochastic runs those columns are conditional sample means, and unvisited scenario-stage combinations remain zero. These tables are not probability-weighted path quantiles and should not be interpreted as confidence bands.
 10. **Dedicated GUI Tab, Settings Persistence & Coupled OPF Controls:**
     - Implemented: Dedicated `Sddp` settings tab in `MainWindow.ui`, persisted in `configuration.py`, with one-click cut export/import, $\text{PAR}(p)$ scenario generation, and automatic coupling into GUI OPF Time Series runs.
