@@ -18,9 +18,13 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import (
     generate_schematic_diagram,
 )
 from VeraGrid.Gui.Main.SubClasses.io import IoMain
+from VeraGrid.Gui.Main.object_select_window import ListSelectWindow, ObjectSelectWindow
 from VeraGrid.Gui.Main.SubClasses.Model.data_base import DataBaseTableMain
 from VeraGrid.Gui.object_proxy_model import ObjectModelFilterProxy
 from VeraGridEngine.enumerations import DeviceType
+from VeraGridEngine.Devices.Diagrams.map_diagram import MapDiagram
+from VeraGridEngine.Devices.Diagrams.map_location import MapLocation
+from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapLayer
 
 
 def _build_grid_with_two_schematic_diagrams() -> tuple[vge.MultiCircuit, vge.Line]:
@@ -265,6 +269,232 @@ def _scenario_map_sources_survive_project_replacement() -> None:
     app.processEvents()
 
 
+class _SelectAreaDriver:
+    """Choose an area while switching the active diagram between dialogs."""
+
+    __slots__ = ('gui', 'other')
+
+    def __init__(self, gui: IoMain, other: SchematicWidget) -> None:
+        """Store the main window and the diagram to activate.
+
+        :param gui: Main window owning the selection dialogs.
+        :param other: Diagram to activate while the dialog is open.
+        :return: None.
+        """
+        self.gui: IoMain = gui
+        self.other: SchematicWidget = other
+
+    def choose_category(self) -> None:
+        """Switch diagrams and choose the area category.
+
+        :return: None.
+        """
+        dialog = QtWidgets.QApplication.activeModalWidget()
+        assert isinstance(dialog, ListSelectWindow)
+        self.gui.set_diagram_widget(self.other)
+        dialog.list_widget.setCurrentRow(0)
+        QtCore.QTimer.singleShot(0, self.choose_area)
+        dialog.dbl_clicked(dialog.list_widget.currentIndex())
+
+    def choose_area(self) -> None:
+        """Choose the first available area.
+
+        :return: None.
+        """
+        dialog = QtWidgets.QApplication.activeModalWidget()
+        assert isinstance(dialog, ObjectSelectWindow)
+        dialog.list_widget.setCurrentRow(0)
+        dialog.dbl_clicked(dialog.list_widget.currentIndex())
+
+
+class _ColorAreaDriver:
+    """Choose area colors while activating a different diagram."""
+
+    __slots__ = ('gui', 'other')
+
+    def __init__(self, gui: IoMain, other: SchematicWidget | GridMapWidget) -> None:
+        """Store the window and the diagram to activate.
+
+        :param gui: Main window owning the color dialog.
+        :param other: Diagram to activate while the dialog is open.
+        :return: None.
+        """
+        self.gui: IoMain = gui
+        self.other: SchematicWidget | GridMapWidget = other
+
+    def choose_category(self) -> None:
+        """Switch diagrams and choose colors by area.
+
+        :return: None.
+        """
+        dialog = QtWidgets.QApplication.activeModalWidget()
+        assert isinstance(dialog, ListSelectWindow)
+        self.gui.set_diagram_widget(self.other)
+        dialog.list_widget.setCurrentRow(0)
+        dialog.dbl_clicked(dialog.list_widget.currentIndex())
+
+
+def _scenario_toolbar_selects_original_diagram() -> None:
+    """Keep a grouped toolbar command bound to its original schematic.
+
+    :return: None.
+    """
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
+    gui: IoMain = IoMain()
+    grid: vge.MultiCircuit = vge.MultiCircuit()
+    area: vge.Area = vge.Area(name='Area')
+    grid.add_area(area)
+    bus: vge.Bus = grid.add_bus(vge.Bus(name='Bus', area=area))
+    other_bus: vge.Bus = grid.add_bus(vge.Bus(name='Other', area=area))
+    line: vge.Line = grid.add_line(vge.Line(name='Line', bus_from=bus, bus_to=other_bus))
+    for name in ('first', 'second'):
+        diagram = vge.SchematicDiagram(name=name)
+        diagram.update_graphic_location(api_object=bus, x=100, y=100, w=180, h=40)
+        diagram.update_graphic_location(api_object=other_bus, x=400, y=100, w=180, h=40)
+        diagram.update_graphic_location(api_object=line)
+        grid.add_diagram(diagram)
+    gui.circuit = grid
+    gui.create_circuit_stored_diagrams()
+    first: SchematicWidget = gui.diagram_widgets_list[0]
+    second: SchematicWidget = gui.diagram_widgets_list[1]
+    gui.set_diagram_widget(first)
+    gui.show()
+    app.processEvents()
+    driver: _SelectAreaDriver = _SelectAreaDriver(gui, second)
+    QtCore.QTimer.singleShot(0, driver.choose_category)
+    first.colour_select_button.menu().actions()[2].trigger()
+    assert first.graphics_manager.query(bus).isSelected()
+    assert not second.graphics_manager.query(bus).isSelected()
+    area.color = '#ef1357'
+    gui.set_diagram_widget(first)
+    color_driver: _ColorAreaDriver = _ColorAreaDriver(gui, second)
+    QtCore.QTimer.singleShot(0, color_driver.choose_category)
+    first.colour_select_button.menu().actions()[0].trigger()
+    assert first.graphics_manager.query(bus).tile.brush().color().name() == '#ef1357'
+    assert second.graphics_manager.query(bus).tile.brush().color().name() != '#ef1357'
+    gui.set_diagram_widget(first)
+    QtCore.QTimer.singleShot(0, color_driver.choose_category)
+    first.colour_select_button.menu().actions()[1].trigger()
+    assert first.graphics_manager.query(line)._route_item.pen().color().name() == '#ff0000'
+    assert second.graphics_manager.query(line)._route_item.pen().color().name() != '#ff0000'
+    gui.stop_all_threads()
+
+
+def _scenario_map_toolbar(tmp_path: Path) -> None:
+    """Exercise map toolbar state and its diagram ownership.
+
+    :param tmp_path: Temporary workspace for the saved project.
+    :return: None.
+    """
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
+    gui: IoMain = IoMain()
+    grid: vge.MultiCircuit = vge.MultiCircuit()
+    area: vge.Area = vge.Area(name='Area')
+    area.color = '#ef1357'
+    grid.add_area(area)
+    substation: vge.Substation = vge.Substation(name='North', latitude=28.0, longitude=-15.0, area=area)
+    grid.add_substation(substation)
+    for name in ('first', 'second'):
+        diagram: MapDiagram = MapDiagram(name=name, tile_source=gui.tile_sources[0].tile_set_name,
+                                         start_level=6, latitude=28.0, longitude=-15.0)
+        diagram.set_point(substation, MapLocation(latitude=28.0, longitude=-15.0, api_object=substation))
+        grid.add_diagram(diagram)
+    gui.circuit = grid
+    gui.create_circuit_stored_diagrams()
+    first: GridMapWidget = gui.diagram_widgets_list[0]
+    second: GridMapWidget = gui.diagram_widgets_list[1]
+    gui.set_diagram_widget(first)
+    gui.show()
+    app.processEvents()
+
+    assert first.map_toolbar.iconSize() == QtCore.QSize(16, 16)
+    assert first.coordinates_menu_button.popupMode() == QtWidgets.QToolButton.ToolButtonPopupMode.MenuButtonPopup
+    assert first.export_menu_button.popupMode() == QtWidgets.QToolButton.ToolButtonPopupMode.MenuButtonPopup
+    assert first.presets_menu_button.popupMode() == QtWidgets.QToolButton.ToolButtonPopupMode.MenuButtonPopup
+    assert len(first.presets_menu_button.menu().actions()) == 4
+    assert first.automatic_scaling_action.isChecked()
+    assert not first.automatic_scaling_action.icon().isNull()
+    assert not first.presets_menu_button.isEnabled()
+    graphic = first.graphics_manager.query(substation)
+    assert first.map.apply_zoom_level(10)
+    assert abs(graphic.size - 1.0) < 0.00001
+    assert abs(first.get_branch_width() - 0.1) < 0.00001
+    assert abs(first.get_arrow_scale() - 0.15) < 0.00001
+    first.zoom_in()
+    assert abs(graphic.size - 0.1 ** 0.25) < 0.00001
+    assert first.map.apply_fractional_zoom_steps(0.5)
+    assert abs(graphic.size - 0.1 ** 0.375) < 0.00001
+    assert first.map.apply_zoom_level(14)
+    assert abs(graphic.size - 0.1) < 0.00001
+    assert abs(first.get_branch_width() - 0.01) < 0.00001
+    assert abs(first.get_arrow_scale() - 0.015) < 0.00001
+    first.automatic_scaling_action.setChecked(False)
+    assert first.presets_menu_button.isEnabled()
+    assert graphic.size == first.diagram.min_bus_width
+    manual_size: float = graphic.size
+    first.zoom_in()
+    assert graphic.size == manual_size
+    first.tile_provider_combo.setCurrentIndex(1)
+    assert first.diagram.tile_source == first.tile_provider_combo.currentText()
+    assert first.map.tile_src.tile_set_name == first.diagram.tile_source
+    assert second.diagram.tile_source != first.diagram.tile_source
+    first.presets_menu_button.menu().actions()[3].trigger()
+    assert first.diagram.min_branch_width == 0.001
+    assert first.diagram.arrow_size == 0.0015
+    assert second.diagram.min_branch_width != first.diagram.min_branch_width
+    settings = first.get_settings_window()
+    assert settings.findChild(QtWidgets.QComboBox, 'tile_provider_comboBox') is None
+    assert settings.findChild(QtWidgets.QPushButton, 'preset1_pushButton') is None
+    assert not settings.automatic_scaling_checkbox.isChecked()
+    assert settings.ui.min_node_size_spinBox.isEnabled()
+    settings.automatic_scaling_checkbox.setChecked(True)
+    assert first.automatic_scaling_action.isChecked()
+    assert not settings.ui.min_node_size_spinBox.isEnabled()
+    assert not first.presets_menu_button.isEnabled()
+    settings.automatic_scaling_checkbox.setChecked(False)
+    assert graphic.size == first.diagram.min_bus_width
+    assert settings.layers_group.isEnabled()
+    roads_checkbox: QtWidgets.QCheckBox = next(box for layer, box in settings.layer_checkboxes if layer == MapLayer.Roads)
+    old_cache: str = first.map.tile_src.tiles_dir
+    roads_checkbox.setChecked(False)
+    assert not MapLayer(first.diagram.map_layers) & MapLayer.Roads
+    assert first.map.tile_src.tiles_dir != old_cache
+    assert MapLayer(second.diagram.map_layers) & MapLayer.Roads
+    assert not first.substation_names_action.isChecked()
+    first.substation_names_action.trigger()
+    assert first.diagram.show_substation_names
+    assert not second.diagram.show_substation_names
+    first.set_substation_names_visible(False)
+    assert not first.substation_names_action.isChecked()
+    first.substation_names_action.trigger()
+
+    color_driver: _ColorAreaDriver = _ColorAreaDriver(gui, second)
+    QtCore.QTimer.singleShot(0, color_driver.choose_category)
+    color_action = next(action for action in first.map_toolbar.actions() if action.text() == 'Color substations by...')
+    color_action.trigger()
+    assert first.graphics_manager.query(substation).color.name() == '#ef1357'
+    assert second.graphics_manager.query(substation).color.name() != '#ef1357'
+    reloaded: vge.MultiCircuit = _save_and_reload_grid(grid, tmp_path)
+    assert reloaded.diagrams[0].show_substation_names
+    assert not reloaded.diagrams[1].show_substation_names
+    assert reloaded.diagrams[0].tile_source == first.diagram.tile_source
+    assert not MapLayer(reloaded.diagrams[0].map_layers) & MapLayer.Roads
+    assert not reloaded.diagrams[0].automatic_device_scaling
+    assert reloaded.diagrams[1].automatic_device_scaling
+    gui.remove_all_diagrams()
+    gui.circuit = reloaded
+    gui.create_circuit_stored_diagrams()
+    restored: GridMapWidget = gui.diagram_widgets_list[0]
+    restored_settings = restored.get_settings_window()
+    restored_roads: QtWidgets.QCheckBox = next(box for layer, box in restored_settings.layer_checkboxes
+                                               if layer == MapLayer.Roads)
+    assert not restored_roads.isChecked()
+    assert not restored.map.tile_src.layers & MapLayer.Roads
+    assert not restored.automatic_scaling_action.isChecked()
+    assert restored.presets_menu_button.isEnabled()
+    gui.stop_all_threads()
+
+
 def main() -> None:
     """
     Dispatch one regression scenario in an isolated child process.
@@ -287,6 +517,10 @@ def main() -> None:
         _scenario_activate_scenario_without_diagrams()
     elif scenario == "map_sources_survive_project_replacement":
         _scenario_map_sources_survive_project_replacement()
+    elif scenario == "toolbar_selects_original_diagram":
+        _scenario_toolbar_selects_original_diagram()
+    elif scenario == "map_toolbar":
+        _scenario_map_toolbar(tmp_path)
     else:
         raise ValueError(f"Unknown scenario: {scenario}")
 

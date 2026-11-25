@@ -398,7 +398,7 @@ class _DiagramGuiStub:
     Minimal GUI object required by ``SchematicWidget``.
     """
 
-    __slots__ = ("circuit", "new_diagram", "new_widget", "widgets", "navigation_bus", "diagram_widgets_list", "__weakref__")
+    __slots__ = ("circuit", "new_diagram", "new_widget", "widgets", "navigation_bus", "diagram_widgets_list", "diagram_commands", "__weakref__")
 
     def __init__(self, circuit: MultiCircuit) -> None:
         """
@@ -413,6 +413,7 @@ class _DiagramGuiStub:
         self.widgets: list[SchematicWidget] = list()
         self.diagram_widgets_list: list[SchematicWidget] = list()
         self.navigation_bus: Bus | None = None
+        self.diagram_commands: list[tuple[str, SchematicWidget]] = list()
 
     def new_bus_branch_diagram_from_bus(self, root_bus: Bus) -> None:
         """Record the bus passed to the existing navigation workflow.
@@ -511,17 +512,17 @@ class _DiagramGuiStub:
         """Provide the canvas menu's coordinate action."""
         pass
 
-    def color_buses_by(self) -> None:
+    def color_buses_by(self, diagram_widget: SchematicWidget) -> None:
         """Provide the canvas menu's bus-colour action."""
-        pass
+        self.diagram_commands.append(('buses', diagram_widget))
 
-    def color_lines_by(self) -> None:
+    def color_lines_by(self, diagram_widget: SchematicWidget) -> None:
         """Provide the canvas menu's line-colour action."""
-        pass
+        self.diagram_commands.append(('lines', diagram_widget))
 
-    def select_buses_by(self) -> None:
+    def select_buses_by(self, diagram_widget: SchematicWidget) -> None:
         """Provide the canvas menu's bus-selection action."""
-        pass
+        self.diagram_commands.append(('select', diagram_widget))
 
 
 class _VirtualNavigationGui(_DiagramGuiStub):
@@ -1362,10 +1363,9 @@ def test_group_selected_buses_and_ungroup(qt_app: QtWidgets.QApplication) -> Non
     QtWidgets.QApplication.sendEvent(view.viewport(), event)
     driver.timeout.stop()
     assert driver.found
-    assert 'Automatically group buses' in driver.action_names
-    assert 'Ungroup all groups' in driver.action_names
-    assert all(driver.action_icons[name] for name in ('Group selected buses', 'Automatically group buses',
-                                                       'Ungroup all groups'))
+    assert 'Automatically group buses' not in driver.action_names
+    assert 'Ungroup all groups' not in driver.action_names
+    assert driver.action_icons['Group selected buses']
     assert 'Collapse selected group' not in driver.action_names
     assert 'Ungroup selected buses' not in driver.action_names
     assert len(diagram.groups) == 1
@@ -2360,6 +2360,111 @@ def test_partial_schematic_preserves_multiwinding_boundary(qt_app: QtWidgets.QAp
     widget.close()
 
 
+def test_schematic_toolbar_controls_its_own_canvas(qt_app: QtWidgets.QApplication) -> None:
+    """Toolbar actions operate on their schematic without changing another view.
+
+    :param qt_app: Application used to deliver toolbar and keyboard events.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    gui: _DiagramGuiStub = _DiagramGuiStub(grid)
+    first: SchematicWidget = SchematicWidget(gui=gui, diagram=SchematicDiagram(name='first'))
+    second: SchematicWidget = SchematicWidget(gui=gui, diagram=SchematicDiagram(name='second'))
+    first.resize(1000, 600)
+    second.resize(1000, 600)
+    first.show()
+    second.show()
+    qt_app.processEvents()
+    actions: list[QtGui.QAction] = [action for action in first.schematic_toolbar.actions()
+                                    if not action.isSeparator() and not isinstance(action, QtWidgets.QWidgetAction)]
+    names: list[str] = [action.text() for action in actions]
+    assert 'Schematic settings' in names and 'Automatic grid layout' in names
+    assert 'Group selected buses' not in names and 'Delete selected' not in names
+    assert all(not action.icon().isNull() for action in actions)
+    grouped_buttons: list[QtWidgets.QToolButton] = [first.geometry_menu_button, first.grouping_menu_button,
+                                                     first.branches_menu_button, first.tags_menu_button,
+                                                     first.colour_select_button, first.export_menu_button]
+    assert first.schematic_toolbar.iconSize() == QtCore.QSize(16, 16)
+    assert all(button.iconSize() == QtCore.QSize(16, 16) for button in grouped_buttons)
+    assert not QtGui.QPixmap(':/Icons/icons/schematic_rotate.png').isNull()
+    assert not QtGui.QPixmap(':/Icons/icons/schematic_object_colours.png').isNull()
+    rotate_action: QtGui.QAction = first.geometry_menu_button.menu().actions()[0]
+    assert rotate_action.text() == 'Rotate' and not rotate_action.icon().isNull()
+    assert all(button.popupMode() == QtWidgets.QToolButton.ToolButtonPopupMode.MenuButtonPopup
+               for button in grouped_buttons)
+    grouped_names: set[str] = {action.text() for button in grouped_buttons for action in button.menu().actions()}
+    assert {'Automatically group buses', 'Ungroup all groups', 'Reticular branches', 'Straight branches',
+            'Enable all results tags', 'Disable all results tags', 'Take picture', 'Record video'}.issubset(grouped_names)
+    color_menu: QtWidgets.QMenu | None = first.colour_select_button.menu()
+    assert color_menu is not None
+    assert [action.text() for action in color_menu.actions()] == ['Color buses by...', 'Color lines by...', 'Select buses by...']
+    QtTest.QTest.mouseClick(first.colour_select_button, QtCore.Qt.MouseButton.LeftButton)
+    color_menu.actions()[1].trigger()
+    driver: _GroupMenuDriver = _GroupMenuDriver(action_name='Select buses by...')
+    driver.timeout.start(2000)
+    QtCore.QTimer.singleShot(0, driver.select_action)
+    option: QtWidgets.QStyleOptionToolButton = QtWidgets.QStyleOptionToolButton()
+    first.colour_select_button.initStyleOption(option)
+    arrow: QtCore.QRect = first.colour_select_button.style().subControlRect(
+        QtWidgets.QStyle.ComplexControl.CC_ToolButton, option,
+        QtWidgets.QStyle.SubControl.SC_ToolButtonMenu, first.colour_select_button)
+    QtTest.QTest.mouseClick(first.colour_select_button, QtCore.Qt.MouseButton.LeftButton, pos=arrow.center())
+    driver.timeout.stop()
+    assert driver.found
+    assert gui.diagram_commands == [('buses', first), ('lines', first), ('select', first)]
+    menu: QtWidgets.QMenu = QtWidgets.QMenu(first)
+    first.populate_diagram_context_menu(menu)
+    menu_names: set[str] = {action.text() for action in menu.actions() if not action.isSeparator()}
+    assert not menu_names.intersection(names) and not menu_names.intersection(grouped_names)
+    assert {'Group selected buses', 'Delete selected', 'New schematic from selection'}.issubset(menu_names)
+    assert 'Branches drawing style' not in menu_names
+    assert not {'Color buses by...', 'Color lines by...', 'Select buses by...'}.intersection(menu_names)
+    assert not first.orthogonal_grid_action.isChecked()
+    first.orthogonal_grid_action.trigger()
+    assert first.diagram.orthogonal_grid_enabled and first.orthogonal_grid_action.isChecked()
+    assert not second.diagram.orthogonal_grid_enabled
+    first.object_colours_action.trigger()
+    assert first.diagram.use_api_colors and first.object_colours_action.isChecked()
+    zoom: QtGui.QAction = next(action for action in actions if action.text() == 'Zoom in')
+    button: QtWidgets.QWidget | None = first.schematic_toolbar.widgetForAction(zoom)
+    assert isinstance(button, QtWidgets.QToolButton)
+    first_scale: float = first.editor_graphics_view.transform().m11()
+    second_scale: float = second.editor_graphics_view.transform().m11()
+    QtTest.QTest.mouseClick(button, QtCore.Qt.MouseButton.LeftButton)
+    assert first.editor_graphics_view.transform().m11() > first_scale
+    assert second.editor_graphics_view.transform().m11() == second_scale
+    first.activateWindow()
+    first.editor_graphics_view.setFocus()
+    qt_app.processEvents()
+    QtTest.QTest.keyClick(first.editor_graphics_view.viewport(), QtCore.Qt.Key.Key_Minus,
+                          QtCore.Qt.KeyboardModifier.ControlModifier)
+    assert abs(first.editor_graphics_view.transform().m11() - first_scale) < 1e-9
+    settings_action: QtGui.QAction = next(action for action in actions if action.text() == 'Schematic settings')
+    settings_action.trigger()
+    assert first._settings_window is not None and second._settings_window is None
+    assert first._settings_window.ui.orthogonal_grid_checkBox.isChecked()
+    assert first._settings_window.ui.use_schematic_objects_color_checkBox.isChecked()
+    first._settings_window.ui.orthogonal_grid_checkBox.setChecked(False)
+    first._settings_window.ui.use_schematic_objects_color_checkBox.click()
+    assert not first.orthogonal_grid_action.isChecked() and not first.diagram.orthogonal_grid_enabled
+    assert not first.object_colours_action.isChecked() and not first.diagram.use_api_colors
+    first.orthogonal_grid_action.trigger()
+    first.object_colours_action.trigger()
+    assert first._settings_window.ui.orthogonal_grid_checkBox.isChecked()
+    assert first._settings_window.ui.use_schematic_objects_color_checkBox.isChecked()
+    first._settings_window.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    settings_action.trigger()
+    assert first._settings_window is not None and first._settings_window.isVisible()
+    replacement: SchematicDiagram = SchematicDiagram(name='replacement')
+    first.set_data(replacement)
+    assert not first.orthogonal_grid_action.isChecked() and not first.object_colours_action.isChecked()
+    assert not first._settings_window.ui.orthogonal_grid_checkBox.isChecked()
+    assert not first._settings_window.ui.use_schematic_objects_color_checkBox.isChecked()
+    first.close()
+    second.close()
+
+
 def test_orthogonal_grid_settings_drag_and_round_trip(qt_app: QtWidgets.QApplication, tmp_path: Path) -> None:
     """Configure, use, save, and reopen a schematic's snap grid.
 
@@ -2382,6 +2487,7 @@ def test_orthogonal_grid_settings_drag_and_round_trip(qt_app: QtWidgets.QApplica
     assert not settings.ui.orthogonal_grid_checkBox.isChecked()
     settings.ui.gridSpacingSpinBox.setValue(25.0)
     settings.ui.orthogonal_grid_checkBox.setChecked(True)
+    widget.object_colours_action.trigger()
     settings.hide()
     qt_app.processEvents()
     image: QtGui.QImage = QtGui.QImage(100, 100, QtGui.QImage.Format.Format_ARGB32)
@@ -2413,6 +2519,10 @@ def test_orthogonal_grid_settings_drag_and_round_trip(qt_app: QtWidgets.QApplica
     loaded: MultiCircuit = FileOpen(str(output)).open()
     restored: SchematicDiagram = loaded.diagrams[0]
     assert restored.orthogonal_grid_enabled and restored.orthogonal_grid_spacing == 25.0
+    assert restored.use_api_colors
+    restored_widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(loaded), diagram=restored)
+    assert restored_widget.orthogonal_grid_action.isChecked() and restored_widget.object_colours_action.isChecked()
+    restored_widget.close()
     assert restored.copy().orthogonal_grid_spacing == 25.0
     settings.ui.orthogonal_grid_checkBox.setChecked(False)
     assert not diagram.orthogonal_grid_enabled

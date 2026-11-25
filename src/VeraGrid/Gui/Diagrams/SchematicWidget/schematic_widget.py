@@ -16,13 +16,13 @@ from collections import defaultdict
 from warnings import warn
 
 from PySide6.QtCore import (Qt, QPoint, QSize, QPointF, QRect, QRectF, QMimeData, QIODevice, QByteArray,
-                            QDataStream, QModelIndex, QTimer, QCoreApplication)
-from PySide6.QtGui import (QIcon, QPixmap, QImage, QPainter, QStandardItemModel, QStandardItem, QColor, QPen, QBrush,
+                            QDataStream, QModelIndex, QTimer, QCoreApplication, QSignalBlocker)
+from PySide6.QtGui import (QAction, QIcon, QPixmap, QImage, QPainter, QStandardItemModel, QStandardItem, QColor, QPen, QBrush,
                            QDragEnterEvent, QDragMoveEvent, QDragLeaveEvent, QDropEvent, QWheelEvent, QKeyEvent,
                            QMouseEvent,
                            QContextMenuEvent, QPainterPath, QKeySequence, QShortcut)
 from PySide6.QtWidgets import (QGraphicsView, QGraphicsScene, QGraphicsSceneMouseEvent, QGraphicsItem, QGraphicsLineItem, QMenu,
-                               QStyleOptionGraphicsItem,
+                               QStyleOptionGraphicsItem, QToolBar, QToolButton, QVBoxLayout, QWidget,
                                QInputDialog)
 from PySide6.QtSvg import QSvgGenerator
 
@@ -856,7 +856,82 @@ class SchematicWidget(BaseDiagramWidget):
         layout_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         layout_shortcut.activated.connect(self.run_automatic_layout)
 
-        self.addWidget(self.editor_graphics_view)
+        # Keep the toolbar and canvas together as this schematic's splitter pane.
+        canvas: QWidget = QWidget(self)
+        canvas_layout: QVBoxLayout = QVBoxLayout(canvas)
+        canvas_layout.setContentsMargins(0, 0, 0, 0)
+        canvas_layout.setSpacing(0)
+        self.schematic_toolbar: QToolBar = QToolBar(self.tr('Schematic actions'), canvas)
+        self.schematic_toolbar.setObjectName('schematicToolbar')
+        self.schematic_toolbar.setMovable(False)
+        self.schematic_toolbar.setFloatable(False)
+        self.schematic_toolbar.setIconSize(QSize(16, 16))
+        self.schematic_toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        self.schematic_toolbar.addAction(QIcon(':/Icons/icons/edit.png'), self.tr('Schematic settings'), self.show_settings)
+        self.orthogonal_grid_action: QAction = self.schematic_toolbar.addAction(
+            QIcon(':/Icons/icons/array.png'), self.tr('Orthogonal grid and snapping'))
+        self.orthogonal_grid_action.setCheckable(True)
+        self.orthogonal_grid_action.setChecked(self.diagram.orthogonal_grid_enabled)
+        self.orthogonal_grid_action.toggled.connect(self.set_orthogonal_grid_enabled)
+        self.object_colours_action: QAction = self.schematic_toolbar.addAction(
+            QIcon(':/Icons/icons/schematic_object_colours.png'), self.tr('Use object colors'))
+        self.object_colours_action.setCheckable(True)
+        self.object_colours_action.setChecked(self.diagram.use_api_colors)
+        self.object_colours_action.toggled.connect(self.set_use_object_colours)
+        self.schematic_toolbar.addSeparator()
+        zoom_in_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/zoom_in.png'), self.tr('Zoom in'), self.zoom_in)
+        zoom_in_action.setToolTip(self.tr('Zoom in (Ctrl++)'))
+        zoom_out_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/zoom_out.png'), self.tr('Zoom out'), self.zoom_out)
+        zoom_out_action.setToolTip(self.tr('Zoom out (Ctrl+-)'))
+        center_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/resize.png'), self.tr('Center view'), self.center_view)
+        center_action.setToolTip(self.tr('Center view (Ctrl+E)'))
+        self.schematic_toolbar.addSeparator()
+        self.schematic_toolbar.addAction(QIcon(':/Icons/icons/plus (gray).png'), self.tr('Expand'), self.expand_and_center_nodes)
+        self.schematic_toolbar.addAction(QIcon(':/Icons/icons/minus (gray).png'), self.tr('Shrink'), self.shrink_and_center_nodes)
+        self.schematic_toolbar.addAction(QIcon(':/Icons/icons/automatic_layout.png'), self.tr('Automatic grid layout'), self.run_automatic_layout)
+        rotate_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/schematic_rotate.png'), self.tr('Rotate'), self.rotate_diagram)
+        geography_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/map.png'), self.tr('Set schematic coordinates from geography'), self.set_xy_from_lat_lon)
+        repair_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/fix.png'), self.tr('Repair diagram'), self.repair_diagram)
+        self.geometry_menu_button: QToolButton = gf.create_menu_button(self, self.schematic_toolbar, rotate_action,
+                                                                       [rotate_action, geography_action, repair_action])
+        self.geometry_menu_button.setIconSize(self.schematic_toolbar.iconSize())
+        self.schematic_toolbar.addSeparator()
+        auto_group_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/schematic_auto_group.png'),
+                                                                       self.tr('Automatically group buses'), self.automatically_group_buses)
+        ungroup_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/schematic_ungroup_all.png'),
+                                                                    self.tr('Ungroup all groups'), self.ungroup_all_groups)
+        self.grouping_menu_button: QToolButton = gf.create_menu_button(self, self.schematic_toolbar, auto_group_action,
+                                                                       [auto_group_action, ungroup_action])
+        self.grouping_menu_button.setIconSize(self.schematic_toolbar.iconSize())
+        self.schematic_toolbar.addSeparator()
+        reticular_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/schematic_route_reticular.png'),
+                                                                      self.tr('Reticular branches'), self.set_reticular_branch_style)
+        straight_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/schematic_route_straight.png'),
+                                                                     self.tr('Straight branches'), self.set_straight_branch_style)
+        self.branches_menu_button: QToolButton = gf.create_menu_button(self, self.schematic_toolbar, reticular_action,
+                                                                       [reticular_action, straight_action])
+        self.branches_menu_button.setIconSize(self.schematic_toolbar.iconSize())
+        show_tags_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/check_all.png'), self.tr('Enable all results tags'), self.enable_all_results_tags)
+        hide_tags_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/uncheck_all.png'), self.tr('Disable all results tags'), self.disable_all_results_tags)
+        self.tags_menu_button: QToolButton = gf.create_menu_button(self, self.schematic_toolbar, show_tags_action,
+                                                                   [show_tags_action, hide_tags_action])
+        self.tags_menu_button.setIconSize(self.schematic_toolbar.iconSize())
+        color_buses_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/grid_icon.png'), self.tr('Color buses by...'), self.color_buses_by)
+        color_lines_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/grid_icon.png'), self.tr('Color lines by...'), self.color_lines_by)
+        select_buses_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/grid_icon.png'), self.tr('Select buses by...'), self.select_buses_by)
+        self.colour_select_button: QToolButton = gf.create_menu_button(self, self.schematic_toolbar, color_buses_action,
+                                                                        [color_buses_action, color_lines_action, select_buses_action])
+        self.colour_select_button.setIconSize(self.schematic_toolbar.iconSize())
+        self.schematic_toolbar.addAction(QIcon(':/Icons/icons/highlight2.png'), self.tr('Clear highlights'), self.clear_big_bus_markers)
+        self.schematic_toolbar.addSeparator()
+        picture_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/picture.png'), self.tr('Take picture'), self.show_picture_settings)
+        video_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/record.png'), self.tr('Record video'), self.show_video_settings)
+        self.export_menu_button: QToolButton = gf.create_menu_button(self, self.schematic_toolbar, picture_action,
+                                                                     [picture_action, video_action])
+        self.export_menu_button.setIconSize(self.schematic_toolbar.iconSize())
+        canvas_layout.addWidget(self.schematic_toolbar)
+        canvas_layout.addWidget(self.editor_graphics_view)
+        self.addWidget(canvas)
         self.setStretchFactor(0, 0)
         self.setStretchFactor(1, 2000)
 
@@ -916,114 +991,98 @@ class SchematicWidget(BaseDiagramWidget):
         :param menu: Context menu owned by this schematic widget.
         :return: None.
         """
-        # These commands operate on schematic geometry or bus graphics and are not meaningful for map diagrams.
-        gf.add_menu_entry(menu=menu, text=self.tr("Schematic settings"),
-                          icon_path=":/Icons/icons/edit.png",
-                          function_ptr=self.show_settings)
-        menu.addSeparator()
-
         gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"),
                           icon_path=":/Icons/icons/schematic.png",
                           function_ptr=self.new_schematic_from_selection)
-
         gf.add_menu_entry(menu=menu, text=self.tr("Group selected buses"),
                           icon_path=":/Icons/icons/schematic_group.png",
                           function_ptr=self.group_selected_buses)
-        gf.add_menu_entry(menu=menu, text=self.tr("Automatically group buses"),
-                          icon_path=":/Icons/icons/schematic_auto_group.png",
-                          function_ptr=self.automatically_group_buses)
-        gf.add_menu_entry(menu=menu, text=self.tr("Ungroup all groups"),
-                          icon_path=":/Icons/icons/schematic_ungroup_all.png",
-                          function_ptr=self.ungroup_all_groups)
-
-        gf.add_menu_entry(menu=menu, text=self.tr("Zoom in"),
-                          icon_path=":/Icons/icons/zoom_in.png",
-                          function_ptr=self.zoom_in)
-        gf.add_menu_entry(menu=menu, text=self.tr("Zoom out"),
-                          icon_path=":/Icons/icons/zoom_out.png",
-                          function_ptr=self.zoom_out)
-        gf.add_menu_entry(menu=menu, text=self.tr("Center view"),
-                          icon_path=":/Icons/icons/resize.png",
-                          function_ptr=self.center_view)
-        gf.add_menu_entry(menu=menu, text=self.tr("Expand"),
-                          icon_path=":/Icons/icons/plus (gray).png",
-                          function_ptr=self.expand_and_center_nodes)
-        gf.add_menu_entry(menu=menu, text=self.tr("Shrink"),
-                          icon_path=":/Icons/icons/minus (gray).png",
-                          function_ptr=self.shrink_and_center_nodes)
-
-        menu.addSeparator()
-
-        gf.add_menu_entry(menu=menu, text=self.tr("Consolidate coordinates"),
-                          icon_path=":/Icons/icons/assign_to_profile.png",
-                          function_ptr=self.gui.consolidate_diagram_coordinates)
-        gf.add_menu_entry(menu=menu, text=self.tr("Set schematic (x,y) from (lat,lon)"),
-                          icon_path=":/Icons/icons/map.png",
-                          function_ptr=self.set_xy_from_lat_lon)
-        gf.add_menu_entry(menu=menu, text=self.tr("Automatic grid layout"),
-                          icon_path=":/Icons/icons/automatic_layout.png",
-                          function_ptr=self.run_automatic_layout)
         gf.add_menu_entry(menu=menu, text=self.tr("Correct buses location"),
                           icon_path=":/Icons/icons/move_bus.png",
                           function_ptr=self.correct_selected_buses_location)
-        gf.add_menu_entry(menu=menu, text=self.tr("Repair diagram"),
-                          icon_path=":/Icons/icons/fix.png",
-                          function_ptr=self.repair_diagram)
-        gf.add_menu_entry(menu=menu, text=self.tr("Rotate"),
-                          icon_path=":/Icons/icons/undo.png",
-                          function_ptr=self.rotate_diagram)
-
-        branch_style_menu: QMenu = gf.add_sub_menu(menu=menu, text=self.tr("Branches drawing style"),
-                                                   icon_path=":/Icons/icons/move_bus.png")
-        gf.add_menu_entry(menu=branch_style_menu, text=self.tr("Reticular"),
-                          icon_path=":/Icons/icons/schematic_route_reticular.png",
-                          function_ptr=self.set_reticular_branch_style)
-        gf.add_menu_entry(menu=branch_style_menu, text=self.tr("Straight"),
-                          icon_path=":/Icons/icons/schematic_route_straight.png",
-                          function_ptr=self.set_straight_branch_style)
-
-        gf.add_menu_entry(menu=menu, text=self.tr("Disable all results tags"),
-                          icon_path=":/Icons/icons/uncheck_all.png",
-                          function_ptr=self.disable_all_results_tags)
-        gf.add_menu_entry(menu=menu, text=self.tr("Enable all results tags"),
-                          icon_path=":/Icons/icons/check_all.png",
-                          function_ptr=self.enable_all_results_tags)
-
-        menu.addSeparator()
-        gf.add_menu_entry(menu=menu, text=self.tr("Color buses by..."),
-                          icon_path=":/Icons/icons/grid_icon.png",
-                          function_ptr=self.gui.color_buses_by)
-        gf.add_menu_entry(menu=menu, text=self.tr("Color lines by..."),
-                          icon_path=":/Icons/icons/grid_icon.png",
-                          function_ptr=self.gui.color_lines_by)
-        gf.add_menu_entry(menu=menu, text=self.tr("Select buses by..."),
-                          icon_path=":/Icons/icons/grid_icon.png",
-                          function_ptr=self.gui.select_buses_by)
-        gf.add_menu_entry(menu=menu, text=self.tr("Clear highlights"),
-                          icon_path=":/Icons/icons/highlight2.png",
-                          function_ptr=self.clear_big_bus_markers)
-        menu.addSeparator()
-        # BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
-
-        # The canvas owns these commands, so they remain available without MainWindow actions.
-
         gf.add_menu_entry(menu=menu, text=self.tr("Delete selected"),
                           icon_path=":/Icons/icons/delete_schematic.png",
                           function_ptr=self.delete_selected_from_context)
         menu.addSeparator()
-        gf.add_menu_entry(menu=menu, text=self.tr("Take picture"),
-                          icon_path=":/Icons/icons/picture.png",
-                          function_ptr=self.show_picture_settings)
-        gf.add_menu_entry(menu=menu, text=self.tr("Record video"),
-                          icon_path=":/Icons/icons/record.png",
-                          function_ptr=self.show_video_settings)
+        gf.add_menu_entry(menu=menu, text=self.tr("Consolidate coordinates"),
+                          icon_path=":/Icons/icons/assign_to_profile.png",
+                          function_ptr=self.gui.consolidate_diagram_coordinates)
+
+    def color_buses_by(self) -> None:
+        """Choose bus colors for this schematic.
+
+        :return: None.
+        """
+        self.gui.color_buses_by(diagram_widget=self)
+
+    def color_lines_by(self) -> None:
+        """Choose line colors for this schematic.
+
+        :return: None.
+        """
+        self.gui.color_lines_by(diagram_widget=self)
+
+    def select_buses_by(self) -> None:
+        """Select buses by association in this schematic.
+
+        :return: None.
+        """
+        self.gui.select_buses_by(diagram_widget=self)
+
+    def sync_schematic_toggles(self) -> None:
+        """Synchronize both toolbar and open settings with the current diagram.
+
+        :return: None.
+        """
+        with QSignalBlocker(self.orthogonal_grid_action):
+            self.orthogonal_grid_action.setChecked(self.diagram.orthogonal_grid_enabled)
+        with QSignalBlocker(self.object_colours_action):
+            self.object_colours_action.setChecked(self.diagram.use_api_colors)
+        if is_dialog_available(self._settings_window):
+            with QSignalBlocker(self._settings_window.ui.orthogonal_grid_checkBox):
+                self._settings_window.ui.orthogonal_grid_checkBox.setChecked(self.diagram.orthogonal_grid_enabled)
+            with QSignalBlocker(self._settings_window.ui.use_schematic_objects_color_checkBox):
+                self._settings_window.ui.use_schematic_objects_color_checkBox.setChecked(self.diagram.use_api_colors)
+            with QSignalBlocker(self._settings_window.ui.gridSpacingSpinBox):
+                self._settings_window.ui.gridSpacingSpinBox.setValue(self.diagram.orthogonal_grid_spacing)
+        else:
+            pass
+
+    def set_orthogonal_grid_enabled(self, enabled: bool) -> None:
+        """Set grid visibility and snapping for this schematic.
+
+        :param enabled: Whether the grid and snapping are enabled.
+        :return: None.
+        """
+        self.diagram.orthogonal_grid_enabled = enabled
+        self.sync_schematic_toggles()
+        self.diagram_scene.update()
+
+    def set_use_object_colours(self, enabled: bool) -> None:
+        """Set whether the schematic uses stored device colours.
+
+        :param enabled: Whether to use device colours.
+        :return: None.
+        """
+        self.diagram.use_api_colors = enabled
+        self.sync_schematic_toggles()
+        self.recolour_mode()
+
+    def set_data(self, diagram: SchematicDiagram) -> None:
+        """Replace the displayed diagram and refresh its toolbar state.
+
+        :param diagram: Schematic to display.
+        :return: None.
+        """
+        super().set_data(diagram)
+        self.sync_schematic_toggles()
 
     def show_settings(self) -> None:
         """Open the settings window owned by this schematic editor.
 
         :return: None.
         """
-        if self._settings_window is None:
+        if not is_dialog_available(self._settings_window):
             self._settings_window = DiagramSettingsWindow(editor=self)
         else:
             pass
@@ -1303,7 +1362,7 @@ class SchematicWidget(BaseDiagramWidget):
 
         :return: None.
         """
-        if self._layout_settings_window is None:
+        if not is_dialog_available(self._layout_settings_window):
             self._layout_settings_window = LayoutSettingsWindow(editor=self)
         else:
             pass
@@ -1326,11 +1385,13 @@ class SchematicWidget(BaseDiagramWidget):
 
     def rotate_diagram(self) -> None:
         """Prompt for a rotation angle and apply it to this schematic."""
+        diagram: SchematicDiagram = self.diagram
         dialogue: InputNumberDialogue = InputNumberDialogue(min_value=-180, max_value=180,
                                                             default_value=-90, is_int=False,
                                                             title=self.tr("Rotate diagram"),
                                                             text=self.tr("Rotation angle (degrees)"))
-        if exec_dialog_safely(dialog=dialogue):
+        if (exec_dialog_safely(dialog=dialogue) and is_dialog_available(self)
+                and is_dialog_available(dialogue) and self.diagram is diagram):
             self.rotate(angle_degrees=dialogue.value)
         else:
             pass
@@ -1394,13 +1455,15 @@ class SchematicWidget(BaseDiagramWidget):
     def set_xy_from_lat_lon(self) -> None:
         """Set schematic coordinates from bus geographical coordinates after user confirmation."""
         if self.circuit.valid_for_simulation():
+            circuit: MultiCircuit = self.circuit
+            diagram: SchematicDiagram = self.diagram
             confirmed: bool = yes_no_question(
                 text=self.tr("All buses will be positioned to a 2D plane projection of their latitude and longitude. "
                              "This updates the current diagram and the stored bus x, y, so diagrams created afterwards "
                              "use the new positions. Are you sure of this?"),
                 parent=self,
             )
-            if confirmed:
+            if confirmed and is_dialog_available(self) and self.circuit is circuit and self.diagram is diagram:
                 self.fill_xy_from_lat_lon(destructive=True)
                 self.center_nodes()
             else:
@@ -7966,6 +8029,7 @@ class SchematicWidget(BaseDiagramWidget):
         """
 
         self.diagram.use_api_colors = use_api_color
+        self.sync_schematic_toggles()
 
         for graphical_obj in self.items():
 

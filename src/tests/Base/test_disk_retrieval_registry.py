@@ -481,7 +481,6 @@ def test_session_run_replaces_existing_driver_without_registered_thread(monkeypa
 
     session.run(
         driver=next_driver,
-        post_func=lambda: None,
         prog_func=lambda _value: None,
         text_func=lambda _text: None,
     )

@@ -20,6 +20,8 @@
     <file>icons/schematic_group_diagram.png</file>
     <file>icons/schematic_route_reticular.png</file>
     <file>icons/schematic_route_straight.png</file>
+    <file>icons/schematic_rotate.png</file>
+    <file>icons/schematic_object_colours.png</file>
     <file>icons/schematic_active.png</file>
     <file>icons/schematic_labels.png</file>
     <file>icons/schematic_regulation_bus.png</file>
@@ -86,6 +88,7 @@
     <file>icons/flag_tr.png</file>
     <file>icons/region.png</file>
     <file>icons/rotate.png</file>
+    <file>icons/map_autoscale.png</file>
     <file>icons/community.png</file>
     <file>icons/municipality.png</file>
     <file>icons/time_series (search).png</file>

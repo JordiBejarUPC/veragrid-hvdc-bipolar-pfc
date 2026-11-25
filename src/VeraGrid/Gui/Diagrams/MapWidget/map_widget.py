@@ -479,7 +479,8 @@ class MapWidget(QWidget):
                  start_level: int,
                  editor: GridMapWidget,
                  zoom_callback: Callable[[int], None],
-                 position_callback: Callable[[float, float, float, float], None]):
+                 position_callback: Callable[[float, float, float, float], None],
+                 scale_callback: Callable[[], None] | None = None):
         """
         Initialize the widget.
         :param parent: the GUI parent widget
@@ -521,6 +522,7 @@ class MapWidget(QWidget):
         # callbacks
         self.zoom_callback: Callable[[int], None] = zoom_callback
         self.position_callback: Callable[[float, float, float, float], None] = position_callback
+        self.scale_callback: Callable[[], None] | None = scale_callback
 
         # define position and tile coords of the "key" tile
         self.key_tile_left = 0  # tile coordinates of key tile
@@ -604,7 +606,8 @@ class MapWidget(QWidget):
 
         level, longitude, latitude = self.get_level_and_position()
 
-        if tile_src.tile_set_name != self._tile_src.tile_set_name:  # avoid changing tile sets to themselves
+        if (tile_src.tile_set_name != self._tile_src.tile_set_name
+                or tile_src.tiles_dir != self._tile_src.tiles_dir):
             old_tile_src: Tiles = self._tile_src
             if old_tile_src.shutdown():
                 pass
@@ -1678,6 +1681,10 @@ class MapWidget(QWidget):
         self.view.scale(scale_factor, scale_factor)
         self.view.center_schema()
         self.view.update_label_position()
+        if self.scale_callback is not None:
+            self.scale_callback()
+        else:
+            pass
         return True
 
     def apply_fractional_zoom_steps(self, steps: float, view_x: float | None = None, view_y: float | None = None) -> bool:
@@ -1754,6 +1761,10 @@ class MapWidget(QWidget):
         self.view.scale(overlay_scale_factor, overlay_scale_factor)
         self.view.center_schema()
         self.view.update_label_position()
+        if self.scale_callback is not None:
+            self.scale_callback()
+        else:
+            pass
         self.update()
 
         return True

@@ -18,7 +18,7 @@ from PySide6.QtTest import QSignalSpy
 from VeraGrid.Gui.Diagrams.MapWidget.map_widget import MapWidget
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.openfreemap import OpenFreeMapTiles, create_map_tile_sources
-from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapStyle, VectorTileRenderer
+from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapLayer, MapStyle, VectorTileRenderer
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_worker import VectorTileWorker
 from tests.Graphics.test_map_tiles_cache import ensure_qapplication
 
@@ -61,6 +61,18 @@ def test_vector_overzoom_crops_parent_data_instead_of_stretching_the_whole_tile(
     assert app is not None
     assert left.pixelColor(128, 128) == renderer.colours.water
     assert right.pixelColor(128, 128) == renderer.colours.land
+
+
+def test_vector_water_layer_can_be_hidden() -> None:
+    """A disabled water layer leaves the land background visible.
+
+    :return: None.
+    """
+    app: object = ensure_qapplication()
+    renderer: VectorTileRenderer = VectorTileRenderer(MapStyle.Colour, MapLayer(63) & ~MapLayer.Water)
+    image: QImage = QImage.fromData(renderer.render(water_tile(), 0, 0, 0, 0))
+    assert app is not None
+    assert image.pixelColor(16, 16) == renderer.colours.land
 
 
 @pytest.mark.parametrize('style', (MapStyle.Light, MapStyle.Dark))
@@ -118,6 +130,61 @@ def test_clean_palettes_keep_only_major_roads_and_land_borders(
     painter: QPainter = QPainter(image)
     try:
         renderer.draw_feature(painter, layer_name, feature, 1.0, 0.0, 0.0, 14)
+    finally:
+        painter.end()
+    assert app is not None
+    assert (image != blank) == visible
+
+
+@pytest.mark.parametrize('style', tuple(MapStyle))
+@pytest.mark.parametrize('layer_name,properties', (
+    ('transportation', {'class': 'ferry'}),
+    ('boundary', {'admin_level': 2, 'maritime': 1}),
+))
+def test_maritime_routes_and_boundaries_are_hidden(style: MapStyle, layer_name: str,
+                                                    properties: dict[str, Any]) -> None:
+    """Maritime lines do not clutter any vector map style.
+
+    :param style: Map palette under test.
+    :param layer_name: Vector layer to paint.
+    :param properties: Maritime feature classification.
+    :return: None.
+    """
+    app: object = ensure_qapplication()
+    renderer: VectorTileRenderer = VectorTileRenderer(style)
+    image: QImage = QImage(64, 64, QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(renderer.colours.land)
+    blank: QImage = image.copy()
+    feature: dict[str, Any] = dict(properties=properties, geometry=dict(
+        type='LineString', coordinates=list((list((0, 32)), list((64, 32))))))
+    painter: QPainter = QPainter(image)
+    try:
+        renderer.draw_feature(painter, layer_name, feature, 1.0, 0.0, 0.0, 14)
+    finally:
+        painter.end()
+    assert app is not None
+    assert image == blank
+
+
+@pytest.mark.parametrize('feature_class,visible', (('ferry', False), ('primary', True)))
+def test_colour_map_hides_ferry_labels(feature_class: str, visible: bool) -> None:
+    """Ferry labels disappear while road labels remain.
+
+    :param feature_class: Transportation label classification.
+    :param visible: Whether the label should be painted.
+    :return: None.
+    """
+    app: object = ensure_qapplication()
+    renderer: VectorTileRenderer = VectorTileRenderer(MapStyle.Colour)
+    image: QImage = QImage(256, 256, QImage.Format.Format_ARGB32_Premultiplied)
+    image.fill(renderer.colours.land)
+    blank: QImage = image.copy()
+    feature: dict[str, Any] = dict(properties={'name': 'Route', 'class': feature_class},
+                                   geometry=dict(type='Point', coordinates=[2048, 2048]))
+    layers: dict[str, Any] = dict(transportation_name=dict(extent=4096, features=[feature]))
+    painter: QPainter = QPainter(image)
+    try:
+        renderer.draw_labels(painter, layers, 1, 0.0, 0.0, 14)
     finally:
         painter.end()
     assert app is not None

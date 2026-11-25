@@ -23,7 +23,7 @@ from VeraGridEngine.enumerations import DeviceType
 class MapLabelEditor:
     """Provide the map operations used by the substation graphic."""
 
-    __slots__ = ('diagram', 'graphics_manager', 'map', 'scene')
+    __slots__ = ('diagram', 'graphics_manager', 'map', 'scene', 'substation_names_action')
 
     def __init__(self, diagram: MapDiagram, map_widget: 'MapLabelViewport') -> None:
         """Attach a diagram and a viewport to the fixture.
@@ -36,6 +36,8 @@ class MapLabelEditor:
         self.graphics_manager: GraphicsManager = GraphicsManager()
         self.map: MapLabelViewport = map_widget
         self.scene: QtWidgets.QGraphicsScene = map_widget.view.scene()
+        self.substation_names_action: QtGui.QAction = QtGui.QAction(map_widget.view)
+        self.substation_names_action.setCheckable(True)
 
     def add_to_scene(self, graphic_object: QtWidgets.QGraphicsItem) -> None:
         """Add the graphic to the map scene.
@@ -44,6 +46,13 @@ class MapLabelEditor:
         :return: None.
         """
         self.scene.addItem(graphic_object)
+
+    def get_substation_scale(self) -> float:
+        """Provide the map's substation size for the test fixture.
+
+        :return: Substation size in scene units.
+        """
+        return self.diagram.min_bus_width
 
     def to_x_y(self, lat: float, lon: float) -> tuple[float, float]:
         """Map geographic coordinates to the test scene.

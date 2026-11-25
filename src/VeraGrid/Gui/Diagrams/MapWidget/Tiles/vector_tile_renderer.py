@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """Draw OpenMapTiles vector data using Qt, without a browser or native bridge."""
 
-from enum import Enum
+from enum import Enum, IntFlag
 from typing import Any
 
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_decoder import decode
@@ -18,6 +18,18 @@ class MapStyle(Enum):
     Colour = 'colour'
     Light = 'light'
     Dark = 'dark'
+
+
+class MapLayer(IntFlag):
+    """Optional groups of features in vector map tiles."""
+
+    Land = 1
+    Water = 2
+    Buildings = 4
+    Roads = 8
+    Borders = 16
+    Labels = 32
+    Maritime = 64
 
 
 class MapColours:
@@ -128,9 +140,9 @@ def geometry_path(geometry: dict[str, Any], scale: float,
 class VectorTileRenderer:
     """Render keyless OpenFreeMap data to the existing Qt tile cache format."""
 
-    __slots__ = ('colours', 'style')
+    __slots__ = ('colours', 'style', 'layers')
 
-    def __init__(self, style: MapStyle) -> None:
+    def __init__(self, style: MapStyle, layers: MapLayer = MapLayer(63)) -> None:
         """
         Prepare the fixed Qt palette.
 
@@ -138,6 +150,7 @@ class VectorTileRenderer:
         """
         self.colours: MapColours = MapColours(style)
         self.style: MapStyle = style
+        self.layers: MapLayer = layers
 
     def render(self, payload: bytes, level: int, source_level: int,
                x: int, y: int) -> bytes:
@@ -171,7 +184,12 @@ class VectorTileRenderer:
             layer_name: str
             for layer_name in layer_names:
                 layer: dict[str, Any] | None = layers.get(layer_name, None)
-                if layer is not None:
+                layer_enabled: bool = ((layer_name in ('landcover', 'landuse', 'park') and bool(self.layers & MapLayer.Land))
+                                       or (layer_name in ('water', 'waterway') and bool(self.layers & MapLayer.Water))
+                                       or (layer_name == 'building' and bool(self.layers & MapLayer.Buildings))
+                                       or (layer_name in ('aeroway', 'transportation') and bool(self.layers & MapLayer.Roads))
+                                       or (layer_name == 'boundary' and bool(self.layers & MapLayer.Borders)))
+                if layer is not None and layer_enabled:
                     extent: int = layer.get('extent', 4096)
                     if extent > 0:
                         scale: float = 256.0 * factor / extent
@@ -182,7 +200,10 @@ class VectorTileRenderer:
                         pass
                 else:
                     pass
-            self.draw_labels(painter, layers, factor, offset_x, offset_y, level)
+            if self.layers & MapLayer.Labels:
+                self.draw_labels(painter, layers, factor, offset_x, offset_y, level)
+            else:
+                pass
         finally:
             # QImage painting is safe in workers; QPixmap creation stays in Qt's GUI thread.
             painter.end()
@@ -212,12 +233,18 @@ class VectorTileRenderer:
         geometry: dict[str, Any] = feature.get('geometry', dict())
         properties: dict[str, Any] = feature.get('properties', dict())
         feature_class: str = properties.get('class', '')
+        if (not self.layers & MapLayer.Maritime and
+                ((layer_name == 'transportation' and feature_class == 'ferry')
+                 or (layer_name == 'boundary' and properties.get('maritime', 0) == 1))):
+            return
+        else:
+            pass
         if self.style != MapStyle.Colour:
             # Hide local roads, ferries and administrative detail before building paths.
-            if layer_name == 'transportation' and feature_class not in ('motorway', 'trunk', 'primary'):
+            if (layer_name == 'transportation' and feature_class not in ('motorway', 'trunk', 'primary')
+                    and not (feature_class == 'ferry' and self.layers & MapLayer.Maritime)):
                 return
-            elif layer_name == 'boundary' and (properties.get('admin_level', 2) != 2
-                                                or properties.get('maritime', 0) == 1):
+            elif layer_name == 'boundary' and properties.get('admin_level', 2) != 2:
                 return
             else:
                 pass
@@ -300,10 +327,12 @@ class VectorTileRenderer:
                     properties: dict[str, Any] = feature.get('properties', dict())
                     name: Any = properties.get('name:latin', properties.get('name', ''))
                     feature_class: str = properties.get('class', '')
-                    show_label: bool = (self.style == MapStyle.Colour
-                                        or (feature_class == 'country' and level <= 7)
-                                        or (feature_class in ('state', 'city') and level >= 5)
-                                        or (feature_class == 'town' and level >= 10))
+                    show_label: bool = (not (layer_name == 'transportation_name' and feature_class == 'ferry'
+                                             and not self.layers & MapLayer.Maritime)
+                                        and (self.style == MapStyle.Colour
+                                             or (feature_class == 'country' and level <= 7)
+                                             or (feature_class in ('state', 'city') and level >= 5)
+                                             or (feature_class == 'town' and level >= 10)))
                     if show_label and isinstance(name, str) and 0 < len(name) <= 80 and count < len(occupied):
                         geometry: dict[str, Any] = feature.get('geometry', dict())
                         coordinates: list[Any] = geometry.get('coordinates', list())

@@ -34,7 +34,7 @@ import VeraGridEngine.Devices.Diagrams.palettes as palettes
 from VeraGrid.Gui.Diagrams.graphics_manager import GraphicsManager, ALL_GRAPHICS
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.injections_template_graphics import InjectionNexusPathItem
 from VeraGrid.Gui.DeviceEditors.device_editor_factory import build_device_editor_dialog
-from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
+from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely, is_dialog_available
 from VeraGrid.Gui.general_dialogues import DeleteDialogue
 from VeraGrid.Gui.messages import yes_no_question, info_msg, warning_msg
 from VeraGrid.Gui.object_model import ObjectsModel
@@ -809,7 +809,7 @@ class BaseDiagramWidget(QSplitter):
 
         :return: None.
         """
-        if self._picture_settings_window is None:
+        if not is_dialog_available(self._picture_settings_window):
             self._picture_settings_window = PictureSettingsWindow(editor=self)
         else:
             pass
@@ -822,7 +822,7 @@ class BaseDiagramWidget(QSplitter):
 
         :return: None.
         """
-        if self._video_settings_window is None:
+        if not is_dialog_available(self._video_settings_window):
             self._video_settings_window = VideoSettingsWindow(editor=self)
         else:
             pass
@@ -835,7 +835,7 @@ class BaseDiagramWidget(QSplitter):
 
         :return: Diagram-owned video-export settings window.
         """
-        if self._video_settings_window is None:
+        if not is_dialog_available(self._video_settings_window):
             self._video_settings_window = VideoSettingsWindow(editor=self)
         else:
             pass
