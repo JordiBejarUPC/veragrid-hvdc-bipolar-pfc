@@ -1536,7 +1536,7 @@ def build_multigrid_dataset_from_veragrid(
         # print creating 1
         grid.create_profiles(steps=default_hours_number, step_length=1, step_unit="h")
 
-    results = vg.power_flow_ts(grid)
+    results = vg.power_flow_ts(grid, scn_idx=0)
     graph_cpu: GraphSpec = build_graph_spec_from_multicircuit(grid=grid, t_idx=0)
 
     # These arrays are the raw solved trajectories that define the learning target for one graph.
