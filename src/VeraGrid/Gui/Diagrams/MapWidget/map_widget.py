@@ -62,6 +62,7 @@ from PySide6.QtWidgets import (QSizePolicy, QWidget, QGraphicsScene, QGraphicsVi
                                QGraphicsSceneMouseEvent, QGraphicsItem, QLabel, QGraphicsProxyWidget)
 
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
+from VeraGrid.Gui.Diagrams.generic_graphics import DraggableLabelItem
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget
@@ -225,6 +226,11 @@ class MapView(QGraphicsView):
         self.setDragMode(self.drag_mode)
 
         super().mousePressEvent(event)
+        # Moving a name tag must not pan the map underneath it.
+        if isinstance(self.itemAt(event.position().toPoint()), DraggableLabelItem):
+            self.disable_move = True
+        else:
+            pass
 
     def mouseReleaseEvent(self, event: QMouseEvent):
         """
@@ -600,7 +606,10 @@ class MapWidget(QWidget):
 
         if tile_src.tile_set_name != self._tile_src.tile_set_name:  # avoid changing tile sets to themselves
             old_tile_src: Tiles = self._tile_src
-            old_tile_src.shutdown()
+            if old_tile_src.shutdown():
+                pass
+            else:
+                self.editor.gui.retain_stopping_tile_source(old_tile_src)
             self._tile_src: Tiles = tile_src.copy()
             self._tile_src.setCallback(self.on_tile_available)
             self.view.set_notice(val=self._tile_src.attribution_string)

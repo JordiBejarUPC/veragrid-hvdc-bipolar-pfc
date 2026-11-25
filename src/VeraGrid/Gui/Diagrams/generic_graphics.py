@@ -306,6 +306,22 @@ class DraggableLabelItem(QGraphicsTextItem):
         self.setPos(self._anchor_position + self._offset)
         self._internal_move = False
 
+    def get_offset(self) -> QPointF:
+        """Return the manual offset from the label anchor.
+
+        :return: Offset in parent coordinates.
+        """
+        return QPointF(self._offset)
+
+    def set_offset(self, offset: QPointF) -> None:
+        """Restore a previously saved manual offset.
+
+        :param offset: Offset in parent coordinates.
+        :return: None.
+        """
+        self._offset = QPointF(offset)
+        self.set_anchor_position(self._anchor_position)
+
     def itemChange(self, change: QGraphicsItem.GraphicsItemChange, value: QPointF | int) -> QPointF | int:
         """
         Track user movement as one offset from the current anchor.

@@ -91,6 +91,7 @@ class RmsModelTemplate(PointerDeviceParent):
         result._tpe = self._tpe
         result._device_name = self._device_name
         result._device = self._device
+        result._pointer_dev_tpes = self._pointer_dev_tpes.copy()
 
         result._block = copy.deepcopy(self._block, memo)
         result._is_user_defined = self._is_user_defined

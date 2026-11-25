@@ -17,7 +17,7 @@ from collections.abc import Callable
 from PySide6.QtCore import (Qt, QMimeData, QIODevice, QByteArray, QDataStream, QModelIndex, QRunnable, QThreadPool,
                             QCoreApplication)
 from PySide6.QtGui import (QIcon, QPixmap, QImage, QStandardItemModel, QStandardItem, QColor, QDropEvent,
-                           QWheelEvent, QPainter)
+                           QWheelEvent, QPainter, QPainterPath, QKeySequence, QShortcut)
 
 from VeraGrid.Gui.Diagrams.MapWidget.Branches.map_line_container import MapLineContainer
 from VeraGrid.Gui.Diagrams.MapWidget.Branches.map_line_polyline import MapLinePolyline
@@ -304,6 +304,23 @@ class GridMapWidget(BaseDiagramWidget):
                              zoom_callback=self.zoom_callback,
                              position_callback=self.position_callback)
         self.register_video_time_label_canvas(view=self.map.view)
+        # Scope navigation and selection to the map canvas.
+        center_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+E"), self.map.view)
+        center_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        center_shortcut.activated.connect(self.center_view)
+
+        zoom_in_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl++"), self.map.view)
+        zoom_in_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        zoom_in_shortcut.activated.connect(self.zoom_in)
+
+        zoom_out_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+-"), self.map.view)
+        zoom_out_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        zoom_out_shortcut.activated.connect(self.zoom_out)
+
+        select_all_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+A"), self.map.view)
+        select_all_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        select_all_shortcut.activated.connect(self.select_all_diagram_items)
+
         self.diagram_scene.selectionChanged.connect(self._sync_line_handle_visibility)
 
         # Draw the overlay at a stable base zoom, then move to the persisted
@@ -354,6 +371,10 @@ class GridMapWidget(BaseDiagramWidget):
                           function_ptr=self.zoom_out)
         gf.add_menu_entry(menu=menu, text=self.tr("Center view"), icon_path=":/Icons/icons/resize.png",
                           function_ptr=self.center_view)
+        gf.add_menu_entry(menu=menu, text=self.tr("Show substation names"),
+                          icon_path=":/Icons/icons/schematic_labels.png",
+                          function_ptr=self.set_substation_names_visible, checkeable=True,
+                          checked_value=self.diagram.show_substation_names)
         gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"),
                           icon_path=":/Icons/icons/schematic.png", function_ptr=self.new_schematic_from_selection)
 
@@ -379,6 +400,20 @@ class GridMapWidget(BaseDiagramWidget):
         gf.add_menu_entry(menu=menu, text=self.tr("Record video"), icon_path=":/Icons/icons/record.png",
                           function_ptr=self.show_video_settings)
 
+    def set_substation_names_visible(self, visible: bool) -> None:
+        """Show or hide all substation names in this map.
+
+        :param visible: Whether substation names are displayed.
+        :return: None.
+        """
+        self.diagram.show_substation_names = visible
+        # Apply the saved map setting to substations already drawn.
+        for graphic in self.graphics_manager.get_device_type_list(DeviceType.SubstationDevice):
+            if isinstance(graphic, SubstationGraphicItem):
+                graphic.label.setVisible(visible)
+            else:
+                pass
+
     def show_settings(self) -> None:
         """Open the settings window owned by this map editor.
 
@@ -399,6 +434,16 @@ class GridMapWidget(BaseDiagramWidget):
         for substation_graphic in self.get_selected_substations():
             substations.append(substation_graphic.api_object)
         self.gui.new_bus_branch_diagram_from_substation(substations=substations)
+
+    def select_all_diagram_items(self) -> None:
+        """Select all selectable items in the map scene.
+
+        :return: None.
+        """
+        # The selection area covers off-screen items as well as the viewport.
+        path: QPainterPath = QPainterPath()
+        path.addRect(self.diagram_scene.itemsBoundingRect())
+        self.diagram_scene.setSelectionArea(path)
 
     def center_view(self) -> None:
         """Center this map diagram in its viewport."""
@@ -622,7 +667,10 @@ class GridMapWidget(BaseDiagramWidget):
         """
         Stop map-specific background work before widget destruction.
         """
-        self.map.tile_src.shutdown()
+        if self.map.tile_src.shutdown():
+            pass
+        else:
+            self.gui.retain_stopping_tile_source(self.map.tile_src)
         super().prepare_to_delete()
 
     def remove_element(self,
@@ -737,11 +785,15 @@ class GridMapWidget(BaseDiagramWidget):
         :param altitude:
         :param graphic_object: Graphic object associated
         """
-        self.diagram.set_point(device=device,
-                               location=MapLocation(latitude=latitude,
-                                                    longitude=longitude,
-                                                    altitude=altitude,
-                                                    api_object=device))
+        # Update the existing location so label settings survive substation movement.
+        location: MapLocation | None = self.diagram.query_point(device)
+        if isinstance(location, MapLocation):
+            location.latitude = latitude
+            location.longitude = longitude
+            location.altitude = altitude
+        else:
+            location = MapLocation(latitude=latitude, longitude=longitude, altitude=altitude, api_object=device)
+            self.diagram.set_point(device=device, location=location)
 
         self.graphics_manager.add_device(elm=device, graphic=graphic_object)
 
@@ -1029,21 +1081,26 @@ class GridMapWidget(BaseDiagramWidget):
         :param lon:
         :return:
         """
+        location: MapLocation | None = self.diagram.query_point(api_object)
+        draw_labels: bool = location.draw_labels if isinstance(location, MapLocation) else True
         graphic_object = SubstationGraphicItem(editor=self,
                                                api_object=api_object,
                                                lat=lat,
                                                lon=lon,
-                                               size=self.diagram.min_bus_width)
+                                               size=self.diagram.min_bus_width,
+                                               draw_labels=draw_labels)
 
         self.graphics_manager.add_device(elm=api_object,
                                          graphic=graphic_object)
 
         self.add_to_scene(graphic_object=graphic_object)
 
-        self.diagram.set_point(device=api_object,
-                               location=MapLocation(latitude=lat,
-                                                    longitude=lon,
-                                                    api_object=api_object))
+        if isinstance(location, MapLocation):
+            location.latitude = lat
+            location.longitude = lon
+        else:
+            self.diagram.set_point(device=api_object,
+                                   location=MapLocation(latitude=lat, longitude=lon, api_object=api_object))
 
         return graphic_object
 

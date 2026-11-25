@@ -25,6 +25,7 @@ class MapDiagram(BaseDiagram):
         'start_level',
         'longitude',
         'latitude',
+        'show_substation_names',
     )
 
     def __init__(self, idtag: Union[None, str] = None, name: str = '',
@@ -65,6 +66,7 @@ class MapDiagram(BaseDiagram):
         self.longitude = longitude  # longitude
 
         self.latitude = latitude  # latitude
+        self.show_substation_names: bool = False
 
     def copy(self, obj_dict: Dict[str, Dict[str, ALL_DEV_TYPES]] | None = None) -> "MapDiagram":
         """
@@ -75,6 +77,7 @@ class MapDiagram(BaseDiagram):
         cpy.start_level = self.start_level
         cpy.longitude = self.longitude
         cpy.latitude = self.latitude
+        cpy.show_substation_names = self.show_substation_names
         return cpy
 
     def get_data_dict(self) -> Dict[str, Union[str, int, float, Dict[str, Union[GraphicLocation, MapLocation]]]]:
@@ -87,6 +90,7 @@ class MapDiagram(BaseDiagram):
         data['start_level'] = self.start_level
         data['longitude'] = self.longitude
         data['latitude'] = self.latitude
+        data['show_substation_names'] = self.show_substation_names
         return data
 
     def set_center(self) -> None:
@@ -136,3 +140,4 @@ class MapDiagram(BaseDiagram):
         self.start_level = data.get('start_level', 11)
         self.longitude = data.get('longitude', -15.41)
         self.latitude = data.get('latitude', 40.11)
+        self.show_substation_names = data.get('show_substation_names', False)

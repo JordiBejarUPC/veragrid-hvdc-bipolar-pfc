@@ -12,7 +12,6 @@ from typing import Dict, List, Union, Callable
 
 import numpy as np
 import pandas as pd
-import shiboken6
 
 # GUI imports
 from PySide6 import QtGui, QtWidgets, QtCore
@@ -629,7 +628,7 @@ class BaseMainGui(QMainWindow):
         all_threads: List[QtCore.QThread | None] = self.get_simulation_threads() + self.get_process_threads()
         return all_threads
 
-    def stop_all_threads(self) -> bool:
+    def stop_project_threads(self) -> bool:
         """
         Request all known GUI worker threads to stop without killing Python threads.
 
@@ -639,16 +638,11 @@ class BaseMainGui(QMainWindow):
         thread: GcThread | QtCore.QThread | None
         for thread in self.get_all_threads():
             if thread is not None:
-                if isinstance(thread, GcThread):
-                    thread.cancel()
-                elif isinstance(thread, RemoteJobDriver):
-                    thread.cancel()
-                elif isinstance(thread, ServerDriver):
-                    thread.cancel()
-                else:
-                    pass
-
                 if thread.isRunning():
+                    if isinstance(thread, (GcThread, RemoteJobDriver, ServerDriver, syncdrv.FileSyncThread)):
+                        thread.cancel()
+                    else:
+                        pass
                     thread.quit()
                     stopped: bool = thread.wait(5000)
                 else:
@@ -662,6 +656,13 @@ class BaseMainGui(QMainWindow):
                 pass
 
         return all_stopped
+
+    def stop_all_threads(self) -> bool:
+        """Stop the application workers before shutdown.
+
+        :return: Whether every worker stopped.
+        """
+        return self.stop_project_threads()
 
     def any_thread_running(self) -> bool:
         """
@@ -877,7 +878,7 @@ class BaseMainGui(QMainWindow):
         state_to_save: AiBackendState
         data: dict[str, str | float | bool] = dict()
 
-        if self.ai_chat_dialogue is None:
+        if not is_dialog_available(self.ai_chat_dialogue):
             state_to_save = self.ai_backend_state
         else:
             state_to_save = self.ai_chat_dialogue.get_backend_state()
@@ -1045,7 +1046,7 @@ class BaseMainGui(QMainWindow):
         :return: Active AiChatDialogue instance, or None if not registered.
         """
         dialog: QMainWindow | QDialog | None = self.window_manager.get("AI_chat")
-        if isinstance(dialog, AiChatDialogue) and shiboken6.isValid(dialog):
+        if isinstance(dialog, AiChatDialogue) and is_dialog_available(dialog):
             return dialog
         else:
             return None
@@ -1114,19 +1115,29 @@ class BaseMainGui(QMainWindow):
 
         :returns: ``True`` when the AI dialogue has no live worker.
         """
-        if self.ai_chat_dialogue is None:
+        if not is_dialog_available(self.ai_chat_dialogue):
             self.ai_mcp_client.stop_server()
             self.ai_ollama_manager.stop()
             return True
         else:
-            self.ai_chat_dialogue.prepare_for_shutdown()
             stopped: bool = self.ai_chat_dialogue.shutdown_turn_thread()
             if stopped:
+                self.ai_chat_dialogue.prepare_for_shutdown()
                 self.ai_mcp_client.stop_server()
                 self.ai_ollama_manager.stop()
             else:
                 pass
             return stopped
+
+    def is_ai_turn_running(self) -> bool:
+        """Check whether the AI worker can still access the current project.
+
+        :return: Whether an AI turn is active.
+        """
+        if is_dialog_available(self.ai_chat_dialogue):
+            return self.ai_chat_dialogue.is_turn_running()
+        else:
+            return False
 
     def set_ai_dialogue_visible(self, visible: bool) -> None:
         """

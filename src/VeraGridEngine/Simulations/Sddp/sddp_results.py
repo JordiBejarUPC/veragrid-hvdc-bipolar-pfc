@@ -41,6 +41,11 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
     LOCAL_RESULTS_DECLARATIONS = (
         ResultsProperty(name="lower_bounds", tpe=Vec, old_names=list(), expandable=False),
         ResultsProperty(name="upper_bounds", tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name="policy_cost_standard_errors", tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name="policy_evaluation_costs", tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name="policy_evaluation_mean", tpe=float, old_names=list(), expandable=False),
+        ResultsProperty(name="policy_evaluation_interval", tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name="training_converged", tpe=bool, old_names=list(), expandable=False),
         ResultsProperty(name="stage_water_values", tpe=Mat, old_names=list(), expandable=False),
         ResultsProperty(name="stage_battery_values", tpe=Mat, old_names=list(), expandable=False),
         ResultsProperty(name="scenario_total_cost", tpe=Vec, old_names=list(), expandable=False),
@@ -62,6 +67,11 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
         "fluid_max_level_m3",
         "lower_bounds",
         "upper_bounds",
+        "policy_cost_standard_errors",
+        "policy_evaluation_costs",
+        "policy_evaluation_mean",
+        "policy_evaluation_interval",
+        "training_converged",
         "stage_water_values",
         "stage_battery_values",
         "scenario_fluid_level",
@@ -175,6 +185,11 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
 
         self.lower_bounds: Vec = np.zeros(0, dtype=float)
         self.upper_bounds: Vec = np.zeros(0, dtype=float)
+        self.policy_cost_standard_errors: Vec = np.zeros(0, dtype=float)
+        self.policy_evaluation_costs: Vec = np.zeros(0, dtype=float)
+        self.policy_evaluation_mean: float = float("nan")
+        self.policy_evaluation_interval: Vec = np.full(2, np.nan, dtype=float)
+        self.training_converged: bool = False
 
         self.stage_water_values: Mat = np.zeros((self.n_stages, n_fluid_node), dtype=float)
         self.stage_battery_values: Mat = np.zeros((self.n_stages, nbat), dtype=float)
@@ -515,7 +530,7 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
                 data=data,
                 index=np.array(idx_labels, dtype=str),
                 idx_device_type=DeviceType.NoDevice,
-                columns=np.array(["Lower Bound (LP)", "Upper Bound (LP)"], dtype=str),
+                columns=np.array(["Lower Bound (LP)", "Sampled Policy Cost (LP)"], dtype=str),
                 cols_device_type=DeviceType.NoDevice,
                 title=str(result_type.value),
                 ylabel="(LP cost units)",
@@ -593,7 +608,7 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
                 idx_device_type=DeviceType.TimeDevice,
                 columns=fan_cols_f,
                 cols_device_type=DeviceType.NoDevice,
-                title=str(result_type.value),
+                title=f"{result_type.value} (unweighted scenario means)",
                 ylabel="(hm3)",
                 xlabel="",
                 units="(hm3)",
@@ -611,7 +626,7 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
                 idx_device_type=DeviceType.TimeDevice,
                 columns=fan_cols_wv,
                 cols_device_type=DeviceType.NoDevice,
-                title=str(result_type.value),
+                title=f"{result_type.value} (unweighted scenario means)",
                 ylabel="(currency / m3)",
                 xlabel="",
                 units="(currency / m3)",
@@ -629,7 +644,7 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
                 idx_device_type=DeviceType.TimeDevice,
                 columns=fan_cols_b,
                 cols_device_type=DeviceType.NoDevice,
-                title=str(result_type.value),
+                title=f"{result_type.value} (unweighted scenario means)",
                 ylabel="(MWh)",
                 xlabel="",
                 units="(MWh)",
@@ -645,8 +660,11 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
         scale: float = 1.0,
     ) -> Tuple[Mat, StrVec]:
         """
-        Compute P10, P50, P90, and Mean trajectories across scenarios for each device
-        from a 3D scenario array of shape ``(nt, n_elm, n_scenarios)``.
+        Compute unweighted P10, P50, P90 and mean across scenario columns.
+
+        In stochastic runs each column is a conditional sample mean, not an
+        individual path. Unvisited scenario-stage combinations remain zero;
+        these summaries are not probability-weighted path quantiles.
 
         :param arr_3d: 3D numpy array of shape ``(nt, n_elm, n_scenarios)``.
         :param device_names: Names of the devices along axis 1.

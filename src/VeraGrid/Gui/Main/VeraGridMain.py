@@ -23,6 +23,7 @@ from VeraGrid.Gui.update_gui_all import update_all_icons
 from VeraGrid.Gui.Main.SubClasses.Scripting.scripting import ScriptingMain
 from VeraGrid.Gui.OperatorsView.operator_view import OperatorView
 from VeraGrid.Gui.messages import yes_no_question
+from VeraGrid.Gui.dialog_lifecycle import is_dialog_available
 import VeraGrid.ThirdParty.qdarktheme as qdarktheme
 from VeraGrid.__version__ import __VeraGrid_VERSION__
 from VeraGridEngine.IO.file_system import get_create_veragrid_folder
@@ -362,18 +363,41 @@ class VeraGridMainGUI(ScriptingMain):
 
         # save config regardless
         self.save_all_config()
-        ai_stopped: bool = self.shutdown_ai_dialogue_if_available()
-        threads_stopped: bool = self.stop_all_threads()
-
-        if not threads_stopped or not ai_stopped:
+        threads_stopped: bool = self.stop_project_threads()
+        if not threads_stopped or self.is_ai_turn_running():
+            if self.is_ai_turn_running():
+                self.shutdown_ai_dialogue_if_available()
+            else:
+                pass
             event.ignore()
             self.show_warning_toast(
                 self.tr("Some operations are still stopping. Try again after they finish.")
             )
             return
+        else:
+            pass
 
-        self.window_manager.close_all()
-        event.accept()
+        if not self.window_manager.close_all(exclude=self.ai_chat_dialogue):
+            event.ignore()
+            return
+        else:
+            pass
+        if not self.stop_all_threads():
+            event.ignore()
+            self.show_warning_toast(self.tr("Some operations are still stopping. Try again after they finish."))
+            return
+        else:
+            pass
+        if not self.shutdown_ai_dialogue_if_available():
+            event.ignore()
+            self.show_warning_toast(self.tr("Some operations are still stopping. Try again after they finish."))
+            return
+        else:
+            pass
+        if is_dialog_available(self.ai_chat_dialogue) and not self.ai_chat_dialogue.close():
+            event.ignore()
+        else:
+            event.accept()
 
 
 

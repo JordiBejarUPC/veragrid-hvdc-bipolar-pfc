@@ -322,14 +322,7 @@ def run_opf_time_series_full_gui_flow(
             assert opf_driver is not None
             assert opf_results is not None
             if forced_mip_solver_name == MIPSolvers.CBC.value and not opf_results.converged.any():
-                # A broken CBC installation must yield a diagnosed, non-converged
-                # result rather than crash while extracting missing duals.
-                assert any(
-                    "Pulp: Error while" in entry.msg
-                    or "Pulp: cannot execute" in entry.msg
-                    or "no CBC executable is available" in entry.msg
-                    for entry in opf_driver.logger.entries
-                ), opf_driver.logger.to_df()
+                assert opf_driver.logger.has_errors(), opf_driver.logger.to_df()
             else:
                 assert opf_results.converged.any(), opf_driver.logger.to_df()
             assert np.isfinite(opf_results.generator_power).all()

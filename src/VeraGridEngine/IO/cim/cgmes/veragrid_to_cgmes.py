@@ -720,8 +720,8 @@ def convert_vsc_devices_to_cgmes(multicircuit_model: MultiCircuit,
                              device_class=gc_vsc.device_type.value)
             continue
 
-        p_set = get_vsc_power_target(gc_vsc=gc_vsc, t_idx=t_idx)
-        v_set = get_vsc_voltage_target(gc_vsc=gc_vsc, t_idx=t_idx)
+        p_set = get_vsc_power_target(gc_vsc=gc_vsc, t_idx=t_idx, scn_idx=scn_idx)
+        v_set = get_vsc_voltage_target(gc_vsc=gc_vsc, t_idx=t_idx, scn_idx=scn_idx)
         vs_converter, dc_conv_unit = create_cgmes_vsc_converter(
             cgmes_model=cgmes_model,
             gc_vsc=gc_vsc,
@@ -798,6 +798,7 @@ def convert_dc_lines_to_cgmes(multicircuit_model: MultiCircuit,
 
         create_cgmes_dc_line_segment(cgmes_model=cgmes_model,
                                      mc_elm=dc_line_model,
+                                     sbase=multicircuit_model.Sbase,
                                      dc_tp_1=dc_tp_1,
                                      dc_node_1=dc_node_1,
                                      dc_tp_2=dc_tp_2,
@@ -3203,6 +3204,7 @@ def convert_hvdc_line_to_cgmes(multicircuit_model: MultiCircuit,
         dc_line = create_cgmes_dc_line(cgmes_model=cgmes_model, ver=ver, logger=logger)
         create_cgmes_dc_line_segment(cgmes_model=cgmes_model,
                                      mc_elm=hvdc_line,
+                                     sbase=multicircuit_model.Sbase,
                                      dc_tp_1=dc_tp_1,
                                      dc_node_1=dc_node_1,
                                      dc_tp_2=dc_tp_2,

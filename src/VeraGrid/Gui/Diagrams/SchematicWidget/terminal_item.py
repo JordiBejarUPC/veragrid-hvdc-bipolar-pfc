@@ -478,6 +478,13 @@ class HandleItem(QGraphicsEllipseItem):
         @return:
         """
         if change == self.GraphicsItemChange.ItemPositionChange:
+            parent_item: QGraphicsItem | None = self.parentItem()
+            if (self.scene() is not None and self.scene().mouseGrabberItem() is self
+                    and isinstance(parent_item, BarTerminalItem)):
+                snapped: QPointF = parent_item.editor.snap_scene_position(parent_item.mapToScene(value))
+                value = parent_item.mapFromScene(snapped)
+            else:
+                pass
             x, y = value.x(), value.y()
 
             # This cannot be a signal because this is not a QObject

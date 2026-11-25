@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 import sys
+from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget
 import traceback
 from pathlib import Path
 
@@ -244,6 +245,26 @@ def _scenario_activate_scenario_without_diagrams() -> None:
     assert gui.ui.diagramsTreeView.model() is None
 
 
+def _scenario_map_sources_survive_project_replacement() -> None:
+    """Reuse live tile sources after removing maps and replacing the project.
+
+    :return: None.
+    """
+    app = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
+    gui = IoMain()
+    gui.hide()
+    gui.new_project_now()
+    source = gui.tile_sources[0]
+    assert not source._shutdown
+    gui.new_project_now()
+    assert not source._shutdown
+    assert any(widget.map.tile_src.tile_set_name == source.tile_set_name and not widget.map.tile_src._shutdown
+               for widget in gui.diagram_widgets_list
+               if isinstance(widget, GridMapWidget))
+    gui.stop_all_threads()
+    app.processEvents()
+
+
 def main() -> None:
     """
     Dispatch one regression scenario in an isolated child process.
@@ -264,6 +285,8 @@ def main() -> None:
         _scenario_delete_db_object(tmp_path=tmp_path)
     elif scenario == "activate_scenario_without_diagrams":
         _scenario_activate_scenario_without_diagrams()
+    elif scenario == "map_sources_survive_project_replacement":
+        _scenario_map_sources_survive_project_replacement()
     else:
         raise ValueError(f"Unknown scenario: {scenario}")
 

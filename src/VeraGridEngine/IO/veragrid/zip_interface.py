@@ -709,19 +709,14 @@ def read_data_frame_from_zip(file_pointer,
 
         elif extension == '.npy':
             try:
-                return np.load(file_pointer)
-            except ValueError:
-                return np.load(file_pointer, allow_pickle=True)
-
-        elif extension == '.pkl':
-            try:
-                return pd.read_pickle(file_pointer)
+                return np.load(file_pointer, allow_pickle=False)
             except ValueError as e:
                 logger.add_error(str(e), device=file_pointer.name)
                 return None
-            except AttributeError as e:
-                logger.add_error(str(e) + ' Upgrading pandas might help.', device=file_pointer.name)
-                return None
+
+        elif extension == '.pkl':
+            logger.add_error('Pickled members are not loaded because they are unsafe', device=file_pointer.name)
+            return None
 
         elif extension == '.parquet':
             try:
@@ -853,18 +848,12 @@ def get_frames_from_zip(file_name_zip: str,
 
                     elif extension == '.npy':
                         try:
-                            df = np.load(file_pointer)
-                        except ValueError:
-                            df = np.load(file_pointer, allow_pickle=True)
-                        data['multiverse'][model_idtag][name] = df
-
-                    elif extension == '.pkl':
-                        try:
-                            data['multiverse'][model_idtag][name] = pd.read_pickle(file_pointer)
+                            data['multiverse'][model_idtag][name] = np.load(file_pointer, allow_pickle=False)
                         except ValueError as e:
                             logger.add_error(str(e), device=file_pointer.name)
-                        except AttributeError as e:
-                            logger.add_error(str(e) + ' Upgrading pandas might help.', device=file_pointer.name)
+
+                    elif extension == '.pkl':
+                        logger.add_error('Pickled members are not loaded because they are unsafe', device=file_pointer.name)
 
                     elif extension == '.parquet':
                         try:
@@ -951,18 +940,12 @@ def get_frames_from_zip(file_name_zip: str,
 
                 elif extension == '.npy':
                     try:
-                        df = np.load(file_pointer)
-                    except ValueError:
-                        df = np.load(file_pointer, allow_pickle=True)
-                    data[name] = df
-
-                elif extension == '.pkl':
-                    try:
-                        data[name] = pd.read_pickle(file_pointer)
+                        data[name] = np.load(file_pointer, allow_pickle=False)
                     except ValueError as e:
                         logger.add_error(str(e), device=file_pointer.name)
-                    except AttributeError as e:
-                        logger.add_error(str(e) + ' Upgrading pandas might help.', device=file_pointer.name)
+
+                elif extension == '.pkl':
+                    logger.add_error('Pickled members are not loaded because they are unsafe', device=file_pointer.name)
 
                 elif extension == '.parquet':
                     try:

@@ -66,6 +66,24 @@ class Ui_DiagramSettingsWindow(object):
 
         self.verticalLayout.addWidget(self.use_schematic_objects_color_checkBox)
 
+        self.orthogonal_grid_checkBox = QCheckBox(DiagramSettingsWindow)
+        self.orthogonal_grid_checkBox.setObjectName(u"orthogonal_grid_checkBox")
+
+        self.verticalLayout.addWidget(self.orthogonal_grid_checkBox)
+
+        self.gridSpacingLabel = QLabel(DiagramSettingsWindow)
+        self.gridSpacingLabel.setObjectName(u"gridSpacingLabel")
+
+        self.verticalLayout.addWidget(self.gridSpacingLabel)
+
+        self.gridSpacingSpinBox = QDoubleSpinBox(DiagramSettingsWindow)
+        self.gridSpacingSpinBox.setObjectName(u"gridSpacingSpinBox")
+        self.gridSpacingSpinBox.setMinimum(1.000000000000000)
+        self.gridSpacingSpinBox.setMaximum(1000.000000000000000)
+        self.gridSpacingSpinBox.setValue(20.000000000000000)
+
+        self.verticalLayout.addWidget(self.gridSpacingSpinBox)
+
 
         self.retranslateUi(DiagramSettingsWindow)
 
@@ -78,5 +96,7 @@ class Ui_DiagramSettingsWindow(object):
         self.defaultBusVoltageLabel.setText(QCoreApplication.translate("DiagramSettingsWindow", u"Default bus voltage (kV)", None))
         self.explosionLabel.setText(QCoreApplication.translate("DiagramSettingsWindow", u"Expansion factor", None))
         self.use_schematic_objects_color_checkBox.setText(QCoreApplication.translate("DiagramSettingsWindow", u"Use the objects' color", None))
+        self.orthogonal_grid_checkBox.setText(QCoreApplication.translate("DiagramSettingsWindow", u"Orthogonal grid and snapping", None))
+        self.gridSpacingLabel.setText(QCoreApplication.translate("DiagramSettingsWindow", u"Grid spacing", None))
     # retranslateUi
 

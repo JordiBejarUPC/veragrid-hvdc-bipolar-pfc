@@ -4912,12 +4912,26 @@ class SimulationsMain(TimeEventsMain):
                                      base_url=self.server_driver.base_url(),
                                      certificate_path=self.server_driver.get_certificate_path(),
                                      request_timeout_s=self.server_driver.request_timeout_s)
-            driver.result_driver_signal.connect(self.session.register_driver)
+            driver.result_driver_signal.connect(self.register_remote_result, QtCore.Qt.ConnectionType.QueuedConnection)
             driver.finished.connect(self.post_run_remote_finished)
 
             self._remote_jobs[driver.idtag] = driver
 
             driver.start()
+
+    @QtCore.Slot(object)
+    def register_remote_result(self, result_driver: DRIVER_OBJECTS) -> None:
+        """Register a remote result only for its still-active circuit.
+
+        :param result_driver: Driver carrying the received result.
+        :return: None.
+        """
+        sender: QtCore.QObject | None = self.sender()
+        if (isinstance(sender, RemoteJobDriver) and sender.grid is self.circuit
+                and not sender.is_cancel() and self._remote_jobs.get(sender.idtag, None) is sender):
+            self.session.register_driver(result_driver)
+        else:
+            pass
 
     def post_run_remote_finished(self) -> None:
         """
@@ -4926,8 +4940,10 @@ class SimulationsMain(TimeEventsMain):
         :return: None.
         """
         sender: QtCore.QObject | None = self.sender()
-        if isinstance(sender, RemoteJobDriver):
+        if isinstance(sender, RemoteJobDriver) and sender.grid is self.circuit and not sender.is_cancel():
             self.post_run_remote(driver_idtag=sender.idtag)
+        elif isinstance(sender, RemoteJobDriver):
+            self._remote_jobs.pop(sender.idtag, None)
         else:
             pass
 

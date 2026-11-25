@@ -73,3 +73,12 @@ def test_activate_scenario_does_not_create_schematic_when_scenario_has_no_diagra
     Verify activating a scenario with no stored diagrams leaves the GUI diagram-free.
     """
     _run_gui_scenario(tmp_path=tmp_path, scenario="activate_scenario_without_diagrams")
+
+
+def test_map_sources_survive_project_replacement(tmp_path: Path) -> None:
+    """New projects keep the shared map tile workers alive.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="map_sources_survive_project_replacement")
