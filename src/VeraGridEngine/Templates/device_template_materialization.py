@@ -21,6 +21,7 @@ from VeraGridEngine.enumerations import (
     ShuntConnectionType,
     TheveninSourceVoltageMode,
     VarPowerFlowReferenceType,
+    VoltageDependentPowerModel,
     WindingType,
 )
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
@@ -116,7 +117,10 @@ from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_templa
 )
 from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template import get_genrow_rms_template
 from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
-from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
+from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import (
+    get_load_rms_template,
+    get_voltage_dependent_power_rms_template,
+)
 from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import get_transformer2w_rms
 from VeraGridEngine.Templates.Rms.converters.vsc_gfl_dclinked import build_vsc_rms
 from VeraGridEngine.Templates.Rms.common.voltage_source_template import VoltageSourceBuild
@@ -1063,6 +1067,16 @@ def create_block_of_type(var_factory: VarFactory,
     # LOAD (line)
     elif block_type == BlockType.LOAD_RMS:
         blk = get_load_rms_template(var_factory).block
+        blk.name = item_name
+        return blk
+
+    # CONSTANT IMPEDANCE LOAD
+    elif block_type == BlockType.CONSTANT_IMPEDANCE_LOAD_RMS:
+        blk = get_voltage_dependent_power_rms_template(
+            vfactory=var_factory,
+            voltage_model=VoltageDependentPowerModel.ConstantImpedance,
+            name=item_name,
+        ).block
         blk.name = item_name
         return blk
 

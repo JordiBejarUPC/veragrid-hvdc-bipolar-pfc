@@ -40,6 +40,7 @@ from VeraGridEngine.Devices.Diagrams.block_diagram import (
     BlockDiagram,
     BlockDiagramConnection,
     BlockDiagramNode,
+    BlockDiagramSignalPair,
 )
 from VeraGridEngine.Devices.Dynamic.var_factory import Connection, VarFactory
 from VeraGridEngine.enumerations import (DynamicIntegrationMethod, ParamPowerFlowReferenceType,
@@ -976,7 +977,13 @@ def test_requested_diagram_copy_replaces_every_fresh_block_uid() -> None:
     target_vf: VarFactory = VarFactory()
     grandchild: Block = Block(name="grandchild")
     child: Block = Block(name="child", children=list((grandchild,)))
-    source_block: Block = Block(name="root", children=list((child,)))
+    signal_var: sym.Var = source_vf.add_var(name="diagram_signal")
+    signal_from: Block = Block(name="From1", in_vars=list((signal_var,)))
+    signal_to: Block = Block(name="To1", out_vars=list((signal_var,)))
+    source_block: Block = Block(
+        name="root",
+        children=list((child, signal_from, signal_to)),
+    )
 
     # The child diagram is also the subdiagram referenced by its parent node.
     # This pointer relationship must survive the independent materialization.
@@ -994,6 +1001,25 @@ def test_requested_diagram_copy_replaces_every_fresh_block_uid() -> None:
         tpe="CUSTOM",
         device_uid=child.uid,
         subdiagram=child.diagram,
+    )
+    source_block.diagram.add_node(
+        name=signal_from.name,
+        x=41.0,
+        y=42.0,
+        tpe="signal_in",
+        device_uid=signal_from.uid,
+    )
+    source_block.diagram.add_node(
+        name=signal_to.name,
+        x=51.0,
+        y=52.0,
+        tpe="signal_out",
+        device_uid=signal_to.uid,
+    )
+    assert source_block.diagram.add_signal_pair(
+        signal_pair_uid=signal_from.uid,
+        from_block_uid=signal_from.uid,
+        to_block_uid=signal_to.uid,
     )
     source_block.diagram.add_branch(
         connectionitem_uid=501,
@@ -1016,6 +1042,8 @@ def test_requested_diagram_copy_replaces_every_fresh_block_uid() -> None:
     )
     duplicated_child: Block = duplicated_block.children[0]
     duplicated_grandchild: Block = duplicated_child.children[0]
+    duplicated_signal_from: Block = duplicated_block.children[1]
+    duplicated_signal_to: Block = duplicated_block.children[2]
     catalogue_duplicate: Block = duplicate_block_across_factories(
         block=source_block,
         source_var_factory=source_vf,
@@ -1045,6 +1073,17 @@ def test_requested_diagram_copy_replaces_every_fresh_block_uid() -> None:
         duplicated_grandchild.uid
     ].device_uid == duplicated_grandchild.uid
 
+    duplicated_signal_pair: BlockDiagramSignalPair | None = (
+        duplicated_block.diagram.get_signal_pair(duplicated_signal_from.uid)
+    )
+    assert duplicated_signal_pair is not None
+    assert duplicated_signal_pair.get_signal_pair_uid() == duplicated_signal_from.uid
+    assert duplicated_signal_pair.get_from_block_uid() == duplicated_signal_from.uid
+    assert duplicated_signal_pair.get_to_block_uids() == (duplicated_signal_to.uid,)
+    assert duplicated_signal_from.uid != signal_from.uid
+    assert duplicated_signal_to.uid != signal_to.uid
+    assert duplicated_block.diagram.get_signal_pair(signal_from.uid) is None
+
     # Graphical wire and projection identities remain stable; only block
     # identities used by the wire endpoints are translated.
     assert 501 in duplicated_block.diagram.con_data
@@ -1064,6 +1103,13 @@ def test_requested_diagram_copy_replaces_every_fresh_block_uid() -> None:
     assert same_factory_user_duplicate.children[0].uid in (
         same_factory_user_duplicate.diagram.node_data
     )
+    same_factory_signal_from: Block = same_factory_user_duplicate.children[1]
+    same_factory_signal_to: Block = same_factory_user_duplicate.children[2]
+    same_factory_signal_pair: BlockDiagramSignalPair | None = (
+        same_factory_user_duplicate.diagram.get_signal_pair(same_factory_signal_from.uid)
+    )
+    assert same_factory_signal_pair is not None
+    assert same_factory_signal_pair.get_to_block_uids() == (same_factory_signal_to.uid,)
 
 
 def test_duplicate_block_preserves_parent_child_variable_links_with_new_uids() -> None:

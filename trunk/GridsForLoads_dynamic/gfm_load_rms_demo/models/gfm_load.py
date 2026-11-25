@@ -24,7 +24,8 @@ class GfmLoadRmsModel:
 
     __slots__ = ("template", "power_command", "sync_start", "initially_synchronized",
                  "breaker_closed", "angle", "frequency", "dc_voltage", "dc_power",
-                 "external_grid_angle_input", "external_grid_frequency_input",
+                 "external_grid_voltage_magnitude_input", "external_grid_voltage_angle_input",
+                 "external_grid_angle", "external_grid_frequency",
                  "synchronization_angle", "current_d", "current_q",
                  "current_reference_d", "current_reference_q",
                  "limited_current_d", "limited_current_q",
@@ -33,7 +34,9 @@ class GfmLoadRmsModel:
     def __init__(self, template: RmsModelTemplate, power_command: Var, sync_start: Var,
                  initially_synchronized: Var, breaker_closed: Var, angle: Var,
                  frequency: Var, dc_voltage: Var, dc_power: Var,
-                 external_grid_angle_input: Var, external_grid_frequency_input: Var,
+                 external_grid_voltage_magnitude_input: Var,
+                 external_grid_voltage_angle_input: Var,
+                 external_grid_angle: Var, external_grid_frequency: Var,
                  synchronization_angle: Var, current_d: Var, current_q: Var,
                  current_reference_d: Var, current_reference_q: Var,
                  limited_current_d: Var, limited_current_q: Var,
@@ -50,8 +53,10 @@ class GfmLoadRmsModel:
         :param frequency: LAGFM angular frequency in rad/s.
         :param dc_voltage: DC-link voltage in per unit.
         :param dc_power: Controlled DC-load power on the system base.
-        :param external_grid_angle_input: Synchronizer input connected to the external-grid PLL angle.
-        :param external_grid_frequency_input: Synchronizer input connected to the external-grid PLL frequency.
+        :param external_grid_voltage_magnitude_input: External-grid PLL magnitude input connected to source ``Vm``.
+        :param external_grid_voltage_angle_input: External-grid PLL angle input connected to source ``Va``.
+        :param external_grid_angle: Measured external-grid PLL angle relative to the synchronous frame.
+        :param external_grid_frequency: Measured external-grid PLL angular frequency in rad/s.
         :param synchronization_angle: GFM-load terminal-PLL angle used by the synchronizer.
         :param current_d: Grid-side d-axis current in peak pu.
         :param current_q: Grid-side q-axis current in peak pu.
@@ -73,8 +78,10 @@ class GfmLoadRmsModel:
         self.frequency: Var = frequency
         self.dc_voltage: Var = dc_voltage
         self.dc_power: Var = dc_power
-        self.external_grid_angle_input: Var = external_grid_angle_input
-        self.external_grid_frequency_input: Var = external_grid_frequency_input
+        self.external_grid_voltage_magnitude_input: Var = external_grid_voltage_magnitude_input
+        self.external_grid_voltage_angle_input: Var = external_grid_voltage_angle_input
+        self.external_grid_angle: Var = external_grid_angle
+        self.external_grid_frequency: Var = external_grid_frequency
         self.synchronization_angle: Var = synchronization_angle
         self.current_d: Var = current_d
         self.current_q: Var = current_q
@@ -139,13 +146,14 @@ def _build_lagfm_rms(vfactory: VarFactory, name: str, symbol_prefix: str) -> Blo
         ]),
         in_vars=list([vdc, pac, idc, sync_adjustment, omega_grid]),
         out_vars=list([theta, omega]),
-        # The LAGFM angle is deliberately not fixed during consistent
-        # initialization. Its state equation then enforces nominal frequency,
-        # while the network and inner controls determine the required steady
-        # phase shift and active-power balance.
-        init_eqs=dict({energy_error: energy_expression,
-                        power_error: power_expression, normalized_frequency: normalized_expression,
-                        omega: omega_base}),
+        # Only nominal frequency is an independent startup condition. The
+        # energy and power feedback quantities belong to the closed electrical
+        # loop and are therefore solved together by consistent Newton. Keeping
+        # their runtime algebraic assignments out of the explicit graph avoids
+        # turning that legitimate feedback loop into a false initialization
+        # dependency cycle. The angle is also left free so its state equation
+        # determines the steady phase shift required by the network.
+        init_eqs=dict({omega: omega_base}),
         event_dict=dict({
             internal_frequency_selected: vfactory.add_const(1.0),
             omega_base: vfactory.add_const(2.0 * math.pi * 50.0),
@@ -279,30 +287,6 @@ def _build_gfm_rms_plant(vfactory: VarFactory, name: str, symbol_prefix: str) ->
     p_converter_expression: Expr = vfactory.add_const(0.5) * (
         converter_voltage_d * grid_current_d + converter_voltage_q * grid_current_q
     )
-    # Seed the reduced algebraic reconstruction directly on the same fast
-    # manifold used during the time simulation.
-    midpoint_d_initial: Expr = midpoint_d_expression
-    midpoint_q_initial: Expr = midpoint_q_expression
-    midpoint_initial_voltage_squared: Expr = (
-        midpoint_d_initial * midpoint_d_initial
-        + midpoint_q_initial * midpoint_q_initial
-    )
-    midpoint_initial_is_energized: Expr = (
-        midpoint_initial_voltage_squared >= minimum_peak_voltage_squared
-    ).to_expression()
-    safe_midpoint_d_initial_for_angle: Expr = (
-        midpoint_initial_is_energized * midpoint_d_initial
-        + (vfactory.add_const(1.0) - midpoint_initial_is_energized)
-        * vfactory.add_const(1.0e-6)
-    )
-    midpoint_vm_initial: Expr = sym.sqrt(
-        sym.max(midpoint_initial_voltage_squared, minimum_peak_voltage_squared)
-        / vfactory.add_const(2.0)
-    )
-    midpoint_va_initial: Expr = theta + sym.atan2(
-        -midpoint_q_initial,
-        safe_midpoint_d_initial_for_angle,
-    )
     return Block(
         name=name,
         state_vars=list([common_current_d, common_current_q, vdc]),
@@ -352,17 +336,11 @@ def _build_gfm_rms_plant(vfactory: VarFactory, name: str, symbol_prefix: str) ->
             grid_current_d, grid_current_q,
             converter_current_d, converter_current_q,
         ]),
-        init_eqs=dict({
-            grid_current_d: grid_current_d_expression,
-            grid_current_q: grid_current_q_expression,
-            converter_current_d: converter_current_d_expression,
-            converter_current_q: converter_current_q_expression,
-            midpoint_d: midpoint_d_initial,
-            midpoint_q: midpoint_q_initial,
-            midpoint_vm: midpoint_vm_initial,
-            midpoint_va: midpoint_va_initial,
-            vdc: vfactory.add_const(1.0),
-        }),
+        # Vdc is the only physical state fixed by the energized-island startup
+        # contract. Currents and internal-node voltages form one coupled DAE
+        # with the virtual admittance, limiter and current controller. They must
+        # be solved simultaneously instead of copied into the explicit graph.
+        init_eqs=dict({vdc: vfactory.add_const(1.0)}),
         event_dict=dict({
             section_resistance: vfactory.add_const(0.02),
             section_reactance: vfactory.add_const(0.20),
@@ -403,18 +381,6 @@ def _build_gfm_virtual_admittance_rms(
     virtual_inductance: Expr = virtual_reactance / omega_base
     voltage_error_d: Expr = voltage_d_reference - voltage_d
     voltage_error_q: Expr = voltage_q_reference - voltage_q
-    denominator: Expr = (
-        virtual_resistance * virtual_resistance
-        + virtual_reactance * virtual_reactance
-    )
-    current_d_initial: Expr = (
-        virtual_resistance * voltage_error_d
-        - virtual_reactance * voltage_error_q
-    ) / denominator
-    current_q_initial: Expr = (
-        virtual_reactance * voltage_error_d
-        + virtual_resistance * voltage_error_q
-    ) / denominator
     return Block(
         name=name,
         state_vars=list([current_d_reference, current_q_reference]),
@@ -432,10 +398,10 @@ def _build_gfm_virtual_admittance_rms(
         ]),
         in_vars=list([voltage_d, voltage_q]),
         out_vars=list([current_d_reference, current_q_reference]),
-        init_eqs=dict({
-            current_d_reference: current_d_initial,
-            current_q_reference: current_q_initial,
-        }),
+        # These controller states close the voltage/current feedback loop.
+        # Leaving them unseeded makes consistent Newton impose their two
+        # zero-derivative equations at the assembled-network operating point.
+        init_eqs=dict(),
         event_dict=dict({
             voltage_d_reference: vfactory.add_const(math.sqrt(2.0)),
             voltage_q_reference: vfactory.add_const(0.0),
@@ -491,10 +457,10 @@ def _build_gfm_current_limiter_rms(
         ]),
         in_vars=list([current_d_reference, current_q_reference]),
         out_vars=list([current_d_limited, current_q_limited]),
-        init_eqs=dict({
-            current_d_limited: current_d_expression,
-            current_q_limited: current_q_expression,
-        }),
+        # Limiter outputs are algebraic members of the same closed loop. Their
+        # ordinary algebraic residuals, not duplicate explicit assignments,
+        # define the initial values.
+        init_eqs=dict(),
         event_dict=dict({
             # Use the effective 4 MVA system-base setting from the complete EMT
             # benchmark. The lower 1.1*sqrt(2)/3 value is only the generic
@@ -568,14 +534,11 @@ def _build_gfm_current_controller_rms(
             current_d_limited, current_q_limited,
         ]),
         out_vars=list([converter_voltage_d, converter_voltage_q]),
-        init_eqs=dict({
-            # The PI states are not fixed here. Their zero-derivative equations
-            # enforce measured current equal to the limited VA reference, and
-            # Newton solves the integrator outputs required by the two RL
-            # sections at the energized operating point.
-            converter_voltage_d: converter_voltage_d_expression,
-            converter_voltage_q: converter_voltage_q_expression,
-        }),
+        # Neither PI states nor voltage outputs are explicitly fixed. The two
+        # zero-derivative current-error equations determine the PI states and
+        # the algebraic residuals determine the voltage outputs in the global
+        # consistent initialization solve.
+        init_eqs=dict(),
         event_dict=dict({
             filter_resistance: vfactory.add_const(0.02),
             filter_reactance: vfactory.add_const(0.20),
@@ -600,6 +563,9 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
     dc_control: Block = get_gfm_dc_load_control(vfactory, "dc").block
     dc_control.name = "GFM RMS DC-load control"
     pll: Block = build_rms_pll(vfactory, "GFM RMS terminal PLL", "gfl_pll")
+    external_pll: Block = build_rms_pll(
+        vfactory, "External-grid RMS PLL", "grid_pll",
+    )
     synchronizer: Block = get_gfm_synchronizer(vfactory, "sy").block
     synchronizer.name = "GFM RMS synchronizer"
     lagfm: Block = _build_lagfm_rms(vfactory, "GFM RMS LAGFM controller", "gfl_lag")
@@ -655,9 +621,18 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
     # internal LAGFM oscillator angle and frequency. This distinction matters
     # under load because the retained RL sections create a physical angle drop
     # between the controlled internal voltage and the breaker-side voltage.
-    # The two external-grid inputs are connected by the case after the external
-    # Thevenin-source PLL has been assembled.
+    # The external PLL is part of the GFM-load hierarchy, but its voltage
+    # measurement comes from the remote source bus. The case connects its two
+    # explicit root inputs to the official voltage-source ``Vm`` and ``Va``
+    # variables. This prevents the synchronizer from accidentally comparing
+    # the load-terminal PLL with a second measurement of the same load bus.
+    connect_signal(
+        vfactory, synchronizer.in_vars[0], external_pll.out_vars[0], "gfl_th_grid",
+    )
     connect_signal(vfactory, synchronizer.in_vars[1], pll.out_vars[0], "gfl_pll_th")
+    connect_signal(
+        vfactory, synchronizer.in_vars[2], external_pll.out_vars[1], "gfl_w_grid",
+    )
     connect_signal(vfactory, synchronizer.in_vars[3], pll.out_vars[1], "gfl_pll_w")
 
     connect_signal(vfactory, dc_control.in_vars[0], plant.out_vars[2], "gfl_vdc")
@@ -683,10 +658,15 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
     connect_signal(vfactory, plant.in_vars[5], current_controller.out_vars[1], "gfl_eq")
 
     template.block.children = list([
-        plant, dc_control, pll, synchronizer, lagfm,
+        plant, dc_control, pll, external_pll, synchronizer, lagfm,
         virtual_admittance, limiter, current_controller,
     ])
-    template.block.in_vars = list(plant.in_vars[0:2])
+    # The first two root ports are the load terminal. The final two ports are
+    # the remote external-grid voltage measurement required before S0 closes.
+    template.block.in_vars = list([
+        plant.in_vars[0], plant.in_vars[1],
+        external_pll.in_vars[0], external_pll.in_vars[1],
+    ])
     template.block.out_vars = list([plant.out_vars[0], plant.out_vars[1], synchronizer.out_vars[0]])
     template.block.external_mapping = dict({
         VarPowerFlowReferenceType.Vm: plant.in_vars[0],
@@ -698,7 +678,8 @@ def get_complete_gfm_load_rms(vfactory: VarFactory, name: str = "GFM_complete_lo
         template, dc_parameters[0], synchronizer_parameters[0],
         synchronizer_parameters[1], synchronizer.out_vars[0],
         lagfm.out_vars[0], lagfm.out_vars[1], plant.out_vars[2],
-        dc_control.out_vars[1], synchronizer.in_vars[0], synchronizer.in_vars[2],
+        dc_control.out_vars[1], external_pll.in_vars[0], external_pll.in_vars[1],
+        external_pll.out_vars[0], external_pll.out_vars[1],
         pll.out_vars[0], plant.out_vars[8], plant.out_vars[9],
         virtual_admittance.out_vars[0], virtual_admittance.out_vars[1],
         limiter.out_vars[0], limiter.out_vars[1],

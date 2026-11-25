@@ -6822,6 +6822,7 @@ class BlockType(Enum):
     EXCITER_RMS = "EXCITER_RMS"
     LINE_RMS = "Line_RMS"
     LOAD_RMS = "Load_RMS"
+    CONSTANT_IMPEDANCE_LOAD_RMS = "Constant_impedance_load_RMS"
     GFL_VSC_RMS = "GFL_VSC_RMS"
     DC_PV_SOURCE_RMS = "DC_PV_SOURCE_RMS"
     PLL_TRANSFORM_RMS = "Pll_transform_rms"

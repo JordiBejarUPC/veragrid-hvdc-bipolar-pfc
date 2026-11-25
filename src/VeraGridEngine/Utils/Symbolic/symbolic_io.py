@@ -13,6 +13,7 @@ from VeraGridEngine.Devices.Diagrams.block_diagram import (
     BlockDiagram,
     BlockDiagramConnection,
     BlockDiagramNode,
+    BlockDiagramSignalPair,
 )
 from VeraGridEngine.Devices.Dynamic.var_factory import (Connection,
                                                         VarFactory,
@@ -4347,6 +4348,45 @@ def _copy_block_tree_diagrams_with_new_uids(
                 diagram_connection.to_uid,
                 diagram_connection.to_uid,
             )
+
+        # Signal-pair identities are structural block identities. Rebuild each
+        # relation from the same complete block UID map used by diagram nodes
+        # and wire endpoints; retaining a source UID would merge independent
+        # template occurrences after materialization.
+        remapped_signal_pairs: Dict[int, BlockDiagramSignalPair] = dict()
+        source_signal_pair: BlockDiagramSignalPair
+        source_to_block_uid: int
+        remapped_from_block_uid: int | None
+        remapped_to_block_uid: int | None
+        remapped_to_block_uids: List[int]
+        for source_signal_pair in diagram.signal_pair_data.values():
+            remapped_from_block_uid = old_to_new_block_uid.get(
+                source_signal_pair.get_from_block_uid(),
+                None,
+            )
+            remapped_to_block_uids = list()
+            for source_to_block_uid in source_signal_pair.get_to_block_uids():
+                remapped_to_block_uid = old_to_new_block_uid.get(
+                    source_to_block_uid,
+                    None,
+                )
+                if remapped_to_block_uid is not None:
+                    remapped_to_block_uids.append(remapped_to_block_uid)
+                else:
+                    pass
+
+            # A relation whose From block is not part of the duplicated tree
+            # is stale editor data. Omit it rather than leaking a source-model
+            # identity into the new occurrence.
+            if remapped_from_block_uid is not None:
+                remapped_signal_pairs[remapped_from_block_uid] = BlockDiagramSignalPair(
+                    signal_pair_uid=remapped_from_block_uid,
+                    from_block_uid=remapped_from_block_uid,
+                    to_block_uids=remapped_to_block_uids,
+                )
+            else:
+                pass
+        diagram.signal_pair_data = remapped_signal_pairs
 
 
 def duplicate_block_across_factories(
