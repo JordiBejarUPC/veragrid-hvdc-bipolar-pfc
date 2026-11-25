@@ -10,11 +10,13 @@ import cv2
 
 from PySide6 import QtCore
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QIcon, QImage
+from PySide6.QtGui import QFont, QIcon, QImage
 from PySide6.QtWidgets import (QListView, QTableView, QVBoxLayout, QHBoxLayout, QFrame, QSplitter, QAbstractItemView,
-                               QGraphicsItem, QToolBox, QComboBox, QDialog, QLabel, QGraphicsView, QMenu)
+                               QGraphicsItem, QToolBox, QComboBox, QDialog, QLabel, QGraphicsView, QMenu,
+                               QSlider, QPushButton, QWidget)
 
 from VeraGrid.Gui.Diagrams.generic_graphics import GenericDiagramWidget
+from VeraGrid.Gui.Diagrams.diagram_colouring import DiagramColouring
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Branches.line import Line
@@ -144,11 +146,14 @@ def qimage_to_cv(qimage: QImage, logger: Logger, force_disk=False) -> np.ndarray
                 return opencv_image
 
 
-class BaseDiagramWidget(QSplitter):
+class BaseDiagramWidget(QSplitter, DiagramColouring):
     """
     Common diagram widget to host common functions
     for the schematic and the map
     """
+
+    study_changed = QtCore.Signal(object)
+    colour_requested = QtCore.Signal()
 
     LIBRARY_TRANSLATION_CONTEXT: str = "BlockEditorWindow"
     PROPERTIES_TRANSLATION_CONTEXT: str = "TemplateDeviceEditorDialog"
@@ -266,6 +271,36 @@ class BaseDiagramWidget(QSplitter):
         # current time index from the GUI (None or 0, 1, 2, ..., n-1)
         self._time_index: Union[None, int] = time_index
 
+        self.time_frame: QFrame = QFrame(self)
+        self.time_frame.setMinimumHeight(28)
+        time_layout: QHBoxLayout = QHBoxLayout(self.time_frame)
+        time_layout.setContentsMargins(0, 0, 0, 0)
+        self.results_combo: QComboBox = QComboBox(self.time_frame)
+        if isinstance(self.gui, QWidget):
+            results_font: QFont = self.gui.font()
+        else:
+            results_font = self.results_combo.font()
+        results_font.setPointSizeF(max(1.0, results_font.pointSizeF() - 2.0))
+        self.results_combo.setFont(results_font)
+        self.results_combo.setToolTip(self.tr("Available results"))
+        self.colour_button: QPushButton = QPushButton(self.time_frame)
+        self.colour_button.setIcon(QIcon(":/Icons/icons/color_grid.png"))
+        self.colour_button.setToolTip(self.tr("Color the grid with the selected study"))
+        self.colour_button.setFlat(True)
+        self.time_label: QLabel = QLabel(self.tr("Snapshot"), self.time_frame)
+        self.time_slider: QSlider = QSlider(Qt.Orientation.Horizontal, self.time_frame)
+        last_time: int = self.gui.circuit.get_time_number() - 1 if self.gui.circuit.has_time_series else -1
+        self.time_slider.setRange(-1, last_time)
+        self.time_slider.setValue(time_index if time_index is not None else -1)
+        time_layout.addWidget(self.results_combo)
+        time_layout.addWidget(self.colour_button)
+        time_layout.addWidget(self.time_slider, 2)
+        time_layout.addWidget(self.time_label)
+        time_layout.addStretch(1)
+        self.results_combo.currentIndexChanged.connect(self._study_selection_changed)
+        self.colour_button.clicked.connect(self._request_colour)
+        self.time_slider.valueChanged.connect(self._time_slider_changed)
+
         # logger
         self.logger: Logger = Logger()
 
@@ -279,6 +314,40 @@ class BaseDiagramWidget(QSplitter):
         self._video_time_label_position: QtCore.Qt.AlignmentFlag = QtCore.Qt.AlignmentFlag.AlignBottom | QtCore.Qt.AlignmentFlag.AlignRight
         self._picture_settings_window: PictureSettingsWindow | None = None
         self._video_settings_window: VideoSettingsWindow | None = None
+        self._time_slider_changed(self.time_slider.value())
+
+    def _study_selection_changed(self, index: int) -> None:
+        """Notify the owner that this diagram selected a study.
+
+        :param index: Selected combo index.
+        :return: None.
+        """
+        self.study_changed.emit(self)
+
+    def _request_colour(self) -> None:
+        """Request colouring of this diagram.
+
+        :return: None.
+        """
+        self.colour_requested.emit()
+
+    def _time_slider_changed(self, index: int, recolour: bool = True) -> None:
+        """Apply this diagram's selected time and update its label.
+
+        :param index: Time index, or -1 for snapshot.
+        :param recolour: Whether to request a redraw.
+        :return: None.
+        """
+        if index >= 0 and self.gui.circuit.time_profile is not None and index < len(self.gui.circuit.time_profile):
+            self.time_label.setText(f"[{index}] {self.gui.circuit.time_profile[index]}")
+            self.set_time_index(index)
+        else:
+            self.time_label.setText(f"Snapshot [{self.gui.circuit.get_snapshot_time_str()}]")
+            self.set_time_index(None)
+        if recolour:
+            self.colour_requested.emit()
+        else:
+            pass
 
     def register_video_time_label_canvas(self, view: QGraphicsView) -> None:
         """

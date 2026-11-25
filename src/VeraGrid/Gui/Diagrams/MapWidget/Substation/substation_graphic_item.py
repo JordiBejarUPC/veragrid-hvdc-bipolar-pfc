@@ -856,7 +856,7 @@ class SubstationGraphicItem(NodeTemplate, QGraphicsRectItem):
                             gui=self.editor.gui,
                             diagram=diagram,
                             default_bus_voltage=self.editor.diagram.default_bus_voltage,
-                            time_index=self.editor.gui.get_diagram_slider_index()
+                            time_index=self.editor.get_time_index()
                         )
 
                         self.editor.gui.add_diagram_widget_and_diagram(diagram_widget=diagram_widget,

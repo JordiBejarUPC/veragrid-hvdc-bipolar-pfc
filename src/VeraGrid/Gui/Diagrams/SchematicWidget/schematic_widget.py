@@ -87,7 +87,8 @@ from VeraGrid.Gui.Diagrams.generic_graphics import ACTIVE, GenericDiagramWidget,
 from VeraGrid.Gui.Diagrams.graphics_manager import ALL_GRAPHICS
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
 from VeraGrid.Gui.general_dialogues import InputNumberDialogue
-from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely, is_dialog_available
+from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely, is_dialog_available, delete_dialog_safely
+from VeraGrid.Gui.Main.object_select_window import ListSelectWindow
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.PlotDialogue.qt_chart_widget import GraphsWidget
 import VeraGrid.Gui.Visualization.visualization as viz
@@ -931,6 +932,7 @@ class SchematicWidget(BaseDiagramWidget):
         self.export_menu_button.setIconSize(self.schematic_toolbar.iconSize())
         canvas_layout.addWidget(self.schematic_toolbar)
         canvas_layout.addWidget(self.editor_graphics_view)
+        canvas_layout.addWidget(self.time_frame)
         self.addWidget(canvas)
         self.setStretchFactor(0, 0)
         self.setStretchFactor(1, 2000)
@@ -1013,14 +1015,63 @@ class SchematicWidget(BaseDiagramWidget):
 
         :return: None.
         """
-        self.gui.color_buses_by(diagram_widget=self)
+        circuit: MultiCircuit = self.circuit
+        diagram: SchematicDiagram = self.diagram
+        dialog: ListSelectWindow = ListSelectWindow(title='Select association',
+                                                    elements=['area', 'zone', 'country', 'substation', 'voltage level'],
+                                                    parent=self)
+        dialog.setModal(True)
+        try:
+            exec_dialog_safely(dialog=dialog)
+            selected: str | None = dialog.selected_object if is_dialog_available(dialog) else None
+        finally:
+            delete_dialog_safely(dialog=dialog)
+        if not is_dialog_available(self) or not is_dialog_available(self.gui) or self.circuit is not circuit or self.diagram is not diagram or selected is None:
+            return
+        elif selected == 'voltage level':
+            self.colour_by_voltage(colour_buses=True, colour_lines=False)
+        else:
+            changed: bool = False
+            for index, bus, graphic in self.get_buses():
+                if selected == 'area':
+                    color: str | None = bus.area.color if bus.area is not None else None
+                elif selected == 'zone':
+                    color = bus.zone.color if bus.zone is not None else None
+                elif selected == 'country':
+                    color = bus.country.color if bus.country is not None else None
+                elif selected == 'substation':
+                    color = bus.substation.color if bus.substation is not None else None
+                else:
+                    color = None
+                if color is not None:
+                    graphic.color = QBrush(QColor(color))
+                    graphic.set_tile_color(graphic.color)
+                    changed = True
+                else:
+                    pass
+            if not changed:
+                self.gui.show_warning_toast(f"Nothing coloured, check the buses {selected} property.")
+            else:
+                pass
 
     def color_lines_by(self) -> None:
         """Choose line colors for this schematic.
 
         :return: None.
         """
-        self.gui.color_lines_by(diagram_widget=self)
+        circuit: MultiCircuit = self.circuit
+        diagram: SchematicDiagram = self.diagram
+        dialog: ListSelectWindow = ListSelectWindow(title='Color lines by', elements=['voltage level'], parent=self)
+        dialog.setModal(True)
+        try:
+            exec_dialog_safely(dialog=dialog)
+            selected: str | None = dialog.selected_object if is_dialog_available(dialog) else None
+        finally:
+            delete_dialog_safely(dialog=dialog)
+        if is_dialog_available(self) and is_dialog_available(self.gui) and self.circuit is circuit and self.diagram is diagram and selected == 'voltage level':
+            self.colour_by_voltage(colour_buses=False, colour_lines=True)
+        else:
+            pass
 
     def select_buses_by(self) -> None:
         """Select buses by association in this schematic.
@@ -1105,7 +1156,7 @@ class SchematicWidget(BaseDiagramWidget):
             gui=self.gui,
             diagram=diagram,
             default_bus_voltage=self.default_bus_voltage,
-            time_index=self.gui.get_diagram_slider_index(),
+            time_index=self.get_time_index(),
         )
         self.gui.add_diagram_widget_and_diagram(diagram_widget=diagram_widget, diagram=diagram)
         self.gui.set_diagrams_list_view()

@@ -142,7 +142,7 @@ class MapSettingsWindow(QDialog):
         palette: palettes.Colormaps | None = self.ui.palette_comboBox.currentData()
         if palette is not None:
             self.editor.diagram.palette = palette
-            self.editor.gui.colour_diagrams()
+            self.editor.colour_diagram()
         else:
             pass
 

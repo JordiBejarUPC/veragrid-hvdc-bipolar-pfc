@@ -690,6 +690,7 @@ class RemoteJobDriver(QThread):
 
         self.grid = grid
         self.instruction = instruction
+        self.result_registered: bool = False
         self.base_url = base_url
         self.certificate_path = certificate_path
         self.request_timeout_s = request_timeout_s

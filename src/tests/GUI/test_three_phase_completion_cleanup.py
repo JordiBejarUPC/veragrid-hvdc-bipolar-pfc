@@ -155,10 +155,11 @@ class _Main:
         while val in self.stuff_running_now:
             self.stuff_running_now.remove(val)
 
-    def update_available_results(self) -> None:
+    def update_available_results(self, completed_study: SimulationTypes | None = None) -> None:
         """
         Simulate a GUI post-processing failure after the worker has finished.
 
+        :param completed_study: Study selected after the worker finishes.
         :return: None.
         """
         if self.fail_post_processing:

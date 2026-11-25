@@ -283,7 +283,6 @@ class BaseMainGui(QMainWindow):
         self.ui.fromComboBox.currentIndexChanged.connect(self.update_from_to_list_views)
         self.ui.toComboBox.currentIndexChanged.connect(self.update_from_to_list_views)
         self.ui.engineComboBox.currentIndexChanged.connect(self.refresh_ai_context_if_available)
-        self.ui.available_results_to_color_comboBox.currentIndexChanged.connect(self.refresh_ai_context_if_available)
 
     def show_dialogue(self,
                       win: QMainWindow | QDialog,
@@ -721,8 +720,22 @@ class BaseMainGui(QMainWindow):
         Get the diagram slider value
         :return: [None, int]
         """
-        idx = self.ui.diagram_step_slider.value()
-        return idx if idx > -1 else None
+        diagram = self.get_selected_diagram_widget()
+        if diagram is not None:
+            return diagram.get_time_index()
+        else:
+            return None
+
+    def get_current_diagram_study(self) -> SimulationTypes | None:
+        """Return the selected diagram's result study.
+
+        :return: Study type, or None when no diagram is selected.
+        """
+        diagram = self.get_selected_diagram_widget()
+        if diagram is not None:
+            return diagram.results_combo.currentData()
+        else:
+            return None
 
     def get_db_slider_index(self) -> Union[int, None]:
         """
@@ -736,12 +749,13 @@ class BaseMainGui(QMainWindow):
         """
         Setup the time sliders
         """
-        for slider in [self.ui.diagram_step_slider, self.ui.db_step_slider]:
-            if self.circuit.has_time_series:
-                slider.setRange(-1, self.circuit.get_time_number() - 1)
-            else:
-                slider.setRange(-1, -1)
-            slider.setValue(-1)
+        if self.circuit.has_time_series:
+            self.ui.db_step_slider.setRange(-1, self.circuit.get_time_number() - 1)
+        else:
+            self.ui.db_step_slider.setRange(-1, -1)
+        self.ui.db_step_slider.setValue(-1)
+        for diagram in self.diagram_widgets_list:
+            self.changed_study(diagram)
 
     def update_date_dependent_combos(self):
         """

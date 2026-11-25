@@ -9,8 +9,10 @@ import sys
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget
 import traceback
 from pathlib import Path
+from types import FrameType
+import pandas as pd
 
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtTest, QtWidgets
 
 import VeraGridEngine.api as vge
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import (
@@ -21,10 +23,36 @@ from VeraGrid.Gui.Main.SubClasses.io import IoMain
 from VeraGrid.Gui.Main.object_select_window import ListSelectWindow, ObjectSelectWindow
 from VeraGrid.Gui.Main.SubClasses.Model.data_base import DataBaseTableMain
 from VeraGrid.Gui.object_proxy_model import ObjectModelFilterProxy
-from VeraGridEngine.enumerations import DeviceType
+from VeraGridEngine.enumerations import DeviceType, SimulationTypes
+from VeraGridEngine.Simulations.LinearFactors.linear_analysis_driver import LinearAnalysisDriver
 from VeraGridEngine.Devices.Diagrams.map_diagram import MapDiagram
 from VeraGridEngine.Devices.Diagrams.map_location import MapLocation
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapLayer
+from VeraGrid.Gui.Diagrams.diagram_colouring import DiagramColouring
+
+
+class ColourTrace:
+    """Count actual diagram-colouring calls during a simulation callback."""
+
+    def __init__(self) -> None:
+        """Initialize the list of diagrams that were coloured.
+
+        :return: None.
+        """
+        self.diagrams: list[object] = list()
+
+    def __call__(self, frame: FrameType, event: str, argument: object) -> None:
+        """Record calls to the diagram colouring entry point.
+
+        :param frame: Python execution frame.
+        :param event: Profiler event.
+        :param argument: Event-specific value.
+        :return: None.
+        """
+        if event == 'call' and frame.f_code is DiagramColouring.grid_colour_function.__code__:
+            self.diagrams.append(frame.f_locals['self'])
+        else:
+            pass
 
 
 def _build_grid_with_two_schematic_diagrams() -> tuple[vge.MultiCircuit, vge.Line]:
@@ -495,6 +523,80 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
     gui.stop_all_threads()
 
 
+def _scenario_independent_diagram_controls() -> None:
+    """Keep time and study controls independent across schematic and map.
+
+    :return: None.
+    """
+    app: QtWidgets.QApplication = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
+    gui: IoMain = IoMain()
+    grid, _line = _build_grid_with_two_schematic_diagrams()
+    grid.time_profile = pd.date_range('2026-01-01', periods=3, freq='h')
+    grid.ensure_profiles_exist()
+    grid.add_diagram(MapDiagram(name='Map', tile_source=gui.tile_sources[0].tile_set_name))
+    gui.circuit = grid
+    gui.create_circuit_stored_diagrams()
+    schematic: SchematicWidget = gui.diagram_widgets_list[0]
+    other: SchematicWidget = gui.diagram_widgets_list[1]
+    mapping: GridMapWidget = gui.diagram_widgets_list[2]
+    driver: vge.PowerFlowDriver = vge.PowerFlowDriver(grid)
+    driver.run()
+    gui.session.register(driver)
+    linear_driver: LinearAnalysisDriver = LinearAnalysisDriver(grid)
+    linear_driver.run()
+    gui.session.register(linear_driver)
+    gui.update_available_results()
+    schematic.results_combo.setCurrentIndex(schematic.results_combo.findData(SimulationTypes.DesignView))
+    mapping.results_combo.setCurrentIndex(mapping.results_combo.findData(SimulationTypes.DesignView))
+    other.results_combo.setCurrentIndex(other.results_combo.findData(SimulationTypes.LinearAnalysis_run))
+    schematic_requests: QtTest.QSignalSpy = QtTest.QSignalSpy(schematic.colour_requested)
+    map_requests: QtTest.QSignalSpy = QtTest.QSignalSpy(mapping.colour_requested)
+    schematic.time_slider.setValue(0)
+    assert schematic_requests.count() == 1
+    assert map_requests.count() == 0
+    mapping.time_slider.setValue(2)
+    assert schematic_requests.count() == 1
+    assert map_requests.count() == 1
+    gui.set_diagram_widget(schematic)
+    app.processEvents()
+    assert schematic.time_frame.height() >= schematic.results_combo.sizeHint().height()
+    assert schematic.results_combo.font().pointSizeF() == schematic.time_frame.font().pointSizeF() - 2
+    assert schematic.time_frame.layout().indexOf(schematic.time_slider) < schematic.time_frame.layout().indexOf(schematic.time_label)
+    assert schematic.get_time_index() == 0
+    assert mapping.get_time_index() == 2
+    assert other.get_time_index() is None
+    assert schematic.results_combo.currentData() == SimulationTypes.DesignView
+    assert other.results_combo.currentData() == SimulationTypes.LinearAnalysis_run
+    gui.set_diagram_widget(mapping)
+    app.processEvents()
+    assert mapping.time_frame.height() >= mapping.results_combo.sizeHint().height()
+    assert gui.get_diagram_slider_index() == 2
+    assert schematic.get_time_index() == 0
+    assert gui.get_current_diagram_study() == SimulationTypes.DesignView
+    gui.set_diagram_widget(schematic)
+    trace: ColourTrace = ColourTrace()
+    sys.setprofile(trace)
+    try:
+        schematic.results_combo.setCurrentIndex(schematic.results_combo.findData(SimulationTypes.PowerFlow_run))
+    finally:
+        sys.setprofile(None)
+    assert trace.diagrams == [schematic]
+    schematic.results_combo.setCurrentIndex(schematic.results_combo.findData(SimulationTypes.DesignView))
+    schematic.time_slider.setValue(0)
+    trace = ColourTrace()
+    sys.setprofile(trace)
+    try:
+        gui.post_power_flow()
+    finally:
+        sys.setprofile(None)
+    assert trace.diagrams == [schematic]
+    assert schematic.results_combo.currentData() == SimulationTypes.PowerFlow_run
+    assert other.results_combo.currentData() == SimulationTypes.LinearAnalysis_run
+    assert mapping.results_combo.currentData() == SimulationTypes.DesignView
+    assert mapping.get_time_index() == 2
+    gui.stop_all_threads()
+
+
 def main() -> None:
     """
     Dispatch one regression scenario in an isolated child process.
@@ -521,6 +623,8 @@ def main() -> None:
         _scenario_toolbar_selects_original_diagram()
     elif scenario == "map_toolbar":
         _scenario_map_toolbar(tmp_path)
+    elif scenario == "independent_diagram_controls":
+        _scenario_independent_diagram_controls()
     else:
         raise ValueError(f"Unknown scenario: {scenario}")
 

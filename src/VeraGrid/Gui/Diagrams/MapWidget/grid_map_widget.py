@@ -27,7 +27,8 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGra
 from VeraGrid.Gui.Diagrams.generic_graphics import GenericDiagramWidget
 from VeraGrid.Gui.SubstationDesigner.substation_designer import SubstationDesigner
 from VeraGrid.Gui.general_dialogues import InputNumberDialogue
-from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely, is_dialog_available
+from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely, is_dialog_available, delete_dialog_safely
+from VeraGrid.Gui.Main.object_select_window import ListSelectWindow
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.PlotDialogue.result_table_data import append_result_table_column
 from VeraGridEngine.Devices.Diagrams.map_location import MapLocation
@@ -395,6 +396,7 @@ class GridMapWidget(BaseDiagramWidget):
         self.export_menu_button.setIconSize(self.map_toolbar.iconSize())
         canvas_layout.addWidget(self.map_toolbar)
         canvas_layout.addWidget(self.map)
+        canvas_layout.addWidget(self.time_frame)
         self.addWidget(canvas)
         self.setStretchFactor(0, 0)
         self.setStretchFactor(1, 2000)
@@ -447,7 +449,50 @@ class GridMapWidget(BaseDiagramWidget):
 
         :return: None.
         """
-        self.gui.color_substations_by(diagram_widget=self)
+        circuit: MultiCircuit = self.circuit
+        diagram: MapDiagram = self.diagram
+        dialog: ListSelectWindow = ListSelectWindow(title='Select association',
+                                                    elements=['area', 'zone', 'country', 'community',
+                                                              'region', 'municipality', 'substation'],
+                                                    parent=self)
+        dialog.setModal(True)
+        try:
+            exec_dialog_safely(dialog=dialog)
+            selected: str | None = dialog.selected_object if is_dialog_available(dialog) else None
+        finally:
+            delete_dialog_safely(dialog=dialog)
+        if is_dialog_available(self) and is_dialog_available(self.gui) and self.circuit is circuit and self.diagram is diagram and selected is not None:
+            changed: bool = False
+            for index, substation, graphic in self.get_substations():
+                if selected == 'area':
+                    color: str | None = substation.area.color if substation.area is not None else None
+                elif selected == 'zone':
+                    color = substation.zone.color if substation.zone is not None else None
+                elif selected == 'country':
+                    color = substation.country.color if substation.country is not None else None
+                elif selected == 'community':
+                    color = substation.community.color if substation.community is not None else None
+                elif selected == 'region':
+                    color = substation.region.color if substation.region is not None else None
+                elif selected == 'municipality':
+                    color = substation.municipality.color if substation.municipality is not None else None
+                elif selected == 'substation':
+                    color = substation.color
+                else:
+                    color = None
+                if color is not None and graphic is not None:
+                    graphic.color = QColor(color)
+                    graphic.border_color = graphic.color
+                    graphic.color_widget(inner_color=graphic.color, border_color=graphic.color)
+                    changed = True
+                else:
+                    pass
+            if not changed:
+                self.gui.show_warning_toast(f"Nothing coloured, check the substations {selected} property.")
+            else:
+                pass
+        else:
+            pass
 
     def consolidate_map_coordinates(self) -> None:
         """Save this map's coordinates to the model after confirmation.

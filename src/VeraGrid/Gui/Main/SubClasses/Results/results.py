@@ -196,7 +196,7 @@ class ResultsMain(SimulationsMain):
         current: QtCore.QModelIndex = self.ui.results_treeView.currentIndex()
         model = self.ui.results_treeView.model()
         if (index.isValid() and current.isValid() and model is not None
-                and self.ui.available_results_to_color_comboBox.currentData() == SimulationTypes.ProtectionSequence_run
+                and self.get_current_diagram_study() == SimulationTypes.ProtectionSequence_run
                 and self.get_results_tree_study_type(model.itemFromIndex(current)) == SimulationTypes.ProtectionSequence_run):
             self.results_tree_view_click(current)
         else:
@@ -310,7 +310,7 @@ class ResultsMain(SimulationsMain):
 
                         if self.results_mdl is not None:
                             if (study_type == SimulationTypes.ProtectionSequence_run
-                                    and self.ui.available_results_to_color_comboBox.currentData() == SimulationTypes.ProtectionSequence_run):
+                                    and self.get_current_diagram_study() == SimulationTypes.ProtectionSequence_run):
                                 selected = self.ui.combinationsTreeView.selectedIndexes()
                                 case_id: str = selected[0].data(QtCore.Qt.ItemDataRole.UserRole) if selected else ''
                                 sequence = self.session.get_results(SimulationTypes.ProtectionSequence_run)

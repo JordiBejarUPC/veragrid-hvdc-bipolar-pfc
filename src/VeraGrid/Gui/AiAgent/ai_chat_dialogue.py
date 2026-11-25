@@ -3974,7 +3974,7 @@ def get_current_study_name_from_app(app: "SimulationsMain") -> Optional[str]:
     :param app: VeraGrid main window.
     :returns: Study name or None.
     """
-    study_name_data: object = app.ui.available_results_to_color_comboBox.currentData()
+    study_name_data: object = app.get_current_diagram_study()
     if isinstance(study_name_data, SimulationTypes):
         study_name_text: str = study_name_data.value
     else:

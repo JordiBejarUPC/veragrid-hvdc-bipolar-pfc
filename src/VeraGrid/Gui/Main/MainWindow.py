@@ -841,48 +841,6 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_2.addWidget(self.tabWidget_6)
 
-        self.frame_43 = QFrame(self.diagram_selection_frame)
-        self.frame_43.setObjectName(u"frame_43")
-        self.frame_43.setFrameShape(QFrame.Shape.NoFrame)
-        self.frame_43.setFrameShadow(QFrame.Shadow.Raised)
-        self.horizontalLayout_23 = QHBoxLayout(self.frame_43)
-        self.horizontalLayout_23.setObjectName(u"horizontalLayout_23")
-        self.horizontalLayout_23.setContentsMargins(0, 0, 0, 0)
-        self.available_results_to_color_comboBox = QComboBox(self.frame_43)
-        self.available_results_to_color_comboBox.setObjectName(u"available_results_to_color_comboBox")
-        self.available_results_to_color_comboBox.setMinimumSize(QSize(0, 0))
-
-        self.horizontalLayout_23.addWidget(self.available_results_to_color_comboBox)
-
-        self.colour_results_pushButton = QPushButton(self.frame_43)
-        self.colour_results_pushButton.setObjectName(u"colour_results_pushButton")
-        self.colour_results_pushButton.setMaximumSize(QSize(32, 16777215))
-        icon98 = QIcon()
-        icon98.addFile(u":/Icons/icons/color_grid.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.colour_results_pushButton.setIcon(icon98)
-        self.colour_results_pushButton.setFlat(True)
-
-        self.horizontalLayout_23.addWidget(self.colour_results_pushButton)
-
-
-        self.verticalLayout_2.addWidget(self.frame_43)
-
-        self.schematic_step_label = QLabel(self.diagram_selection_frame)
-        self.schematic_step_label.setObjectName(u"schematic_step_label")
-        font2 = QFont()
-        font2.setPointSize(8)
-        self.schematic_step_label.setFont(font2)
-        self.schematic_step_label.setTextFormat(Qt.TextFormat.PlainText)
-        self.schematic_step_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        self.verticalLayout_2.addWidget(self.schematic_step_label)
-
-        self.diagram_step_slider = QSlider(self.diagram_selection_frame)
-        self.diagram_step_slider.setObjectName(u"diagram_step_slider")
-        self.diagram_step_slider.setOrientation(Qt.Orientation.Horizontal)
-
-        self.verticalLayout_2.addWidget(self.diagram_step_slider)
-
         self.diagram_selection_splitter.addWidget(self.diagram_selection_frame)
 
         self.verticalLayout_5.addWidget(self.diagram_selection_splitter)
@@ -979,9 +937,9 @@ class Ui_mainWindow(object):
 
         self.structure_analysis_pushButton = QPushButton(self.frame_54)
         self.structure_analysis_pushButton.setObjectName(u"structure_analysis_pushButton")
-        icon99 = QIcon()
-        icon99.addFile(u":/Icons/icons/histogram.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.structure_analysis_pushButton.setIcon(icon99)
+        icon98 = QIcon()
+        icon98.addFile(u":/Icons/icons/histogram.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.structure_analysis_pushButton.setIcon(icon98)
         self.structure_analysis_pushButton.setFlat(True)
 
         self.horizontalLayout_28.addWidget(self.structure_analysis_pushButton)
@@ -1009,18 +967,18 @@ class Ui_mainWindow(object):
 
         self.goToTsPointButton = QPushButton(self.frame_9)
         self.goToTsPointButton.setObjectName(u"goToTsPointButton")
-        icon100 = QIcon()
-        icon100.addFile(u":/Icons/icons/time_series (search).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.goToTsPointButton.setIcon(icon100)
+        icon99 = QIcon()
+        icon99.addFile(u":/Icons/icons/time_series (search).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.goToTsPointButton.setIcon(icon99)
         self.goToTsPointButton.setFlat(True)
 
         self.horizontalLayout_25.addWidget(self.goToTsPointButton)
 
         self.set_profile_state_button = QPushButton(self.frame_9)
         self.set_profile_state_button.setObjectName(u"set_profile_state_button")
-        icon101 = QIcon()
-        icon101.addFile(u":/Icons/icons/copy2left.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.set_profile_state_button.setIcon(icon101)
+        icon100 = QIcon()
+        icon100.addFile(u":/Icons/icons/copy2left.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.set_profile_state_button.setIcon(icon100)
         self.set_profile_state_button.setFlat(True)
 
         self.horizontalLayout_25.addWidget(self.set_profile_state_button)
@@ -1044,18 +1002,18 @@ class Ui_mainWindow(object):
 
         self.add_object_pushButton = QPushButton(self.frame_9)
         self.add_object_pushButton.setObjectName(u"add_object_pushButton")
-        icon102 = QIcon()
-        icon102.addFile(u":/Icons/icons/plus.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.add_object_pushButton.setIcon(icon102)
+        icon101 = QIcon()
+        icon101.addFile(u":/Icons/icons/plus.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.add_object_pushButton.setIcon(icon101)
         self.add_object_pushButton.setFlat(True)
 
         self.horizontalLayout_25.addWidget(self.add_object_pushButton)
 
         self.delete_selected_objects_pushButton = QPushButton(self.frame_9)
         self.delete_selected_objects_pushButton.setObjectName(u"delete_selected_objects_pushButton")
-        icon103 = QIcon()
-        icon103.addFile(u":/Icons/icons/minus.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.delete_selected_objects_pushButton.setIcon(icon103)
+        icon102 = QIcon()
+        icon102.addFile(u":/Icons/icons/minus.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.delete_selected_objects_pushButton.setIcon(icon102)
         self.delete_selected_objects_pushButton.setFlat(True)
 
         self.horizontalLayout_25.addWidget(self.delete_selected_objects_pushButton)
@@ -1110,9 +1068,9 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_11.addWidget(self.frame_20)
 
-        icon104 = QIcon()
-        icon104.addFile(u":/Icons/icons/area_transfer.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.tabWidget_5.addTab(self.tab_2, icon104, "")
+        icon103 = QIcon()
+        icon103.addFile(u":/Icons/icons/area_transfer.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.tabWidget_5.addTab(self.tab_2, icon103, "")
         self.tab_16 = QWidget()
         self.tab_16.setObjectName(u"tab_16")
         self.verticalLayout_42 = QVBoxLayout(self.tab_16)
@@ -1146,45 +1104,45 @@ class Ui_mainWindow(object):
 
         self.delete_profiles_structure_pushButton = QPushButton(self.frame)
         self.delete_profiles_structure_pushButton.setObjectName(u"delete_profiles_structure_pushButton")
-        icon105 = QIcon()
-        icon105.addFile(u":/Icons/icons/new (delete).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.delete_profiles_structure_pushButton.setIcon(icon105)
+        icon104 = QIcon()
+        icon104.addFile(u":/Icons/icons/new (delete).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.delete_profiles_structure_pushButton.setIcon(icon104)
         self.delete_profiles_structure_pushButton.setFlat(True)
 
         self.horizontalLayout.addWidget(self.delete_profiles_structure_pushButton)
 
         self.edit_profiles_pushButton = QPushButton(self.frame)
         self.edit_profiles_pushButton.setObjectName(u"edit_profiles_pushButton")
-        icon106 = QIcon()
-        icon106.addFile(u":/Icons/icons/import_profiles.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.edit_profiles_pushButton.setIcon(icon106)
+        icon105 = QIcon()
+        icon105.addFile(u":/Icons/icons/import_profiles.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.edit_profiles_pushButton.setIcon(icon105)
         self.edit_profiles_pushButton.setFlat(True)
 
         self.horizontalLayout.addWidget(self.edit_profiles_pushButton)
 
         self.edit_profiles_from_models_pushButton = QPushButton(self.frame)
         self.edit_profiles_from_models_pushButton.setObjectName(u"edit_profiles_from_models_pushButton")
-        icon107 = QIcon()
-        icon107.addFile(u":/Icons/icons/import_models.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.edit_profiles_from_models_pushButton.setIcon(icon107)
+        icon106 = QIcon()
+        icon106.addFile(u":/Icons/icons/import_models.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.edit_profiles_from_models_pushButton.setIcon(icon106)
         self.edit_profiles_from_models_pushButton.setFlat(True)
 
         self.horizontalLayout.addWidget(self.edit_profiles_from_models_pushButton)
 
         self.crop_profiles_pushButton = QPushButton(self.frame)
         self.crop_profiles_pushButton.setObjectName(u"crop_profiles_pushButton")
-        icon108 = QIcon()
-        icon108.addFile(u":/Icons/icons/time_series_crop.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.crop_profiles_pushButton.setIcon(icon108)
+        icon107 = QIcon()
+        icon107.addFile(u":/Icons/icons/time_series_crop.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.crop_profiles_pushButton.setIcon(icon107)
         self.crop_profiles_pushButton.setFlat(True)
 
         self.horizontalLayout.addWidget(self.crop_profiles_pushButton)
 
         self.crop_cluster_profiles_pushButton = QPushButton(self.frame)
         self.crop_cluster_profiles_pushButton.setObjectName(u"crop_cluster_profiles_pushButton")
-        icon109 = QIcon()
-        icon109.addFile(u":/Icons/icons/time_series_crop_cluster.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.crop_cluster_profiles_pushButton.setIcon(icon109)
+        icon108 = QIcon()
+        icon108.addFile(u":/Icons/icons/time_series_crop_cluster.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.crop_cluster_profiles_pushButton.setIcon(icon108)
         self.crop_cluster_profiles_pushButton.setFlat(True)
 
         self.horizontalLayout.addWidget(self.crop_cluster_profiles_pushButton)
@@ -1195,9 +1153,9 @@ class Ui_mainWindow(object):
 
         self.plot_time_series_pushButton = QPushButton(self.frame)
         self.plot_time_series_pushButton.setObjectName(u"plot_time_series_pushButton")
-        icon110 = QIcon()
-        icon110.addFile(u":/Icons/icons/plot.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.plot_time_series_pushButton.setIcon(icon110)
+        icon109 = QIcon()
+        icon109.addFile(u":/Icons/icons/plot.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.plot_time_series_pushButton.setIcon(icon109)
         self.plot_time_series_pushButton.setFlat(True)
 
         self.horizontalLayout.addWidget(self.plot_time_series_pushButton)
@@ -1222,27 +1180,27 @@ class Ui_mainWindow(object):
         self.horizontalLayout_4.setContentsMargins(0, 0, 0, 0)
         self.copy_profile_pushButton = QPushButton(self.frame_12)
         self.copy_profile_pushButton.setObjectName(u"copy_profile_pushButton")
-        icon111 = QIcon()
-        icon111.addFile(u":/Icons/icons/copy.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.copy_profile_pushButton.setIcon(icon111)
+        icon110 = QIcon()
+        icon110.addFile(u":/Icons/icons/copy.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.copy_profile_pushButton.setIcon(icon110)
         self.copy_profile_pushButton.setFlat(True)
 
         self.horizontalLayout_4.addWidget(self.copy_profile_pushButton)
 
         self.paste_profiles_pushButton = QPushButton(self.frame_12)
         self.paste_profiles_pushButton.setObjectName(u"paste_profiles_pushButton")
-        icon112 = QIcon()
-        icon112.addFile(u":/Icons/icons/paste.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.paste_profiles_pushButton.setIcon(icon112)
+        icon111 = QIcon()
+        icon111.addFile(u":/Icons/icons/paste.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.paste_profiles_pushButton.setIcon(icon111)
         self.paste_profiles_pushButton.setFlat(True)
 
         self.horizontalLayout_4.addWidget(self.paste_profiles_pushButton)
 
         self.set_linear_combination_profile_pushButton = QPushButton(self.frame_12)
         self.set_linear_combination_profile_pushButton.setObjectName(u"set_linear_combination_profile_pushButton")
-        icon113 = QIcon()
-        icon113.addFile(u":/Icons/icons/copy2right.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.set_linear_combination_profile_pushButton.setIcon(icon113)
+        icon112 = QIcon()
+        icon112.addFile(u":/Icons/icons/copy2right.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.set_linear_combination_profile_pushButton.setIcon(icon112)
         self.set_linear_combination_profile_pushButton.setFlat(True)
 
         self.horizontalLayout_4.addWidget(self.set_linear_combination_profile_pushButton)
@@ -1259,41 +1217,41 @@ class Ui_mainWindow(object):
 
         self.profile_add_pushButton = QPushButton(self.frame_12)
         self.profile_add_pushButton.setObjectName(u"profile_add_pushButton")
-        self.profile_add_pushButton.setIcon(icon102)
+        self.profile_add_pushButton.setIcon(icon101)
         self.profile_add_pushButton.setFlat(True)
 
         self.horizontalLayout_4.addWidget(self.profile_add_pushButton)
 
         self.profile_subtract_pushButton = QPushButton(self.frame_12)
         self.profile_subtract_pushButton.setObjectName(u"profile_subtract_pushButton")
-        self.profile_subtract_pushButton.setIcon(icon103)
+        self.profile_subtract_pushButton.setIcon(icon102)
         self.profile_subtract_pushButton.setFlat(True)
 
         self.horizontalLayout_4.addWidget(self.profile_subtract_pushButton)
 
         self.profile_multiply_pushButton = QPushButton(self.frame_12)
         self.profile_multiply_pushButton.setObjectName(u"profile_multiply_pushButton")
-        icon114 = QIcon()
-        icon114.addFile(u":/Icons/icons/multiply.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.profile_multiply_pushButton.setIcon(icon114)
+        icon113 = QIcon()
+        icon113.addFile(u":/Icons/icons/multiply.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.profile_multiply_pushButton.setIcon(icon113)
         self.profile_multiply_pushButton.setFlat(True)
 
         self.horizontalLayout_4.addWidget(self.profile_multiply_pushButton)
 
         self.profile_divide_pushButton = QPushButton(self.frame_12)
         self.profile_divide_pushButton.setObjectName(u"profile_divide_pushButton")
-        icon115 = QIcon()
-        icon115.addFile(u":/Icons/icons/divide.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.profile_divide_pushButton.setIcon(icon115)
+        icon114 = QIcon()
+        icon114.addFile(u":/Icons/icons/divide.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.profile_divide_pushButton.setIcon(icon114)
         self.profile_divide_pushButton.setFlat(True)
 
         self.horizontalLayout_4.addWidget(self.profile_divide_pushButton)
 
         self.set_profile_value_pushButton = QPushButton(self.frame_12)
         self.set_profile_value_pushButton.setObjectName(u"set_profile_value_pushButton")
-        icon116 = QIcon()
-        icon116.addFile(u":/Icons/icons/copy2up.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.set_profile_value_pushButton.setIcon(icon116)
+        icon115 = QIcon()
+        icon115.addFile(u":/Icons/icons/copy2up.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.set_profile_value_pushButton.setIcon(icon115)
         self.set_profile_value_pushButton.setFlat(True)
 
         self.horizontalLayout_4.addWidget(self.set_profile_value_pushButton)
@@ -1309,9 +1267,9 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_42.addWidget(self.frame_12)
 
-        icon117 = QIcon()
-        icon117.addFile(u":/Icons/icons/time_series.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.tabWidget_5.addTab(self.tab_16, icon117, "")
+        icon116 = QIcon()
+        icon116.addFile(u":/Icons/icons/time_series.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.tabWidget_5.addTab(self.tab_16, icon116, "")
         self.commentsTab = QWidget()
         self.commentsTab.setObjectName(u"commentsTab")
         self.verticalLayout_18 = QVBoxLayout(self.commentsTab)
@@ -1321,9 +1279,9 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_18.addWidget(self.comments_textEdit)
 
-        icon118 = QIcon()
-        icon118.addFile(u":/Icons/icons/edit.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.tabWidget_5.addTab(self.commentsTab, icon118, "")
+        icon117 = QIcon()
+        icon117.addFile(u":/Icons/icons/edit.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.tabWidget_5.addTab(self.commentsTab, icon117, "")
 
         self.verticalLayout_26.addWidget(self.tabWidget_5)
 
@@ -1372,7 +1330,7 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_28.addWidget(self.frame_61)
 
-        self.toolBox_3.addItem(self.toolBox_3Page1, icon110, u"Results")
+        self.toolBox_3.addItem(self.toolBox_3Page1, icon109, u"Results")
         self.toolBox_3Page2 = QWidget()
         self.toolBox_3Page2.setObjectName(u"toolBox_3Page2")
         self.toolBox_3Page2.setGeometry(QRect(0, 0, 98, 88))
@@ -1457,39 +1415,39 @@ class Ui_mainWindow(object):
 
         self.results_traspose_checkBox = QCheckBox(self.frame_8)
         self.results_traspose_checkBox.setObjectName(u"results_traspose_checkBox")
-        icon119 = QIcon()
-        icon119.addFile(u":/Icons/icons/transpose.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.results_traspose_checkBox.setIcon(icon119)
+        icon118 = QIcon()
+        icon118.addFile(u":/Icons/icons/transpose.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.results_traspose_checkBox.setIcon(icon118)
 
         self.horizontalLayout_2.addWidget(self.results_traspose_checkBox)
 
         self.results_as_cdf_checkBox = QCheckBox(self.frame_8)
         self.results_as_cdf_checkBox.setObjectName(u"results_as_cdf_checkBox")
-        icon120 = QIcon()
-        icon120.addFile(u":/Icons/icons/cdf.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.results_as_cdf_checkBox.setIcon(icon120)
+        icon119 = QIcon()
+        icon119.addFile(u":/Icons/icons/cdf.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.results_as_cdf_checkBox.setIcon(icon119)
 
         self.horizontalLayout_2.addWidget(self.results_as_cdf_checkBox)
 
         self.results_as_abs_checkBox = QCheckBox(self.frame_8)
         self.results_as_abs_checkBox.setObjectName(u"results_as_abs_checkBox")
-        icon121 = QIcon()
-        icon121.addFile(u":/Icons/icons/abs.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.results_as_abs_checkBox.setIcon(icon121)
+        icon120 = QIcon()
+        icon120.addFile(u":/Icons/icons/abs.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.results_as_abs_checkBox.setIcon(icon120)
 
         self.horizontalLayout_2.addWidget(self.results_as_abs_checkBox)
 
         self.stacked_plot_checkBox = QCheckBox(self.frame_8)
         self.stacked_plot_checkBox.setObjectName(u"stacked_plot_checkBox")
-        icon122 = QIcon()
-        icon122.addFile(u":/Icons/icons/stacked_plot.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.stacked_plot_checkBox.setIcon(icon122)
+        icon121 = QIcon()
+        icon121.addFile(u":/Icons/icons/stacked_plot.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.stacked_plot_checkBox.setIcon(icon121)
 
         self.horizontalLayout_2.addWidget(self.stacked_plot_checkBox)
 
         self.copy_results_pushButton = QPushButton(self.frame_8)
         self.copy_results_pushButton.setObjectName(u"copy_results_pushButton")
-        self.copy_results_pushButton.setIcon(icon111)
+        self.copy_results_pushButton.setIcon(icon110)
         self.copy_results_pushButton.setFlat(True)
 
         self.horizontalLayout_2.addWidget(self.copy_results_pushButton)
@@ -1510,7 +1468,7 @@ class Ui_mainWindow(object):
 
         self.plot_data_pushButton = QPushButton(self.frame_8)
         self.plot_data_pushButton.setObjectName(u"plot_data_pushButton")
-        self.plot_data_pushButton.setIcon(icon110)
+        self.plot_data_pushButton.setIcon(icon109)
         self.plot_data_pushButton.setFlat(True)
 
         self.horizontalLayout_2.addWidget(self.plot_data_pushButton)
@@ -1560,25 +1518,25 @@ class Ui_mainWindow(object):
 
         self.protectionPlotZoomInButton = QToolButton(self.protectionPlotPage)
         self.protectionPlotZoomInButton.setObjectName(u"protectionPlotZoomInButton")
-        icon123 = QIcon()
-        icon123.addFile(u":/Icons/icons/zoom_in.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.protectionPlotZoomInButton.setIcon(icon123)
+        icon122 = QIcon()
+        icon122.addFile(u":/Icons/icons/zoom_in.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.protectionPlotZoomInButton.setIcon(icon122)
 
         self.protectionPlotToolbarLayout.addWidget(self.protectionPlotZoomInButton)
 
         self.protectionPlotZoomOutButton = QToolButton(self.protectionPlotPage)
         self.protectionPlotZoomOutButton.setObjectName(u"protectionPlotZoomOutButton")
-        icon124 = QIcon()
-        icon124.addFile(u":/Icons/icons/zoom_out.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.protectionPlotZoomOutButton.setIcon(icon124)
+        icon123 = QIcon()
+        icon123.addFile(u":/Icons/icons/zoom_out.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.protectionPlotZoomOutButton.setIcon(icon123)
 
         self.protectionPlotToolbarLayout.addWidget(self.protectionPlotZoomOutButton)
 
         self.protectionPlotResetButton = QToolButton(self.protectionPlotPage)
         self.protectionPlotResetButton.setObjectName(u"protectionPlotResetButton")
-        icon125 = QIcon()
-        icon125.addFile(u":/Icons/icons/redo.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.protectionPlotResetButton.setIcon(icon125)
+        icon124 = QIcon()
+        icon124.addFile(u":/Icons/icons/redo.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.protectionPlotResetButton.setIcon(icon124)
 
         self.protectionPlotToolbarLayout.addWidget(self.protectionPlotResetButton)
 
@@ -1615,9 +1573,9 @@ class Ui_mainWindow(object):
 
         self.protectionResultsLayout.addWidget(self.protectionResultsSplitter)
 
-        icon126 = QIcon()
-        icon126.addFile(u":/Icons/icons/protection.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.resultsTabWidget.addTab(self.protectionResultsTab, icon126, "")
+        icon125 = QIcon()
+        icon125.addFile(u":/Icons/icons/protection.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.resultsTabWidget.addTab(self.protectionResultsTab, icon125, "")
         self.tab_5 = QWidget()
         self.tab_5.setObjectName(u"tab_5")
         self.verticalLayout_46 = QVBoxLayout(self.tab_5)
@@ -1658,9 +1616,9 @@ class Ui_mainWindow(object):
 
         self.addDynamicPlotButton = QPushButton(self.frame_3)
         self.addDynamicPlotButton.setObjectName(u"addDynamicPlotButton")
-        icon127 = QIcon()
-        icon127.addFile(u":/Icons/icons/plus (gray).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.addDynamicPlotButton.setIcon(icon127)
+        icon126 = QIcon()
+        icon126.addFile(u":/Icons/icons/plus (gray).png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.addDynamicPlotButton.setIcon(icon126)
         self.addDynamicPlotButton.setFlat(True)
 
         self.horizontalLayout_15.addWidget(self.addDynamicPlotButton)
@@ -1674,7 +1632,7 @@ class Ui_mainWindow(object):
 
         self.dynamicsTablePlotButton = QPushButton(self.frame_3)
         self.dynamicsTablePlotButton.setObjectName(u"dynamicsTablePlotButton")
-        self.dynamicsTablePlotButton.setIcon(icon110)
+        self.dynamicsTablePlotButton.setIcon(icon109)
         self.dynamicsTablePlotButton.setFlat(True)
 
         self.horizontalLayout_15.addWidget(self.dynamicsTablePlotButton)
@@ -1736,9 +1694,9 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_46.addWidget(self.splitter_3)
 
-        icon128 = QIcon()
-        icon128.addFile(u":/Icons/icons/dyn_gray.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.resultsTabWidget.addTab(self.tab_5, icon128, "")
+        icon127 = QIcon()
+        icon127.addFile(u":/Icons/icons/dyn_gray.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.resultsTabWidget.addTab(self.tab_5, icon127, "")
         self.tab_14 = QWidget()
         self.tab_14.setObjectName(u"tab_14")
         self.verticalLayout_41 = QVBoxLayout(self.tab_14)
@@ -1782,7 +1740,7 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_19.addWidget(self.resultsReportTextEdit)
 
-        self.resultsTabWidget.addTab(self.tab_6, icon118, "")
+        self.resultsTabWidget.addTab(self.tab_6, icon117, "")
         self.results_splitter.addWidget(self.resultsTabWidget)
 
         self.verticalLayout_45.addWidget(self.results_splitter)
@@ -1790,7 +1748,7 @@ class Ui_mainWindow(object):
 
         self.verticalLayout_13.addWidget(self.frame_33)
 
-        self.mainTabWidget.addTab(self.ResultsTab, icon110, "")
+        self.mainTabWidget.addTab(self.ResultsTab, icon109, "")
         self.SettingsTab = QWidget()
         self.SettingsTab.setObjectName(u"SettingsTab")
         self.gridLayout_8 = QGridLayout(self.SettingsTab)
@@ -1832,9 +1790,9 @@ class Ui_mainWindow(object):
         brush1.setStyle(Qt.BrushStyle.SolidPattern)
         palette.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_69.setPalette(palette)
-        font3 = QFont()
-        font3.setPointSize(16)
-        self.label_69.setFont(font3)
+        font2 = QFont()
+        font2.setPointSize(16)
+        self.label_69.setFont(font2)
         self.label_69.setTextFormat(Qt.TextFormat.PlainText)
         self.label_69.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
         self.label_69.setWordWrap(True)
@@ -1997,7 +1955,7 @@ class Ui_mainWindow(object):
         palette2.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette2.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_17.setPalette(palette2)
-        self.label_17.setFont(font3)
+        self.label_17.setFont(font2)
         self.label_17.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.gridLayout_24.addWidget(self.label_17, 0, 1, 1, 1)
@@ -2035,7 +1993,7 @@ class Ui_mainWindow(object):
         palette4.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette4.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_71.setPalette(palette4)
-        self.label_71.setFont(font3)
+        self.label_71.setFont(font2)
         self.label_71.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.gridLayout_24.addWidget(self.label_71, 0, 5, 1, 1)
@@ -2142,13 +2100,13 @@ class Ui_mainWindow(object):
 
         self.harmonics_add_order_pushButton = QPushButton(self.harmonics_selection_widget)
         self.harmonics_add_order_pushButton.setObjectName(u"harmonics_add_order_pushButton")
-        self.harmonics_add_order_pushButton.setIcon(icon102)
+        self.harmonics_add_order_pushButton.setIcon(icon101)
 
         self.harmonics_order_buttons_layout.addWidget(self.harmonics_add_order_pushButton)
 
         self.harmonics_remove_order_pushButton = QPushButton(self.harmonics_selection_widget)
         self.harmonics_remove_order_pushButton.setObjectName(u"harmonics_remove_order_pushButton")
-        self.harmonics_remove_order_pushButton.setIcon(icon103)
+        self.harmonics_remove_order_pushButton.setIcon(icon102)
 
         self.harmonics_order_buttons_layout.addWidget(self.harmonics_remove_order_pushButton)
 
@@ -2197,7 +2155,7 @@ class Ui_mainWindow(object):
         palette7.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette7.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_83.setPalette(palette7)
-        self.label_83.setFont(font3)
+        self.label_83.setFont(font2)
         self.label_83.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.gridLayout_14.addWidget(self.label_83, 8, 1, 1, 2)
@@ -2232,9 +2190,9 @@ class Ui_mainWindow(object):
         self.find_automatic_precission_Button = QPushButton(self.frame_19)
         self.find_automatic_precission_Button.setObjectName(u"find_automatic_precission_Button")
         self.find_automatic_precission_Button.setMaximumSize(QSize(30, 16777215))
-        icon129 = QIcon()
-        icon129.addFile(u":/Icons/icons/calculator.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.find_automatic_precission_Button.setIcon(icon129)
+        icon128 = QIcon()
+        icon128.addFile(u":/Icons/icons/calculator.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.find_automatic_precission_Button.setIcon(icon128)
         self.find_automatic_precission_Button.setFlat(True)
 
         self.gridLayout_22.addWidget(self.find_automatic_precission_Button, 8, 2, 1, 1)
@@ -2523,7 +2481,7 @@ class Ui_mainWindow(object):
         palette9.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette9.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_46.setPalette(palette9)
-        self.label_46.setFont(font3)
+        self.label_46.setFont(font2)
         self.label_46.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.horizontalLayout_16.addWidget(self.label_46)
@@ -2533,9 +2491,9 @@ class Ui_mainWindow(object):
 
         self.label_67 = QLabel(self.frame_21)
         self.label_67.setObjectName(u"label_67")
-        font4 = QFont()
-        font4.setPointSize(12)
-        self.label_67.setFont(font4)
+        font3 = QFont()
+        font3.setPointSize(12)
+        self.label_67.setFont(font3)
 
         self.gridLayout_2.addWidget(self.label_67, 5, 0, 1, 3)
 
@@ -2637,7 +2595,7 @@ class Ui_mainWindow(object):
         palette11.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette11.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_166.setPalette(palette11)
-        self.label_166.setFont(font3)
+        self.label_166.setFont(font2)
         self.label_166.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.horizontalLayout_17.addWidget(self.label_166)
@@ -2691,48 +2649,48 @@ class Ui_mainWindow(object):
         self.gridLayout_10.setObjectName(u"gridLayout_10")
         self.groupBox = QGroupBox(self.opf_tab)
         self.groupBox.setObjectName(u"groupBox")
-        font5 = QFont()
-        font5.setPointSize(12)
-        font5.setBold(False)
-        self.groupBox.setFont(font5)
+        font4 = QFont()
+        font4.setPointSize(12)
+        font4.setBold(False)
+        self.groupBox.setFont(font4)
         self.gridLayout_18 = QGridLayout(self.groupBox)
         self.gridLayout_18.setObjectName(u"gridLayout_18")
         self.label_103 = QLabel(self.groupBox)
         self.label_103.setObjectName(u"label_103")
-        font6 = QFont()
-        font6.setPointSize(10)
-        font6.setBold(False)
-        self.label_103.setFont(font6)
+        font5 = QFont()
+        font5.setPointSize(10)
+        font5.setBold(False)
+        self.label_103.setFont(font5)
 
         self.gridLayout_18.addWidget(self.label_103, 4, 0, 1, 1)
 
         self.opfDispatchModeComboBox = QComboBox(self.groupBox)
         self.opfDispatchModeComboBox.setObjectName(u"opfDispatchModeComboBox")
-        self.opfDispatchModeComboBox.setFont(font6)
+        self.opfDispatchModeComboBox.setFont(font5)
 
         self.gridLayout_18.addWidget(self.opfDispatchModeComboBox, 0, 1, 1, 2)
 
         self.label_9 = QLabel(self.groupBox)
         self.label_9.setObjectName(u"label_9")
-        self.label_9.setFont(font6)
+        self.label_9.setFont(font5)
 
         self.gridLayout_18.addWidget(self.label_9, 0, 0, 1, 1)
 
         self.label_15 = QLabel(self.groupBox)
         self.label_15.setObjectName(u"label_15")
-        self.label_15.setFont(font6)
+        self.label_15.setFont(font5)
 
         self.gridLayout_18.addWidget(self.label_15, 5, 0, 1, 1)
 
         self.mip_solver_comboBox = QComboBox(self.groupBox)
         self.mip_solver_comboBox.setObjectName(u"mip_solver_comboBox")
-        self.mip_solver_comboBox.setFont(font6)
+        self.mip_solver_comboBox.setFont(font5)
 
         self.gridLayout_18.addWidget(self.mip_solver_comboBox, 5, 2, 1, 1)
 
         self.label_4 = QLabel(self.groupBox)
         self.label_4.setObjectName(u"label_4")
-        self.label_4.setFont(font6)
+        self.label_4.setFont(font5)
 
         self.gridLayout_18.addWidget(self.label_4, 3, 0, 1, 1)
 
@@ -2743,13 +2701,13 @@ class Ui_mainWindow(object):
 
         self.opfZonalGroupByComboBox = QComboBox(self.groupBox)
         self.opfZonalGroupByComboBox.setObjectName(u"opfZonalGroupByComboBox")
-        self.opfZonalGroupByComboBox.setFont(font6)
+        self.opfZonalGroupByComboBox.setFont(font5)
 
         self.gridLayout_18.addWidget(self.opfZonalGroupByComboBox, 4, 1, 1, 2)
 
         self.mip_framework_comboBox = QComboBox(self.groupBox)
         self.mip_framework_comboBox.setObjectName(u"mip_framework_comboBox")
-        self.mip_framework_comboBox.setFont(font6)
+        self.mip_framework_comboBox.setFont(font5)
 
         self.gridLayout_18.addWidget(self.mip_framework_comboBox, 5, 1, 1, 1)
 
@@ -2759,7 +2717,7 @@ class Ui_mainWindow(object):
 
         self.opf_time_grouping_comboBox = QComboBox(self.groupBox)
         self.opf_time_grouping_comboBox.setObjectName(u"opf_time_grouping_comboBox")
-        self.opf_time_grouping_comboBox.setFont(font6)
+        self.opf_time_grouping_comboBox.setFont(font5)
 
         self.gridLayout_18.addWidget(self.opf_time_grouping_comboBox, 3, 1, 1, 2)
 
@@ -2772,25 +2730,25 @@ class Ui_mainWindow(object):
         self.gridLayout_3.setContentsMargins(0, 0, 0, 0)
         self.opfSpinningReserveCheckBox = QCheckBox(self.frame_60)
         self.opfSpinningReserveCheckBox.setObjectName(u"opfSpinningReserveCheckBox")
-        self.opfSpinningReserveCheckBox.setFont(font6)
+        self.opfSpinningReserveCheckBox.setFont(font5)
 
         self.gridLayout_3.addWidget(self.opfSpinningReserveCheckBox, 2, 0, 1, 2)
 
         self.opfConsiderUpDownTimeCheckBox = QCheckBox(self.frame_60)
         self.opfConsiderUpDownTimeCheckBox.setObjectName(u"opfConsiderUpDownTimeCheckBox")
-        self.opfConsiderUpDownTimeCheckBox.setFont(font6)
+        self.opfConsiderUpDownTimeCheckBox.setFont(font5)
 
         self.gridLayout_3.addWidget(self.opfConsiderUpDownTimeCheckBox, 1, 0, 1, 2)
 
         self.considerContingenciesOpfCheckBox = QCheckBox(self.frame_60)
         self.considerContingenciesOpfCheckBox.setObjectName(u"considerContingenciesOpfCheckBox")
-        self.considerContingenciesOpfCheckBox.setFont(font6)
+        self.considerContingenciesOpfCheckBox.setFont(font5)
 
         self.gridLayout_3.addWidget(self.considerContingenciesOpfCheckBox, 3, 0, 1, 2)
 
         self.opfContingencyToleranceSpinBox = QDoubleSpinBox(self.frame_60)
         self.opfContingencyToleranceSpinBox.setObjectName(u"opfContingencyToleranceSpinBox")
-        self.opfContingencyToleranceSpinBox.setFont(font6)
+        self.opfContingencyToleranceSpinBox.setFont(font5)
         self.opfContingencyToleranceSpinBox.setDecimals(4)
         self.opfContingencyToleranceSpinBox.setSingleStep(0.010000000000000)
         self.opfContingencyToleranceSpinBox.setValue(0.050000000000000)
@@ -2799,43 +2757,43 @@ class Ui_mainWindow(object):
 
         self.opfConsiderRampsCheckBox = QCheckBox(self.frame_60)
         self.opfConsiderRampsCheckBox.setObjectName(u"opfConsiderRampsCheckBox")
-        self.opfConsiderRampsCheckBox.setFont(font6)
+        self.opfConsiderRampsCheckBox.setFont(font5)
 
         self.gridLayout_3.addWidget(self.opfConsiderRampsCheckBox, 0, 0, 1, 2)
 
         self.label_104 = QLabel(self.frame_60)
         self.label_104.setObjectName(u"label_104")
-        self.label_104.setFont(font6)
+        self.label_104.setFont(font5)
 
         self.gridLayout_3.addWidget(self.label_104, 4, 0, 1, 1)
 
         self.quadraticCostsOpfCheckBox = QCheckBox(self.frame_60)
         self.quadraticCostsOpfCheckBox.setObjectName(u"quadraticCostsOpfCheckBox")
-        self.quadraticCostsOpfCheckBox.setFont(font6)
+        self.quadraticCostsOpfCheckBox.setFont(font5)
 
         self.gridLayout_3.addWidget(self.quadraticCostsOpfCheckBox, 0, 2, 1, 1)
 
         self.useGslkAsCostsOpfCheckBox = QCheckBox(self.frame_60)
         self.useGslkAsCostsOpfCheckBox.setObjectName(u"useGslkAsCostsOpfCheckBox")
-        self.useGslkAsCostsOpfCheckBox.setFont(font6)
+        self.useGslkAsCostsOpfCheckBox.setFont(font5)
 
         self.gridLayout_3.addWidget(self.useGslkAsCostsOpfCheckBox, 1, 2, 1, 1)
 
         self.approximateLossesOpfCheckBox = QCheckBox(self.frame_60)
         self.approximateLossesOpfCheckBox.setObjectName(u"approximateLossesOpfCheckBox")
-        self.approximateLossesOpfCheckBox.setFont(font6)
+        self.approximateLossesOpfCheckBox.setFont(font5)
 
         self.gridLayout_3.addWidget(self.approximateLossesOpfCheckBox, 2, 2, 1, 1)
 
         self.fixOpfCheckBox = QCheckBox(self.frame_60)
         self.fixOpfCheckBox.setObjectName(u"fixOpfCheckBox")
-        self.fixOpfCheckBox.setFont(font6)
+        self.fixOpfCheckBox.setFont(font5)
 
         self.gridLayout_3.addWidget(self.fixOpfCheckBox, 3, 2, 1, 1)
 
         self.save_mip_checkBox = QCheckBox(self.frame_60)
         self.save_mip_checkBox.setObjectName(u"save_mip_checkBox")
-        self.save_mip_checkBox.setFont(font6)
+        self.save_mip_checkBox.setFont(font5)
 
         self.gridLayout_3.addWidget(self.save_mip_checkBox, 4, 2, 1, 1)
 
@@ -2847,7 +2805,7 @@ class Ui_mainWindow(object):
 
         self.groupBox_3 = QGroupBox(self.opf_tab)
         self.groupBox_3.setObjectName(u"groupBox_3")
-        self.groupBox_3.setFont(font5)
+        self.groupBox_3.setFont(font4)
         self.gridLayout_27 = QGridLayout(self.groupBox_3)
         self.gridLayout_27.setObjectName(u"gridLayout_27")
         self.verticalSpacer_21 = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
@@ -2856,25 +2814,25 @@ class Ui_mainWindow(object):
 
         self.label_129 = QLabel(self.groupBox_3)
         self.label_129.setObjectName(u"label_129")
-        self.label_129.setFont(font6)
+        self.label_129.setFont(font5)
 
         self.gridLayout_27.addWidget(self.label_129, 2, 0, 1, 1)
 
         self.ips_initialize_with_pf_checkBox = QCheckBox(self.groupBox_3)
         self.ips_initialize_with_pf_checkBox.setObjectName(u"ips_initialize_with_pf_checkBox")
-        self.ips_initialize_with_pf_checkBox.setFont(font6)
+        self.ips_initialize_with_pf_checkBox.setFont(font5)
 
         self.gridLayout_27.addWidget(self.ips_initialize_with_pf_checkBox, 6, 0, 1, 2)
 
         self.ips_method_comboBox = QComboBox(self.groupBox_3)
         self.ips_method_comboBox.setObjectName(u"ips_method_comboBox")
-        self.ips_method_comboBox.setFont(font6)
+        self.ips_method_comboBox.setFont(font5)
 
         self.gridLayout_27.addWidget(self.ips_method_comboBox, 0, 1, 1, 1)
 
         self.ips_iterations_spinBox = QSpinBox(self.groupBox_3)
         self.ips_iterations_spinBox.setObjectName(u"ips_iterations_spinBox")
-        self.ips_iterations_spinBox.setFont(font6)
+        self.ips_iterations_spinBox.setFont(font5)
         self.ips_iterations_spinBox.setMinimum(1)
         self.ips_iterations_spinBox.setMaximum(9999999)
         self.ips_iterations_spinBox.setValue(100)
@@ -2888,13 +2846,13 @@ class Ui_mainWindow(object):
 
         self.label_126 = QLabel(self.groupBox_3)
         self.label_126.setObjectName(u"label_126")
-        self.label_126.setFont(font6)
+        self.label_126.setFont(font5)
 
         self.gridLayout_27.addWidget(self.label_126, 1, 0, 1, 1)
 
         self.ips_tolerance_spinBox = QSpinBox(self.groupBox_3)
         self.ips_tolerance_spinBox.setObjectName(u"ips_tolerance_spinBox")
-        self.ips_tolerance_spinBox.setFont(font6)
+        self.ips_tolerance_spinBox.setFont(font5)
         self.ips_tolerance_spinBox.setMinimum(1)
         self.ips_tolerance_spinBox.setMaximum(15)
         self.ips_tolerance_spinBox.setValue(4)
@@ -2903,13 +2861,13 @@ class Ui_mainWindow(object):
 
         self.label_125 = QLabel(self.groupBox_3)
         self.label_125.setObjectName(u"label_125")
-        self.label_125.setFont(font6)
+        self.label_125.setFont(font5)
 
         self.gridLayout_27.addWidget(self.label_125, 0, 0, 1, 1)
 
         self.ips_trust_radius_doubleSpinBox = QDoubleSpinBox(self.groupBox_3)
         self.ips_trust_radius_doubleSpinBox.setObjectName(u"ips_trust_radius_doubleSpinBox")
-        self.ips_trust_radius_doubleSpinBox.setFont(font6)
+        self.ips_trust_radius_doubleSpinBox.setFont(font5)
         self.ips_trust_radius_doubleSpinBox.setDecimals(4)
         self.ips_trust_radius_doubleSpinBox.setSingleStep(0.100000000000000)
         self.ips_trust_radius_doubleSpinBox.setValue(1.000000000000000)
@@ -2918,13 +2876,13 @@ class Ui_mainWindow(object):
 
         self.label_127 = QLabel(self.groupBox_3)
         self.label_127.setObjectName(u"label_127")
-        self.label_127.setFont(font6)
+        self.label_127.setFont(font5)
 
         self.gridLayout_27.addWidget(self.label_127, 3, 0, 1, 1)
 
         self.ips_control_Qlimits_checkBox = QCheckBox(self.groupBox_3)
         self.ips_control_Qlimits_checkBox.setObjectName(u"ips_control_Qlimits_checkBox")
-        self.ips_control_Qlimits_checkBox.setFont(font6)
+        self.ips_control_Qlimits_checkBox.setFont(font5)
 
         self.gridLayout_27.addWidget(self.ips_control_Qlimits_checkBox, 7, 0, 1, 2)
 
@@ -2933,24 +2891,24 @@ class Ui_mainWindow(object):
 
         self.groupBox_2 = QGroupBox(self.opf_tab)
         self.groupBox_2.setObjectName(u"groupBox_2")
-        self.groupBox_2.setFont(font5)
+        self.groupBox_2.setFont(font4)
         self.gridLayout_26 = QGridLayout(self.groupBox_2)
         self.gridLayout_26.setObjectName(u"gridLayout_26")
         self.ips_verbose_spinBox = QSpinBox(self.groupBox_2)
         self.ips_verbose_spinBox.setObjectName(u"ips_verbose_spinBox")
-        self.ips_verbose_spinBox.setFont(font6)
+        self.ips_verbose_spinBox.setFont(font5)
 
         self.gridLayout_26.addWidget(self.ips_verbose_spinBox, 1, 1, 1, 1)
 
         self.skipOpfGenerationLimitsCheckBox = QCheckBox(self.groupBox_2)
         self.skipOpfGenerationLimitsCheckBox.setObjectName(u"skipOpfGenerationLimitsCheckBox")
-        self.skipOpfGenerationLimitsCheckBox.setFont(font6)
+        self.skipOpfGenerationLimitsCheckBox.setFont(font5)
 
         self.gridLayout_26.addWidget(self.skipOpfGenerationLimitsCheckBox, 3, 0, 1, 2)
 
         self.label_128 = QLabel(self.groupBox_2)
         self.label_128.setObjectName(u"label_128")
-        self.label_128.setFont(font6)
+        self.label_128.setFont(font5)
 
         self.gridLayout_26.addWidget(self.label_128, 1, 0, 1, 1)
 
@@ -2961,19 +2919,19 @@ class Ui_mainWindow(object):
 
         self.lpf_solver_comboBox = QComboBox(self.groupBox_2)
         self.lpf_solver_comboBox.setObjectName(u"lpf_solver_comboBox")
-        self.lpf_solver_comboBox.setFont(font6)
+        self.lpf_solver_comboBox.setFont(font5)
 
         self.gridLayout_26.addWidget(self.lpf_solver_comboBox, 0, 1, 1, 1)
 
         self.label_42 = QLabel(self.groupBox_2)
         self.label_42.setObjectName(u"label_42")
-        self.label_42.setFont(font6)
+        self.label_42.setFont(font5)
 
         self.gridLayout_26.addWidget(self.label_42, 0, 0, 1, 1)
 
         self.addOptimalPowerFlowReportCheckBox = QCheckBox(self.groupBox_2)
         self.addOptimalPowerFlowReportCheckBox.setObjectName(u"addOptimalPowerFlowReportCheckBox")
-        self.addOptimalPowerFlowReportCheckBox.setFont(font6)
+        self.addOptimalPowerFlowReportCheckBox.setFont(font5)
 
         self.gridLayout_26.addWidget(self.addOptimalPowerFlowReportCheckBox, 5, 0, 1, 2)
 
@@ -3017,7 +2975,7 @@ class Ui_mainWindow(object):
         palette13.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette13.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_73.setPalette(palette13)
-        self.label_73.setFont(font3)
+        self.label_73.setFont(font2)
         self.label_73.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.gridLayout_10.addWidget(self.label_73, 0, 1, 1, 1)
@@ -3029,18 +2987,18 @@ class Ui_mainWindow(object):
         self.gridLayout_sddp_tab.setObjectName(u"gridLayout_sddp_tab")
         self.groupBox_sddp_risk = QGroupBox(self.sddp_tab)
         self.groupBox_sddp_risk.setObjectName(u"groupBox_sddp_risk")
-        self.groupBox_sddp_risk.setFont(font5)
+        self.groupBox_sddp_risk.setFont(font4)
         self.gridLayout_sddp_risk = QGridLayout(self.groupBox_sddp_risk)
         self.gridLayout_sddp_risk.setObjectName(u"gridLayout_sddp_risk")
         self.label_sddp_risk_lambda = QLabel(self.groupBox_sddp_risk)
         self.label_sddp_risk_lambda.setObjectName(u"label_sddp_risk_lambda")
-        self.label_sddp_risk_lambda.setFont(font6)
+        self.label_sddp_risk_lambda.setFont(font5)
 
         self.gridLayout_sddp_risk.addWidget(self.label_sddp_risk_lambda, 0, 0, 1, 1)
 
         self.sddp_risk_lambda_doubleSpinBox = QDoubleSpinBox(self.groupBox_sddp_risk)
         self.sddp_risk_lambda_doubleSpinBox.setObjectName(u"sddp_risk_lambda_doubleSpinBox")
-        self.sddp_risk_lambda_doubleSpinBox.setFont(font6)
+        self.sddp_risk_lambda_doubleSpinBox.setFont(font5)
         self.sddp_risk_lambda_doubleSpinBox.setDecimals(2)
         self.sddp_risk_lambda_doubleSpinBox.setMinimum(0.000000000000000)
         self.sddp_risk_lambda_doubleSpinBox.setMaximum(1.000000000000000)
@@ -3051,13 +3009,13 @@ class Ui_mainWindow(object):
 
         self.label_sddp_cvar_alpha = QLabel(self.groupBox_sddp_risk)
         self.label_sddp_cvar_alpha.setObjectName(u"label_sddp_cvar_alpha")
-        self.label_sddp_cvar_alpha.setFont(font6)
+        self.label_sddp_cvar_alpha.setFont(font5)
 
         self.gridLayout_sddp_risk.addWidget(self.label_sddp_cvar_alpha, 1, 0, 1, 1)
 
         self.sddp_cvar_alpha_doubleSpinBox = QDoubleSpinBox(self.groupBox_sddp_risk)
         self.sddp_cvar_alpha_doubleSpinBox.setObjectName(u"sddp_cvar_alpha_doubleSpinBox")
-        self.sddp_cvar_alpha_doubleSpinBox.setFont(font6)
+        self.sddp_cvar_alpha_doubleSpinBox.setFont(font5)
         self.sddp_cvar_alpha_doubleSpinBox.setDecimals(2)
         self.sddp_cvar_alpha_doubleSpinBox.setMinimum(0.010000000000000)
         self.sddp_cvar_alpha_doubleSpinBox.setMaximum(1.000000000000000)
@@ -3068,13 +3026,13 @@ class Ui_mainWindow(object):
 
         self.label_sddp_terminal_water = QLabel(self.groupBox_sddp_risk)
         self.label_sddp_terminal_water.setObjectName(u"label_sddp_terminal_water")
-        self.label_sddp_terminal_water.setFont(font6)
+        self.label_sddp_terminal_water.setFont(font5)
 
         self.gridLayout_sddp_risk.addWidget(self.label_sddp_terminal_water, 2, 0, 1, 1)
 
         self.sddp_terminal_water_value_doubleSpinBox = QDoubleSpinBox(self.groupBox_sddp_risk)
         self.sddp_terminal_water_value_doubleSpinBox.setObjectName(u"sddp_terminal_water_value_doubleSpinBox")
-        self.sddp_terminal_water_value_doubleSpinBox.setFont(font6)
+        self.sddp_terminal_water_value_doubleSpinBox.setFont(font5)
         self.sddp_terminal_water_value_doubleSpinBox.setDecimals(6)
         self.sddp_terminal_water_value_doubleSpinBox.setMinimum(0.000000000000000)
         self.sddp_terminal_water_value_doubleSpinBox.setMaximum(1000000.000000000000000)
@@ -3085,13 +3043,13 @@ class Ui_mainWindow(object):
 
         self.label_sddp_terminal_battery = QLabel(self.groupBox_sddp_risk)
         self.label_sddp_terminal_battery.setObjectName(u"label_sddp_terminal_battery")
-        self.label_sddp_terminal_battery.setFont(font6)
+        self.label_sddp_terminal_battery.setFont(font5)
 
         self.gridLayout_sddp_risk.addWidget(self.label_sddp_terminal_battery, 3, 0, 1, 1)
 
         self.sddp_terminal_battery_value_doubleSpinBox = QDoubleSpinBox(self.groupBox_sddp_risk)
         self.sddp_terminal_battery_value_doubleSpinBox.setObjectName(u"sddp_terminal_battery_value_doubleSpinBox")
-        self.sddp_terminal_battery_value_doubleSpinBox.setFont(font6)
+        self.sddp_terminal_battery_value_doubleSpinBox.setFont(font5)
         self.sddp_terminal_battery_value_doubleSpinBox.setDecimals(2)
         self.sddp_terminal_battery_value_doubleSpinBox.setMinimum(0.000000000000000)
         self.sddp_terminal_battery_value_doubleSpinBox.setMaximum(1000000.000000000000000)
@@ -3102,13 +3060,13 @@ class Ui_mainWindow(object):
 
         self.label_sddp_max_cuts = QLabel(self.groupBox_sddp_risk)
         self.label_sddp_max_cuts.setObjectName(u"label_sddp_max_cuts")
-        self.label_sddp_max_cuts.setFont(font6)
+        self.label_sddp_max_cuts.setFont(font5)
 
         self.gridLayout_sddp_risk.addWidget(self.label_sddp_max_cuts, 4, 0, 1, 1)
 
         self.sddp_max_cuts_per_stage_spinBox = QSpinBox(self.groupBox_sddp_risk)
         self.sddp_max_cuts_per_stage_spinBox.setObjectName(u"sddp_max_cuts_per_stage_spinBox")
-        self.sddp_max_cuts_per_stage_spinBox.setFont(font6)
+        self.sddp_max_cuts_per_stage_spinBox.setFont(font5)
         self.sddp_max_cuts_per_stage_spinBox.setMinimum(0)
         self.sddp_max_cuts_per_stage_spinBox.setMaximum(10000)
         self.sddp_max_cuts_per_stage_spinBox.setValue(0)
@@ -3117,13 +3075,13 @@ class Ui_mainWindow(object):
 
         self.sddp_cyclic_horizon_checkBox = QCheckBox(self.groupBox_sddp_risk)
         self.sddp_cyclic_horizon_checkBox.setObjectName(u"sddp_cyclic_horizon_checkBox")
-        self.sddp_cyclic_horizon_checkBox.setFont(font6)
+        self.sddp_cyclic_horizon_checkBox.setFont(font5)
 
         self.gridLayout_sddp_risk.addWidget(self.sddp_cyclic_horizon_checkBox, 5, 0, 1, 2)
 
         self.sddp_prune_cuts_checkBox = QCheckBox(self.groupBox_sddp_risk)
         self.sddp_prune_cuts_checkBox.setObjectName(u"sddp_prune_cuts_checkBox")
-        self.sddp_prune_cuts_checkBox.setFont(font6)
+        self.sddp_prune_cuts_checkBox.setFont(font5)
 
         self.gridLayout_sddp_risk.addWidget(self.sddp_prune_cuts_checkBox, 6, 0, 1, 2)
 
@@ -3167,25 +3125,25 @@ class Ui_mainWindow(object):
         palette15.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette15.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_sddp_header_title.setPalette(palette15)
-        self.label_sddp_header_title.setFont(font3)
+        self.label_sddp_header_title.setFont(font2)
         self.label_sddp_header_title.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.gridLayout_sddp_tab.addWidget(self.label_sddp_header_title, 0, 1, 1, 3)
 
         self.groupBox_sddp_stage = QGroupBox(self.sddp_tab)
         self.groupBox_sddp_stage.setObjectName(u"groupBox_sddp_stage")
-        self.groupBox_sddp_stage.setFont(font5)
+        self.groupBox_sddp_stage.setFont(font4)
         self.gridLayout_sddp_stage = QGridLayout(self.groupBox_sddp_stage)
         self.gridLayout_sddp_stage.setObjectName(u"gridLayout_sddp_stage")
         self.label_sddp_tolerance = QLabel(self.groupBox_sddp_stage)
         self.label_sddp_tolerance.setObjectName(u"label_sddp_tolerance")
-        self.label_sddp_tolerance.setFont(font6)
+        self.label_sddp_tolerance.setFont(font5)
 
         self.gridLayout_sddp_stage.addWidget(self.label_sddp_tolerance, 8, 0, 1, 1)
 
         self.sddp_tolerance_spinBox = QSpinBox(self.groupBox_sddp_stage)
         self.sddp_tolerance_spinBox.setObjectName(u"sddp_tolerance_spinBox")
-        self.sddp_tolerance_spinBox.setFont(font6)
+        self.sddp_tolerance_spinBox.setFont(font5)
         self.sddp_tolerance_spinBox.setMinimum(1)
         self.sddp_tolerance_spinBox.setMaximum(15)
         self.sddp_tolerance_spinBox.setValue(3)
@@ -3194,7 +3152,7 @@ class Ui_mainWindow(object):
 
         self.label_sddp_stage_length = QLabel(self.groupBox_sddp_stage)
         self.label_sddp_stage_length.setObjectName(u"label_sddp_stage_length")
-        self.label_sddp_stage_length.setFont(font6)
+        self.label_sddp_stage_length.setFont(font5)
 
         self.gridLayout_sddp_stage.addWidget(self.label_sddp_stage_length, 1, 0, 1, 1)
 
@@ -3204,7 +3162,7 @@ class Ui_mainWindow(object):
 
         self.sddp_max_iterations_spinBox = QSpinBox(self.groupBox_sddp_stage)
         self.sddp_max_iterations_spinBox.setObjectName(u"sddp_max_iterations_spinBox")
-        self.sddp_max_iterations_spinBox.setFont(font6)
+        self.sddp_max_iterations_spinBox.setFont(font5)
         self.sddp_max_iterations_spinBox.setMinimum(1)
         self.sddp_max_iterations_spinBox.setMaximum(10000)
         self.sddp_max_iterations_spinBox.setValue(20)
@@ -3213,19 +3171,19 @@ class Ui_mainWindow(object):
 
         self.label_sddp_time_grouping = QLabel(self.groupBox_sddp_stage)
         self.label_sddp_time_grouping.setObjectName(u"label_sddp_time_grouping")
-        self.label_sddp_time_grouping.setFont(font6)
+        self.label_sddp_time_grouping.setFont(font5)
 
         self.gridLayout_sddp_stage.addWidget(self.label_sddp_time_grouping, 0, 0, 1, 1)
 
         self.sddp_dispatch_mode_comboBox = QComboBox(self.groupBox_sddp_stage)
         self.sddp_dispatch_mode_comboBox.setObjectName(u"sddp_dispatch_mode_comboBox")
-        self.sddp_dispatch_mode_comboBox.setFont(font6)
+        self.sddp_dispatch_mode_comboBox.setFont(font5)
 
         self.gridLayout_sddp_stage.addWidget(self.sddp_dispatch_mode_comboBox, 3, 1, 1, 1)
 
         self.sddp_stage_length_spinBox = QSpinBox(self.groupBox_sddp_stage)
         self.sddp_stage_length_spinBox.setObjectName(u"sddp_stage_length_spinBox")
-        self.sddp_stage_length_spinBox.setFont(font6)
+        self.sddp_stage_length_spinBox.setFont(font5)
         self.sddp_stage_length_spinBox.setMinimum(0)
         self.sddp_stage_length_spinBox.setMaximum(100000)
         self.sddp_stage_length_spinBox.setValue(0)
@@ -3234,19 +3192,19 @@ class Ui_mainWindow(object):
 
         self.label_sddp_max_iter = QLabel(self.groupBox_sddp_stage)
         self.label_sddp_max_iter.setObjectName(u"label_sddp_max_iter")
-        self.label_sddp_max_iter.setFont(font6)
+        self.label_sddp_max_iter.setFont(font5)
 
         self.gridLayout_sddp_stage.addWidget(self.label_sddp_max_iter, 6, 0, 1, 1)
 
         self.label_sddp_discount = QLabel(self.groupBox_sddp_stage)
         self.label_sddp_discount.setObjectName(u"label_sddp_discount")
-        self.label_sddp_discount.setFont(font6)
+        self.label_sddp_discount.setFont(font5)
 
         self.gridLayout_sddp_stage.addWidget(self.label_sddp_discount, 9, 0, 1, 1)
 
         self.sddp_forward_samples_spinBox = QSpinBox(self.groupBox_sddp_stage)
         self.sddp_forward_samples_spinBox.setObjectName(u"sddp_forward_samples_spinBox")
-        self.sddp_forward_samples_spinBox.setFont(font6)
+        self.sddp_forward_samples_spinBox.setFont(font5)
         self.sddp_forward_samples_spinBox.setMinimum(1)
         self.sddp_forward_samples_spinBox.setMaximum(10000)
         self.sddp_forward_samples_spinBox.setValue(5)
@@ -3255,43 +3213,43 @@ class Ui_mainWindow(object):
 
         self.sddp_time_grouping_comboBox = QComboBox(self.groupBox_sddp_stage)
         self.sddp_time_grouping_comboBox.setObjectName(u"sddp_time_grouping_comboBox")
-        self.sddp_time_grouping_comboBox.setFont(font6)
+        self.sddp_time_grouping_comboBox.setFont(font5)
 
         self.gridLayout_sddp_stage.addWidget(self.sddp_time_grouping_comboBox, 0, 1, 1, 1)
 
         self.label_sddp_zonal_grouping = QLabel(self.groupBox_sddp_stage)
         self.label_sddp_zonal_grouping.setObjectName(u"label_sddp_zonal_grouping")
-        self.label_sddp_zonal_grouping.setFont(font6)
+        self.label_sddp_zonal_grouping.setFont(font5)
 
         self.gridLayout_sddp_stage.addWidget(self.label_sddp_zonal_grouping, 2, 0, 1, 1)
 
         self.label_sddp_dispatch_mode = QLabel(self.groupBox_sddp_stage)
         self.label_sddp_dispatch_mode.setObjectName(u"label_sddp_dispatch_mode")
-        self.label_sddp_dispatch_mode.setFont(font6)
+        self.label_sddp_dispatch_mode.setFont(font5)
 
         self.gridLayout_sddp_stage.addWidget(self.label_sddp_dispatch_mode, 3, 0, 1, 1)
 
         self.label_sddp_samples = QLabel(self.groupBox_sddp_stage)
         self.label_sddp_samples.setObjectName(u"label_sddp_samples")
-        self.label_sddp_samples.setFont(font6)
+        self.label_sddp_samples.setFont(font5)
 
         self.gridLayout_sddp_stage.addWidget(self.label_sddp_samples, 7, 0, 1, 1)
 
         self.sddp_zonal_grouping_comboBox = QComboBox(self.groupBox_sddp_stage)
         self.sddp_zonal_grouping_comboBox.setObjectName(u"sddp_zonal_grouping_comboBox")
-        self.sddp_zonal_grouping_comboBox.setFont(font6)
+        self.sddp_zonal_grouping_comboBox.setFont(font5)
 
         self.gridLayout_sddp_stage.addWidget(self.sddp_zonal_grouping_comboBox, 2, 1, 1, 1)
 
         self.sddp_use_cuts_in_opf_checkBox = QCheckBox(self.groupBox_sddp_stage)
         self.sddp_use_cuts_in_opf_checkBox.setObjectName(u"sddp_use_cuts_in_opf_checkBox")
-        self.sddp_use_cuts_in_opf_checkBox.setFont(font6)
+        self.sddp_use_cuts_in_opf_checkBox.setFont(font5)
 
         self.gridLayout_sddp_stage.addWidget(self.sddp_use_cuts_in_opf_checkBox, 4, 0, 1, 2)
 
         self.sddp_discount_factor_doubleSpinBox = QDoubleSpinBox(self.groupBox_sddp_stage)
         self.sddp_discount_factor_doubleSpinBox.setObjectName(u"sddp_discount_factor_doubleSpinBox")
-        self.sddp_discount_factor_doubleSpinBox.setFont(font6)
+        self.sddp_discount_factor_doubleSpinBox.setFont(font5)
         self.sddp_discount_factor_doubleSpinBox.setDecimals(4)
         self.sddp_discount_factor_doubleSpinBox.setMinimum(0.010000000000000)
         self.sddp_discount_factor_doubleSpinBox.setMaximum(1.000000000000000)
@@ -3302,13 +3260,13 @@ class Ui_mainWindow(object):
 
         self.label_sddp_random_seed = QLabel(self.groupBox_sddp_stage)
         self.label_sddp_random_seed.setObjectName(u"label_sddp_random_seed")
-        self.label_sddp_random_seed.setFont(font6)
+        self.label_sddp_random_seed.setFont(font5)
 
         self.gridLayout_sddp_stage.addWidget(self.label_sddp_random_seed, 10, 0, 1, 1)
 
         self.sddp_random_seed_spinBox = QSpinBox(self.groupBox_sddp_stage)
         self.sddp_random_seed_spinBox.setObjectName(u"sddp_random_seed_spinBox")
-        self.sddp_random_seed_spinBox.setFont(font6)
+        self.sddp_random_seed_spinBox.setFont(font5)
         self.sddp_random_seed_spinBox.setMinimum(0)
         self.sddp_random_seed_spinBox.setMaximum(9999999)
         self.sddp_random_seed_spinBox.setValue(42)
@@ -3325,7 +3283,7 @@ class Ui_mainWindow(object):
         self.gridLayout_13.setObjectName(u"gridLayout_13")
         self.groupBox_5 = QGroupBox(self.ntc_tab)
         self.groupBox_5.setObjectName(u"groupBox_5")
-        self.groupBox_5.setFont(font4)
+        self.groupBox_5.setFont(font3)
         self.gridLayout_15 = QGridLayout(self.groupBox_5)
         self.gridLayout_15.setObjectName(u"gridLayout_15")
         self.ntcSelectBasedOnAcerCriteriaCheckBox = QCheckBox(self.groupBox_5)
@@ -3397,7 +3355,7 @@ class Ui_mainWindow(object):
         palette16.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush4)
         palette16.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_64.setPalette(palette16)
-        self.label_64.setFont(font6)
+        self.label_64.setFont(font5)
 
         self.gridLayout_15.addWidget(self.label_64, 4, 0, 1, 2)
 
@@ -3437,7 +3395,7 @@ class Ui_mainWindow(object):
 
         self.groupBox_4 = QGroupBox(self.ntc_tab)
         self.groupBox_4.setObjectName(u"groupBox_4")
-        self.groupBox_4.setFont(font4)
+        self.groupBox_4.setFont(font3)
         self.gridLayout_20 = QGridLayout(self.groupBox_4)
         self.gridLayout_20.setObjectName(u"gridLayout_20")
         self.verticalSpacer_22 = QSpacerItem(20, 325, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
@@ -3501,7 +3459,7 @@ class Ui_mainWindow(object):
 
         self.groupBox_6 = QGroupBox(self.ntc_tab)
         self.groupBox_6.setObjectName(u"groupBox_6")
-        self.groupBox_6.setFont(font4)
+        self.groupBox_6.setFont(font3)
         self.groupBox_6.setFlat(False)
         self.groupBox_6.setCheckable(False)
         self.gridLayout_29 = QGridLayout(self.groupBox_6)
@@ -3549,7 +3507,7 @@ class Ui_mainWindow(object):
         palette19.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette19.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_96.setPalette(palette19)
-        self.label_96.setFont(font3)
+        self.label_96.setFont(font2)
 
         self.gridLayout_13.addWidget(self.label_96, 0, 1, 1, 1)
 
@@ -3560,7 +3518,7 @@ class Ui_mainWindow(object):
         self.gridLayout_16.setObjectName(u"gridLayout_16")
         self.groupBox_7 = QGroupBox(self.nodal_capacity_tab)
         self.groupBox_7.setObjectName(u"groupBox_7")
-        self.groupBox_7.setFont(font4)
+        self.groupBox_7.setFont(font3)
         self.gridLayout_12 = QGridLayout(self.groupBox_7)
         self.gridLayout_12.setObjectName(u"gridLayout_12")
         self.label_143 = QLabel(self.groupBox_7)
@@ -3631,7 +3589,7 @@ class Ui_mainWindow(object):
         palette21.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette21.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_140.setPalette(palette21)
-        self.label_140.setFont(font3)
+        self.label_140.setFont(font2)
 
         self.gridLayout_16.addWidget(self.label_140, 0, 1, 1, 1)
 
@@ -3670,7 +3628,7 @@ class Ui_mainWindow(object):
         palette23.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette23.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_95.setPalette(palette23)
-        self.label_95.setFont(font3)
+        self.label_95.setFont(font2)
 
         self.gridLayout_4.addWidget(self.label_95, 0, 1, 1, 1)
 
@@ -3736,7 +3694,7 @@ class Ui_mainWindow(object):
 
         self.horizontalLayout_12.addWidget(self.frame_40)
 
-        self.settingsTabWidget.addTab(self.transfer_tab, icon104, "")
+        self.settingsTabWidget.addTab(self.transfer_tab, icon103, "")
         self.contingencies_tab = QWidget()
         self.contingencies_tab.setObjectName(u"contingencies_tab")
         self.horizontalLayout_42 = QHBoxLayout(self.contingencies_tab)
@@ -3819,7 +3777,7 @@ class Ui_mainWindow(object):
         palette25.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette25.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_117.setPalette(palette25)
-        self.label_117.setFont(font3)
+        self.label_117.setFont(font2)
         self.label_117.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.horizontalLayout_41.addWidget(self.label_117)
@@ -3962,7 +3920,7 @@ class Ui_mainWindow(object):
         palette27.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette27.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_408.setPalette(palette27)
-        self.label_408.setFont(font3)
+        self.label_408.setFont(font2)
         self.label_408.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.horizontalLayout_52.addWidget(self.label_408)
@@ -4141,7 +4099,7 @@ class Ui_mainWindow(object):
         palette29.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette29.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_418.setPalette(palette29)
-        self.label_418.setFont(font3)
+        self.label_418.setFont(font2)
         self.label_418.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.gridLayout_32.addWidget(self.label_418, 8, 1, 1, 3)
@@ -4185,7 +4143,7 @@ class Ui_mainWindow(object):
         palette31.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette31.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_427.setPalette(palette31)
-        self.label_427.setFont(font3)
+        self.label_427.setFont(font2)
         self.label_427.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.horizontalLayout_54.addWidget(self.label_427)
@@ -4349,7 +4307,7 @@ class Ui_mainWindow(object):
         palette33.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette33.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_431.setPalette(palette33)
-        self.label_431.setFont(font3)
+        self.label_431.setFont(font2)
         self.label_431.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.gridLayout_5.addWidget(self.label_431, 8, 1, 1, 3)
@@ -4492,7 +4450,7 @@ class Ui_mainWindow(object):
         palette36.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette36.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_89.setPalette(palette36)
-        self.label_89.setFont(font3)
+        self.label_89.setFont(font2)
         self.label_89.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.gridLayout_21.addWidget(self.label_89, 13, 1, 1, 2)
@@ -4527,7 +4485,7 @@ class Ui_mainWindow(object):
         palette37.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette37.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_93.setPalette(palette37)
-        self.label_93.setFont(font3)
+        self.label_93.setFont(font2)
         self.label_93.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.horizontalLayout_32.addWidget(self.label_93)
@@ -4600,7 +4558,7 @@ class Ui_mainWindow(object):
         palette38.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette38.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_121.setPalette(palette38)
-        self.label_121.setFont(font3)
+        self.label_121.setFont(font2)
         self.label_121.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.gridLayout_21.addWidget(self.label_121, 21, 1, 1, 2)
@@ -4685,7 +4643,7 @@ class Ui_mainWindow(object):
         palette40.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette40.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_100.setPalette(palette40)
-        self.label_100.setFont(font3)
+        self.label_100.setFont(font2)
         self.label_100.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.gridLayout_6.addWidget(self.label_100, 13, 1, 1, 2)
@@ -4702,7 +4660,7 @@ class Ui_mainWindow(object):
         palette41.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette41.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_79.setPalette(palette41)
-        self.label_79.setFont(font3)
+        self.label_79.setFont(font2)
         self.label_79.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.gridLayout_6.addWidget(self.label_79, 8, 1, 1, 2)
@@ -4758,7 +4716,7 @@ class Ui_mainWindow(object):
         palette44.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette44.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_47.setPalette(palette44)
-        self.label_47.setFont(font3)
+        self.label_47.setFont(font2)
         self.label_47.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.gridLayout_6.addWidget(self.label_47, 0, 1, 1, 2)
@@ -4882,7 +4840,7 @@ class Ui_mainWindow(object):
         palette46.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette46.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_81.setPalette(palette46)
-        self.label_81.setFont(font3)
+        self.label_81.setFont(font2)
         self.label_81.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.horizontalLayout_20.addWidget(self.label_81)
@@ -4962,7 +4920,7 @@ class Ui_mainWindow(object):
         palette48.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush)
         palette48.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_85.setPalette(palette48)
-        self.label_85.setFont(font3)
+        self.label_85.setFont(font2)
         self.label_85.setAlignment(Qt.AlignmentFlag.AlignBottom|Qt.AlignmentFlag.AlignLeading|Qt.AlignmentFlag.AlignLeft)
 
         self.horizontalLayout_22.addWidget(self.label_85)
@@ -5091,7 +5049,7 @@ class Ui_mainWindow(object):
         palette51.setBrush(QPalette.ColorGroup.Inactive, QPalette.ColorRole.WindowText, brush4)
         palette51.setBrush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText, brush1)
         self.label_115.setPalette(palette51)
-        self.label_115.setFont(font3)
+        self.label_115.setFont(font2)
 
         self.gridLayout_11.addWidget(self.label_115, 0, 1, 1, 1)
 
@@ -5199,9 +5157,9 @@ class Ui_mainWindow(object):
         self.unlockButton = QPushButton(self.progress_frame)
         self.unlockButton.setObjectName(u"unlockButton")
         self.unlockButton.setMaximumSize(QSize(24, 16777215))
-        icon130 = QIcon()
-        icon130.addFile(u":/Icons/icons/unlock.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
-        self.unlockButton.setIcon(icon130)
+        icon129 = QIcon()
+        icon129.addFile(u":/Icons/icons/unlock.png", QSize(), QIcon.Mode.Normal, QIcon.State.Off)
+        self.unlockButton.setIcon(icon129)
         self.unlockButton.setFlat(True)
 
         self.gridLayout_7.addWidget(self.unlockButton, 6, 4, 1, 1)
@@ -5846,17 +5804,6 @@ class Ui_mainWindow(object):
         self.tab.setToolTip(QCoreApplication.translate("mainWindow", u"Results variations control", None))
 #endif // QT_CONFIG(tooltip)
         self.tabWidget_6.setItemText(self.tabWidget_6.indexOf(self.tab), QCoreApplication.translate("mainWindow", u"Results variations", None))
-#if QT_CONFIG(tooltip)
-        self.available_results_to_color_comboBox.setToolTip(QCoreApplication.translate("mainWindow", u"Available results", None))
-#endif // QT_CONFIG(tooltip)
-#if QT_CONFIG(tooltip)
-        self.colour_results_pushButton.setToolTip(QCoreApplication.translate("mainWindow", u"Color the grid with the selected study", None))
-#endif // QT_CONFIG(tooltip)
-        self.colour_results_pushButton.setText("")
-        self.schematic_step_label.setText(QCoreApplication.translate("mainWindow", u"Snapshot", None))
-#if QT_CONFIG(tooltip)
-        self.diagram_step_slider.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p><span style=\" font-weight:700;\">Time slider</span></p><p>Move this time slider to select the appropriate time slot to view.</p><p>The first position sets the snapshot values, the rest attend to the time series values.</p></body></html>", None))
-#endif // QT_CONFIG(tooltip)
         self.mainTabWidget.setTabText(self.mainTabWidget.indexOf(self.GridSectionTab), QCoreApplication.translate("mainWindow", u"Diagrams", None))
 #if QT_CONFIG(tooltip)
         self.device_tree_search_lineEdit.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>Type anything to search the device. </p></body></html>", None))

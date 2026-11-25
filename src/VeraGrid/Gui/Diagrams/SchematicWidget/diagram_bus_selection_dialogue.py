@@ -52,6 +52,7 @@ class DiagramBusSelectorDialogue(QtWidgets.QDialog):
             default_bus_voltage=gui.get_default_voltage(),
             time_index=gui.get_diagram_slider_index()
         )
+        gui.configure_diagram_controls(self.diagram_widget)
 
         self.layout.addWidget(self.diagram_widget)
 

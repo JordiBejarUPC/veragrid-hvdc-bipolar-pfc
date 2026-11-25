@@ -54,6 +54,15 @@ def test_create_circuit_stored_diagrams_keeps_only_widgets(tmp_path: Path) -> No
     _run_gui_scenario(tmp_path=tmp_path, scenario="create_stored_diagrams")
 
 
+def test_diagram_time_and_study_controls_are_independent(tmp_path: Path) -> None:
+    """Verify schematic and map controls retain separate selections.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="independent_diagram_controls")
+
+
 def test_remove_diagram_deletes_selected_non_active_stored_diagram(tmp_path: Path) -> None:
     """
     Verify removing a selected non-active stored diagram updates both the widget list and the circuit.
