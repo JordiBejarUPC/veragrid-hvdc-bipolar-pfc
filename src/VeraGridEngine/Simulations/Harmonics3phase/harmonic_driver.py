@@ -17,19 +17,22 @@ import numpy as np
 class Harmonics3phaseDriver(DriverTemplate):
     """Run a fundamental three-phase power flow and the harmonic study."""
 
-    __slots__ = ('options', 'fundamental_results')
+    __slots__ = ('options', 'fundamental_results', 'selected_orders')
     name = 'Harmonics 3ph'
     tpe = SimulationTypes.Harmonics3phase_run
 
-    def __init__(self, grid: MultiCircuit, options: PowerFlowOptions | None = None) -> None:
+    def __init__(self, grid: MultiCircuit, options: PowerFlowOptions | None = None,
+                 selected_orders: np.ndarray | None = None) -> None:
         """Create the harmonic study driver.
 
         :param grid: Circuit to study.
         :param options: Fundamental power-flow options.
+        :param selected_orders: Explicit harmonic orders, or None to use device spectra.
         :return: None.
         """
         DriverTemplate.__init__(self, grid=grid)
         self.options: PowerFlowOptions = PowerFlowOptions() if options is None else options
+        self.selected_orders: np.ndarray | None = selected_orders
         self.fundamental_results: PowerFlowResults3Ph | None = None
         self.results: Harmonics3phaseResults = Harmonics3phaseResults(
             orders=np.empty(0, dtype=float), bus_names=grid.get_bus_names(),
@@ -45,7 +48,7 @@ class Harmonics3phaseDriver(DriverTemplate):
         fundamental: PowerFlowResults3Ph
         nc: NumericalCircuit
         orders: np.ndarray
-        fundamental, nc, orders = prepare_harmonic_study(self.grid, self.options, self.logger)
+        fundamental, nc, orders = prepare_harmonic_study(self.grid, self.options, self.logger, self.selected_orders)
         self.fundamental_results = fundamental
         self.report_text('Solving three-phase harmonics...')
         self.results = solve_harmonic_study(self.grid, nc, fundamental, orders, self.logger)

@@ -376,6 +376,13 @@ class SimulationsMain(TimeEventsMain):
         self.ui.actionPower_flow.triggered.connect(self.power_flow_dispatcher)
         self.ui.actionPower_flow_3ph.triggered.connect(self.power_flow_3ph_dispatcher)
         self.harmonics_3ph_action.triggered.connect(self.run_harmonics_3ph)
+        self.ui.harmonics_use_spectra_checkBox.toggled.connect(self.ui.harmonics_selection_widget.setDisabled)
+        self.ui.harmonics_add_order_pushButton.clicked.connect(self.add_harmonic_order)
+        self.ui.harmonics_remove_order_pushButton.clicked.connect(self.remove_harmonic_orders)
+        for order in (3.0, 5.0, 7.0, 11.0, 13.0):
+            self.ui.harmonics_order_doubleSpinBox.setValue(order)
+            self.add_harmonic_order()
+        self.ui.harmonics_order_doubleSpinBox.setValue(3.0)
         self.ui.actionShort_Circuit.triggered.connect(self.run_short_circuit)
         self.protection_coordination_action: QtGui.QAction = QtGui.QAction(self.tr('Protection coordination'), self)
         self.protection_coordination_action.setIcon(QtGui.QIcon(':/Icons/icons/protection.png'))
@@ -1892,6 +1899,33 @@ class SimulationsMain(TimeEventsMain):
             if not self.session.is_anything_running():
                 self.UNLOCK()
 
+    def add_harmonic_order(self) -> None:
+        """Add a checked order, preserving the numeric value independently of its label.
+
+        :return: None.
+        """
+        order: float = self.ui.harmonics_order_doubleSpinBox.value()
+        orders_list: QtWidgets.QListWidget = self.ui.harmonics_orders_listWidget
+        existing: list[float] = [float(orders_list.item(index).data(QtCore.Qt.ItemDataRole.UserRole))
+                                 for index in range(orders_list.count())]
+        if order not in existing:
+            item: QtWidgets.QListWidgetItem = QtWidgets.QListWidgetItem(f'{order:g}')
+            item.setData(QtCore.Qt.ItemDataRole.UserRole, order)
+            item.setFlags(item.flags() | QtCore.Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(QtCore.Qt.CheckState.Checked)
+            orders_list.addItem(item)
+        else:
+            pass
+
+    def remove_harmonic_orders(self) -> None:
+        """Remove highlighted orders from the list.
+
+        :return: None.
+        """
+        orders_list: QtWidgets.QListWidget = self.ui.harmonics_orders_listWidget
+        for item in orders_list.selectedItems():
+            orders_list.takeItem(orders_list.row(item))
+
     def run_harmonics_3ph(self) -> None:
         """Start a harmonic study with an internally computed three-phase power flow.
 
@@ -1899,10 +1933,23 @@ class SimulationsMain(TimeEventsMain):
         """
         if self.circuit.valid_for_simulation():
             if not self.session.is_this_running(SimulationTypes.Harmonics3phase_run):
+                selected_orders: np.ndarray | None = None
+                if not self.ui.harmonics_use_spectra_checkBox.isChecked():
+                    orders_list: QtWidgets.QListWidget = self.ui.harmonics_orders_listWidget
+                    selected_orders = np.array([float(orders_list.item(index).data(QtCore.Qt.ItemDataRole.UserRole))
+                                                for index in range(orders_list.count())
+                                                if orders_list.item(index).checkState() == QtCore.Qt.CheckState.Checked])
+                    if selected_orders.size == 0:
+                        self.show_warning_toast(self.tr('Select at least one harmonic order.'))
+                        return
+                    else:
+                        pass
+                else:
+                    pass
                 self.LOCK()
                 self.add_simulation(SimulationTypes.Harmonics3phase_run)
                 driver: sim.Harmonics3phaseDriver = sim.Harmonics3phaseDriver(
-                    grid=self.circuit, options=self.get_selected_power_flow_options())
+                    grid=self.circuit, options=self.get_selected_power_flow_options(), selected_orders=selected_orders)
                 self.session.run(driver, post_func=self.post_harmonics_3ph,
                                  prog_func=self.ui.progressBar.setValue,
                                  text_func=self.ui.progress_label.setText)
@@ -1921,6 +1968,11 @@ class SimulationsMain(TimeEventsMain):
         try:
             if results is not None:
                 self.update_available_results()
+                if driver is not None and any('Harmonic spectrum on slack generator ignored' in entry.msg
+                                              for entry in driver.logger.entries):
+                    self.show_warning_toast(self.tr('The spectrum on a slack generator was ignored.'))
+                else:
+                    pass
             elif driver is not None and driver.logger.has_errors():
                 self.show_logs(logger=driver.logger, name=self.tr('Harmonics 3ph failed'))
             else:

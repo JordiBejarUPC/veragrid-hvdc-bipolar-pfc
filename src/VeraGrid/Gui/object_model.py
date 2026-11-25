@@ -386,7 +386,11 @@ class ObjectsModel(WrappableTableModel):
                     if not p.editable:
                         self.non_editable_attributes.append(p.name)
                 else:
-                    if properties_filter in p.category:
+                    # Harmonics uses the fundamental operating point and sequence network data.
+                    if (properties_filter in p.category or
+                            (properties_filter == PrpCat.Harmonics and
+                             (p.name == 'name' or any(category in p.category for category in
+                                                      (PrpCat.PF, PrpCat.PF3, PrpCat.SC))))):
                         self.property_list.append(p)
                         self.attributes.append(p.name)
                         self.attribute_types.append(p.tpe)

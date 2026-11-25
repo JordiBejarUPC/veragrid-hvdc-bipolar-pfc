@@ -1792,7 +1792,11 @@ class IoMain(ScenariosMain):
         """
         if isinstance(self, QtWidgets.QWidget):
             dlg = CatalogueElementsSelectionDialogue(parent=self, circuit=self.circuit)
-            exec_dialog_safely(dialog=dlg)
+            if exec_dialog_safely(dialog=dlg):
+                self.refresh_catalogue_dependent_views()
+                self.show_info_toast(self.tr("Catalogue added!"))
+            else:
+                pass
             return None
 
         self.refresh_catalogue_dependent_views()

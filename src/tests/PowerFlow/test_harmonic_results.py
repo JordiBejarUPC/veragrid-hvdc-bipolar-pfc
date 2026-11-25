@@ -31,7 +31,35 @@ def test_harmonic_driver_can_be_created_for_saved_results() -> None:
     driver = create_driver(grid=MultiCircuit(), driver_tpe=SimulationTypes.Harmonics3phase_run,
                            time_indices=None, scn_idx=0)
     assert isinstance(driver, Harmonics3phaseDriver)
-    assert ResultTypes.HarmonicVoltageTHD in driver.results.get_results_type_dict()
+    assert ResultTypes.HarmonicVoltageTHDA in driver.results.get_results_type_dict()
+    assert ResultTypes.HarmonicVoltageTHDA in driver.results.available_results[ResultTypes.BusResults]
+    assert ResultTypes.HarmonicCurrentFromMagnitudeA in driver.results.available_results[ResultTypes.BranchResults]
+    assert ResultTypes.HarmonicVoltageTHDA not in driver.results.available_results[ResultTypes.BranchResults]
+
+
+def test_phase_tables_use_asset_columns() -> None:
+    """Phase tables preserve asset order and slice the correct conductors.
+
+    :return: None.
+    """
+    results: Harmonics3phaseResults = Harmonics3phaseResults(
+        np.array([5.0, 7.0]), np.array(['B1', 'B2']), np.array(['L1', 'L2']))
+    results.voltage[:, :] = [[0, 1, 2, 3, 4, 5, 6, 7], [8, 9, 10, 11, 12, 13, 14, 15]]
+    results.current_from[:, :] = 1j * results.voltage
+    results.fundamental[:, :] = 1.0
+    results.fundamental_current_from[:, :] = 1.0
+    voltage = results.mdl(ResultTypes.HarmonicVoltageMagnitudeB)
+    assert list(voltage.cols_c) == ['B1', 'B2']
+    np.testing.assert_array_equal(voltage.data_c, [[2, 6], [10, 14]])
+    current = results.mdl(ResultTypes.HarmonicCurrentFromAngleC)
+    assert list(current.cols_c) == ['L1', 'L2']
+    np.testing.assert_allclose(current.data_c, 90.0)
+    thd = results.mdl(ResultTypes.HarmonicVoltageTHDA)
+    assert list(thd.cols_c) == ['B1', 'B2']
+    np.testing.assert_allclose(thd.data_c, [[100 * np.hypot(1, 9), 100 * np.hypot(5, 13)]])
+    neutral = results.mdl(ResultTypes.HarmonicCurrentFromTHDN)
+    assert list(neutral.cols_c) == ['L1', 'L2']
+    np.testing.assert_allclose(neutral.data_c, [[800, 100 * np.hypot(4, 12)]])
 
 
 def test_thd_excludes_interharmonics() -> None:

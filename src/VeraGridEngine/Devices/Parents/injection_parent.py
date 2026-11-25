@@ -61,7 +61,7 @@ class InjectionParent(DynamicDevice):
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
         GCProp(prop_name='harmonic_spectrum', tpe=DeviceType.HarmonicSpectrumDevice,
-               definition='Harmonic current spectrum associated with this injection.', cat=[PrpCat.PF3]),
+               definition='Harmonic current spectrum associated with this injection.', cat=[PrpCat.PF3, PrpCat.Harmonics]),
         GCProp(
             prop_name='bus',
             units='',
@@ -197,7 +197,7 @@ class InjectionParent(DynamicDevice):
             units='',
             tpe=ShuntConnectionType,
             definition='Connection type for 3-phase studies',
-            cat=[PrpCat.SC, PrpCat.PF3],
+            cat=[PrpCat.SC, PrpCat.PF3, PrpCat.Harmonics],
             dyn_ref=ParamPowerFlowReferenceType.injection_connection_type,
         ),
 
@@ -206,7 +206,7 @@ class InjectionParent(DynamicDevice):
             units='',
             tpe=bool,
             definition='Is the neutral connected? Active grounded-star loads and shunts ground the bus neutral when enabled.',
-            cat=[PrpCat.SC, PrpCat.PF3, PrpCat.EMT],
+            cat=[PrpCat.SC, PrpCat.PF3, PrpCat.EMT, PrpCat.Harmonics],
         ),
 
         GCProp(
@@ -214,7 +214,7 @@ class InjectionParent(DynamicDevice):
             units='',
             tpe=bool,
             definition='Is phase A connected?',
-            cat=[PrpCat.SC, PrpCat.PF3, PrpCat.EMT],
+            cat=[PrpCat.SC, PrpCat.PF3, PrpCat.EMT, PrpCat.Harmonics],
         ),
 
         GCProp(
@@ -222,7 +222,7 @@ class InjectionParent(DynamicDevice):
             units='',
             tpe=bool,
             definition='Is phase B connected?',
-            cat=[PrpCat.SC, PrpCat.PF3, PrpCat.EMT],
+            cat=[PrpCat.SC, PrpCat.PF3, PrpCat.EMT, PrpCat.Harmonics],
         ),
 
         GCProp(
@@ -230,7 +230,7 @@ class InjectionParent(DynamicDevice):
             units='',
             tpe=bool,
             definition='Is phase C connected?',
-            cat=[PrpCat.SC, PrpCat.PF3, PrpCat.EMT],
+            cat=[PrpCat.SC, PrpCat.PF3, PrpCat.EMT, PrpCat.Harmonics],
         ),
 
         GCProp(

@@ -5,6 +5,7 @@
 from VeraGridEngine.enumerations import DeviceType
 
 device_type_icons = {
+    DeviceType.HarmonicSpectrumDevice.value: ":/Icons/icons/harmonic_spectrum_gray.png",
     "Regions": ":/Icons/icons/map.png",
     DeviceType.CountryDevice.value: ":/Icons/icons/country.png",
     DeviceType.CommunityDevice.value: ":/Icons/icons/community.png",

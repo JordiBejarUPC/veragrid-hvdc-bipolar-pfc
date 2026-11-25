@@ -1221,12 +1221,10 @@ class ResultsMain(SimulationsMain):
         :return: None.
         """
         table: ResultsTable = mdl.table
-        hide_zero_values: bool = 'voltage' in table.title.lower()
         plot_data: tuple[np.ndarray, list[str], list[np.ndarray]] | None = get_result_table_series(
             table=table,
             selected_col_idx=selected_columns,
             selected_rows=selected_rows,
-            hide_zero_values=hide_zero_values,
         )
         if plot_data is not None:
             x_values: np.ndarray = plot_data[0]

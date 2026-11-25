@@ -11,6 +11,7 @@ from typing import Callable, Tuple, Any
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.Devices.harmonic_spectrum import HarmonicSpectrum
 from VeraGridEngine.Templates.device_template_materialization import build_dynamic_library_device_template
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
     LibraryDeviceTemplateSpec,
@@ -30,6 +31,7 @@ class CatalogueActionKind(Enum):
     AddSequenceLineType = 4
     AddRmsTemplate = 5
     AddEmtTemplate = 6
+    AddHarmonicSpectrum = 7
 
 
 class CatalogueAction:
@@ -179,6 +181,12 @@ class CatalogueAction:
             circuit.add_wire(obj=self._args[0])
         elif self._kind == CatalogueActionKind.AddSequenceLineType:
             circuit.add_sequence_line(obj=self._args[0])
+        elif self._kind == CatalogueActionKind.AddHarmonicSpectrum:
+            spectrum: object = self._args[0]
+            if isinstance(spectrum, HarmonicSpectrum):
+                circuit.add_element(HarmonicSpectrum(name=spectrum.name, entries=spectrum.entries))
+            else:
+                pass
         elif self._kind == CatalogueActionKind.AddRmsTemplate:
             self._execute_add_rms_template(circuit=circuit)
         elif self._kind == CatalogueActionKind.AddEmtTemplate:

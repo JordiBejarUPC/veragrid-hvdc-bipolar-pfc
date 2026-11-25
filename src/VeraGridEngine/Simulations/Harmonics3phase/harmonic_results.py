@@ -12,6 +12,24 @@ from VeraGridEngine.Simulations.results_table import ResultsTable
 from VeraGridEngine.Simulations.results_template import ResultsProperty, ResultsTemplate
 
 
+def harmonic_phase_result_types() -> list[tuple[ResultTypes, tuple[ResultTypes, ...]]]:
+    """List the phase-specific tables corresponding to each harmonic quantity.
+
+    :return: Base quantity and its neutral/phase results in conductor order.
+    """
+    return [
+        (ResultTypes.HarmonicVoltageMagnitude, (ResultTypes.HarmonicVoltageMagnitudeN, ResultTypes.HarmonicVoltageMagnitudeA, ResultTypes.HarmonicVoltageMagnitudeB, ResultTypes.HarmonicVoltageMagnitudeC)),
+        (ResultTypes.HarmonicVoltageAngle, (ResultTypes.HarmonicVoltageAngleN, ResultTypes.HarmonicVoltageAngleA, ResultTypes.HarmonicVoltageAngleB, ResultTypes.HarmonicVoltageAngleC)),
+        (ResultTypes.HarmonicCurrentFromMagnitude, (ResultTypes.HarmonicCurrentFromMagnitudeN, ResultTypes.HarmonicCurrentFromMagnitudeA, ResultTypes.HarmonicCurrentFromMagnitudeB, ResultTypes.HarmonicCurrentFromMagnitudeC)),
+        (ResultTypes.HarmonicCurrentToMagnitude, (ResultTypes.HarmonicCurrentToMagnitudeN, ResultTypes.HarmonicCurrentToMagnitudeA, ResultTypes.HarmonicCurrentToMagnitudeB, ResultTypes.HarmonicCurrentToMagnitudeC)),
+        (ResultTypes.HarmonicCurrentFromAngle, (ResultTypes.HarmonicCurrentFromAngleN, ResultTypes.HarmonicCurrentFromAngleA, ResultTypes.HarmonicCurrentFromAngleB, ResultTypes.HarmonicCurrentFromAngleC)),
+        (ResultTypes.HarmonicCurrentToAngle, (ResultTypes.HarmonicCurrentToAngleN, ResultTypes.HarmonicCurrentToAngleA, ResultTypes.HarmonicCurrentToAngleB, ResultTypes.HarmonicCurrentToAngleC)),
+        (ResultTypes.HarmonicCurrentFromTHD, (ResultTypes.HarmonicCurrentFromTHDN, ResultTypes.HarmonicCurrentFromTHDA, ResultTypes.HarmonicCurrentFromTHDB, ResultTypes.HarmonicCurrentFromTHDC)),
+        (ResultTypes.HarmonicCurrentToTHD, (ResultTypes.HarmonicCurrentToTHDN, ResultTypes.HarmonicCurrentToTHDA, ResultTypes.HarmonicCurrentToTHDB, ResultTypes.HarmonicCurrentToTHDC)),
+        (ResultTypes.HarmonicVoltageTHD, (ResultTypes.HarmonicVoltageTHDA, ResultTypes.HarmonicVoltageTHDB, ResultTypes.HarmonicVoltageTHDC)),
+    ]
+
+
 class Harmonics3phaseResults(ResultsTemplate):
     """Frequency-indexed three-phase harmonic voltages and terminal currents."""
 
@@ -37,16 +55,16 @@ class Harmonics3phaseResults(ResultsTemplate):
         :param branch_names: Names in original branch order.
         :return: None.
         """
+        bus_quantities: tuple[ResultTypes, ...] = (ResultTypes.HarmonicVoltageMagnitude,
+                                                   ResultTypes.HarmonicVoltageAngle,
+                                                   ResultTypes.HarmonicVoltageTHD)
         ResultsTemplate.__init__(self, name='Harmonics 3ph',
-                                 available_results=[ResultTypes.HarmonicVoltageMagnitude,
-                                                    ResultTypes.HarmonicVoltageAngle,
-                                                    ResultTypes.HarmonicCurrentFromMagnitude,
-                                                    ResultTypes.HarmonicCurrentToMagnitude,
-                                                    ResultTypes.HarmonicCurrentFromAngle,
-                                                    ResultTypes.HarmonicCurrentToAngle,
-                                                    ResultTypes.HarmonicCurrentFromTHD,
-                                                    ResultTypes.HarmonicCurrentToTHD,
-                                                    ResultTypes.HarmonicVoltageTHD],
+                                 available_results={
+                                     ResultTypes.BusResults: [phase for base, phases in harmonic_phase_result_types()
+                                                              if base in bus_quantities for phase in phases],
+                                     ResultTypes.BranchResults: [phase for base, phases in harmonic_phase_result_types()
+                                                                 if base not in bus_quantities for phase in phases],
+                                 },
                                  time_array=None, clustering_results=None,
                                  study_results_type=StudyResultsType.Harmonics3phase, is_3ph=True)
         self.orders: np.ndarray = np.asarray(orders, dtype=float).copy()
@@ -89,6 +107,31 @@ class Harmonics3phaseResults(ResultsTemplate):
         :param result_type: Requested harmonic result.
         :return: Table in bus or branch conductor order.
         """
+        for base_type, phase_types in harmonic_phase_result_types():
+            if result_type in phase_types:
+                phase_index: int = phase_types.index(result_type)
+                is_thd: bool = base_type in (ResultTypes.HarmonicVoltageTHD, ResultTypes.HarmonicCurrentFromTHD,
+                                              ResultTypes.HarmonicCurrentToTHD)
+                is_bus: bool = base_type in (ResultTypes.HarmonicVoltageMagnitude, ResultTypes.HarmonicVoltageAngle,
+                                              ResultTypes.HarmonicVoltageTHD)
+                original: ResultsTable = self.mdl(base_type)
+                names: np.ndarray = self.bus_names if is_bus else self.branch_names
+                device_type: DeviceType = DeviceType.BusDevice if is_bus else DeviceType.BranchDevice
+                if is_thd:
+                    phase_data: np.ndarray = original.data_c[:, phase_index].reshape(1, len(names))
+                    rows: np.ndarray = np.array(['THD'])
+                    units: str = '%'
+                else:
+                    phase_data = original.data_c[:, phase_index::4]
+                    rows = self.orders
+                    units = 'deg' if base_type in (ResultTypes.HarmonicVoltageAngle,
+                                                   ResultTypes.HarmonicCurrentFromAngle,
+                                                   ResultTypes.HarmonicCurrentToAngle) else 'p.u.'
+                return ResultsTable(data=phase_data, columns=names, index=rows, title=result_type.value,
+                                    cols_device_type=device_type, idx_device_type=DeviceType.NoDevice,
+                                    units=units, xlabel='Harmonic order' if not is_thd else '')
+            else:
+                pass
         if result_type in (ResultTypes.HarmonicVoltageTHD, ResultTypes.HarmonicCurrentFromTHD,
                            ResultTypes.HarmonicCurrentToTHD):
             if result_type == ResultTypes.HarmonicVoltageTHD:

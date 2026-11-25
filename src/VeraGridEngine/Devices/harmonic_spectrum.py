@@ -15,7 +15,7 @@ class HarmonicSpectrum(EditableDevice):
     __slots__ = ('entries',)
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
-        GCProp(prop_name='entries', tpe=str, units='', cat=[PrpCat.PF3],
+        GCProp(prop_name='entries', tpe=str, units='', cat=[PrpCat.PF3, PrpCat.Harmonics],
                definition='Semicolon-separated order, magnitude (pu), angle (degrees) entries.'),
     )
 

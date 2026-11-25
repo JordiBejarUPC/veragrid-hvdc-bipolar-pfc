@@ -29,6 +29,7 @@
     <file>icons/fmi.png</file>
     <file>icons/pf3.png</file>
     <file>icons/harmonics_3ph.png</file>
+    <file>icons/harmonic_spectrum_gray.png</file>
     <file>icons/message.png</file>
     <file>icons/ss_emt_icon.png</file>
     <file>icons/dyn_emt.png</file>

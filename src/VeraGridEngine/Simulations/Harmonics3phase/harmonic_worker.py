@@ -28,12 +28,13 @@ from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import Power
 
 
 def prepare_harmonic_study(grid: MultiCircuit, options: PowerFlowOptions,
-                           logger: Logger) -> tuple[PowerFlowResults3Ph, NumericalCircuit, np.ndarray]:
+                           logger: Logger, selected_orders: np.ndarray | None = None) -> tuple[PowerFlowResults3Ph, NumericalCircuit, np.ndarray]:
     """Run the fundamental study and compile its three-phase network.
 
     :param grid: Circuit to study.
     :param options: Options for the internally executed fundamental power flow.
     :param logger: Shared simulation diagnostics.
+    :param selected_orders: Explicit frequencies as multiples of the fundamental, or None for spectra.
     :return: Fundamental results, compiled network and requested harmonic orders.
     """
     # Each run initializes spectra from its own operating point.
@@ -69,8 +70,14 @@ def prepare_harmonic_study(grid: MultiCircuit, options: PowerFlowOptions,
             spectrum_orders.append(orders)
         else:
             pass
-    if spectrum_orders:
-        requested_orders: np.ndarray = np.unique(np.concatenate(spectrum_orders))
+    if selected_orders is not None:
+        requested_orders: np.ndarray = np.asarray(selected_orders, dtype=float)
+        if requested_orders.ndim != 1 or not np.all(np.isfinite(requested_orders)) or np.any(requested_orders <= 1.0):
+            raise ValueError('Harmonic orders must be finite numbers greater than one.')
+        else:
+            requested_orders = np.unique(requested_orders)
+    elif spectrum_orders:
+        requested_orders = np.unique(np.concatenate(spectrum_orders))
     else:
         requested_orders = np.empty(0, dtype=float)
     if requested_orders.size == 0:
@@ -221,11 +228,10 @@ def solve_harmonic_study(grid: MultiCircuit, nc: NumericalCircuit, fundamental: 
     # Fixed-Q synchronous sources use the same fundamental I1/I0/I2 model as PF3.
     rotation: np.ndarray = np.exp(2j * np.pi * np.array([0.0, -1.0, 1.0]) / 3.0)
     for index, generator in enumerate(grid.generators):
-        if generator.active and generator.bus is not None and generator.harmonic_spectrum is not None:
+        if (generator.active and generator.bus is not None and generator.harmonic_spectrum is not None
+                and nc.bus_data.bus_types[int(nc.generator_data.bus_idx[index])] != BusMode.Slack_tpe.value):
             bus: int = int(nc.generator_data.bus_idx[index])
-            if nc.bus_data.bus_types[bus] == BusMode.Slack_tpe.value:
-                raise ValueError(f'Harmonic spectrum on slack generator {generator.name} requires its solved terminal current.')
-            elif generator.control_mode == GeneratorControlMode.V and not np.isfinite(fundamental.gen_q_total[index]):
+            if generator.control_mode == GeneratorControlMode.V and not np.isfinite(fundamental.gen_q_total[index]):
                 raise ValueError(f'Harmonic spectrum on generator {generator.name} requires an individual solved reactive output.')
             elif generator.control_mode not in (GeneratorControlMode.Q, GeneratorControlMode.V):
                 raise ValueError(f'Harmonic spectrum on generator {generator.name} has an unsupported control mode.')
@@ -235,7 +241,13 @@ def solve_harmonic_study(grid: MultiCircuit, nc: NumericalCircuit, fundamental: 
             reactive: float = (fundamental.gen_q_total[index] if generator.control_mode == GeneratorControlMode.V
                                else nc.generator_data.q[index])
             power: np.ndarray = np.array([complex(nc.generator_data.p[index], reactive) / nc.Sbase])
-            admittance: np.ndarray = generator_sequence_admittance(nc.generator_data, np.array([index])).reshape(1, 3, 3)
+            ideal_sequences: np.ndarray = np.zeros(2, dtype=bool)
+            admittance: np.ndarray = generator_sequence_admittance(
+                nc.generator_data, np.array([index]), ideal_sequences).reshape(1, 3, 3)
+            if np.any(ideal_sequences):
+                raise ValueError(f'Harmonic spectrum on generator {generator.name} requires nonzero sequence impedances.')
+            else:
+                pass
             current: np.ndarray = sequence_source_currents(phase_voltage, power, admittance, rotation, True)[0]
             spectrum_orders, spectrum_values = generator.harmonic_spectrum.get_values()
             for order_index, order in enumerate(orders):
@@ -245,6 +257,9 @@ def solve_harmonic_study(grid: MultiCircuit, nc: NumericalCircuit, fundamental: 
                         np.abs(current) * np.exp(1j * order * np.angle(current)) * spectrum_values[match[0]])
                 else:
                     pass
+        elif generator.active and generator.bus is not None and generator.harmonic_spectrum is not None:
+            logger.add_warning('Harmonic spectrum on slack generator ignored; the slack bus is an ideal harmonic voltage source.',
+                               device=generator.name, device_class='Generator')
         else:
             pass
 

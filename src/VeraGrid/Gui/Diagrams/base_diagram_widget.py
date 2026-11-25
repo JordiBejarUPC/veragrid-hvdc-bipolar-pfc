@@ -190,6 +190,7 @@ class BaseDiagramWidget(QSplitter):
                 (PrpCat.TP,":/Icons/icons/automatic_layout.png"),
                 (PrpCat.PF,":/Icons/icons/pf.png"),
                 (PrpCat.PF3,":/Icons/icons/pf3.png"),
+                (PrpCat.Harmonics,":/Icons/icons/harmonics_3ph.png"),
                 (PrpCat.SC,":/Icons/icons/short_circuit.png"),
                 (PrpCat.OPF,":/Icons/icons/dcopf.png"),
                 (PrpCat.CON,":/Icons/icons/otdf.png"),

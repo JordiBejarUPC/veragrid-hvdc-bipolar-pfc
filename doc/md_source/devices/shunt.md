@@ -235,6 +235,7 @@ Profile-enabled properties: `active`, `Cost`, `shift_key`, `G`, `G0`, `Ga`, `Gb`
 |emt_fmu_import_config   |str                     |     |False    |         |Serialized FMU Co-Simulation EMT configuration                                                      |False      |       |
 |rms_fmu_me_import_config|str                     |     |False    |         |Serialized FMU Model Exchange RMS configuration                                                     |False      |       |
 |emt_fmu_me_import_config|str                     |     |False    |         |Serialized FMU Model Exchange EMT configuration                                                     |False      |       |
+|harmonic_spectrum       |Harmonic spectrum       |     |False    |         |Harmonic current spectrum associated with this injection.                                           |False      |       |
 |bus                     |Bus                     |     |False    |         |Connection bus                                                                                      |False      |       |
 |active                  |bool                    |     |False    |         |Is the load active?                                                                                 |True       |       |
 |color                   |str                     |     |False    |         |Color to paint the element in the map diagram                                                       |False      |       |
