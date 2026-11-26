@@ -13,7 +13,7 @@ from PySide6.QtGui import QIcon, QStandardItemModel, QStandardItem
 
 from VeraGrid.Gui.CatalogueElementsDialogue.catalogue_elements_gui import Ui_CatalogueElementsDialog
 from VeraGrid.Gui.CatalogueElementsDialogue.catalogue_actions import CatalogueAction, CatalogueActionKind
-from VeraGrid.Gui.Icons.icon_associations import device_type_icons
+from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT
 from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_library import (
     LibraryDeviceTemplateSpec,
     get_dynamic_library_device_specs,
@@ -512,8 +512,8 @@ class CatalogueElementsSelectionDialogue(QtWidgets.QDialog):
         :param device_type: Device classification represented by the item.
         :return: Resource-backed Qt icon.
         """
-        fallback_path: str = device_type_icons['Catalogue']
-        icon_path: str = device_type_icons.get(device_type.value, fallback_path)
+        fallback_path: str = ':/Icons/icons/Catalogue.png'
+        icon_path: str = DEV_ICONS_DICT.get(device_type, fallback_path)
         return QIcon(icon_path)
 
     def collect_selected_actions(self, item: QStandardItem, actions: List[CatalogueAction]) -> None:

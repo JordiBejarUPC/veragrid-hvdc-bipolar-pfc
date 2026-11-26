@@ -19,7 +19,6 @@ from VeraGridEngine.IO.cim.cgmes.base import Base as CgmesBase
 from VeraGridEngine.Devices.Branches.line_locations import LineLocations
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.enumerations import WindingType, WaveformSequenceType, V_I_CurveSequenceType
-from VeraGrid.Gui.Icons.icon_associations import get_simulation_tree_icons
 from VeraGrid.Gui.font_config import MENU_FONT_SIZE
 from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely, is_dialog_available
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue

@@ -45,7 +45,7 @@ from VeraGridEngine.IO.veragrid.catalogue import save_catalogue, load_catalogue
 from VeraGridEngine.Compilers.Gslv.activation import install_gslv_license
 from VeraGrid.Gui.CatalogueElementsDialogue.catalogue_elements_dialogue import CatalogueElementsSelectionDialogue
 from VeraGrid.Gui.FmuTemplateEditor.fmu_template_editor import FmuTemplateEditorDialog
-from VeraGrid.Gui.Icons.icon_associations import get_simulation_tree_icons
+from VeraGrid.Gui.Icons.icon_associations import SIMULATION_ICONS_DICT
 from VeraGrid.Gui.ManufacturerNativeImporter.manufacturer_native_importer import ManufacturerNativeImporterDialog
 from VeraGrid.Gui.SymbolicBlockTemplateEditor.symbolic_block_template_editor import (
     SymbolicBlockTemplateEditorDialog,
@@ -65,7 +65,6 @@ def get_session_tree_icon_map(session_data_dict: Dict[str, Dict[str, List[str]]]
     :param session_data_dict: Persisted session tree data.
     :return: Icon map keyed by persisted study name strings.
     """
-    simulation_icons: Dict[SimulationTypes, str] = get_simulation_tree_icons()
     icon_map: Dict[str, str] = dict()
     studies: Dict[str, List[str]]
     study_name: str
@@ -78,7 +77,7 @@ def get_session_tree_icon_map(session_data_dict: Dict[str, Dict[str, List[str]]]
             except ValueError:
                 pass
             else:
-                icon_path: str | None = simulation_icons.get(simulation_type, None)
+                icon_path: str | None = SIMULATION_ICONS_DICT.get(simulation_type, None)
                 if icon_path is not None:
                     icon_map[study_name] = icon_path
                 else:

@@ -47,7 +47,7 @@ from VeraGrid.Gui.SubstationDesigner.substation_designer import SubstationDesign
 from VeraGrid.Gui.general_dialogues import (LogsDialogue, CustomQuestionDialogue, CheckListDialogue,
                                             NewConnectedDeviceDialogue, DeviceSelectorDialogue, InputNumberDialogue)
 from VeraGrid.Gui.DeviceEditors.device_editor_factory import build_device_editor_dialog
-from VeraGrid.Gui.Icons.icon_associations import device_type_icons
+from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT
 
 
 class DataBaseTableMain(DiagramsMain):
@@ -194,7 +194,7 @@ class DataBaseTableMain(DiagramsMain):
                 device_item.setEditable(False)
                 device_item.setData(device_type, QtCore.Qt.ItemDataRole.UserRole)
 
-                icon_path: str | None = device_type_icons.get(device_type.value, None)
+                icon_path: str | None = DEV_ICONS_DICT.get(device_type, None)
                 if icon_path is not None:
                     icon: QtGui.QIcon = QtGui.QIcon()
                     icon.addPixmap(QtGui.QPixmap(icon_path))

@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from VeraGrid.Gui.Icons.icon_associations import device_type_icons
+from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT, CATEGORY_ICONS_DICT
 from VeraGrid.Gui.DynamicModelEditor.Events.dynamic_events_support import create_dynamic_events_group_with_dialog
 from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely, is_dialog_available
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
@@ -2208,16 +2208,16 @@ def _get_runtime_parameter_scalar_from_block(model: Block,
 
 
 
-def _set_item_icon(item: QtGui.QStandardItem, icon_key: str) -> None:
+def _set_item_icon(item: QtGui.QStandardItem, device_type: DeviceType) -> None:
     """
     Set the item icon from the shared device-type icon dictionary.
 
     :param item: Tree item that should receive the icon.
-    :param icon_key: Key used to search in ``device_type_icons``.
+    :param device_type: Device type used by the shared icon mapping.
     :return: Nothing.
     """
     # The icon mapping is shared with the rest of the GUI so tree categories stay visually consistent.
-    icon_path: str | None = device_type_icons.get(icon_key, None)
+    icon_path: str | None = DEV_ICONS_DICT.get(device_type, None)
     if icon_path is not None:
         icon: QtGui.QIcon = QtGui.QIcon()
         icon.addPixmap(QtGui.QPixmap(icon_path))
@@ -2728,7 +2728,7 @@ def build_dynamics_tree_model(tree_data: Dict[DeviceType, Dict[ALL_DEV_TYPES, Dy
                                   parts=[str(device_tpe.value)]),
             state_key_role,
         )
-        _set_item_icon(item=device_type_item, icon_key=_get_device_type_label(device_tpe=device_tpe))
+        _set_item_icon(item=device_type_item, device_type=device_tpe)
         root_item.appendRow(device_type_item)
 
         device: ALL_DEV_TYPES
@@ -4449,7 +4449,11 @@ class DynamicsResultsHandler:
                 _build_tree_state_key(node_kind=TreeStateNodeKind.PLOT_GROUP, parts=[group.get_name()]),
                 self.tree_state_role,
             )
-            _set_item_icon(item=group_item, icon_key="Dynamic")
+            icon_path: str | None = CATEGORY_ICONS_DICT.get('Dynamic', None)
+            if icon_path is not None:
+                group_item.setIcon(QtGui.QIcon(icon_path))
+            else:
+                pass
             root_item.appendRow(group_item)
 
             if group.get_mode() == DynamicPlotMode.XY:
