@@ -14,7 +14,7 @@ from types import FrameType
 import pandas as pd
 import numpy as np
 
-from PySide6 import QtCore, QtDesigner, QtTest, QtWidgets
+from PySide6 import QtCore, QtDesigner, QtGui, QtTest, QtWidgets
 
 import VeraGridEngine.api as vge
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import (
@@ -34,7 +34,7 @@ from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_infrastructure im
 from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_to_circuit import power_features_to_circuit, ConnectionAggressiveness
 from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_import_dialog import PowerImportDialog, PowerAreaSelector
 from VeraGrid.Gui.Diagrams.diagram_colouring import DiagramColouring
-from VeraGrid.Gui.general_dialogues import CheckListDialogue
+from VeraGrid.Gui.general_dialogues import CheckListDialogue, LogsDialogue
 from VeraGrid.Gui.Diagrams.MapWidget.Substation.substation_graphic_item import SubstationGraphicItem
 from VeraGrid.Gui.Diagrams.MapWidget.Substation.voltage_level_graphic_item import VoltageLevelGraphicItem
 
@@ -510,7 +510,7 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
 
     color_driver: _ColorAreaDriver = _ColorAreaDriver(gui, second)
     QtCore.QTimer.singleShot(0, color_driver.choose_category)
-    color_action = next(action for action in first.map_toolbar.actions() if action.text() == 'Color substations by...')
+    color_action = next(action for action in first.map_toolbar.actions() if action.text() == 'Color map by association or voltage...')
     color_action.trigger()
     assert first.graphics_manager.query(substation).color.name() == '#ef1357'
     assert second.graphics_manager.query(substation).color.name() != '#ef1357'
@@ -916,6 +916,172 @@ class MergeVoltageDriver:
             QtCore.QTimer.singleShot(20, self.respond)
 
 
+def _choose_voltage_colour() -> None:
+    """Choose the voltage option in the map colour dialog.
+
+    :return: None.
+    """
+    dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+    assert isinstance(dialog, ListSelectWindow)
+    matches = dialog.list_widget.findItems('voltage level', QtCore.Qt.MatchFlag.MatchExactly)
+    assert len(matches) == 1
+    dialog.list_widget.setCurrentItem(matches[0])
+    dialog.dbl_clicked(dialog.list_widget.currentIndex())
+
+
+def _scenario_map_voltage_colouring() -> None:
+    """Colour substations, voltage levels and lines in a real map editor.
+
+    :return: None.
+    """
+    app: QtWidgets.QApplication = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
+    features: list[PowerFeature] = [
+        PowerFeature(PowerLayer.SubstationPoint, 1, 'Point', [-3.0, 40.0],
+                     dict(osm_id=1, voltage=220.0, voltage_2=110.0, voltage_3=66.0, voltage_4=33.0), 12, 2000, 1500),
+        PowerFeature(PowerLayer.Line, 2, 'LineString', [[-3.0, 40.0], [-2.9, 40.0]],
+                     dict(osm_id=2, voltage=220.0), 12, 2000, 1500),
+        PowerFeature(PowerLayer.Line, 3, 'LineString', [[-3.0, 40.0], [-2.8, 40.0]],
+                     dict(osm_id=3, voltage=320.0, frequency=0), 12, 2000, 1500),
+        PowerFeature(PowerLayer.Line, 4, 'LineString', [[-2.0, 40.0], [-1.9, 40.0]],
+                     dict(osm_id=4), 12, 2000, 1500),
+    ]
+    circuit, _ = power_features_to_circuit(features)
+    dc_from: vge.Bus = circuit.add_bus(vge.Bus(name='DC from', Vnom=220.0, is_dc=True,
+                                               substation=circuit.lines[0].bus_from.substation))
+    dc_to: vge.Bus = circuit.add_bus(vge.Bus(name='DC to', Vnom=220.0, is_dc=True,
+                                             substation=circuit.lines[0].bus_to.substation))
+    dc_line: vge.DcLine = vge.DcLine(bus_from=dc_from, bus_to=dc_to, name='DC line')
+    dc_line.locations.add_location(lat=40.0, long=-3.0)
+    dc_line.locations.add_location(lat=40.0, long=-2.9)
+    circuit.add_dc_line(dc_line)
+    circuit.diagrams[0].set_point(dc_line, MapLocation(api_object=dc_line))
+    for point in dc_line.locations.data:
+        circuit.diagrams[0].set_point(point, MapLocation(latitude=point.lat, longitude=point.long, api_object=point))
+    gui: IoMain = IoMain()
+    gui.circuit = circuit
+    gui.create_circuit_stored_diagrams()
+    editor: GridMapWidget = gui.diagram_widgets_list[0]
+    station = next(site for site in circuit.substations if site.code == '1')
+    station_graphic: SubstationGraphicItem = editor.graphics_manager.query(station)
+    line_graphic = editor.graphics_manager.query(circuit.lines[0])
+    hvdc_graphic = editor.graphics_manager.query(circuit.get_hvdc()[0])
+    dc_graphic = editor.graphics_manager.query(dc_line)
+    unknown_graphic = editor.graphics_manager.query(circuit.lines[1])
+    previous_unknown = QtGui.QColor(unknown_graphic.color)
+    previous_style = line_graphic.style
+    line_graphic.set_colour(line_graphic.color, line_graphic.style, tool_tip='Keep this tooltip')
+    QtCore.QTimer.singleShot(0, _choose_voltage_colour)
+    editor.ui.action_color.trigger()
+    level_colours: dict[float, str] = dict()
+    for level in circuit.voltage_levels:
+        if level.substation is station and level.Vnom > 0.0:
+            level_graphic: VoltageLevelGraphicItem = editor.graphics_manager.query(level)
+            level_colours[level.Vnom] = level_graphic.colorBorder.name()
+            assert level_graphic.pen().color().name() == level_graphic.colorBorder.name()
+        else:
+            pass
+    assert len(set(level_colours.values())) == 4
+    assert station_graphic.border_color.name() == level_colours[220.0] == line_graphic.color.name()
+    assert dc_graphic.color.name() == level_colours[220.0]
+    assert hvdc_graphic.color.name() not in set(level_colours.values())
+    assert unknown_graphic.color == previous_unknown
+    assert line_graphic.style == previous_style
+    assert line_graphic.polyline.toolTip() == 'Keep this tooltip'
+    station_graphic.border_color = QtGui.QColor('#123456')
+    station_graphic.set_default_color()
+    line_graphic.set_colour(QtGui.QColor('#123456'), line_graphic.style, tool_tip='Keep this tooltip')
+    editor.ui.action_color_lines.trigger()
+    assert station_graphic.border_color.name() == '#123456'
+    assert line_graphic.color.name() == level_colours[220.0]
+    assert line_graphic.polyline.toolTip() == 'Keep this tooltip'
+    gui.stop_all_threads()
+    app.processEvents()
+
+
+def _accept_island_options() -> None:
+    """Run island repair with a bounded distance, then close its log.
+
+    :return: None.
+    """
+    dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+    assert isinstance(dialog, PowerImportDialog)
+    dialog.ui.distance_spinBox.setValue(2.0)
+    assert dialog.ui.include_inactive_checkBox.isChecked()
+    assert dialog.ui.include_links_checkBox.isChecked()
+    QtCore.QTimer.singleShot(100, _check_island_log)
+    dialog.ui.connect_only_button.click()
+
+
+def _check_island_log() -> None:
+    """Verify the repair log was displayed and close it.
+
+    :return: None.
+    """
+    dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+    assert isinstance(dialog, LogsDialogue)
+    assert any('Added inactive inferred island connection' in entry.msg for entry in dialog.logger.entries)
+    assert any('Raised line rating' in entry.msg for entry in dialog.logger.entries)
+    dialog.accept_btn.click()
+
+
+def _check_import_repair_log() -> None:
+    """Check that post-import repairs share the import log.
+
+    :return: None.
+    """
+    dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+    assert isinstance(dialog, LogsDialogue)
+    assert any('Components after creating connections' in entry.msg for entry in dialog.logger.entries)
+    dialog.accept_btn.click()
+
+
+def _scenario_connect_islands() -> None:
+    """Run the map action and verify created equipment, graphics and log.
+
+    :return: None.
+    """
+    app: QtWidgets.QApplication = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
+    features: list[PowerFeature] = [
+        PowerFeature(PowerLayer.SubstationPoint, 1, 'Point', [-3.0, 40.0],
+                     dict(osm_id=1, voltage=220.0), 12, 2000, 1500),
+        PowerFeature(PowerLayer.SubstationPoint, 2, 'Point', [-2.99, 40.0],
+                     dict(osm_id=2, voltage=110.0), 12, 2000, 1500),
+    ]
+    circuit, _ = power_features_to_circuit(features)
+    generator: vge.Generator = vge.Generator(name='Plant', Snom=80.0, Pmax=70.0)
+    circuit.add_generator(bus=circuit.buses[0], api_obj=generator)
+    gui: IoMain = IoMain()
+    gui.circuit = circuit
+    gui.create_circuit_stored_diagrams()
+    editor: GridMapWidget = gui.diagram_widgets_list[0]
+    menu: QtWidgets.QMenu = QtWidgets.QMenu()
+    editor.populate_diagram_context_menu(menu)
+    actions = [action for action in menu.actions() if action.text() == 'Import OSM power infrastructure']
+    assert len(actions) == 1 and not actions[0].icon().isNull()
+    QtCore.QTimer.singleShot(0, _accept_island_options)
+    actions[0].trigger()
+    assert len(circuit.lines) == 1 and len(circuit.transformers2w) == 1
+    line: vge.Line = circuit.lines[0]
+    assert not line.active and not circuit.transformers2w[0].active
+    assert line.rate == 80.0 and circuit.transformers2w[0].rate == 80.0
+    assert editor.graphics_manager.query(line) is not None
+    assert editor.diagram.query_point(line) is not None
+    assert len(line.locations.data) == 2
+    assert editor.graphics_manager.query(line.bus_to.voltage_level) is not None
+    imported, import_log = power_features_to_circuit([
+        PowerFeature(PowerLayer.SubstationPoint, 20, 'Point', [-2.98, 40.0],
+                     dict(osm_id=20, voltage=220.0), 12, 2000, 1500)])
+    editor._power_import_circuit = circuit
+    editor._power_import_diagram = editor.diagram
+    editor._power_repair_options = (2.0, True, True, None)
+    QtCore.QTimer.singleShot(100, _check_import_repair_log)
+    editor.finish_osm_power_import(imported, import_log)
+    assert editor._power_repair_options is None
+    assert len(circuit.lines) == 2
+    gui.stop_all_threads()
+    app.processEvents()
+
+
 def _scenario_merge_zero_voltage() -> None:
     """Check cancelled and completed merges of zero-voltage map objects.
 
@@ -1008,6 +1174,10 @@ def main() -> None:
         _scenario_imported_power_map()
     elif scenario == "merge_zero_voltage":
         _scenario_merge_zero_voltage()
+    elif scenario == "map_voltage_colouring":
+        _scenario_map_voltage_colouring()
+    elif scenario == "connect_islands":
+        _scenario_connect_islands()
     else:
         raise ValueError(f"Unknown scenario: {scenario}")
 

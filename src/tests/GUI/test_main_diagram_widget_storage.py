@@ -136,3 +136,21 @@ def test_merge_substations_requests_missing_voltages(tmp_path: Path) -> None:
     :return: None.
     """
     _run_gui_scenario(tmp_path=tmp_path, scenario="merge_zero_voltage")
+
+
+def test_map_colours_substations_and_lines_by_voltage(tmp_path: Path) -> None:
+    """Use the map actions to colour known AC, DC and station voltages.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="map_voltage_colouring")
+
+
+def test_map_connects_islands_and_displays_repair_log(tmp_path: Path) -> None:
+    """Connect mapped islands and display the resulting repair log.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="connect_islands")
