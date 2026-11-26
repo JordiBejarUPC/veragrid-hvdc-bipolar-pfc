@@ -247,7 +247,17 @@
         </iconset>
        </property>
        <property name="text">
-        <string>Color substations by...</string>
+        <string>Color map by association or voltage...</string>
+       </property>
+      </action>
+      <action name="action_color_lines">
+       <property name="icon">
+        <iconset resource="../../Icons/icons.qrc">
+         <normaloff>:/Icons/icons/grid_icon.png</normaloff>
+        </iconset>
+       </property>
+       <property name="text">
+        <string>Color lines by voltage level</string>
        </property>
       </action>
       <action name="action_consolidate">
@@ -304,6 +314,7 @@
       <addaction name="action_center" />
       <addaction name="separator" />
       <addaction name="action_color" />
+      <addaction name="action_color_lines" />
       <addaction name="action_consolidate" />
       <addaction name="action_reset" />
       <addaction name="separator" />

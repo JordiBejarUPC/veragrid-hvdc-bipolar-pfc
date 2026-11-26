@@ -86,6 +86,11 @@ from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_import_dialog imp
 from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_to_circuit import ConnectionAggressiveness
 from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_circuit_enrichment import apply_power_line_catalogue, infer_power_transformers
 from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_import_reconcile import PowerImportPlan, reconcile_power_import
+from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType
+from VeraGridEngine.Devices.Branches.sequence_line_type import SequenceLineType
+from VeraGridEngine.Devices.Branches.underground_line_type import UndergroundLineType
+from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_circuit_enrichment import (BusPosition, IslandConnection,
+    active_topology, find_island_connections, repair_snapshot, add_island_connections)
 from VeraGridEngine.IO.file_system import tiles_path
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
 from VeraGrid.Gui.Diagrams.MapWidget.ui_grid_map_widget import Ui_GridMapWidget
@@ -318,6 +323,7 @@ class GridMapWidget(BaseDiagramWidget):
         self._power_import_circuit: MultiCircuit | None = None
         self._power_import_diagram: MapDiagram | None = None
         self._power_import_log: Logger | None = None
+        self._power_repair_options: tuple[float, bool, bool, OverheadLineType | SequenceLineType | UndergroundLineType | None] | None = None
         self._last_branch_width: float | None = None
         self._last_arrow_width: float | None = None
         self._last_substation_width: float | None = None
@@ -375,6 +381,7 @@ class GridMapWidget(BaseDiagramWidget):
         self.ui.action_zoom_out.triggered.connect(self.zoom_out)
         self.ui.action_center.triggered.connect(self.center_view)
         self.ui.action_color.triggered.connect(self.color_substations_by)
+        self.ui.action_color_lines.triggered.connect(self.color_lines_by_voltage)
         self.ui.action_consolidate.triggered.connect(self.consolidate_map_coordinates)
         self.ui.action_reset.triggered.connect(self.reset_map_coordinates)
         self.ui.action_picture.triggered.connect(self.show_picture_settings)
@@ -442,6 +449,83 @@ class GridMapWidget(BaseDiagramWidget):
         gf.add_menu_entry(menu=menu, text=self.tr("Delete selected"), icon_path=":/Icons/icons/delete_schematic.png",
                           function_ptr=self.delete_selected_from_context)
 
+    def connect_islands(self, maximum: float, include_inactive: bool, include_links: bool,
+                        template: OverheadLineType | SequenceLineType | UndergroundLineType | None, logger: Logger) -> None:
+        """Repair snapshot data and connect nearby geographic islands.
+
+        :param maximum: Maximum connection distance in kilometres.
+        :param include_inactive: Include inactive equipment in topology.
+        :param include_links: Treat controllable links as connections.
+        :param template: Optional line catalogue entry.
+        :param logger: Receives repairs and warnings.
+        :return: None.
+        """
+        circuit: MultiCircuit = self.circuit
+        diagram: MapDiagram = self.diagram
+        existing_levels: set[str] = {level.idtag for level in circuit.voltage_levels}
+        added: list[Line | DcLine] = list()
+        try:
+            repair_snapshot(circuit, include_inactive, logger)
+            positions: list[BusPosition] = list()
+            for bus in circuit.buses:
+                if bus.substation is not None and not bus.internal:
+                    location = diagram.query_point(bus.substation)
+                    if isinstance(location, MapLocation):
+                        positions.append(BusPosition(bus, location.latitude, location.longitude))
+                    elif (math.isfinite(bus.substation.latitude) and math.isfinite(bus.substation.longitude)
+                          and (bus.substation.latitude != 0.0 or bus.substation.longitude != 0.0)):
+                        positions.append(BusPosition(bus, bus.substation.latitude, bus.substation.longitude))
+                    else:
+                        logger.add_warning('Bus has no mapped geographic position', device=bus.name)
+                else:
+                    pass
+            connections: list[IslandConnection] = find_island_connections(circuit, positions, maximum,
+                                                                           include_inactive, logger, template,
+                                                                           include_controllable_links=include_links)
+            added = add_island_connections(circuit, connections, template, logger)
+            actual = active_topology(circuit, include_inactive, include_links)
+            remaining: int = len({actual[bus.idtag] for bus in circuit.buses if include_inactive or bus.active})
+            logger.add_info('Components after creating connections', value=remaining)
+            logger.add_warning('New lines and transformers are inactive and need electrical review')
+        except Exception as error:
+            logger.add_error('Island connection or repair failed', value=str(error))
+        try:
+            # Draw only new objects and retain all existing diagram coordinates.
+            for line in added:
+                for bus in (line.bus_from, line.bus_to):
+                    if bus is not None and bus.substation is not None and self.graphics_manager.query(bus.substation) is None:
+                        location = diagram.query_point(bus.substation)
+                        latitude: float = location.latitude if isinstance(location, MapLocation) else bus.substation.latitude
+                        longitude: float = location.longitude if isinstance(location, MapLocation) else bus.substation.longitude
+                        self.add_api_substation(bus.substation, latitude, longitude)
+                    else:
+                        pass
+                diagram.set_point(line, MapLocation(api_object=line))
+                for point in line.locations.data:
+                    diagram.set_point(point, MapLocation(latitude=point.lat, longitude=point.long, api_object=point))
+                if isinstance(line, DcLine):
+                    self.add_api_dc_line(line)
+                else:
+                    self.add_api_line(line)
+            for level in circuit.voltage_levels:
+                if level.idtag not in existing_levels and level.substation is not None:
+                    station_graphic = self.graphics_manager.query(level.substation)
+                    if isinstance(station_graphic, SubstationGraphicItem):
+                        diagram.set_point(level, MapLocation(api_object=level))
+                        self.add_api_voltage_level(station_graphic, level)
+                    else:
+                        pass
+                else:
+                    pass
+            for station_graphic in self.graphics_manager.get_device_type_list(DeviceType.SubstationDevice):
+                if isinstance(station_graphic, SubstationGraphicItem):
+                    station_graphic.sort_voltage_levels()
+                else:
+                    pass
+            self.update_device_sizes()
+        except Exception as error:
+            logger.add_error('Could not draw all repaired equipment', value=str(error))
+
     def import_osm_power(self) -> None:
         """Import power infrastructure for the visible map into this circuit.
 
@@ -452,7 +536,7 @@ class GridMapWidget(BaseDiagramWidget):
         else:
             circuit: MultiCircuit = self.circuit
             diagram: MapDiagram = self.diagram
-            dialog: PowerImportDialog = PowerImportDialog(zoom=self.map.level, parent=self)
+            dialog: PowerImportDialog = PowerImportDialog(zoom=self.map.level, parent=self, circuit=circuit)
             area: tuple[float, float, float, float] = self.power_import_area(self.map.view.viewport().rect())
             result: int = 2
             while result == 2 and is_dialog_available(self) and is_dialog_available(dialog):
@@ -477,8 +561,21 @@ class GridMapWidget(BaseDiagramWidget):
                         pass
                 else:
                     pass
-            if (result == QDialog.DialogCode.Accepted and is_dialog_available(self)
+            if (result == 3 and is_dialog_available(self) and is_dialog_available(dialog)
+                    and self.circuit is circuit and self.diagram is diagram):
+                logger: Logger = Logger()
+                self.connect_islands(dialog.ui.distance_spinBox.value(), dialog.ui.include_inactive_checkBox.isChecked(),
+                                     dialog.ui.include_links_checkBox.isChecked(), dialog.ui.template_comboBox.currentData(), logger)
+                self.gui.show_logs(logger, name=self.tr('Island connections and repairs'))
+            elif (result == QDialog.DialogCode.Accepted and is_dialog_available(self)
                     and is_dialog_available(dialog) and self.circuit is circuit and self.diagram is diagram):
+                if dialog.ui.repair_after_import_checkBox.isChecked():
+                    self._power_repair_options = (dialog.ui.distance_spinBox.value(),
+                                                  dialog.ui.include_inactive_checkBox.isChecked(),
+                                                  dialog.ui.include_links_checkBox.isChecked(),
+                                                  dialog.ui.template_comboBox.currentData())
+                else:
+                    self._power_repair_options = None
                 zoom: int = dialog.ui.zoom_spinBox.value()
                 skip: int = dialog.ui.waypoint_skip_spinBox.value()
                 snap_distance: int = dialog.ui.snap_distance_spinBox.value()
@@ -523,6 +620,7 @@ class GridMapWidget(BaseDiagramWidget):
         :return: None.
         """
         self._power_import_worker = None
+        self._power_repair_options = None
         self.gui.show_error_toast(self.tr("OSM power import failed: ") + message)
 
     def show_power_import_log(self) -> None:
@@ -544,8 +642,10 @@ class GridMapWidget(BaseDiagramWidget):
         """
         self._power_import_worker = None
         if self.circuit is not self._power_import_circuit or self.diagram is not self._power_import_diagram:
+            self._power_repair_options = None
             self.gui.show_warning_toast(self.tr("The circuit changed while the OSM import was running."))
         elif len(imported.substations) == 0 and len(imported.get_lines()) == 0 and len(imported.get_hvdc()) == 0:
+            self._power_repair_options = None
             self.gui.show_warning_toast(self.tr("No power infrastructure was found in the visible area."))
         else:
             target: MultiCircuit = self.circuit
@@ -562,6 +662,7 @@ class GridMapWidget(BaseDiagramWidget):
                 else:
                     pass
             except Exception as error:
+                self._power_repair_options = None
                 self.gui.show_error_toast(self.tr("OSM power import failed: ") + str(error))
                 return
             self._power_import_log = logger
@@ -680,6 +781,13 @@ class GridMapWidget(BaseDiagramWidget):
                     pass
             self.draw_diagram(source_diagram)
             self.update_device_sizes()
+            if self._power_repair_options is not None:
+                maximum, include_inactive, include_links, template = self._power_repair_options
+                self._power_repair_options = None
+                self.connect_islands(maximum, include_inactive, include_links, template, logger)
+                self.gui.show_logs(logger, name=self.tr('OSM import and repairs'))
+            else:
+                pass
             self.gui.show_warning_toast(self.tr("OSM power imported. Equipment is inactive; see the map's OSM import log for details."))
 
     def color_substations_by(self) -> None:
@@ -691,7 +799,7 @@ class GridMapWidget(BaseDiagramWidget):
         diagram: MapDiagram = self.diagram
         dialog: ListSelectWindow = ListSelectWindow(title='Select association',
                                                     elements=['area', 'zone', 'country', 'community',
-                                                              'region', 'municipality', 'substation'],
+                                                              'region', 'municipality', 'substation', 'voltage level'],
                                                     parent=self)
         dialog.setModal(True)
         try:
@@ -699,7 +807,9 @@ class GridMapWidget(BaseDiagramWidget):
             selected: str | None = dialog.selected_object if is_dialog_available(dialog) else None
         finally:
             delete_dialog_safely(dialog=dialog)
-        if is_dialog_available(self) and is_dialog_available(self.gui) and self.circuit is circuit and self.diagram is diagram and selected is not None:
+        if is_dialog_available(self) and is_dialog_available(self.gui) and self.circuit is circuit and self.diagram is diagram and selected == 'voltage level':
+            self.colour_by_voltage(colour_substations=True, colour_lines=True)
+        elif is_dialog_available(self) and is_dialog_available(self.gui) and self.circuit is circuit and self.diagram is diagram and selected is not None:
             changed: bool = False
             for index, substation, graphic in self.get_substations():
                 if selected == 'area':
@@ -729,6 +839,121 @@ class GridMapWidget(BaseDiagramWidget):
                 self.gui.show_warning_toast(f"Nothing coloured, check the substations {selected} property.")
             else:
                 pass
+        else:
+            pass
+
+    def color_lines_by_voltage(self) -> None:
+        """Colour map lines by nominal voltage from the toolbar action.
+
+        :return: None.
+        """
+        self.colour_by_voltage(colour_substations=False, colour_lines=True)
+
+    def colour_by_voltage(self, colour_substations: bool = True, colour_lines: bool = True) -> None:
+        """Colour mapped substations, voltage levels and lines by nominal kV.
+
+        Substations use their highest known voltage; each displayed voltage
+        level keeps its own colour. HVDC lines use their DC link voltage.
+
+        :param colour_substations: Colour substations and their voltage levels.
+        :param colour_lines: Colour AC, DC and HVDC lines.
+        :return: None.
+        """
+        site_voltages: dict[str, float] = dict()
+        level_voltages: dict[str, float] = dict()
+        line_voltages: dict[str, float] = dict()
+        for level in self.circuit.voltage_levels:
+            if (level.substation is not None and self.graphics_manager.query(level.substation) is not None
+                    and math.isfinite(level.Vnom) and level.Vnom > 0.0):
+                level_voltages[level.idtag] = level.Vnom
+                site_voltages[level.substation.idtag] = max(site_voltages.get(level.substation.idtag, 0.0), level.Vnom)
+            else:
+                pass
+        for bus in self.circuit.buses:
+            if (bus.substation is not None and self.graphics_manager.query(bus.substation) is not None
+                    and not bus.internal and math.isfinite(bus.Vnom) and bus.Vnom > 0.0):
+                site_voltages[bus.substation.idtag] = max(site_voltages.get(bus.substation.idtag, 0.0), bus.Vnom)
+            else:
+                pass
+        for branches in (self.circuit.get_lines(), self.circuit.get_dc_lines(), self.circuit.get_hvdc()):
+            for branch in branches:
+                if self.graphics_manager.query(branch) is not None:
+                    voltage: float = 0.0
+                    if isinstance(branch, HvdcLine) and math.isfinite(branch.dc_link_voltage) and branch.dc_link_voltage > 0.0:
+                        voltage = branch.dc_link_voltage
+                    else:
+                        for bus in (branch.bus_from, branch.bus_to):
+                            if bus is not None and math.isfinite(bus.Vnom) and bus.Vnom > 0.0:
+                                voltage = max(voltage, bus.Vnom)
+                            else:
+                                pass
+                    if voltage > 0.0:
+                        line_voltages[branch.idtag] = voltage
+                    else:
+                        pass
+                else:
+                    pass
+        levels: set[float] = set(site_voltages.values())
+        levels.update(level_voltages.values())
+        levels.update(line_voltages.values())
+        palette: tuple[str, ...] = ('#ff0000', '#0000ff', '#00ff00', '#ffff00')
+        colours: dict[float, QColor] = dict()
+        for index, voltage in enumerate(sorted(levels, reverse=True)):
+            if index < len(palette):
+                colours[voltage] = QColor(palette[index])
+            else:
+                colours[voltage] = QColor.fromHsv((index * 137) % 360, 210, 230)
+        changed: bool = False
+        if colour_substations:
+            for _, substation, graphic in self.get_substations():
+                voltage = site_voltages.get(substation.idtag, None)
+                if voltage is not None and graphic is not None:
+                    border: QColor = QColor(colours[voltage])
+                    fill: QColor = QColor(border)
+                    fill.setAlpha(128)
+                    graphic.color = fill
+                    graphic.border_color = border
+                    graphic.hover_color = QColor(border)
+                    graphic.hover_color.setAlpha(180)
+                    graphic.set_default_color()
+                    changed = True
+                else:
+                    pass
+            for level in self.circuit.voltage_levels:
+                voltage = level_voltages.get(level.idtag, None)
+                graphic_level = self.graphics_manager.query(level)
+                if voltage is not None and isinstance(graphic_level, VoltageLevelGraphicItem):
+                    graphic_level.colorBorder = QColor(colours[voltage])
+                    graphic_level.colorInner = QColor(colours[voltage])
+                    graphic_level.colorInner.setAlpha(100)
+                    graphic_level.set_color(graphic_level.colorInner, graphic_level.colorBorder)
+                else:
+                    pass
+        else:
+            pass
+        if colour_lines:
+            for branches in (self.circuit.get_lines(), self.circuit.get_dc_lines(), self.circuit.get_hvdc()):
+                for branch in branches:
+                    voltage = line_voltages.get(branch.idtag, None)
+                    graphic_line = self.graphics_manager.query(branch)
+                    if voltage is not None and isinstance(graphic_line, MapLineContainer):
+                        if graphic_line.polyline is not None:
+                            tooltip: str = graphic_line.polyline.toolTip()
+                        elif graphic_line.segments_list:
+                            tooltip = graphic_line.segments_list[0].toolTip()
+                        else:
+                            tooltip = ''
+                        graphic_line.set_colour(color=colours[voltage], style=graphic_line.style, tool_tip=tooltip)
+                        changed = True
+                    else:
+                        pass
+        else:
+            pass
+        if not changed:
+            if colour_lines and not colour_substations:
+                self.gui.show_warning_toast(self.tr('No mapped lines have a known nominal voltage.'))
+            else:
+                self.gui.show_warning_toast(self.tr('No mapped devices have a known nominal voltage.'))
         else:
             pass
 

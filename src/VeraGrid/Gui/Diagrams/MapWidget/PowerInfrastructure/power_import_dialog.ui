@@ -1,85 +1,448 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='UTF-8'?>
 <ui version="4.0">
  <class>PowerImportDialog</class>
  <widget class="QDialog" name="PowerImportDialog">
-  <property name="geometry"><rect><x>0</x><y>0</y><width>430</width><height>360</height></rect></property>
-  <property name="minimumSize"><size><width>430</width><height>360</height></size></property>
-  <property name="maximumSize"><size><width>430</width><height>360</height></size></property>
-  <property name="windowTitle"><string>Import OSM power infrastructure</string></property>
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>560</width>
+    <height>580</height>
+   </rect>
+  </property>
+  <property name="minimumSize">
+   <size>
+    <width>560</width>
+    <height>580</height>
+   </size>
+  </property>
+  <property name="maximumSize">
+   <size>
+    <width>560</width>
+    <height>580</height>
+   </size>
+  </property>
+  <property name="windowTitle">
+   <string>Import OSM power infrastructure</string>
+  </property>
   <widget class="QFrame" name="settings_frame">
-   <property name="geometry"><rect><x>10</x><y>10</y><width>410</width><height>340</height></rect></property>
-   <property name="frameShape"><enum>QFrame::Shape::NoFrame</enum></property>
+   <property name="geometry">
+    <rect>
+     <x>10</x>
+     <y>10</y>
+     <width>540</width>
+     <height>560</height>
+    </rect>
+   </property>
+   <property name="frameShape">
+    <enum>QFrame::Shape::NoFrame</enum>
+   </property>
    <widget class="QLabel" name="description_label">
-    <property name="geometry"><rect><x>10</x><y>0</y><width>390</width><height>45</height></rect></property>
-    <property name="text"><string>Import power infrastructure into the current circuit. The initial area is the visible map.</string></property>
-    <property name="wordWrap"><bool>true</bool></property>
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>0</y>
+      <width>390</width>
+      <height>45</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Import power infrastructure into the current circuit. The initial area is the visible map.</string>
+    </property>
+    <property name="wordWrap">
+     <bool>true</bool>
+    </property>
    </widget>
    <widget class="QLabel" name="area_label">
-    <property name="geometry"><rect><x>10</x><y>48</y><width>275</width><height>40</height></rect></property>
-    <property name="wordWrap"><bool>true</bool></property>
-    <property name="text"><string>Selected map area</string></property>
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>48</y>
+      <width>275</width>
+      <height>40</height>
+     </rect>
+    </property>
+    <property name="wordWrap">
+     <bool>true</bool>
+    </property>
+    <property name="text">
+     <string>Selected map area</string>
+    </property>
    </widget>
    <widget class="QPushButton" name="edit_area_button">
-    <property name="geometry"><rect><x>295</x><y>53</y><width>105</width><height>28</height></rect></property>
-    <property name="text"><string>Edit area</string></property>
-    <property name="toolTip"><string>Select the import area on the map.</string></property>
+    <property name="geometry">
+     <rect>
+      <x>295</x>
+      <y>53</y>
+      <width>105</width>
+      <height>28</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Edit area</string>
+    </property>
+    <property name="toolTip">
+     <string>Select the import area on the map.</string>
+    </property>
    </widget>
    <widget class="QLabel" name="zoom_label">
-    <property name="geometry"><rect><x>10</x><y>103</y><width>250</width><height>26</height></rect></property>
-    <property name="text"><string>Vector tile zoom:</string></property>
-    <property name="buddy"><cstring>zoom_spinBox</cstring></property>
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>103</y>
+      <width>250</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Vector tile zoom:</string>
+    </property>
+    <property name="buddy">
+     <cstring>zoom_spinBox</cstring>
+    </property>
    </widget>
    <widget class="QSpinBox" name="zoom_spinBox">
-    <property name="geometry"><rect><x>285</x><y>103</y><width>115</width><height>26</height></rect></property>
-    <property name="toolTip"><string>Higher zoom levels include more detail and may require more tiles.</string></property>
-    <property name="maximum"><number>17</number></property>
+    <property name="geometry">
+     <rect>
+      <x>285</x>
+      <y>103</y>
+      <width>115</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="toolTip">
+     <string>Higher zoom levels include more detail and may require more tiles.</string>
+    </property>
+    <property name="maximum">
+     <number>17</number>
+    </property>
    </widget>
    <widget class="QLabel" name="waypoint_label">
-    <property name="geometry"><rect><x>10</x><y>143</y><width>265</width><height>26</height></rect></property>
-    <property name="text"><string>Skip intermediate waypoints:</string></property>
-    <property name="buddy"><cstring>waypoint_skip_spinBox</cstring></property>
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>143</y>
+      <width>265</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Skip intermediate waypoints:</string>
+    </property>
+    <property name="buddy">
+     <cstring>waypoint_skip_spinBox</cstring>
+    </property>
    </widget>
    <widget class="QSpinBox" name="waypoint_skip_spinBox">
-    <property name="geometry"><rect><x>285</x><y>143</y><width>115</width><height>26</height></rect></property>
-    <property name="suffix"><string> %</string></property>
-    <property name="maximum"><number>100</number></property>
+    <property name="geometry">
+     <rect>
+      <x>285</x>
+      <y>143</y>
+      <width>115</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="suffix">
+     <string> %</string>
+    </property>
+    <property name="maximum">
+     <number>100</number>
+    </property>
    </widget>
    <widget class="QLabel" name="aggressiveness_label">
-    <property name="geometry"><rect><x>10</x><y>183</y><width>160</width><height>26</height></rect></property>
-    <property name="text"><string>Connection aggressiveness:</string></property>
-    <property name="buddy"><cstring>aggressiveness_comboBox</cstring></property>
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>183</y>
+      <width>160</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Connection aggressiveness:</string>
+    </property>
+    <property name="buddy">
+     <cstring>aggressiveness_comboBox</cstring>
+    </property>
    </widget>
    <widget class="QComboBox" name="aggressiveness_comboBox">
-    <property name="geometry"><rect><x>175</x><y>183</y><width>225</width><height>26</height></rect></property>
-    <property name="toolTip"><string>Matching OSM lines: connect fragments sharing an ID. Conservative: also connect to a unique compatible substation. Nearest: connect to the nearest compatible station or line endpoint. Exact mapped connections are always kept.</string></property>
-    <property name="currentIndex"><number>1</number></property>
-    <item><property name="text"><string>Matching OSM lines only</string></property></item>
-    <item><property name="text"><string>Conservative</string></property></item>
-    <item><property name="text"><string>Nearest compatible endpoints</string></property></item>
+    <property name="geometry">
+     <rect>
+      <x>175</x>
+      <y>183</y>
+      <width>225</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="toolTip">
+     <string>Matching OSM lines: connect fragments sharing an ID. Conservative: also connect to a unique compatible substation. Nearest: connect to the nearest compatible station or line endpoint. Exact mapped connections are always kept.</string>
+    </property>
+    <property name="currentIndex">
+     <number>1</number>
+    </property>
+    <item>
+     <property name="text">
+      <string>Matching OSM lines only</string>
+     </property>
+    </item>
+    <item>
+     <property name="text">
+      <string>Conservative</string>
+     </property>
+    </item>
+    <item>
+     <property name="text">
+      <string>Nearest compatible endpoints</string>
+     </property>
+    </item>
    </widget>
    <widget class="QLabel" name="snap_label">
-    <property name="geometry"><rect><x>10</x><y>223</y><width>265</width><height>26</height></rect></property>
-    <property name="text"><string>Maximum endpoint connection distance:</string></property>
-    <property name="buddy"><cstring>snap_distance_spinBox</cstring></property>
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>223</y>
+      <width>265</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Maximum endpoint connection distance:</string>
+    </property>
+    <property name="buddy">
+     <cstring>snap_distance_spinBox</cstring>
+    </property>
    </widget>
    <widget class="QSpinBox" name="snap_distance_spinBox">
-    <property name="geometry"><rect><x>285</x><y>223</y><width>115</width><height>26</height></rect></property>
-    <property name="toolTip"><string>Maximum distance for the selected connection policy. Set to zero to disable proximity matching.</string></property>
-    <property name="suffix"><string> m</string></property>
-    <property name="maximum"><number>10000</number></property>
-    <property name="value"><number>50</number></property>
+    <property name="geometry">
+     <rect>
+      <x>285</x>
+      <y>223</y>
+      <width>115</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="toolTip">
+     <string>Maximum distance for the selected connection policy. Set to zero to disable proximity matching.</string>
+    </property>
+    <property name="suffix">
+     <string> m</string>
+    </property>
+    <property name="maximum">
+     <number>10000</number>
+    </property>
+    <property name="value">
+     <number>50</number>
+    </property>
    </widget>
    <widget class="QDialogButtonBox" name="button_box">
-    <property name="geometry"><rect><x>10</x><y>295</y><width>390</width><height>32</height></rect></property>
-    <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
-    <property name="standardButtons"><set>QDialogButtonBox::StandardButton::Cancel|QDialogButtonBox::StandardButton::Ok</set></property>
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>515</y>
+      <width>520</width>
+      <height>32</height>
+     </rect>
+    </property>
+    <property name="orientation">
+     <enum>Qt::Orientation::Horizontal</enum>
+    </property>
+    <property name="standardButtons">
+     <set>QDialogButtonBox::StandardButton::Cancel|QDialogButtonBox::StandardButton::Ok</set>
+    </property>
+   </widget>
+   <widget class="QLabel" name="distance_label">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>307</y>
+      <width>300</width>
+      <height>28</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Maximum connection distance:</string>
+    </property>
+    <property name="buddy">
+     <cstring>distance_spinBox</cstring>
+    </property>
+   </widget>
+   <widget class="QDoubleSpinBox" name="distance_spinBox">
+    <property name="geometry">
+     <rect>
+      <x>360</x>
+      <y>307</y>
+      <width>170</width>
+      <height>28</height>
+     </rect>
+    </property>
+    <property name="suffix">
+     <string> km</string>
+    </property>
+    <property name="decimals">
+     <number>3</number>
+    </property>
+    <property name="minimum">
+     <double>0.001</double>
+    </property>
+    <property name="maximum">
+     <double>20015.000</double>
+    </property>
+    <property name="value">
+     <double>10.000</double>
+    </property>
+   </widget>
+   <widget class="QLabel" name="template_label">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>347</y>
+      <width>190</width>
+      <height>28</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Line or cable template:</string>
+    </property>
+    <property name="buddy">
+     <cstring>template_comboBox</cstring>
+    </property>
+   </widget>
+   <widget class="QComboBox" name="template_comboBox">
+    <property name="geometry">
+     <rect>
+      <x>200</x>
+      <y>347</y>
+      <width>330</width>
+      <height>28</height>
+     </rect>
+    </property>
+    <property name="toolTip">
+     <string>Only candidates compatible with the selected catalogue template can use it.</string>
+    </property>
+   </widget>
+   <widget class="QCheckBox" name="include_inactive_checkBox">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>391</y>
+      <width>520</width>
+      <height>28</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Include inactive equipment when identifying islands</string>
+    </property>
+    <property name="checked">
+     <bool>true</bool>
+    </property>
+    <property name="toolTip">
+     <string>Useful for OSM imports, whose equipment is initially inactive.</string>
+    </property>
+   </widget>
+   <widget class="QCheckBox" name="include_links_checkBox">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>426</y>
+      <width>520</width>
+      <height>28</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Treat HVDC and converter links as connections</string>
+    </property>
+    <property name="checked">
+     <bool>true</bool>
+    </property>
+    <property name="toolTip">
+     <string>Clear this to keep separate AC synchronous islands distinct across HVDC and VSC links.</string>
+    </property>
+   </widget>
+   <widget class="QCheckBox" name="repair_after_import_checkBox">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>270</y>
+      <width>520</width>
+      <height>28</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Connect islands and repair data after import</string>
+    </property>
+    <property name="toolTip">
+     <string>Repairs apply to the current circuit; inferred equipment is inactive until reviewed.</string>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="connect_only_button">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>475</y>
+      <width>250</width>
+      <height>28</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>Connect and repair current circuit</string>
+    </property>
+   </widget>
+   <widget class="QLabel" name="repair_note_label">
+    <property name="geometry">
+     <rect>
+      <x>10</x>
+      <y>453</y>
+      <width>520</width>
+      <height>18</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>New lines and transformers remain inactive until reviewed.</string>
+    </property>
    </widget>
   </widget>
  </widget>
- <tabstops><tabstop>edit_area_button</tabstop><tabstop>zoom_spinBox</tabstop><tabstop>waypoint_skip_spinBox</tabstop><tabstop>aggressiveness_comboBox</tabstop><tabstop>snap_distance_spinBox</tabstop><tabstop>button_box</tabstop></tabstops>
- <resources/>
+ <tabstops>
+  <tabstop>edit_area_button</tabstop>
+  <tabstop>zoom_spinBox</tabstop>
+  <tabstop>waypoint_skip_spinBox</tabstop>
+  <tabstop>aggressiveness_comboBox</tabstop>
+  <tabstop>snap_distance_spinBox</tabstop>
+  <tabstop>button_box</tabstop>
+ </tabstops>
+ <resources />
  <connections>
-  <connection><sender>button_box</sender><signal>accepted()</signal><receiver>PowerImportDialog</receiver><slot>accept()</slot><hints><hint type="sourcelabel"><x>250</x><y>180</y></hint><hint type="destinationlabel"><x>200</x><y>210</y></hint></hints></connection>
-  <connection><sender>button_box</sender><signal>rejected()</signal><receiver>PowerImportDialog</receiver><slot>reject()</slot><hints><hint type="sourcelabel"><x>330</x><y>180</y></hint><hint type="destinationlabel"><x>210</x><y>210</y></hint></hints></connection>
+  <connection>
+   <sender>button_box</sender>
+   <signal>accepted()</signal>
+   <receiver>PowerImportDialog</receiver>
+   <slot>accept()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>250</x>
+     <y>180</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>200</x>
+     <y>210</y>
+    </hint>
+   </hints>
+  </connection>
+  <connection>
+   <sender>button_box</sender>
+   <signal>rejected()</signal>
+   <receiver>PowerImportDialog</receiver>
+   <slot>reject()</slot>
+   <hints>
+    <hint type="sourcelabel">
+     <x>330</x>
+     <y>180</y>
+    </hint>
+    <hint type="destinationlabel">
+     <x>210</x>
+     <y>210</y>
+    </hint>
+   </hints>
+  </connection>
  </connections>
 </ui>
