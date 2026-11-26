@@ -53,7 +53,14 @@ class MapSettingsWindow(QDialog):
                              (MapLayer.Roads, self.tr('Roads')),
                              (MapLayer.Borders, self.tr('Borders')),
                              (MapLayer.Labels, self.tr('Labels')),
-                             (MapLayer.Maritime, self.tr('Maritime routes and borders'))):
+                             (MapLayer.Maritime, self.tr('Maritime routes and borders')),
+                             (MapLayer.Railways, self.tr('Railways')),
+                             (MapLayer.PowerLines, self.tr('Power lines and towers')),
+                             (MapLayer.PowerSites, self.tr('Substations and power plants')),
+                             (MapLayer.Petroleum, self.tr('Oil and gas infrastructure')),
+                             (MapLayer.Telecoms, self.tr('Telecommunications infrastructure')),
+                             (MapLayer.WaterInfrastructure, self.tr('Water infrastructure')),
+                             (MapLayer.OtherPipelines, self.tr('Other pipelines'))):
             checkbox: QCheckBox = QCheckBox(title, self.layers_group)
             layers_layout.addWidget(checkbox)
             self.layer_checkboxes.append((layer, checkbox))
@@ -98,8 +105,8 @@ class MapSettingsWindow(QDialog):
             with QSignalBlocker(checkbox):
                 checkbox.setChecked(bool(MapLayer(self.editor.diagram.map_layers) & layer))
             if isinstance(source, OpenFreeMapTiles):
-                checkbox.setEnabled(source.style == MapStyle.Colour or layer not in (MapLayer.Land, MapLayer.Buildings))
-                if source.style != MapStyle.Colour and layer in (MapLayer.Land, MapLayer.Buildings):
+                checkbox.setEnabled(source.style in (MapStyle.Colour, MapStyle.OSM) or layer not in (MapLayer.Land, MapLayer.Buildings))
+                if source.style in (MapStyle.Light, MapStyle.Dark) and layer in (MapLayer.Land, MapLayer.Buildings):
                     checkbox.setToolTip(self.tr('This layer is not drawn in the selected map style.'))
                 else:
                     checkbox.setToolTip('')

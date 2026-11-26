@@ -488,6 +488,10 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
     assert not MapLayer(first.diagram.map_layers) & MapLayer.Roads
     assert first.map.tile_src.tiles_dir != old_cache
     assert MapLayer(second.diagram.map_layers) & MapLayer.Roads
+    power_checkbox: QtWidgets.QCheckBox = next(box for layer, box in settings.layer_checkboxes if layer == MapLayer.PowerLines)
+    power_checkbox.setChecked(True)
+    assert MapLayer(first.diagram.map_layers) & MapLayer.PowerLines
+    assert not MapLayer(second.diagram.map_layers) & MapLayer.PowerLines
     assert not first.substation_names_action.isChecked()
     first.substation_names_action.trigger()
     assert first.diagram.show_substation_names
@@ -507,6 +511,7 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
     assert not reloaded.diagrams[1].show_substation_names
     assert reloaded.diagrams[0].tile_source == first.diagram.tile_source
     assert not MapLayer(reloaded.diagrams[0].map_layers) & MapLayer.Roads
+    assert MapLayer(reloaded.diagrams[0].map_layers) & MapLayer.PowerLines
     assert not reloaded.diagrams[0].automatic_device_scaling
     assert reloaded.diagrams[1].automatic_device_scaling
     gui.remove_all_diagrams()
@@ -518,6 +523,7 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
                                                if layer == MapLayer.Roads)
     assert not restored_roads.isChecked()
     assert not restored.map.tile_src.layers & MapLayer.Roads
+    assert restored.map.tile_src.layers & MapLayer.PowerLines
     assert not restored.automatic_scaling_action.isChecked()
     assert restored.presets_menu_button.isEnabled()
     gui.stop_all_threads()

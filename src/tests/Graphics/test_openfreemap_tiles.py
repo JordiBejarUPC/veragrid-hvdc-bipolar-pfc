@@ -63,13 +63,15 @@ def test_vector_overzoom_crops_parent_data_instead_of_stretching_the_whole_tile(
     assert right.pixelColor(128, 128) == renderer.colours.land
 
 
-def test_vector_water_layer_can_be_hidden() -> None:
+@pytest.mark.parametrize('style', (MapStyle.Colour, MapStyle.OSM))
+def test_vector_water_layer_can_be_hidden(style: MapStyle) -> None:
     """A disabled water layer leaves the land background visible.
 
+    :param style: Detailed vector map palette.
     :return: None.
     """
     app: object = ensure_qapplication()
-    renderer: VectorTileRenderer = VectorTileRenderer(MapStyle.Colour, MapLayer(63) & ~MapLayer.Water)
+    renderer: VectorTileRenderer = VectorTileRenderer(style, MapLayer(63) & ~MapLayer.Water)
     image: QImage = QImage.fromData(renderer.render(water_tile(), 0, 0, 0, 0))
     assert app is not None
     assert image.pixelColor(16, 16) == renderer.colours.land
@@ -239,6 +241,31 @@ def test_cached_gzipped_vectors_render_offline_and_overzoom(tmp_path: Path) -> N
     assert image.pixelColor(128, 128) == VectorTileRenderer(MapStyle.Dark).colours.water
 
 
+def test_cached_power_overlay_can_be_switched_independently(tmp_path: Path) -> None:
+    """Render cached infrastructure only when its layer is enabled.
+
+    :param tmp_path: Isolated map cache.
+    :return: None.
+    """
+    app: object = ensure_qapplication()
+    template: str = 'https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf'
+    (tmp_path / 'tilejson.json').write_text(json.dumps(dict(tiles=list((template,)), maxzoom=0)))
+    revision: str = hashlib.sha256(template.encode('utf-8')).hexdigest()[:16]
+    base_path: Path = tmp_path / revision / '0' / '0' / '0.pbf'
+    base_path.parent.mkdir(parents=True)
+    base_path.write_bytes(b'')
+    overlay_path: Path = tmp_path / 'openinframap' / 'power' / '0' / '0' / '0.pbf'
+    overlay_path.parent.mkdir(parents=True)
+    overlay_path.write_bytes(b'\x1a\x35\x0a\x0apower_line' + water_tile()[9:])
+    enabled: VectorTileWorker = VectorTileWorker(0, queue.Queue(), str(tmp_path), MapStyle.OSM, MapLayer.PowerLines)
+    disabled: VectorTileWorker = VectorTileWorker(1, queue.Queue(), str(tmp_path), MapStyle.OSM, MapLayer.PowerSites)
+    enabled_image: QImage = QImage.fromData(enabled.render_tile(0, 0, 0))
+    disabled_image: QImage = QImage.fromData(disabled.render_tile(0, 0, 0))
+    assert app is not None
+    assert enabled_image.pixelColor(16, 16) != disabled_image.pixelColor(16, 16)
+    assert disabled_image.pixelColor(16, 16) == disabled._renderer.colours.land
+
+
 def test_tile_metadata_rejects_unexpected_hosts(tmp_path: Path) -> None:
     """
     Download metadata cannot redirect the tile worker to arbitrary services.
@@ -286,7 +313,9 @@ def test_provider_prototypes_copy_and_shutdown_without_network(tmp_path: Path) -
     app: object = ensure_qapplication()
     sources: list[Tiles] = create_map_tile_sources(str(tmp_path))
     assert app is not None
-    assert len(sources) == 4
+    assert len(sources) == 5
+    assert isinstance(sources[4], OpenFreeMapTiles)
+    assert sources[4].style == MapStyle.OSM
     assert all(len(source.workers) == 0 for source in sources)
     prototype: OpenFreeMapTiles = sources[2]
     assert prototype.style == MapStyle.Dark

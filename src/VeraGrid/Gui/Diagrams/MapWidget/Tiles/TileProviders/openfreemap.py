@@ -36,7 +36,7 @@ class OpenFreeMapTiles(MercatorTiles):
                          name='OpenFreeMap ' + style.name,
                          tile_set_short_name='OpenFreeMap ' + style.name,
                          tile_servers=list(('https://tiles.openfreemap.org',)),
-                         attribution='© OpenMapTiles © OpenStreetMap contributors',
+                         attribution='© OpenMapTiles © OpenInfraMap © OpenStreetMap contributors',
                          start_workers=False)
         bridge: TileCallbackBridge | None = self.tile_callback_bridge
         if start_workers and bridge is not None:
@@ -67,7 +67,7 @@ def create_map_tile_sources(cache_dir: str) -> list[Tiles]:
     Build the keyless desktop provider choices without starting network workers.
 
     :param cache_dir: Existing map cache root.
-    :return: Colour, light, dark and OpenStreetMap provider prototypes.
+    :return: Vector palette and OpenStreetMap raster provider prototypes.
     """
     return list((
         # Avoid reusing colour tiles rendered with maritime lines.
@@ -76,4 +76,5 @@ def create_map_tile_sources(cache_dir: str) -> list[Tiles]:
         OpenFreeMapTiles(os.path.join(cache_dir, 'openfreemap_light_clean'), MapStyle.Light, False),
         OpenFreeMapTiles(os.path.join(cache_dir, 'openfreemap_dark_clean'), MapStyle.Dark, False),
         MercatorTiles(tiles_dir=os.path.join(cache_dir, 'osm'), max_zoom=20, start_workers=False),
+        OpenFreeMapTiles(os.path.join(cache_dir, 'openfreemap_osm'), MapStyle.OSM, False),
     ))

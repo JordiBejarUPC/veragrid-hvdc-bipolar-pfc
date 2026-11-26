@@ -18,6 +18,7 @@ class MapStyle(Enum):
     Colour = 'colour'
     Light = 'light'
     Dark = 'dark'
+    OSM = 'osm'
 
 
 class MapLayer(IntFlag):
@@ -30,6 +31,13 @@ class MapLayer(IntFlag):
     Borders = 16
     Labels = 32
     Maritime = 64
+    PowerLines = 128
+    PowerSites = 256
+    Petroleum = 512
+    Telecoms = 1024
+    WaterInfrastructure = 2048
+    OtherPipelines = 4096
+    Railways = 8192
 
 
 class MapColours:
@@ -50,6 +58,9 @@ class MapColours:
         elif style == MapStyle.Light:
             values = ('#fafafa', '#e5eaed', '#fafafa', '#fafafa', '#fafafa',
                       '#e2e5e7', '#dedfe0', '#c5cacf', '#6f7982', '#fafafa')
+        elif style == MapStyle.OSM:
+            values = ('#f2efe9', '#aad3df', '#cdebb0', '#e5e0d8', '#d9d0c9',
+                      '#ffffff', '#f6c98e', '#9e8c9c', '#333333', '#ffffff')
         else:
             values = ('#f3efdf', '#abcddd', '#c9ddba', '#e8e3d8', '#d6cbbd',
                       '#ffffff', '#e7bc72', '#a59ba5', '#454545', '#faf8ef')
@@ -153,7 +164,7 @@ class VectorTileRenderer:
         self.layers: MapLayer = layers
 
     def render(self, payload: bytes, level: int, source_level: int,
-               x: int, y: int) -> bytes:
+               x: int, y: int, infrastructure: list[tuple[bytes, int]] | None = None) -> bytes:
         """
         Decode and draw a source vector tile, cropping for overzoom as needed.
 
@@ -162,6 +173,7 @@ class VectorTileRenderer:
         :param source_level: Available vector data zoom (usually at most 14).
         :param x: Requested desktop tile column.
         :param y: Requested desktop tile row.
+        :param infrastructure: Optional OpenInfraMap tiles and their source zooms.
         :return: PNG bytes; failures propagate to the tile worker's error handler.
         """
         layers: dict[str, Any] = decode(payload)
@@ -175,7 +187,7 @@ class VectorTileRenderer:
         try:
             # Draw broad surfaces before roads and boundaries, then add labels.
             layer_names: tuple[str, ...]
-            if self.style == MapStyle.Colour:
+            if self.style in (MapStyle.Colour, MapStyle.OSM):
                 layer_names = ('landcover', 'landuse', 'park', 'water', 'waterway',
                                'building', 'aeroway', 'transportation', 'boundary')
             else:
@@ -187,7 +199,8 @@ class VectorTileRenderer:
                 layer_enabled: bool = ((layer_name in ('landcover', 'landuse', 'park') and bool(self.layers & MapLayer.Land))
                                        or (layer_name in ('water', 'waterway') and bool(self.layers & MapLayer.Water))
                                        or (layer_name == 'building' and bool(self.layers & MapLayer.Buildings))
-                                       or (layer_name in ('aeroway', 'transportation') and bool(self.layers & MapLayer.Roads))
+                                       or (layer_name == 'aeroway' and bool(self.layers & MapLayer.Roads))
+                                       or (layer_name == 'transportation' and bool(self.layers & (MapLayer.Roads | MapLayer.Railways)))
                                        or (layer_name == 'boundary' and bool(self.layers & MapLayer.Borders)))
                 if layer is not None and layer_enabled:
                     extent: int = layer.get('extent', 4096)
@@ -202,6 +215,11 @@ class VectorTileRenderer:
                     pass
             if self.layers & MapLayer.Labels:
                 self.draw_labels(painter, layers, factor, offset_x, offset_y, level)
+            else:
+                pass
+            if infrastructure is not None:
+                for overlay, overlay_level in infrastructure:
+                    self.draw_infrastructure(painter, overlay, level, overlay_level, x, y)
             else:
                 pass
         finally:
@@ -233,15 +251,23 @@ class VectorTileRenderer:
         geometry: dict[str, Any] = feature.get('geometry', dict())
         properties: dict[str, Any] = feature.get('properties', dict())
         feature_class: str = properties.get('class', '')
+        if layer_name == 'transportation':
+            railway: bool = feature_class in ('rail', 'transit')
+            if (railway and not self.layers & MapLayer.Railways) or (not railway and not self.layers & MapLayer.Roads):
+                return
+            else:
+                pass
+        else:
+            pass
         if (not self.layers & MapLayer.Maritime and
                 ((layer_name == 'transportation' and feature_class == 'ferry')
                  or (layer_name == 'boundary' and properties.get('maritime', 0) == 1))):
             return
         else:
             pass
-        if self.style != MapStyle.Colour:
+        if self.style in (MapStyle.Light, MapStyle.Dark):
             # Hide local roads, ferries and administrative detail before building paths.
-            if (layer_name == 'transportation' and feature_class not in ('motorway', 'trunk', 'primary')
+            if (layer_name == 'transportation' and feature_class not in ('motorway', 'trunk', 'primary', 'rail', 'transit')
                     and not (feature_class == 'ferry' and self.layers & MapLayer.Maritime)):
                 return
             elif layer_name == 'boundary' and properties.get('admin_level', 2) != 2:
@@ -266,7 +292,10 @@ class VectorTileRenderer:
         elif layer_name in ('landcover', 'park'):
             colour = self.colours.park
         elif layer_name == 'transportation':
-            if feature_class in ('motorway', 'trunk', 'primary', 'secondary'):
+            if feature_class in ('rail', 'transit'):
+                colour = self.colours.border
+                width = 1.2
+            elif feature_class in ('motorway', 'trunk', 'primary', 'secondary'):
                 colour = self.colours.motorway
                 width = max(1.0, min(6.0, (level - 5) * 0.5))
             elif feature_class in ('path', 'track', 'service', 'minor', 'tertiary', 'street'):
@@ -280,7 +309,7 @@ class VectorTileRenderer:
             width = 0.6
         else:
             pass
-        if self.style != MapStyle.Colour:
+        if self.style in (MapStyle.Light, MapStyle.Dark):
             width = min(width, 0.8)
         else:
             pass
@@ -291,9 +320,56 @@ class VectorTileRenderer:
             pen: QPen = QPen(colour, width, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
             if layer_name == 'boundary':
                 pen.setStyle(Qt.PenStyle.DashLine)
+            elif layer_name == 'transportation' and feature_class in ('rail', 'transit'):
+                pen.setStyle(Qt.PenStyle.DashLine)
             else:
                 pass
             painter.strokePath(path, pen)
+
+    def draw_infrastructure(self, painter: QPainter, payload: bytes, level: int,
+                            source_level: int, x: int, y: int) -> None:
+        """Draw infrastructure geometries over the basemap.
+
+        :param painter: Active tile painter.
+        :param payload: OpenInfraMap vector tile.
+        :param level: Requested zoom.
+        :param source_level: Infrastructure source zoom.
+        :param x: Requested tile column.
+        :param y: Requested tile row.
+        :return: None.
+        """
+        factor: int = 2 ** (level - source_level)
+        layers: dict[str, Any] = decode(payload)
+        for name, layer in layers.items():
+            enabled: bool = ((name in ('power_line', 'power_tower', 'power_portal_way') and bool(self.layers & MapLayer.PowerLines))
+                             or (name.startswith('power_') and name not in ('power_line', 'power_tower', 'power_portal_way') and bool(self.layers & MapLayer.PowerSites))
+                             or (name.startswith('petroleum_') and bool(self.layers & MapLayer.Petroleum))
+                             or (name.startswith('telecoms_') and bool(self.layers & MapLayer.Telecoms))
+                             or (name in ('water_pipeline', 'water_reservoir', 'water_reservoir_point', 'water_well', 'pumping_station_polygon', 'pumping_station_point', 'pressurised_waterway') and bool(self.layers & MapLayer.WaterInfrastructure))
+                             or (name == 'other_pipeline' and bool(self.layers & MapLayer.OtherPipelines)))
+            if enabled and layer.get('extent', 0) > 0:
+                colour: QColor = QColor('#d04b39' if name.startswith('power_') else '#8264a8')
+                scale: float = 256.0 * factor / layer['extent']
+                offset_x: float = float((x % factor) * 256)
+                offset_y: float = float((y % factor) * 256)
+                painter.setPen(QPen(colour, 1.5))
+                painter.setBrush(colour)
+                for feature in layer.get('features', list()):
+                    geometry: dict[str, Any] = feature.get('geometry', dict())
+                    if geometry.get('type', '') == 'Point':
+                        coordinates: list[Any] = geometry.get('coordinates', list())
+                        if len(coordinates) == 2:
+                            painter.drawEllipse(QPointF(coordinates[0] * scale - offset_x, coordinates[1] * scale - offset_y), 3.0, 3.0)
+                        else:
+                            pass
+                    else:
+                        path: QPainterPath = geometry_path(geometry, scale, offset_x, offset_y)
+                        if geometry.get('type', '') in ('Polygon', 'MultiPolygon'):
+                            painter.drawPath(path)
+                        else:
+                            painter.strokePath(path, QPen(colour, 1.5))
+            else:
+                pass
 
     def draw_labels(self, painter: QPainter, layers: dict[str, Any], factor: int,
                     offset_x: float, offset_y: float, level: int) -> None:
@@ -310,7 +386,7 @@ class VectorTileRenderer:
         # shortcut: labels collide per tile, use a viewport label pass if cross-tile placement is required.
         occupied: list[QRectF] = [QRectF() for _ in range(128)]
         count: int = 0
-        label_layers: tuple[str, ...] = ('place', 'water_name', 'transportation_name') if self.style == MapStyle.Colour else ('place',)
+        label_layers: tuple[str, ...] = ('place', 'water_name', 'transportation_name') if self.style in (MapStyle.Colour, MapStyle.OSM) else ('place',)
         layer_name: str
         for layer_name in label_layers:
             layer: dict[str, Any] | None = layers.get(layer_name, None)
@@ -329,7 +405,7 @@ class VectorTileRenderer:
                     feature_class: str = properties.get('class', '')
                     show_label: bool = (not (layer_name == 'transportation_name' and feature_class == 'ferry'
                                              and not self.layers & MapLayer.Maritime)
-                                        and (self.style == MapStyle.Colour
+                                        and (self.style in (MapStyle.Colour, MapStyle.OSM)
                                              or (feature_class == 'country' and level <= 7)
                                              or (feature_class in ('state', 'city') and level >= 5)
                                              or (feature_class == 'town' and level >= 10)))
