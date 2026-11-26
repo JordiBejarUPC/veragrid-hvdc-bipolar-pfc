@@ -743,7 +743,7 @@ class Ui_mainWindow(object):
         self.tabWidget_6.setSizePolicy(sizePolicy)
         self.tab_4 = QWidget()
         self.tab_4.setObjectName(u"tab_4")
-        self.tab_4.setGeometry(QRect(0, 0, 400, 387))
+        self.tab_4.setGeometry(QRect(0, 0, 400, 502))
         self.verticalLayout_38 = QVBoxLayout(self.tab_4)
         self.verticalLayout_38.setObjectName(u"verticalLayout_38")
         self.verticalLayout_38.setContentsMargins(4, 4, 0, 4)
@@ -793,7 +793,7 @@ class Ui_mainWindow(object):
         self.tabWidget_6.addItem(self.tab_4, icon38, u"Diagrams")
         self.tab_17 = QWidget()
         self.tab_17.setObjectName(u"tab_17")
-        self.tab_17.setGeometry(QRect(0, 0, 98, 95))
+        self.tab_17.setGeometry(QRect(0, 0, 400, 502))
         self.verticalLayout_48 = QVBoxLayout(self.tab_17)
         self.verticalLayout_48.setObjectName(u"verticalLayout_48")
         self.verticalLayout_48.setContentsMargins(4, 1, 4, 0)
@@ -827,7 +827,7 @@ class Ui_mainWindow(object):
         self.tabWidget_6.addItem(self.tab_17, icon97, u"Multiverse")
         self.tab = QWidget()
         self.tab.setObjectName(u"tab")
-        self.tab.setGeometry(QRect(0, 0, 98, 70))
+        self.tab.setGeometry(QRect(0, 0, 400, 502))
         self.verticalLayout = QVBoxLayout(self.tab)
         self.verticalLayout.setObjectName(u"verticalLayout")
         self.verticalLayout.setContentsMargins(4, 1, 4, 1)
@@ -1310,7 +1310,7 @@ class Ui_mainWindow(object):
         self.toolBox_3.setMinimumSize(QSize(240, 0))
         self.toolBox_3Page1 = QWidget()
         self.toolBox_3Page1.setObjectName(u"toolBox_3Page1")
-        self.toolBox_3Page1.setGeometry(QRect(0, 0, 281, 523))
+        self.toolBox_3Page1.setGeometry(QRect(0, 0, 281, 534))
         self.verticalLayout_28 = QVBoxLayout(self.toolBox_3Page1)
         self.verticalLayout_28.setObjectName(u"verticalLayout_28")
         self.verticalLayout_28.setContentsMargins(0, 0, 6, 0)
@@ -1333,7 +1333,7 @@ class Ui_mainWindow(object):
         self.toolBox_3.addItem(self.toolBox_3Page1, icon109, u"Results")
         self.toolBox_3Page2 = QWidget()
         self.toolBox_3Page2.setObjectName(u"toolBox_3Page2")
-        self.toolBox_3Page2.setGeometry(QRect(0, 0, 98, 88))
+        self.toolBox_3Page2.setGeometry(QRect(0, 0, 86, 88))
         self.verticalLayout_44 = QVBoxLayout(self.toolBox_3Page2)
         self.verticalLayout_44.setObjectName(u"verticalLayout_44")
         self.verticalLayout_44.setContentsMargins(0, 0, 6, 0)
@@ -5150,10 +5150,7 @@ class Ui_mainWindow(object):
         self.progress_frame.setFrameShadow(QFrame.Shadow.Raised)
         self.gridLayout_7 = QGridLayout(self.progress_frame)
         self.gridLayout_7.setObjectName(u"gridLayout_7")
-        self.verticalSpacer = QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
-
-        self.gridLayout_7.addItem(self.verticalSpacer, 0, 3, 1, 1)
-
+        self.gridLayout_7.setContentsMargins(-1, 4, -1, -1)
         self.unlockButton = QPushButton(self.progress_frame)
         self.unlockButton.setObjectName(u"unlockButton")
         self.unlockButton.setMaximumSize(QSize(24, 16777215))
@@ -5163,6 +5160,22 @@ class Ui_mainWindow(object):
         self.unlockButton.setFlat(True)
 
         self.gridLayout_7.addWidget(self.unlockButton, 6, 4, 1, 1)
+
+        self.cancelButton = QPushButton(self.progress_frame)
+        self.cancelButton.setObjectName(u"cancelButton")
+        self.cancelButton.setMinimumSize(QSize(0, 24))
+        self.cancelButton.setMaximumSize(QSize(24, 16777215))
+        self.cancelButton.setFont(font)
+        self.cancelButton.setIcon(icon46)
+        self.cancelButton.setFlat(True)
+
+        self.gridLayout_7.addWidget(self.cancelButton, 6, 5, 1, 1)
+
+        self.progress_label = QLabel(self.progress_frame)
+        self.progress_label.setObjectName(u"progress_label")
+        self.progress_label.setFont(font)
+
+        self.gridLayout_7.addWidget(self.progress_label, 0, 0, 1, 5)
 
         self.progressBar = QProgressBar(self.progress_frame)
         self.progressBar.setObjectName(u"progressBar")
@@ -5178,23 +5191,7 @@ class Ui_mainWindow(object):
         self.progressBar.setValue(20)
         self.progressBar.setInvertedAppearance(False)
 
-        self.gridLayout_7.addWidget(self.progressBar, 6, 3, 1, 1)
-
-        self.progress_label = QLabel(self.progress_frame)
-        self.progress_label.setObjectName(u"progress_label")
-        self.progress_label.setFont(font)
-
-        self.gridLayout_7.addWidget(self.progress_label, 3, 3, 1, 1)
-
-        self.cancelButton = QPushButton(self.progress_frame)
-        self.cancelButton.setObjectName(u"cancelButton")
-        self.cancelButton.setMinimumSize(QSize(0, 24))
-        self.cancelButton.setMaximumSize(QSize(24, 16777215))
-        self.cancelButton.setFont(font)
-        self.cancelButton.setIcon(icon46)
-        self.cancelButton.setFlat(True)
-
-        self.gridLayout_7.addWidget(self.cancelButton, 6, 5, 1, 1)
+        self.gridLayout_7.addWidget(self.progressBar, 6, 0, 1, 4)
 
 
         self.verticalLayout_49.addWidget(self.progress_frame)
@@ -5234,7 +5231,7 @@ class Ui_mainWindow(object):
         mainWindow.setMenuBar(self.menuBar)
         self.toolBar = QToolBar(mainWindow)
         self.toolBar.setObjectName(u"toolBar")
-        self.toolBar.setMovable(False)
+        self.toolBar.setMovable(True)
         self.toolBar.setIconSize(QSize(26, 26))
         self.toolBar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
         self.toolBar.setFloatable(False)
@@ -6822,11 +6819,11 @@ class Ui_mainWindow(object):
         self.settingsTabWidget.setTabText(self.settingsTabWidget.indexOf(self.serverTab), QCoreApplication.translate("mainWindow", u"Server", None))
         self.mainTabWidget.setTabText(self.mainTabWidget.indexOf(self.SettingsTab), QCoreApplication.translate("mainWindow", u"Settings", None))
         self.unlockButton.setText("")
-        self.progress_label.setText("")
 #if QT_CONFIG(tooltip)
         self.cancelButton.setToolTip(QCoreApplication.translate("mainWindow", u"Cancel process", None))
 #endif // QT_CONFIG(tooltip)
         self.cancelButton.setText("")
+        self.progress_label.setText("")
         self.menuProject.setTitle(QCoreApplication.translate("mainWindow", u"File", None))
         self.menuExport_grid.setTitle(QCoreApplication.translate("mainWindow", u"Export grid", None))
         self.menuExport_data.setTitle(QCoreApplication.translate("mainWindow", u"Export data", None))
