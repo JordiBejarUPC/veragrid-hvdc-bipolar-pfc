@@ -8,11 +8,12 @@ import os
 import sys
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget
 import traceback
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from types import FrameType
 import pandas as pd
 
-from PySide6 import QtCore, QtTest, QtWidgets
+from PySide6 import QtCore, QtDesigner, QtTest, QtWidgets
 
 import VeraGridEngine.api as vge
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import (
@@ -545,6 +546,14 @@ def _scenario_independent_diagram_controls() -> None:
     schematic: SchematicWidget = gui.diagram_widgets_list[0]
     other: SchematicWidget = gui.diagram_widgets_list[1]
     mapping: GridMapWidget = gui.diagram_widgets_list[2]
+    assert schematic.widget(0) is schematic.ui.left_panel_toolbox
+    assert schematic.widget(1) is schematic.ui.canvas
+    assert schematic.editor_graphics_view.parentWidget() is schematic.ui.view_host
+    assert mapping.widget(0) is mapping.ui.left_panel_toolbox
+    assert mapping.widget(1) is mapping.ui.canvas
+    assert mapping.map.parentWidget() is mapping.ui.view_host
+    assert schematic.ui.time_frame is schematic.time_frame
+    assert mapping.ui.time_frame is mapping.time_frame
     driver: vge.PowerFlowDriver = vge.PowerFlowDriver(grid)
     driver.run()
     gui.session.register(driver)
@@ -603,6 +612,38 @@ def _scenario_independent_diagram_controls() -> None:
     gui.stop_all_threads()
 
 
+def _scenario_designer_action_roundtrip(tmp_path: Path) -> None:
+    """Keep toolbar actions when Qt loads and saves both editable forms.
+
+    :param tmp_path: Directory for the saved forms.
+    :return: None.
+    """
+    app: QtWidgets.QApplication = QtWidgets.QApplication.instance() or QtWidgets.QApplication(sys.argv)
+    builder: QtDesigner.QFormBuilder = QtDesigner.QFormBuilder()
+    diagrams: Path = Path(__file__).resolve().parents[2] / 'VeraGrid' / 'Gui' / 'Diagrams'
+    for folder, name in (('MapWidget', 'grid_map_widget'), ('SchematicWidget', 'schematic_widget')):
+        source: Path = diagrams / folder / (name + '.ui')
+        source_tree: ET.ElementTree = ET.parse(source)
+        expected: set[str] = set(element.get('name') for element in source_tree.findall('.//addaction')
+                                 if element.get('name') != 'separator')
+        declared: set[str] = set(element.get('name') for element in source_tree.findall('.//action'))
+        assert expected and expected.issubset(declared)
+        source_file: QtCore.QFile = QtCore.QFile(str(source))
+        assert source_file.open(QtCore.QIODevice.OpenModeFlag.ReadOnly)
+        form: QtWidgets.QWidget = builder.load(source_file)
+        source_file.close()
+        assert form is not None
+        saved_path: Path = tmp_path / (name + '.ui')
+        saved_file: QtCore.QFile = QtCore.QFile(str(saved_path))
+        assert saved_file.open(QtCore.QIODevice.OpenModeFlag.WriteOnly)
+        builder.save(saved_file, form)
+        saved_file.close()
+        actual: set[str] = set(element.get('name') for element in ET.parse(saved_path).findall('.//action'))
+        assert expected.issubset(actual)
+        form.deleteLater()
+    assert app is not None
+
+
 def main() -> None:
     """
     Dispatch one regression scenario in an isolated child process.
@@ -631,6 +672,8 @@ def main() -> None:
         _scenario_map_toolbar(tmp_path)
     elif scenario == "independent_diagram_controls":
         _scenario_independent_diagram_controls()
+    elif scenario == "designer_action_roundtrip":
+        _scenario_designer_action_roundtrip(tmp_path)
     else:
         raise ValueError(f"Unknown scenario: {scenario}")
 

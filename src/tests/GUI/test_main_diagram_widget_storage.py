@@ -109,3 +109,12 @@ def test_map_toolbar_stays_with_original_diagram(tmp_path: Path) -> None:
     :return: None.
     """
     _run_gui_scenario(tmp_path=tmp_path, scenario="map_toolbar")
+
+
+def test_designer_preserves_diagram_toolbar_actions(tmp_path: Path) -> None:
+    """Save both forms through Qt and retain their toolbar action declarations.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="designer_action_roundtrip")

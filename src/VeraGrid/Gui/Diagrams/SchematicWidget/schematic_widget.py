@@ -22,7 +22,7 @@ from PySide6.QtGui import (QAction, QIcon, QPixmap, QImage, QPainter, QStandardI
                            QMouseEvent,
                            QContextMenuEvent, QPainterPath, QKeySequence, QShortcut)
 from PySide6.QtWidgets import (QGraphicsView, QGraphicsScene, QGraphicsSceneMouseEvent, QGraphicsItem, QGraphicsLineItem, QMenu,
-                               QStyleOptionGraphicsItem, QToolBar, QToolButton, QVBoxLayout, QWidget,
+                               QStyleOptionGraphicsItem, QToolBar, QToolButton,
                                QInputDialog)
 from PySide6.QtSvg import QSvgGenerator
 
@@ -86,6 +86,7 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.injections_template_graphi
 from VeraGrid.Gui.Diagrams.generic_graphics import ACTIVE, GenericDiagramWidget, DraggableLabelItem
 from VeraGrid.Gui.Diagrams.graphics_manager import ALL_GRAPHICS
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
+from VeraGrid.Gui.Diagrams.SchematicWidget.ui_schematic_widget import Ui_SchematicWidget
 from VeraGrid.Gui.general_dialogues import InputNumberDialogue
 from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely, is_dialog_available, delete_dialog_safely
 from VeraGrid.Gui.Main.object_select_window import ListSelectWindow
@@ -803,6 +804,7 @@ class SchematicWidget(BaseDiagramWidget):
                                    gui=gui,
                                    diagram=diagram,
                                    library_model=SchematicLibraryModel(),
+                                   ui=Ui_SchematicWidget(),
                                    time_index=time_index)
 
         # create all the schematic objects and replace the existing ones
@@ -857,83 +859,55 @@ class SchematicWidget(BaseDiagramWidget):
         layout_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         layout_shortcut.activated.connect(self.run_automatic_layout)
 
-        # Keep the toolbar and canvas together as this schematic's splitter pane.
-        canvas: QWidget = QWidget(self)
-        canvas_layout: QVBoxLayout = QVBoxLayout(canvas)
-        canvas_layout.setContentsMargins(0, 0, 0, 0)
-        canvas_layout.setSpacing(0)
-        self.schematic_toolbar: QToolBar = QToolBar(self.tr('Schematic actions'), canvas)
-        self.schematic_toolbar.setObjectName('schematicToolbar')
-        self.schematic_toolbar.setMovable(False)
-        self.schematic_toolbar.setFloatable(False)
-        self.schematic_toolbar.setIconSize(QSize(16, 16))
-        self.schematic_toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
-        self.schematic_toolbar.addAction(QIcon(':/Icons/icons/edit.png'), self.tr('Schematic settings'), self.show_settings)
-        self.orthogonal_grid_action: QAction = self.schematic_toolbar.addAction(
-            QIcon(':/Icons/icons/array.png'), self.tr('Orthogonal grid and snapping'))
-        self.orthogonal_grid_action.setCheckable(True)
+        # Designer owns the toolbar and the layout; the editor supplies its live canvas.
+        self.schematic_toolbar: QToolBar = self.ui.schematicToolbar
+        self.ui.view_layout.addWidget(self.editor_graphics_view)
+        self.orthogonal_grid_action: QAction = self.ui.action_grid
         self.orthogonal_grid_action.setChecked(self.diagram.orthogonal_grid_enabled)
-        self.orthogonal_grid_action.toggled.connect(self.set_orthogonal_grid_enabled)
-        self.object_colours_action: QAction = self.schematic_toolbar.addAction(
-            QIcon(':/Icons/icons/schematic_object_colours.png'), self.tr('Use object colors'))
-        self.object_colours_action.setCheckable(True)
+        self.object_colours_action: QAction = self.ui.action_colors
         self.object_colours_action.setChecked(self.diagram.use_api_colors)
-        self.object_colours_action.toggled.connect(self.set_use_object_colours)
-        self.schematic_toolbar.addSeparator()
-        zoom_in_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/zoom_in.png'), self.tr('Zoom in'), self.zoom_in)
-        zoom_in_action.setToolTip(self.tr('Zoom in (Ctrl++)'))
-        zoom_out_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/zoom_out.png'), self.tr('Zoom out'), self.zoom_out)
-        zoom_out_action.setToolTip(self.tr('Zoom out (Ctrl+-)'))
-        center_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/resize.png'), self.tr('Center view'), self.center_view)
-        center_action.setToolTip(self.tr('Center view (Ctrl+E)'))
-        self.schematic_toolbar.addSeparator()
-        self.schematic_toolbar.addAction(QIcon(':/Icons/icons/plus (gray).png'), self.tr('Expand'), self.expand_and_center_nodes)
-        self.schematic_toolbar.addAction(QIcon(':/Icons/icons/minus (gray).png'), self.tr('Shrink'), self.shrink_and_center_nodes)
-        self.schematic_toolbar.addAction(QIcon(':/Icons/icons/automatic_layout.png'), self.tr('Automatic grid layout'), self.run_automatic_layout)
-        rotate_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/schematic_rotate.png'), self.tr('Rotate'), self.rotate_diagram)
-        geography_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/map.png'), self.tr('Set schematic coordinates from geography'), self.set_xy_from_lat_lon)
-        repair_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/fix.png'), self.tr('Repair diagram'), self.repair_diagram)
-        self.geometry_menu_button: QToolButton = gf.create_menu_button(self, self.schematic_toolbar, rotate_action,
-                                                                       [rotate_action, geography_action, repair_action])
+        self.ui.action_settings.triggered.connect(self.show_settings)
+        self.ui.action_grid.toggled.connect(self.set_orthogonal_grid_enabled)
+        self.ui.action_colors.toggled.connect(self.set_use_object_colours)
+        self.ui.action_zoom_in.triggered.connect(self.zoom_in)
+        self.ui.action_zoom_out.triggered.connect(self.zoom_out)
+        self.ui.action_center.triggered.connect(self.center_view)
+        self.ui.action_expand.triggered.connect(self.expand_and_center_nodes)
+        self.ui.action_shrink.triggered.connect(self.shrink_and_center_nodes)
+        self.ui.action_layout.triggered.connect(self.run_automatic_layout)
+        self.ui.action_rotate.triggered.connect(self.rotate_diagram)
+        self.ui.action_geography.triggered.connect(self.set_xy_from_lat_lon)
+        self.ui.action_repair.triggered.connect(self.repair_diagram)
+        self.ui.action_auto_group.triggered.connect(self.automatically_group_buses)
+        self.ui.action_ungroup.triggered.connect(self.ungroup_all_groups)
+        self.ui.action_reticular.triggered.connect(self.set_reticular_branch_style)
+        self.ui.action_straight.triggered.connect(self.set_straight_branch_style)
+        self.ui.action_show_tags.triggered.connect(self.enable_all_results_tags)
+        self.ui.action_hide_tags.triggered.connect(self.disable_all_results_tags)
+        self.ui.action_color_buses.triggered.connect(self.color_buses_by)
+        self.ui.action_color_lines.triggered.connect(self.color_lines_by)
+        self.ui.action_select_buses.triggered.connect(self.select_buses_by)
+        self.ui.action_clear.triggered.connect(self.clear_big_bus_markers)
+        self.ui.action_picture.triggered.connect(self.show_picture_settings)
+        self.ui.action_video.triggered.connect(self.show_video_settings)
+        self.geometry_menu_button: QToolButton = gf.create_menu_button(
+            self, self.schematic_toolbar, self.ui.action_rotate, [self.ui.action_rotate, self.ui.action_geography, self.ui.action_repair])
         self.geometry_menu_button.setIconSize(self.schematic_toolbar.iconSize())
-        self.schematic_toolbar.addSeparator()
-        auto_group_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/schematic_auto_group.png'),
-                                                                       self.tr('Automatically group buses'), self.automatically_group_buses)
-        ungroup_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/schematic_ungroup_all.png'),
-                                                                    self.tr('Ungroup all groups'), self.ungroup_all_groups)
-        self.grouping_menu_button: QToolButton = gf.create_menu_button(self, self.schematic_toolbar, auto_group_action,
-                                                                       [auto_group_action, ungroup_action])
+        self.grouping_menu_button: QToolButton = gf.create_menu_button(
+            self, self.schematic_toolbar, self.ui.action_auto_group, [self.ui.action_auto_group, self.ui.action_ungroup])
         self.grouping_menu_button.setIconSize(self.schematic_toolbar.iconSize())
-        self.schematic_toolbar.addSeparator()
-        reticular_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/schematic_route_reticular.png'),
-                                                                      self.tr('Reticular branches'), self.set_reticular_branch_style)
-        straight_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/schematic_route_straight.png'),
-                                                                     self.tr('Straight branches'), self.set_straight_branch_style)
-        self.branches_menu_button: QToolButton = gf.create_menu_button(self, self.schematic_toolbar, reticular_action,
-                                                                       [reticular_action, straight_action])
+        self.branches_menu_button: QToolButton = gf.create_menu_button(
+            self, self.schematic_toolbar, self.ui.action_reticular, [self.ui.action_reticular, self.ui.action_straight])
         self.branches_menu_button.setIconSize(self.schematic_toolbar.iconSize())
-        show_tags_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/check_all.png'), self.tr('Enable all results tags'), self.enable_all_results_tags)
-        hide_tags_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/uncheck_all.png'), self.tr('Disable all results tags'), self.disable_all_results_tags)
-        self.tags_menu_button: QToolButton = gf.create_menu_button(self, self.schematic_toolbar, show_tags_action,
-                                                                   [show_tags_action, hide_tags_action])
+        self.tags_menu_button: QToolButton = gf.create_menu_button(
+            self, self.schematic_toolbar, self.ui.action_show_tags, [self.ui.action_show_tags, self.ui.action_hide_tags])
         self.tags_menu_button.setIconSize(self.schematic_toolbar.iconSize())
-        color_buses_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/grid_icon.png'), self.tr('Color buses by...'), self.color_buses_by)
-        color_lines_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/grid_icon.png'), self.tr('Color lines by...'), self.color_lines_by)
-        select_buses_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/grid_icon.png'), self.tr('Select buses by...'), self.select_buses_by)
-        self.colour_select_button: QToolButton = gf.create_menu_button(self, self.schematic_toolbar, color_buses_action,
-                                                                        [color_buses_action, color_lines_action, select_buses_action])
+        self.colour_select_button: QToolButton = gf.create_menu_button(
+            self, self.schematic_toolbar, self.ui.action_color_buses, [self.ui.action_color_buses, self.ui.action_color_lines, self.ui.action_select_buses])
         self.colour_select_button.setIconSize(self.schematic_toolbar.iconSize())
-        self.schematic_toolbar.addAction(QIcon(':/Icons/icons/highlight2.png'), self.tr('Clear highlights'), self.clear_big_bus_markers)
-        self.schematic_toolbar.addSeparator()
-        picture_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/picture.png'), self.tr('Take picture'), self.show_picture_settings)
-        video_action: QAction = self.schematic_toolbar.addAction(QIcon(':/Icons/icons/record.png'), self.tr('Record video'), self.show_video_settings)
-        self.export_menu_button: QToolButton = gf.create_menu_button(self, self.schematic_toolbar, picture_action,
-                                                                     [picture_action, video_action])
+        self.export_menu_button: QToolButton = gf.create_menu_button(
+            self, self.schematic_toolbar, self.ui.action_picture, [self.ui.action_picture, self.ui.action_video])
         self.export_menu_button.setIconSize(self.schematic_toolbar.iconSize())
-        canvas_layout.addWidget(self.schematic_toolbar)
-        canvas_layout.addWidget(self.editor_graphics_view)
-        canvas_layout.addWidget(self.time_frame)
-        self.addWidget(canvas)
         self.setStretchFactor(0, 0)
         self.setStretchFactor(1, 2000)
 

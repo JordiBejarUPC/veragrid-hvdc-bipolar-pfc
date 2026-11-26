@@ -13,10 +13,10 @@ import math
 from warnings import warn
 
 from PySide6.QtWidgets import (QGraphicsItem, QMessageBox, QDialog, QVBoxLayout, QLabel, QPushButton, QMenu,
-                               QToolBar, QToolButton, QWidget, QComboBox)
+                               QToolBar, QToolButton, QComboBox)
 from collections.abc import Callable
 from PySide6.QtCore import (Qt, QMimeData, QIODevice, QByteArray, QDataStream, QModelIndex, QRunnable, QThreadPool,
-                            QCoreApplication, QSize, QSignalBlocker)
+                            QCoreApplication, QSignalBlocker)
 from PySide6.QtGui import (QAction, QFont, QIcon, QPixmap, QImage, QStandardItemModel, QStandardItem, QColor, QDropEvent,
                            QWheelEvent, QPainter, QPainterPath, QKeySequence, QShortcut)
 
@@ -82,6 +82,7 @@ from VeraGrid.Gui.Diagrams.MapSettings.map_settings_window import MapSettingsWin
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.openfreemap import OpenFreeMapTiles
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapLayer
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
+from VeraGrid.Gui.Diagrams.MapWidget.ui_grid_map_widget import Ui_GridMapWidget
 from VeraGrid.Gui.messages import error_msg, yes_no_question, warning_msg
 
 if TYPE_CHECKING:
@@ -297,6 +298,7 @@ class GridMapWidget(BaseDiagramWidget):
                                longitude=longitude,
                                latitude=latitude) if diagram is None else diagram,
             library_model=MapLibraryModel(),
+            ui=Ui_GridMapWidget(),
             time_index=None,
         )
 
@@ -335,18 +337,9 @@ class GridMapWidget(BaseDiagramWidget):
         select_all_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         select_all_shortcut.activated.connect(self.select_all_diagram_items)
 
-        # The map and its own toolbar form one splitter pane.
-        canvas: QWidget = QWidget(self)
-        canvas_layout: QVBoxLayout = QVBoxLayout(canvas)
-        canvas_layout.setContentsMargins(0, 0, 0, 0)
-        canvas_layout.setSpacing(0)
-        self.map_toolbar: QToolBar = QToolBar(self.tr('Map actions'), canvas)
-        self.map_toolbar.setObjectName('mapToolbar')
-        self.map_toolbar.setMovable(False)
-        self.map_toolbar.setFloatable(False)
-        self.map_toolbar.setIconSize(QSize(16, 16))
-        self.map_toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
-        self.map_toolbar.addAction(QIcon(':/Icons/icons/edit.png'), self.tr('Map settings'), self.show_settings)
+        # Designer owns the toolbar and the layout; the editor supplies its live canvas.
+        self.map_toolbar: QToolBar = self.ui.mapToolbar
+        self.ui.view_layout.addWidget(self.map)
         self.tile_provider_combo: QComboBox = QComboBox(self.map_toolbar)
         provider_font: QFont = self.tile_provider_combo.font()
         provider_font.setPointSizeF(max(1.0, provider_font.pointSizeF() - 2.0))
@@ -355,49 +348,37 @@ class GridMapWidget(BaseDiagramWidget):
         self.tile_provider_combo.setModel(gf.ComboModel(text_items=[(tile.tile_set_name, tile) for tile in self.gui.tile_sources]))
         self.tile_provider_combo.setCurrentIndex(self.gui.tile_index_dict[self.map.tile_src.tile_set_name])
         self.tile_provider_combo.currentIndexChanged.connect(self.set_tile_provider)
-        self.map_toolbar.addWidget(self.tile_provider_combo)
-        country_action: QAction = self.map_toolbar.addAction(QIcon(':/Icons/icons/map.png'), self.tr('Country scale'), self.set_country_preset)
-        region_action: QAction = self.map_toolbar.addAction(QIcon(':/Icons/icons/community.png'), self.tr('Region scale'), self.set_region_preset)
-        municipality_action: QAction = self.map_toolbar.addAction(QIcon(':/Icons/icons/region.png'), self.tr('Municipality scale'), self.set_municipality_preset)
-        street_action: QAction = self.map_toolbar.addAction(QIcon(':/Icons/icons/municipality.png'), self.tr('Street scale'), self.set_street_preset)
-        self.presets_menu_button: QToolButton = gf.create_menu_button(
-            self, self.map_toolbar, country_action, [country_action, region_action, municipality_action, street_action])
-        self.presets_menu_button.setIconSize(self.map_toolbar.iconSize())
-        self.presets_menu_button.setEnabled(not self.diagram.automatic_device_scaling)
-        self.automatic_scaling_action: QAction = self.map_toolbar.addAction(
-            QIcon(':/Icons/icons/map_autoscale.png'), self.tr('Automatically scale grid elements'))
-        self.automatic_scaling_action.setCheckable(True)
+        self.map_toolbar.insertWidget(self.ui.action_provider, self.tile_provider_combo)
+        self.map_toolbar.removeAction(self.ui.action_provider)
+        self.automatic_scaling_action: QAction = self.ui.action_autoscale
         self.automatic_scaling_action.setChecked(self.diagram.automatic_device_scaling)
-        self.automatic_scaling_action.toggled.connect(self.set_automatic_device_scaling)
-        self.substation_names_action: QAction = self.map_toolbar.addAction(
-            QIcon(':/Icons/icons/schematic_labels.png'), self.tr('Show substation names'))
-        self.substation_names_action.setCheckable(True)
+        self.substation_names_action: QAction = self.ui.action_names
         self.substation_names_action.setChecked(self.diagram.show_substation_names)
-        self.substation_names_action.toggled.connect(self.set_substation_names_visible)
-        self.map_toolbar.addSeparator()
-        zoom_in_action: QAction = self.map_toolbar.addAction(QIcon(':/Icons/icons/zoom_in.png'), self.tr('Zoom in'), self.zoom_in)
-        zoom_in_action.setToolTip(self.tr('Zoom in (Ctrl++)'))
-        zoom_out_action: QAction = self.map_toolbar.addAction(QIcon(':/Icons/icons/zoom_out.png'), self.tr('Zoom out'), self.zoom_out)
-        zoom_out_action.setToolTip(self.tr('Zoom out (Ctrl+-)'))
-        center_action: QAction = self.map_toolbar.addAction(QIcon(':/Icons/icons/resize.png'), self.tr('Center view'), self.center_view)
-        center_action.setToolTip(self.tr('Center view (Ctrl+E)'))
-        self.map_toolbar.addSeparator()
-        self.map_toolbar.addAction(QIcon(':/Icons/icons/grid_icon.png'), self.tr('Color substations by...'), self.color_substations_by)
-        consolidate_action: QAction = self.map_toolbar.addAction(QIcon(':/Icons/icons/assign_to_profile.png'), self.tr('Consolidate coordinates'), self.consolidate_map_coordinates)
-        reset_action: QAction = self.map_toolbar.addAction(QIcon(':/Icons/icons/down.png'), self.tr('Reset diagram coordinates to database values'), self.reset_map_coordinates)
-        self.coordinates_menu_button: QToolButton = gf.create_menu_button(self, self.map_toolbar, consolidate_action,
-                                                                           [consolidate_action, reset_action])
+        self.ui.action_settings.triggered.connect(self.show_settings)
+        self.ui.action_country.triggered.connect(self.set_country_preset)
+        self.ui.action_region.triggered.connect(self.set_region_preset)
+        self.ui.action_municipality.triggered.connect(self.set_municipality_preset)
+        self.ui.action_street.triggered.connect(self.set_street_preset)
+        self.ui.action_autoscale.toggled.connect(self.set_automatic_device_scaling)
+        self.ui.action_names.toggled.connect(self.set_substation_names_visible)
+        self.ui.action_zoom_in.triggered.connect(self.zoom_in)
+        self.ui.action_zoom_out.triggered.connect(self.zoom_out)
+        self.ui.action_center.triggered.connect(self.center_view)
+        self.ui.action_color.triggered.connect(self.color_substations_by)
+        self.ui.action_consolidate.triggered.connect(self.consolidate_map_coordinates)
+        self.ui.action_reset.triggered.connect(self.reset_map_coordinates)
+        self.ui.action_picture.triggered.connect(self.show_picture_settings)
+        self.ui.action_video.triggered.connect(self.show_video_settings)
+        self.presets_menu_button: QToolButton = gf.create_menu_button(
+            self, self.map_toolbar, self.ui.action_country, [self.ui.action_country, self.ui.action_region, self.ui.action_municipality, self.ui.action_street])
+        self.presets_menu_button.setIconSize(self.map_toolbar.iconSize())
+        self.coordinates_menu_button: QToolButton = gf.create_menu_button(
+            self, self.map_toolbar, self.ui.action_consolidate, [self.ui.action_consolidate, self.ui.action_reset])
         self.coordinates_menu_button.setIconSize(self.map_toolbar.iconSize())
-        self.map_toolbar.addSeparator()
-        picture_action: QAction = self.map_toolbar.addAction(QIcon(':/Icons/icons/picture.png'), self.tr('Take picture'), self.show_picture_settings)
-        video_action: QAction = self.map_toolbar.addAction(QIcon(':/Icons/icons/record.png'), self.tr('Record video'), self.show_video_settings)
-        self.export_menu_button: QToolButton = gf.create_menu_button(self, self.map_toolbar, picture_action,
-                                                                     [picture_action, video_action])
+        self.export_menu_button: QToolButton = gf.create_menu_button(
+            self, self.map_toolbar, self.ui.action_picture, [self.ui.action_picture, self.ui.action_video])
         self.export_menu_button.setIconSize(self.map_toolbar.iconSize())
-        canvas_layout.addWidget(self.map_toolbar)
-        canvas_layout.addWidget(self.map)
-        canvas_layout.addWidget(self.time_frame)
-        self.addWidget(canvas)
+        self.presets_menu_button.setEnabled(not self.diagram.automatic_device_scaling)
         self.setStretchFactor(0, 0)
         self.setStretchFactor(1, 2000)
 

@@ -11,7 +11,7 @@ import cv2
 from PySide6 import QtCore
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QFont, QIcon, QImage
-from PySide6.QtWidgets import (QListView, QTableView, QVBoxLayout, QHBoxLayout, QFrame, QSplitter, QAbstractItemView,
+from PySide6.QtWidgets import (QListView, QTableView, QVBoxLayout, QFrame, QSplitter, QAbstractItemView,
                                QGraphicsItem, QToolBox, QComboBox, QDialog, QLabel, QGraphicsView, QMenu,
                                QSlider, QPushButton, QWidget)
 
@@ -33,6 +33,8 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DeviceType, SimulationTypes, ResultTypes, PrpCat
 import VeraGridEngine.Devices.Diagrams.palettes as palettes
 
+from VeraGrid.Gui.Diagrams.MapWidget.ui_grid_map_widget import Ui_GridMapWidget
+from VeraGrid.Gui.Diagrams.SchematicWidget.ui_schematic_widget import Ui_SchematicWidget
 from VeraGrid.Gui.Diagrams.graphics_manager import GraphicsManager, ALL_GRAPHICS
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.injections_template_graphics import InjectionNexusPathItem
 from VeraGrid.Gui.DeviceEditors.device_editor_factory import build_device_editor_dialog
@@ -162,33 +164,34 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
                  gui: VeraGridMainGUI | DiagramsMain,
                  diagram: Union[SchematicDiagram, MapDiagram],
                  library_model: Union[MapLibraryModel, SchematicLibraryModel],
-                 time_index: Union[None, int] = None):
+                 time_index: Union[None, int] = None,
+                 ui: Ui_GridMapWidget | Ui_SchematicWidget | None = None):
         """
         Constructor
         :param gui:
         :param diagram:
         :param library_model:
+        :param ui: Designer-generated view for this diagram type.
         :param time_index:
         """
         QSplitter.__init__(self)
+        if ui is None:
+            ui = Ui_GridMapWidget() if isinstance(diagram, MapDiagram) else Ui_SchematicWidget()
+        else:
+            pass
+        self.ui: Ui_GridMapWidget | Ui_SchematicWidget = ui
+        self.ui.setupUi(self)
 
         self.gui = gui
 
         # --------------------------------------------------------------------------------------------------------------
         # Widget creation
         # --------------------------------------------------------------------------------------------------------------
-        # Widget layout and child widgets:
-        self.horizontal_layout = QHBoxLayout(self)
-
-        # Table to display object's properties
-        self.object_editor_table = QTableView(self)
+        # The Designer view owns the shared library and property controls.
+        self.object_editor_table: QTableView = self.ui.object_editor_table
         self.object_editor_table.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.CustomContextMenu)
         self.object_editor_table.customContextMenuRequested.connect(self.show_object_editor_table_context_menu)
-        # change_font_size(self.object_editor_table, 9)
-        # change_font_size(self.object_editor_table.verticalHeader(), 9)
-        # change_font_size(self.object_editor_table.horizontalHeader(), 9)
-
-        self.filter_combo = QComboBox()
+        self.filter_combo: QComboBox = self.ui.filter_combo
         prop_filter_mdl = gf.ComboModel(
             icon_enum_values=[
                 (PrpCat.All,":/Icons/icons/edit.png"),
@@ -209,52 +212,19 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
         )
         self.filter_combo.setModel(prop_filter_mdl)
 
-        # Actual libraryView object
-        self.library_view = QListView(self)
+        self.library_view: QListView = self.ui.library_view
         self.library_view.setViewMode(self.library_view.ViewMode.ListMode)
-        # Palette entries create new devices, so a drag must copy them to a diagram rather than move palette rows.
         self.library_view.setDragDropMode(QAbstractItemView.DragDropMode.DragOnly)
         self.library_view.setDefaultDropAction(Qt.DropAction.CopyAction)
-        # change_font_size(self.library_view, 9)
-
-        # library model
         self.library_model = library_model
         self.library_view.setModel(self.library_model)
-
-        # create library frame
-        self.frame1 = QFrame()
-        self.frame1_layout = QVBoxLayout()
-        self.frame1_layout.setContentsMargins(0, 0, 0, 0)
-
-        self.frame1_layout.addWidget(self.library_view)
-        self.frame1.setLayout(self.frame1_layout)
-
-        # create properties frame
-        self.frame2 = QFrame()
-        self.frame2_layout = QVBoxLayout()
-        self.frame2_layout.setContentsMargins(0, 0, 0, 0)
-
-        self.frame2.setLayout(self.frame2_layout)
-        self.frame2_layout.addWidget(self.filter_combo)
-        self.frame2_layout.addWidget(self.object_editor_table)
-
-        # Add the library and properties views as toolbox pages.
-        self.left_panel_toolbox: QToolBox = QToolBox(self)
-        self.left_panel_toolbox.addItem(
-            self.frame1,
-            QIcon(":/Icons/icons/Catalogue.png"),
-            self._translate_library_label(),
-        )
-        self.left_panel_toolbox.addItem(
-            self.frame2,
-            QIcon(":/Icons/icons/data.png"),
-            self._translate_properties_label(),
-        )
-        self.addWidget(self.left_panel_toolbox)
-        # self.addWidget(self.editor_graphics_view)
-
-        # self.setStretchFactor(0, 0)
-        # self.setStretchFactor(1, 2000)
+        self.frame1 = self.ui.frame1
+        self.frame1_layout: QVBoxLayout = self.ui.frame1_layout
+        self.frame2 = self.ui.frame2
+        self.frame2_layout: QVBoxLayout = self.ui.frame2_layout
+        self.left_panel_toolbox: QToolBox = self.ui.left_panel_toolbox
+        self.left_panel_toolbox.setItemText(0, self._translate_library_label())
+        self.left_panel_toolbox.setItemText(1, self._translate_properties_label())
 
         self.api_object: ALL_DEV_TYPES | None = None
         # --------------------------------------------------------------------------------------------------------------
@@ -271,32 +241,21 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
         # current time index from the GUI (None or 0, 1, 2, ..., n-1)
         self._time_index: Union[None, int] = time_index
 
-        self.time_frame: QFrame = QFrame(self)
-        self.time_frame.setMinimumHeight(28)
-        time_layout: QHBoxLayout = QHBoxLayout(self.time_frame)
-        time_layout.setContentsMargins(0, 0, 0, 0)
-        self.results_combo: QComboBox = QComboBox(self.time_frame)
+        # The same results controls are laid out in each editable diagram form.
+        self.time_frame: QFrame = self.ui.time_frame
+        self.results_combo: QComboBox = self.ui.results_combo
         if isinstance(self.gui, QWidget):
             results_font: QFont = self.gui.font()
         else:
             results_font = self.results_combo.font()
         results_font.setPointSizeF(max(1.0, results_font.pointSizeF() - 2.0))
         self.results_combo.setFont(results_font)
-        self.results_combo.setToolTip(self.tr("Available results"))
-        self.colour_button: QPushButton = QPushButton(self.time_frame)
-        self.colour_button.setIcon(QIcon(":/Icons/icons/color_grid.png"))
-        self.colour_button.setToolTip(self.tr("Color the grid with the selected study"))
-        self.colour_button.setFlat(True)
-        self.time_label: QLabel = QLabel(self.tr("Snapshot"), self.time_frame)
-        self.time_slider: QSlider = QSlider(Qt.Orientation.Horizontal, self.time_frame)
+        self.colour_button: QPushButton = self.ui.colour_button
+        self.time_label: QLabel = self.ui.time_label
+        self.time_slider: QSlider = self.ui.time_slider
         last_time: int = self.gui.circuit.get_time_number() - 1 if self.gui.circuit.has_time_series else -1
         self.time_slider.setRange(-1, last_time)
         self.time_slider.setValue(time_index if time_index is not None else -1)
-        time_layout.addWidget(self.results_combo)
-        time_layout.addWidget(self.colour_button)
-        time_layout.addWidget(self.time_slider, 2)
-        time_layout.addWidget(self.time_label)
-        time_layout.addStretch(1)
         self.results_combo.currentIndexChanged.connect(self._study_selection_changed)
         self.colour_button.clicked.connect(self._request_colour)
         self.time_slider.valueChanged.connect(self._time_slider_changed)
