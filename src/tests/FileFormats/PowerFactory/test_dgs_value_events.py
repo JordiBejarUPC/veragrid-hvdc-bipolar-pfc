@@ -76,6 +76,10 @@ def test_all_scheduled_value_event_tables(tmp_path: Path) -> None:
         "e4;C;Torque;queue;101;4;0.1\n", encoding="utf-8")
     dgs: DgsCircuit = DgsCircuit()
     dgs.parse_dgs(str(path))
+    round_trip: Path = tmp_path / "events_round_trip.dgs"
+    dgs.write_dgs(str(round_trip))
+    dgs = DgsCircuit()
+    dgs.parse_dgs(str(round_trip))
     grid: MultiCircuit
     generator: Generator
     load: Load
@@ -94,6 +98,29 @@ def test_all_scheduled_value_event_tables(tmp_path: Path) -> None:
     assert gain in generator.rms_model.event_dict
     assert gain not in generator.rms_model.parameters
     assert len(grid.rms_events_groups) == 1
+
+
+def test_unsupported_fault_and_outage_are_not_scheduled() -> None:
+    """Retain unsupported event families without creating misleading RMS events.
+
+    :return: None.
+    """
+    dgs: DgsCircuit = DgsCircuit()
+    dgs.simulation_event_folders.add("queue")
+    dgs.events.append(DgsEventDeclaration(DgsEventKind.Outage,
+                                           {"ID": "outage", "fold_id": "queue", "p_target": "101", "time": "1"}))
+    dgs.events.append(DgsEventDeclaration(DgsEventKind.ShortCircuit,
+                                           {"ID": "fault", "fold_id": "queue", "p_target": "101", "time": "2"}))
+    grid: MultiCircuit
+    generator: Generator
+    load: Load
+    gain: Var
+    grid, generator, load, gain = build_event_grid()
+    logger: Logger = Logger()
+    assert import_dgs_events(dgs, grid, list(), logger) == 0
+    assert len(grid.rms_events) == 0
+    assert len(logger.entries) == 2
+    assert all(event.adapter == DgsEventAdapter.Unsupported for event in dgs.events)
 
 
 def build_source(dgs: DgsCircuit, generator: Generator, gain: Var,

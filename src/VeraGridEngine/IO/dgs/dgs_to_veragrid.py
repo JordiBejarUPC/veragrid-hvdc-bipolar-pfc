@@ -4869,7 +4869,7 @@ def _extract_shunt_gb(elmshnt: ElmShnt, f: float, logger: Logger) -> Tuple[float
     U: float = elmshnt.ushnm * 1e3  # Rated Voltage [kV] -> [V]
     fres: float = elmshnt.fres  # Resonance Frequency [Hz]
     h = fres / f  # Tuning Order
-    conn: int = elmshnt.ctech  # Connection
+    conn: int | None = elmshnt.ctech  # Connection
     quality_factor: float = elmshnt.grea  # Quality Factor
 
     w = 2 * np.pi * f  # Electrical angular speed [rad/s]

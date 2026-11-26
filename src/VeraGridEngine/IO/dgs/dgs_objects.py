@@ -5,7 +5,9 @@
 from __future__ import annotations
 
 import csv
+import io
 import math
+import struct
 from enum import Enum, IntEnum
 from typing import Dict, List
 from VeraGridEngine.IO.dgs.dgs_events import DgsEventDeclaration
@@ -172,11 +174,14 @@ class DgsProperty:
             raw_norm = raw.replace(",", ".")
             try:
                 if self.py_type is int:
-                    # Some PF fields may show "1.0" for ints; tolerate that
-                    return int(float(raw_norm))
+                    # Preserve exact 64-bit integers before accepting decimal text.
+                    try:
+                        return int(raw_norm)
+                    except ValueError:
+                        return int(float(raw_norm))
                 else:
                     return float(raw_norm)
-            except ValueError:
+            except (ValueError, OverflowError):
                 if self.optional:
                     return None
                 else:
@@ -280,7 +285,11 @@ class DGSElement:
                         break
                     value = value[int(index)]
             values.append(prop.format(value))
-        return ';'.join(values)
+        # PowerFactory requires quoting text with leading or trailing blanks.
+        quoting: int = csv.QUOTE_ALL if any(value and value != value.strip() for value in values) else csv.QUOTE_MINIMAL
+        output: io.StringIO = io.StringIO(newline="")
+        csv.writer(output, delimiter=";", lineterminator="\n", quoting=quoting).writerow(values)
+        return output.getvalue()[:-1]
 
     def __repr__(self):
         """
@@ -310,6 +319,159 @@ class ChaRef(DGSElement):
         self.ID: str = ""
         self.loc_name: str = ""
         self.fold_id: str = ""
+
+
+class TriDisc(DGSElement):
+    """PowerFactory discrete scale and its ordered case labels."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "iSchemeStatus",
+                 "gnrl_modif", "cases", "desc")
+    element_type = "TriDisc"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the discrete scale and its text fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.gnrl_modif: int = 0
+        self.cases: str = ""
+        self.desc: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> TriDisc:
+        """Read ordered case labels and descriptions without stripping spaces.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed discrete scale.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: TriDisc = super().parse_line(line, header_map)
+        cases: str | None = _parse_dgs_string_vector(parts, header_map, "cases")
+        description: str | None = _parse_dgs_string_vector(parts, header_map, "desc")
+        if cases is not None:
+            obj.cases = cases
+        else:
+            pass
+        if description is not None:
+            obj.desc = description
+        else:
+            pass
+        return obj
+
+
+class ChaMat(DGSElement):
+    """PowerFactory matrix characteristic and its row and column scales."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "exponent",
+                 "iSchemeStatus", "approx", "degree", "usage", "icolcha", "useExponent", "gnrl_modif",
+                 "scalecol", "scalerow", "matrix", "typemetadata_version", "typemetadata_key",
+                 "typemetadata_changeLog", "desc")
+    element_type = "ChaMat"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("exponent", "a:6", "Exponent", py_name="exponent"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("approx", "i", "Approximation", py_name="approx"),
+        DgsProperty("degree", "i", "Polynomial degree", py_name="degree"),
+        DgsProperty("usage", "i", "Usage", py_name="usage"),
+        DgsProperty("icolcha", "i", "Characteristic column", py_name="icolcha"),
+        DgsProperty("useExponent", "i", "Exponent option", py_name="useExponent"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("scalecol", "p", "Column scale", py_name="scalecol"),
+        DgsProperty("scalerow", "p", "Row scale", py_name="scalerow"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize matrix characteristic settings and scales.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.exponent: str = ""
+        self.iSchemeStatus: int = 0
+        self.approx: int = 0
+        self.degree: int = 0
+        self.usage: int = 0
+        self.icolcha: int = 0
+        self.useExponent: int = 0
+        self.gnrl_modif: int = 0
+        self.scalecol: str | None = None
+        self.scalerow: str | None = None
+        self.matrix: List[List[float | None]] = list()
+        self.typemetadata_version: str = ""
+        self.typemetadata_key: str = ""
+        self.typemetadata_changeLog: str = ""
+        self.desc: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> ChaMat:
+        """Read the matrix and its description/metadata lines.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed matrix characteristic.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: ChaMat = super().parse_line(line, header_map)
+        rows: int = _parse_dgs_size(_dgs_get(parts, header_map, "matrix:SIZEROW"))
+        columns: int = _parse_dgs_size(_dgs_get(parts, header_map, "matrix:SIZECOL"))
+        if rows <= len(header_map) and columns <= len(header_map) and rows * columns <= len(header_map):
+            obj.matrix = _parse_dgs_real_matrix(parts, header_map, "matrix")
+        else:
+            pass
+        version: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_version")
+        key: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_key")
+        log: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_changeLog")
+        description: str | None = _parse_dgs_string_vector(parts, header_map, "desc")
+        if version is not None:
+            obj.typemetadata_version = version
+        else:
+            pass
+        if key is not None:
+            obj.typemetadata_key = key
+        else:
+            pass
+        if log is not None:
+            obj.typemetadata_changeLog = log
+        else:
+            pass
+        if description is not None:
+            obj.desc = description
+        else:
+            pass
+        return obj
 
 
 class ChaVec(DGSElement):
@@ -352,6 +514,62 @@ class ChaVec(DGSElement):
         self.vector_2: float = 0.0
 
 
+class IntThrating(DGSElement):
+    """PowerFactory thermal-rating table and its operating conditions."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "table_valid", "iopt_unit",
+                 "optTa", "optWind", "optSolar", "PostRating", "PreRating", "preload", "duration",
+                 "configTa", "configWind", "configSolar", "MyMatrix", "contRatMat", "pfd_desc",
+                 "typemetadata_version", "typemetadata_key", "typemetadata_changeLog", "pfd_root_id",
+                 "raw_pfd_payload")
+    element_type = "IntThrating"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Unique identifier", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "In Folder", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Characteristic name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign key", py_name="for_name"),
+        DgsProperty("table_valid", "i", "Table valid", py_name="table_valid"),
+        DgsProperty("iopt_unit", "i", "Unit option", py_name="iopt_unit"),
+        DgsProperty("optTa", "i", "Ambient temperature option", py_name="optTa"),
+        DgsProperty("optWind", "i", "Wind option", py_name="optWind"),
+        DgsProperty("optSolar", "i", "Solar radiation option", py_name="optSolar"),
+        DgsProperty("PostRating", "r", "Post-fault rating", py_name="PostRating"),
+        DgsProperty("PreRating", "r", "Pre-fault rating", py_name="PreRating"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the scalar settings and retained source tables.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.table_valid: int = 0
+        self.iopt_unit: int = 0
+        self.optTa: int = 0
+        self.optWind: int = 0
+        self.optSolar: int = 0
+        self.PostRating: float = 0.0
+        self.PreRating: float = 0.0
+        self.preload: List[float] = list()
+        self.duration: List[float] = list()
+        self.configTa: List[float] = list()
+        self.configWind: List[float] = list()
+        self.configSolar: List[float] = list()
+        self.MyMatrix: List[List[float]] = list()
+        self.contRatMat: List[List[float]] = list()
+        self.pfd_desc: str = ""
+        self.typemetadata_version: str = ""
+        self.typemetadata_key: str = ""
+        self.typemetadata_changeLog: str = ""
+        self.pfd_root_id: str | None = None
+        self.raw_pfd_payload: bytes | None = None
+
+
 class IntQlim(DGSElement):
     """Capability curve. Read only: its points are not written back to DGS."""
     __slots__ = (
@@ -363,6 +581,9 @@ class IntQlim(DGSElement):
         "active_power",
         "reactive_power_min",
         "reactive_power_max",
+        "cap_P", "cap_Qmn", "cap_Qmx", "cap_Ppu", "cap_Qmnpu", "cap_Qmxpu",
+        "volevel", "volevelpu", "psetpoin", "psetpoinpu", "MatrixQmax", "MatQmaxpu", "MatrixQmin",
+        "MatQminpu", "pfd_desc", "pfd_root_id",
     )
     element_type = 'IntQlim'
     properties_list = [
@@ -382,6 +603,22 @@ class IntQlim(DGSElement):
         self.active_power: List[float] = list()
         self.reactive_power_min: List[float] = list()
         self.reactive_power_max: List[float] = list()
+        self.cap_P: List[float] = list()
+        self.cap_Qmn: List[float] = list()
+        self.cap_Qmx: List[float] = list()
+        self.cap_Ppu: List[float] = list()
+        self.cap_Qmnpu: List[float] = list()
+        self.cap_Qmxpu: List[float] = list()
+        self.volevel: List[float] = list()
+        self.volevelpu: List[float] = list()
+        self.psetpoin: List[float] = list()
+        self.psetpoinpu: List[float] = list()
+        self.MatrixQmax: List[List[float]] = list()
+        self.MatQmaxpu: List[List[float]] = list()
+        self.MatrixQmin: List[List[float]] = list()
+        self.MatQminpu: List[List[float]] = list()
+        self.pfd_desc: str = ""
+        self.pfd_root_id: str | None = None
 
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]) -> "IntQlim":
@@ -447,7 +684,7 @@ class ElmComp(DGSElement):
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]):
         parts = _split_dgs_line(line)
-        obj = super().parse_line(";".join(parts), header_map)
+        obj = super().parse_line(line, header_map)
 
         raw_pblk = _dgs_get(parts, header_map, 'pblk:SIZEROW')
         n_pblk = int(float(raw_pblk.replace(',', '.'))) if raw_pblk is not None and raw_pblk.strip() != '' else 0
@@ -553,7 +790,10 @@ class ElmDsl(DGSElement):
         for i in range(n_signal):
             raw_sig = _dgs_get(parts, header_map, f'signal:{i}')
             raw_sig = raw_sig.strip() if raw_sig is not None else ''
-            if raw_sig != '' and raw_sig != '*':
+            # Signal and equipment references use matching slot indices.
+            if raw_sig == '*':
+                obj.signal.append('')
+            else:
                 obj.signal.append(raw_sig)
 
         raw_params = _dgs_symbol_text(parts, header_map, 'parameterNames')
@@ -581,6 +821,9 @@ class IntMat(DGSElement):
         "loc_name",
         "fold_id",
         "matrix",
+        "pfd_row_labels",
+        "pfd_column_labels",
+        "pfd_root_id",
     )
     element_type = 'IntMat'
     properties_list = [
@@ -594,11 +837,14 @@ class IntMat(DGSElement):
         self.loc_name: str = ""
         self.fold_id: str = ""
         self.matrix: List[List[float | None]] = list()
+        self.pfd_row_labels: str = ""
+        self.pfd_column_labels: str = ""
+        self.pfd_root_id: str | None = None
 
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]):
         parts = _split_dgs_line(line)
-        obj = super().parse_line(";".join(parts), header_map)
+        obj = super().parse_line(line, header_map)
         obj.matrix = _parse_dgs_real_matrix(parts=parts, header_map=header_map, field_name='M')
         return obj
 
@@ -635,7 +881,7 @@ class BlkFrom(DGSElement):
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]):
         parts = _split_dgs_line(line)
-        obj = super().parse_line(";".join(parts), header_map)
+        obj = super().parse_line(line, header_map)
         if obj.sSig_0.strip() not in {'', '*'}:
             obj.signals = [item.strip() for item in obj.sSig_0.split(',') if item.strip()]
         return obj
@@ -814,6 +1060,7 @@ class BlkRef(DGSElement):
         "fold_id",
         "ID",
         "OP",
+        "loc_name",
         "typ_id",
         "cdisName",
         "upper_limit_params",
@@ -827,6 +1074,7 @@ class BlkRef(DGSElement):
         DgsProperty("fold_id", "p", "Owning graphical definition", py_name="fold_id", optional=True),
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('OP', 'a:1', 'DGS field OP (a:1)', py_name='OP'),
+        DgsProperty('loc_name', 'a:80', 'DGS field loc_name (a:80)', py_name='loc_name'),
         DgsProperty('typ_id', 'p', 'DGS field typ_id (p)', py_name='typ_id'),
         DgsProperty('cdisName', 'a', 'DGS field cdisName (a)', py_name='cdisName'),
     ]
@@ -835,6 +1083,7 @@ class BlkRef(DGSElement):
         self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
+        self.loc_name: str = ''
         self.typ_id: str = ''
         self.cdisName: str = ''
         self.upper_limit_params: List[str] = list()
@@ -886,7 +1135,7 @@ class BlkRef(DGSElement):
 
 
 class BlkSig(DGSElement):
-    __slots__ = (
+    __slots__ = ("root_id",
         "fold_id",
         "ID",
         "OP",
@@ -900,6 +1149,7 @@ class BlkSig(DGSElement):
     )
     element_type = 'BlkSig'
     properties_list = [
+        DgsProperty("root_id", "p", "Source object", py_name="root_id", optional=True),
         DgsProperty("fold_id", "p", "Owning graphical definition", py_name="fold_id", optional=True),
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('OP', 'a:1', 'DGS field OP (a:1)', py_name='OP'),
@@ -913,6 +1163,7 @@ class BlkSig(DGSElement):
     ]
 
     def __init__(self) -> None:
+        self.root_id: str | None = None
         self.fold_id: str | None = None
         self.ID: str = ''
         self.OP: str = ''
@@ -1714,6 +1965,7 @@ class ElmLne(DGSElement):
         "fline",
         "outserv",
         "pStoch",
+        "pRating",
         "for_name",
         "GPScoords_SIZEROW",
         "GPScoords_SIZECOL",
@@ -1741,6 +1993,7 @@ class ElmLne(DGSElement):
         DgsProperty('fline', 'r', 'Derating factor', py_name='fline'),
         DgsProperty('outserv', 'i', 'Out of Service', py_name='outserv'),
         DgsProperty('pStoch', 'p', 'Reference to Stochastic Model', py_name='pStoch'),
+        DgsProperty('pRating', 'p', 'Thermal rating table', py_name='pRating', optional=True),
         DgsProperty('for_name', 'a:50', 'Foreign Key', py_name='for_name'),
         DgsProperty('GPScoords:SIZEROW', 'i', 'Number of Stored GPS Coordinate Rows', py_name='GPScoords_SIZEROW'),
         DgsProperty('GPScoords:SIZECOL', 'i', 'Number of Stored GPS Coordinate Columns', py_name='GPScoords_SIZECOL'),
@@ -1768,6 +2021,7 @@ class ElmLne(DGSElement):
         self.fline: float = 1.0
         self.outserv: int = 0
         self.pStoch: str = ""
+        self.pRating: str = ""
         self.for_name: str = ""
         self.GPScoords_SIZEROW: int = 0
         self.GPScoords_SIZECOL: int = 0
@@ -2543,7 +2797,7 @@ class ElmShnt(DGSElement):
         DgsProperty('ncapa', 'i', 'Actual Number of Switched Capacitor Steps', py_name='ncapa'),
         DgsProperty('outserv', 'i', 'Out of Service', py_name='outserv'),
         DgsProperty('qrean', 'r', 'Rated Inductive Reactive Power per Step in MVAr', py_name='qrean'),
-        DgsProperty('ctech', 'i', 'Connection Technology Code', py_name='ctech'),
+        DgsProperty('ctech', 'i', 'Connection Technology Code', py_name='ctech', optional=True),
         DgsProperty('fres', 'r', 'Resonance Frequency in Hz', py_name='fres'),
         DgsProperty('greaf0', 'r', 'Zero-Sequence Conductance in S', py_name='greaf0'),
         DgsProperty('grea', 'r', 'Positive-Sequence Conductance in S', py_name='grea'),
@@ -2572,7 +2826,7 @@ class ElmShnt(DGSElement):
         self.ncapa: int = 0
         self.outserv: int = 0
         self.qrean: float = 0.0
-        self.ctech: int = 0
+        self.ctech: int | None = 0
         self.fres: float = 0.0
         self.greaf0: float = 0.0
         self.grea: float = 0.0
@@ -3098,6 +3352,7 @@ class ElmTr2(DGSElement):
         "loc_name",
         "fold_id",
         "typ_id",
+        "pRating",
         "outserv",
         "nntap",
         "sernum",
@@ -3162,6 +3417,7 @@ class ElmTr2(DGSElement):
         DgsProperty('loc_name', 'a:40', 'Name', py_name='loc_name'),
         DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
         DgsProperty('typ_id', 'p', 'Type in TypTr2', py_name='typ_id'),
+        DgsProperty('pRating', 'p', 'Thermal rating table', py_name='pRating', optional=True),
         DgsProperty('outserv', 'i', 'Out of Service', py_name='outserv'),
         DgsProperty('nntap', 'i', 'Tap Changer 1: Tap Position', py_name='nntap'),
         DgsProperty('sernum', 'a:20', 'Serial Number (a:20)', py_name='sernum'),
@@ -3212,6 +3468,7 @@ class ElmTr2(DGSElement):
         self.loc_name: str = ""
         self.fold_id: str = ""
         self.typ_id: str = ""
+        self.pRating: str = ""
         self.outserv: int = 0
         self.c_nntap: int | None = None
         self.nntap: int = 0
@@ -3805,6 +4062,164 @@ class ElmZone(DGSElement):
         self.fold_id: str = ""
         self.icolor: int = 0
         self.curscale: float = 0.0
+
+
+class ElmBoundary(DGSElement):
+    """PowerFactory network boundary."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "for_name", "chr_name", "outserv", "icolor", "iSwitchStates", "iNeutral", "iInterChg")
+    element_type = "ElmBoundary"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("outserv", "i", "Out of service", py_name="outserv"),
+        DgsProperty("icolor", "i", "Colour", py_name="icolor"),
+        DgsProperty("iSwitchStates", "i", "Switch states option", py_name="iSwitchStates"),
+        DgsProperty("iNeutral", "i", "Neutral option", py_name="iNeutral"),
+        DgsProperty("iInterChg", "i", "Interchange option", py_name="iInterChg"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize boundary fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.for_name: str = ""
+        self.chr_name: str = ""
+        self.outserv: int = 0
+        self.icolor: int = 0
+        self.iSwitchStates: int = 0
+        self.iNeutral: int = 0
+        self.iInterChg: int = 0
+
+
+class ElmRelay(DGSElement):
+    """PowerFactory protection relay."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "for_name", "chr_name", "outserv", "dev_no", "actset",
+                 "application", "ctprim", "ctsec", "vtprim", "vtsec", "typ_id")
+    element_type = "ElmRelay"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("outserv", "i", "Out of service", py_name="outserv"),
+        DgsProperty("dev_no", "i", "Device number", py_name="dev_no"),
+        DgsProperty("actset", "i", "Active settings", py_name="actset"),
+        DgsProperty("application", "i", "Application", py_name="application"),
+        DgsProperty("ctprim", "r", "Current transformer primary", py_name="ctprim"),
+        DgsProperty("ctsec", "r", "Current transformer secondary", py_name="ctsec"),
+        DgsProperty("vtprim", "r", "Voltage transformer primary", py_name="vtprim"),
+        DgsProperty("vtsec", "r", "Voltage transformer secondary", py_name="vtsec"),
+        DgsProperty("typ_id", "p", "Relay type", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize relay fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.for_name: str = ""
+        self.chr_name: str = ""
+        self.outserv: int = 0
+        self.dev_no: int = 0
+        self.actset: int = 0
+        self.application: int = 0
+        self.ctprim: float = 0.0
+        self.ctsec: float = 0.0
+        self.vtprim: float = 0.0
+        self.vtsec: float = 0.0
+        self.typ_id: str = ""
+
+
+class ElmOwner(DGSElement):
+    """PowerFactory equipment owner."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "for_name", "chr_name", "icolor")
+    element_type = "ElmOwner"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("icolor", "i", "Colour", py_name="icolor"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the owner fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.for_name: str = ""
+        self.chr_name: str = ""
+        self.icolor: int = 0
+
+
+class ElmNec(DGSElement):
+    """PowerFactory neutral earthing connection."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "for_name", "chr_name", "outserv", "iintgnd", "ignd",
+                 "Unom", "Curn", "Ithlim", "Tkr", "R0", "X0", "Re", "Xe", "bus1", "bus1n")
+    element_type = "ElmNec"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("outserv", "i", "Out of service", py_name="outserv"),
+        DgsProperty("iintgnd", "i", "Internal grounding", py_name="iintgnd"),
+        DgsProperty("ignd", "i", "Grounding option", py_name="ignd"),
+        DgsProperty("Unom", "r", "Nominal voltage", py_name="Unom"),
+        DgsProperty("Curn", "r", "Nominal current", py_name="Curn"),
+        DgsProperty("Ithlim", "r", "Thermal current limit", py_name="Ithlim"),
+        DgsProperty("Tkr", "r", "Thermal time", py_name="Tkr"),
+        DgsProperty("R0", "r", "Zero-sequence resistance", py_name="R0"),
+        DgsProperty("X0", "r", "Zero-sequence reactance", py_name="X0"),
+        DgsProperty("Re", "r", "Earthing resistance", py_name="Re"),
+        DgsProperty("Xe", "r", "Earthing reactance", py_name="Xe"),
+        DgsProperty("bus1", "p", "Terminal", py_name="bus1"),
+        DgsProperty("bus1n", "p", "Neutral terminal", py_name="bus1n"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the neutral earthing fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.for_name: str = ""
+        self.chr_name: str = ""
+        self.outserv: int = 0
+        self.iintgnd: int = 0
+        self.ignd: int = 0
+        self.Unom: float = 0.0
+        self.Curn: float = 0.0
+        self.Ithlim: float = 0.0
+        self.Tkr: float = 0.0
+        self.R0: float = 0.0
+        self.X0: float = 0.0
+        self.Re: float = 0.0
+        self.Xe: float = 0.0
+        self.bus1: str = ""
+        self.bus1n: str = ""
 
 
 class ElmArea(DGSElement):
@@ -4540,6 +4955,9345 @@ class IntGrfgroup(DGSElement):
         return obj
 
 
+class TypIoc(DGSElement):
+    """PowerFactory instantaneous overcurrent protection type."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "sfiec",
+                 "sfansi", "rIpset", "atype", "rTset", "rTrelblock", "iSchemeStatus", "iunit", "irecltarget",
+                 "idirpos", "iextstart", "iincTs", "itunit", "ienabled", "tmcunit", "imcunit", "iinclbreakt",
+                 "inegout", "iblockmode", "Ts", "Kr", "Tr", "tshifter", "ishifter", "tmultiplier",
+                 "imultiplier", "gnrl_modif", "pIref", "ptref")
+    element_type = "TypIoc"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("sfiec", "a:20", "IEC designation", py_name="sfiec"),
+        DgsProperty("sfansi", "a:20", "ANSI designation", py_name="sfansi"),
+        DgsProperty("rIpset", "a:80", "Current setting expression", py_name="rIpset"),
+        DgsProperty("atype", "a:4", "Characteristic type", py_name="atype"),
+        DgsProperty("rTset", "a:80", "Time setting expression", py_name="rTset"),
+        DgsProperty("rTrelblock", "a:80", "Blocking release expression", py_name="rTrelblock"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("iunit", "i", "Current unit option", py_name="iunit"),
+        DgsProperty("irecltarget", "i", "Reclosing target", py_name="irecltarget"),
+        DgsProperty("idirpos", "i", "Direction option", py_name="idirpos"),
+        DgsProperty("iextstart", "i", "External starting option", py_name="iextstart"),
+        DgsProperty("iincTs", "i", "Time inclusion option", py_name="iincTs"),
+        DgsProperty("itunit", "i", "Time unit option", py_name="itunit"),
+        DgsProperty("ienabled", "i", "Enabled option", py_name="ienabled"),
+        DgsProperty("tmcunit", "i", "Time multiplier unit", py_name="tmcunit"),
+        DgsProperty("imcunit", "i", "Current multiplier unit", py_name="imcunit"),
+        DgsProperty("iinclbreakt", "i", "Breaker time option", py_name="iinclbreakt"),
+        DgsProperty("inegout", "i", "Negated output", py_name="inegout"),
+        DgsProperty("iblockmode", "i", "Blocking mode", py_name="iblockmode"),
+        DgsProperty("Ts", "r", "Time setting", py_name="Ts"),
+        DgsProperty("Kr", "r", "Reset setting", py_name="Kr"),
+        DgsProperty("Tr", "r", "Reset time", py_name="Tr"),
+        DgsProperty("tshifter", "r", "Time shift", py_name="tshifter"),
+        DgsProperty("ishifter", "r", "Current shift", py_name="ishifter"),
+        DgsProperty("tmultiplier", "r", "Time multiplier", py_name="tmultiplier"),
+        DgsProperty("imultiplier", "r", "Current multiplier", py_name="imultiplier"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("pIref", "p", "Current reference", py_name="pIref"),
+        DgsProperty("ptref", "p", "Time reference", py_name="ptref"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the instantaneous overcurrent type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.sfiec: str = ""
+        self.sfansi: str = ""
+        self.rIpset: str = ""
+        self.atype: str = ""
+        self.rTset: str = ""
+        self.rTrelblock: str = ""
+        self.iSchemeStatus: int = 0
+        self.iunit: int = 0
+        self.irecltarget: int = 0
+        self.idirpos: int = 0
+        self.iextstart: int = 0
+        self.iincTs: int = 0
+        self.itunit: int = 0
+        self.ienabled: int = 0
+        self.tmcunit: int = 0
+        self.imcunit: int = 0
+        self.iinclbreakt: int = 0
+        self.inegout: int = 0
+        self.iblockmode: int = 0
+        self.Ts: float = 0.0
+        self.Kr: float = 0.0
+        self.Tr: float = 0.0
+        self.tshifter: float = 0.0
+        self.ishifter: float = 0.0
+        self.tmultiplier: float = 0.0
+        self.imultiplier: float = 0.0
+        self.gnrl_modif: int = 0
+        self.pIref: str = ""
+        self.ptref: str = ""
+
+
+class TypRelay(DGSElement):
+    """PowerFactory relay type and its ordered block and type references."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "intVersion",
+                 "manuf", "appr_modby", "iSchemeStatus", "cat_curr", "cat_dist", "cat_diff", "cat_volt",
+                 "cat_freq", "category", "iRangeUnit", "appr_status", "gnrl_modif", "appr_modif", "typ_id",
+                 "doc_id", "typemetadata_version", "typemetadata_key", "typemetadata_changeLog", "sCopyright",
+                 "desc", "pblk", "ptyp")
+    element_type = "TypRelay"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("intVersion", "a:40", "Internal version", py_name="intVersion"),
+        DgsProperty("manuf", "a:40", "Manufacturer", py_name="manuf"),
+        DgsProperty("appr_modby", "a:80", "Approving user", py_name="appr_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("cat_curr", "i", "Current protection category", py_name="cat_curr"),
+        DgsProperty("cat_dist", "i", "Distance protection category", py_name="cat_dist"),
+        DgsProperty("cat_diff", "i", "Differential protection category", py_name="cat_diff"),
+        DgsProperty("cat_volt", "i", "Voltage protection category", py_name="cat_volt"),
+        DgsProperty("cat_freq", "i", "Frequency protection category", py_name="cat_freq"),
+        DgsProperty("category", "i", "Category", py_name="category"),
+        DgsProperty("iRangeUnit", "i", "Range unit", py_name="iRangeUnit"),
+        DgsProperty("appr_status", "i", "Approval status", py_name="appr_status"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("appr_modif", "i", "Approval timestamp", py_name="appr_modif"),
+        DgsProperty("typ_id", "p", "Base type", py_name="typ_id"),
+        DgsProperty("doc_id", "p", "Documentation", py_name="doc_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize relay type fields and ordered references.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.intVersion: str = ""
+        self.manuf: str = ""
+        self.appr_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.cat_curr: int = 0
+        self.cat_dist: int = 0
+        self.cat_diff: int = 0
+        self.cat_volt: int = 0
+        self.cat_freq: int = 0
+        self.category: int = 0
+        self.iRangeUnit: int = 0
+        self.appr_status: int = 0
+        self.gnrl_modif: int = 0
+        self.appr_modif: int = 0
+        self.typ_id: str | None = None
+        self.doc_id: str | None = None
+        self.typemetadata_version: str = ""
+        self.typemetadata_key: str = ""
+        self.typemetadata_changeLog: str = ""
+        self.sCopyright: str = ""
+        self.desc: str = ""
+        self.pblk: List[str | None] = list()
+        self.ptyp: List[str | None] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> TypRelay:
+        """Read relay metadata and reference vectors.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed relay type.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: TypRelay = super().parse_line(line, header_map)
+        for name in ("typemetadata_version", "typemetadata_key", "typemetadata_changeLog", "sCopyright", "desc"):
+            value: str | None = _parse_dgs_string_vector(parts, header_map, name)
+            if value is not None:
+                if name == "typemetadata_version":
+                    obj.typemetadata_version = value
+                elif name == "typemetadata_key":
+                    obj.typemetadata_key = value
+                elif name == "typemetadata_changeLog":
+                    obj.typemetadata_changeLog = value
+                elif name == "sCopyright":
+                    obj.sCopyright = value
+                else:
+                    obj.desc = value
+            else:
+                pass
+        for name in ("pblk", "ptyp"):
+            raw_size: str | None = _dgs_get(parts, header_map, f"{name}:SIZEROW")
+            if raw_size is None or raw_size.strip() in {"", "*"}:
+                size: int = _infer_dgs_vector_size(header_map, name)
+            else:
+                size = _parse_dgs_size(raw_size)
+            if size <= len(header_map) and _infer_dgs_vector_size(header_map, name) <= len(header_map):
+                values: List[str | None] = list()
+                for index in range(size):
+                    raw: str | None = _dgs_get(parts, header_map, f"{name}:{index}")
+                    values.append(raw.strip() if raw is not None and raw.strip() not in {"", "*"} else None)
+                if name == "pblk":
+                    obj.pblk = values
+                else:
+                    obj.ptyp = values
+            else:
+                pass
+        return obj
+
+
+class TypChatoc(DGSElement):
+    """PowerFactory time-overcurrent characteristic, including its curve matrix."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "rTp", "rResetT",
+                 "rudeftmin", "rudeftmax", "iSchemeStatus", "i_use", "i_type", "i_multx", "i_curves", "i_drawt",
+                 "tresunit", "imin", "imax", "tmin", "gnrl_modif", "typemetadata_version", "typemetadata_key",
+                 "typemetadata_changeLog", "vmat", "expr")
+    element_type = "TypChatoc"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("rTp", "a:80", "Time multiplier range", py_name="rTp"),
+        DgsProperty("rResetT", "a:80", "Reset time range", py_name="rResetT"),
+        DgsProperty("rudeftmin", "a:80", "Minimum time range", py_name="rudeftmin"),
+        DgsProperty("rudeftmax", "a:80", "Maximum time range", py_name="rudeftmax"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("i_use", "i", "Use option", py_name="i_use"),
+        DgsProperty("i_type", "i", "Characteristic type", py_name="i_type"),
+        DgsProperty("i_multx", "i", "Current multiplier option", py_name="i_multx"),
+        DgsProperty("i_curves", "i", "Curve count", py_name="i_curves"),
+        DgsProperty("i_drawt", "i", "Drawing option", py_name="i_drawt"),
+        DgsProperty("tresunit", "i", "Reset time unit", py_name="tresunit"),
+        DgsProperty("imin", "r", "Minimum current", py_name="imin"),
+        DgsProperty("imax", "r", "Maximum current", py_name="imax"),
+        DgsProperty("tmin", "r", "Minimum time", py_name="tmin"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize characteristic fields and variable-length data.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.rTp: str = ""
+        self.rResetT: str = ""
+        self.rudeftmin: str = ""
+        self.rudeftmax: str = ""
+        self.iSchemeStatus: int = 0
+        self.i_use: int = 0
+        self.i_type: int = 0
+        self.i_multx: int = 0
+        self.i_curves: int = 0
+        self.i_drawt: int = 0
+        self.tresunit: int = 0
+        self.imin: float = 0.0
+        self.imax: float = 0.0
+        self.tmin: float = 0.0
+        self.gnrl_modif: int = 0
+        self.typemetadata_version: str = ""
+        self.typemetadata_key: str = ""
+        self.typemetadata_changeLog: str = ""
+        self.vmat: List[List[float | None]] = list()
+        self.expr: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> TypChatoc:
+        """Read the characteristic matrix and expression lines.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed protection characteristic.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: TypChatoc = super().parse_line(line, header_map)
+        version: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_version")
+        key: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_key")
+        change_log: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_changeLog")
+        if version is not None:
+            obj.typemetadata_version = version
+        else:
+            pass
+        if key is not None:
+            obj.typemetadata_key = key
+        else:
+            pass
+        if change_log is not None:
+            obj.typemetadata_changeLog = change_log
+        else:
+            pass
+        rows: int = _parse_dgs_size(_dgs_get(parts, header_map, "vmat:SIZEROW"))
+        columns: int = _parse_dgs_size(_dgs_get(parts, header_map, "vmat:SIZECOL"))
+        if rows <= len(header_map) and columns <= len(header_map) and rows * columns <= len(header_map):
+            obj.vmat = _parse_dgs_real_matrix(parts, header_map, "vmat")
+        else:
+            pass
+        raw_expr: str | None = _parse_dgs_string_vector(parts, header_map, "expr")
+        if raw_expr is not None:
+            obj.expr = raw_expr
+        else:
+            pass
+        return obj
+
+
+class TypToc(DGSElement):
+    """PowerFactory time-overcurrent protection type."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "sfiec",
+                 "sfansi", "rIpset", "rTadder", "rminresptime", "rTshift", "atype", "rTrelblock",
+                 "iSchemeStatus", "itaddunit", "imrtunit", "cpslayout", "iunit", "irecltarget", "idirpos",
+                 "iextstart", "iincTs", "iresetconf", "ienabled", "tmcunit", "imcunit", "iinclbreakt",
+                 "inegout", "iblockmode", "Ts", "Kr", "Tr", "tshifter", "ishifter", "tmultiplier",
+                 "imultiplier", "gnrl_modif", "pIref", "pcharac", "prcharac")
+    element_type = "TypToc"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("sfiec", "a:20", "IEC designation", py_name="sfiec"),
+        DgsProperty("sfansi", "a:20", "ANSI designation", py_name="sfansi"),
+        DgsProperty("rIpset", "a:80", "Current setting expression", py_name="rIpset"),
+        DgsProperty("rTadder", "a:80", "Time adder expression", py_name="rTadder"),
+        DgsProperty("rminresptime", "a:80", "Minimum response time expression", py_name="rminresptime"),
+        DgsProperty("rTshift", "a:80", "Time shift expression", py_name="rTshift"),
+        DgsProperty("atype", "a:9", "Characteristic type", py_name="atype"),
+        DgsProperty("rTrelblock", "a:80", "Blocking release expression", py_name="rTrelblock"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("itaddunit", "i", "Time adder unit", py_name="itaddunit"),
+        DgsProperty("imrtunit", "i", "Minimum response time unit", py_name="imrtunit"),
+        DgsProperty("cpslayout", "i", "Characteristic layout", py_name="cpslayout"),
+        DgsProperty("iunit", "i", "Current unit option", py_name="iunit"),
+        DgsProperty("irecltarget", "i", "Reclosing target", py_name="irecltarget"),
+        DgsProperty("idirpos", "i", "Direction option", py_name="idirpos"),
+        DgsProperty("iextstart", "i", "External starting option", py_name="iextstart"),
+        DgsProperty("iincTs", "i", "Time inclusion option", py_name="iincTs"),
+        DgsProperty("iresetconf", "i", "Reset configuration", py_name="iresetconf"),
+        DgsProperty("ienabled", "i", "Enabled option", py_name="ienabled"),
+        DgsProperty("tmcunit", "i", "Time multiplier unit", py_name="tmcunit"),
+        DgsProperty("imcunit", "i", "Current multiplier unit", py_name="imcunit"),
+        DgsProperty("iinclbreakt", "i", "Breaker time option", py_name="iinclbreakt"),
+        DgsProperty("inegout", "i", "Negated output", py_name="inegout"),
+        DgsProperty("iblockmode", "i", "Blocking mode", py_name="iblockmode"),
+        DgsProperty("Ts", "r", "Time setting", py_name="Ts"),
+        DgsProperty("Kr", "r", "Reset setting", py_name="Kr"),
+        DgsProperty("Tr", "r", "Reset time", py_name="Tr"),
+        DgsProperty("tshifter", "r", "Time shift", py_name="tshifter"),
+        DgsProperty("ishifter", "r", "Current shift", py_name="ishifter"),
+        DgsProperty("tmultiplier", "r", "Time multiplier", py_name="tmultiplier"),
+        DgsProperty("imultiplier", "r", "Current multiplier", py_name="imultiplier"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("pIref", "p", "Current reference", py_name="pIref"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the time-overcurrent type fields and references.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.sfiec: str = ""
+        self.sfansi: str = ""
+        self.rIpset: str = ""
+        self.rTadder: str = ""
+        self.rminresptime: str = ""
+        self.rTshift: str = ""
+        self.atype: str = ""
+        self.rTrelblock: str = ""
+        self.iSchemeStatus: int = 0
+        self.itaddunit: int = 0
+        self.imrtunit: int = 0
+        self.cpslayout: int = 0
+        self.iunit: int = 0
+        self.irecltarget: int = 0
+        self.idirpos: int = 0
+        self.iextstart: int = 0
+        self.iincTs: int = 0
+        self.iresetconf: int = 0
+        self.ienabled: int = 0
+        self.tmcunit: int = 0
+        self.imcunit: int = 0
+        self.iinclbreakt: int = 0
+        self.inegout: int = 0
+        self.iblockmode: int = 0
+        self.Ts: float = 0.0
+        self.Kr: float = 0.0
+        self.Tr: float = 0.0
+        self.tshifter: float = 0.0
+        self.ishifter: float = 0.0
+        self.tmultiplier: float = 0.0
+        self.imultiplier: float = 0.0
+        self.gnrl_modif: int = 0
+        self.pIref: str = ""
+        self.pcharac: List[str | None] = list()
+        self.prcharac: List[str | None] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> TypToc:
+        """Read characteristic references while retaining empty slots.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed time-overcurrent type.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: TypToc = super().parse_line(line, header_map)
+        for name in ("pcharac", "prcharac"):
+            raw_size: str | None = _dgs_get(parts, header_map, f"{name}:SIZEROW")
+            if raw_size is None or raw_size.strip() in {"", "*"}:
+                size: int = _infer_dgs_vector_size(header_map, name)
+            else:
+                size = _parse_dgs_size(raw_size)
+            if size <= len(header_map) and _infer_dgs_vector_size(header_map, name) <= len(header_map):
+                for index in range(size):
+                    raw_ref: str | None = _dgs_get(parts, header_map, f"{name}:{index}")
+                    value: str | None = raw_ref.strip() if raw_ref is not None and raw_ref.strip() not in {"", "*"} else None
+                    if name == "pcharac":
+                        obj.pcharac.append(value)
+                    else:
+                        obj.prcharac.append(value)
+            else:
+                pass
+        return obj
+
+
+class RelIoc(DGSElement):
+    """PowerFactory instantaneous overcurrent protection element."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "iSchemeStatus",
+                 "outserv", "idir", "iacceptblock", "calcuse", "Ipset", "Ipsetr", "Tset", "Trelblock",
+                 "gnrl_modif", "typ_id")
+    element_type = "RelIoc"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "Out of service", py_name="outserv"),
+        DgsProperty("idir", "i", "Direction option", py_name="idir"),
+        DgsProperty("iacceptblock", "i", "Blocking option", py_name="iacceptblock"),
+        DgsProperty("calcuse", "i", "Calculation option", py_name="calcuse"),
+        DgsProperty("Ipset", "r", "Current setting", py_name="Ipset"),
+        DgsProperty("Ipsetr", "r", "Current reset setting", py_name="Ipsetr"),
+        DgsProperty("Tset", "r", "Time setting", py_name="Tset"),
+        DgsProperty("Trelblock", "r", "Release blocking time", py_name="Trelblock"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("typ_id", "p", "Protection type", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the overcurrent protection settings.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.idir: int = 0
+        self.iacceptblock: int = 0
+        self.calcuse: int = 0
+        self.Ipset: float = 0.0
+        self.Ipsetr: float = 0.0
+        self.Tset: float = 0.0
+        self.Trelblock: float = 0.0
+        self.gnrl_modif: int = 0
+        self.typ_id: str = ""
+
+
+class RelToc(DGSElement):
+    """PowerFactory time-overcurrent protection element."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "iSchemeStatus",
+                 "outserv", "idir", "iacceptblock", "ModFrame", "resetdis", "calcuse", "Ipset", "Ipsetr",
+                 "Tpset", "ResetT", "udeftmin", "udeftmax", "Tshift", "Tadder", "minresptime", "Trelblock",
+                 "gnrl_modif", "typ_id", "pcharac")
+    element_type = "RelToc"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "Out of service", py_name="outserv"),
+        DgsProperty("idir", "i", "Direction option", py_name="idir"),
+        DgsProperty("iacceptblock", "i", "Blocking option", py_name="iacceptblock"),
+        DgsProperty("ModFrame", "i", "Model frame option", py_name="ModFrame"),
+        DgsProperty("resetdis", "i", "Reset option", py_name="resetdis"),
+        DgsProperty("calcuse", "i", "Calculation option", py_name="calcuse"),
+        DgsProperty("Ipset", "r", "Current setting", py_name="Ipset"),
+        DgsProperty("Ipsetr", "r", "Current reset setting", py_name="Ipsetr"),
+        DgsProperty("Tpset", "r", "Time setting", py_name="Tpset"),
+        DgsProperty("ResetT", "r", "Reset time", py_name="ResetT"),
+        DgsProperty("udeftmin", "r", "Minimum definite time", py_name="udeftmin"),
+        DgsProperty("udeftmax", "r", "Maximum definite time", py_name="udeftmax"),
+        DgsProperty("Tshift", "r", "Time shift", py_name="Tshift"),
+        DgsProperty("Tadder", "r", "Time adder", py_name="Tadder"),
+        DgsProperty("minresptime", "r", "Minimum response time", py_name="minresptime"),
+        DgsProperty("Trelblock", "r", "Release blocking time", py_name="Trelblock"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("typ_id", "p", "Protection type", py_name="typ_id"),
+        DgsProperty("pcharac", "p", "Characteristic reference", py_name="pcharac"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the time-overcurrent protection settings.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.idir: int = 0
+        self.iacceptblock: int = 0
+        self.ModFrame: int = 0
+        self.resetdis: int = 0
+        self.calcuse: int = 0
+        self.Ipset: float = 0.0
+        self.Ipsetr: float = 0.0
+        self.Tpset: float = 0.0
+        self.ResetT: float = 0.0
+        self.udeftmin: float = 0.0
+        self.udeftmax: float = 0.0
+        self.Tshift: float = 0.0
+        self.Tadder: float = 0.0
+        self.minresptime: float = 0.0
+        self.Trelblock: float = 0.0
+        self.gnrl_modif: int = 0
+        self.typ_id: str = ""
+        self.pcharac: str = ""
+
+
+class IntMon(DGSElement):
+    """PowerFactory monitor and its selected variables."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "classnm",
+                 "filtvar", "filtbus", "iSchemeStatus", "iopt_out", "iopt_all", "iopt_var", "iopt_loc",
+                 "iopt_rec", "gnrl_modif", "obj_id", "setFilt", "vars")
+    element_type = "IntMon"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("classnm", "a:15", "Monitored class", py_name="classnm"),
+        DgsProperty("filtvar", "a:80", "Variable filter", py_name="filtvar"),
+        DgsProperty("filtbus", "a:80", "Bus filter", py_name="filtbus"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("iopt_out", "i", "Output option", py_name="iopt_out"),
+        DgsProperty("iopt_all", "i", "All-object option", py_name="iopt_all"),
+        DgsProperty("iopt_var", "i", "Variable option", py_name="iopt_var"),
+        DgsProperty("iopt_loc", "i", "Location option", py_name="iopt_loc"),
+        DgsProperty("iopt_rec", "i", "Recording option", py_name="iopt_rec"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("obj_id", "p", "Monitored object", py_name="obj_id"),
+        DgsProperty("setFilt", "p", "Object filter", py_name="setFilt"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the monitor fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.classnm: str = ""
+        self.filtvar: str = ""
+        self.filtbus: str = ""
+        self.iSchemeStatus: int = 0
+        self.iopt_out: int = 0
+        self.iopt_all: int = 0
+        self.iopt_var: int = 0
+        self.iopt_loc: int = 0
+        self.iopt_rec: int = 0
+        self.gnrl_modif: int = 0
+        self.obj_id: str = ""
+        self.setFilt: str = ""
+        self.vars: List[str] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> IntMon:
+        """Parse the monitored-variable vector, preserving its slots.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed monitor.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: IntMon = super().parse_line(line, header_map)
+        # A star is a monitor filter wildcard, not a missing-value placeholder.
+        class_filter: str | None = _dgs_get(parts, header_map, "classnm")
+        variable_filter: str | None = _dgs_get(parts, header_map, "filtvar")
+        bus_filter: str | None = _dgs_get(parts, header_map, "filtbus")
+        if class_filter is not None:
+            obj.classnm = class_filter.strip()
+        else:
+            pass
+        if variable_filter is not None:
+            obj.filtvar = variable_filter.strip()
+        else:
+            pass
+        if bus_filter is not None:
+            obj.filtbus = bus_filter.strip()
+        else:
+            pass
+        raw_size: str | None = _dgs_get(parts, header_map, "vars:SIZEROW")
+        if raw_size is None or raw_size.strip() in {"", "*"}:
+            size: int = _infer_dgs_vector_size(header_map, "vars")
+        else:
+            size = _parse_dgs_size(raw_size)
+        if size <= len(header_map) and _infer_dgs_vector_size(header_map, "vars") <= len(header_map):
+            for index in range(size):
+                value: str | None = _dgs_get(parts, header_map, f"vars:{index}")
+                obj.vars.append(value if value is not None else "")
+        else:
+            pass
+        return obj
+
+
+class ComPython(DGSElement):
+    """PowerFactory Python command and its interface definitions."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'addoptions', 'shortDesc', 'version', 'company', 'author', 'iSchemeStatus', 'isRemoteScriptSet', 'tempRemoteExec', 'scriptSourceChoice', 'interfaceVersion', 'order', 'gnrl_modif', 'modifytime', 'digBuiltIn', 'fold_id', 'root_id', 'script_id', 'filePath', 'typemetadata_version', 'typemetadata_key', 'typemetadata_changeLog', 'xScript', 'xDesc', 'xNotes', 'IntType', 'IntName', 'IntExpr', 'IntUnit', 'IntDesc', 'obj_name', 'obj_desc', 'IntResType', 'IntResName', 'IntResExpr', 'IntResUnit', 'IntResDesc', 'obj_id', 'dataExtBlob', 'raw_pfd_payload')
+    element_type = "ComPython"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("addoptions", "a:512", "addoptions", py_name="addoptions"),
+        DgsProperty("shortDesc", "a:120", "shortDesc", py_name="shortDesc"),
+        DgsProperty("version", "a:20", "version", py_name="version"),
+        DgsProperty("company", "a:60", "company", py_name="company"),
+        DgsProperty("author", "a:60", "author", py_name="author"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("isRemoteScriptSet", "i", "isRemoteScriptSet", py_name="isRemoteScriptSet"),
+        DgsProperty("tempRemoteExec", "i", "tempRemoteExec", py_name="tempRemoteExec"),
+        DgsProperty("scriptSourceChoice", "i", "scriptSourceChoice", py_name="scriptSourceChoice"),
+        DgsProperty("interfaceVersion", "i", "interfaceVersion", py_name="interfaceVersion"),
+        DgsProperty("order", "r", "order", py_name="order"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("modifytime", "i", "modifytime", py_name="modifytime"),
+        DgsProperty("digBuiltIn", "i", "digBuiltIn", py_name="digBuiltIn"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("script_id", "p", "script_id", py_name="script_id"),
+        DgsProperty("filePath", "a", "filePath", py_name="filePath"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize Python command fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.addoptions: str = ""
+        self.shortDesc: str = ""
+        self.version: str = ""
+        self.company: str = ""
+        self.author: str = ""
+        self.iSchemeStatus: int = 0
+        self.isRemoteScriptSet: int = 0
+        self.tempRemoteExec: int = 0
+        self.scriptSourceChoice: int = 0
+        self.interfaceVersion: int = 0
+        self.order: float = 0.0
+        self.gnrl_modif: int = 0
+        self.modifytime: int = 0
+        self.digBuiltIn: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.script_id: str | None = None
+        self.filePath: str = ""
+        self.typemetadata_version: str = ""
+        self.typemetadata_key: str = ""
+        self.typemetadata_changeLog: str = ""
+        self.xScript: str = ""
+        self.xDesc: str = ""
+        self.xNotes: str = ""
+        self.IntType: List[str] = list()
+        self.IntName: List[str] = list()
+        self.IntExpr: List[str] = list()
+        self.IntUnit: List[str] = list()
+        self.IntDesc: List[str] = list()
+        self.obj_name: List[str] = list()
+        self.obj_desc: List[str] = list()
+        self.IntResType: List[str] = list()
+        self.IntResName: List[str] = list()
+        self.IntResExpr: List[str] = list()
+        self.IntResUnit: List[str] = list()
+        self.IntResDesc: List[str] = list()
+        self.obj_id: List[str | None] = list()
+        self.dataExtBlob: bytes = bytes()
+        self.raw_pfd_payload: bytes | None = None
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> ComPython:
+        """Parse script text, interface arrays and references.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed Python command.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: ComPython = super().parse_line(line, header_map)
+        typemetadata_version_text: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_version")
+        if typemetadata_version_text is not None:
+            obj.typemetadata_version = typemetadata_version_text
+        else:
+            pass
+        typemetadata_key_text: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_key")
+        if typemetadata_key_text is not None:
+            obj.typemetadata_key = typemetadata_key_text
+        else:
+            pass
+        typemetadata_changeLog_text: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_changeLog")
+        if typemetadata_changeLog_text is not None:
+            obj.typemetadata_changeLog = typemetadata_changeLog_text
+        else:
+            pass
+        xScript_text: str | None = _parse_dgs_string_vector(parts, header_map, "xScript")
+        if xScript_text is not None:
+            obj.xScript = xScript_text
+        else:
+            pass
+        xDesc_text: str | None = _parse_dgs_string_vector(parts, header_map, "xDesc")
+        if xDesc_text is not None:
+            obj.xDesc = xDesc_text
+        else:
+            pass
+        xNotes_text: str | None = _parse_dgs_string_vector(parts, header_map, "xNotes")
+        if xNotes_text is not None:
+            obj.xNotes = xNotes_text
+        else:
+            pass
+        obj.IntType = _parse_dgs_text_array(parts, header_map, "IntType")
+        obj.IntName = _parse_dgs_text_array(parts, header_map, "IntName")
+        obj.IntExpr = _parse_dgs_text_array(parts, header_map, "IntExpr")
+        obj.IntUnit = _parse_dgs_text_array(parts, header_map, "IntUnit")
+        obj.IntDesc = _parse_dgs_text_array(parts, header_map, "IntDesc")
+        obj.obj_name = _parse_dgs_text_array(parts, header_map, "obj_name")
+        obj.obj_desc = _parse_dgs_text_array(parts, header_map, "obj_desc")
+        obj.IntResType = _parse_dgs_text_array(parts, header_map, "IntResType")
+        obj.IntResName = _parse_dgs_text_array(parts, header_map, "IntResName")
+        obj.IntResExpr = _parse_dgs_text_array(parts, header_map, "IntResExpr")
+        obj.IntResUnit = _parse_dgs_text_array(parts, header_map, "IntResUnit")
+        obj.IntResDesc = _parse_dgs_text_array(parts, header_map, "IntResDesc")
+        obj.obj_id = _parse_dgs_reference_vector(parts, header_map, "obj_id")
+        return obj
+
+
+class ComDpl(DGSElement):
+    """PowerFactory DPL command, source text and parameter definitions."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "addoptions",
+        "shortDesc",
+        "version",
+        "company",
+        "author",
+        "iSchemeStatus",
+        "isRemoteScriptSet",
+        "tempRemoteExec",
+        "licenceExt",
+        "order",
+        "gnrl_modif",
+        "modifytime",
+        "digBuiltIn",
+        "script_id",
+        "sel_id",
+        "obj",
+        "typemetadata_version",
+        "typemetadata_key",
+        "typemetadata_changeLog",
+        "xDesc",
+        "xScript",
+        "xNotes",
+        "obj_name",
+        "obj_desc",
+        "IntType",
+        "IntName",
+        "IntExpr",
+        "IntUnit",
+        "IntDesc",
+        "IntResType",
+        "IntResName",
+        "IntResExpr",
+        "IntResDynModPar",
+        "IntResUnit",
+        "IntResDesc",
+        "obj_id",
+        "encScript",
+        "encScriptExt",
+        "dataExtBlob",
+        "raw_pfd_payload",
+    )
+    element_type = "ComDpl"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("addoptions", "a:512", "addoptions", py_name="addoptions"),
+        DgsProperty("shortDesc", "a:120", "shortDesc", py_name="shortDesc"),
+        DgsProperty("version", "a:70", "version", py_name="version"),
+        DgsProperty("company", "a:70", "company", py_name="company"),
+        DgsProperty("author", "a:70", "author", py_name="author"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("isRemoteScriptSet", "i", "isRemoteScriptSet", py_name="isRemoteScriptSet"),
+        DgsProperty("tempRemoteExec", "i", "tempRemoteExec", py_name="tempRemoteExec"),
+        DgsProperty("licenceExt", "i", "licenceExt", py_name="licenceExt"),
+        DgsProperty("order", "r", "order", py_name="order"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("modifytime", "i", "modifytime", py_name="modifytime"),
+        DgsProperty("digBuiltIn", "i", "digBuiltIn", py_name="digBuiltIn"),
+        DgsProperty("script_id", "p", "script_id", py_name="script_id"),
+        DgsProperty("sel_id", "p", "sel_id", py_name="sel_id"),
+        DgsProperty("obj", "p", "obj", py_name="obj"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the script, parameter arrays and references.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.addoptions: str = ""
+        self.shortDesc: str = ""
+        self.version: str = ""
+        self.company: str = ""
+        self.author: str = ""
+        self.iSchemeStatus: int = 0
+        self.isRemoteScriptSet: int = 0
+        self.tempRemoteExec: int = 0
+        self.licenceExt: int = 0
+        self.order: float = 0.0
+        self.gnrl_modif: int = 0
+        self.modifytime: int = 0
+        self.digBuiltIn: int = 0
+        self.script_id: str | None = None
+        self.sel_id: str | None = None
+        self.obj: str | None = None
+        self.typemetadata_version: str = ""
+        self.typemetadata_key: str = ""
+        self.typemetadata_changeLog: str = ""
+        self.xDesc: str = ""
+        self.xScript: str = ""
+        self.xNotes: str = ""
+        self.obj_name: List[str] = list()
+        self.obj_desc: List[str] = list()
+        self.IntType: List[str] = list()
+        self.IntName: List[str] = list()
+        self.IntExpr: List[str] = list()
+        self.IntUnit: List[str] = list()
+        self.IntDesc: List[str] = list()
+        self.IntResType: List[str] = list()
+        self.IntResName: List[str] = list()
+        self.IntResExpr: List[str] = list()
+        self.IntResDynModPar: List[str] = list()
+        self.IntResUnit: List[str] = list()
+        self.IntResDesc: List[str] = list()
+        self.obj_id: List[str | None] = list()
+        self.encScript: bytes = bytes()
+        self.encScriptExt: bytes = bytes()
+        self.dataExtBlob: bytes = bytes()
+        self.raw_pfd_payload: bytes | None = None
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> ComDpl:
+        """Read script lines, parameter arrays and object references.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed DPL command.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: ComDpl = super().parse_line(line, header_map)
+        obj.typemetadata_version = _parse_dgs_string_vector(parts, header_map, "typemetadata_version") or ""
+        obj.typemetadata_key = _parse_dgs_string_vector(parts, header_map, "typemetadata_key") or ""
+        obj.typemetadata_changeLog = _parse_dgs_string_vector(parts, header_map, "typemetadata_changeLog") or ""
+        obj.xDesc = _parse_dgs_string_vector(parts, header_map, "xDesc") or ""
+        obj.xScript = _parse_dgs_string_vector(parts, header_map, "xScript") or ""
+        obj.xNotes = _parse_dgs_string_vector(parts, header_map, "xNotes") or ""
+        obj.obj_name = _parse_dgs_text_array(parts, header_map, "obj_name")
+        obj.obj_desc = _parse_dgs_text_array(parts, header_map, "obj_desc")
+        obj.IntType = _parse_dgs_text_array(parts, header_map, "IntType")
+        obj.IntName = _parse_dgs_text_array(parts, header_map, "IntName")
+        obj.IntExpr = _parse_dgs_text_array(parts, header_map, "IntExpr")
+        obj.IntUnit = _parse_dgs_text_array(parts, header_map, "IntUnit")
+        obj.IntDesc = _parse_dgs_text_array(parts, header_map, "IntDesc")
+        obj.IntResType = _parse_dgs_text_array(parts, header_map, "IntResType")
+        obj.IntResName = _parse_dgs_text_array(parts, header_map, "IntResName")
+        obj.IntResExpr = _parse_dgs_text_array(parts, header_map, "IntResExpr")
+        obj.IntResDynModPar = _parse_dgs_text_array(parts, header_map, "IntResDynModPar")
+        obj.IntResUnit = _parse_dgs_text_array(parts, header_map, "IntResUnit")
+        obj.IntResDesc = _parse_dgs_text_array(parts, header_map, "IntResDesc")
+        obj.obj_id = _parse_dgs_reference_vector(parts, header_map, "obj_id")
+        return obj
+
+
+class IntFormsel(DGSElement):
+    """PowerFactory result-format selection and ordered form references."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "usedfor",
+        "iSchemeStatus",
+        "gnrl_modif",
+        "otar_bas_s",
+        "otar_ldf_s",
+        "otar_ldf_r",
+        "otar_shc_s",
+        "otar_shc_r",
+        "otar_pro_s",
+        "otar_pro_r",
+        "otar_hrm_s",
+        "otar_hrm_r",
+        "otar_rms_s",
+        "otar_rms_r",
+        "otar_emt_r",
+        "otar_opf_s",
+        "otar_opf_r",
+        "otar_shcf_s",
+        "otar_shcf_r",
+        "otar_rel_s",
+        "otar_sans_s",
+        "otar_sans_r",
+        "otar_s613_s",
+        "form_bas_s",
+        "form_ldf_s",
+        "form_ldf_r",
+        "form_shc_s",
+        "form_shc_r",
+        "form_pro_s",
+        "form_pro_r",
+        "form_hrm_s",
+        "form_hrm_r",
+        "form_rms_s",
+        "form_rms_r",
+        "form_emt_r",
+        "form_opf_s",
+        "form_opf_r",
+        "form_shcf_s",
+        "form_shcf_r",
+        "all_forms",
+        "brc_forms",
+        "nod_forms",
+        "form_this",
+        "form_rel_s",
+        "form_sans_s",
+        "form_sans_r",
+        "form_s613_s",
+    )
+    element_type = "IntFormsel"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("usedfor", "a:80", "usedfor", py_name="usedfor"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize format selection fields and vectors.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.usedfor: str = ""
+        self.iSchemeStatus: int = 0
+        self.gnrl_modif: int = 0
+        self.otar_bas_s: str = ""
+        self.otar_ldf_s: str = ""
+        self.otar_ldf_r: str = ""
+        self.otar_shc_s: str = ""
+        self.otar_shc_r: str = ""
+        self.otar_pro_s: str = ""
+        self.otar_pro_r: str = ""
+        self.otar_hrm_s: str = ""
+        self.otar_hrm_r: str = ""
+        self.otar_rms_s: str = ""
+        self.otar_rms_r: str = ""
+        self.otar_emt_r: str = ""
+        self.otar_opf_s: str = ""
+        self.otar_opf_r: str = ""
+        self.otar_shcf_s: str = ""
+        self.otar_shcf_r: str = ""
+        self.otar_rel_s: str = ""
+        self.otar_sans_s: str = ""
+        self.otar_sans_r: str = ""
+        self.otar_s613_s: str = ""
+        self.form_bas_s: List[str | None] = list()
+        self.form_ldf_s: List[str | None] = list()
+        self.form_ldf_r: List[str | None] = list()
+        self.form_shc_s: List[str | None] = list()
+        self.form_shc_r: List[str | None] = list()
+        self.form_pro_s: List[str | None] = list()
+        self.form_pro_r: List[str | None] = list()
+        self.form_hrm_s: List[str | None] = list()
+        self.form_hrm_r: List[str | None] = list()
+        self.form_rms_s: List[str | None] = list()
+        self.form_rms_r: List[str | None] = list()
+        self.form_emt_r: List[str | None] = list()
+        self.form_opf_s: List[str | None] = list()
+        self.form_opf_r: List[str | None] = list()
+        self.form_shcf_s: List[str | None] = list()
+        self.form_shcf_r: List[str | None] = list()
+        self.all_forms: List[str | None] = list()
+        self.brc_forms: List[str | None] = list()
+        self.nod_forms: List[str | None] = list()
+        self.form_this: List[str | None] = list()
+        self.form_rel_s: List[str | None] = list()
+        self.form_sans_s: List[str | None] = list()
+        self.form_sans_r: List[str | None] = list()
+        self.form_s613_s: List[str | None] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> IntFormsel:
+        """Read selection text and reference vectors with their empty slots.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed format selection.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: IntFormsel = super().parse_line(line, header_map)
+        obj.otar_bas_s = _parse_dgs_string_vector(parts, header_map, "otar_bas_s") or ""
+        obj.otar_ldf_s = _parse_dgs_string_vector(parts, header_map, "otar_ldf_s") or ""
+        obj.otar_ldf_r = _parse_dgs_string_vector(parts, header_map, "otar_ldf_r") or ""
+        obj.otar_shc_s = _parse_dgs_string_vector(parts, header_map, "otar_shc_s") or ""
+        obj.otar_shc_r = _parse_dgs_string_vector(parts, header_map, "otar_shc_r") or ""
+        obj.otar_pro_s = _parse_dgs_string_vector(parts, header_map, "otar_pro_s") or ""
+        obj.otar_pro_r = _parse_dgs_string_vector(parts, header_map, "otar_pro_r") or ""
+        obj.otar_hrm_s = _parse_dgs_string_vector(parts, header_map, "otar_hrm_s") or ""
+        obj.otar_hrm_r = _parse_dgs_string_vector(parts, header_map, "otar_hrm_r") or ""
+        obj.otar_rms_s = _parse_dgs_string_vector(parts, header_map, "otar_rms_s") or ""
+        obj.otar_rms_r = _parse_dgs_string_vector(parts, header_map, "otar_rms_r") or ""
+        obj.otar_emt_r = _parse_dgs_string_vector(parts, header_map, "otar_emt_r") or ""
+        obj.otar_opf_s = _parse_dgs_string_vector(parts, header_map, "otar_opf_s") or ""
+        obj.otar_opf_r = _parse_dgs_string_vector(parts, header_map, "otar_opf_r") or ""
+        obj.otar_shcf_s = _parse_dgs_string_vector(parts, header_map, "otar_shcf_s") or ""
+        obj.otar_shcf_r = _parse_dgs_string_vector(parts, header_map, "otar_shcf_r") or ""
+        obj.otar_rel_s = _parse_dgs_string_vector(parts, header_map, "otar_rel_s") or ""
+        obj.otar_sans_s = _parse_dgs_string_vector(parts, header_map, "otar_sans_s") or ""
+        obj.otar_sans_r = _parse_dgs_string_vector(parts, header_map, "otar_sans_r") or ""
+        obj.otar_s613_s = _parse_dgs_string_vector(parts, header_map, "otar_s613_s") or ""
+        obj.form_bas_s = _parse_dgs_reference_vector(parts, header_map, "form_bas_s")
+        obj.form_ldf_s = _parse_dgs_reference_vector(parts, header_map, "form_ldf_s")
+        obj.form_ldf_r = _parse_dgs_reference_vector(parts, header_map, "form_ldf_r")
+        obj.form_shc_s = _parse_dgs_reference_vector(parts, header_map, "form_shc_s")
+        obj.form_shc_r = _parse_dgs_reference_vector(parts, header_map, "form_shc_r")
+        obj.form_pro_s = _parse_dgs_reference_vector(parts, header_map, "form_pro_s")
+        obj.form_pro_r = _parse_dgs_reference_vector(parts, header_map, "form_pro_r")
+        obj.form_hrm_s = _parse_dgs_reference_vector(parts, header_map, "form_hrm_s")
+        obj.form_hrm_r = _parse_dgs_reference_vector(parts, header_map, "form_hrm_r")
+        obj.form_rms_s = _parse_dgs_reference_vector(parts, header_map, "form_rms_s")
+        obj.form_rms_r = _parse_dgs_reference_vector(parts, header_map, "form_rms_r")
+        obj.form_emt_r = _parse_dgs_reference_vector(parts, header_map, "form_emt_r")
+        obj.form_opf_s = _parse_dgs_reference_vector(parts, header_map, "form_opf_s")
+        obj.form_opf_r = _parse_dgs_reference_vector(parts, header_map, "form_opf_r")
+        obj.form_shcf_s = _parse_dgs_reference_vector(parts, header_map, "form_shcf_s")
+        obj.form_shcf_r = _parse_dgs_reference_vector(parts, header_map, "form_shcf_r")
+        obj.all_forms = _parse_dgs_reference_vector(parts, header_map, "all_forms")
+        obj.brc_forms = _parse_dgs_reference_vector(parts, header_map, "brc_forms")
+        obj.nod_forms = _parse_dgs_reference_vector(parts, header_map, "nod_forms")
+        obj.form_this = _parse_dgs_reference_vector(parts, header_map, "form_this")
+        obj.form_rel_s = _parse_dgs_reference_vector(parts, header_map, "form_rel_s")
+        obj.form_sans_s = _parse_dgs_reference_vector(parts, header_map, "form_sans_s")
+        obj.form_sans_r = _parse_dgs_reference_vector(parts, header_map, "form_sans_r")
+        obj.form_s613_s = _parse_dgs_reference_vector(parts, header_map, "form_s613_s")
+        return obj
+
+
+class IntForm(DGSElement):
+    """PowerFactory diagram result-format definition."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "otarget",
+                 "module", "subtar", "scriptname", "formName", "usercalc", "iSchemeStatus", "extLstr",
+                 "gnrl_modif", "modulesym", "modulerst", "modulesymEx1", "modulerstEx1", "lstr")
+    element_type = "IntForm"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("otarget", "a:15", "Target", py_name="otarget"),
+        DgsProperty("module", "a:160", "Module", py_name="module"),
+        DgsProperty("subtar", "a:80", "Subtarget", py_name="subtar"),
+        DgsProperty("scriptname", "a:80", "Script name", py_name="scriptname"),
+        DgsProperty("formName", "a:80", "Format name", py_name="formName"),
+        DgsProperty("usercalc", "a:30", "User calculation", py_name="usercalc"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("extLstr", "i", "External format option", py_name="extLstr"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("modulesym", "i", "Symmetric module flags", py_name="modulesym"),
+        DgsProperty("modulerst", "i", "Result module flags", py_name="modulerst"),
+        DgsProperty("modulesymEx1", "i", "Extended symmetric module flags", py_name="modulesymEx1"),
+        DgsProperty("modulerstEx1", "i", "Extended result module flags", py_name="modulerstEx1"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the format definition fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.otarget: str = ""
+        self.module: str = ""
+        self.subtar: str = ""
+        self.scriptname: str = ""
+        self.formName: str = ""
+        self.usercalc: str = ""
+        self.iSchemeStatus: int = 0
+        self.extLstr: int = 0
+        self.gnrl_modif: int = 0
+        self.modulesym: int = 0
+        self.modulerst: int = 0
+        self.modulesymEx1: int = 0
+        self.modulerstEx1: int = 0
+        self.lstr: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> IntForm:
+        """Read scalar or row-vector format text without stripping its spacing.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed format definition.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: IntForm = super().parse_line(line, header_map)
+        scalar: str | None = _dgs_get(parts, header_map, "lstr")
+        if scalar is not None:
+            obj.lstr = scalar
+        else:
+            raw_size: str | None = _dgs_get(parts, header_map, "lstr:SIZEROW")
+            size: int = _parse_dgs_size(raw_size)
+            if size <= len(header_map):
+                lines: List[str] = list()
+                for index in range(size):
+                    value: str | None = _dgs_get(parts, header_map, f"lstr:{index}")
+                    lines.append(value if value is not None else "")
+                obj.lstr = "\n".join(lines)
+            else:
+                pass
+        return obj
+
+
+class IntGrflayer(DGSElement):
+    """PowerFactory diagram layer and its visual settings."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "actionTargetSymbolDesc",
+        "iSchemeStatus",
+        "layerId",
+        "layerType",
+        "systemLayer",
+        "cSystemLayer",
+        "cElementLayer",
+        "cImageLayer",
+        "cGeoLayer",
+        "cFilterLayer",
+        "iVis",
+        "isNetworkTargetLayer",
+        "layerColour",
+        "defineMinZoom",
+        "defineMinGeographicScale",
+        "minZoomSchematic",
+        "minGeographicScale",
+        "defineMaxZoom",
+        "defineMaxGeographicScale",
+        "maxZoomSchematic",
+        "maxGeographicScale",
+        "allowInteraction",
+        "actFiltLay",
+        "showResultLegend",
+        "showColorLegend",
+        "mapProvider",
+        "mapLayer",
+        "localMapScaleLimit",
+        "localMapEpsgCode",
+        "iSetImageRect",
+        "keepImageRatio",
+        "isTargetLayer",
+        "iInvariant",
+        "actionTargetObjectType",
+        "processImages",
+        "imageOpacity",
+        "imageSaturation",
+        "imageBrightness",
+        "drawPlotBackground",
+        "plotBackgroundColor",
+        "loadGenPQS",
+        "loadGenForSubstats",
+        "loadGenForTrafStats",
+        "loadGenShowLoads",
+        "loadGenLoadColor",
+        "loadGenLoadType",
+        "loadGenShowGens",
+        "loadGenGenColor",
+        "loadGenOpacity",
+        "showHostingCap",
+        "hostingCapColor",
+        "bayShow",
+        "bayLineStyle",
+        "bayBrushStyle",
+        "bayColor",
+        "bayOpacity",
+        "siteShow",
+        "siteLineStyle",
+        "siteBrushStyle",
+        "siteColor",
+        "siteOpacity",
+        "interArrowsShow",
+        "interPQ",
+        "interColorP",
+        "interColorQ",
+        "decimalsPQ",
+        "interNodesShow",
+        "interNodesLineStyle",
+        "interBrushStyle",
+        "rOrder",
+        "imageBottomLeftX",
+        "imageBottomLeftY",
+        "imageTopRightX",
+        "imageTopRightY",
+        "loadGenCircleScale",
+        "hostCapCircleScale",
+        "bayLineWidth",
+        "siteLineWidth",
+        "interSizeFactor",
+        "interNodesLineWidth",
+        "plotBackgroundOpacity",
+        "gnrl_modif",
+        "multiMapLayerConfStr",
+        "annotationElementsStr",
+        "localMapCatalogFile",
+        "backgroundImageFile",
+        "filterPtr",
+        "mapProviderUrl",
+        "pIntGrfnet",
+        "loadGenPrioColsR",
+        "loadGenPrioScalsR",
+    )
+    element_type = "IntGrflayer"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("actionTargetSymbolDesc", "a:120", "actionTargetSymbolDesc", py_name="actionTargetSymbolDesc"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("layerId", "i", "layerId", py_name="layerId"),
+        DgsProperty("layerType", "i", "layerType", py_name="layerType"),
+        DgsProperty("systemLayer", "i", "systemLayer", py_name="systemLayer"),
+        DgsProperty("cSystemLayer", "i", "cSystemLayer", py_name="cSystemLayer"),
+        DgsProperty("cElementLayer", "i", "cElementLayer", py_name="cElementLayer"),
+        DgsProperty("cImageLayer", "i", "cImageLayer", py_name="cImageLayer"),
+        DgsProperty("cGeoLayer", "i", "cGeoLayer", py_name="cGeoLayer"),
+        DgsProperty("cFilterLayer", "i", "cFilterLayer", py_name="cFilterLayer"),
+        DgsProperty("iVis", "i", "iVis", py_name="iVis"),
+        DgsProperty("isNetworkTargetLayer", "i", "isNetworkTargetLayer", py_name="isNetworkTargetLayer"),
+        DgsProperty("layerColour", "i", "layerColour", py_name="layerColour"),
+        DgsProperty("defineMinZoom", "i", "defineMinZoom", py_name="defineMinZoom"),
+        DgsProperty("defineMinGeographicScale", "i", "defineMinGeographicScale", py_name="defineMinGeographicScale"),
+        DgsProperty("minZoomSchematic", "i", "minZoomSchematic", py_name="minZoomSchematic"),
+        DgsProperty("minGeographicScale", "i", "minGeographicScale", py_name="minGeographicScale"),
+        DgsProperty("defineMaxZoom", "i", "defineMaxZoom", py_name="defineMaxZoom"),
+        DgsProperty("defineMaxGeographicScale", "i", "defineMaxGeographicScale", py_name="defineMaxGeographicScale"),
+        DgsProperty("maxZoomSchematic", "i", "maxZoomSchematic", py_name="maxZoomSchematic"),
+        DgsProperty("maxGeographicScale", "i", "maxGeographicScale", py_name="maxGeographicScale"),
+        DgsProperty("allowInteraction", "i", "allowInteraction", py_name="allowInteraction"),
+        DgsProperty("actFiltLay", "i", "actFiltLay", py_name="actFiltLay"),
+        DgsProperty("showResultLegend", "i", "showResultLegend", py_name="showResultLegend"),
+        DgsProperty("showColorLegend", "i", "showColorLegend", py_name="showColorLegend"),
+        DgsProperty("mapProvider", "i", "mapProvider", py_name="mapProvider"),
+        DgsProperty("mapLayer", "i", "mapLayer", py_name="mapLayer"),
+        DgsProperty("localMapScaleLimit", "i", "localMapScaleLimit", py_name="localMapScaleLimit"),
+        DgsProperty("localMapEpsgCode", "i", "localMapEpsgCode", py_name="localMapEpsgCode"),
+        DgsProperty("iSetImageRect", "i", "iSetImageRect", py_name="iSetImageRect"),
+        DgsProperty("keepImageRatio", "i", "keepImageRatio", py_name="keepImageRatio"),
+        DgsProperty("isTargetLayer", "i", "isTargetLayer", py_name="isTargetLayer"),
+        DgsProperty("iInvariant", "i", "iInvariant", py_name="iInvariant"),
+        DgsProperty("actionTargetObjectType", "i", "actionTargetObjectType", py_name="actionTargetObjectType"),
+        DgsProperty("processImages", "i", "processImages", py_name="processImages"),
+        DgsProperty("imageOpacity", "i", "imageOpacity", py_name="imageOpacity"),
+        DgsProperty("imageSaturation", "i", "imageSaturation", py_name="imageSaturation"),
+        DgsProperty("imageBrightness", "i", "imageBrightness", py_name="imageBrightness"),
+        DgsProperty("drawPlotBackground", "i", "drawPlotBackground", py_name="drawPlotBackground"),
+        DgsProperty("plotBackgroundColor", "i", "plotBackgroundColor", py_name="plotBackgroundColor"),
+        DgsProperty("loadGenPQS", "i", "loadGenPQS", py_name="loadGenPQS"),
+        DgsProperty("loadGenForSubstats", "i", "loadGenForSubstats", py_name="loadGenForSubstats"),
+        DgsProperty("loadGenForTrafStats", "i", "loadGenForTrafStats", py_name="loadGenForTrafStats"),
+        DgsProperty("loadGenShowLoads", "i", "loadGenShowLoads", py_name="loadGenShowLoads"),
+        DgsProperty("loadGenLoadColor", "i", "loadGenLoadColor", py_name="loadGenLoadColor"),
+        DgsProperty("loadGenLoadType", "i", "loadGenLoadType", py_name="loadGenLoadType"),
+        DgsProperty("loadGenShowGens", "i", "loadGenShowGens", py_name="loadGenShowGens"),
+        DgsProperty("loadGenGenColor", "i", "loadGenGenColor", py_name="loadGenGenColor"),
+        DgsProperty("loadGenOpacity", "i", "loadGenOpacity", py_name="loadGenOpacity"),
+        DgsProperty("showHostingCap", "i", "showHostingCap", py_name="showHostingCap"),
+        DgsProperty("hostingCapColor", "i", "hostingCapColor", py_name="hostingCapColor"),
+        DgsProperty("bayShow", "i", "bayShow", py_name="bayShow"),
+        DgsProperty("bayLineStyle", "i", "bayLineStyle", py_name="bayLineStyle"),
+        DgsProperty("bayBrushStyle", "i", "bayBrushStyle", py_name="bayBrushStyle"),
+        DgsProperty("bayColor", "i", "bayColor", py_name="bayColor"),
+        DgsProperty("bayOpacity", "i", "bayOpacity", py_name="bayOpacity"),
+        DgsProperty("siteShow", "i", "siteShow", py_name="siteShow"),
+        DgsProperty("siteLineStyle", "i", "siteLineStyle", py_name="siteLineStyle"),
+        DgsProperty("siteBrushStyle", "i", "siteBrushStyle", py_name="siteBrushStyle"),
+        DgsProperty("siteColor", "i", "siteColor", py_name="siteColor"),
+        DgsProperty("siteOpacity", "i", "siteOpacity", py_name="siteOpacity"),
+        DgsProperty("interArrowsShow", "i", "interArrowsShow", py_name="interArrowsShow"),
+        DgsProperty("interPQ", "i", "interPQ", py_name="interPQ"),
+        DgsProperty("interColorP", "i", "interColorP", py_name="interColorP"),
+        DgsProperty("interColorQ", "i", "interColorQ", py_name="interColorQ"),
+        DgsProperty("decimalsPQ", "i", "decimalsPQ", py_name="decimalsPQ"),
+        DgsProperty("interNodesShow", "i", "interNodesShow", py_name="interNodesShow"),
+        DgsProperty("interNodesLineStyle", "i", "interNodesLineStyle", py_name="interNodesLineStyle"),
+        DgsProperty("interBrushStyle", "i", "interBrushStyle", py_name="interBrushStyle"),
+        DgsProperty("rOrder", "r", "rOrder", py_name="rOrder"),
+        DgsProperty("imageBottomLeftX", "r", "imageBottomLeftX", py_name="imageBottomLeftX"),
+        DgsProperty("imageBottomLeftY", "r", "imageBottomLeftY", py_name="imageBottomLeftY"),
+        DgsProperty("imageTopRightX", "r", "imageTopRightX", py_name="imageTopRightX"),
+        DgsProperty("imageTopRightY", "r", "imageTopRightY", py_name="imageTopRightY"),
+        DgsProperty("loadGenCircleScale", "r", "loadGenCircleScale", py_name="loadGenCircleScale"),
+        DgsProperty("hostCapCircleScale", "r", "hostCapCircleScale", py_name="hostCapCircleScale"),
+        DgsProperty("bayLineWidth", "r", "bayLineWidth", py_name="bayLineWidth"),
+        DgsProperty("siteLineWidth", "r", "siteLineWidth", py_name="siteLineWidth"),
+        DgsProperty("interSizeFactor", "r", "interSizeFactor", py_name="interSizeFactor"),
+        DgsProperty("interNodesLineWidth", "r", "interNodesLineWidth", py_name="interNodesLineWidth"),
+        DgsProperty("plotBackgroundOpacity", "r", "plotBackgroundOpacity", py_name="plotBackgroundOpacity"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("multiMapLayerConfStr", "a", "multiMapLayerConfStr", py_name="multiMapLayerConfStr"),
+        DgsProperty("annotationElementsStr", "a", "annotationElementsStr", py_name="annotationElementsStr"),
+        DgsProperty("localMapCatalogFile", "a", "localMapCatalogFile", py_name="localMapCatalogFile"),
+        DgsProperty("backgroundImageFile", "a", "backgroundImageFile", py_name="backgroundImageFile"),
+        DgsProperty("filterPtr", "p", "filterPtr", py_name="filterPtr"),
+        DgsProperty("mapProviderUrl", "p", "mapProviderUrl", py_name="mapProviderUrl"),
+        DgsProperty("pIntGrfnet", "p", "pIntGrfnet", py_name="pIntGrfnet"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the diagram-layer fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.actionTargetSymbolDesc: str = ""
+        self.iSchemeStatus: int = 0
+        self.layerId: int = 0
+        self.layerType: int = 0
+        self.systemLayer: int = 0
+        self.cSystemLayer: int = 0
+        self.cElementLayer: int = 0
+        self.cImageLayer: int = 0
+        self.cGeoLayer: int = 0
+        self.cFilterLayer: int = 0
+        self.iVis: int = 0
+        self.isNetworkTargetLayer: int = 0
+        self.layerColour: int = 0
+        self.defineMinZoom: int = 0
+        self.defineMinGeographicScale: int = 0
+        self.minZoomSchematic: int = 0
+        self.minGeographicScale: int = 0
+        self.defineMaxZoom: int = 0
+        self.defineMaxGeographicScale: int = 0
+        self.maxZoomSchematic: int = 0
+        self.maxGeographicScale: int = 0
+        self.allowInteraction: int = 0
+        self.actFiltLay: int = 0
+        self.showResultLegend: int = 0
+        self.showColorLegend: int = 0
+        self.mapProvider: int = 0
+        self.mapLayer: int = 0
+        self.localMapScaleLimit: int = 0
+        self.localMapEpsgCode: int = 0
+        self.iSetImageRect: int = 0
+        self.keepImageRatio: int = 0
+        self.isTargetLayer: int = 0
+        self.iInvariant: int = 0
+        self.actionTargetObjectType: int = 0
+        self.processImages: int = 0
+        self.imageOpacity: int = 0
+        self.imageSaturation: int = 0
+        self.imageBrightness: int = 0
+        self.drawPlotBackground: int = 0
+        self.plotBackgroundColor: int = 0
+        self.loadGenPQS: int = 0
+        self.loadGenForSubstats: int = 0
+        self.loadGenForTrafStats: int = 0
+        self.loadGenShowLoads: int = 0
+        self.loadGenLoadColor: int = 0
+        self.loadGenLoadType: int = 0
+        self.loadGenShowGens: int = 0
+        self.loadGenGenColor: int = 0
+        self.loadGenOpacity: int = 0
+        self.showHostingCap: int = 0
+        self.hostingCapColor: int = 0
+        self.bayShow: int = 0
+        self.bayLineStyle: int = 0
+        self.bayBrushStyle: int = 0
+        self.bayColor: int = 0
+        self.bayOpacity: int = 0
+        self.siteShow: int = 0
+        self.siteLineStyle: int = 0
+        self.siteBrushStyle: int = 0
+        self.siteColor: int = 0
+        self.siteOpacity: int = 0
+        self.interArrowsShow: int = 0
+        self.interPQ: int = 0
+        self.interColorP: int = 0
+        self.interColorQ: int = 0
+        self.decimalsPQ: int = 0
+        self.interNodesShow: int = 0
+        self.interNodesLineStyle: int = 0
+        self.interBrushStyle: int = 0
+        self.rOrder: float = 0.0
+        self.imageBottomLeftX: float = 0.0
+        self.imageBottomLeftY: float = 0.0
+        self.imageTopRightX: float = 0.0
+        self.imageTopRightY: float = 0.0
+        self.loadGenCircleScale: float = 0.0
+        self.hostCapCircleScale: float = 0.0
+        self.bayLineWidth: float = 0.0
+        self.siteLineWidth: float = 0.0
+        self.interSizeFactor: float = 0.0
+        self.interNodesLineWidth: float = 0.0
+        self.plotBackgroundOpacity: float = 0.0
+        self.gnrl_modif: int = 0
+        self.multiMapLayerConfStr: str = ""
+        self.annotationElementsStr: str = ""
+        self.localMapCatalogFile: str = ""
+        self.backgroundImageFile: str = ""
+        self.filterPtr: str | None = None
+        self.mapProviderUrl: str | None = None
+        self.pIntGrfnet: str | None = None
+        self.loadGenPrioColsR: List[float | None] = list()
+        self.loadGenPrioScalsR: List[float | None] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> IntGrflayer:
+        """Read layer text and numeric vectors without losing whitespace.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed diagram layer.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: IntGrflayer = super().parse_line(line, header_map)
+        multiMapLayerConfStr: str | None = _dgs_get(parts, header_map, "multiMapLayerConfStr")
+        if multiMapLayerConfStr is not None:
+            obj.multiMapLayerConfStr = multiMapLayerConfStr
+        else:
+            pass
+        annotationElementsStr: str | None = _dgs_get(parts, header_map, "annotationElementsStr")
+        if annotationElementsStr is not None:
+            obj.annotationElementsStr = annotationElementsStr
+        else:
+            pass
+        localMapCatalogFile: str | None = _dgs_get(parts, header_map, "localMapCatalogFile")
+        if localMapCatalogFile is not None:
+            obj.localMapCatalogFile = localMapCatalogFile
+        else:
+            pass
+        backgroundImageFile: str | None = _dgs_get(parts, header_map, "backgroundImageFile")
+        if backgroundImageFile is not None:
+            obj.backgroundImageFile = backgroundImageFile
+        else:
+            pass
+        for name in ("loadGenPrioColsR", "loadGenPrioScalsR"):
+            raw_size: str | None = _dgs_get(parts, header_map, f"{name}:SIZEROW")
+            if raw_size is None or raw_size.strip() in {"", "*"}:
+                size: int = _infer_dgs_vector_size(header_map, name)
+            else:
+                size = _parse_dgs_size(raw_size)
+            if size <= len(header_map) and _infer_dgs_vector_size(header_map, name) <= len(header_map):
+                if name == "loadGenPrioColsR":
+                    obj.loadGenPrioColsR = _parse_dgs_float_vector(parts, header_map, name)
+                else:
+                    obj.loadGenPrioScalsR = _parse_dgs_float_vector(parts, header_map, name)
+            else:
+                pass
+        return obj
+
+
+class VisTitle(DGSElement):
+    """PowerFactory graphic title, its position and title-block reference."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "iSchemeStatus",
+                 "FrmVis", "Depth", "iBordFont", "iFont", "iSize", "iPosInd", "Stack", "gnrl_modif", "SetTit",
+                 "Position")
+    element_type = "VisTitle"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("FrmVis", "i", "Frame visibility", py_name="FrmVis"),
+        DgsProperty("Depth", "i", "Depth", py_name="Depth"),
+        DgsProperty("iBordFont", "i", "Border font", py_name="iBordFont"),
+        DgsProperty("iFont", "i", "Font", py_name="iFont"),
+        DgsProperty("iSize", "i", "Font size", py_name="iSize"),
+        DgsProperty("iPosInd", "i", "Position option", py_name="iPosInd"),
+        DgsProperty("Stack", "r", "Stack position", py_name="Stack"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("SetTit", "p", "Title settings", py_name="SetTit"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize title appearance, position and reference.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.FrmVis: int = 0
+        self.Depth: int = 0
+        self.iBordFont: int = 0
+        self.iFont: int = 0
+        self.iSize: int = 0
+        self.iPosInd: int = 0
+        self.Stack: float = 0.0
+        self.gnrl_modif: int = 0
+        self.SetTit: str | None = None
+        self.Position: List[float | None] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> VisTitle:
+        """Read fixed-position coordinates without losing missing slots.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed graphic title.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: VisTitle = super().parse_line(line, header_map)
+        count: int = _infer_dgs_vector_size(header_map, "Position")
+        raw_size: str | None = _dgs_get(parts, header_map, "Position:SIZEROW")
+        if raw_size is not None and raw_size.strip() not in {"", "*"}:
+            count = max(count, _parse_dgs_size(raw_size))
+        else:
+            pass
+        if count <= 4:
+            obj.Position = _parse_dgs_float_vector(parts, header_map, "Position")
+        else:
+            pass
+        return obj
+
+
+class PltAxis(DGSElement):
+    """PowerFactory plot axis settings."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "iSchemeStatus",
+        "axisDimension",
+        "axisIndex",
+        "axisMode",
+        "axisTimeUnit",
+        "axisDateFormat",
+        "axisTimeOfDayFormat",
+        "axisFrequencyUnit",
+        "scaleType",
+        "scaleRelativeMargin",
+        "limitMinimumToOrigin",
+        "centreOrigin",
+        "scaleToIntExponents",
+        "scaleOnDataChange",
+        "scaleDuringLivePlot",
+        "scaleConsiderConstants",
+        "scaleConsiderCharacteristics",
+        "scaleConsiderCalculated",
+        "vectorCoords",
+        "majorTickExtent",
+        "majorGridlineStyle",
+        "majorGridlineWidth",
+        "majorGridlineColor",
+        "minorTickExtent",
+        "minorGridlineStyle",
+        "minorGridlineWidth",
+        "minorGridlineColor",
+        "axisLineStyle",
+        "axisLineWidth",
+        "axisLineColor",
+        "tickPositionFrame",
+        "keepTicksCongruent",
+        "useAutoTickSettings",
+        "majorTickTimeStep",
+        "majorTickTimeUnit",
+        "minorTickTimeStep",
+        "minorTickTimeUnit",
+        "majorTickCount",
+        "minorTickCount",
+        "fontID",
+        "labelColor",
+        "showUnit",
+        "numFormatMode",
+        "numFormatDigits",
+        "numFormatDecimals",
+        "numExponentCase",
+        "numFormatShowPlus",
+        "rangeMin",
+        "rangeMax",
+        "rangeExponentMin",
+        "rangeExponentMax",
+        "tickReferenceValue",
+        "majorTickStep",
+        "minorTickStep",
+        "labelOffset",
+        "discreteTextAngle",
+        "gnrl_modif",
+    )
+    element_type = "PltAxis"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("axisDimension", "i", "axisDimension", py_name="axisDimension"),
+        DgsProperty("axisIndex", "i", "axisIndex", py_name="axisIndex"),
+        DgsProperty("axisMode", "i", "axisMode", py_name="axisMode"),
+        DgsProperty("axisTimeUnit", "i", "axisTimeUnit", py_name="axisTimeUnit"),
+        DgsProperty("axisDateFormat", "i", "axisDateFormat", py_name="axisDateFormat"),
+        DgsProperty("axisTimeOfDayFormat", "i", "axisTimeOfDayFormat", py_name="axisTimeOfDayFormat"),
+        DgsProperty("axisFrequencyUnit", "i", "axisFrequencyUnit", py_name="axisFrequencyUnit"),
+        DgsProperty("scaleType", "i", "scaleType", py_name="scaleType"),
+        DgsProperty("scaleRelativeMargin", "i", "scaleRelativeMargin", py_name="scaleRelativeMargin"),
+        DgsProperty("limitMinimumToOrigin", "i", "limitMinimumToOrigin", py_name="limitMinimumToOrigin"),
+        DgsProperty("centreOrigin", "i", "centreOrigin", py_name="centreOrigin"),
+        DgsProperty("scaleToIntExponents", "i", "scaleToIntExponents", py_name="scaleToIntExponents"),
+        DgsProperty("scaleOnDataChange", "i", "scaleOnDataChange", py_name="scaleOnDataChange"),
+        DgsProperty("scaleDuringLivePlot", "i", "scaleDuringLivePlot", py_name="scaleDuringLivePlot"),
+        DgsProperty("scaleConsiderConstants", "i", "scaleConsiderConstants", py_name="scaleConsiderConstants"),
+        DgsProperty("scaleConsiderCharacteristics", "i", "scaleConsiderCharacteristics", py_name="scaleConsiderCharacteristics"),
+        DgsProperty("scaleConsiderCalculated", "i", "scaleConsiderCalculated", py_name="scaleConsiderCalculated"),
+        DgsProperty("vectorCoords", "i", "vectorCoords", py_name="vectorCoords"),
+        DgsProperty("majorTickExtent", "i", "majorTickExtent", py_name="majorTickExtent"),
+        DgsProperty("majorGridlineStyle", "i", "majorGridlineStyle", py_name="majorGridlineStyle"),
+        DgsProperty("majorGridlineWidth", "i", "majorGridlineWidth", py_name="majorGridlineWidth"),
+        DgsProperty("majorGridlineColor", "i", "majorGridlineColor", py_name="majorGridlineColor"),
+        DgsProperty("minorTickExtent", "i", "minorTickExtent", py_name="minorTickExtent"),
+        DgsProperty("minorGridlineStyle", "i", "minorGridlineStyle", py_name="minorGridlineStyle"),
+        DgsProperty("minorGridlineWidth", "i", "minorGridlineWidth", py_name="minorGridlineWidth"),
+        DgsProperty("minorGridlineColor", "i", "minorGridlineColor", py_name="minorGridlineColor"),
+        DgsProperty("axisLineStyle", "i", "axisLineStyle", py_name="axisLineStyle"),
+        DgsProperty("axisLineWidth", "i", "axisLineWidth", py_name="axisLineWidth"),
+        DgsProperty("axisLineColor", "i", "axisLineColor", py_name="axisLineColor"),
+        DgsProperty("tickPositionFrame", "i", "tickPositionFrame", py_name="tickPositionFrame"),
+        DgsProperty("keepTicksCongruent", "i", "keepTicksCongruent", py_name="keepTicksCongruent"),
+        DgsProperty("useAutoTickSettings", "i", "useAutoTickSettings", py_name="useAutoTickSettings"),
+        DgsProperty("majorTickTimeStep", "i", "majorTickTimeStep", py_name="majorTickTimeStep"),
+        DgsProperty("majorTickTimeUnit", "i", "majorTickTimeUnit", py_name="majorTickTimeUnit"),
+        DgsProperty("minorTickTimeStep", "i", "minorTickTimeStep", py_name="minorTickTimeStep"),
+        DgsProperty("minorTickTimeUnit", "i", "minorTickTimeUnit", py_name="minorTickTimeUnit"),
+        DgsProperty("majorTickCount", "i", "majorTickCount", py_name="majorTickCount"),
+        DgsProperty("minorTickCount", "i", "minorTickCount", py_name="minorTickCount"),
+        DgsProperty("fontID", "i", "fontID", py_name="fontID"),
+        DgsProperty("labelColor", "i", "labelColor", py_name="labelColor"),
+        DgsProperty("showUnit", "i", "showUnit", py_name="showUnit"),
+        DgsProperty("numFormatMode", "i", "numFormatMode", py_name="numFormatMode"),
+        DgsProperty("numFormatDigits", "i", "numFormatDigits", py_name="numFormatDigits"),
+        DgsProperty("numFormatDecimals", "i", "numFormatDecimals", py_name="numFormatDecimals"),
+        DgsProperty("numExponentCase", "i", "numExponentCase", py_name="numExponentCase"),
+        DgsProperty("numFormatShowPlus", "i", "numFormatShowPlus", py_name="numFormatShowPlus"),
+        DgsProperty("rangeMin", "r", "rangeMin", py_name="rangeMin"),
+        DgsProperty("rangeMax", "r", "rangeMax", py_name="rangeMax"),
+        DgsProperty("rangeExponentMin", "r", "rangeExponentMin", py_name="rangeExponentMin"),
+        DgsProperty("rangeExponentMax", "r", "rangeExponentMax", py_name="rangeExponentMax"),
+        DgsProperty("tickReferenceValue", "r", "tickReferenceValue", py_name="tickReferenceValue"),
+        DgsProperty("majorTickStep", "r", "majorTickStep", py_name="majorTickStep"),
+        DgsProperty("minorTickStep", "r", "minorTickStep", py_name="minorTickStep"),
+        DgsProperty("labelOffset", "r", "labelOffset", py_name="labelOffset"),
+        DgsProperty("discreteTextAngle", "r", "discreteTextAngle", py_name="discreteTextAngle"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize powerfactory plot axis settings.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.axisDimension: int = 0
+        self.axisIndex: int = 0
+        self.axisMode: int = 0
+        self.axisTimeUnit: int = 0
+        self.axisDateFormat: int = 0
+        self.axisTimeOfDayFormat: int = 0
+        self.axisFrequencyUnit: int = 0
+        self.scaleType: int = 0
+        self.scaleRelativeMargin: int = 0
+        self.limitMinimumToOrigin: int = 0
+        self.centreOrigin: int = 0
+        self.scaleToIntExponents: int = 0
+        self.scaleOnDataChange: int = 0
+        self.scaleDuringLivePlot: int = 0
+        self.scaleConsiderConstants: int = 0
+        self.scaleConsiderCharacteristics: int = 0
+        self.scaleConsiderCalculated: int = 0
+        self.vectorCoords: int = 0
+        self.majorTickExtent: int = 0
+        self.majorGridlineStyle: int = 0
+        self.majorGridlineWidth: int = 0
+        self.majorGridlineColor: int = 0
+        self.minorTickExtent: int = 0
+        self.minorGridlineStyle: int = 0
+        self.minorGridlineWidth: int = 0
+        self.minorGridlineColor: int = 0
+        self.axisLineStyle: int = 0
+        self.axisLineWidth: int = 0
+        self.axisLineColor: int = 0
+        self.tickPositionFrame: int = 0
+        self.keepTicksCongruent: int = 0
+        self.useAutoTickSettings: int = 0
+        self.majorTickTimeStep: int = 0
+        self.majorTickTimeUnit: int = 0
+        self.minorTickTimeStep: int = 0
+        self.minorTickTimeUnit: int = 0
+        self.majorTickCount: int = 0
+        self.minorTickCount: int = 0
+        self.fontID: int = 0
+        self.labelColor: int = 0
+        self.showUnit: int = 0
+        self.numFormatMode: int = 0
+        self.numFormatDigits: int = 0
+        self.numFormatDecimals: int = 0
+        self.numExponentCase: int = 0
+        self.numFormatShowPlus: int = 0
+        self.rangeMin: float = 0.0
+        self.rangeMax: float = 0.0
+        self.rangeExponentMin: float = 0.0
+        self.rangeExponentMax: float = 0.0
+        self.tickReferenceValue: float = 0.0
+        self.majorTickStep: float = 0.0
+        self.minorTickStep: float = 0.0
+        self.labelOffset: float = 0.0
+        self.discreteTextAngle: float = 0.0
+        self.gnrl_modif: int = 0
+
+
+class SetTitm(DGSElement):
+    """PowerFactory title block settings."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "nproj",
+        "order",
+        "anex",
+        "sub1z",
+        "sub2z",
+        "sub3z",
+        "cong1",
+        "cong2",
+        "rev",
+        "subt1",
+        "subt2",
+        "subt3",
+        "subt4",
+        "file",
+        "datg",
+        "annex",
+        "date_str",
+        "date_ssys",
+        "iSchemeStatus",
+        "date_user",
+        "date_long",
+        "gnrl_modif",
+        "FileName",
+        "tit_bmp",
+    )
+    element_type = "SetTitm"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("nproj", "a:20", "nproj", py_name="nproj"),
+        DgsProperty("order", "a:20", "order", py_name="order"),
+        DgsProperty("anex", "a:20", "anex", py_name="anex"),
+        DgsProperty("sub1z", "a:150", "sub1z", py_name="sub1z"),
+        DgsProperty("sub2z", "a:150", "sub2z", py_name="sub2z"),
+        DgsProperty("sub3z", "a:150", "sub3z", py_name="sub3z"),
+        DgsProperty("cong1", "a:30", "cong1", py_name="cong1"),
+        DgsProperty("cong2", "a:30", "cong2", py_name="cong2"),
+        DgsProperty("rev", "a:30", "rev", py_name="rev"),
+        DgsProperty("subt1", "a:150", "subt1", py_name="subt1"),
+        DgsProperty("subt2", "a:74", "subt2", py_name="subt2"),
+        DgsProperty("subt3", "a:74", "subt3", py_name="subt3"),
+        DgsProperty("subt4", "a:74", "subt4", py_name="subt4"),
+        DgsProperty("file", "a:16", "file", py_name="file"),
+        DgsProperty("datg", "a:20", "datg", py_name="datg"),
+        DgsProperty("annex", "a:20", "annex", py_name="annex"),
+        DgsProperty("date_str", "a:50", "date_str", py_name="date_str"),
+        DgsProperty("date_ssys", "a:50", "date_ssys", py_name="date_ssys"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("date_user", "i", "date_user", py_name="date_user"),
+        DgsProperty("date_long", "i", "date_long", py_name="date_long"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("FileName", "a", "Title image file", py_name="FileName"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize powerfactory title block settings.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.nproj: str = ""
+        self.order: str = ""
+        self.anex: str = ""
+        self.sub1z: str = ""
+        self.sub2z: str = ""
+        self.sub3z: str = ""
+        self.cong1: str = ""
+        self.cong2: str = ""
+        self.rev: str = ""
+        self.subt1: str = ""
+        self.subt2: str = ""
+        self.subt3: str = ""
+        self.subt4: str = ""
+        self.file: str = ""
+        self.datg: str = ""
+        self.annex: str = ""
+        self.date_str: str = ""
+        self.date_ssys: str = ""
+        self.iSchemeStatus: int = 0
+        self.date_user: int = 0
+        self.date_long: int = 0
+        self.gnrl_modif: int = 0
+        self.FileName: str = ""
+        self.tit_bmp: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> SetTitm:
+        """Read title image data without stripping its text.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed title settings.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: SetTitm = super().parse_line(line, header_map)
+        title_bitmap: str | None = _parse_dgs_string_vector(parts, header_map, "tit_bmp")
+        image_path: str | None = _dgs_get(parts, header_map, "FileName")
+        if title_bitmap is not None:
+            obj.tit_bmp = title_bitmap
+        else:
+            pass
+        if image_path is not None:
+            obj.FileName = image_path
+        else:
+            pass
+        return obj
+
+
+class IntWdt(DGSElement):
+    """PowerFactory window and docking settings."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "wintype",
+                 "iSchemeStatus", "iXPos", "iYPos", "idX", "idY", "flag", "wdepth", "show", "dockingFlags",
+                 "isplit", "gnrl_modif", "f_name")
+    element_type = "IntWdt"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("wintype", "a:20", "Window type", py_name="wintype"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("iXPos", "i", "Horizontal position", py_name="iXPos"),
+        DgsProperty("iYPos", "i", "Vertical position", py_name="iYPos"),
+        DgsProperty("idX", "i", "Width", py_name="idX"),
+        DgsProperty("idY", "i", "Height", py_name="idY"),
+        DgsProperty("flag", "i", "Window flags", py_name="flag"),
+        DgsProperty("wdepth", "i", "Window depth", py_name="wdepth"),
+        DgsProperty("show", "i", "Visibility", py_name="show"),
+        DgsProperty("dockingFlags", "i", "Docking flags", py_name="dockingFlags"),
+        DgsProperty("isplit", "r", "Split position", py_name="isplit"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("f_name", "a", "Window file path", py_name="f_name"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize window settings.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.wintype: str = ""
+        self.iSchemeStatus: int = 0
+        self.iXPos: int = 0
+        self.iYPos: int = 0
+        self.idX: int = 0
+        self.idY: int = 0
+        self.flag: int = 0
+        self.wdepth: int = 0
+        self.show: int = 0
+        self.dockingFlags: int = 0
+        self.isplit: float = 0.0
+        self.gnrl_modif: int = 0
+        self.f_name: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> IntWdt:
+        """Read window settings and preserve the path's spacing.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed window settings.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: IntWdt = super().parse_line(line, header_map)
+        path: str | None = _dgs_get(parts, header_map, "f_name")
+        if path is not None:
+            obj.f_name = path
+        else:
+            pass
+        return obj
+
+
+class SetLevelvis(DGSElement):
+    """PowerFactory diagram visibility settings."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "aLevList",
+        "aSymList",
+        "iSchemeStatus",
+        "showFuses",
+        "iArrow",
+        "showLdfAnimation",
+        "iRmtSubCol",
+        "iLayoutTieOpt",
+        "iTieOptCol",
+        "iTieOptFill",
+        "iLayoutNorm",
+        "iNormOpenCol",
+        "iNormOpenFill",
+        "iStandbyCol",
+        "iStandbyFill",
+        "iRecloseCol",
+        "iRecloseFill",
+        "iForWhat",
+        "iBackgroundType",
+        "iSetBGr",
+        "iKRatio",
+        "iMapProvider",
+        "iMapType",
+        "iBackgroundSaturation",
+        "iBackgroundBrightness",
+        "iSclBackLim",
+        "localMapEpsgCode",
+        "iPQS",
+        "iShwCircSub",
+        "iShwCircTrf",
+        "iLods",
+        "iLodCol",
+        "iLodTot",
+        "iGens",
+        "iGenCol",
+        "rTieOptSzFac",
+        "rTieOptWd",
+        "rNormOpenSzFac",
+        "rNormOpenWd",
+        "rStandbySzFac",
+        "rStandbyWd",
+        "rRecloseSzFac",
+        "rRecloseWd",
+        "rBGLBotX",
+        "rBGLBotY",
+        "rBGRTopX",
+        "rBGRTopY",
+        "rCircScal",
+        "gnrl_modif",
+        "sBackFilNam",
+        "rPrioCols",
+        "rPrioScals",
+    )
+    element_type = "SetLevelvis"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("aLevList", "a:80", "aLevList", py_name="aLevList"),
+        DgsProperty("aSymList", "a:120", "aSymList", py_name="aSymList"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("showFuses", "i", "showFuses", py_name="showFuses"),
+        DgsProperty("iArrow", "i", "iArrow", py_name="iArrow"),
+        DgsProperty("showLdfAnimation", "i", "showLdfAnimation", py_name="showLdfAnimation"),
+        DgsProperty("iRmtSubCol", "i", "iRmtSubCol", py_name="iRmtSubCol"),
+        DgsProperty("iLayoutTieOpt", "i", "iLayoutTieOpt", py_name="iLayoutTieOpt"),
+        DgsProperty("iTieOptCol", "i", "iTieOptCol", py_name="iTieOptCol"),
+        DgsProperty("iTieOptFill", "i", "iTieOptFill", py_name="iTieOptFill"),
+        DgsProperty("iLayoutNorm", "i", "iLayoutNorm", py_name="iLayoutNorm"),
+        DgsProperty("iNormOpenCol", "i", "iNormOpenCol", py_name="iNormOpenCol"),
+        DgsProperty("iNormOpenFill", "i", "iNormOpenFill", py_name="iNormOpenFill"),
+        DgsProperty("iStandbyCol", "i", "iStandbyCol", py_name="iStandbyCol"),
+        DgsProperty("iStandbyFill", "i", "iStandbyFill", py_name="iStandbyFill"),
+        DgsProperty("iRecloseCol", "i", "iRecloseCol", py_name="iRecloseCol"),
+        DgsProperty("iRecloseFill", "i", "iRecloseFill", py_name="iRecloseFill"),
+        DgsProperty("iForWhat", "i", "iForWhat", py_name="iForWhat"),
+        DgsProperty("iBackgroundType", "i", "iBackgroundType", py_name="iBackgroundType"),
+        DgsProperty("iSetBGr", "i", "iSetBGr", py_name="iSetBGr"),
+        DgsProperty("iKRatio", "i", "iKRatio", py_name="iKRatio"),
+        DgsProperty("iMapProvider", "i", "iMapProvider", py_name="iMapProvider"),
+        DgsProperty("iMapType", "i", "iMapType", py_name="iMapType"),
+        DgsProperty("iBackgroundSaturation", "i", "iBackgroundSaturation", py_name="iBackgroundSaturation"),
+        DgsProperty("iBackgroundBrightness", "i", "iBackgroundBrightness", py_name="iBackgroundBrightness"),
+        DgsProperty("iSclBackLim", "i", "iSclBackLim", py_name="iSclBackLim"),
+        DgsProperty("localMapEpsgCode", "i", "localMapEpsgCode", py_name="localMapEpsgCode"),
+        DgsProperty("iPQS", "i", "iPQS", py_name="iPQS"),
+        DgsProperty("iShwCircSub", "i", "iShwCircSub", py_name="iShwCircSub"),
+        DgsProperty("iShwCircTrf", "i", "iShwCircTrf", py_name="iShwCircTrf"),
+        DgsProperty("iLods", "i", "iLods", py_name="iLods"),
+        DgsProperty("iLodCol", "i", "iLodCol", py_name="iLodCol"),
+        DgsProperty("iLodTot", "i", "iLodTot", py_name="iLodTot"),
+        DgsProperty("iGens", "i", "iGens", py_name="iGens"),
+        DgsProperty("iGenCol", "i", "iGenCol", py_name="iGenCol"),
+        DgsProperty("rTieOptSzFac", "r", "rTieOptSzFac", py_name="rTieOptSzFac"),
+        DgsProperty("rTieOptWd", "r", "rTieOptWd", py_name="rTieOptWd"),
+        DgsProperty("rNormOpenSzFac", "r", "rNormOpenSzFac", py_name="rNormOpenSzFac"),
+        DgsProperty("rNormOpenWd", "r", "rNormOpenWd", py_name="rNormOpenWd"),
+        DgsProperty("rStandbySzFac", "r", "rStandbySzFac", py_name="rStandbySzFac"),
+        DgsProperty("rStandbyWd", "r", "rStandbyWd", py_name="rStandbyWd"),
+        DgsProperty("rRecloseSzFac", "r", "rRecloseSzFac", py_name="rRecloseSzFac"),
+        DgsProperty("rRecloseWd", "r", "rRecloseWd", py_name="rRecloseWd"),
+        DgsProperty("rBGLBotX", "r", "rBGLBotX", py_name="rBGLBotX"),
+        DgsProperty("rBGLBotY", "r", "rBGLBotY", py_name="rBGLBotY"),
+        DgsProperty("rBGRTopX", "r", "rBGRTopX", py_name="rBGRTopX"),
+        DgsProperty("rBGRTopY", "r", "rBGRTopY", py_name="rBGRTopY"),
+        DgsProperty("rCircScal", "r", "rCircScal", py_name="rCircScal"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("sBackFilNam", "a", "Background image path", py_name="sBackFilNam"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize visibility settings and priority vectors.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.aLevList: str = ""
+        self.aSymList: str = ""
+        self.iSchemeStatus: int = 0
+        self.showFuses: int = 0
+        self.iArrow: int = 0
+        self.showLdfAnimation: int = 0
+        self.iRmtSubCol: int = 0
+        self.iLayoutTieOpt: int = 0
+        self.iTieOptCol: int = 0
+        self.iTieOptFill: int = 0
+        self.iLayoutNorm: int = 0
+        self.iNormOpenCol: int = 0
+        self.iNormOpenFill: int = 0
+        self.iStandbyCol: int = 0
+        self.iStandbyFill: int = 0
+        self.iRecloseCol: int = 0
+        self.iRecloseFill: int = 0
+        self.iForWhat: int = 0
+        self.iBackgroundType: int = 0
+        self.iSetBGr: int = 0
+        self.iKRatio: int = 0
+        self.iMapProvider: int = 0
+        self.iMapType: int = 0
+        self.iBackgroundSaturation: int = 0
+        self.iBackgroundBrightness: int = 0
+        self.iSclBackLim: int = 0
+        self.localMapEpsgCode: int = 0
+        self.iPQS: int = 0
+        self.iShwCircSub: int = 0
+        self.iShwCircTrf: int = 0
+        self.iLods: int = 0
+        self.iLodCol: int = 0
+        self.iLodTot: int = 0
+        self.iGens: int = 0
+        self.iGenCol: int = 0
+        self.rTieOptSzFac: float = 0.0
+        self.rTieOptWd: float = 0.0
+        self.rNormOpenSzFac: float = 0.0
+        self.rNormOpenWd: float = 0.0
+        self.rStandbySzFac: float = 0.0
+        self.rStandbyWd: float = 0.0
+        self.rRecloseSzFac: float = 0.0
+        self.rRecloseWd: float = 0.0
+        self.rBGLBotX: float = 0.0
+        self.rBGLBotY: float = 0.0
+        self.rBGRTopX: float = 0.0
+        self.rBGRTopY: float = 0.0
+        self.rCircScal: float = 0.0
+        self.gnrl_modif: int = 0
+        self.sBackFilNam: str = ""
+        self.rPrioCols: List[float | None] = list()
+        self.rPrioScals: List[float | None] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> SetLevelvis:
+        """Read background path and priority vectors.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed visibility settings.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: SetLevelvis = super().parse_line(line, header_map)
+        path: str | None = _dgs_get(parts, header_map, "sBackFilNam")
+        if path is not None:
+            obj.sBackFilNam = path
+        else:
+            pass
+        for name in ("rPrioCols", "rPrioScals"):
+            raw_size: str | None = _dgs_get(parts, header_map, f"{name}:SIZEROW")
+            if raw_size is None or raw_size.strip() in {"", "*"}:
+                size: int = _infer_dgs_vector_size(header_map, name)
+            else:
+                size = _parse_dgs_size(raw_size)
+            if size <= len(header_map) and _infer_dgs_vector_size(header_map, name) <= len(header_map):
+                if name == "rPrioCols":
+                    obj.rPrioCols = _parse_dgs_float_vector(parts, header_map, name)
+                else:
+                    obj.rPrioScals = _parse_dgs_float_vector(parts, header_map, name)
+            else:
+                pass
+        return obj
+
+
+class SetSelect(DGSElement):
+    """PowerFactory SetSelect selection or filtering object."""
+
+    __slots__ = ('ID', 'loc_name', 'fold_id', 'root_id', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'iSchemeStatus', 'gnrl_modif', 'iused', 'iusedSub')
+    element_type = "SetSelect"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("iused", "i", "iused", py_name="iused"),
+        DgsProperty("iusedSub", "i", "iusedSub", py_name="iusedSub"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize SetSelect fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.gnrl_modif: int = 0
+        self.iused: int = 0
+        self.iusedSub: int = 0
+
+class IntMonsel(DGSElement):
+    """PowerFactory IntMonsel selection or filtering object."""
+
+    __slots__ = ('ID', 'loc_name', 'fold_id', 'root_id', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'iSchemeStatus', 'gnrl_modif', 'mon_ptrs')
+    element_type = "IntMonsel"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize IntMonsel fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.gnrl_modif: int = 0
+        self.mon_ptrs: List[str | None] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> IntMonsel:
+        """Parse the variable fields alongside scalar properties.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed selection or filter.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: IntMonsel = super().parse_line(line, header_map)
+        size: int = _parse_dgs_size(_dgs_get(parts, header_map, "mon_ptrs:SIZEROW"))
+        if size <= len(header_map):
+            for index in range(size):
+                value: str | None = _dgs_get(parts, header_map, f"mon_ptrs:{index}")
+                if value is not None and value.strip() not in {"", "*"}:
+                    obj.mon_ptrs.append(value.strip())
+                else:
+                    obj.mon_ptrs.append(None)
+        else:
+            pass
+        return obj
+
+class SetFilt(DGSElement):
+    """PowerFactory SetFilt selection or filtering object."""
+
+    __slots__ = ('ID', 'loc_name', 'fold_id', 'root_id', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'iSchemeStatus', 'gnrl_modif', 'varName', 'outserv', 'isubfold', 'icalcrel', 'iopt_sgl', 'color', 'iautocol', 'icolbr', 'icoups', 'istopmatch', 'isrchstr', 'invers', 'icase', 'ireg', 'iword', 'ibinsgl', 'filterFromNodes', 'order', 'pstart', 'pGraphic', 'cmpObj', 'objset', 'expr', 'sInFold', 'ptrName')
+    element_type = "SetFilt"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("varName", "a:512", "varName", py_name="varName"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("isubfold", "i", "isubfold", py_name="isubfold"),
+        DgsProperty("icalcrel", "i", "icalcrel", py_name="icalcrel"),
+        DgsProperty("iopt_sgl", "i", "iopt_sgl", py_name="iopt_sgl"),
+        DgsProperty("color", "i", "color", py_name="color"),
+        DgsProperty("iautocol", "i", "iautocol", py_name="iautocol"),
+        DgsProperty("icolbr", "i", "icolbr", py_name="icolbr"),
+        DgsProperty("icoups", "i", "icoups", py_name="icoups"),
+        DgsProperty("istopmatch", "i", "istopmatch", py_name="istopmatch"),
+        DgsProperty("isrchstr", "i", "isrchstr", py_name="isrchstr"),
+        DgsProperty("invers", "i", "invers", py_name="invers"),
+        DgsProperty("icase", "i", "icase", py_name="icase"),
+        DgsProperty("ireg", "i", "ireg", py_name="ireg"),
+        DgsProperty("iword", "i", "iword", py_name="iword"),
+        DgsProperty("ibinsgl", "i", "ibinsgl", py_name="ibinsgl"),
+        DgsProperty("filterFromNodes", "i", "filterFromNodes", py_name="filterFromNodes"),
+        DgsProperty("order", "r", "order", py_name="order"),
+        DgsProperty("pstart", "p", "pstart", py_name="pstart"),
+        DgsProperty("pGraphic", "p", "pGraphic", py_name="pGraphic"),
+        DgsProperty("cmpObj", "p", "cmpObj", py_name="cmpObj"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize SetFilt fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.gnrl_modif: int = 0
+        self.varName: str = ""
+        self.outserv: int = 0
+        self.isubfold: int = 0
+        self.icalcrel: int = 0
+        self.iopt_sgl: int = 0
+        self.color: int = 0
+        self.iautocol: int = 0
+        self.icolbr: int = 0
+        self.icoups: int = 0
+        self.istopmatch: int = 0
+        self.isrchstr: int = 0
+        self.invers: int = 0
+        self.icase: int = 0
+        self.ireg: int = 0
+        self.iword: int = 0
+        self.ibinsgl: int = 0
+        self.filterFromNodes: int = 0
+        self.order: float = 0.0
+        self.pstart: str | None = None
+        self.pGraphic: str | None = None
+        self.cmpObj: str | None = None
+        self.objset: str = ""
+        self.expr: str = ""
+        self.sInFold: str = ""
+        self.ptrName: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> SetFilt:
+        """Parse the variable fields alongside scalar properties.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed selection or filter.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: SetFilt = super().parse_line(line, header_map)
+        objset: str | None = _parse_dgs_string_vector(parts, header_map, "objset")
+        if objset is not None:
+            obj.objset = objset
+        else:
+            pass
+        expr: str | None = _parse_dgs_string_vector(parts, header_map, "expr")
+        if expr is not None:
+            obj.expr = expr
+        else:
+            pass
+        sInFold: str | None = _parse_dgs_string_vector(parts, header_map, "sInFold")
+        if sInFold is not None:
+            obj.sInFold = sInFold
+        else:
+            pass
+        ptrName: str | None = _parse_dgs_string_vector(parts, header_map, "ptrName")
+        if ptrName is not None:
+            obj.ptrName = ptrName
+        else:
+            pass
+        return obj
+
+
+class ChaPol(DGSElement):
+    """PowerFactory ChaPol electrical type or characteristic."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'iSchemeStatus', 'polyfunc', 'a', 'b', 'gnrl_modif', 'fold_id', 'root_id', 'typemetadata_version', 'typemetadata_key', 'typemetadata_changeLog', 'desc')
+    element_type = "ChaPol"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("polyfunc", "i", "polyfunc", py_name="polyfunc"),
+        DgsProperty("a", "r", "a", py_name="a"),
+        DgsProperty("b", "r", "b", py_name="b"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize ChaPol fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.polyfunc: int = 0
+        self.a: float = 0.0
+        self.b: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.typemetadata_version: str = ""
+        self.typemetadata_key: str = ""
+        self.typemetadata_changeLog: str = ""
+        self.desc: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> ChaPol:
+        """Parse characteristic metadata and optional tap values.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed type or characteristic.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: ChaPol = super().parse_line(line, header_map)
+        typemetadata_version_text: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_version")
+        if typemetadata_version_text is not None:
+            obj.typemetadata_version = typemetadata_version_text
+        else:
+            pass
+        typemetadata_key_text: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_key")
+        if typemetadata_key_text is not None:
+            obj.typemetadata_key = typemetadata_key_text
+        else:
+            pass
+        typemetadata_changeLog_text: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_changeLog")
+        if typemetadata_changeLog_text is not None:
+            obj.typemetadata_changeLog = typemetadata_changeLog_text
+        else:
+            pass
+        desc_text: str | None = _parse_dgs_string_vector(parts, header_map, "desc")
+        if desc_text is not None:
+            obj.desc = desc_text
+        else:
+            pass
+        return obj
+
+class TypVtsec(DGSElement):
+    """PowerFactory TypVtsec electrical type or characteristic."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'manuf', 'appr_modby', 'iSchemeStatus', 'iburdinp', 'appr_status', 'Snom', 'Zb', 'cosb', 'Rfsc', 'Lfsc', 'Cfsc', 'gnrl_modif', 'appr_modif', 'fold_id', 'root_id', 'doc_id', 'typemetadata_version', 'typemetadata_key', 'typemetadata_changeLog', 'desc', 'sectaps')
+    element_type = "TypVtsec"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("manuf", "a:40", "manuf", py_name="manuf"),
+        DgsProperty("appr_modby", "a:80", "appr_modby", py_name="appr_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("iburdinp", "i", "iburdinp", py_name="iburdinp"),
+        DgsProperty("appr_status", "i", "appr_status", py_name="appr_status"),
+        DgsProperty("Snom", "r", "Snom", py_name="Snom"),
+        DgsProperty("Zb", "r", "Zb", py_name="Zb"),
+        DgsProperty("cosb", "r", "cosb", py_name="cosb"),
+        DgsProperty("Rfsc", "r", "Rfsc", py_name="Rfsc"),
+        DgsProperty("Lfsc", "r", "Lfsc", py_name="Lfsc"),
+        DgsProperty("Cfsc", "r", "Cfsc", py_name="Cfsc"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("appr_modif", "i", "appr_modif", py_name="appr_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("doc_id", "p", "doc_id", py_name="doc_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize TypVtsec fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.manuf: str = ""
+        self.appr_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.iburdinp: int = 0
+        self.appr_status: int = 0
+        self.Snom: float = 0.0
+        self.Zb: float = 0.0
+        self.cosb: float = 0.0
+        self.Rfsc: float = 0.0
+        self.Lfsc: float = 0.0
+        self.Cfsc: float = 0.0
+        self.gnrl_modif: int = 0
+        self.appr_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.doc_id: str | None = None
+        self.typemetadata_version: str = ""
+        self.typemetadata_key: str = ""
+        self.typemetadata_changeLog: str = ""
+        self.desc: str = ""
+        self.sectaps: List[float | None] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> TypVtsec:
+        """Parse characteristic metadata and optional tap values.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed type or characteristic.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: TypVtsec = super().parse_line(line, header_map)
+        typemetadata_version_text: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_version")
+        if typemetadata_version_text is not None:
+            obj.typemetadata_version = typemetadata_version_text
+        else:
+            pass
+        typemetadata_key_text: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_key")
+        if typemetadata_key_text is not None:
+            obj.typemetadata_key = typemetadata_key_text
+        else:
+            pass
+        typemetadata_changeLog_text: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_changeLog")
+        if typemetadata_changeLog_text is not None:
+            obj.typemetadata_changeLog = typemetadata_changeLog_text
+        else:
+            pass
+        desc_text: str | None = _parse_dgs_string_vector(parts, header_map, "desc")
+        if desc_text is not None:
+            obj.desc = desc_text
+        else:
+            pass
+        obj.sectaps = _parse_dgs_bounded_float_vector(parts, header_map, "sectaps", len(header_map))
+        return obj
+
+class TypBar(DGSElement):
+    """PowerFactory TypBar electrical type or characteristic."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'manuf', 'appr_modby', 'iSchemeStatus', 'appr_status', 'uknom', 'Ithlim', 'Iplim', 'Tkr', 'Ir', 'gnrl_modif', 'appr_modif', 'fold_id', 'root_id', 'doc_id', 'pStoch', 'typemetadata_version', 'typemetadata_key', 'typemetadata_changeLog', 'desc')
+    element_type = "TypBar"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("manuf", "a:40", "manuf", py_name="manuf"),
+        DgsProperty("appr_modby", "a:80", "appr_modby", py_name="appr_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("appr_status", "i", "appr_status", py_name="appr_status"),
+        DgsProperty("uknom", "r", "uknom", py_name="uknom"),
+        DgsProperty("Ithlim", "r", "Ithlim", py_name="Ithlim"),
+        DgsProperty("Iplim", "r", "Iplim", py_name="Iplim"),
+        DgsProperty("Tkr", "r", "Tkr", py_name="Tkr"),
+        DgsProperty("Ir", "r", "Ir", py_name="Ir"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("appr_modif", "i", "appr_modif", py_name="appr_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("doc_id", "p", "doc_id", py_name="doc_id"),
+        DgsProperty("pStoch", "p", "pStoch", py_name="pStoch"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize TypBar fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.manuf: str = ""
+        self.appr_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.appr_status: int = 0
+        self.uknom: float = 0.0
+        self.Ithlim: float = 0.0
+        self.Iplim: float = 0.0
+        self.Tkr: float = 0.0
+        self.Ir: float = 0.0
+        self.gnrl_modif: int = 0
+        self.appr_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.doc_id: str | None = None
+        self.pStoch: str | None = None
+        self.typemetadata_version: str = ""
+        self.typemetadata_key: str = ""
+        self.typemetadata_changeLog: str = ""
+        self.desc: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> TypBar:
+        """Parse characteristic metadata and optional tap values.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed type or characteristic.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: TypBar = super().parse_line(line, header_map)
+        typemetadata_version_text: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_version")
+        if typemetadata_version_text is not None:
+            obj.typemetadata_version = typemetadata_version_text
+        else:
+            pass
+        typemetadata_key_text: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_key")
+        if typemetadata_key_text is not None:
+            obj.typemetadata_key = typemetadata_key_text
+        else:
+            pass
+        typemetadata_changeLog_text: str | None = _parse_dgs_string_vector(parts, header_map, "typemetadata_changeLog")
+        if typemetadata_changeLog_text is not None:
+            obj.typemetadata_changeLog = typemetadata_changeLog_text
+        else:
+            pass
+        desc_text: str | None = _parse_dgs_string_vector(parts, header_map, "desc")
+        if desc_text is not None:
+            obj.desc = desc_text
+        else:
+            pass
+        return obj
+
+
+class DgsSubsetFieldKind(Enum):
+    """Identify the serialized value type in a PFD subset row."""
+
+    Int32 = "i"
+    Float32 = "r"
+    Float64 = "d"
+    FixedText = "a"
+    ObjectReference = "p"
+    StringStorage = "s"
+
+
+class DgsSubsetField:
+    """One named value decoded from a PFD subset row."""
+
+    __slots__ = ("name", "kind", "value")
+
+    def __init__(self, name: str, kind: DgsSubsetFieldKind, value: int | float | str | bytes | None) -> None:
+        """Store the field name, source type and decoded value.
+
+        :param name: PowerFactory attribute name.
+        :param kind: Serialized field type.
+        :param value: Decoded value, reference ID, or opaque string storage.
+        :return: None.
+        """
+        self.name: str = name
+        self.kind: DgsSubsetFieldKind = kind
+        self.value: int | float | str | bytes | None = value
+
+
+class DgsSubsetRow:
+    """One object's named values within a PFD subset."""
+
+    __slots__ = ("object_id", "class_name", "fields")
+
+    def __init__(self, object_id: str | None, class_name: str, fields: List[DgsSubsetField]) -> None:
+        """Store the row's target, declared class and ordered fields.
+
+        :param object_id: Referenced object ID, or None for an empty slot.
+        :param class_name: PowerFactory class declared in the subset.
+        :param fields: Decoded fields in descriptor order.
+        :return: None.
+        """
+        self.object_id: str | None = object_id
+        self.class_name: str = class_name
+        self.fields: List[DgsSubsetField] = fields
+
+
+class IntSubset(DGSElement):
+    """PowerFactory subset and its stored object-specific values."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "root_id", "chr_name", "for_name", "dat_src", "gnrl_modby",
+                 "classFilter", "iSchemeStatus", "iExcluded", "iType", "gnrl_modif", "pGrid", "desc",
+                 "paraminfo", "pOpd", "pOpd_label", "pOpd_values", "pOpd_links")
+    element_type = "IntSubset"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("root_id", "p", "Source object", py_name="root_id"),
+        DgsProperty("chr_name", "a:40", "Characteristic name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("classFilter", "a:100", "Class filter", py_name="classFilter"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("iExcluded", "i", "Exclusion option", py_name="iExcluded"),
+        DgsProperty("iType", "i", "Subset type", py_name="iType"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("pGrid", "p", "Referenced grid", py_name="pGrid"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize subset metadata and source value storage.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.classFilter: str = ""
+        self.iSchemeStatus: int = 0
+        self.iExcluded: int = 0
+        self.iType: int = 0
+        self.gnrl_modif: int = 0
+        self.pGrid: str | None = None
+        self.desc: str = ""
+        self.paraminfo: str = ""
+        self.pOpd: List[str | None] = list()
+        self.pOpd_label: str = ""
+        self.pOpd_values: List[bytes] = list()
+        self.pOpd_links: List[List[str | None]] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> IntSubset:
+        """Parse subset text and object references.
+
+        :param line: DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed subset.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: IntSubset = super().parse_line(line, header_map)
+        desc: str | None = _parse_dgs_string_vector(parts, header_map, "desc")
+        paraminfo: str | None = _parse_dgs_string_vector(parts, header_map, "paraminfo")
+        if desc is not None:
+            obj.desc = desc
+        else:
+            pass
+        if paraminfo is not None:
+            obj.paraminfo = paraminfo
+        else:
+            pass
+        obj.pOpd = _parse_dgs_reference_vector(parts, header_map, "pOpd")
+        return obj
+
+    def decode_pfd_row(self, index: int) -> DgsSubsetRow | None:
+        """Decode one source row using its class-specific field descriptor.
+
+        Variable string storage remains bytes until its meaning is verified.
+
+        :param index: Zero-based row index.
+        :return: Named values, or None for an invalid or unsupported row.
+        """
+        if index < 0 or index >= len(self.pOpd) or index >= len(self.pOpd_values) or index >= len(self.pOpd_links):
+            return None
+        else:
+            data: bytes = self.pOpd_values[index]
+            references: List[str | None] = self.pOpd_links[index]
+            descriptors: List[str] = self.pOpd_label.split("\n")
+        if len(data) < 2:
+            return None
+        else:
+            descriptor_index: int = struct.unpack_from("<H", data, 0)[0]
+        if descriptor_index >= len(descriptors):
+            return None
+        else:
+            descriptor: List[str] = descriptors[descriptor_index].split(";")
+            cursor: int = 2
+            reference_index: int = 0
+            fields: List[DgsSubsetField] = list()
+        if not descriptor[0]:
+            return None
+        else:
+            pass
+        for specification in descriptor[1:]:
+            parts: List[str] = specification.split(",")
+            if len(parts) < 2 or not parts[0]:
+                return None
+            else:
+                try:
+                    kind: DgsSubsetFieldKind = DgsSubsetFieldKind(parts[1])
+                except ValueError:
+                    return None
+            value: int | float | str | bytes | None
+            if kind is DgsSubsetFieldKind.Int32 or kind is DgsSubsetFieldKind.Float32:
+                if cursor + 4 > len(data):
+                    return None
+                else:
+                    value = struct.unpack_from("<i" if kind is DgsSubsetFieldKind.Int32 else "<f", data, cursor)[0]
+                    cursor += 4
+            elif kind is DgsSubsetFieldKind.Float64:
+                if cursor + 8 > len(data):
+                    return None
+                else:
+                    value = struct.unpack_from("<d", data, cursor)[0]
+                    cursor += 8
+            elif kind is DgsSubsetFieldKind.FixedText:
+                if len(parts) != 3:
+                    return None
+                else:
+                    try:
+                        width: int = int(parts[2]) + 1
+                    except ValueError:
+                        return None
+                if width <= 0 or width > len(data) - cursor:
+                    return None
+                else:
+                    raw_text: bytes = data[cursor:cursor + width].split(b"\x00", 1)[0]
+                    cursor += width
+                    try:
+                        value = raw_text.decode("utf-8")
+                    except UnicodeDecodeError:
+                        value = raw_text.decode("cp1252", errors="replace")
+            elif kind is DgsSubsetFieldKind.ObjectReference:
+                if reference_index >= len(references):
+                    return None
+                else:
+                    value = references[reference_index]
+                    reference_index += 1
+            elif kind is DgsSubsetFieldKind.StringStorage:
+                if cursor + 8 > len(data):
+                    return None
+                else:
+                    value = data[cursor:cursor + 8]
+                    cursor += 8
+            else:
+                return None
+            fields.append(DgsSubsetField(parts[0], kind, value))
+        if cursor != len(data) or reference_index != len(references):
+            return None
+        else:
+            return DgsSubsetRow(self.pOpd[index], descriptor[0], fields)
+
+
+class IntRunarrange(DGSElement):
+    """PowerFactory running arrangement and stored switch states."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "root_id", "chr_name", "for_name", "dat_src", "gnrl_modby",
+                 "appr_modby", "iSchemeStatus", "appr_status", "gnrl_modif", "appr_modif", "iEndTime",
+                 "iStartTime", "pSubstat", "desc", "pOpd", "pOpd_on_off", "pOpd_label")
+    element_type = "IntRunarrange"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("root_id", "p", "Source object", py_name="root_id"),
+        DgsProperty("chr_name", "a:40", "Characteristic name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("appr_modby", "a:80", "Approving user", py_name="appr_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("appr_status", "i", "Approval status", py_name="appr_status"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("appr_modif", "i", "Approval timestamp", py_name="appr_modif"),
+        DgsProperty("iEndTime", "i", "End timestamp", py_name="iEndTime"),
+        DgsProperty("iStartTime", "i", "Start timestamp", py_name="iStartTime"),
+        DgsProperty("pSubstat", "p", "Substation", py_name="pSubstat"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize arrangement metadata and switch rows.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.appr_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.appr_status: int = 0
+        self.gnrl_modif: int = 0
+        self.appr_modif: int = 0
+        self.iEndTime: int = 0
+        self.iStartTime: int = 0
+        self.pSubstat: str | None = None
+        self.desc: str = ""
+        self.pOpd: List[str | None] = list()
+        self.pOpd_on_off: List[int] = list()
+        self.pOpd_label: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> IntRunarrange:
+        """Parse the description and stored switch references.
+
+        :param line: DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed arrangement.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: IntRunarrange = super().parse_line(line, header_map)
+        desc: str | None = _parse_dgs_string_vector(parts, header_map, "desc")
+        if desc is not None:
+            obj.desc = desc
+        else:
+            pass
+        obj.pOpd = _parse_dgs_reference_vector(parts, header_map, "pOpd")
+        return obj
+
+
+class IntSdel(DGSElement):
+    """PowerFactory scheme deletion and the source object it affects."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "root_id", "chr_name", "for_name", "dat_src", "gnrl_modby",
+                 "iSchemeStatus", "gnrl_modif")
+    element_type = "IntSdel"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("root_id", "p", "Affected source object", py_name="root_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize scheme deletion fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.gnrl_modif: int = 0
+
+
+class IntScheme(DGSElement):
+    """PowerFactory planning scheme and its validity period."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "root_id", "chr_name", "for_name", "dat_src", "gnrl_modby",
+                 "iSchemeStatus", "icolor", "iValPeriod", "gnrl_modif", "iStartTime", "iEndTime", "desc", "sRepres")
+    element_type = "IntScheme"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("root_id", "p", "Source object", py_name="root_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("icolor", "i", "Colour", py_name="icolor"),
+        DgsProperty("iValPeriod", "i", "Validity-period option", py_name="iValPeriod"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("iStartTime", "i", "Start timestamp", py_name="iStartTime"),
+        DgsProperty("iEndTime", "i", "End timestamp", py_name="iEndTime"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize planning scheme fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.icolor: int = 0
+        self.iValPeriod: int = 0
+        self.gnrl_modif: int = 0
+        self.iStartTime: int = 0
+        self.iEndTime: int = 0
+        self.desc: str = ""
+        self.sRepres: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> IntScheme:
+        """Read scheme description and representation text.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed scheme.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: IntScheme = super().parse_line(line, header_map)
+        description: str | None = _parse_dgs_string_vector(parts, header_map, "desc")
+        representation: str | None = _parse_dgs_string_vector(parts, header_map, "sRepres")
+        if description is not None:
+            obj.desc = description
+        else:
+            pass
+        if representation is not None:
+            obj.sRepres = representation
+        else:
+            pass
+        return obj
+
+
+class IntSstage(DGSElement):
+    """PowerFactory scheme stage, approval data and investment costs."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "root_id", "chr_name", "for_name", "dat_src", "gnrl_modby",
+                 "appr_modby", "iSchemeStatus", "appr_status", "iExclude", "LifeSpan", "InvCosts", "AddCosts",
+                 "OrigVal", "ScrVal", "gnrl_modif", "appr_modif", "tAcTime", "doc_id", "desc")
+    element_type = "IntSstage"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("root_id", "p", "Source object", py_name="root_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("appr_modby", "a:80", "Approving user", py_name="appr_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("appr_status", "i", "Approval status", py_name="appr_status"),
+        DgsProperty("iExclude", "i", "Exclusion option", py_name="iExclude"),
+        DgsProperty("LifeSpan", "i", "Lifespan", py_name="LifeSpan"),
+        DgsProperty("InvCosts", "r", "Investment costs", py_name="InvCosts"),
+        DgsProperty("AddCosts", "r", "Additional costs", py_name="AddCosts"),
+        DgsProperty("OrigVal", "r", "Original value", py_name="OrigVal"),
+        DgsProperty("ScrVal", "r", "Scrap value", py_name="ScrVal"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("appr_modif", "i", "Approval timestamp", py_name="appr_modif"),
+        DgsProperty("tAcTime", "i", "Activation timestamp", py_name="tAcTime"),
+        DgsProperty("doc_id", "p", "Documentation", py_name="doc_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize planning stage fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.appr_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.appr_status: int = 0
+        self.iExclude: int = 0
+        self.LifeSpan: int = 0
+        self.InvCosts: float = 0.0
+        self.AddCosts: float = 0.0
+        self.OrigVal: float = 0.0
+        self.ScrVal: float = 0.0
+        self.gnrl_modif: int = 0
+        self.appr_modif: int = 0
+        self.tAcTime: int = 0
+        self.doc_id: str | None = None
+        self.desc: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> IntSstage:
+        """Read the stage description without stripping its text.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed scheme stage.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: IntSstage = super().parse_line(line, header_map)
+        description: str | None = _parse_dgs_string_vector(parts, header_map, "desc")
+        if description is not None:
+            obj.desc = description
+        else:
+            pass
+        return obj
+
+
+class IntEvt(DGSElement):
+    """PowerFactory event folder and its simulation options."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "iSchemeStatus",
+                 "calTp", "mod_sim", "mod_shc", "mod_cnt", "iContOrder", "iOrder", "shcEvts", "gnrl_modif", "desc")
+    element_type = "IntEvt"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("calTp", "i", "Calculation type", py_name="calTp"),
+        DgsProperty("mod_sim", "i", "Simulation mode", py_name="mod_sim"),
+        DgsProperty("mod_shc", "i", "Short-circuit mode", py_name="mod_shc"),
+        DgsProperty("mod_cnt", "i", "Contingency mode", py_name="mod_cnt"),
+        DgsProperty("iContOrder", "i", "Contingency order", py_name="iContOrder"),
+        DgsProperty("iOrder", "i", "Event order", py_name="iOrder"),
+        DgsProperty("shcEvts", "i", "Short-circuit events", py_name="shcEvts"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize event-folder fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.calTp: int = 0
+        self.mod_sim: int = 0
+        self.mod_shc: int = 0
+        self.mod_cnt: int = 0
+        self.iContOrder: int = 0
+        self.iOrder: int = 0
+        self.shcEvts: int = 0
+        self.gnrl_modif: int = 0
+        self.desc: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> IntEvt:
+        """Read the event folder and its description lines.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed event folder.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: IntEvt = super().parse_line(line, header_map)
+        desc: str | None = _parse_dgs_string_vector(parts, header_map, "desc")
+        if desc is not None:
+            obj.desc = desc
+        else:
+            pass
+        return obj
+
+
+class SetFormat(DGSElement):
+    """PowerFactory drawing format and page margins."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "iSchemeStatus",
+                 "iSizeX", "iSizeY", "iLeft", "iRight", "iTop", "iBottom", "iLeftP", "iRightP", "iTopP",
+                 "iBottomP", "gnrl_modif")
+    element_type = "SetFormat"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("iSizeX", "i", "Page width", py_name="iSizeX"),
+        DgsProperty("iSizeY", "i", "Page height", py_name="iSizeY"),
+        DgsProperty("iLeft", "i", "Left margin", py_name="iLeft"),
+        DgsProperty("iRight", "i", "Right margin", py_name="iRight"),
+        DgsProperty("iTop", "i", "Top margin", py_name="iTop"),
+        DgsProperty("iBottom", "i", "Bottom margin", py_name="iBottom"),
+        DgsProperty("iLeftP", "i", "Printed left margin", py_name="iLeftP"),
+        DgsProperty("iRightP", "i", "Printed right margin", py_name="iRightP"),
+        DgsProperty("iTopP", "i", "Printed top margin", py_name="iTopP"),
+        DgsProperty("iBottomP", "i", "Printed bottom margin", py_name="iBottomP"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize drawing-format fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.iSizeX: int = 0
+        self.iSizeY: int = 0
+        self.iLeft: int = 0
+        self.iRight: int = 0
+        self.iTop: int = 0
+        self.iBottom: int = 0
+        self.iLeftP: int = 0
+        self.iRightP: int = 0
+        self.iTopP: int = 0
+        self.iBottomP: int = 0
+        self.gnrl_modif: int = 0
+
+
+class SetGrfpage(DGSElement):
+    """PowerFactory diagram page and drawing-frame settings."""
+
+    __slots__ = ("root_id", "ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "aDrwFrm",
+                 "iSchemeStatus", "iDrwFrm", "gnrl_modif", "pDrwFrm")
+    element_type = "SetGrfpage"
+    properties_list = [
+        DgsProperty("root_id", "p", "Source object", py_name="root_id", optional=True),
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("aDrwFrm", "a:80", "Drawing frame name", py_name="aDrwFrm"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("iDrwFrm", "i", "Drawing frame option", py_name="iDrwFrm"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("pDrwFrm", "p", "Drawing frame", py_name="pDrwFrm"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the diagram page fields.
+
+        :return: None.
+        """
+        self.root_id: str | None = None
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.aDrwFrm: str = ""
+        self.iSchemeStatus: int = 0
+        self.iDrwFrm: int = 0
+        self.gnrl_modif: int = 0
+        self.pDrwFrm: str = ""
+
+
+class SetVitxt(DGSElement):
+    """PowerFactory diagram text and formatting reference."""
+
+    __slots__ = ("root_id", "ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "iSchemeStatus",
+                 "ifont", "anr", "vlpos", "sh_frame", "do_rot", "iKeepPos", "iRot1_4", "chars", "iLines",
+                 "zlvl", "glvl", "iOrient", "iHorAlignPar", "iVerAlignPar", "iBoxRefPt", "iSmBox", "iLinSt",
+                 "iCol", "iParRefPt", "iArrowVis", "center_x", "center_y", "rotate", "rLinWd", "rX1", "rY1",
+                 "rX2", "rY2", "gnrl_modif", "format_ref")
+    element_type = "SetVitxt"
+    properties_list = [
+        DgsProperty("root_id", "p", "Source object", py_name="root_id", optional=True),
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("ifont", "i", "Font", py_name="ifont"),
+        DgsProperty("anr", "i", "Attribute number", py_name="anr"),
+        DgsProperty("vlpos", "i", "Value position", py_name="vlpos"),
+        DgsProperty("sh_frame", "i", "Frame option", py_name="sh_frame"),
+        DgsProperty("do_rot", "i", "Rotation option", py_name="do_rot"),
+        DgsProperty("iKeepPos", "i", "Keep position", py_name="iKeepPos"),
+        DgsProperty("iRot1_4", "i", "Quarter-turn option", py_name="iRot1_4"),
+        DgsProperty("chars", "i", "Character count", py_name="chars"),
+        DgsProperty("iLines", "i", "Line count", py_name="iLines"),
+        DgsProperty("zlvl", "i", "Z level", py_name="zlvl"),
+        DgsProperty("glvl", "i", "Graphic level", py_name="glvl"),
+        DgsProperty("iOrient", "i", "Orientation", py_name="iOrient"),
+        DgsProperty("iHorAlignPar", "i", "Horizontal alignment", py_name="iHorAlignPar"),
+        DgsProperty("iVerAlignPar", "i", "Vertical alignment", py_name="iVerAlignPar"),
+        DgsProperty("iBoxRefPt", "i", "Box reference point", py_name="iBoxRefPt"),
+        DgsProperty("iSmBox", "i", "Small box option", py_name="iSmBox"),
+        DgsProperty("iLinSt", "i", "Line style", py_name="iLinSt"),
+        DgsProperty("iCol", "i", "Colour", py_name="iCol"),
+        DgsProperty("iParRefPt", "i", "Parent reference point", py_name="iParRefPt"),
+        DgsProperty("iArrowVis", "i", "Arrow visibility", py_name="iArrowVis"),
+        DgsProperty("center_x", "r", "Horizontal centre", py_name="center_x"),
+        DgsProperty("center_y", "r", "Vertical centre", py_name="center_y"),
+        DgsProperty("rotate", "r", "Rotation", py_name="rotate"),
+        DgsProperty("rLinWd", "r", "Line width", py_name="rLinWd"),
+        DgsProperty("rX1", "r", "First horizontal coordinate", py_name="rX1"),
+        DgsProperty("rY1", "r", "First vertical coordinate", py_name="rY1"),
+        DgsProperty("rX2", "r", "Second horizontal coordinate", py_name="rX2"),
+        DgsProperty("rY2", "r", "Second vertical coordinate", py_name="rY2"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("format", "p", "Text format reference", py_name="format_ref"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the diagram text fields.
+
+        :return: None.
+        """
+        self.root_id: str | None = None
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.ifont: int = 0
+        self.anr: int = 0
+        self.vlpos: int = 0
+        self.sh_frame: int = 0
+        self.do_rot: int = 0
+        self.iKeepPos: int = 0
+        self.iRot1_4: int = 0
+        self.chars: int = 0
+        self.iLines: int = 0
+        self.zlvl: int = 0
+        self.glvl: int = 0
+        self.iOrient: int = 0
+        self.iHorAlignPar: int = 0
+        self.iVerAlignPar: int = 0
+        self.iBoxRefPt: int = 0
+        self.iSmBox: int = 0
+        self.iLinSt: int = 0
+        self.iCol: int = 0
+        self.iParRefPt: int = 0
+        self.iArrowVis: int = 0
+        self.center_x: float = 0.0
+        self.center_y: float = 0.0
+        self.rotate: float = 0.0
+        self.rLinWd: float = 0.0
+        self.rX1: float = 0.0
+        self.rY1: float = 0.0
+        self.rX2: float = 0.0
+        self.rY2: float = 0.0
+        self.gnrl_modif: int = 0
+        self.format_ref: str = ""
+
+
+class RelUlim(DGSElement):
+    """PowerFactory voltage-limit protection element."""
+
+    __slots__ = ("root_id", "ID", "loc_name", "fold_id", "chr_name", "for_name", "outserv", "typ_id",
+                 "usedLoop", "Uset", "Usetr", "Uang", "Tdel")
+    element_type = "RelUlim"
+    properties_list = [
+        DgsProperty("root_id", "p", "Source object", py_name="root_id", optional=True),
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("outserv", "i", "Out of service", py_name="outserv"),
+        DgsProperty("typ_id", "p", "Protection type", py_name="typ_id"),
+        DgsProperty("usedLoop", "i", "Measurement loop", py_name="usedLoop"),
+        DgsProperty("Uset", "r", "Voltage setting", py_name="Uset"),
+        DgsProperty("Usetr", "r", "Voltage reset setting", py_name="Usetr"),
+        DgsProperty("Uang", "r", "Voltage angle setting", py_name="Uang"),
+        DgsProperty("Tdel", "r", "Time delay", py_name="Tdel"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the voltage-limit settings.
+
+        :return: None.
+        """
+        self.root_id: str | None = None
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.outserv: int = 0
+        self.typ_id: str = ""
+        self.usedLoop: int = 0
+        self.Uset: float = 0.0
+        self.Usetr: float = 0.0
+        self.Uang: float = 0.0
+        self.Tdel: float = 0.0
+
+
+class TypUlim(DGSElement):
+    """PowerFactory voltage-limit protection type."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "sfiec", "sfansi", "rUset", "rUang",
+                 "rTdel", "ifunc", "itype", "puBaseV", "iunitu", "iunitt", "Tres", "Ts", "Kr")
+    element_type = "TypUlim"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("sfiec", "a:20", "IEC designation", py_name="sfiec"),
+        DgsProperty("sfansi", "a:20", "ANSI designation", py_name="sfansi"),
+        DgsProperty("rUset", "a:80", "Voltage setting expression", py_name="rUset"),
+        DgsProperty("rUang", "a:80", "Angle setting expression", py_name="rUang"),
+        DgsProperty("rTdel", "a:80", "Time delay expression", py_name="rTdel"),
+        DgsProperty("ifunc", "i", "Function", py_name="ifunc"),
+        DgsProperty("itype", "i", "Protection type", py_name="itype"),
+        DgsProperty("puBaseV", "i", "Per-unit voltage base option", py_name="puBaseV"),
+        DgsProperty("iunitu", "i", "Voltage unit option", py_name="iunitu"),
+        DgsProperty("iunitt", "i", "Time unit option", py_name="iunitt"),
+        DgsProperty("Tres", "r", "Reset time", py_name="Tres"),
+        DgsProperty("Ts", "r", "Time setting", py_name="Ts"),
+        DgsProperty("Kr", "r", "Reset setting", py_name="Kr"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the voltage-limit type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.sfiec: str = ""
+        self.sfansi: str = ""
+        self.rUset: str = ""
+        self.rUang: str = ""
+        self.rTdel: str = ""
+        self.ifunc: int = 0
+        self.itype: int = 0
+        self.puBaseV: int = 0
+        self.iunitu: int = 0
+        self.iunitt: int = 0
+        self.Tres: float = 0.0
+        self.Ts: float = 0.0
+        self.Kr: float = 0.0
+
+
+class RelChar(DGSElement):
+    """Characteristic protection element."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "iSchemeStatus",
+        "outserv",
+        "resetdis",
+        "idir",
+        "ModFrame",
+        "calcuse",
+        "Ipset",
+        "Ipsetr",
+        "Tpset",
+        "ResetT",
+        "Tshift",
+        "Tadder",
+        "minresptime",
+        "udeftmin",
+        "udeftmax",
+        "gnrl_modif",
+        "typ_id",
+        "pcharac",
+    )
+    element_type = "RelChar"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("resetdis", "i", "resetdis", py_name="resetdis"),
+        DgsProperty("idir", "i", "idir", py_name="idir"),
+        DgsProperty("ModFrame", "i", "ModFrame", py_name="ModFrame"),
+        DgsProperty("calcuse", "i", "calcuse", py_name="calcuse"),
+        DgsProperty("Ipset", "r", "Ipset", py_name="Ipset"),
+        DgsProperty("Ipsetr", "r", "Ipsetr", py_name="Ipsetr"),
+        DgsProperty("Tpset", "r", "Tpset", py_name="Tpset"),
+        DgsProperty("ResetT", "r", "ResetT", py_name="ResetT"),
+        DgsProperty("Tshift", "r", "Tshift", py_name="Tshift"),
+        DgsProperty("Tadder", "r", "Tadder", py_name="Tadder"),
+        DgsProperty("minresptime", "r", "minresptime", py_name="minresptime"),
+        DgsProperty("udeftmin", "r", "udeftmin", py_name="udeftmin"),
+        DgsProperty("udeftmax", "r", "udeftmax", py_name="udeftmax"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("typ_id", "p", "typ_id", py_name="typ_id"),
+        DgsProperty("pcharac", "p", "pcharac", py_name="pcharac"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the characteristic protection element fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.resetdis: int = 0
+        self.idir: int = 0
+        self.ModFrame: int = 0
+        self.calcuse: int = 0
+        self.Ipset: float = 0.0
+        self.Ipsetr: float = 0.0
+        self.Tpset: float = 0.0
+        self.ResetT: float = 0.0
+        self.Tshift: float = 0.0
+        self.Tadder: float = 0.0
+        self.minresptime: float = 0.0
+        self.udeftmin: float = 0.0
+        self.udeftmax: float = 0.0
+        self.gnrl_modif: int = 0
+        self.typ_id: str | None = None
+        self.pcharac: str | None = None
+
+
+class RelCtadapt(DGSElement):
+    """Current transformer adaptation element."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "iSchemeStatus",
+        "outserv",
+        "icontype",
+        "trasfgroup",
+        "iremoveI0",
+        "LLVolt",
+        "CTratio",
+        "gnrl_modif",
+        "typ_id",
+    )
+    element_type = "RelCtadapt"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("icontype", "i", "icontype", py_name="icontype"),
+        DgsProperty("trasfgroup", "i", "trasfgroup", py_name="trasfgroup"),
+        DgsProperty("iremoveI0", "i", "iremoveI0", py_name="iremoveI0"),
+        DgsProperty("LLVolt", "r", "LLVolt", py_name="LLVolt"),
+        DgsProperty("CTratio", "r", "CTratio", py_name="CTratio"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("typ_id", "p", "typ_id", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the current transformer adaptation element fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.icontype: int = 0
+        self.trasfgroup: int = 0
+        self.iremoveI0: int = 0
+        self.LLVolt: float = 0.0
+        self.CTratio: float = 0.0
+        self.gnrl_modif: int = 0
+        self.typ_id: str | None = None
+
+
+class RelDisbl(DGSElement):
+    """Distance blocking element."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "iSchemeStatus",
+        "outserv",
+        "X",
+        "R",
+        "B",
+        "G",
+        "phi",
+        "gnrl_modif",
+        "typ_id",
+    )
+    element_type = "RelDisbl"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("X", "r", "X", py_name="X"),
+        DgsProperty("R", "r", "R", py_name="R"),
+        DgsProperty("B", "r", "B", py_name="B"),
+        DgsProperty("G", "r", "G", py_name="G"),
+        DgsProperty("phi", "r", "phi", py_name="phi"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("typ_id", "p", "typ_id", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the distance blocking element fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.X: float = 0.0
+        self.R: float = 0.0
+        self.B: float = 0.0
+        self.G: float = 0.0
+        self.phi: float = 0.0
+        self.gnrl_modif: int = 0
+        self.typ_id: str | None = None
+
+
+class RelDisloadenc(DGSElement):
+    """Distance load encroachment element."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "iSchemeStatus",
+        "outserv",
+        "ZLF",
+        "ZLR",
+        "PLAF",
+        "NLAF",
+        "PLAR",
+        "NLAR",
+        "Rloadphph",
+        "Rloadphe",
+        "philoadphph",
+        "philoadphe",
+        "BFR",
+        "BFL",
+        "BRR",
+        "BRL",
+        "BFLang",
+        "BRLang",
+        "BND",
+        "BNDang",
+        "kR",
+        "dR",
+        "kRFw",
+        "kRRv",
+        "Rloadfw",
+        "Rloadrev",
+        "phiload",
+        "Reach",
+        "Angle",
+        "gnrl_modif",
+        "typ_id",
+    )
+    element_type = "RelDisloadenc"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("ZLF", "r", "ZLF", py_name="ZLF"),
+        DgsProperty("ZLR", "r", "ZLR", py_name="ZLR"),
+        DgsProperty("PLAF", "r", "PLAF", py_name="PLAF"),
+        DgsProperty("NLAF", "r", "NLAF", py_name="NLAF"),
+        DgsProperty("PLAR", "r", "PLAR", py_name="PLAR"),
+        DgsProperty("NLAR", "r", "NLAR", py_name="NLAR"),
+        DgsProperty("Rloadphph", "r", "Rloadphph", py_name="Rloadphph"),
+        DgsProperty("Rloadphe", "r", "Rloadphe", py_name="Rloadphe"),
+        DgsProperty("philoadphph", "r", "philoadphph", py_name="philoadphph"),
+        DgsProperty("philoadphe", "r", "philoadphe", py_name="philoadphe"),
+        DgsProperty("BFR", "r", "BFR", py_name="BFR"),
+        DgsProperty("BFL", "r", "BFL", py_name="BFL"),
+        DgsProperty("BRR", "r", "BRR", py_name="BRR"),
+        DgsProperty("BRL", "r", "BRL", py_name="BRL"),
+        DgsProperty("BFLang", "r", "BFLang", py_name="BFLang"),
+        DgsProperty("BRLang", "r", "BRLang", py_name="BRLang"),
+        DgsProperty("BND", "r", "BND", py_name="BND"),
+        DgsProperty("BNDang", "r", "BNDang", py_name="BNDang"),
+        DgsProperty("kR", "r", "kR", py_name="kR"),
+        DgsProperty("dR", "r", "dR", py_name="dR"),
+        DgsProperty("kRFw", "r", "kRFw", py_name="kRFw"),
+        DgsProperty("kRRv", "r", "kRRv", py_name="kRRv"),
+        DgsProperty("Rloadfw", "r", "Rloadfw", py_name="Rloadfw"),
+        DgsProperty("Rloadrev", "r", "Rloadrev", py_name="Rloadrev"),
+        DgsProperty("phiload", "r", "phiload", py_name="phiload"),
+        DgsProperty("Reach", "r", "Reach", py_name="Reach"),
+        DgsProperty("Angle", "r", "Angle", py_name="Angle"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("typ_id", "p", "typ_id", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the distance load encroachment element fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.ZLF: float = 0.0
+        self.ZLR: float = 0.0
+        self.PLAF: float = 0.0
+        self.NLAF: float = 0.0
+        self.PLAR: float = 0.0
+        self.NLAR: float = 0.0
+        self.Rloadphph: float = 0.0
+        self.Rloadphe: float = 0.0
+        self.philoadphph: float = 0.0
+        self.philoadphe: float = 0.0
+        self.BFR: float = 0.0
+        self.BFL: float = 0.0
+        self.BRR: float = 0.0
+        self.BRL: float = 0.0
+        self.BFLang: float = 0.0
+        self.BRLang: float = 0.0
+        self.BND: float = 0.0
+        self.BNDang: float = 0.0
+        self.kR: float = 0.0
+        self.dR: float = 0.0
+        self.kRFw: float = 0.0
+        self.kRRv: float = 0.0
+        self.Rloadfw: float = 0.0
+        self.Rloadrev: float = 0.0
+        self.phiload: float = 0.0
+        self.Reach: float = 0.0
+        self.Angle: float = 0.0
+        self.gnrl_modif: int = 0
+        self.typ_id: str | None = None
+
+
+class TypChar(DGSElement):
+    """Characteristic protection type."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "sfiec",
+        "sfansi",
+        "rIpset",
+        "rTadder",
+        "rminresptime",
+        "rTshift",
+        "atype",
+        "iSchemeStatus",
+        "itaddunit",
+        "imrtunit",
+        "puBaseV",
+        "cpslayout",
+        "iunit",
+        "irecltarget",
+        "idirpos",
+        "iincTs",
+        "iresetconf",
+        "ienabled",
+        "tmcunit",
+        "imcunit",
+        "iinclbreakt",
+        "inegout",
+        "Ts",
+        "Kr",
+        "Tr",
+        "tshifter",
+        "ishifter",
+        "tmultiplier",
+        "imultiplier",
+        "gnrl_modif",
+        "pref",
+        "pcharac",
+        "prcharac",
+    )
+    element_type = "TypChar"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("sfiec", "a:20", "sfiec", py_name="sfiec"),
+        DgsProperty("sfansi", "a:20", "sfansi", py_name="sfansi"),
+        DgsProperty("rIpset", "a:80", "rIpset", py_name="rIpset"),
+        DgsProperty("rTadder", "a:80", "rTadder", py_name="rTadder"),
+        DgsProperty("rminresptime", "a:80", "rminresptime", py_name="rminresptime"),
+        DgsProperty("rTshift", "a:80", "rTshift", py_name="rTshift"),
+        DgsProperty("atype", "a:9", "atype", py_name="atype"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("itaddunit", "i", "itaddunit", py_name="itaddunit"),
+        DgsProperty("imrtunit", "i", "imrtunit", py_name="imrtunit"),
+        DgsProperty("puBaseV", "i", "puBaseV", py_name="puBaseV"),
+        DgsProperty("cpslayout", "i", "cpslayout", py_name="cpslayout"),
+        DgsProperty("iunit", "i", "iunit", py_name="iunit"),
+        DgsProperty("irecltarget", "i", "irecltarget", py_name="irecltarget"),
+        DgsProperty("idirpos", "i", "idirpos", py_name="idirpos"),
+        DgsProperty("iincTs", "i", "iincTs", py_name="iincTs"),
+        DgsProperty("iresetconf", "i", "iresetconf", py_name="iresetconf"),
+        DgsProperty("ienabled", "i", "ienabled", py_name="ienabled"),
+        DgsProperty("tmcunit", "i", "tmcunit", py_name="tmcunit"),
+        DgsProperty("imcunit", "i", "imcunit", py_name="imcunit"),
+        DgsProperty("iinclbreakt", "i", "iinclbreakt", py_name="iinclbreakt"),
+        DgsProperty("inegout", "i", "inegout", py_name="inegout"),
+        DgsProperty("Ts", "r", "Ts", py_name="Ts"),
+        DgsProperty("Kr", "r", "Kr", py_name="Kr"),
+        DgsProperty("Tr", "r", "Tr", py_name="Tr"),
+        DgsProperty("tshifter", "r", "tshifter", py_name="tshifter"),
+        DgsProperty("ishifter", "r", "ishifter", py_name="ishifter"),
+        DgsProperty("tmultiplier", "r", "tmultiplier", py_name="tmultiplier"),
+        DgsProperty("imultiplier", "r", "imultiplier", py_name="imultiplier"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("pref", "p", "pref", py_name="pref"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the characteristic protection type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.sfiec: str = ""
+        self.sfansi: str = ""
+        self.rIpset: str = ""
+        self.rTadder: str = ""
+        self.rminresptime: str = ""
+        self.rTshift: str = ""
+        self.atype: str = ""
+        self.iSchemeStatus: int = 0
+        self.itaddunit: int = 0
+        self.imrtunit: int = 0
+        self.puBaseV: int = 0
+        self.cpslayout: int = 0
+        self.iunit: int = 0
+        self.irecltarget: int = 0
+        self.idirpos: int = 0
+        self.iincTs: int = 0
+        self.iresetconf: int = 0
+        self.ienabled: int = 0
+        self.tmcunit: int = 0
+        self.imcunit: int = 0
+        self.iinclbreakt: int = 0
+        self.inegout: int = 0
+        self.Ts: float = 0.0
+        self.Kr: float = 0.0
+        self.Tr: float = 0.0
+        self.tshifter: float = 0.0
+        self.ishifter: float = 0.0
+        self.tmultiplier: float = 0.0
+        self.imultiplier: float = 0.0
+        self.gnrl_modif: int = 0
+        self.pref: str | None = None
+        self.pcharac: List[str | None] = list()
+        self.prcharac: List[str | None] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> TypChar:
+        """Read ordered characteristic references and retain empty slots.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed characteristic protection type.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: TypChar = super().parse_line(line, header_map)
+        obj.pcharac = _parse_dgs_reference_vector(parts, header_map, "pcharac")
+        obj.prcharac = _parse_dgs_reference_vector(parts, header_map, "prcharac")
+        return obj
+
+
+class TypCtadapt(DGSElement):
+    """Current transformer adaptation type."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "atype",
+        "rLLVolt",
+        "rCTratio",
+        "iSchemeStatus",
+        "iremoveI0conf",
+        "gnrl_modif",
+        "prefblock",
+    )
+    element_type = "TypCtadapt"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("atype", "a:4", "atype", py_name="atype"),
+        DgsProperty("rLLVolt", "a:80", "rLLVolt", py_name="rLLVolt"),
+        DgsProperty("rCTratio", "a:80", "rCTratio", py_name="rCTratio"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("iremoveI0conf", "i", "iremoveI0conf", py_name="iremoveI0conf"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("prefblock", "p", "prefblock", py_name="prefblock"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the current transformer adaptation type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.atype: str = ""
+        self.rLLVolt: str = ""
+        self.rCTratio: str = ""
+        self.iSchemeStatus: int = 0
+        self.iremoveI0conf: int = 0
+        self.gnrl_modif: int = 0
+        self.prefblock: str | None = None
+
+
+class TypDisbl(DGSElement):
+    """Distance blocking type."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "aunit",
+        "sfiec",
+        "sfansi",
+        "rX",
+        "rR",
+        "rB",
+        "rG",
+        "rphi",
+        "iSchemeStatus",
+        "iphases",
+        "izone",
+        "ichatp",
+        "iphip90",
+        "imethod",
+        "idigital",
+        "Ts",
+        "Tr",
+        "Kr",
+        "gnrl_modif",
+    )
+    element_type = "TypDisbl"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("aunit", "a:5", "aunit", py_name="aunit"),
+        DgsProperty("sfiec", "a:20", "sfiec", py_name="sfiec"),
+        DgsProperty("sfansi", "a:20", "sfansi", py_name="sfansi"),
+        DgsProperty("rX", "a:80", "rX", py_name="rX"),
+        DgsProperty("rR", "a:80", "rR", py_name="rR"),
+        DgsProperty("rB", "a:80", "rB", py_name="rB"),
+        DgsProperty("rG", "a:80", "rG", py_name="rG"),
+        DgsProperty("rphi", "a:80", "rphi", py_name="rphi"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("iphases", "i", "iphases", py_name="iphases"),
+        DgsProperty("izone", "i", "izone", py_name="izone"),
+        DgsProperty("ichatp", "i", "ichatp", py_name="ichatp"),
+        DgsProperty("iphip90", "i", "iphip90", py_name="iphip90"),
+        DgsProperty("imethod", "i", "imethod", py_name="imethod"),
+        DgsProperty("idigital", "i", "idigital", py_name="idigital"),
+        DgsProperty("Ts", "r", "Ts", py_name="Ts"),
+        DgsProperty("Tr", "r", "Tr", py_name="Tr"),
+        DgsProperty("Kr", "r", "Kr", py_name="Kr"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the distance blocking type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.aunit: str = ""
+        self.sfiec: str = ""
+        self.sfansi: str = ""
+        self.rX: str = ""
+        self.rR: str = ""
+        self.rB: str = ""
+        self.rG: str = ""
+        self.rphi: str = ""
+        self.iSchemeStatus: int = 0
+        self.iphases: int = 0
+        self.izone: int = 0
+        self.ichatp: int = 0
+        self.iphip90: int = 0
+        self.imethod: int = 0
+        self.idigital: int = 0
+        self.Ts: float = 0.0
+        self.Tr: float = 0.0
+        self.Kr: float = 0.0
+        self.gnrl_modif: int = 0
+
+
+class TypDisloadenc(DGSElement):
+    """Distance load encroachment type."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "aunit",
+        "rdR",
+        "rkR",
+        "rkRFw",
+        "rkRRv",
+        "rZLF",
+        "rZLR",
+        "rPLAF",
+        "rNLAF",
+        "rPLAR",
+        "rNLAR",
+        "rRloadphph",
+        "rRloadphe",
+        "rphiloadphph",
+        "rphiloadphe",
+        "rRloadfw",
+        "rRloadrev",
+        "rphiload",
+        "rReach",
+        "rAngle",
+        "rBFR",
+        "rBFL",
+        "rBRR",
+        "rBRL",
+        "rBFLang",
+        "rBRLang",
+        "rBND",
+        "rBNDang",
+        "iSchemeStatus",
+        "iphases",
+        "ichatp",
+        "Ts",
+        "Tr",
+        "Kr",
+        "gnrl_modif",
+        "prefblock",
+    )
+    element_type = "TypDisloadenc"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("aunit", "a:5", "aunit", py_name="aunit"),
+        DgsProperty("rdR", "a:80", "rdR", py_name="rdR"),
+        DgsProperty("rkR", "a:80", "rkR", py_name="rkR"),
+        DgsProperty("rkRFw", "a:80", "rkRFw", py_name="rkRFw"),
+        DgsProperty("rkRRv", "a:80", "rkRRv", py_name="rkRRv"),
+        DgsProperty("rZLF", "a:80", "rZLF", py_name="rZLF"),
+        DgsProperty("rZLR", "a:80", "rZLR", py_name="rZLR"),
+        DgsProperty("rPLAF", "a:80", "rPLAF", py_name="rPLAF"),
+        DgsProperty("rNLAF", "a:80", "rNLAF", py_name="rNLAF"),
+        DgsProperty("rPLAR", "a:80", "rPLAR", py_name="rPLAR"),
+        DgsProperty("rNLAR", "a:80", "rNLAR", py_name="rNLAR"),
+        DgsProperty("rRloadphph", "a:80", "rRloadphph", py_name="rRloadphph"),
+        DgsProperty("rRloadphe", "a:80", "rRloadphe", py_name="rRloadphe"),
+        DgsProperty("rphiloadphph", "a:80", "rphiloadphph", py_name="rphiloadphph"),
+        DgsProperty("rphiloadphe", "a:80", "rphiloadphe", py_name="rphiloadphe"),
+        DgsProperty("rRloadfw", "a:80", "rRloadfw", py_name="rRloadfw"),
+        DgsProperty("rRloadrev", "a:80", "rRloadrev", py_name="rRloadrev"),
+        DgsProperty("rphiload", "a:80", "rphiload", py_name="rphiload"),
+        DgsProperty("rReach", "a:80", "rReach", py_name="rReach"),
+        DgsProperty("rAngle", "a:80", "rAngle", py_name="rAngle"),
+        DgsProperty("rBFR", "a:80", "rBFR", py_name="rBFR"),
+        DgsProperty("rBFL", "a:80", "rBFL", py_name="rBFL"),
+        DgsProperty("rBRR", "a:80", "rBRR", py_name="rBRR"),
+        DgsProperty("rBRL", "a:80", "rBRL", py_name="rBRL"),
+        DgsProperty("rBFLang", "a:80", "rBFLang", py_name="rBFLang"),
+        DgsProperty("rBRLang", "a:80", "rBRLang", py_name="rBRLang"),
+        DgsProperty("rBND", "a:80", "rBND", py_name="rBND"),
+        DgsProperty("rBNDang", "a:80", "rBNDang", py_name="rBNDang"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("iphases", "i", "iphases", py_name="iphases"),
+        DgsProperty("ichatp", "i", "ichatp", py_name="ichatp"),
+        DgsProperty("Ts", "r", "Ts", py_name="Ts"),
+        DgsProperty("Tr", "r", "Tr", py_name="Tr"),
+        DgsProperty("Kr", "r", "Kr", py_name="Kr"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("prefblock", "p", "prefblock", py_name="prefblock"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the distance load encroachment type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.aunit: str = ""
+        self.rdR: str = ""
+        self.rkR: str = ""
+        self.rkRFw: str = ""
+        self.rkRRv: str = ""
+        self.rZLF: str = ""
+        self.rZLR: str = ""
+        self.rPLAF: str = ""
+        self.rNLAF: str = ""
+        self.rPLAR: str = ""
+        self.rNLAR: str = ""
+        self.rRloadphph: str = ""
+        self.rRloadphe: str = ""
+        self.rphiloadphph: str = ""
+        self.rphiloadphe: str = ""
+        self.rRloadfw: str = ""
+        self.rRloadrev: str = ""
+        self.rphiload: str = ""
+        self.rReach: str = ""
+        self.rAngle: str = ""
+        self.rBFR: str = ""
+        self.rBFL: str = ""
+        self.rBRR: str = ""
+        self.rBRL: str = ""
+        self.rBFLang: str = ""
+        self.rBRLang: str = ""
+        self.rBND: str = ""
+        self.rBNDang: str = ""
+        self.iSchemeStatus: int = 0
+        self.iphases: int = 0
+        self.ichatp: int = 0
+        self.Ts: float = 0.0
+        self.Tr: float = 0.0
+        self.Kr: float = 0.0
+        self.gnrl_modif: int = 0
+        self.prefblock: str | None = None
+
+
+class RelDir(DGSElement):
+    """Directional protection element."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "iSchemeStatus",
+        "outserv",
+        "idir",
+        "imeasure",
+        "idpol",
+        "mtau",
+        "mtac",
+        "phisec",
+        "phimax",
+        "phimin",
+        "phimaxrev",
+        "phiminrev",
+        "curopu",
+        "curopur",
+        "upolu",
+        "upolur",
+        "produ",
+        "produr",
+        "curopc",
+        "curopcr",
+        "cpolc",
+        "cpolcr",
+        "memuse",
+        "memsync",
+        "Tmem",
+        "gnrl_modif",
+        "typ_id",
+    )
+    element_type = "RelDir"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("idir", "i", "idir", py_name="idir"),
+        DgsProperty("imeasure", "i", "imeasure", py_name="imeasure"),
+        DgsProperty("idpol", "i", "idpol", py_name="idpol"),
+        DgsProperty("mtau", "r", "mtau", py_name="mtau"),
+        DgsProperty("mtac", "r", "mtac", py_name="mtac"),
+        DgsProperty("phisec", "r", "phisec", py_name="phisec"),
+        DgsProperty("phimax", "r", "phimax", py_name="phimax"),
+        DgsProperty("phimin", "r", "phimin", py_name="phimin"),
+        DgsProperty("phimaxrev", "r", "phimaxrev", py_name="phimaxrev"),
+        DgsProperty("phiminrev", "r", "phiminrev", py_name="phiminrev"),
+        DgsProperty("curopu", "r", "curopu", py_name="curopu"),
+        DgsProperty("curopur", "r", "curopur", py_name="curopur"),
+        DgsProperty("upolu", "r", "upolu", py_name="upolu"),
+        DgsProperty("upolur", "r", "upolur", py_name="upolur"),
+        DgsProperty("produ", "r", "produ", py_name="produ"),
+        DgsProperty("produr", "r", "produr", py_name="produr"),
+        DgsProperty("curopc", "r", "curopc", py_name="curopc"),
+        DgsProperty("curopcr", "r", "curopcr", py_name="curopcr"),
+        DgsProperty("cpolc", "r", "cpolc", py_name="cpolc"),
+        DgsProperty("cpolcr", "r", "cpolcr", py_name="cpolcr"),
+        DgsProperty("memuse", "r", "memuse", py_name="memuse"),
+        DgsProperty("memsync", "r", "memsync", py_name="memsync"),
+        DgsProperty("Tmem", "r", "Tmem", py_name="Tmem"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("typ_id", "p", "Protection type", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the directional protection element fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.idir: int = 0
+        self.imeasure: int = 0
+        self.idpol: int = 0
+        self.mtau: float = 0.0
+        self.mtac: float = 0.0
+        self.phisec: float = 0.0
+        self.phimax: float = 0.0
+        self.phimin: float = 0.0
+        self.phimaxrev: float = 0.0
+        self.phiminrev: float = 0.0
+        self.curopu: float = 0.0
+        self.curopur: float = 0.0
+        self.upolu: float = 0.0
+        self.upolur: float = 0.0
+        self.produ: float = 0.0
+        self.produr: float = 0.0
+        self.curopc: float = 0.0
+        self.curopcr: float = 0.0
+        self.cpolc: float = 0.0
+        self.cpolcr: float = 0.0
+        self.memuse: float = 0.0
+        self.memsync: float = 0.0
+        self.Tmem: float = 0.0
+        self.gnrl_modif: int = 0
+        self.typ_id: str | None = None
+
+
+class RelDisdir(DGSElement):
+    """Directional distance protection element."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "iSchemeStatus",
+        "outserv",
+        "idir",
+        "phi",
+        "alpha",
+        "phisec",
+        "imin",
+        "umin",
+        "gnrl_modif",
+        "typ_id",
+    )
+    element_type = "RelDisdir"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("idir", "i", "idir", py_name="idir"),
+        DgsProperty("phi", "r", "phi", py_name="phi"),
+        DgsProperty("alpha", "r", "alpha", py_name="alpha"),
+        DgsProperty("phisec", "r", "phisec", py_name="phisec"),
+        DgsProperty("imin", "r", "imin", py_name="imin"),
+        DgsProperty("umin", "r", "umin", py_name="umin"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("typ_id", "p", "Protection type", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the directional distance protection element fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.idir: int = 0
+        self.phi: float = 0.0
+        self.alpha: float = 0.0
+        self.phisec: float = 0.0
+        self.imin: float = 0.0
+        self.umin: float = 0.0
+        self.gnrl_modif: int = 0
+        self.typ_id: str | None = None
+
+
+class RelZpol(DGSElement):
+    """Impedance polarization element."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "iSchemeStatus",
+        "outserv",
+        "complexrepr",
+        "complexreprm",
+        "iSCompenLine",
+        "IFsub",
+        "k0",
+        "phik0",
+        "ReRl",
+        "XeXl",
+        "k0m",
+        "phik0m",
+        "RmRl",
+        "XmXl",
+        "PcompRatio",
+        "lineangle",
+        "memuse",
+        "memreset",
+        "Tmem",
+        "pol2k",
+        "pol2k_me",
+        "adaptCross",
+        "adaptSelf",
+        "CompAngle0",
+        "CompAngle2",
+        "gnrl_modif",
+        "typ_id",
+    )
+    element_type = "RelZpol"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("complexrepr", "i", "complexrepr", py_name="complexrepr"),
+        DgsProperty("complexreprm", "i", "complexreprm", py_name="complexreprm"),
+        DgsProperty("iSCompenLine", "i", "iSCompenLine", py_name="iSCompenLine"),
+        DgsProperty("IFsub", "i", "IFsub", py_name="IFsub"),
+        DgsProperty("k0", "r", "k0", py_name="k0"),
+        DgsProperty("phik0", "r", "phik0", py_name="phik0"),
+        DgsProperty("ReRl", "r", "ReRl", py_name="ReRl"),
+        DgsProperty("XeXl", "r", "XeXl", py_name="XeXl"),
+        DgsProperty("k0m", "r", "k0m", py_name="k0m"),
+        DgsProperty("phik0m", "r", "phik0m", py_name="phik0m"),
+        DgsProperty("RmRl", "r", "RmRl", py_name="RmRl"),
+        DgsProperty("XmXl", "r", "XmXl", py_name="XmXl"),
+        DgsProperty("PcompRatio", "r", "PcompRatio", py_name="PcompRatio"),
+        DgsProperty("lineangle", "r", "lineangle", py_name="lineangle"),
+        DgsProperty("memuse", "r", "memuse", py_name="memuse"),
+        DgsProperty("memreset", "r", "memreset", py_name="memreset"),
+        DgsProperty("Tmem", "r", "Tmem", py_name="Tmem"),
+        DgsProperty("pol2k", "r", "pol2k", py_name="pol2k"),
+        DgsProperty("pol2k_me", "r", "pol2k_me", py_name="pol2k_me"),
+        DgsProperty("adaptCross", "r", "adaptCross", py_name="adaptCross"),
+        DgsProperty("adaptSelf", "r", "adaptSelf", py_name="adaptSelf"),
+        DgsProperty("CompAngle0", "r", "CompAngle0", py_name="CompAngle0"),
+        DgsProperty("CompAngle2", "r", "CompAngle2", py_name="CompAngle2"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("typ_id", "p", "Protection type", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the impedance polarization element fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.complexrepr: int = 0
+        self.complexreprm: int = 0
+        self.iSCompenLine: int = 0
+        self.IFsub: int = 0
+        self.k0: float = 0.0
+        self.phik0: float = 0.0
+        self.ReRl: float = 0.0
+        self.XeXl: float = 0.0
+        self.k0m: float = 0.0
+        self.phik0m: float = 0.0
+        self.RmRl: float = 0.0
+        self.XmXl: float = 0.0
+        self.PcompRatio: float = 0.0
+        self.lineangle: float = 0.0
+        self.memuse: float = 0.0
+        self.memreset: float = 0.0
+        self.Tmem: float = 0.0
+        self.pol2k: float = 0.0
+        self.pol2k_me: float = 0.0
+        self.adaptCross: float = 0.0
+        self.adaptSelf: float = 0.0
+        self.CompAngle0: float = 0.0
+        self.CompAngle2: float = 0.0
+        self.gnrl_modif: int = 0
+        self.typ_id: str | None = None
+
+
+class TypDir(DGSElement):
+    """Directional protection type."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "sfiec",
+        "sfansi",
+        "atype",
+        "apol",
+        "ameastp",
+        "rmtau",
+        "rmtac",
+        "rphisec",
+        "rphimax",
+        "rphimin",
+        "rphimaxrev",
+        "rphiminrev",
+        "rcuropu",
+        "rupolu",
+        "rprodu",
+        "rcuropc",
+        "rcpolc",
+        "rmemuse",
+        "rmemsync",
+        "rTmem",
+        "awattcon",
+        "iSchemeStatus",
+        "conSignal",
+        "imtadir",
+        "ichatp",
+        "dpolex",
+        "iunitc",
+        "iunitu",
+        "iunitpu",
+        "ikeep",
+        "idirfixpos",
+        "imem",
+        "iTmemDef",
+        "tmem",
+        "Ts",
+        "Tr",
+        "Kr",
+        "gnrl_modif",
+    )
+    element_type = "TypDir"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("sfiec", "a:20", "sfiec", py_name="sfiec"),
+        DgsProperty("sfansi", "a:20", "sfansi", py_name="sfansi"),
+        DgsProperty("atype", "a:4", "atype", py_name="atype"),
+        DgsProperty("apol", "a:4", "apol", py_name="apol"),
+        DgsProperty("ameastp", "a:4", "ameastp", py_name="ameastp"),
+        DgsProperty("rmtau", "a:80", "rmtau", py_name="rmtau"),
+        DgsProperty("rmtac", "a:80", "rmtac", py_name="rmtac"),
+        DgsProperty("rphisec", "a:80", "rphisec", py_name="rphisec"),
+        DgsProperty("rphimax", "a:80", "rphimax", py_name="rphimax"),
+        DgsProperty("rphimin", "a:80", "rphimin", py_name="rphimin"),
+        DgsProperty("rphimaxrev", "a:80", "rphimaxrev", py_name="rphimaxrev"),
+        DgsProperty("rphiminrev", "a:80", "rphiminrev", py_name="rphiminrev"),
+        DgsProperty("rcuropu", "a:80", "rcuropu", py_name="rcuropu"),
+        DgsProperty("rupolu", "a:80", "rupolu", py_name="rupolu"),
+        DgsProperty("rprodu", "a:80", "rprodu", py_name="rprodu"),
+        DgsProperty("rcuropc", "a:80", "rcuropc", py_name="rcuropc"),
+        DgsProperty("rcpolc", "a:80", "rcpolc", py_name="rcpolc"),
+        DgsProperty("rmemuse", "a:80", "rmemuse", py_name="rmemuse"),
+        DgsProperty("rmemsync", "a:80", "rmemsync", py_name="rmemsync"),
+        DgsProperty("rTmem", "a:80", "rTmem", py_name="rTmem"),
+        DgsProperty("awattcon", "a:4", "awattcon", py_name="awattcon"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("conSignal", "i", "conSignal", py_name="conSignal"),
+        DgsProperty("imtadir", "i", "imtadir", py_name="imtadir"),
+        DgsProperty("ichatp", "i", "ichatp", py_name="ichatp"),
+        DgsProperty("dpolex", "i", "dpolex", py_name="dpolex"),
+        DgsProperty("iunitc", "i", "iunitc", py_name="iunitc"),
+        DgsProperty("iunitu", "i", "iunitu", py_name="iunitu"),
+        DgsProperty("iunitpu", "i", "iunitpu", py_name="iunitpu"),
+        DgsProperty("ikeep", "i", "ikeep", py_name="ikeep"),
+        DgsProperty("idirfixpos", "i", "idirfixpos", py_name="idirfixpos"),
+        DgsProperty("imem", "i", "imem", py_name="imem"),
+        DgsProperty("iTmemDef", "i", "iTmemDef", py_name="iTmemDef"),
+        DgsProperty("tmem", "i", "tmem", py_name="tmem"),
+        DgsProperty("Ts", "r", "Ts", py_name="Ts"),
+        DgsProperty("Tr", "r", "Tr", py_name="Tr"),
+        DgsProperty("Kr", "r", "Kr", py_name="Kr"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the directional protection type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.sfiec: str = ""
+        self.sfansi: str = ""
+        self.atype: str = ""
+        self.apol: str = ""
+        self.ameastp: str = ""
+        self.rmtau: str = ""
+        self.rmtac: str = ""
+        self.rphisec: str = ""
+        self.rphimax: str = ""
+        self.rphimin: str = ""
+        self.rphimaxrev: str = ""
+        self.rphiminrev: str = ""
+        self.rcuropu: str = ""
+        self.rupolu: str = ""
+        self.rprodu: str = ""
+        self.rcuropc: str = ""
+        self.rcpolc: str = ""
+        self.rmemuse: str = ""
+        self.rmemsync: str = ""
+        self.rTmem: str = ""
+        self.awattcon: str = ""
+        self.iSchemeStatus: int = 0
+        self.conSignal: int = 0
+        self.imtadir: int = 0
+        self.ichatp: int = 0
+        self.dpolex: int = 0
+        self.iunitc: int = 0
+        self.iunitu: int = 0
+        self.iunitpu: int = 0
+        self.ikeep: int = 0
+        self.idirfixpos: int = 0
+        self.imem: int = 0
+        self.iTmemDef: int = 0
+        self.tmem: int = 0
+        self.Ts: float = 0.0
+        self.Tr: float = 0.0
+        self.Kr: float = 0.0
+        self.gnrl_modif: int = 0
+
+
+class TypDisdir(DGSElement):
+    """Directional distance protection type."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "aunit",
+        "rphi",
+        "ralpha",
+        "rphisec",
+        "rimin",
+        "rumin",
+        "iSchemeStatus",
+        "iphases",
+        "idirtp",
+        "ichatp",
+        "ioffset",
+        "idirpos",
+        "ifallback",
+        "idirfixpos",
+        "Ts",
+        "Tr",
+        "Kr",
+        "gnrl_modif",
+    )
+    element_type = "TypDisdir"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("aunit", "a:5", "aunit", py_name="aunit"),
+        DgsProperty("rphi", "a:80", "rphi", py_name="rphi"),
+        DgsProperty("ralpha", "a:80", "ralpha", py_name="ralpha"),
+        DgsProperty("rphisec", "a:80", "rphisec", py_name="rphisec"),
+        DgsProperty("rimin", "a:80", "rimin", py_name="rimin"),
+        DgsProperty("rumin", "a:80", "rumin", py_name="rumin"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("iphases", "i", "iphases", py_name="iphases"),
+        DgsProperty("idirtp", "i", "idirtp", py_name="idirtp"),
+        DgsProperty("ichatp", "i", "ichatp", py_name="ichatp"),
+        DgsProperty("ioffset", "i", "ioffset", py_name="ioffset"),
+        DgsProperty("idirpos", "i", "idirpos", py_name="idirpos"),
+        DgsProperty("ifallback", "i", "ifallback", py_name="ifallback"),
+        DgsProperty("idirfixpos", "i", "idirfixpos", py_name="idirfixpos"),
+        DgsProperty("Ts", "r", "Ts", py_name="Ts"),
+        DgsProperty("Tr", "r", "Tr", py_name="Tr"),
+        DgsProperty("Kr", "r", "Kr", py_name="Kr"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the directional distance protection type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.aunit: str = ""
+        self.rphi: str = ""
+        self.ralpha: str = ""
+        self.rphisec: str = ""
+        self.rimin: str = ""
+        self.rumin: str = ""
+        self.iSchemeStatus: int = 0
+        self.iphases: int = 0
+        self.idirtp: int = 0
+        self.ichatp: int = 0
+        self.ioffset: int = 0
+        self.idirpos: int = 0
+        self.ifallback: int = 0
+        self.idirfixpos: int = 0
+        self.Ts: float = 0.0
+        self.Tr: float = 0.0
+        self.Kr: float = 0.0
+        self.gnrl_modif: int = 0
+
+
+class TypZpol(DGSElement):
+    """Impedance polarization type."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "rk0",
+        "rphik0",
+        "rReRl",
+        "rXeXl",
+        "rk0m",
+        "rphik0m",
+        "rRmRl",
+        "rXmXl",
+        "rPcompRatio",
+        "rlineangle",
+        "rpol2k",
+        "rmemuse",
+        "rmemreset",
+        "rTmem",
+        "radaptCross",
+        "radaptSelf",
+        "rpol2k_me",
+        "rCompAngle0",
+        "rCompAngle2",
+        "iSchemeStatus",
+        "itype",
+        "izone",
+        "iImpUnit",
+        "iEFactRep",
+        "iEFactInp",
+        "iEFactRepm",
+        "iPcompDef",
+        "ipol",
+        "ipol2",
+        "imemtype",
+        "iTmemDef",
+        "iremfloop",
+        "iSCLineConf",
+        "ipol_me",
+        "ipol2_me",
+        "iRXsigs",
+        "iRXCMethod",
+        "imem",
+        "tmem",
+        "gnrl_modif",
+    )
+    element_type = "TypZpol"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("rk0", "a:80", "rk0", py_name="rk0"),
+        DgsProperty("rphik0", "a:80", "rphik0", py_name="rphik0"),
+        DgsProperty("rReRl", "a:80", "rReRl", py_name="rReRl"),
+        DgsProperty("rXeXl", "a:80", "rXeXl", py_name="rXeXl"),
+        DgsProperty("rk0m", "a:80", "rk0m", py_name="rk0m"),
+        DgsProperty("rphik0m", "a:80", "rphik0m", py_name="rphik0m"),
+        DgsProperty("rRmRl", "a:80", "rRmRl", py_name="rRmRl"),
+        DgsProperty("rXmXl", "a:80", "rXmXl", py_name="rXmXl"),
+        DgsProperty("rPcompRatio", "a:80", "rPcompRatio", py_name="rPcompRatio"),
+        DgsProperty("rlineangle", "a:80", "rlineangle", py_name="rlineangle"),
+        DgsProperty("rpol2k", "a:80", "rpol2k", py_name="rpol2k"),
+        DgsProperty("rmemuse", "a:80", "rmemuse", py_name="rmemuse"),
+        DgsProperty("rmemreset", "a:80", "rmemreset", py_name="rmemreset"),
+        DgsProperty("rTmem", "a:80", "rTmem", py_name="rTmem"),
+        DgsProperty("radaptCross", "a:80", "radaptCross", py_name="radaptCross"),
+        DgsProperty("radaptSelf", "a:80", "radaptSelf", py_name="radaptSelf"),
+        DgsProperty("rpol2k_me", "a:80", "rpol2k_me", py_name="rpol2k_me"),
+        DgsProperty("rCompAngle0", "a:80", "rCompAngle0", py_name="rCompAngle0"),
+        DgsProperty("rCompAngle2", "a:80", "rCompAngle2", py_name="rCompAngle2"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("itype", "i", "itype", py_name="itype"),
+        DgsProperty("izone", "i", "izone", py_name="izone"),
+        DgsProperty("iImpUnit", "i", "iImpUnit", py_name="iImpUnit"),
+        DgsProperty("iEFactRep", "i", "iEFactRep", py_name="iEFactRep"),
+        DgsProperty("iEFactInp", "i", "iEFactInp", py_name="iEFactInp"),
+        DgsProperty("iEFactRepm", "i", "iEFactRepm", py_name="iEFactRepm"),
+        DgsProperty("iPcompDef", "i", "iPcompDef", py_name="iPcompDef"),
+        DgsProperty("ipol", "i", "ipol", py_name="ipol"),
+        DgsProperty("ipol2", "i", "ipol2", py_name="ipol2"),
+        DgsProperty("imemtype", "i", "imemtype", py_name="imemtype"),
+        DgsProperty("iTmemDef", "i", "iTmemDef", py_name="iTmemDef"),
+        DgsProperty("iremfloop", "i", "iremfloop", py_name="iremfloop"),
+        DgsProperty("iSCLineConf", "i", "iSCLineConf", py_name="iSCLineConf"),
+        DgsProperty("ipol_me", "i", "ipol_me", py_name="ipol_me"),
+        DgsProperty("ipol2_me", "i", "ipol2_me", py_name="ipol2_me"),
+        DgsProperty("iRXsigs", "i", "iRXsigs", py_name="iRXsigs"),
+        DgsProperty("iRXCMethod", "i", "iRXCMethod", py_name="iRXCMethod"),
+        DgsProperty("imem", "i", "imem", py_name="imem"),
+        DgsProperty("tmem", "i", "tmem", py_name="tmem"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the impedance polarization type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.rk0: str = ""
+        self.rphik0: str = ""
+        self.rReRl: str = ""
+        self.rXeXl: str = ""
+        self.rk0m: str = ""
+        self.rphik0m: str = ""
+        self.rRmRl: str = ""
+        self.rXmXl: str = ""
+        self.rPcompRatio: str = ""
+        self.rlineangle: str = ""
+        self.rpol2k: str = ""
+        self.rmemuse: str = ""
+        self.rmemreset: str = ""
+        self.rTmem: str = ""
+        self.radaptCross: str = ""
+        self.radaptSelf: str = ""
+        self.rpol2k_me: str = ""
+        self.rCompAngle0: str = ""
+        self.rCompAngle2: str = ""
+        self.iSchemeStatus: int = 0
+        self.itype: int = 0
+        self.izone: int = 0
+        self.iImpUnit: int = 0
+        self.iEFactRep: int = 0
+        self.iEFactInp: int = 0
+        self.iEFactRepm: int = 0
+        self.iPcompDef: int = 0
+        self.ipol: int = 0
+        self.ipol2: int = 0
+        self.imemtype: int = 0
+        self.iTmemDef: int = 0
+        self.iremfloop: int = 0
+        self.iSCLineConf: int = 0
+        self.ipol_me: int = 0
+        self.ipol2_me: int = 0
+        self.iRXsigs: int = 0
+        self.iRXCMethod: int = 0
+        self.imem: int = 0
+        self.tmem: int = 0
+        self.gnrl_modif: int = 0
+
+
+class RelDismho(DGSElement):
+    """Mho distance protection element."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "iSchemeStatus",
+        "outserv",
+        "idir",
+        "arcen",
+        "Zm",
+        "Xm",
+        "Rm",
+        "Zres",
+        "Restraint",
+        "phi",
+        "alpha",
+        "Zoff",
+        "koff",
+        "offang",
+        "xpos",
+        "xneg",
+        "arcalpha",
+        "arck",
+        "kZ",
+        "dZ",
+        "sqwvthresh",
+        "gnrl_modif",
+        "typ_id",
+    )
+    element_type = "RelDismho"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("idir", "i", "idir", py_name="idir"),
+        DgsProperty("arcen", "i", "arcen", py_name="arcen"),
+        DgsProperty("Zm", "r", "Zm", py_name="Zm"),
+        DgsProperty("Xm", "r", "Xm", py_name="Xm"),
+        DgsProperty("Rm", "r", "Rm", py_name="Rm"),
+        DgsProperty("Zres", "r", "Zres", py_name="Zres"),
+        DgsProperty("Restraint", "r", "Restraint", py_name="Restraint"),
+        DgsProperty("phi", "r", "phi", py_name="phi"),
+        DgsProperty("alpha", "r", "alpha", py_name="alpha"),
+        DgsProperty("Zoff", "r", "Zoff", py_name="Zoff"),
+        DgsProperty("koff", "r", "koff", py_name="koff"),
+        DgsProperty("offang", "r", "offang", py_name="offang"),
+        DgsProperty("xpos", "r", "xpos", py_name="xpos"),
+        DgsProperty("xneg", "r", "xneg", py_name="xneg"),
+        DgsProperty("arcalpha", "r", "arcalpha", py_name="arcalpha"),
+        DgsProperty("arck", "r", "arck", py_name="arck"),
+        DgsProperty("kZ", "r", "kZ", py_name="kZ"),
+        DgsProperty("dZ", "r", "dZ", py_name="dZ"),
+        DgsProperty("sqwvthresh", "r", "sqwvthresh", py_name="sqwvthresh"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("typ_id", "p", "typ_id", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the mho distance protection element fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.idir: int = 0
+        self.arcen: int = 0
+        self.Zm: float = 0.0
+        self.Xm: float = 0.0
+        self.Rm: float = 0.0
+        self.Zres: float = 0.0
+        self.Restraint: float = 0.0
+        self.phi: float = 0.0
+        self.alpha: float = 0.0
+        self.Zoff: float = 0.0
+        self.koff: float = 0.0
+        self.offang: float = 0.0
+        self.xpos: float = 0.0
+        self.xneg: float = 0.0
+        self.arcalpha: float = 0.0
+        self.arck: float = 0.0
+        self.kZ: float = 0.0
+        self.dZ: float = 0.0
+        self.sqwvthresh: float = 0.0
+        self.gnrl_modif: int = 0
+        self.typ_id: str | None = None
+
+
+class RelDispoly(DGSElement):
+    """Polygonal distance protection element."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "iSchemeStatus",
+        "outserv",
+        "idir",
+        "hsalg",
+        "Xmax",
+        "X1PP",
+        "X1RvPP",
+        "X1PE",
+        "X1RvPE",
+        "Zmax",
+        "Xmin",
+        "kxmin",
+        "Rmax",
+        "R1PP",
+        "R1PE",
+        "X0RvPE",
+        "krmax",
+        "REmax",
+        "RFPP",
+        "RFRvPP",
+        "RFPE",
+        "RFRvPE",
+        "Rmin",
+        "krmin",
+        "phi",
+        "alpha",
+        "beta",
+        "X0PE",
+        "R0PE",
+        "Rtilt",
+        "krtilt",
+        "k0",
+        "phik0",
+        "dR",
+        "dX",
+        "kR",
+        "kX",
+        "dZ",
+        "Zmaxrev",
+        "krzmaxrev",
+        "phi2",
+        "nonhomogang",
+        "gamma",
+        "gamma2",
+        "R1z",
+        "kR1",
+        "R2z",
+        "kR2",
+        "R3z",
+        "kR3",
+        "R4z",
+        "kR4",
+        "gnrl_modif",
+        "typ_id",
+    )
+    element_type = "RelDispoly"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("idir", "i", "idir", py_name="idir"),
+        DgsProperty("hsalg", "i", "hsalg", py_name="hsalg"),
+        DgsProperty("Xmax", "r", "Xmax", py_name="Xmax"),
+        DgsProperty("X1PP", "r", "X1PP", py_name="X1PP"),
+        DgsProperty("X1RvPP", "r", "X1RvPP", py_name="X1RvPP"),
+        DgsProperty("X1PE", "r", "X1PE", py_name="X1PE"),
+        DgsProperty("X1RvPE", "r", "X1RvPE", py_name="X1RvPE"),
+        DgsProperty("Zmax", "r", "Zmax", py_name="Zmax"),
+        DgsProperty("Xmin", "r", "Xmin", py_name="Xmin"),
+        DgsProperty("kxmin", "r", "kxmin", py_name="kxmin"),
+        DgsProperty("Rmax", "r", "Rmax", py_name="Rmax"),
+        DgsProperty("R1PP", "r", "R1PP", py_name="R1PP"),
+        DgsProperty("R1PE", "r", "R1PE", py_name="R1PE"),
+        DgsProperty("X0RvPE", "r", "X0RvPE", py_name="X0RvPE"),
+        DgsProperty("krmax", "r", "krmax", py_name="krmax"),
+        DgsProperty("REmax", "r", "REmax", py_name="REmax"),
+        DgsProperty("RFPP", "r", "RFPP", py_name="RFPP"),
+        DgsProperty("RFRvPP", "r", "RFRvPP", py_name="RFRvPP"),
+        DgsProperty("RFPE", "r", "RFPE", py_name="RFPE"),
+        DgsProperty("RFRvPE", "r", "RFRvPE", py_name="RFRvPE"),
+        DgsProperty("Rmin", "r", "Rmin", py_name="Rmin"),
+        DgsProperty("krmin", "r", "krmin", py_name="krmin"),
+        DgsProperty("phi", "r", "phi", py_name="phi"),
+        DgsProperty("alpha", "r", "alpha", py_name="alpha"),
+        DgsProperty("beta", "r", "beta", py_name="beta"),
+        DgsProperty("X0PE", "r", "X0PE", py_name="X0PE"),
+        DgsProperty("R0PE", "r", "R0PE", py_name="R0PE"),
+        DgsProperty("Rtilt", "r", "Rtilt", py_name="Rtilt"),
+        DgsProperty("krtilt", "r", "krtilt", py_name="krtilt"),
+        DgsProperty("k0", "r", "k0", py_name="k0"),
+        DgsProperty("phik0", "r", "phik0", py_name="phik0"),
+        DgsProperty("dR", "r", "dR", py_name="dR"),
+        DgsProperty("dX", "r", "dX", py_name="dX"),
+        DgsProperty("kR", "r", "kR", py_name="kR"),
+        DgsProperty("kX", "r", "kX", py_name="kX"),
+        DgsProperty("dZ", "r", "dZ", py_name="dZ"),
+        DgsProperty("Zmaxrev", "r", "Zmaxrev", py_name="Zmaxrev"),
+        DgsProperty("krzmaxrev", "r", "krzmaxrev", py_name="krzmaxrev"),
+        DgsProperty("phi2", "r", "phi2", py_name="phi2"),
+        DgsProperty("nonhomogang", "r", "nonhomogang", py_name="nonhomogang"),
+        DgsProperty("gamma", "r", "gamma", py_name="gamma"),
+        DgsProperty("gamma2", "r", "gamma2", py_name="gamma2"),
+        DgsProperty("R1z", "r", "R1z", py_name="R1z"),
+        DgsProperty("kR1", "r", "kR1", py_name="kR1"),
+        DgsProperty("R2z", "r", "R2z", py_name="R2z"),
+        DgsProperty("kR2", "r", "kR2", py_name="kR2"),
+        DgsProperty("R3z", "r", "R3z", py_name="R3z"),
+        DgsProperty("kR3", "r", "kR3", py_name="kR3"),
+        DgsProperty("R4z", "r", "R4z", py_name="R4z"),
+        DgsProperty("kR4", "r", "kR4", py_name="kR4"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("typ_id", "p", "typ_id", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the polygonal distance protection element fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.idir: int = 0
+        self.hsalg: int = 0
+        self.Xmax: float = 0.0
+        self.X1PP: float = 0.0
+        self.X1RvPP: float = 0.0
+        self.X1PE: float = 0.0
+        self.X1RvPE: float = 0.0
+        self.Zmax: float = 0.0
+        self.Xmin: float = 0.0
+        self.kxmin: float = 0.0
+        self.Rmax: float = 0.0
+        self.R1PP: float = 0.0
+        self.R1PE: float = 0.0
+        self.X0RvPE: float = 0.0
+        self.krmax: float = 0.0
+        self.REmax: float = 0.0
+        self.RFPP: float = 0.0
+        self.RFRvPP: float = 0.0
+        self.RFPE: float = 0.0
+        self.RFRvPE: float = 0.0
+        self.Rmin: float = 0.0
+        self.krmin: float = 0.0
+        self.phi: float = 0.0
+        self.alpha: float = 0.0
+        self.beta: float = 0.0
+        self.X0PE: float = 0.0
+        self.R0PE: float = 0.0
+        self.Rtilt: float = 0.0
+        self.krtilt: float = 0.0
+        self.k0: float = 0.0
+        self.phik0: float = 0.0
+        self.dR: float = 0.0
+        self.dX: float = 0.0
+        self.kR: float = 0.0
+        self.kX: float = 0.0
+        self.dZ: float = 0.0
+        self.Zmaxrev: float = 0.0
+        self.krzmaxrev: float = 0.0
+        self.phi2: float = 0.0
+        self.nonhomogang: float = 0.0
+        self.gamma: float = 0.0
+        self.gamma2: float = 0.0
+        self.R1z: float = 0.0
+        self.kR1: float = 0.0
+        self.R2z: float = 0.0
+        self.kR2: float = 0.0
+        self.R3z: float = 0.0
+        self.kR3: float = 0.0
+        self.R4z: float = 0.0
+        self.kR4: float = 0.0
+        self.gnrl_modif: int = 0
+        self.typ_id: str | None = None
+
+
+class RelFdetect(DGSElement):
+    """Protection fault-detection element."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "iSchemeStatus",
+        "outserv",
+        "itype",
+        "Ip2",
+        "ip2",
+        "Ie",
+        "ie",
+        "Ip1",
+        "ip1",
+        "U",
+        "u",
+        "Up2",
+        "up2",
+        "Z",
+        "Uz",
+        "uz",
+        "Theta",
+        "gnrl_modif",
+        "typ_id",
+    )
+    element_type = "RelFdetect"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("itype", "i", "itype", py_name="itype"),
+        DgsProperty("Ip2", "r", "Ip2", py_name="Ip2"),
+        DgsProperty("ip2", "r", "ip2", py_name="ip2"),
+        DgsProperty("Ie", "r", "Ie", py_name="Ie"),
+        DgsProperty("ie", "r", "ie", py_name="ie"),
+        DgsProperty("Ip1", "r", "Ip1", py_name="Ip1"),
+        DgsProperty("ip1", "r", "ip1", py_name="ip1"),
+        DgsProperty("U", "r", "U", py_name="U"),
+        DgsProperty("u", "r", "u", py_name="u"),
+        DgsProperty("Up2", "r", "Up2", py_name="Up2"),
+        DgsProperty("up2", "r", "up2", py_name="up2"),
+        DgsProperty("Z", "r", "Z", py_name="Z"),
+        DgsProperty("Uz", "r", "Uz", py_name="Uz"),
+        DgsProperty("uz", "r", "uz", py_name="uz"),
+        DgsProperty("Theta", "r", "Theta", py_name="Theta"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("typ_id", "p", "typ_id", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the protection fault-detection element fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.itype: int = 0
+        self.Ip2: float = 0.0
+        self.ip2: float = 0.0
+        self.Ie: float = 0.0
+        self.ie: float = 0.0
+        self.Ip1: float = 0.0
+        self.ip1: float = 0.0
+        self.U: float = 0.0
+        self.u: float = 0.0
+        self.Up2: float = 0.0
+        self.up2: float = 0.0
+        self.Z: float = 0.0
+        self.Uz: float = 0.0
+        self.uz: float = 0.0
+        self.Theta: float = 0.0
+        self.gnrl_modif: int = 0
+        self.typ_id: str | None = None
+
+
+class TypDismho(DGSElement):
+    """Mho distance protection type."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "aunit",
+        "achatp",
+        "sfiec",
+        "sfansi",
+        "rZm",
+        "rXm",
+        "rRm",
+        "rZres",
+        "rphi",
+        "ralpha",
+        "rZoff",
+        "rkoff",
+        "roffang",
+        "rxpos",
+        "rxneg",
+        "rarcalpha",
+        "rarck",
+        "rkZ",
+        "rdZ",
+        "rsqwvthresh",
+        "iSchemeStatus",
+        "iusage",
+        "iphases",
+        "izone",
+        "impInput",
+        "iZoff",
+        "iReachRes",
+        "imethod",
+        "iarcconf",
+        "iarctyp",
+        "idirpos",
+        "isupplalpha",
+        "sqwvthreshun",
+        "Ts",
+        "Tr",
+        "Kr",
+        "gnrl_modif",
+        "prefblock",
+    )
+    element_type = "TypDismho"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("aunit", "a:5", "aunit", py_name="aunit"),
+        DgsProperty("achatp", "a:5", "achatp", py_name="achatp"),
+        DgsProperty("sfiec", "a:20", "sfiec", py_name="sfiec"),
+        DgsProperty("sfansi", "a:20", "sfansi", py_name="sfansi"),
+        DgsProperty("rZm", "a:80", "rZm", py_name="rZm"),
+        DgsProperty("rXm", "a:80", "rXm", py_name="rXm"),
+        DgsProperty("rRm", "a:80", "rRm", py_name="rRm"),
+        DgsProperty("rZres", "a:80", "rZres", py_name="rZres"),
+        DgsProperty("rphi", "a:80", "rphi", py_name="rphi"),
+        DgsProperty("ralpha", "a:80", "ralpha", py_name="ralpha"),
+        DgsProperty("rZoff", "a:80", "rZoff", py_name="rZoff"),
+        DgsProperty("rkoff", "a:80", "rkoff", py_name="rkoff"),
+        DgsProperty("roffang", "a:80", "roffang", py_name="roffang"),
+        DgsProperty("rxpos", "a:80", "rxpos", py_name="rxpos"),
+        DgsProperty("rxneg", "a:80", "rxneg", py_name="rxneg"),
+        DgsProperty("rarcalpha", "a:80", "rarcalpha", py_name="rarcalpha"),
+        DgsProperty("rarck", "a:80", "rarck", py_name="rarck"),
+        DgsProperty("rkZ", "a:80", "rkZ", py_name="rkZ"),
+        DgsProperty("rdZ", "a:80", "rdZ", py_name="rdZ"),
+        DgsProperty("rsqwvthresh", "a:80", "rsqwvthresh", py_name="rsqwvthresh"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("iusage", "i", "iusage", py_name="iusage"),
+        DgsProperty("iphases", "i", "iphases", py_name="iphases"),
+        DgsProperty("izone", "i", "izone", py_name="izone"),
+        DgsProperty("impInput", "i", "impInput", py_name="impInput"),
+        DgsProperty("iZoff", "i", "iZoff", py_name="iZoff"),
+        DgsProperty("iReachRes", "i", "iReachRes", py_name="iReachRes"),
+        DgsProperty("imethod", "i", "imethod", py_name="imethod"),
+        DgsProperty("iarcconf", "i", "iarcconf", py_name="iarcconf"),
+        DgsProperty("iarctyp", "i", "iarctyp", py_name="iarctyp"),
+        DgsProperty("idirpos", "i", "idirpos", py_name="idirpos"),
+        DgsProperty("isupplalpha", "i", "isupplalpha", py_name="isupplalpha"),
+        DgsProperty("sqwvthreshun", "i", "sqwvthreshun", py_name="sqwvthreshun"),
+        DgsProperty("Ts", "r", "Ts", py_name="Ts"),
+        DgsProperty("Tr", "r", "Tr", py_name="Tr"),
+        DgsProperty("Kr", "r", "Kr", py_name="Kr"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("prefblock", "p", "prefblock", py_name="prefblock"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the mho distance protection type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.aunit: str = ""
+        self.achatp: str = ""
+        self.sfiec: str = ""
+        self.sfansi: str = ""
+        self.rZm: str = ""
+        self.rXm: str = ""
+        self.rRm: str = ""
+        self.rZres: str = ""
+        self.rphi: str = ""
+        self.ralpha: str = ""
+        self.rZoff: str = ""
+        self.rkoff: str = ""
+        self.roffang: str = ""
+        self.rxpos: str = ""
+        self.rxneg: str = ""
+        self.rarcalpha: str = ""
+        self.rarck: str = ""
+        self.rkZ: str = ""
+        self.rdZ: str = ""
+        self.rsqwvthresh: str = ""
+        self.iSchemeStatus: int = 0
+        self.iusage: int = 0
+        self.iphases: int = 0
+        self.izone: int = 0
+        self.impInput: int = 0
+        self.iZoff: int = 0
+        self.iReachRes: int = 0
+        self.imethod: int = 0
+        self.iarcconf: int = 0
+        self.iarctyp: int = 0
+        self.idirpos: int = 0
+        self.isupplalpha: int = 0
+        self.sqwvthreshun: int = 0
+        self.Ts: float = 0.0
+        self.Tr: float = 0.0
+        self.Kr: float = 0.0
+        self.gnrl_modif: int = 0
+        self.prefblock: str | None = None
+
+
+class TypDispoly(DGSElement):
+    """Polygonal distance protection type."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "aunit",
+        "sfiec",
+        "sfansi",
+        "rXmax",
+        "rX1PP",
+        "rX1RvPP",
+        "rX1PE",
+        "rX1RvPE",
+        "rZmax",
+        "rXmin",
+        "rkxmin",
+        "rRmax",
+        "rR1PP",
+        "rR1PE",
+        "rX0RvPE",
+        "rREmax",
+        "rRFPP",
+        "rRFRvPP",
+        "rRFPE",
+        "rRFRvPE",
+        "rkrmax",
+        "rRmin",
+        "rkrmin",
+        "rphi",
+        "ralpha",
+        "rbeta",
+        "rkrzmaxrev",
+        "rX0PE",
+        "rR0PE",
+        "rRtilt",
+        "rkrtilt",
+        "rk0",
+        "rphik0",
+        "rdR",
+        "rdX",
+        "rkR",
+        "rkX",
+        "rdZ",
+        "rZmaxrev",
+        "rphi2",
+        "rgamma",
+        "rgamma2",
+        "rnonhomogang",
+        "rR1z",
+        "rR2z",
+        "rR3z",
+        "rR4z",
+        "iSchemeStatus",
+        "iusage",
+        "iphases",
+        "izone",
+        "ichatp",
+        "iextdir",
+        "idirpos",
+        "isiemrx",
+        "iRmax",
+        "iXmin",
+        "iRmin",
+        "iRtilt",
+        "iZmaxrev",
+        "hsalgconf",
+        "iz1loadcomp",
+        "iR1",
+        "iR2",
+        "iR3",
+        "iR4",
+        "Ts",
+        "Tr",
+        "Kr",
+        "gnrl_modif",
+        "prefblock",
+    )
+    element_type = "TypDispoly"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("aunit", "a:5", "aunit", py_name="aunit"),
+        DgsProperty("sfiec", "a:20", "sfiec", py_name="sfiec"),
+        DgsProperty("sfansi", "a:20", "sfansi", py_name="sfansi"),
+        DgsProperty("rXmax", "a:80", "rXmax", py_name="rXmax"),
+        DgsProperty("rX1PP", "a:80", "rX1PP", py_name="rX1PP"),
+        DgsProperty("rX1RvPP", "a:80", "rX1RvPP", py_name="rX1RvPP"),
+        DgsProperty("rX1PE", "a:80", "rX1PE", py_name="rX1PE"),
+        DgsProperty("rX1RvPE", "a:80", "rX1RvPE", py_name="rX1RvPE"),
+        DgsProperty("rZmax", "a:80", "rZmax", py_name="rZmax"),
+        DgsProperty("rXmin", "a:80", "rXmin", py_name="rXmin"),
+        DgsProperty("rkxmin", "a:80", "rkxmin", py_name="rkxmin"),
+        DgsProperty("rRmax", "a:80", "rRmax", py_name="rRmax"),
+        DgsProperty("rR1PP", "a:80", "rR1PP", py_name="rR1PP"),
+        DgsProperty("rR1PE", "a:80", "rR1PE", py_name="rR1PE"),
+        DgsProperty("rX0RvPE", "a:80", "rX0RvPE", py_name="rX0RvPE"),
+        DgsProperty("rREmax", "a:80", "rREmax", py_name="rREmax"),
+        DgsProperty("rRFPP", "a:80", "rRFPP", py_name="rRFPP"),
+        DgsProperty("rRFRvPP", "a:80", "rRFRvPP", py_name="rRFRvPP"),
+        DgsProperty("rRFPE", "a:80", "rRFPE", py_name="rRFPE"),
+        DgsProperty("rRFRvPE", "a:80", "rRFRvPE", py_name="rRFRvPE"),
+        DgsProperty("rkrmax", "a:80", "rkrmax", py_name="rkrmax"),
+        DgsProperty("rRmin", "a:80", "rRmin", py_name="rRmin"),
+        DgsProperty("rkrmin", "a:80", "rkrmin", py_name="rkrmin"),
+        DgsProperty("rphi", "a:80", "rphi", py_name="rphi"),
+        DgsProperty("ralpha", "a:80", "ralpha", py_name="ralpha"),
+        DgsProperty("rbeta", "a:80", "rbeta", py_name="rbeta"),
+        DgsProperty("rkrzmaxrev", "a:80", "rkrzmaxrev", py_name="rkrzmaxrev"),
+        DgsProperty("rX0PE", "a:80", "rX0PE", py_name="rX0PE"),
+        DgsProperty("rR0PE", "a:80", "rR0PE", py_name="rR0PE"),
+        DgsProperty("rRtilt", "a:80", "rRtilt", py_name="rRtilt"),
+        DgsProperty("rkrtilt", "a:80", "rkrtilt", py_name="rkrtilt"),
+        DgsProperty("rk0", "a:80", "rk0", py_name="rk0"),
+        DgsProperty("rphik0", "a:80", "rphik0", py_name="rphik0"),
+        DgsProperty("rdR", "a:80", "rdR", py_name="rdR"),
+        DgsProperty("rdX", "a:80", "rdX", py_name="rdX"),
+        DgsProperty("rkR", "a:80", "rkR", py_name="rkR"),
+        DgsProperty("rkX", "a:80", "rkX", py_name="rkX"),
+        DgsProperty("rdZ", "a:80", "rdZ", py_name="rdZ"),
+        DgsProperty("rZmaxrev", "a:80", "rZmaxrev", py_name="rZmaxrev"),
+        DgsProperty("rphi2", "a:80", "rphi2", py_name="rphi2"),
+        DgsProperty("rgamma", "a:80", "rgamma", py_name="rgamma"),
+        DgsProperty("rgamma2", "a:80", "rgamma2", py_name="rgamma2"),
+        DgsProperty("rnonhomogang", "a:80", "rnonhomogang", py_name="rnonhomogang"),
+        DgsProperty("rR1z", "a:80", "rR1z", py_name="rR1z"),
+        DgsProperty("rR2z", "a:80", "rR2z", py_name="rR2z"),
+        DgsProperty("rR3z", "a:80", "rR3z", py_name="rR3z"),
+        DgsProperty("rR4z", "a:80", "rR4z", py_name="rR4z"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("iusage", "i", "iusage", py_name="iusage"),
+        DgsProperty("iphases", "i", "iphases", py_name="iphases"),
+        DgsProperty("izone", "i", "izone", py_name="izone"),
+        DgsProperty("ichatp", "i", "ichatp", py_name="ichatp"),
+        DgsProperty("iextdir", "i", "iextdir", py_name="iextdir"),
+        DgsProperty("idirpos", "i", "idirpos", py_name="idirpos"),
+        DgsProperty("isiemrx", "i", "isiemrx", py_name="isiemrx"),
+        DgsProperty("iRmax", "i", "iRmax", py_name="iRmax"),
+        DgsProperty("iXmin", "i", "iXmin", py_name="iXmin"),
+        DgsProperty("iRmin", "i", "iRmin", py_name="iRmin"),
+        DgsProperty("iRtilt", "i", "iRtilt", py_name="iRtilt"),
+        DgsProperty("iZmaxrev", "i", "iZmaxrev", py_name="iZmaxrev"),
+        DgsProperty("hsalgconf", "i", "hsalgconf", py_name="hsalgconf"),
+        DgsProperty("iz1loadcomp", "i", "iz1loadcomp", py_name="iz1loadcomp"),
+        DgsProperty("iR1", "i", "iR1", py_name="iR1"),
+        DgsProperty("iR2", "i", "iR2", py_name="iR2"),
+        DgsProperty("iR3", "i", "iR3", py_name="iR3"),
+        DgsProperty("iR4", "i", "iR4", py_name="iR4"),
+        DgsProperty("Ts", "r", "Ts", py_name="Ts"),
+        DgsProperty("Tr", "r", "Tr", py_name="Tr"),
+        DgsProperty("Kr", "r", "Kr", py_name="Kr"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("prefblock", "p", "prefblock", py_name="prefblock"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the polygonal distance protection type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.aunit: str = ""
+        self.sfiec: str = ""
+        self.sfansi: str = ""
+        self.rXmax: str = ""
+        self.rX1PP: str = ""
+        self.rX1RvPP: str = ""
+        self.rX1PE: str = ""
+        self.rX1RvPE: str = ""
+        self.rZmax: str = ""
+        self.rXmin: str = ""
+        self.rkxmin: str = ""
+        self.rRmax: str = ""
+        self.rR1PP: str = ""
+        self.rR1PE: str = ""
+        self.rX0RvPE: str = ""
+        self.rREmax: str = ""
+        self.rRFPP: str = ""
+        self.rRFRvPP: str = ""
+        self.rRFPE: str = ""
+        self.rRFRvPE: str = ""
+        self.rkrmax: str = ""
+        self.rRmin: str = ""
+        self.rkrmin: str = ""
+        self.rphi: str = ""
+        self.ralpha: str = ""
+        self.rbeta: str = ""
+        self.rkrzmaxrev: str = ""
+        self.rX0PE: str = ""
+        self.rR0PE: str = ""
+        self.rRtilt: str = ""
+        self.rkrtilt: str = ""
+        self.rk0: str = ""
+        self.rphik0: str = ""
+        self.rdR: str = ""
+        self.rdX: str = ""
+        self.rkR: str = ""
+        self.rkX: str = ""
+        self.rdZ: str = ""
+        self.rZmaxrev: str = ""
+        self.rphi2: str = ""
+        self.rgamma: str = ""
+        self.rgamma2: str = ""
+        self.rnonhomogang: str = ""
+        self.rR1z: str = ""
+        self.rR2z: str = ""
+        self.rR3z: str = ""
+        self.rR4z: str = ""
+        self.iSchemeStatus: int = 0
+        self.iusage: int = 0
+        self.iphases: int = 0
+        self.izone: int = 0
+        self.ichatp: int = 0
+        self.iextdir: int = 0
+        self.idirpos: int = 0
+        self.isiemrx: int = 0
+        self.iRmax: int = 0
+        self.iXmin: int = 0
+        self.iRmin: int = 0
+        self.iRtilt: int = 0
+        self.iZmaxrev: int = 0
+        self.hsalgconf: int = 0
+        self.iz1loadcomp: int = 0
+        self.iR1: int = 0
+        self.iR2: int = 0
+        self.iR3: int = 0
+        self.iR4: int = 0
+        self.Ts: float = 0.0
+        self.Tr: float = 0.0
+        self.Kr: float = 0.0
+        self.gnrl_modif: int = 0
+        self.prefblock: str | None = None
+
+
+class TypFdetect(DGSElement):
+    """Protection fault-detection type."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "atype",
+        "rIp2",
+        "rIe",
+        "rIp1",
+        "rU",
+        "rZ",
+        "rUp2",
+        "rUz",
+        "rTheta",
+        "iSchemeStatus",
+        "ioverc",
+        "iundimp",
+        "uitype",
+        "iunit",
+        "uunit",
+        "iextern",
+        "iaccel",
+        "Tsr",
+        "Kr",
+        "gnrl_modif",
+    )
+    element_type = "TypFdetect"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("atype", "a:5", "atype", py_name="atype"),
+        DgsProperty("rIp2", "a:80", "rIp2", py_name="rIp2"),
+        DgsProperty("rIe", "a:80", "rIe", py_name="rIe"),
+        DgsProperty("rIp1", "a:80", "rIp1", py_name="rIp1"),
+        DgsProperty("rU", "a:80", "rU", py_name="rU"),
+        DgsProperty("rZ", "a:80", "rZ", py_name="rZ"),
+        DgsProperty("rUp2", "a:80", "rUp2", py_name="rUp2"),
+        DgsProperty("rUz", "a:80", "rUz", py_name="rUz"),
+        DgsProperty("rTheta", "a:80", "rTheta", py_name="rTheta"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("ioverc", "i", "ioverc", py_name="ioverc"),
+        DgsProperty("iundimp", "i", "iundimp", py_name="iundimp"),
+        DgsProperty("uitype", "i", "uitype", py_name="uitype"),
+        DgsProperty("iunit", "i", "iunit", py_name="iunit"),
+        DgsProperty("uunit", "i", "uunit", py_name="uunit"),
+        DgsProperty("iextern", "i", "iextern", py_name="iextern"),
+        DgsProperty("iaccel", "i", "iaccel", py_name="iaccel"),
+        DgsProperty("Tsr", "r", "Tsr", py_name="Tsr"),
+        DgsProperty("Kr", "r", "Kr", py_name="Kr"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the protection fault-detection type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.atype: str = ""
+        self.rIp2: str = ""
+        self.rIe: str = ""
+        self.rIp1: str = ""
+        self.rU: str = ""
+        self.rZ: str = ""
+        self.rUp2: str = ""
+        self.rUz: str = ""
+        self.rTheta: str = ""
+        self.iSchemeStatus: int = 0
+        self.ioverc: int = 0
+        self.iundimp: int = 0
+        self.uitype: int = 0
+        self.iunit: int = 0
+        self.uunit: int = 0
+        self.iextern: int = 0
+        self.iaccel: int = 0
+        self.Tsr: float = 0.0
+        self.Kr: float = 0.0
+        self.gnrl_modif: int = 0
+
+
+class RelMeasure(DGSElement):
+    """Protection measurement element."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "iSchemeStatus",
+                 "gnrl_modif", "outserv", "icalI0", "icalU0", "iphase", "Inom", "Is", "Unom", "typ_id")
+    element_type = "RelMeasure"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("outserv", "i", "Out of service", py_name="outserv"),
+        DgsProperty("icalI0", "i", "Zero-sequence current option", py_name="icalI0"),
+        DgsProperty("icalU0", "i", "Zero-sequence voltage option", py_name="icalU0"),
+        DgsProperty("iphase", "i", "Phase option", py_name="iphase"),
+        DgsProperty("Inom", "r", "Nominal current", py_name="Inom"),
+        DgsProperty("Is", "r", "Secondary current", py_name="Is"),
+        DgsProperty("Unom", "r", "Nominal voltage", py_name="Unom"),
+        DgsProperty("typ_id", "p", "Measurement type", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the protection measurement element fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.gnrl_modif: int = 0
+        self.outserv: int = 0
+        self.icalI0: int = 0
+        self.icalU0: int = 0
+        self.iphase: int = 0
+        self.Inom: float = 0.0
+        self.Is: float = 0.0
+        self.Unom: float = 0.0
+        self.typ_id: str = ""
+
+
+class TypMeasure(DGSElement):
+    """Protection measurement type."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "iSchemeStatus",
+                 "gnrl_modif", "rInom", "rIs", "rUnom", "atype", "iphases", "measureCurrent", "icalI0",
+                 "usedLoopCurrent", "measureVoltage", "icalU0", "usedLoopVoltage", "ienablerms", "idftenabled",
+                 "meassamples", "cyclesamples", "dftharmonic", "fftlastharm", "avgsamples", "dcmethod",
+                 "fftfirstharm", "iintegrtype", "Trms", "Tf")
+    element_type = "TypMeasure"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("rInom", "a:80", "Nominal current expression", py_name="rInom"),
+        DgsProperty("rIs", "a:80", "Secondary current expression", py_name="rIs"),
+        DgsProperty("rUnom", "a:80", "Nominal voltage expression", py_name="rUnom"),
+        DgsProperty("atype", "a:4", "Measurement type", py_name="atype"),
+        DgsProperty("iphases", "i", "iphases", py_name="iphases"),
+        DgsProperty("measureCurrent", "i", "measureCurrent", py_name="measureCurrent"),
+        DgsProperty("icalI0", "i", "icalI0", py_name="icalI0"),
+        DgsProperty("usedLoopCurrent", "i", "usedLoopCurrent", py_name="usedLoopCurrent"),
+        DgsProperty("measureVoltage", "i", "measureVoltage", py_name="measureVoltage"),
+        DgsProperty("icalU0", "i", "icalU0", py_name="icalU0"),
+        DgsProperty("usedLoopVoltage", "i", "usedLoopVoltage", py_name="usedLoopVoltage"),
+        DgsProperty("ienablerms", "i", "ienablerms", py_name="ienablerms"),
+        DgsProperty("idftenabled", "i", "idftenabled", py_name="idftenabled"),
+        DgsProperty("meassamples", "i", "meassamples", py_name="meassamples"),
+        DgsProperty("cyclesamples", "i", "cyclesamples", py_name="cyclesamples"),
+        DgsProperty("dftharmonic", "i", "dftharmonic", py_name="dftharmonic"),
+        DgsProperty("fftlastharm", "i", "fftlastharm", py_name="fftlastharm"),
+        DgsProperty("avgsamples", "i", "avgsamples", py_name="avgsamples"),
+        DgsProperty("dcmethod", "i", "dcmethod", py_name="dcmethod"),
+        DgsProperty("fftfirstharm", "i", "fftfirstharm", py_name="fftfirstharm"),
+        DgsProperty("iintegrtype", "i", "iintegrtype", py_name="iintegrtype"),
+        DgsProperty("Trms", "i", "Trms", py_name="Trms"),
+        DgsProperty("Tf", "r", "Filter time", py_name="Tf"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the protection measurement type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.gnrl_modif: int = 0
+        self.rInom: str = ""
+        self.rIs: str = ""
+        self.rUnom: str = ""
+        self.atype: str = ""
+        self.iphases: int = 0
+        self.measureCurrent: int = 0
+        self.icalI0: int = 0
+        self.usedLoopCurrent: int = 0
+        self.measureVoltage: int = 0
+        self.icalU0: int = 0
+        self.usedLoopVoltage: int = 0
+        self.ienablerms: int = 0
+        self.idftenabled: int = 0
+        self.meassamples: int = 0
+        self.cyclesamples: int = 0
+        self.dftharmonic: int = 0
+        self.fftlastharm: int = 0
+        self.avgsamples: int = 0
+        self.dcmethod: int = 0
+        self.fftfirstharm: int = 0
+        self.iintegrtype: int = 0
+        self.Trms: int = 0
+        self.Tf: float = 0.0
+
+
+class RelTimer(DGSElement):
+    """Protection timer element."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "iSchemeStatus",
+                 "gnrl_modif", "outserv", "Tdelay", "Tcdelay", "typ_id")
+    element_type = "RelTimer"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("outserv", "i", "Out of service", py_name="outserv"),
+        DgsProperty("Tdelay", "r", "Delay", py_name="Tdelay"),
+        DgsProperty("Tcdelay", "r", "Reset delay", py_name="Tcdelay"),
+        DgsProperty("typ_id", "p", "Timer type", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the protection timer element fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.gnrl_modif: int = 0
+        self.outserv: int = 0
+        self.Tdelay: float = 0.0
+        self.Tcdelay: float = 0.0
+        self.typ_id: str = ""
+
+
+class TypTimer(DGSElement):
+    """Protection timer type."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "iSchemeStatus",
+                 "gnrl_modif", "rTdelay", "nphase", "iunit", "iresetdel")
+    element_type = "TypTimer"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("rTdelay", "a:80", "Delay expression", py_name="rTdelay"),
+        DgsProperty("nphase", "i", "Number of phases", py_name="nphase"),
+        DgsProperty("iunit", "i", "Time unit", py_name="iunit"),
+        DgsProperty("iresetdel", "i", "Reset delay option", py_name="iresetdel"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the protection timer type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.gnrl_modif: int = 0
+        self.rTdelay: str = ""
+        self.nphase: int = 0
+        self.iunit: int = 0
+        self.iresetdel: int = 0
+
+
+
+class RelFmeas(DGSElement):
+    """PowerFactory frequency measurement element."""
+
+    __slots__ = ("root_id", "ID", "loc_name", "fold_id", "chr_name", "for_name", "outserv", "typ_id",
+                 "imeasv", "Unom", "Tfe", "Fnom")
+    element_type = "RelFmeas"
+    properties_list = [
+        DgsProperty("root_id", "p", "Source object", py_name="root_id", optional=True),
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("outserv", "i", "Out of service", py_name="outserv"),
+        DgsProperty("typ_id", "p", "Measurement type", py_name="typ_id"),
+        DgsProperty("imeasv", "i", "Voltage measurement option", py_name="imeasv"),
+        DgsProperty("Unom", "r", "Nominal voltage", py_name="Unom"),
+        DgsProperty("Tfe", "r", "Frequency measurement time", py_name="Tfe"),
+        DgsProperty("Fnom", "r", "Nominal frequency", py_name="Fnom"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize frequency measurement fields.
+
+        :return: None.
+        """
+        self.root_id: str | None = None
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.outserv: int = 0
+        self.typ_id: str = ""
+        self.imeasv: int = 0
+        self.Unom: float = 0.0
+        self.Tfe: float = 0.0
+        self.Fnom: float = 0.0
+
+
+class TypFmeas(DGSElement):
+    """PowerFactory frequency measurement type."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "rUnom", "rTfe", "rFnom", "idigital", "umin")
+    element_type = "TypFmeas"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("rUnom", "a:80", "Nominal voltage expression", py_name="rUnom"),
+        DgsProperty("rTfe", "a:80", "Measurement time expression", py_name="rTfe"),
+        DgsProperty("rFnom", "a:80", "Nominal frequency expression", py_name="rFnom"),
+        DgsProperty("idigital", "i", "Digital measurement option", py_name="idigital"),
+        DgsProperty("umin", "r", "Minimum voltage", py_name="umin"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize frequency measurement type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.rUnom: str = ""
+        self.rTfe: str = ""
+        self.rFnom: str = ""
+        self.idigital: int = 0
+        self.umin: float = 0.0
+
+
+class RelLogdip(DGSElement):
+    """PowerFactory DIP-switch logic element."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "aDipset",
+                 "iSchemeStatus", "outserv", "gnrl_modif", "typ_id", "iout", "pSwitch", "sTripsig", "sLogic")
+    element_type = "RelLogdip"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("aDipset", "a:64", "DIP-switch setting", py_name="aDipset"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "Out of service", py_name="outserv"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("typ_id", "p", "Logic type", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the logic settings and ordered outputs.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.aDipset: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.gnrl_modif: int = 0
+        self.typ_id: str | None = None
+        self.iout: List[float | None] = list()
+        self.pSwitch: List[str | None] = list()
+        self.sTripsig: str = ""
+        self.sLogic: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> RelLogdip:
+        """Read logic text and output vectors without losing empty slots.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed logic element.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: RelLogdip = super().parse_line(line, header_map)
+        trips: str | None = _parse_dgs_string_vector(parts, header_map, "sTripsig")
+        logic: str | None = _parse_dgs_string_vector(parts, header_map, "sLogic")
+        if trips is not None:
+            obj.sTripsig = trips
+        else:
+            pass
+        if logic is not None:
+            obj.sLogic = logic
+        else:
+            pass
+        for name in ("iout", "pSwitch"):
+            raw_size: str | None = _dgs_get(parts, header_map, f"{name}:SIZEROW")
+            if raw_size is None or raw_size.strip() in {"", "*"}:
+                size: int = _infer_dgs_vector_size(header_map, name)
+            else:
+                size = _parse_dgs_size(raw_size)
+            if size <= len(header_map) and _infer_dgs_vector_size(header_map, name) <= len(header_map):
+                if name == "iout":
+                    obj.iout = _parse_dgs_float_vector(parts, header_map, name)
+                else:
+                    for index in range(size):
+                        reference: str | None = _dgs_get(parts, header_map, f"pSwitch:{index}")
+                        obj.pSwitch.append(reference.strip() if reference is not None and
+                                           reference.strip() not in {"", "*"} else None)
+            else:
+                pass
+        return obj
+
+
+class TypLogdip(DGSElement):
+    """PowerFactory DIP-switch logic definition."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "aDefDip",
+                 "aUsage", "aType", "iSchemeStatus", "itrip", "iusedef", "gnrl_modif", "prefblock1",
+                 "prefblock2", "sInput", "sOutput", "sOutTrip", "sDefLogic")
+    element_type = "TypLogdip"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("aDefDip", "a:64", "Default DIP-switch setting", py_name="aDefDip"),
+        DgsProperty("aUsage", "a:3", "Usage", py_name="aUsage"),
+        DgsProperty("aType", "a:3", "Type", py_name="aType"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("itrip", "i", "Trip option", py_name="itrip"),
+        DgsProperty("iusedef", "i", "Default logic option", py_name="iusedef"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("prefblock1", "p", "First reference block", py_name="prefblock1"),
+        DgsProperty("prefblock2", "p", "Second reference block", py_name="prefblock2"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize logic type settings and expressions.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.aDefDip: str = ""
+        self.aUsage: str = ""
+        self.aType: str = ""
+        self.iSchemeStatus: int = 0
+        self.itrip: int = 0
+        self.iusedef: int = 0
+        self.gnrl_modif: int = 0
+        self.prefblock1: str | None = None
+        self.prefblock2: str | None = None
+        self.sInput: str = ""
+        self.sOutput: str = ""
+        self.sOutTrip: str = ""
+        self.sDefLogic: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> TypLogdip:
+        """Read input/output names and logic expression lines.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed logic type.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: TypLogdip = super().parse_line(line, header_map)
+        input_text: str | None = _parse_dgs_string_vector(parts, header_map, "sInput")
+        output_text: str | None = _parse_dgs_string_vector(parts, header_map, "sOutput")
+        trip_text: str | None = _parse_dgs_string_vector(parts, header_map, "sOutTrip")
+        logic_text: str | None = _parse_dgs_string_vector(parts, header_map, "sDefLogic")
+        if input_text is not None:
+            obj.sInput = input_text
+        else:
+            pass
+        if output_text is not None:
+            obj.sOutput = output_text
+        else:
+            pass
+        if trip_text is not None:
+            obj.sOutTrip = trip_text
+        else:
+            pass
+        if logic_text is not None:
+            obj.sDefLogic = logic_text
+        else:
+            pass
+        return obj
+
+
+class RelLogic(DGSElement):
+    """PowerFactory protection logic element."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "outserv", "typ_id", "iout", "pSwitch")
+    element_type = "RelLogic"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("outserv", "i", "Out of service", py_name="outserv"),
+        DgsProperty("typ_id", "p", "Logic type", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the logic output and switch references.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.outserv: int = 0
+        self.typ_id: str = ""
+        self.iout: List[float | None] = list()
+        self.pSwitch: List[str | None] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> RelLogic:
+        """Parse logic outputs and retain empty switch-reference slots.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed protection logic element.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: RelLogic = super().parse_line(line, header_map)
+        for name in ("iout", "pSwitch"):
+            raw_size: str | None = _dgs_get(parts, header_map, f"{name}:SIZEROW")
+            if raw_size is None or raw_size.strip() in {"", "*"}:
+                size: int = _infer_dgs_vector_size(header_map, name)
+            else:
+                size = _parse_dgs_size(raw_size)
+            if size <= len(header_map) and _infer_dgs_vector_size(header_map, name) <= len(header_map):
+                if name == "iout":
+                    obj.iout = _parse_dgs_float_vector(parts, header_map, name)
+                else:
+                    for index in range(size):
+                        raw_ref: str | None = _dgs_get(parts, header_map, f"pSwitch:{index}")
+                        if raw_ref is not None and raw_ref.strip() not in {"", "*"}:
+                            obj.pSwitch.append(raw_ref.strip())
+                        else:
+                            obj.pSwitch.append(None)
+            else:
+                pass
+        return obj
+
+
+class RelLslogic(DGSElement):
+    """PowerFactory load-shedding logic element."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "outserv", "iStage", "typ_id",
+                 "shed", "Tbreak", "iout", "pLoad")
+    element_type = "RelLslogic"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("outserv", "i", "Out of service", py_name="outserv"),
+        DgsProperty("iStage", "i", "Stage option", py_name="iStage"),
+        DgsProperty("typ_id", "p", "Logic type", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize load-shedding settings and referenced loads.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.outserv: int = 0
+        self.iStage: int = 0
+        self.typ_id: str = ""
+        self.shed: List[float | None] = list()
+        self.Tbreak: List[float | None] = list()
+        self.iout: List[float | None] = list()
+        self.pLoad: List[str | None] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> RelLslogic:
+        """Parse settings and keep empty load-reference slots.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed load-shedding element.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: RelLslogic = super().parse_line(line, header_map)
+        # Bound declared vector lengths by the available columns.
+        for name in ("shed", "Tbreak", "iout", "pLoad"):
+            raw_size: str | None = _dgs_get(parts, header_map, f"{name}:SIZEROW")
+            if raw_size is None or raw_size.strip() in {"", "*"}:
+                size: int = _infer_dgs_vector_size(header_map, name)
+            else:
+                size = _parse_dgs_size(raw_size)
+            if size <= len(header_map) and _infer_dgs_vector_size(header_map, name) <= len(header_map):
+                if name == "shed":
+                    obj.shed = _parse_dgs_float_vector(parts, header_map, name)
+                elif name == "Tbreak":
+                    obj.Tbreak = _parse_dgs_float_vector(parts, header_map, name)
+                elif name == "iout":
+                    obj.iout = _parse_dgs_float_vector(parts, header_map, name)
+                else:
+                    for index in range(size):
+                        raw_ref: str | None = _dgs_get(parts, header_map, f"pLoad:{index}")
+                        if raw_ref is not None and raw_ref.strip() not in {"", "*"}:
+                            obj.pLoad.append(raw_ref.strip())
+                        else:
+                            obj.pLoad.append(None)
+            else:
+                pass
+        return obj
+
+
+class TypLogic(DGSElement):
+    """PowerFactory protection logic type."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "inputs", "iblkf", "itrip", "imat")
+    element_type = "TypLogic"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("inputs", "i", "Number of inputs", py_name="inputs"),
+        DgsProperty("iblkf", "i", "Blocking option", py_name="iblkf"),
+        DgsProperty("itrip", "i", "Trip option", py_name="itrip"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the logic type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.inputs: int = 0
+        self.iblkf: int = 0
+        self.itrip: int = 0
+        self.imat: List[List[float | None]] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> TypLogic:
+        """Parse the logic matrix alongside the scalar fields.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed logic type.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: TypLogic = super().parse_line(line, header_map)
+        rows: int = _parse_dgs_size(_dgs_get(parts, header_map, "imat:SIZEROW"))
+        columns: int = _parse_dgs_size(_dgs_get(parts, header_map, "imat:SIZECOL"))
+        if rows <= len(header_map) and columns <= len(header_map):
+            obj.imat = _parse_dgs_real_matrix(parts, header_map, "imat")
+        else:
+            pass
+        return obj
+
+
+class RelBiasidiff(DGSElement):
+    """PowerFactory RelBiasidiff protection settings."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'iSchemeStatus', 'outserv', 'harmblockdisable', 'h2interblock', 'h4interblock', 'h5interblock', 'i2intblockconfig', 'i4intblockconfig', 'i5intblockconfig', 'i2intblocktrigger', 'i4intblocktrigger', 'i5intblocktrigger', 'Tset', 'Itap', 'Itapr', 'Idiff', 'Idiffr', 'Idiffr2', 'Ipset1', 'Ipset1r', 'Ipset1r2', 'Ipset1r3', 'IM', 'IMr', 'Ipset2', 'Ipset2r', 'Ipset2r2', 'Ipset2r3', 'Idiffunrest', 'Idiffunrestr', 'Idiffunrestr2', 'Idiffunrestr3', 'DIFI1', 'DIFI2', 'DIFGI', 'Irestrpercent1', 'RestrRadius', 'Irestrpercent2', 'RestrAngle', 'tap1', 'tap2', 'tap3', 'tap4', 'tap5', 'tap6', 'maxpower', 'H2threshold', 'H4threshold', 'H5threshold', 'hblckdisthr', 'hblckdisthrr', 'hblckdisthrr2', 'hblckdisthrr3', 'gnrl_modif', 'fold_id', 'root_id', 'typ_id')
+    element_type = "RelBiasidiff"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("harmblockdisable", "i", "harmblockdisable", py_name="harmblockdisable"),
+        DgsProperty("h2interblock", "i", "h2interblock", py_name="h2interblock"),
+        DgsProperty("h4interblock", "i", "h4interblock", py_name="h4interblock"),
+        DgsProperty("h5interblock", "i", "h5interblock", py_name="h5interblock"),
+        DgsProperty("i2intblockconfig", "i", "i2intblockconfig", py_name="i2intblockconfig"),
+        DgsProperty("i4intblockconfig", "i", "i4intblockconfig", py_name="i4intblockconfig"),
+        DgsProperty("i5intblockconfig", "i", "i5intblockconfig", py_name="i5intblockconfig"),
+        DgsProperty("i2intblocktrigger", "i", "i2intblocktrigger", py_name="i2intblocktrigger"),
+        DgsProperty("i4intblocktrigger", "i", "i4intblocktrigger", py_name="i4intblocktrigger"),
+        DgsProperty("i5intblocktrigger", "i", "i5intblocktrigger", py_name="i5intblocktrigger"),
+        DgsProperty("Tset", "r", "Tset", py_name="Tset"),
+        DgsProperty("Itap", "r", "Itap", py_name="Itap"),
+        DgsProperty("Itapr", "r", "Itapr", py_name="Itapr"),
+        DgsProperty("Idiff", "r", "Idiff", py_name="Idiff"),
+        DgsProperty("Idiffr", "r", "Idiffr", py_name="Idiffr"),
+        DgsProperty("Idiffr2", "r", "Idiffr2", py_name="Idiffr2"),
+        DgsProperty("Ipset1", "r", "Ipset1", py_name="Ipset1"),
+        DgsProperty("Ipset1r", "r", "Ipset1r", py_name="Ipset1r"),
+        DgsProperty("Ipset1r2", "r", "Ipset1r2", py_name="Ipset1r2"),
+        DgsProperty("Ipset1r3", "r", "Ipset1r3", py_name="Ipset1r3"),
+        DgsProperty("IM", "r", "IM", py_name="IM"),
+        DgsProperty("IMr", "r", "IMr", py_name="IMr"),
+        DgsProperty("Ipset2", "r", "Ipset2", py_name="Ipset2"),
+        DgsProperty("Ipset2r", "r", "Ipset2r", py_name="Ipset2r"),
+        DgsProperty("Ipset2r2", "r", "Ipset2r2", py_name="Ipset2r2"),
+        DgsProperty("Ipset2r3", "r", "Ipset2r3", py_name="Ipset2r3"),
+        DgsProperty("Idiffunrest", "r", "Idiffunrest", py_name="Idiffunrest"),
+        DgsProperty("Idiffunrestr", "r", "Idiffunrestr", py_name="Idiffunrestr"),
+        DgsProperty("Idiffunrestr2", "r", "Idiffunrestr2", py_name="Idiffunrestr2"),
+        DgsProperty("Idiffunrestr3", "r", "Idiffunrestr3", py_name="Idiffunrestr3"),
+        DgsProperty("DIFI1", "r", "DIFI1", py_name="DIFI1"),
+        DgsProperty("DIFI2", "r", "DIFI2", py_name="DIFI2"),
+        DgsProperty("DIFGI", "r", "DIFGI", py_name="DIFGI"),
+        DgsProperty("Irestrpercent1", "r", "Irestrpercent1", py_name="Irestrpercent1"),
+        DgsProperty("RestrRadius", "r", "RestrRadius", py_name="RestrRadius"),
+        DgsProperty("Irestrpercent2", "r", "Irestrpercent2", py_name="Irestrpercent2"),
+        DgsProperty("RestrAngle", "r", "RestrAngle", py_name="RestrAngle"),
+        DgsProperty("tap1", "r", "tap1", py_name="tap1"),
+        DgsProperty("tap2", "r", "tap2", py_name="tap2"),
+        DgsProperty("tap3", "r", "tap3", py_name="tap3"),
+        DgsProperty("tap4", "r", "tap4", py_name="tap4"),
+        DgsProperty("tap5", "r", "tap5", py_name="tap5"),
+        DgsProperty("tap6", "r", "tap6", py_name="tap6"),
+        DgsProperty("maxpower", "r", "maxpower", py_name="maxpower"),
+        DgsProperty("H2threshold", "r", "H2threshold", py_name="H2threshold"),
+        DgsProperty("H4threshold", "r", "H4threshold", py_name="H4threshold"),
+        DgsProperty("H5threshold", "r", "H5threshold", py_name="H5threshold"),
+        DgsProperty("hblckdisthr", "r", "hblckdisthr", py_name="hblckdisthr"),
+        DgsProperty("hblckdisthrr", "r", "hblckdisthrr", py_name="hblckdisthrr"),
+        DgsProperty("hblckdisthrr2", "r", "hblckdisthrr2", py_name="hblckdisthrr2"),
+        DgsProperty("hblckdisthrr3", "r", "hblckdisthrr3", py_name="hblckdisthrr3"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("typ_id", "p", "typ_id", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize RelBiasidiff fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.harmblockdisable: int = 0
+        self.h2interblock: int = 0
+        self.h4interblock: int = 0
+        self.h5interblock: int = 0
+        self.i2intblockconfig: int = 0
+        self.i4intblockconfig: int = 0
+        self.i5intblockconfig: int = 0
+        self.i2intblocktrigger: int = 0
+        self.i4intblocktrigger: int = 0
+        self.i5intblocktrigger: int = 0
+        self.Tset: float = 0.0
+        self.Itap: float = 0.0
+        self.Itapr: float = 0.0
+        self.Idiff: float = 0.0
+        self.Idiffr: float = 0.0
+        self.Idiffr2: float = 0.0
+        self.Ipset1: float = 0.0
+        self.Ipset1r: float = 0.0
+        self.Ipset1r2: float = 0.0
+        self.Ipset1r3: float = 0.0
+        self.IM: float = 0.0
+        self.IMr: float = 0.0
+        self.Ipset2: float = 0.0
+        self.Ipset2r: float = 0.0
+        self.Ipset2r2: float = 0.0
+        self.Ipset2r3: float = 0.0
+        self.Idiffunrest: float = 0.0
+        self.Idiffunrestr: float = 0.0
+        self.Idiffunrestr2: float = 0.0
+        self.Idiffunrestr3: float = 0.0
+        self.DIFI1: float = 0.0
+        self.DIFI2: float = 0.0
+        self.DIFGI: float = 0.0
+        self.Irestrpercent1: float = 0.0
+        self.RestrRadius: float = 0.0
+        self.Irestrpercent2: float = 0.0
+        self.RestrAngle: float = 0.0
+        self.tap1: float = 0.0
+        self.tap2: float = 0.0
+        self.tap3: float = 0.0
+        self.tap4: float = 0.0
+        self.tap5: float = 0.0
+        self.tap6: float = 0.0
+        self.maxpower: float = 0.0
+        self.H2threshold: float = 0.0
+        self.H4threshold: float = 0.0
+        self.H5threshold: float = 0.0
+        self.hblckdisthr: float = 0.0
+        self.hblckdisthrr: float = 0.0
+        self.hblckdisthrr2: float = 0.0
+        self.hblckdisthrr3: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.typ_id: str | None = None
+
+class TypBiasidiff(DGSElement):
+    """PowerFactory TypBiasidiff protection settings."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'sfiec', 'sfansi', 'rItap', 'rIdiff', 'rIpset1', 'rRestrAngle', 'rIpset2', 'rRestrRadius', 'rIrestrpercent1', 'rIM', 'rIrestrpercent2', 'rIdiffunrest', 'rDIFI1', 'rDIFI2', 'rDIFGI', 'atype', 'rH2threshold', 'rH4threshold', 'rH5threshold', 'rhblckdisthr', 'rtap1', 'rtap2', 'rtap3', 'rtap4', 'rtap5', 'rtap6', 'rmaxpower', 'rTset', 'iSchemeStatus', 'iunititap', 'iunitidiff', 'iunit1', 'iunit2', 'iunitidifunrest', 'ihblckdisav', 'ih2intblockconf', 'ih4intblockconf', 'ih5intblockconf', 'iunithblckdisthr', 'iincTs', 'itunit', 'imethod', 'islopetype', 'ih2intblocktrig', 'ih4intblocktrig', 'ih5intblocktrig', 'ih2blockcalcmethod', 'ih4blockcalcmethod', 'ih5blockcalcmethod', 'Ts', 'Tlt', 'Kr', 'Tr', 'gnrl_modif', 'fold_id', 'root_id', 'pIref', 'ptref')
+    element_type = "TypBiasidiff"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("sfiec", "a:20", "sfiec", py_name="sfiec"),
+        DgsProperty("sfansi", "a:20", "sfansi", py_name="sfansi"),
+        DgsProperty("rItap", "a:80", "rItap", py_name="rItap"),
+        DgsProperty("rIdiff", "a:80", "rIdiff", py_name="rIdiff"),
+        DgsProperty("rIpset1", "a:80", "rIpset1", py_name="rIpset1"),
+        DgsProperty("rRestrAngle", "a:80", "rRestrAngle", py_name="rRestrAngle"),
+        DgsProperty("rIpset2", "a:80", "rIpset2", py_name="rIpset2"),
+        DgsProperty("rRestrRadius", "a:80", "rRestrRadius", py_name="rRestrRadius"),
+        DgsProperty("rIrestrpercent1", "a:80", "rIrestrpercent1", py_name="rIrestrpercent1"),
+        DgsProperty("rIM", "a:80", "rIM", py_name="rIM"),
+        DgsProperty("rIrestrpercent2", "a:80", "rIrestrpercent2", py_name="rIrestrpercent2"),
+        DgsProperty("rIdiffunrest", "a:80", "rIdiffunrest", py_name="rIdiffunrest"),
+        DgsProperty("rDIFI1", "a:80", "rDIFI1", py_name="rDIFI1"),
+        DgsProperty("rDIFI2", "a:80", "rDIFI2", py_name="rDIFI2"),
+        DgsProperty("rDIFGI", "a:80", "rDIFGI", py_name="rDIFGI"),
+        DgsProperty("atype", "a:7", "atype", py_name="atype"),
+        DgsProperty("rH2threshold", "a:80", "rH2threshold", py_name="rH2threshold"),
+        DgsProperty("rH4threshold", "a:80", "rH4threshold", py_name="rH4threshold"),
+        DgsProperty("rH5threshold", "a:80", "rH5threshold", py_name="rH5threshold"),
+        DgsProperty("rhblckdisthr", "a:80", "rhblckdisthr", py_name="rhblckdisthr"),
+        DgsProperty("rtap1", "a:80", "rtap1", py_name="rtap1"),
+        DgsProperty("rtap2", "a:80", "rtap2", py_name="rtap2"),
+        DgsProperty("rtap3", "a:80", "rtap3", py_name="rtap3"),
+        DgsProperty("rtap4", "a:80", "rtap4", py_name="rtap4"),
+        DgsProperty("rtap5", "a:80", "rtap5", py_name="rtap5"),
+        DgsProperty("rtap6", "a:80", "rtap6", py_name="rtap6"),
+        DgsProperty("rmaxpower", "a:80", "rmaxpower", py_name="rmaxpower"),
+        DgsProperty("rTset", "a:80", "rTset", py_name="rTset"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("iunititap", "i", "iunititap", py_name="iunititap"),
+        DgsProperty("iunitidiff", "i", "iunitidiff", py_name="iunitidiff"),
+        DgsProperty("iunit1", "i", "iunit1", py_name="iunit1"),
+        DgsProperty("iunit2", "i", "iunit2", py_name="iunit2"),
+        DgsProperty("iunitidifunrest", "i", "iunitidifunrest", py_name="iunitidifunrest"),
+        DgsProperty("ihblckdisav", "i", "ihblckdisav", py_name="ihblckdisav"),
+        DgsProperty("ih2intblockconf", "i", "ih2intblockconf", py_name="ih2intblockconf"),
+        DgsProperty("ih4intblockconf", "i", "ih4intblockconf", py_name="ih4intblockconf"),
+        DgsProperty("ih5intblockconf", "i", "ih5intblockconf", py_name="ih5intblockconf"),
+        DgsProperty("iunithblckdisthr", "i", "iunithblckdisthr", py_name="iunithblckdisthr"),
+        DgsProperty("iincTs", "i", "iincTs", py_name="iincTs"),
+        DgsProperty("itunit", "i", "itunit", py_name="itunit"),
+        DgsProperty("imethod", "i", "imethod", py_name="imethod"),
+        DgsProperty("islopetype", "i", "islopetype", py_name="islopetype"),
+        DgsProperty("ih2intblocktrig", "i", "ih2intblocktrig", py_name="ih2intblocktrig"),
+        DgsProperty("ih4intblocktrig", "i", "ih4intblocktrig", py_name="ih4intblocktrig"),
+        DgsProperty("ih5intblocktrig", "i", "ih5intblocktrig", py_name="ih5intblocktrig"),
+        DgsProperty("ih2blockcalcmethod", "i", "ih2blockcalcmethod", py_name="ih2blockcalcmethod"),
+        DgsProperty("ih4blockcalcmethod", "i", "ih4blockcalcmethod", py_name="ih4blockcalcmethod"),
+        DgsProperty("ih5blockcalcmethod", "i", "ih5blockcalcmethod", py_name="ih5blockcalcmethod"),
+        DgsProperty("Ts", "r", "Ts", py_name="Ts"),
+        DgsProperty("Tlt", "r", "Tlt", py_name="Tlt"),
+        DgsProperty("Kr", "r", "Kr", py_name="Kr"),
+        DgsProperty("Tr", "r", "Tr", py_name="Tr"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("pIref", "p", "pIref", py_name="pIref"),
+        DgsProperty("ptref", "p", "ptref", py_name="ptref"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize TypBiasidiff fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.sfiec: str = ""
+        self.sfansi: str = ""
+        self.rItap: str = ""
+        self.rIdiff: str = ""
+        self.rIpset1: str = ""
+        self.rRestrAngle: str = ""
+        self.rIpset2: str = ""
+        self.rRestrRadius: str = ""
+        self.rIrestrpercent1: str = ""
+        self.rIM: str = ""
+        self.rIrestrpercent2: str = ""
+        self.rIdiffunrest: str = ""
+        self.rDIFI1: str = ""
+        self.rDIFI2: str = ""
+        self.rDIFGI: str = ""
+        self.atype: str = ""
+        self.rH2threshold: str = ""
+        self.rH4threshold: str = ""
+        self.rH5threshold: str = ""
+        self.rhblckdisthr: str = ""
+        self.rtap1: str = ""
+        self.rtap2: str = ""
+        self.rtap3: str = ""
+        self.rtap4: str = ""
+        self.rtap5: str = ""
+        self.rtap6: str = ""
+        self.rmaxpower: str = ""
+        self.rTset: str = ""
+        self.iSchemeStatus: int = 0
+        self.iunititap: int = 0
+        self.iunitidiff: int = 0
+        self.iunit1: int = 0
+        self.iunit2: int = 0
+        self.iunitidifunrest: int = 0
+        self.ihblckdisav: int = 0
+        self.ih2intblockconf: int = 0
+        self.ih4intblockconf: int = 0
+        self.ih5intblockconf: int = 0
+        self.iunithblckdisthr: int = 0
+        self.iincTs: int = 0
+        self.itunit: int = 0
+        self.imethod: int = 0
+        self.islopetype: int = 0
+        self.ih2intblocktrig: int = 0
+        self.ih4intblocktrig: int = 0
+        self.ih5intblocktrig: int = 0
+        self.ih2blockcalcmethod: int = 0
+        self.ih4blockcalcmethod: int = 0
+        self.ih5blockcalcmethod: int = 0
+        self.Ts: float = 0.0
+        self.Tlt: float = 0.0
+        self.Kr: float = 0.0
+        self.Tr: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.pIref: str | None = None
+        self.ptref: str | None = None
+
+class RelFdetsie(DGSElement):
+    """PowerFactory RelFdetsie protection settings."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'atype', 'iSchemeStatus', 'outserv', 'isysstar', 'iProgUI', 'iProgZA', 'iEarthdet', 'iPhPhE', 'i3PhDet', 'i1PhFLT', 'iPHPRE', 'effectphi', 'Ieg', 'Ue', 'Ueiso', 'Iegg', 'Estabfac', 'Iphgg', 'Iphg', 'UpheIg', 'UpheIgg', 'UphphIg', 'UphphIgg', 'Iphmin', 'Iphggd', 'XpA', 'XmA', 'RA1', 'RA2', 'RA1E', 'RA2E', 'PHIA', 'PHIAE', 'Iphig', 'UpheIgphi', 'UphphIgphi', 'phig', 'phis', 'gnrl_modif', 'fold_id', 'root_id', 'typ_id')
+    element_type = "RelFdetsie"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("atype", "a:3", "atype", py_name="atype"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("isysstar", "i", "isysstar", py_name="isysstar"),
+        DgsProperty("iProgUI", "i", "iProgUI", py_name="iProgUI"),
+        DgsProperty("iProgZA", "i", "iProgZA", py_name="iProgZA"),
+        DgsProperty("iEarthdet", "i", "iEarthdet", py_name="iEarthdet"),
+        DgsProperty("iPhPhE", "i", "iPhPhE", py_name="iPhPhE"),
+        DgsProperty("i3PhDet", "i", "i3PhDet", py_name="i3PhDet"),
+        DgsProperty("i1PhFLT", "i", "i1PhFLT", py_name="i1PhFLT"),
+        DgsProperty("iPHPRE", "i", "iPHPRE", py_name="iPHPRE"),
+        DgsProperty("effectphi", "i", "effectphi", py_name="effectphi"),
+        DgsProperty("Ieg", "r", "Ieg", py_name="Ieg"),
+        DgsProperty("Ue", "r", "Ue", py_name="Ue"),
+        DgsProperty("Ueiso", "r", "Ueiso", py_name="Ueiso"),
+        DgsProperty("Iegg", "r", "Iegg", py_name="Iegg"),
+        DgsProperty("Estabfac", "r", "Estabfac", py_name="Estabfac"),
+        DgsProperty("Iphgg", "r", "Iphgg", py_name="Iphgg"),
+        DgsProperty("Iphg", "r", "Iphg", py_name="Iphg"),
+        DgsProperty("UpheIg", "r", "UpheIg", py_name="UpheIg"),
+        DgsProperty("UpheIgg", "r", "UpheIgg", py_name="UpheIgg"),
+        DgsProperty("UphphIg", "r", "UphphIg", py_name="UphphIg"),
+        DgsProperty("UphphIgg", "r", "UphphIgg", py_name="UphphIgg"),
+        DgsProperty("Iphmin", "r", "Iphmin", py_name="Iphmin"),
+        DgsProperty("Iphggd", "r", "Iphggd", py_name="Iphggd"),
+        DgsProperty("XpA", "r", "XpA", py_name="XpA"),
+        DgsProperty("XmA", "r", "XmA", py_name="XmA"),
+        DgsProperty("RA1", "r", "RA1", py_name="RA1"),
+        DgsProperty("RA2", "r", "RA2", py_name="RA2"),
+        DgsProperty("RA1E", "r", "RA1E", py_name="RA1E"),
+        DgsProperty("RA2E", "r", "RA2E", py_name="RA2E"),
+        DgsProperty("PHIA", "r", "PHIA", py_name="PHIA"),
+        DgsProperty("PHIAE", "r", "PHIAE", py_name="PHIAE"),
+        DgsProperty("Iphig", "r", "Iphig", py_name="Iphig"),
+        DgsProperty("UpheIgphi", "r", "UpheIgphi", py_name="UpheIgphi"),
+        DgsProperty("UphphIgphi", "r", "UphphIgphi", py_name="UphphIgphi"),
+        DgsProperty("phig", "r", "phig", py_name="phig"),
+        DgsProperty("phis", "r", "phis", py_name="phis"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("typ_id", "p", "typ_id", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize RelFdetsie fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.atype: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.isysstar: int = 0
+        self.iProgUI: int = 0
+        self.iProgZA: int = 0
+        self.iEarthdet: int = 0
+        self.iPhPhE: int = 0
+        self.i3PhDet: int = 0
+        self.i1PhFLT: int = 0
+        self.iPHPRE: int = 0
+        self.effectphi: int = 0
+        self.Ieg: float = 0.0
+        self.Ue: float = 0.0
+        self.Ueiso: float = 0.0
+        self.Iegg: float = 0.0
+        self.Estabfac: float = 0.0
+        self.Iphgg: float = 0.0
+        self.Iphg: float = 0.0
+        self.UpheIg: float = 0.0
+        self.UpheIgg: float = 0.0
+        self.UphphIg: float = 0.0
+        self.UphphIgg: float = 0.0
+        self.Iphmin: float = 0.0
+        self.Iphggd: float = 0.0
+        self.XpA: float = 0.0
+        self.XmA: float = 0.0
+        self.RA1: float = 0.0
+        self.RA2: float = 0.0
+        self.RA1E: float = 0.0
+        self.RA2E: float = 0.0
+        self.PHIA: float = 0.0
+        self.PHIAE: float = 0.0
+        self.Iphig: float = 0.0
+        self.UpheIgphi: float = 0.0
+        self.UphphIgphi: float = 0.0
+        self.phig: float = 0.0
+        self.phis: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.typ_id: str | None = None
+
+class TypFdetsie(DGSElement):
+    """PowerFactory TypFdetsie protection settings."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'rIeg', 'rUe', 'rUeiso', 'rEstabfac', 'rIegg', 'rIphgg', 'rIphg', 'rUpheIg', 'rUpheIgg', 'rUphphIg', 'rUphphIgg', 'rIphig', 'rUpheIgphi', 'rUphphIgphi', 'rphig', 'rphis', 'rIphmin', 'rXpA', 'rXmA', 'rRA1', 'rRA2', 'rRA1E', 'rRA2E', 'rPHIA', 'rPHIAE', 'rIphggd', 'iSchemeStatus', 'iprodno', 'model', 'ioverc', 'iundimp', 'iimped', 'iundimpphi', 'NegSeqThr', 'Ts', 'Tr', 'KrI', 'KrRX', 'KrU', 'Kre', 'KLD', 'Adt', 'gnrl_modif', 'fold_id', 'root_id')
+    element_type = "TypFdetsie"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("rIeg", "a:80", "rIeg", py_name="rIeg"),
+        DgsProperty("rUe", "a:80", "rUe", py_name="rUe"),
+        DgsProperty("rUeiso", "a:80", "rUeiso", py_name="rUeiso"),
+        DgsProperty("rEstabfac", "a:80", "rEstabfac", py_name="rEstabfac"),
+        DgsProperty("rIegg", "a:80", "rIegg", py_name="rIegg"),
+        DgsProperty("rIphgg", "a:80", "rIphgg", py_name="rIphgg"),
+        DgsProperty("rIphg", "a:80", "rIphg", py_name="rIphg"),
+        DgsProperty("rUpheIg", "a:80", "rUpheIg", py_name="rUpheIg"),
+        DgsProperty("rUpheIgg", "a:80", "rUpheIgg", py_name="rUpheIgg"),
+        DgsProperty("rUphphIg", "a:80", "rUphphIg", py_name="rUphphIg"),
+        DgsProperty("rUphphIgg", "a:80", "rUphphIgg", py_name="rUphphIgg"),
+        DgsProperty("rIphig", "a:80", "rIphig", py_name="rIphig"),
+        DgsProperty("rUpheIgphi", "a:80", "rUpheIgphi", py_name="rUpheIgphi"),
+        DgsProperty("rUphphIgphi", "a:80", "rUphphIgphi", py_name="rUphphIgphi"),
+        DgsProperty("rphig", "a:80", "rphig", py_name="rphig"),
+        DgsProperty("rphis", "a:80", "rphis", py_name="rphis"),
+        DgsProperty("rIphmin", "a:80", "rIphmin", py_name="rIphmin"),
+        DgsProperty("rXpA", "a:80", "rXpA", py_name="rXpA"),
+        DgsProperty("rXmA", "a:80", "rXmA", py_name="rXmA"),
+        DgsProperty("rRA1", "a:80", "rRA1", py_name="rRA1"),
+        DgsProperty("rRA2", "a:80", "rRA2", py_name="rRA2"),
+        DgsProperty("rRA1E", "a:80", "rRA1E", py_name="rRA1E"),
+        DgsProperty("rRA2E", "a:80", "rRA2E", py_name="rRA2E"),
+        DgsProperty("rPHIA", "a:80", "rPHIA", py_name="rPHIA"),
+        DgsProperty("rPHIAE", "a:80", "rPHIAE", py_name="rPHIAE"),
+        DgsProperty("rIphggd", "a:80", "rIphggd", py_name="rIphggd"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("iprodno", "i", "iprodno", py_name="iprodno"),
+        DgsProperty("model", "i", "model", py_name="model"),
+        DgsProperty("ioverc", "i", "ioverc", py_name="ioverc"),
+        DgsProperty("iundimp", "i", "iundimp", py_name="iundimp"),
+        DgsProperty("iimped", "i", "iimped", py_name="iimped"),
+        DgsProperty("iundimpphi", "i", "iundimpphi", py_name="iundimpphi"),
+        DgsProperty("NegSeqThr", "r", "NegSeqThr", py_name="NegSeqThr"),
+        DgsProperty("Ts", "r", "Ts", py_name="Ts"),
+        DgsProperty("Tr", "r", "Tr", py_name="Tr"),
+        DgsProperty("KrI", "r", "KrI", py_name="KrI"),
+        DgsProperty("KrRX", "r", "KrRX", py_name="KrRX"),
+        DgsProperty("KrU", "r", "KrU", py_name="KrU"),
+        DgsProperty("Kre", "r", "Kre", py_name="Kre"),
+        DgsProperty("KLD", "r", "KLD", py_name="KLD"),
+        DgsProperty("Adt", "r", "Adt", py_name="Adt"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize TypFdetsie fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.rIeg: str = ""
+        self.rUe: str = ""
+        self.rUeiso: str = ""
+        self.rEstabfac: str = ""
+        self.rIegg: str = ""
+        self.rIphgg: str = ""
+        self.rIphg: str = ""
+        self.rUpheIg: str = ""
+        self.rUpheIgg: str = ""
+        self.rUphphIg: str = ""
+        self.rUphphIgg: str = ""
+        self.rIphig: str = ""
+        self.rUpheIgphi: str = ""
+        self.rUphphIgphi: str = ""
+        self.rphig: str = ""
+        self.rphis: str = ""
+        self.rIphmin: str = ""
+        self.rXpA: str = ""
+        self.rXmA: str = ""
+        self.rRA1: str = ""
+        self.rRA2: str = ""
+        self.rRA1E: str = ""
+        self.rRA2E: str = ""
+        self.rPHIA: str = ""
+        self.rPHIAE: str = ""
+        self.rIphggd: str = ""
+        self.iSchemeStatus: int = 0
+        self.iprodno: int = 0
+        self.model: int = 0
+        self.ioverc: int = 0
+        self.iundimp: int = 0
+        self.iimped: int = 0
+        self.iundimpphi: int = 0
+        self.NegSeqThr: float = 0.0
+        self.Ts: float = 0.0
+        self.Tr: float = 0.0
+        self.KrI: float = 0.0
+        self.KrRX: float = 0.0
+        self.KrU: float = 0.0
+        self.Kre: float = 0.0
+        self.KLD: float = 0.0
+        self.Adt: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+
+
+class PltDataseries(DGSElement):
+    """PowerFactory PltDataseries plot configuration."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'resultTypeFilter', 'iSchemeStatus', 'autoSearchResultFile', 'useIndividualResults', 'enableCurveShapes', 'dataTransformationMode', 'curveStackingMode', 'drawDirectionArrows', 'showHarmonicFundFrequency', 'showTotalHarmonicDistortion', 'specifyTimeRange', 'specifyByDate', 'harmonicLimitsFillColor', 'harmonicLimitsFillStyle', 'normalisationUnit', 'labelFontColor', 'labelFontID', 'numFormatMode', 'numFormatDigits', 'numFormatDecimals', 'numExponentCase', 'numFormatShowPlus', 'autoPositionCurveArea', 'drawBorder', 'fillBackground', 'borderColor', 'borderStyle', 'borderWidth', 'fillColor', 'timeRangeMin', 'timeRangeMax', 'curveAreaLeft', 'curveAreaBottom', 'curveAreaRight', 'curveAreaTop', 'gnrl_modif', 'fold_id', 'root_id', 'userSelectedResultFile', 'discreteBarAxisPath', 'colourPalette', 'curveTableVisible', 'curveTableNormalise', 'curveTableNormValue', 'curveTableAxisIndexY', 'curveTableNormaliseX', 'curveTableNormValueX', 'curveTableAxisIndexX', 'curveTableColor', 'curveTableLineStyle', 'curveTableLineWidth', 'curveTableSampleMarker', 'curveTableShape', 'curveTableFillStyle', 'harmonicStandard', 'harmonicLimits', 'curveVariableStore', 'curveAngleStore', 'curveVariableStoreX', 'curveTableLabel', 'curveTableResultFile', 'curveTableElement', 'curveFunctionStore', 'curveTableElementX', 'discreteBarAxisElements')
+    element_type = "PltDataseries"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("resultTypeFilter", "a:6", "resultTypeFilter", py_name="resultTypeFilter"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("autoSearchResultFile", "i", "autoSearchResultFile", py_name="autoSearchResultFile"),
+        DgsProperty("useIndividualResults", "i", "useIndividualResults", py_name="useIndividualResults"),
+        DgsProperty("enableCurveShapes", "i", "enableCurveShapes", py_name="enableCurveShapes"),
+        DgsProperty("dataTransformationMode", "i", "dataTransformationMode", py_name="dataTransformationMode"),
+        DgsProperty("curveStackingMode", "i", "curveStackingMode", py_name="curveStackingMode"),
+        DgsProperty("drawDirectionArrows", "i", "drawDirectionArrows", py_name="drawDirectionArrows"),
+        DgsProperty("showHarmonicFundFrequency", "i", "showHarmonicFundFrequency", py_name="showHarmonicFundFrequency"),
+        DgsProperty("showTotalHarmonicDistortion", "i", "showTotalHarmonicDistortion", py_name="showTotalHarmonicDistortion"),
+        DgsProperty("specifyTimeRange", "i", "specifyTimeRange", py_name="specifyTimeRange"),
+        DgsProperty("specifyByDate", "i", "specifyByDate", py_name="specifyByDate"),
+        DgsProperty("harmonicLimitsFillColor", "i", "harmonicLimitsFillColor", py_name="harmonicLimitsFillColor"),
+        DgsProperty("harmonicLimitsFillStyle", "i", "harmonicLimitsFillStyle", py_name="harmonicLimitsFillStyle"),
+        DgsProperty("normalisationUnit", "i", "normalisationUnit", py_name="normalisationUnit"),
+        DgsProperty("labelFontColor", "i", "labelFontColor", py_name="labelFontColor"),
+        DgsProperty("labelFontID", "i", "labelFontID", py_name="labelFontID"),
+        DgsProperty("numFormatMode", "i", "numFormatMode", py_name="numFormatMode"),
+        DgsProperty("numFormatDigits", "i", "numFormatDigits", py_name="numFormatDigits"),
+        DgsProperty("numFormatDecimals", "i", "numFormatDecimals", py_name="numFormatDecimals"),
+        DgsProperty("numExponentCase", "i", "numExponentCase", py_name="numExponentCase"),
+        DgsProperty("numFormatShowPlus", "i", "numFormatShowPlus", py_name="numFormatShowPlus"),
+        DgsProperty("autoPositionCurveArea", "i", "autoPositionCurveArea", py_name="autoPositionCurveArea"),
+        DgsProperty("drawBorder", "i", "drawBorder", py_name="drawBorder"),
+        DgsProperty("fillBackground", "i", "fillBackground", py_name="fillBackground"),
+        DgsProperty("borderColor", "i", "borderColor", py_name="borderColor"),
+        DgsProperty("borderStyle", "i", "borderStyle", py_name="borderStyle"),
+        DgsProperty("borderWidth", "i", "borderWidth", py_name="borderWidth"),
+        DgsProperty("fillColor", "i", "fillColor", py_name="fillColor"),
+        DgsProperty("timeRangeMin", "r", "timeRangeMin", py_name="timeRangeMin"),
+        DgsProperty("timeRangeMax", "r", "timeRangeMax", py_name="timeRangeMax"),
+        DgsProperty("curveAreaLeft", "r", "curveAreaLeft", py_name="curveAreaLeft"),
+        DgsProperty("curveAreaBottom", "r", "curveAreaBottom", py_name="curveAreaBottom"),
+        DgsProperty("curveAreaRight", "r", "curveAreaRight", py_name="curveAreaRight"),
+        DgsProperty("curveAreaTop", "r", "curveAreaTop", py_name="curveAreaTop"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("userSelectedResultFile", "p", "userSelectedResultFile", py_name="userSelectedResultFile"),
+        DgsProperty("discreteBarAxisPath", "p", "discreteBarAxisPath", py_name="discreteBarAxisPath"),
+        DgsProperty("colourPalette", "p", "colourPalette", py_name="colourPalette"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize PltDataseries fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.resultTypeFilter: str = ""
+        self.iSchemeStatus: int = 0
+        self.autoSearchResultFile: int = 0
+        self.useIndividualResults: int = 0
+        self.enableCurveShapes: int = 0
+        self.dataTransformationMode: int = 0
+        self.curveStackingMode: int = 0
+        self.drawDirectionArrows: int = 0
+        self.showHarmonicFundFrequency: int = 0
+        self.showTotalHarmonicDistortion: int = 0
+        self.specifyTimeRange: int = 0
+        self.specifyByDate: int = 0
+        self.harmonicLimitsFillColor: int = 0
+        self.harmonicLimitsFillStyle: int = 0
+        self.normalisationUnit: int = 0
+        self.labelFontColor: int = 0
+        self.labelFontID: int = 0
+        self.numFormatMode: int = 0
+        self.numFormatDigits: int = 0
+        self.numFormatDecimals: int = 0
+        self.numExponentCase: int = 0
+        self.numFormatShowPlus: int = 0
+        self.autoPositionCurveArea: int = 0
+        self.drawBorder: int = 0
+        self.fillBackground: int = 0
+        self.borderColor: int = 0
+        self.borderStyle: int = 0
+        self.borderWidth: int = 0
+        self.fillColor: int = 0
+        self.timeRangeMin: float = 0.0
+        self.timeRangeMax: float = 0.0
+        self.curveAreaLeft: float = 0.0
+        self.curveAreaBottom: float = 0.0
+        self.curveAreaRight: float = 0.0
+        self.curveAreaTop: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.userSelectedResultFile: str | None = None
+        self.discreteBarAxisPath: str | None = None
+        self.colourPalette: str | None = None
+        self.curveTableVisible: List[float | None] = list()
+        self.curveTableNormalise: List[float | None] = list()
+        self.curveTableNormValue: List[float | None] = list()
+        self.curveTableAxisIndexY: List[float | None] = list()
+        self.curveTableNormaliseX: List[float | None] = list()
+        self.curveTableNormValueX: List[float | None] = list()
+        self.curveTableAxisIndexX: List[float | None] = list()
+        self.curveTableColor: List[float | None] = list()
+        self.curveTableLineStyle: List[float | None] = list()
+        self.curveTableLineWidth: List[float | None] = list()
+        self.curveTableSampleMarker: List[float | None] = list()
+        self.curveTableShape: List[float | None] = list()
+        self.curveTableFillStyle: List[float | None] = list()
+        self.harmonicStandard: str = ""
+        self.harmonicLimits: str = ""
+        self.curveVariableStore: List[str] = list()
+        self.curveAngleStore: List[str] = list()
+        self.curveVariableStoreX: List[str] = list()
+        self.curveTableLabel: List[str] = list()
+        self.curveTableResultFile: List[str | None] = list()
+        self.curveTableElement: List[str | None] = list()
+        self.curveFunctionStore: List[str | None] = list()
+        self.curveTableElementX: List[str | None] = list()
+        self.discreteBarAxisElements: List[str | None] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> PltDataseries:
+        """Parse plot text and curve vectors.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed plot configuration.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: PltDataseries = super().parse_line(line, header_map)
+        obj.curveTableVisible = _parse_dgs_bounded_float_vector(parts, header_map, "curveTableVisible", len(header_map))
+        obj.curveTableNormalise = _parse_dgs_bounded_float_vector(parts, header_map, "curveTableNormalise", len(header_map))
+        obj.curveTableNormValue = _parse_dgs_bounded_float_vector(parts, header_map, "curveTableNormValue", len(header_map))
+        obj.curveTableAxisIndexY = _parse_dgs_bounded_float_vector(parts, header_map, "curveTableAxisIndexY", len(header_map))
+        obj.curveTableNormaliseX = _parse_dgs_bounded_float_vector(parts, header_map, "curveTableNormaliseX", len(header_map))
+        obj.curveTableNormValueX = _parse_dgs_bounded_float_vector(parts, header_map, "curveTableNormValueX", len(header_map))
+        obj.curveTableAxisIndexX = _parse_dgs_bounded_float_vector(parts, header_map, "curveTableAxisIndexX", len(header_map))
+        obj.curveTableColor = _parse_dgs_bounded_float_vector(parts, header_map, "curveTableColor", len(header_map))
+        obj.curveTableLineStyle = _parse_dgs_bounded_float_vector(parts, header_map, "curveTableLineStyle", len(header_map))
+        obj.curveTableLineWidth = _parse_dgs_bounded_float_vector(parts, header_map, "curveTableLineWidth", len(header_map))
+        obj.curveTableSampleMarker = _parse_dgs_bounded_float_vector(parts, header_map, "curveTableSampleMarker", len(header_map))
+        obj.curveTableShape = _parse_dgs_bounded_float_vector(parts, header_map, "curveTableShape", len(header_map))
+        obj.curveTableFillStyle = _parse_dgs_bounded_float_vector(parts, header_map, "curveTableFillStyle", len(header_map))
+        harmonicStandard_text: str | None = _parse_dgs_string_vector(parts, header_map, "harmonicStandard")
+        if harmonicStandard_text is not None:
+            obj.harmonicStandard = harmonicStandard_text
+        else:
+            pass
+        harmonicLimits_text: str | None = _parse_dgs_string_vector(parts, header_map, "harmonicLimits")
+        if harmonicLimits_text is not None:
+            obj.harmonicLimits = harmonicLimits_text
+        else:
+            pass
+        obj.curveVariableStore = _parse_dgs_text_array(parts, header_map, "curveVariableStore")
+        obj.curveAngleStore = _parse_dgs_text_array(parts, header_map, "curveAngleStore")
+        obj.curveVariableStoreX = _parse_dgs_text_array(parts, header_map, "curveVariableStoreX")
+        obj.curveTableLabel = _parse_dgs_text_array(parts, header_map, "curveTableLabel")
+        obj.curveTableResultFile = _parse_dgs_reference_vector(parts, header_map, "curveTableResultFile")
+        obj.curveTableElement = _parse_dgs_reference_vector(parts, header_map, "curveTableElement")
+        obj.curveFunctionStore = _parse_dgs_reference_vector(parts, header_map, "curveFunctionStore")
+        obj.curveTableElementX = _parse_dgs_reference_vector(parts, header_map, "curveTableElementX")
+        obj.discreteBarAxisElements = _parse_dgs_reference_vector(parts, header_map, "discreteBarAxisElements")
+        return obj
+
+class PltLinebarplot(DGSElement):
+    """PowerFactory PltLinebarplot plot configuration."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'iSchemeStatus', 'xAxisSharing', 'yAxisSharing', 'xAxis2Sharing', 'yAxis2Sharing', 'drawBorder', 'fillBackground', 'borderColor', 'borderStyle', 'borderWidth', 'fillColor', 'axisVisibilityX', 'axisVisibilityX2', 'axisVisibilityY', 'axisVisibilityY2', 'pageOrderIndex', 'plotAreaLeft', 'plotAreaBottom', 'plotAreaRight', 'plotAreaTop', 'elementPaddingLeft', 'elementPaddingBottom', 'elementPaddingRight', 'elementPaddingTop', 'gnrl_modif', 'fold_id', 'root_id')
+    element_type = "PltLinebarplot"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("xAxisSharing", "i", "xAxisSharing", py_name="xAxisSharing"),
+        DgsProperty("yAxisSharing", "i", "yAxisSharing", py_name="yAxisSharing"),
+        DgsProperty("xAxis2Sharing", "i", "xAxis2Sharing", py_name="xAxis2Sharing"),
+        DgsProperty("yAxis2Sharing", "i", "yAxis2Sharing", py_name="yAxis2Sharing"),
+        DgsProperty("drawBorder", "i", "drawBorder", py_name="drawBorder"),
+        DgsProperty("fillBackground", "i", "fillBackground", py_name="fillBackground"),
+        DgsProperty("borderColor", "i", "borderColor", py_name="borderColor"),
+        DgsProperty("borderStyle", "i", "borderStyle", py_name="borderStyle"),
+        DgsProperty("borderWidth", "i", "borderWidth", py_name="borderWidth"),
+        DgsProperty("fillColor", "i", "fillColor", py_name="fillColor"),
+        DgsProperty("axisVisibilityX", "i", "axisVisibilityX", py_name="axisVisibilityX"),
+        DgsProperty("axisVisibilityX2", "i", "axisVisibilityX2", py_name="axisVisibilityX2"),
+        DgsProperty("axisVisibilityY", "i", "axisVisibilityY", py_name="axisVisibilityY"),
+        DgsProperty("axisVisibilityY2", "i", "axisVisibilityY2", py_name="axisVisibilityY2"),
+        DgsProperty("pageOrderIndex", "i", "pageOrderIndex", py_name="pageOrderIndex"),
+        DgsProperty("plotAreaLeft", "r", "plotAreaLeft", py_name="plotAreaLeft"),
+        DgsProperty("plotAreaBottom", "r", "plotAreaBottom", py_name="plotAreaBottom"),
+        DgsProperty("plotAreaRight", "r", "plotAreaRight", py_name="plotAreaRight"),
+        DgsProperty("plotAreaTop", "r", "plotAreaTop", py_name="plotAreaTop"),
+        DgsProperty("elementPaddingLeft", "r", "elementPaddingLeft", py_name="elementPaddingLeft"),
+        DgsProperty("elementPaddingBottom", "r", "elementPaddingBottom", py_name="elementPaddingBottom"),
+        DgsProperty("elementPaddingRight", "r", "elementPaddingRight", py_name="elementPaddingRight"),
+        DgsProperty("elementPaddingTop", "r", "elementPaddingTop", py_name="elementPaddingTop"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize PltLinebarplot fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.xAxisSharing: int = 0
+        self.yAxisSharing: int = 0
+        self.xAxis2Sharing: int = 0
+        self.yAxis2Sharing: int = 0
+        self.drawBorder: int = 0
+        self.fillBackground: int = 0
+        self.borderColor: int = 0
+        self.borderStyle: int = 0
+        self.borderWidth: int = 0
+        self.fillColor: int = 0
+        self.axisVisibilityX: int = 0
+        self.axisVisibilityX2: int = 0
+        self.axisVisibilityY: int = 0
+        self.axisVisibilityY2: int = 0
+        self.pageOrderIndex: int = 0
+        self.plotAreaLeft: float = 0.0
+        self.plotAreaBottom: float = 0.0
+        self.plotAreaRight: float = 0.0
+        self.plotAreaTop: float = 0.0
+        self.elementPaddingLeft: float = 0.0
+        self.elementPaddingBottom: float = 0.0
+        self.elementPaddingRight: float = 0.0
+        self.elementPaddingTop: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+
+class PltTitle(DGSElement):
+    """PowerFactory PltTitle plot configuration."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'iSchemeStatus', 'showTitle', 'position', 'fontColor', 'fontID', 'drawBorder', 'fillBackground', 'borderColor', 'fillColor', 'margin', 'padding', 'floatingPosLeft', 'floatingPosTop', 'gnrl_modif', 'fold_id', 'root_id', 'titleString')
+    element_type = "PltTitle"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("showTitle", "i", "showTitle", py_name="showTitle"),
+        DgsProperty("position", "i", "position", py_name="position"),
+        DgsProperty("fontColor", "i", "fontColor", py_name="fontColor"),
+        DgsProperty("fontID", "i", "fontID", py_name="fontID"),
+        DgsProperty("drawBorder", "i", "drawBorder", py_name="drawBorder"),
+        DgsProperty("fillBackground", "i", "fillBackground", py_name="fillBackground"),
+        DgsProperty("borderColor", "i", "borderColor", py_name="borderColor"),
+        DgsProperty("fillColor", "i", "fillColor", py_name="fillColor"),
+        DgsProperty("margin", "r", "margin", py_name="margin"),
+        DgsProperty("padding", "r", "padding", py_name="padding"),
+        DgsProperty("floatingPosLeft", "r", "floatingPosLeft", py_name="floatingPosLeft"),
+        DgsProperty("floatingPosTop", "r", "floatingPosTop", py_name="floatingPosTop"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize PltTitle fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.showTitle: int = 0
+        self.position: int = 0
+        self.fontColor: int = 0
+        self.fontID: int = 0
+        self.drawBorder: int = 0
+        self.fillBackground: int = 0
+        self.borderColor: int = 0
+        self.fillColor: int = 0
+        self.margin: float = 0.0
+        self.padding: float = 0.0
+        self.floatingPosLeft: float = 0.0
+        self.floatingPosTop: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.titleString: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> PltTitle:
+        """Parse plot text and curve vectors.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed plot configuration.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: PltTitle = super().parse_line(line, header_map)
+        titleString_text: str | None = _parse_dgs_string_vector(parts, header_map, "titleString")
+        if titleString_text is not None:
+            obj.titleString = titleString_text
+        else:
+            pass
+        return obj
+
+class PltLegend(DGSElement):
+    """PowerFactory PltLegend plot configuration."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'iSchemeStatus', 'showLegend', 'position', 'layoutMode', 'numColumns', 'includeOnlyDrawnCurves', 'reverseItemOrder', 'fontID', 'fontColor', 'useShortVarDesc', 'alwaysShowUnits', 'drawBorder', 'fillBackground', 'borderColor', 'fillColor', 'margin', 'padding', 'maxRelativeSize', 'lineSpacingFactor', 'floatingPosLeft', 'floatingPosBottom', 'floatingPosRight', 'floatingPosTop', 'gnrl_modif', 'fold_id', 'root_id')
+    element_type = "PltLegend"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("showLegend", "i", "showLegend", py_name="showLegend"),
+        DgsProperty("position", "i", "position", py_name="position"),
+        DgsProperty("layoutMode", "i", "layoutMode", py_name="layoutMode"),
+        DgsProperty("numColumns", "i", "numColumns", py_name="numColumns"),
+        DgsProperty("includeOnlyDrawnCurves", "i", "includeOnlyDrawnCurves", py_name="includeOnlyDrawnCurves"),
+        DgsProperty("reverseItemOrder", "i", "reverseItemOrder", py_name="reverseItemOrder"),
+        DgsProperty("fontID", "i", "fontID", py_name="fontID"),
+        DgsProperty("fontColor", "i", "fontColor", py_name="fontColor"),
+        DgsProperty("useShortVarDesc", "i", "useShortVarDesc", py_name="useShortVarDesc"),
+        DgsProperty("alwaysShowUnits", "i", "alwaysShowUnits", py_name="alwaysShowUnits"),
+        DgsProperty("drawBorder", "i", "drawBorder", py_name="drawBorder"),
+        DgsProperty("fillBackground", "i", "fillBackground", py_name="fillBackground"),
+        DgsProperty("borderColor", "i", "borderColor", py_name="borderColor"),
+        DgsProperty("fillColor", "i", "fillColor", py_name="fillColor"),
+        DgsProperty("margin", "r", "margin", py_name="margin"),
+        DgsProperty("padding", "r", "padding", py_name="padding"),
+        DgsProperty("maxRelativeSize", "r", "maxRelativeSize", py_name="maxRelativeSize"),
+        DgsProperty("lineSpacingFactor", "r", "lineSpacingFactor", py_name="lineSpacingFactor"),
+        DgsProperty("floatingPosLeft", "r", "floatingPosLeft", py_name="floatingPosLeft"),
+        DgsProperty("floatingPosBottom", "r", "floatingPosBottom", py_name="floatingPosBottom"),
+        DgsProperty("floatingPosRight", "r", "floatingPosRight", py_name="floatingPosRight"),
+        DgsProperty("floatingPosTop", "r", "floatingPosTop", py_name="floatingPosTop"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize PltLegend fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.showLegend: int = 0
+        self.position: int = 0
+        self.layoutMode: int = 0
+        self.numColumns: int = 0
+        self.includeOnlyDrawnCurves: int = 0
+        self.reverseItemOrder: int = 0
+        self.fontID: int = 0
+        self.fontColor: int = 0
+        self.useShortVarDesc: int = 0
+        self.alwaysShowUnits: int = 0
+        self.drawBorder: int = 0
+        self.fillBackground: int = 0
+        self.borderColor: int = 0
+        self.fillColor: int = 0
+        self.margin: float = 0.0
+        self.padding: float = 0.0
+        self.maxRelativeSize: float = 0.0
+        self.lineSpacingFactor: float = 0.0
+        self.floatingPosLeft: float = 0.0
+        self.floatingPosBottom: float = 0.0
+        self.floatingPosRight: float = 0.0
+        self.floatingPosTop: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+
+
+class VisPlot(DGSElement):
+    """PowerFactory VisPlot plot and its curve references."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'aleg', 'limits', 'iopt_nom', 'iopt_fund', 'usedfor', 'xgrid_item', 'iSchemeStatus', 'outserv', 'FrmVis', 'Depth', 'iBordFont', 'AutoCol', 'AutoStl', 'AutoWdt', 'x_fit', 'y_fit', 'x_map', 'y_map', 'use_x', 'use_y', 'sh_off', 'iopt_tim', 'auto_xscl', 'auto_yscl', 'is_path', 'isteps', 'shw_arr', 'ishort', 'ileg', 'chart', 'AutoBrs', 'shw_leg', 'isample', 'itRef', 'iopt_view', 'iopt_thds', 'show_x', 'show_y', 'show_title', 'xgrid', 'xgrid_count', 'drawarea', 'summate', 'iopt_rep', 'iopt_results', 'Stack', 'dStep', 'x_min', 'x_max', 'y_min', 'y_max', 'x_trg', 'y_off', 'dDistAScale', 'last', 'drel', 'gnrl_modif', 'fold_id', 'root_id', 'typ_id', 'pObjx', 'vPath', 'commonResults', 'Position', 'Color', 'Style', 'Width', 'Height', 'Brush', 'dIsNom', 'dValNom', 'cIdx', 'Variable', 'Objectx', 'Variablex', 'userdesc', 'descx', 'fullLimits', 'ResFile', 'funObj', 'Elements', 'pObjs')
+    element_type = "VisPlot"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("aleg", "a:512", "aleg", py_name="aleg"),
+        DgsProperty("limits", "a:80", "limits", py_name="limits"),
+        DgsProperty("iopt_nom", "a:8", "iopt_nom", py_name="iopt_nom"),
+        DgsProperty("iopt_fund", "a:6", "iopt_fund", py_name="iopt_fund"),
+        DgsProperty("usedfor", "a:6", "usedfor", py_name="usedfor"),
+        DgsProperty("xgrid_item", "a:4", "xgrid_item", py_name="xgrid_item"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("FrmVis", "i", "FrmVis", py_name="FrmVis"),
+        DgsProperty("Depth", "i", "Depth", py_name="Depth"),
+        DgsProperty("iBordFont", "i", "iBordFont", py_name="iBordFont"),
+        DgsProperty("AutoCol", "i", "AutoCol", py_name="AutoCol"),
+        DgsProperty("AutoStl", "i", "AutoStl", py_name="AutoStl"),
+        DgsProperty("AutoWdt", "i", "AutoWdt", py_name="AutoWdt"),
+        DgsProperty("x_fit", "i", "x_fit", py_name="x_fit"),
+        DgsProperty("y_fit", "i", "y_fit", py_name="y_fit"),
+        DgsProperty("x_map", "i", "x_map", py_name="x_map"),
+        DgsProperty("y_map", "i", "y_map", py_name="y_map"),
+        DgsProperty("use_x", "i", "use_x", py_name="use_x"),
+        DgsProperty("use_y", "i", "use_y", py_name="use_y"),
+        DgsProperty("sh_off", "i", "sh_off", py_name="sh_off"),
+        DgsProperty("iopt_tim", "i", "iopt_tim", py_name="iopt_tim"),
+        DgsProperty("auto_xscl", "i", "auto_xscl", py_name="auto_xscl"),
+        DgsProperty("auto_yscl", "i", "auto_yscl", py_name="auto_yscl"),
+        DgsProperty("is_path", "i", "is_path", py_name="is_path"),
+        DgsProperty("isteps", "i", "isteps", py_name="isteps"),
+        DgsProperty("shw_arr", "i", "shw_arr", py_name="shw_arr"),
+        DgsProperty("ishort", "i", "ishort", py_name="ishort"),
+        DgsProperty("ileg", "i", "ileg", py_name="ileg"),
+        DgsProperty("chart", "i", "chart", py_name="chart"),
+        DgsProperty("AutoBrs", "i", "AutoBrs", py_name="AutoBrs"),
+        DgsProperty("shw_leg", "i", "shw_leg", py_name="shw_leg"),
+        DgsProperty("isample", "i", "isample", py_name="isample"),
+        DgsProperty("itRef", "i", "itRef", py_name="itRef"),
+        DgsProperty("iopt_view", "i", "iopt_view", py_name="iopt_view"),
+        DgsProperty("iopt_thds", "i", "iopt_thds", py_name="iopt_thds"),
+        DgsProperty("show_x", "i", "show_x", py_name="show_x"),
+        DgsProperty("show_y", "i", "show_y", py_name="show_y"),
+        DgsProperty("show_title", "i", "show_title", py_name="show_title"),
+        DgsProperty("xgrid", "i", "xgrid", py_name="xgrid"),
+        DgsProperty("xgrid_count", "i", "xgrid_count", py_name="xgrid_count"),
+        DgsProperty("drawarea", "i", "drawarea", py_name="drawarea"),
+        DgsProperty("summate", "i", "summate", py_name="summate"),
+        DgsProperty("iopt_rep", "i", "iopt_rep", py_name="iopt_rep"),
+        DgsProperty("iopt_results", "i", "iopt_results", py_name="iopt_results"),
+        DgsProperty("Stack", "r", "Stack", py_name="Stack"),
+        DgsProperty("dStep", "r", "dStep", py_name="dStep"),
+        DgsProperty("x_min", "r", "x_min", py_name="x_min"),
+        DgsProperty("x_max", "r", "x_max", py_name="x_max"),
+        DgsProperty("y_min", "r", "y_min", py_name="y_min"),
+        DgsProperty("y_max", "r", "y_max", py_name="y_max"),
+        DgsProperty("x_trg", "r", "x_trg", py_name="x_trg"),
+        DgsProperty("y_off", "r", "y_off", py_name="y_off"),
+        DgsProperty("dDistAScale", "r", "dDistAScale", py_name="dDistAScale"),
+        DgsProperty("last", "r", "last", py_name="last"),
+        DgsProperty("drel", "r", "drel", py_name="drel"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("typ_id", "p", "typ_id", py_name="typ_id"),
+        DgsProperty("pObjx", "p", "pObjx", py_name="pObjx"),
+        DgsProperty("vPath", "p", "vPath", py_name="vPath"),
+        DgsProperty("commonResults", "p", "commonResults", py_name="commonResults"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize VisPlot settings.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.aleg: str = ""
+        self.limits: str = ""
+        self.iopt_nom: str = ""
+        self.iopt_fund: str = ""
+        self.usedfor: str = ""
+        self.xgrid_item: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.FrmVis: int = 0
+        self.Depth: int = 0
+        self.iBordFont: int = 0
+        self.AutoCol: int = 0
+        self.AutoStl: int = 0
+        self.AutoWdt: int = 0
+        self.x_fit: int = 0
+        self.y_fit: int = 0
+        self.x_map: int = 0
+        self.y_map: int = 0
+        self.use_x: int = 0
+        self.use_y: int = 0
+        self.sh_off: int = 0
+        self.iopt_tim: int = 0
+        self.auto_xscl: int = 0
+        self.auto_yscl: int = 0
+        self.is_path: int = 0
+        self.isteps: int = 0
+        self.shw_arr: int = 0
+        self.ishort: int = 0
+        self.ileg: int = 0
+        self.chart: int = 0
+        self.AutoBrs: int = 0
+        self.shw_leg: int = 0
+        self.isample: int = 0
+        self.itRef: int = 0
+        self.iopt_view: int = 0
+        self.iopt_thds: int = 0
+        self.show_x: int = 0
+        self.show_y: int = 0
+        self.show_title: int = 0
+        self.xgrid: int = 0
+        self.xgrid_count: int = 0
+        self.drawarea: int = 0
+        self.summate: int = 0
+        self.iopt_rep: int = 0
+        self.iopt_results: int = 0
+        self.Stack: float = 0.0
+        self.dStep: float = 0.0
+        self.x_min: float = 0.0
+        self.x_max: float = 0.0
+        self.y_min: float = 0.0
+        self.y_max: float = 0.0
+        self.x_trg: float = 0.0
+        self.y_off: float = 0.0
+        self.dDistAScale: float = 0.0
+        self.last: float = 0.0
+        self.drel: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.typ_id: str | None = None
+        self.pObjx: str | None = None
+        self.vPath: str | None = None
+        self.commonResults: str | None = None
+        self.Position: List[float | None] = list()
+        self.Color: List[float | None] = list()
+        self.Style: List[float | None] = list()
+        self.Width: List[float | None] = list()
+        self.Height: List[float | None] = list()
+        self.Brush: List[float | None] = list()
+        self.dIsNom: List[float | None] = list()
+        self.dValNom: List[float | None] = list()
+        self.cIdx: List[float | None] = list()
+        self.Variable: str = ""
+        self.Objectx: str = ""
+        self.Variablex: str = ""
+        self.userdesc: str = ""
+        self.descx: str = ""
+        self.fullLimits: str = ""
+        self.ResFile: List[str | None] = list()
+        self.funObj: List[str | None] = list()
+        self.Elements: List[str | None] = list()
+        self.pObjs: List[str | None] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> VisPlot:
+        """Parse plot vectors, text and references.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed plot.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: VisPlot = super().parse_line(line, header_map)
+        obj.Position = _parse_dgs_bounded_float_vector(parts, header_map, "Position", 4)
+        obj.Color = _parse_dgs_bounded_float_vector(parts, header_map, "Color", len(header_map))
+        obj.Style = _parse_dgs_bounded_float_vector(parts, header_map, "Style", len(header_map))
+        obj.Width = _parse_dgs_bounded_float_vector(parts, header_map, "Width", len(header_map))
+        obj.Height = _parse_dgs_bounded_float_vector(parts, header_map, "Height", len(header_map))
+        obj.Brush = _parse_dgs_bounded_float_vector(parts, header_map, "Brush", len(header_map))
+        obj.dIsNom = _parse_dgs_bounded_float_vector(parts, header_map, "dIsNom", len(header_map))
+        obj.dValNom = _parse_dgs_bounded_float_vector(parts, header_map, "dValNom", len(header_map))
+        obj.cIdx = _parse_dgs_bounded_float_vector(parts, header_map, "cIdx", len(header_map))
+        Variable_text: str | None = _parse_dgs_string_vector(parts, header_map, "Variable")
+        if Variable_text is not None:
+            obj.Variable = Variable_text
+        else:
+            pass
+        Objectx_text: str | None = _parse_dgs_string_vector(parts, header_map, "Objectx")
+        if Objectx_text is not None:
+            obj.Objectx = Objectx_text
+        else:
+            pass
+        Variablex_text: str | None = _parse_dgs_string_vector(parts, header_map, "Variablex")
+        if Variablex_text is not None:
+            obj.Variablex = Variablex_text
+        else:
+            pass
+        userdesc_text: str | None = _parse_dgs_string_vector(parts, header_map, "userdesc")
+        if userdesc_text is not None:
+            obj.userdesc = userdesc_text
+        else:
+            pass
+        descx_text: str | None = _parse_dgs_string_vector(parts, header_map, "descx")
+        if descx_text is not None:
+            obj.descx = descx_text
+        else:
+            pass
+        fullLimits_text: str | None = _parse_dgs_string_vector(parts, header_map, "fullLimits")
+        if fullLimits_text is not None:
+            obj.fullLimits = fullLimits_text
+        else:
+            pass
+        obj.ResFile = _parse_dgs_reference_vector(parts, header_map, "ResFile")
+        obj.funObj = _parse_dgs_reference_vector(parts, header_map, "funObj")
+        obj.Elements = _parse_dgs_reference_vector(parts, header_map, "Elements")
+        obj.pObjs = _parse_dgs_reference_vector(parts, header_map, "pObjs")
+        return obj
+
+class VisXyplot(DGSElement):
+    """PowerFactory VisXyplot plot and its curve references."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'aleg', 'iopt_nom', 'usedfor', 'iSchemeStatus', 'outserv', 'FrmVis', 'Depth', 'iBordFont', 'auto_x', 'auto_y', 'use_loc', 'iVector', 'iArrow', 'iObjx', 'iAll', 'ishort', 'shw_leg', 'shw_arr', 'ileg', 'x_fit', 'y_fit', 'x_map', 'y_map', 'AutoCol', 'AutoStl', 'AutoWdt', 'Stack', 'tmin', 'tmax', 'gnrl_modif', 'fold_id', 'root_id', 'typ_id', 'p_Scale', 'Position', 'x_min', 'x_max', 'y_min', 'y_max', 'vColor', 'vStyle', 'vWidth', 'cIdx', 'x_off', 'y_off', 'dIsNom', 'dValNom', 'dIsNomX', 'dValNomX', 'unit', 'xVar', 'yVar', 'userdy', 'userdx', 'pxObj', 'pyObj', 'ResFile')
+    element_type = "VisXyplot"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("aleg", "a:512", "aleg", py_name="aleg"),
+        DgsProperty("iopt_nom", "a:8", "iopt_nom", py_name="iopt_nom"),
+        DgsProperty("usedfor", "a:6", "usedfor", py_name="usedfor"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("FrmVis", "i", "FrmVis", py_name="FrmVis"),
+        DgsProperty("Depth", "i", "Depth", py_name="Depth"),
+        DgsProperty("iBordFont", "i", "iBordFont", py_name="iBordFont"),
+        DgsProperty("auto_x", "i", "auto_x", py_name="auto_x"),
+        DgsProperty("auto_y", "i", "auto_y", py_name="auto_y"),
+        DgsProperty("use_loc", "i", "use_loc", py_name="use_loc"),
+        DgsProperty("iVector", "i", "iVector", py_name="iVector"),
+        DgsProperty("iArrow", "i", "iArrow", py_name="iArrow"),
+        DgsProperty("iObjx", "i", "iObjx", py_name="iObjx"),
+        DgsProperty("iAll", "i", "iAll", py_name="iAll"),
+        DgsProperty("ishort", "i", "ishort", py_name="ishort"),
+        DgsProperty("shw_leg", "i", "shw_leg", py_name="shw_leg"),
+        DgsProperty("shw_arr", "i", "shw_arr", py_name="shw_arr"),
+        DgsProperty("ileg", "i", "ileg", py_name="ileg"),
+        DgsProperty("x_fit", "i", "x_fit", py_name="x_fit"),
+        DgsProperty("y_fit", "i", "y_fit", py_name="y_fit"),
+        DgsProperty("x_map", "i", "x_map", py_name="x_map"),
+        DgsProperty("y_map", "i", "y_map", py_name="y_map"),
+        DgsProperty("AutoCol", "i", "AutoCol", py_name="AutoCol"),
+        DgsProperty("AutoStl", "i", "AutoStl", py_name="AutoStl"),
+        DgsProperty("AutoWdt", "i", "AutoWdt", py_name="AutoWdt"),
+        DgsProperty("Stack", "r", "Stack", py_name="Stack"),
+        DgsProperty("tmin", "r", "tmin", py_name="tmin"),
+        DgsProperty("tmax", "r", "tmax", py_name="tmax"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("typ_id", "p", "typ_id", py_name="typ_id"),
+        DgsProperty("p_Scale", "p", "p_Scale", py_name="p_Scale"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize VisXyplot settings.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.aleg: str = ""
+        self.iopt_nom: str = ""
+        self.usedfor: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.FrmVis: int = 0
+        self.Depth: int = 0
+        self.iBordFont: int = 0
+        self.auto_x: int = 0
+        self.auto_y: int = 0
+        self.use_loc: int = 0
+        self.iVector: int = 0
+        self.iArrow: int = 0
+        self.iObjx: int = 0
+        self.iAll: int = 0
+        self.ishort: int = 0
+        self.shw_leg: int = 0
+        self.shw_arr: int = 0
+        self.ileg: int = 0
+        self.x_fit: int = 0
+        self.y_fit: int = 0
+        self.x_map: int = 0
+        self.y_map: int = 0
+        self.AutoCol: int = 0
+        self.AutoStl: int = 0
+        self.AutoWdt: int = 0
+        self.Stack: float = 0.0
+        self.tmin: float = 0.0
+        self.tmax: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.typ_id: str | None = None
+        self.p_Scale: str | None = None
+        self.Position: List[float | None] = list()
+        self.x_min: List[float | None] = list()
+        self.x_max: List[float | None] = list()
+        self.y_min: List[float | None] = list()
+        self.y_max: List[float | None] = list()
+        self.vColor: List[float | None] = list()
+        self.vStyle: List[float | None] = list()
+        self.vWidth: List[float | None] = list()
+        self.cIdx: List[float | None] = list()
+        self.x_off: List[float | None] = list()
+        self.y_off: List[float | None] = list()
+        self.dIsNom: List[float | None] = list()
+        self.dValNom: List[float | None] = list()
+        self.dIsNomX: List[float | None] = list()
+        self.dValNomX: List[float | None] = list()
+        self.unit: str = ""
+        self.xVar: str = ""
+        self.yVar: str = ""
+        self.userdy: str = ""
+        self.userdx: str = ""
+        self.pxObj: List[str | None] = list()
+        self.pyObj: List[str | None] = list()
+        self.ResFile: List[str | None] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> VisXyplot:
+        """Parse plot vectors, text and references.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed plot.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: VisXyplot = super().parse_line(line, header_map)
+        obj.Position = _parse_dgs_bounded_float_vector(parts, header_map, "Position", 4)
+        obj.x_min = _parse_dgs_bounded_float_vector(parts, header_map, "x_min", len(header_map))
+        obj.x_max = _parse_dgs_bounded_float_vector(parts, header_map, "x_max", len(header_map))
+        obj.y_min = _parse_dgs_bounded_float_vector(parts, header_map, "y_min", len(header_map))
+        obj.y_max = _parse_dgs_bounded_float_vector(parts, header_map, "y_max", len(header_map))
+        obj.vColor = _parse_dgs_bounded_float_vector(parts, header_map, "vColor", len(header_map))
+        obj.vStyle = _parse_dgs_bounded_float_vector(parts, header_map, "vStyle", len(header_map))
+        obj.vWidth = _parse_dgs_bounded_float_vector(parts, header_map, "vWidth", len(header_map))
+        obj.cIdx = _parse_dgs_bounded_float_vector(parts, header_map, "cIdx", len(header_map))
+        obj.x_off = _parse_dgs_bounded_float_vector(parts, header_map, "x_off", len(header_map))
+        obj.y_off = _parse_dgs_bounded_float_vector(parts, header_map, "y_off", len(header_map))
+        obj.dIsNom = _parse_dgs_bounded_float_vector(parts, header_map, "dIsNom", len(header_map))
+        obj.dValNom = _parse_dgs_bounded_float_vector(parts, header_map, "dValNom", len(header_map))
+        obj.dIsNomX = _parse_dgs_bounded_float_vector(parts, header_map, "dIsNomX", len(header_map))
+        obj.dValNomX = _parse_dgs_bounded_float_vector(parts, header_map, "dValNomX", len(header_map))
+        unit_text: str | None = _parse_dgs_string_vector(parts, header_map, "unit")
+        if unit_text is not None:
+            obj.unit = unit_text
+        else:
+            pass
+        xVar_text: str | None = _parse_dgs_string_vector(parts, header_map, "xVar")
+        if xVar_text is not None:
+            obj.xVar = xVar_text
+        else:
+            pass
+        yVar_text: str | None = _parse_dgs_string_vector(parts, header_map, "yVar")
+        if yVar_text is not None:
+            obj.yVar = yVar_text
+        else:
+            pass
+        userdy_text: str | None = _parse_dgs_string_vector(parts, header_map, "userdy")
+        if userdy_text is not None:
+            obj.userdy = userdy_text
+        else:
+            pass
+        userdx_text: str | None = _parse_dgs_string_vector(parts, header_map, "userdx")
+        if userdx_text is not None:
+            obj.userdx = userdx_text
+        else:
+            pass
+        obj.pxObj = _parse_dgs_reference_vector(parts, header_map, "pxObj")
+        obj.pyObj = _parse_dgs_reference_vector(parts, header_map, "pyObj")
+        obj.ResFile = _parse_dgs_reference_vector(parts, header_map, "ResFile")
+        return obj
+
+
+class SetVilytaxis(DGSElement):
+    """PowerFactory SetVilytaxis plot-layout settings."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'iSchemeStatus', 'LineStyle', 'Width', 'Ticks', 'mTicks', 'Font', 'Charac', 'Precision', 'ShowArrow', 'Filled', 'DistText', 'LenArrow', 'WidthArrow', 'gnrl_modif', 'fold_id', 'root_id')
+    element_type = "SetVilytaxis"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("LineStyle", "i", "LineStyle", py_name="LineStyle"),
+        DgsProperty("Width", "i", "Width", py_name="Width"),
+        DgsProperty("Ticks", "i", "Ticks", py_name="Ticks"),
+        DgsProperty("mTicks", "i", "mTicks", py_name="mTicks"),
+        DgsProperty("Font", "i", "Font", py_name="Font"),
+        DgsProperty("Charac", "i", "Charac", py_name="Charac"),
+        DgsProperty("Precision", "i", "Precision", py_name="Precision"),
+        DgsProperty("ShowArrow", "i", "ShowArrow", py_name="ShowArrow"),
+        DgsProperty("Filled", "i", "Filled", py_name="Filled"),
+        DgsProperty("DistText", "r", "DistText", py_name="DistText"),
+        DgsProperty("LenArrow", "r", "LenArrow", py_name="LenArrow"),
+        DgsProperty("WidthArrow", "r", "WidthArrow", py_name="WidthArrow"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize SetVilytaxis fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.LineStyle: int = 0
+        self.Width: int = 0
+        self.Ticks: int = 0
+        self.mTicks: int = 0
+        self.Font: int = 0
+        self.Charac: int = 0
+        self.Precision: int = 0
+        self.ShowArrow: int = 0
+        self.Filled: int = 0
+        self.DistText: float = 0.0
+        self.LenArrow: float = 0.0
+        self.WidthArrow: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+
+class SetVilytplot(DGSElement):
+    """PowerFactory SetVilytplot plot-layout settings."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'iSchemeStatus', 'WidthMain', 'WidthHlp', 'StyleMain', 'StyleHlp', 'FrmVis', 'iFont', 'ColorMain', 'ColorHlp', 'titleFont', 'DistLeft', 'DistRight', 'DistTop', 'DistBot', 'DistLgdLgd', 'DistCrvLgd', 'DistDiag', 'gnrl_modif', 'fold_id', 'root_id')
+    element_type = "SetVilytplot"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("WidthMain", "i", "WidthMain", py_name="WidthMain"),
+        DgsProperty("WidthHlp", "i", "WidthHlp", py_name="WidthHlp"),
+        DgsProperty("StyleMain", "i", "StyleMain", py_name="StyleMain"),
+        DgsProperty("StyleHlp", "i", "StyleHlp", py_name="StyleHlp"),
+        DgsProperty("FrmVis", "i", "FrmVis", py_name="FrmVis"),
+        DgsProperty("iFont", "i", "iFont", py_name="iFont"),
+        DgsProperty("ColorMain", "i", "ColorMain", py_name="ColorMain"),
+        DgsProperty("ColorHlp", "i", "ColorHlp", py_name="ColorHlp"),
+        DgsProperty("titleFont", "i", "titleFont", py_name="titleFont"),
+        DgsProperty("DistLeft", "r", "DistLeft", py_name="DistLeft"),
+        DgsProperty("DistRight", "r", "DistRight", py_name="DistRight"),
+        DgsProperty("DistTop", "r", "DistTop", py_name="DistTop"),
+        DgsProperty("DistBot", "r", "DistBot", py_name="DistBot"),
+        DgsProperty("DistLgdLgd", "r", "DistLgdLgd", py_name="DistLgdLgd"),
+        DgsProperty("DistCrvLgd", "r", "DistCrvLgd", py_name="DistCrvLgd"),
+        DgsProperty("DistDiag", "r", "DistDiag", py_name="DistDiag"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize SetVilytplot fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.WidthMain: int = 0
+        self.WidthHlp: int = 0
+        self.StyleMain: int = 0
+        self.StyleHlp: int = 0
+        self.FrmVis: int = 0
+        self.iFont: int = 0
+        self.ColorMain: int = 0
+        self.ColorHlp: int = 0
+        self.titleFont: int = 0
+        self.DistLeft: float = 0.0
+        self.DistRight: float = 0.0
+        self.DistTop: float = 0.0
+        self.DistBot: float = 0.0
+        self.DistLgdLgd: float = 0.0
+        self.DistCrvLgd: float = 0.0
+        self.DistDiag: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+
+class SetVilytvalue(DGSElement):
+    """PowerFactory SetVilytvalue plot-layout settings."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'iSchemeStatus', 'Width', 'Font', 'Precision', 'lhook', 'gnrl_modif', 'fold_id', 'root_id')
+    element_type = "SetVilytvalue"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("Width", "i", "Width", py_name="Width"),
+        DgsProperty("Font", "i", "Font", py_name="Font"),
+        DgsProperty("Precision", "i", "Precision", py_name="Precision"),
+        DgsProperty("lhook", "r", "lhook", py_name="lhook"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize SetVilytvalue fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.Width: int = 0
+        self.Font: int = 0
+        self.Precision: int = 0
+        self.lhook: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+
+
+class ElmRes(DGSElement):
+    """PowerFactory result configuration and referenced result objects."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'usedfor', 'FileType', 'iSchemeStatus', 'TpTetris', 'calTp', 'calTpSub', 'calTpTop', 'upd', 'rew', 'keyType', 'cab_meth', 'host_meth', 'df_meth', 'powpark_meth', 'powpark_sub', 'dbCalculationRunId', 'trg_pre', 'trg_post', 'trg_pmax', 'keyDouble', 'keyDouble1', 'monitorStep', 'gnrl_modif', 'cnttime', 'fold_id', 'root_id', 'pResElm', 'pResElm2', 'dbOdbcSettings', 'f_name', 'f_pcl', 'desc', 'cases', 'header', 'pXObjs', 'pObjs', 'pObjects', 'pXObjects', 'pObjects_label', 'pXObjects_label')
+    element_type = "ElmRes"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("usedfor", "a:6", "usedfor", py_name="usedfor"),
+        DgsProperty("FileType", "a:6", "FileType", py_name="FileType"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("TpTetris", "i", "TpTetris", py_name="TpTetris"),
+        DgsProperty("calTp", "i", "calTp", py_name="calTp"),
+        DgsProperty("calTpSub", "i", "calTpSub", py_name="calTpSub"),
+        DgsProperty("calTpTop", "i", "calTpTop", py_name="calTpTop"),
+        DgsProperty("upd", "i", "upd", py_name="upd"),
+        DgsProperty("rew", "i", "rew", py_name="rew"),
+        DgsProperty("keyType", "i", "keyType", py_name="keyType"),
+        DgsProperty("cab_meth", "i", "cab_meth", py_name="cab_meth"),
+        DgsProperty("host_meth", "i", "host_meth", py_name="host_meth"),
+        DgsProperty("df_meth", "i", "df_meth", py_name="df_meth"),
+        DgsProperty("powpark_meth", "i", "powpark_meth", py_name="powpark_meth"),
+        DgsProperty("powpark_sub", "i", "powpark_sub", py_name="powpark_sub"),
+        DgsProperty("dbCalculationRunId", "i", "dbCalculationRunId", py_name="dbCalculationRunId"),
+        DgsProperty("trg_pre", "r", "trg_pre", py_name="trg_pre"),
+        DgsProperty("trg_post", "r", "trg_post", py_name="trg_post"),
+        DgsProperty("trg_pmax", "r", "trg_pmax", py_name="trg_pmax"),
+        DgsProperty("keyDouble", "r", "keyDouble", py_name="keyDouble"),
+        DgsProperty("keyDouble1", "r", "keyDouble1", py_name="keyDouble1"),
+        DgsProperty("monitorStep", "r", "monitorStep", py_name="monitorStep"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("cnttime", "i", "cnttime", py_name="cnttime"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("pResElm", "p", "pResElm", py_name="pResElm"),
+        DgsProperty("pResElm2", "p", "pResElm2", py_name="pResElm2"),
+        DgsProperty("dbOdbcSettings", "p", "dbOdbcSettings", py_name="dbOdbcSettings"),
+        DgsProperty("f_name", "a", "f_name", py_name="f_name"),
+        DgsProperty("f_pcl", "a", "f_pcl", py_name="f_pcl"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize result configuration fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.usedfor: str = ""
+        self.FileType: str = ""
+        self.iSchemeStatus: int = 0
+        self.TpTetris: int = 0
+        self.calTp: int = 0
+        self.calTpSub: int = 0
+        self.calTpTop: int = 0
+        self.upd: int = 0
+        self.rew: int = 0
+        self.keyType: int = 0
+        self.cab_meth: int = 0
+        self.host_meth: int = 0
+        self.df_meth: int = 0
+        self.powpark_meth: int = 0
+        self.powpark_sub: int = 0
+        self.dbCalculationRunId: int = 0
+        self.trg_pre: float = 0.0
+        self.trg_post: float = 0.0
+        self.trg_pmax: float = 0.0
+        self.keyDouble: float = 0.0
+        self.keyDouble1: float = 0.0
+        self.monitorStep: float = 0.0
+        self.gnrl_modif: int = 0
+        self.cnttime: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.pResElm: str | None = None
+        self.pResElm2: str | None = None
+        self.dbOdbcSettings: str | None = None
+        self.f_name: str = ""
+        self.f_pcl: str = ""
+        self.desc: str = ""
+        self.cases: str = ""
+        self.header: str = ""
+        self.pObjects_label: str = ""
+        self.pXObjects_label: str = ""
+        self.pXObjs: List[str | None] = list()
+        self.pObjs: List[str | None] = list()
+        self.pObjects: List[str | None] = list()
+        self.pXObjects: List[str | None] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> ElmRes:
+        """Parse result text and sparse object reference vectors.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed result configuration.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: ElmRes = super().parse_line(line, header_map)
+        desc: str | None = _parse_dgs_string_vector(parts, header_map, "desc")
+        if desc is not None:
+            obj.desc = desc
+        else:
+            pass
+        cases: str | None = _parse_dgs_string_vector(parts, header_map, "cases")
+        if cases is not None:
+            obj.cases = cases
+        else:
+            pass
+        header: str | None = _parse_dgs_string_vector(parts, header_map, "header")
+        if header is not None:
+            obj.header = header
+        else:
+            pass
+        obj.pXObjs = _parse_dgs_reference_vector(parts, header_map, "pXObjs")
+        obj.pObjs = _parse_dgs_reference_vector(parts, header_map, "pObjs")
+        obj.pObjects = _parse_dgs_reference_vector(parts, header_map, "pObjects")
+        obj.pXObjects = _parse_dgs_reference_vector(parts, header_map, "pXObjects")
+        return obj
+
+
+class ComOutage(DGSElement):
+    """PowerFactory ComOutage settings and associated references."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'addoptions', 'restore', 'iopt_evts', 'iSchemeStatus', 'outserv', 'number', 'year', 'cluster', 'iPsensOnly', 'iOneSide', 'idynamic', 'n_k', 'BBFault', 'iNoSupply', 'order', 'gnrl_modif', 'studyTime', 'fold_id', 'root_id', 'pCase', 'IntState', 'Elms', 'Nodes', 'Couplers', 'CouplersClose', 'Faults', 'pSWSC')
+    element_type = "ComOutage"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("addoptions", "a:512", "addoptions", py_name="addoptions"),
+        DgsProperty("restore", "a:6", "restore", py_name="restore"),
+        DgsProperty("iopt_evts", "a:6", "iopt_evts", py_name="iopt_evts"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("number", "i", "number", py_name="number"),
+        DgsProperty("year", "i", "year", py_name="year"),
+        DgsProperty("cluster", "i", "cluster", py_name="cluster"),
+        DgsProperty("iPsensOnly", "i", "iPsensOnly", py_name="iPsensOnly"),
+        DgsProperty("iOneSide", "i", "iOneSide", py_name="iOneSide"),
+        DgsProperty("idynamic", "i", "idynamic", py_name="idynamic"),
+        DgsProperty("n_k", "i", "n_k", py_name="n_k"),
+        DgsProperty("BBFault", "i", "BBFault", py_name="BBFault"),
+        DgsProperty("iNoSupply", "i", "iNoSupply", py_name="iNoSupply"),
+        DgsProperty("order", "r", "order", py_name="order"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("studyTime", "i", "studyTime", py_name="studyTime"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("pCase", "p", "pCase", py_name="pCase"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize ComOutage fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.addoptions: str = ""
+        self.restore: str = ""
+        self.iopt_evts: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.number: int = 0
+        self.year: int = 0
+        self.cluster: int = 0
+        self.iPsensOnly: int = 0
+        self.iOneSide: int = 0
+        self.idynamic: int = 0
+        self.n_k: int = 0
+        self.BBFault: int = 0
+        self.iNoSupply: int = 0
+        self.order: float = 0.0
+        self.gnrl_modif: int = 0
+        self.studyTime: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.pCase: str | None = None
+        self.IntState: List[float | None] = list()
+        self.Elms: List[str | None] = list()
+        self.Nodes: List[str | None] = list()
+        self.Couplers: List[str | None] = list()
+        self.CouplersClose: List[str | None] = list()
+        self.Faults: List[str | None] = list()
+        self.pSWSC: List[str | None] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> ComOutage:
+        """Parse outage state and sparse reference vectors.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed outage.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: ComOutage = super().parse_line(line, header_map)
+        obj.IntState = _parse_dgs_float_vector(parts, header_map, "IntState")
+        obj.Elms = _parse_dgs_reference_vector(parts, header_map, "Elms")
+        obj.Nodes = _parse_dgs_reference_vector(parts, header_map, "Nodes")
+        obj.Couplers = _parse_dgs_reference_vector(parts, header_map, "Couplers")
+        obj.CouplersClose = _parse_dgs_reference_vector(parts, header_map, "CouplersClose")
+        obj.Faults = _parse_dgs_reference_vector(parts, header_map, "Faults")
+        obj.pSWSC = _parse_dgs_reference_vector(parts, header_map, "pSWSC")
+        return obj
+
+class ElmSamp(DGSElement):
+    """PowerFactory ElmSamp settings and associated references."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'iSchemeStatus', 'outserv', 'nphase', 'iInit', 'gnrl_modif', 'fold_id', 'root_id', 'typ_id')
+    element_type = "ElmSamp"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("nphase", "i", "nphase", py_name="nphase"),
+        DgsProperty("iInit", "i", "iInit", py_name="iInit"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("typ_id", "p", "typ_id", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize ElmSamp fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.nphase: int = 0
+        self.iInit: int = 0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.typ_id: str | None = None
+
+
+class RelDispspoly(DGSElement):
+    """PowerFactory RelDispspoly protection settings."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'iSchemeStatus', 'outserv', 'idir', 'iblockconf', 'ioos', 'ipoly', 'iooscrossnum', 'ioosintrip', 'nphases', 'Xmax', 'X1IN', 'Zmax', 'Xmin', 'kxmin', 'Rmax', 'R1IN', 'krmax', 'Rmin', 'krmin', 'phi', 'alpha', 'beta', 'Rtilt', 'krtilt', 'tP1', 'tP2', 'tW', 'tH', 'KX', 'KR', 'dR', 'dX', 'dZ', 'gnrl_modif', 'fold_id', 'root_id', 'typ_id')
+    element_type = "RelDispspoly"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("idir", "i", "idir", py_name="idir"),
+        DgsProperty("iblockconf", "i", "iblockconf", py_name="iblockconf"),
+        DgsProperty("ioos", "i", "ioos", py_name="ioos"),
+        DgsProperty("ipoly", "i", "ipoly", py_name="ipoly"),
+        DgsProperty("iooscrossnum", "i", "iooscrossnum", py_name="iooscrossnum"),
+        DgsProperty("ioosintrip", "i", "ioosintrip", py_name="ioosintrip"),
+        DgsProperty("nphases", "i", "nphases", py_name="nphases"),
+        DgsProperty("Xmax", "r", "Xmax", py_name="Xmax"),
+        DgsProperty("X1IN", "r", "X1IN", py_name="X1IN"),
+        DgsProperty("Zmax", "r", "Zmax", py_name="Zmax"),
+        DgsProperty("Xmin", "r", "Xmin", py_name="Xmin"),
+        DgsProperty("kxmin", "r", "kxmin", py_name="kxmin"),
+        DgsProperty("Rmax", "r", "Rmax", py_name="Rmax"),
+        DgsProperty("R1IN", "r", "R1IN", py_name="R1IN"),
+        DgsProperty("krmax", "r", "krmax", py_name="krmax"),
+        DgsProperty("Rmin", "r", "Rmin", py_name="Rmin"),
+        DgsProperty("krmin", "r", "krmin", py_name="krmin"),
+        DgsProperty("phi", "r", "phi", py_name="phi"),
+        DgsProperty("alpha", "r", "alpha", py_name="alpha"),
+        DgsProperty("beta", "r", "beta", py_name="beta"),
+        DgsProperty("Rtilt", "r", "Rtilt", py_name="Rtilt"),
+        DgsProperty("krtilt", "r", "krtilt", py_name="krtilt"),
+        DgsProperty("tP1", "r", "tP1", py_name="tP1"),
+        DgsProperty("tP2", "r", "tP2", py_name="tP2"),
+        DgsProperty("tW", "r", "tW", py_name="tW"),
+        DgsProperty("tH", "r", "tH", py_name="tH"),
+        DgsProperty("KX", "r", "KX", py_name="KX"),
+        DgsProperty("KR", "r", "KR", py_name="KR"),
+        DgsProperty("dR", "r", "dR", py_name="dR"),
+        DgsProperty("dX", "r", "dX", py_name="dX"),
+        DgsProperty("dZ", "r", "dZ", py_name="dZ"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("typ_id", "p", "typ_id", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize RelDispspoly fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.idir: int = 0
+        self.iblockconf: int = 0
+        self.ioos: int = 0
+        self.ipoly: int = 0
+        self.iooscrossnum: int = 0
+        self.ioosintrip: int = 0
+        self.nphases: int = 0
+        self.Xmax: float = 0.0
+        self.X1IN: float = 0.0
+        self.Zmax: float = 0.0
+        self.Xmin: float = 0.0
+        self.kxmin: float = 0.0
+        self.Rmax: float = 0.0
+        self.R1IN: float = 0.0
+        self.krmax: float = 0.0
+        self.Rmin: float = 0.0
+        self.krmin: float = 0.0
+        self.phi: float = 0.0
+        self.alpha: float = 0.0
+        self.beta: float = 0.0
+        self.Rtilt: float = 0.0
+        self.krtilt: float = 0.0
+        self.tP1: float = 0.0
+        self.tP2: float = 0.0
+        self.tW: float = 0.0
+        self.tH: float = 0.0
+        self.KX: float = 0.0
+        self.KR: float = 0.0
+        self.dR: float = 0.0
+        self.dX: float = 0.0
+        self.dZ: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.typ_id: str | None = None
+
+class TypDispspoly(DGSElement):
+    """PowerFactory TypDispspoly protection settings."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'rXmax', 'rX1IN', 'rZmax', 'rXmin', 'rkxmin', 'rRmax', 'rR1IN', 'rkrmax', 'rRmin', 'rkrmin', 'rphi', 'ralpha', 'rbeta', 'rRtilt', 'rkrtilt', 'rtP1', 'rtP2', 'rtW', 'rtH', 'rKX', 'rKR', 'rdR', 'rdX', 'rdZ', 'riooscrossnum', 'rnphases', 'iSchemeStatus', 'iphases', 'ichatp', 'iRmax', 'iXmin', 'iRmin', 'iRtilt', 'izallblockconf', 'iz1blockconf', 'iz2blockconf', 'ihzonesblockconf', 'ioosconf', 'ioosintripconf', 'ipolyconf', 'Ts', 'Tr', 'Kr', 'gnrl_modif', 'fold_id', 'root_id')
+    element_type = "TypDispspoly"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("rXmax", "a:80", "rXmax", py_name="rXmax"),
+        DgsProperty("rX1IN", "a:80", "rX1IN", py_name="rX1IN"),
+        DgsProperty("rZmax", "a:80", "rZmax", py_name="rZmax"),
+        DgsProperty("rXmin", "a:80", "rXmin", py_name="rXmin"),
+        DgsProperty("rkxmin", "a:80", "rkxmin", py_name="rkxmin"),
+        DgsProperty("rRmax", "a:80", "rRmax", py_name="rRmax"),
+        DgsProperty("rR1IN", "a:80", "rR1IN", py_name="rR1IN"),
+        DgsProperty("rkrmax", "a:80", "rkrmax", py_name="rkrmax"),
+        DgsProperty("rRmin", "a:80", "rRmin", py_name="rRmin"),
+        DgsProperty("rkrmin", "a:80", "rkrmin", py_name="rkrmin"),
+        DgsProperty("rphi", "a:80", "rphi", py_name="rphi"),
+        DgsProperty("ralpha", "a:80", "ralpha", py_name="ralpha"),
+        DgsProperty("rbeta", "a:80", "rbeta", py_name="rbeta"),
+        DgsProperty("rRtilt", "a:80", "rRtilt", py_name="rRtilt"),
+        DgsProperty("rkrtilt", "a:80", "rkrtilt", py_name="rkrtilt"),
+        DgsProperty("rtP1", "a:80", "rtP1", py_name="rtP1"),
+        DgsProperty("rtP2", "a:80", "rtP2", py_name="rtP2"),
+        DgsProperty("rtW", "a:80", "rtW", py_name="rtW"),
+        DgsProperty("rtH", "a:80", "rtH", py_name="rtH"),
+        DgsProperty("rKX", "a:80", "rKX", py_name="rKX"),
+        DgsProperty("rKR", "a:80", "rKR", py_name="rKR"),
+        DgsProperty("rdR", "a:80", "rdR", py_name="rdR"),
+        DgsProperty("rdX", "a:80", "rdX", py_name="rdX"),
+        DgsProperty("rdZ", "a:80", "rdZ", py_name="rdZ"),
+        DgsProperty("riooscrossnum", "a:10", "riooscrossnum", py_name="riooscrossnum"),
+        DgsProperty("rnphases", "a:10", "rnphases", py_name="rnphases"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("iphases", "i", "iphases", py_name="iphases"),
+        DgsProperty("ichatp", "i", "ichatp", py_name="ichatp"),
+        DgsProperty("iRmax", "i", "iRmax", py_name="iRmax"),
+        DgsProperty("iXmin", "i", "iXmin", py_name="iXmin"),
+        DgsProperty("iRmin", "i", "iRmin", py_name="iRmin"),
+        DgsProperty("iRtilt", "i", "iRtilt", py_name="iRtilt"),
+        DgsProperty("izallblockconf", "i", "izallblockconf", py_name="izallblockconf"),
+        DgsProperty("iz1blockconf", "i", "iz1blockconf", py_name="iz1blockconf"),
+        DgsProperty("iz2blockconf", "i", "iz2blockconf", py_name="iz2blockconf"),
+        DgsProperty("ihzonesblockconf", "i", "ihzonesblockconf", py_name="ihzonesblockconf"),
+        DgsProperty("ioosconf", "i", "ioosconf", py_name="ioosconf"),
+        DgsProperty("ioosintripconf", "i", "ioosintripconf", py_name="ioosintripconf"),
+        DgsProperty("ipolyconf", "i", "ipolyconf", py_name="ipolyconf"),
+        DgsProperty("Ts", "r", "Ts", py_name="Ts"),
+        DgsProperty("Tr", "r", "Tr", py_name="Tr"),
+        DgsProperty("Kr", "r", "Kr", py_name="Kr"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize TypDispspoly fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.rXmax: str = ""
+        self.rX1IN: str = ""
+        self.rZmax: str = ""
+        self.rXmin: str = ""
+        self.rkxmin: str = ""
+        self.rRmax: str = ""
+        self.rR1IN: str = ""
+        self.rkrmax: str = ""
+        self.rRmin: str = ""
+        self.rkrmin: str = ""
+        self.rphi: str = ""
+        self.ralpha: str = ""
+        self.rbeta: str = ""
+        self.rRtilt: str = ""
+        self.rkrtilt: str = ""
+        self.rtP1: str = ""
+        self.rtP2: str = ""
+        self.rtW: str = ""
+        self.rtH: str = ""
+        self.rKX: str = ""
+        self.rKR: str = ""
+        self.rdR: str = ""
+        self.rdX: str = ""
+        self.rdZ: str = ""
+        self.riooscrossnum: str = ""
+        self.rnphases: str = ""
+        self.iSchemeStatus: int = 0
+        self.iphases: int = 0
+        self.ichatp: int = 0
+        self.iRmax: int = 0
+        self.iXmin: int = 0
+        self.iRmin: int = 0
+        self.iRtilt: int = 0
+        self.izallblockconf: int = 0
+        self.iz1blockconf: int = 0
+        self.iz2blockconf: int = 0
+        self.ihzonesblockconf: int = 0
+        self.ioosconf: int = 0
+        self.ioosintripconf: int = 0
+        self.ipolyconf: int = 0
+        self.Ts: float = 0.0
+        self.Tr: float = 0.0
+        self.Kr: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+
+class RelFdetabb(DGSElement):
+    """PowerFactory RelFdetabb protection settings."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'PhasePref', 'iSchemeStatus', 'outserv', 'ioverc', 'iimped', 'ivdepoverc', 'shape', 'GndFmode', 'PhSelMode', 'isysstar', 'iPhPhE', 'IPM', 'INM', 'IstartVDep', 'UPEVDep', 'UPPVDep', 'ARGLd', 'RLd', 'X1RvPP', 'X1FwPP', 'X1PP', 'RFPP', 'X1RvPE', 'X1FwPE', 'X0RvPE', 'X0FwPE', 'X0PE', 'RFPE', 'RFRvPP', 'RFRvPE', 'IMinOp', 'IMinOpPP', 'IMinOpPE', 'INReleasePE', 'INBlockPP', 'INmM', 'U0x3M', 'UPNm', 'UPPm', 'INXC', 'tPP', 'tPE', 'X1PE', 'gnrl_modif', 'fold_id', 'root_id', 'typ_id')
+    element_type = "RelFdetabb"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("PhasePref", "a:15", "PhasePref", py_name="PhasePref"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("ioverc", "i", "ioverc", py_name="ioverc"),
+        DgsProperty("iimped", "i", "iimped", py_name="iimped"),
+        DgsProperty("ivdepoverc", "i", "ivdepoverc", py_name="ivdepoverc"),
+        DgsProperty("shape", "i", "shape", py_name="shape"),
+        DgsProperty("GndFmode", "i", "GndFmode", py_name="GndFmode"),
+        DgsProperty("PhSelMode", "i", "PhSelMode", py_name="PhSelMode"),
+        DgsProperty("isysstar", "i", "isysstar", py_name="isysstar"),
+        DgsProperty("iPhPhE", "i", "iPhPhE", py_name="iPhPhE"),
+        DgsProperty("IPM", "r", "IPM", py_name="IPM"),
+        DgsProperty("INM", "r", "INM", py_name="INM"),
+        DgsProperty("IstartVDep", "r", "IstartVDep", py_name="IstartVDep"),
+        DgsProperty("UPEVDep", "r", "UPEVDep", py_name="UPEVDep"),
+        DgsProperty("UPPVDep", "r", "UPPVDep", py_name="UPPVDep"),
+        DgsProperty("ARGLd", "r", "ARGLd", py_name="ARGLd"),
+        DgsProperty("RLd", "r", "RLd", py_name="RLd"),
+        DgsProperty("X1RvPP", "r", "X1RvPP", py_name="X1RvPP"),
+        DgsProperty("X1FwPP", "r", "X1FwPP", py_name="X1FwPP"),
+        DgsProperty("X1PP", "r", "X1PP", py_name="X1PP"),
+        DgsProperty("RFPP", "r", "RFPP", py_name="RFPP"),
+        DgsProperty("X1RvPE", "r", "X1RvPE", py_name="X1RvPE"),
+        DgsProperty("X1FwPE", "r", "X1FwPE", py_name="X1FwPE"),
+        DgsProperty("X0RvPE", "r", "X0RvPE", py_name="X0RvPE"),
+        DgsProperty("X0FwPE", "r", "X0FwPE", py_name="X0FwPE"),
+        DgsProperty("X0PE", "r", "X0PE", py_name="X0PE"),
+        DgsProperty("RFPE", "r", "RFPE", py_name="RFPE"),
+        DgsProperty("RFRvPP", "r", "RFRvPP", py_name="RFRvPP"),
+        DgsProperty("RFRvPE", "r", "RFRvPE", py_name="RFRvPE"),
+        DgsProperty("IMinOp", "r", "IMinOp", py_name="IMinOp"),
+        DgsProperty("IMinOpPP", "r", "IMinOpPP", py_name="IMinOpPP"),
+        DgsProperty("IMinOpPE", "r", "IMinOpPE", py_name="IMinOpPE"),
+        DgsProperty("INReleasePE", "r", "INReleasePE", py_name="INReleasePE"),
+        DgsProperty("INBlockPP", "r", "INBlockPP", py_name="INBlockPP"),
+        DgsProperty("INmM", "r", "INmM", py_name="INmM"),
+        DgsProperty("U0x3M", "r", "U0x3M", py_name="U0x3M"),
+        DgsProperty("UPNm", "r", "UPNm", py_name="UPNm"),
+        DgsProperty("UPPm", "r", "UPPm", py_name="UPPm"),
+        DgsProperty("INXC", "r", "INXC", py_name="INXC"),
+        DgsProperty("tPP", "r", "tPP", py_name="tPP"),
+        DgsProperty("tPE", "r", "tPE", py_name="tPE"),
+        DgsProperty("X1PE", "r", "X1PE", py_name="X1PE"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("typ_id", "p", "typ_id", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize RelFdetabb fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.PhasePref: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.ioverc: int = 0
+        self.iimped: int = 0
+        self.ivdepoverc: int = 0
+        self.shape: int = 0
+        self.GndFmode: int = 0
+        self.PhSelMode: int = 0
+        self.isysstar: int = 0
+        self.iPhPhE: int = 0
+        self.IPM: float = 0.0
+        self.INM: float = 0.0
+        self.IstartVDep: float = 0.0
+        self.UPEVDep: float = 0.0
+        self.UPPVDep: float = 0.0
+        self.ARGLd: float = 0.0
+        self.RLd: float = 0.0
+        self.X1RvPP: float = 0.0
+        self.X1FwPP: float = 0.0
+        self.X1PP: float = 0.0
+        self.RFPP: float = 0.0
+        self.X1RvPE: float = 0.0
+        self.X1FwPE: float = 0.0
+        self.X0RvPE: float = 0.0
+        self.X0FwPE: float = 0.0
+        self.X0PE: float = 0.0
+        self.RFPE: float = 0.0
+        self.RFRvPP: float = 0.0
+        self.RFRvPE: float = 0.0
+        self.IMinOp: float = 0.0
+        self.IMinOpPP: float = 0.0
+        self.IMinOpPE: float = 0.0
+        self.INReleasePE: float = 0.0
+        self.INBlockPP: float = 0.0
+        self.INmM: float = 0.0
+        self.U0x3M: float = 0.0
+        self.UPNm: float = 0.0
+        self.UPPm: float = 0.0
+        self.INXC: float = 0.0
+        self.tPP: float = 0.0
+        self.tPE: float = 0.0
+        self.X1PE: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.typ_id: str | None = None
+
+class TypFdetabb(DGSElement):
+    """PowerFactory TypFdetabb protection settings."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'rIPM', 'rINM', 'rIstartVDep', 'rUPEVDep', 'rUPPVDep', 'rARGLd', 'rRLd', 'rX1RvPP', 'rX1FwPP', 'rX1PP', 'rRFPP', 'rX1RvPE', 'rX1FwPE', 'rX0RvPE', 'rX0FwPE', 'rX0PE', 'rRFPE', 'rRFRvPP', 'rRFRvPE', 'rIMinOp', 'rIMinOpPP', 'rIMinOpPE', 'rINReleasePE', 'rINBlockPP', 'rINmM', 'rU0x3M', 'rUPNm', 'rUPPm', 'rINXC', 'rtPP', 'rtPE', 'prodname', 'rX1PE', 'iSchemeStatus', 'model', 'KrI', 'KrIs', 'KrU', 'KrUs', 'KrRX', 'Ts', 'Tr', 'gnrl_modif', 'fold_id', 'root_id')
+    element_type = "TypFdetabb"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("rIPM", "a:80", "rIPM", py_name="rIPM"),
+        DgsProperty("rINM", "a:80", "rINM", py_name="rINM"),
+        DgsProperty("rIstartVDep", "a:80", "rIstartVDep", py_name="rIstartVDep"),
+        DgsProperty("rUPEVDep", "a:80", "rUPEVDep", py_name="rUPEVDep"),
+        DgsProperty("rUPPVDep", "a:80", "rUPPVDep", py_name="rUPPVDep"),
+        DgsProperty("rARGLd", "a:80", "rARGLd", py_name="rARGLd"),
+        DgsProperty("rRLd", "a:80", "rRLd", py_name="rRLd"),
+        DgsProperty("rX1RvPP", "a:80", "rX1RvPP", py_name="rX1RvPP"),
+        DgsProperty("rX1FwPP", "a:80", "rX1FwPP", py_name="rX1FwPP"),
+        DgsProperty("rX1PP", "a:80", "rX1PP", py_name="rX1PP"),
+        DgsProperty("rRFPP", "a:80", "rRFPP", py_name="rRFPP"),
+        DgsProperty("rX1RvPE", "a:80", "rX1RvPE", py_name="rX1RvPE"),
+        DgsProperty("rX1FwPE", "a:80", "rX1FwPE", py_name="rX1FwPE"),
+        DgsProperty("rX0RvPE", "a:80", "rX0RvPE", py_name="rX0RvPE"),
+        DgsProperty("rX0FwPE", "a:80", "rX0FwPE", py_name="rX0FwPE"),
+        DgsProperty("rX0PE", "a:80", "rX0PE", py_name="rX0PE"),
+        DgsProperty("rRFPE", "a:80", "rRFPE", py_name="rRFPE"),
+        DgsProperty("rRFRvPP", "a:80", "rRFRvPP", py_name="rRFRvPP"),
+        DgsProperty("rRFRvPE", "a:80", "rRFRvPE", py_name="rRFRvPE"),
+        DgsProperty("rIMinOp", "a:80", "rIMinOp", py_name="rIMinOp"),
+        DgsProperty("rIMinOpPP", "a:80", "rIMinOpPP", py_name="rIMinOpPP"),
+        DgsProperty("rIMinOpPE", "a:80", "rIMinOpPE", py_name="rIMinOpPE"),
+        DgsProperty("rINReleasePE", "a:80", "rINReleasePE", py_name="rINReleasePE"),
+        DgsProperty("rINBlockPP", "a:80", "rINBlockPP", py_name="rINBlockPP"),
+        DgsProperty("rINmM", "a:80", "rINmM", py_name="rINmM"),
+        DgsProperty("rU0x3M", "a:80", "rU0x3M", py_name="rU0x3M"),
+        DgsProperty("rUPNm", "a:80", "rUPNm", py_name="rUPNm"),
+        DgsProperty("rUPPm", "a:80", "rUPPm", py_name="rUPPm"),
+        DgsProperty("rINXC", "a:80", "rINXC", py_name="rINXC"),
+        DgsProperty("rtPP", "a:80", "rtPP", py_name="rtPP"),
+        DgsProperty("rtPE", "a:80", "rtPE", py_name="rtPE"),
+        DgsProperty("prodname", "a:20", "prodname", py_name="prodname"),
+        DgsProperty("rX1PE", "a:80", "rX1PE", py_name="rX1PE"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("model", "i", "model", py_name="model"),
+        DgsProperty("KrI", "r", "KrI", py_name="KrI"),
+        DgsProperty("KrIs", "r", "KrIs", py_name="KrIs"),
+        DgsProperty("KrU", "r", "KrU", py_name="KrU"),
+        DgsProperty("KrUs", "r", "KrUs", py_name="KrUs"),
+        DgsProperty("KrRX", "r", "KrRX", py_name="KrRX"),
+        DgsProperty("Ts", "r", "Ts", py_name="Ts"),
+        DgsProperty("Tr", "r", "Tr", py_name="Tr"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize TypFdetabb fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.rIPM: str = ""
+        self.rINM: str = ""
+        self.rIstartVDep: str = ""
+        self.rUPEVDep: str = ""
+        self.rUPPVDep: str = ""
+        self.rARGLd: str = ""
+        self.rRLd: str = ""
+        self.rX1RvPP: str = ""
+        self.rX1FwPP: str = ""
+        self.rX1PP: str = ""
+        self.rRFPP: str = ""
+        self.rX1RvPE: str = ""
+        self.rX1FwPE: str = ""
+        self.rX0RvPE: str = ""
+        self.rX0FwPE: str = ""
+        self.rX0PE: str = ""
+        self.rRFPE: str = ""
+        self.rRFRvPP: str = ""
+        self.rRFRvPE: str = ""
+        self.rIMinOp: str = ""
+        self.rIMinOpPP: str = ""
+        self.rIMinOpPE: str = ""
+        self.rINReleasePE: str = ""
+        self.rINBlockPP: str = ""
+        self.rINmM: str = ""
+        self.rU0x3M: str = ""
+        self.rUPNm: str = ""
+        self.rUPPm: str = ""
+        self.rINXC: str = ""
+        self.rtPP: str = ""
+        self.rtPE: str = ""
+        self.prodname: str = ""
+        self.rX1PE: str = ""
+        self.iSchemeStatus: int = 0
+        self.model: int = 0
+        self.KrI: float = 0.0
+        self.KrIs: float = 0.0
+        self.KrU: float = 0.0
+        self.KrUs: float = 0.0
+        self.KrRX: float = 0.0
+        self.Ts: float = 0.0
+        self.Tr: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+
+class RelSeldir(DGSElement):
+    """PowerFactory RelSeldir protection settings."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'ORDER', 'DIR1', 'DIR2', 'DIR3', 'DIR4', 'DIR5', 'ELOP', 's51PTC', 's51NTC', 's51QTC', 'iSchemeStatus', 'outserv', 's3PVOLT', 'E32IV', 's50P32P', 's50GFP', 's50GRP', 'Z0F', 'Z0R', 'Z0', 'phi0', 's50LP', 'a0', 's50QF', 's50QR', 'Z2F', 'Z2R', 'Zm', 'phi', 'a2', 'k2', 'gnrl_modif', 'fold_id', 'root_id', 'typ_id')
+    element_type = "RelSeldir"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("ORDER", "a:15", "ORDER", py_name="ORDER"),
+        DgsProperty("DIR1", "a:7", "DIR1", py_name="DIR1"),
+        DgsProperty("DIR2", "a:7", "DIR2", py_name="DIR2"),
+        DgsProperty("DIR3", "a:7", "DIR3", py_name="DIR3"),
+        DgsProperty("DIR4", "a:7", "DIR4", py_name="DIR4"),
+        DgsProperty("DIR5", "a:7", "DIR5", py_name="DIR5"),
+        DgsProperty("ELOP", "a:2", "ELOP", py_name="ELOP"),
+        DgsProperty("s51PTC", "a:4", "s51PTC", py_name="s51PTC"),
+        DgsProperty("s51NTC", "a:4", "s51NTC", py_name="s51NTC"),
+        DgsProperty("s51QTC", "a:4", "s51QTC", py_name="s51QTC"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("s3PVOLT", "i", "s3PVOLT", py_name="s3PVOLT"),
+        DgsProperty("E32IV", "i", "E32IV", py_name="E32IV"),
+        DgsProperty("s50P32P", "r", "s50P32P", py_name="s50P32P"),
+        DgsProperty("s50GFP", "r", "s50GFP", py_name="s50GFP"),
+        DgsProperty("s50GRP", "r", "s50GRP", py_name="s50GRP"),
+        DgsProperty("Z0F", "r", "Z0F", py_name="Z0F"),
+        DgsProperty("Z0R", "r", "Z0R", py_name="Z0R"),
+        DgsProperty("Z0", "r", "Z0", py_name="Z0"),
+        DgsProperty("phi0", "r", "phi0", py_name="phi0"),
+        DgsProperty("s50LP", "r", "s50LP", py_name="s50LP"),
+        DgsProperty("a0", "r", "a0", py_name="a0"),
+        DgsProperty("s50QF", "r", "s50QF", py_name="s50QF"),
+        DgsProperty("s50QR", "r", "s50QR", py_name="s50QR"),
+        DgsProperty("Z2F", "r", "Z2F", py_name="Z2F"),
+        DgsProperty("Z2R", "r", "Z2R", py_name="Z2R"),
+        DgsProperty("Zm", "r", "Zm", py_name="Zm"),
+        DgsProperty("phi", "r", "phi", py_name="phi"),
+        DgsProperty("a2", "r", "a2", py_name="a2"),
+        DgsProperty("k2", "r", "k2", py_name="k2"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("typ_id", "p", "typ_id", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize RelSeldir fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.ORDER: str = ""
+        self.DIR1: str = ""
+        self.DIR2: str = ""
+        self.DIR3: str = ""
+        self.DIR4: str = ""
+        self.DIR5: str = ""
+        self.ELOP: str = ""
+        self.s51PTC: str = ""
+        self.s51NTC: str = ""
+        self.s51QTC: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.s3PVOLT: int = 0
+        self.E32IV: int = 0
+        self.s50P32P: float = 0.0
+        self.s50GFP: float = 0.0
+        self.s50GRP: float = 0.0
+        self.Z0F: float = 0.0
+        self.Z0R: float = 0.0
+        self.Z0: float = 0.0
+        self.phi0: float = 0.0
+        self.s50LP: float = 0.0
+        self.a0: float = 0.0
+        self.s50QF: float = 0.0
+        self.s50QR: float = 0.0
+        self.Z2F: float = 0.0
+        self.Z2R: float = 0.0
+        self.Zm: float = 0.0
+        self.phi: float = 0.0
+        self.a2: float = 0.0
+        self.k2: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.typ_id: str | None = None
+
+class TypSeldir(DGSElement):
+    """PowerFactory TypSeldir protection settings."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'relaymodel', 'dir1pos', 'dir2pos', 'dir3pos', 'dir4pos', 'dir5pos', 'rs50P32P', 'rs50GFP', 'rs50GRP', 'rZ0F', 'rZ0R', 'rZ0', 'rphi0', 'rs50LP', 'ra0', 'rs50QF', 'rs50QR', 'rZ2F', 'rZ2R', 'rZm', 'rphi', 'ra2', 'rk2', 'iSchemeStatus', 'Ts', 'gnrl_modif', 'fold_id', 'root_id')
+    element_type = "TypSeldir"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("relaymodel", "a:20", "relaymodel", py_name="relaymodel"),
+        DgsProperty("dir1pos", "a:20", "dir1pos", py_name="dir1pos"),
+        DgsProperty("dir2pos", "a:20", "dir2pos", py_name="dir2pos"),
+        DgsProperty("dir3pos", "a:20", "dir3pos", py_name="dir3pos"),
+        DgsProperty("dir4pos", "a:20", "dir4pos", py_name="dir4pos"),
+        DgsProperty("dir5pos", "a:20", "dir5pos", py_name="dir5pos"),
+        DgsProperty("rs50P32P", "a:80", "rs50P32P", py_name="rs50P32P"),
+        DgsProperty("rs50GFP", "a:80", "rs50GFP", py_name="rs50GFP"),
+        DgsProperty("rs50GRP", "a:80", "rs50GRP", py_name="rs50GRP"),
+        DgsProperty("rZ0F", "a:80", "rZ0F", py_name="rZ0F"),
+        DgsProperty("rZ0R", "a:80", "rZ0R", py_name="rZ0R"),
+        DgsProperty("rZ0", "a:80", "rZ0", py_name="rZ0"),
+        DgsProperty("rphi0", "a:80", "rphi0", py_name="rphi0"),
+        DgsProperty("rs50LP", "a:80", "rs50LP", py_name="rs50LP"),
+        DgsProperty("ra0", "a:80", "ra0", py_name="ra0"),
+        DgsProperty("rs50QF", "a:80", "rs50QF", py_name="rs50QF"),
+        DgsProperty("rs50QR", "a:80", "rs50QR", py_name="rs50QR"),
+        DgsProperty("rZ2F", "a:80", "rZ2F", py_name="rZ2F"),
+        DgsProperty("rZ2R", "a:80", "rZ2R", py_name="rZ2R"),
+        DgsProperty("rZm", "a:80", "rZm", py_name="rZm"),
+        DgsProperty("rphi", "a:80", "rphi", py_name="rphi"),
+        DgsProperty("ra2", "a:80", "ra2", py_name="ra2"),
+        DgsProperty("rk2", "a:80", "rk2", py_name="rk2"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("Ts", "r", "Ts", py_name="Ts"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize TypSeldir fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.relaymodel: str = ""
+        self.dir1pos: str = ""
+        self.dir2pos: str = ""
+        self.dir3pos: str = ""
+        self.dir4pos: str = ""
+        self.dir5pos: str = ""
+        self.rs50P32P: str = ""
+        self.rs50GFP: str = ""
+        self.rs50GRP: str = ""
+        self.rZ0F: str = ""
+        self.rZ0R: str = ""
+        self.rZ0: str = ""
+        self.rphi0: str = ""
+        self.rs50LP: str = ""
+        self.ra0: str = ""
+        self.rs50QF: str = ""
+        self.rs50QR: str = ""
+        self.rZ2F: str = ""
+        self.rZ2R: str = ""
+        self.rZm: str = ""
+        self.rphi: str = ""
+        self.ra2: str = ""
+        self.rk2: str = ""
+        self.iSchemeStatus: int = 0
+        self.Ts: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+
+
+class RelRecl(DGSElement):
+    """PowerFactory recloser element and its logic settings."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'iSchemeStatus', 'outserv', 'reclnotactive', 'grtripblock', 'SEFtripblock', 'TCC1op', 'oplockout', 'seqaccessory', 'maxseqcpsno', 'groundtripprec', 'SEFtriptolock', 'fasttripdisabl', 'fasttripdislock', 'hctrip1enable', 'hctrip2enable', 'hctrip3enable', 'hctrip4enable', 'hctrip5enable', 'hcl1active', 'hcl2active', 'hcl3active', 'hcl4active', 'clenable', 'cltripstolockout', 'operationmode', 'starttimeframe', 'resettime', 'recltime1', 'recltime11ph', 'recltime2', 'recltime3', 'recltime4', 'recltime5', 'closingcomtime', 'clactivationt', 'clrecloseinterval', 'gnrl_modif', 'fold_id', 'root_id', 'typ_id', 'ilogic')
+    element_type = "RelRecl"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "outserv", py_name="outserv"),
+        DgsProperty("reclnotactive", "i", "reclnotactive", py_name="reclnotactive"),
+        DgsProperty("grtripblock", "i", "grtripblock", py_name="grtripblock"),
+        DgsProperty("SEFtripblock", "i", "SEFtripblock", py_name="SEFtripblock"),
+        DgsProperty("TCC1op", "i", "TCC1op", py_name="TCC1op"),
+        DgsProperty("oplockout", "i", "oplockout", py_name="oplockout"),
+        DgsProperty("seqaccessory", "i", "seqaccessory", py_name="seqaccessory"),
+        DgsProperty("maxseqcpsno", "i", "maxseqcpsno", py_name="maxseqcpsno"),
+        DgsProperty("groundtripprec", "i", "groundtripprec", py_name="groundtripprec"),
+        DgsProperty("SEFtriptolock", "i", "SEFtriptolock", py_name="SEFtriptolock"),
+        DgsProperty("fasttripdisabl", "i", "fasttripdisabl", py_name="fasttripdisabl"),
+        DgsProperty("fasttripdislock", "i", "fasttripdislock", py_name="fasttripdislock"),
+        DgsProperty("hctrip1enable", "i", "hctrip1enable", py_name="hctrip1enable"),
+        DgsProperty("hctrip2enable", "i", "hctrip2enable", py_name="hctrip2enable"),
+        DgsProperty("hctrip3enable", "i", "hctrip3enable", py_name="hctrip3enable"),
+        DgsProperty("hctrip4enable", "i", "hctrip4enable", py_name="hctrip4enable"),
+        DgsProperty("hctrip5enable", "i", "hctrip5enable", py_name="hctrip5enable"),
+        DgsProperty("hcl1active", "i", "hcl1active", py_name="hcl1active"),
+        DgsProperty("hcl2active", "i", "hcl2active", py_name="hcl2active"),
+        DgsProperty("hcl3active", "i", "hcl3active", py_name="hcl3active"),
+        DgsProperty("hcl4active", "i", "hcl4active", py_name="hcl4active"),
+        DgsProperty("clenable", "i", "clenable", py_name="clenable"),
+        DgsProperty("cltripstolockout", "i", "cltripstolockout", py_name="cltripstolockout"),
+        DgsProperty("operationmode", "i", "operationmode", py_name="operationmode"),
+        DgsProperty("starttimeframe", "i", "starttimeframe", py_name="starttimeframe"),
+        DgsProperty("resettime", "r", "resettime", py_name="resettime"),
+        DgsProperty("recltime1", "r", "recltime1", py_name="recltime1"),
+        DgsProperty("recltime11ph", "r", "recltime11ph", py_name="recltime11ph"),
+        DgsProperty("recltime2", "r", "recltime2", py_name="recltime2"),
+        DgsProperty("recltime3", "r", "recltime3", py_name="recltime3"),
+        DgsProperty("recltime4", "r", "recltime4", py_name="recltime4"),
+        DgsProperty("recltime5", "r", "recltime5", py_name="recltime5"),
+        DgsProperty("closingcomtime", "r", "closingcomtime", py_name="closingcomtime"),
+        DgsProperty("clactivationt", "r", "clactivationt", py_name="clactivationt"),
+        DgsProperty("clrecloseinterval", "r", "clrecloseinterval", py_name="clrecloseinterval"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("typ_id", "p", "typ_id", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the RelRecl settings.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.reclnotactive: int = 0
+        self.grtripblock: int = 0
+        self.SEFtripblock: int = 0
+        self.TCC1op: int = 0
+        self.oplockout: int = 0
+        self.seqaccessory: int = 0
+        self.maxseqcpsno: int = 0
+        self.groundtripprec: int = 0
+        self.SEFtriptolock: int = 0
+        self.fasttripdisabl: int = 0
+        self.fasttripdislock: int = 0
+        self.hctrip1enable: int = 0
+        self.hctrip2enable: int = 0
+        self.hctrip3enable: int = 0
+        self.hctrip4enable: int = 0
+        self.hctrip5enable: int = 0
+        self.hcl1active: int = 0
+        self.hcl2active: int = 0
+        self.hcl3active: int = 0
+        self.hcl4active: int = 0
+        self.clenable: int = 0
+        self.cltripstolockout: int = 0
+        self.operationmode: int = 0
+        self.starttimeframe: int = 0
+        self.resettime: float = 0.0
+        self.recltime1: float = 0.0
+        self.recltime11ph: float = 0.0
+        self.recltime2: float = 0.0
+        self.recltime3: float = 0.0
+        self.recltime4: float = 0.0
+        self.recltime5: float = 0.0
+        self.closingcomtime: float = 0.0
+        self.clactivationt: float = 0.0
+        self.clrecloseinterval: float = 0.0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.typ_id: str | None = None
+        self.ilogic: List[List[float | None]] = list()
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> RelRecl:
+        """Parse the logic matrix and associated text.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed recloser.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: RelRecl = super().parse_line(line, header_map)
+        rows: int = _parse_dgs_size(_dgs_get(parts, header_map, "ilogic:SIZEROW"))
+        columns: int = _parse_dgs_size(_dgs_get(parts, header_map, "ilogic:SIZECOL"))
+        if rows <= len(header_map) and columns <= len(header_map):
+            obj.ilogic = _parse_dgs_real_matrix(parts, header_map, "ilogic")
+        else:
+            pass
+        return obj
+
+class TypRecl(DGSElement):
+    """PowerFactory recloser type and its logic settings."""
+
+    __slots__ = ('ID', 'loc_name', 'chr_name', 'for_name', 'dat_src', 'gnrl_modby', 'atype', 'rTCC1op', 'roplockout', 'rresettime', 'rrecltime1', 'rrecltime11ph', 'rrecltime2', 'rrecltime3', 'rrecltime4', 'rrecltime5', 'rclosingcomtime', 'rmaxseqcpsno', 'rSEFtriptolock', 'rfasttripdislock', 'rclactivationt', 'rcltripstolockout', 'rclrecloseinterval', 'iSchemeStatus', 'groundlogic', 'rresettimeunit', 'rrecltime1unit', 'rrecltime11phunit', 'rrecltime2unit', 'rrecltime3unit', 'rrecltime4unit', 'rrecltime5unit', 'rclosingcomtimeunit', 'rclactivationtunit', 'rclrecloseintervalunit', 'gnrl_modif', 'fold_id', 'root_id', 'prefblock', 'ilogicpos', 'blockid')
+    element_type = "TypRecl"
+    properties_list = [
+        DgsProperty("ID", "a:40", "ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("atype", "a:20", "atype", py_name="atype"),
+        DgsProperty("rTCC1op", "a:15", "rTCC1op", py_name="rTCC1op"),
+        DgsProperty("roplockout", "a:15", "roplockout", py_name="roplockout"),
+        DgsProperty("rresettime", "a:15", "rresettime", py_name="rresettime"),
+        DgsProperty("rrecltime1", "a:15", "rrecltime1", py_name="rrecltime1"),
+        DgsProperty("rrecltime11ph", "a:15", "rrecltime11ph", py_name="rrecltime11ph"),
+        DgsProperty("rrecltime2", "a:15", "rrecltime2", py_name="rrecltime2"),
+        DgsProperty("rrecltime3", "a:15", "rrecltime3", py_name="rrecltime3"),
+        DgsProperty("rrecltime4", "a:15", "rrecltime4", py_name="rrecltime4"),
+        DgsProperty("rrecltime5", "a:15", "rrecltime5", py_name="rrecltime5"),
+        DgsProperty("rclosingcomtime", "a:15", "rclosingcomtime", py_name="rclosingcomtime"),
+        DgsProperty("rmaxseqcpsno", "a:15", "rmaxseqcpsno", py_name="rmaxseqcpsno"),
+        DgsProperty("rSEFtriptolock", "a:15", "rSEFtriptolock", py_name="rSEFtriptolock"),
+        DgsProperty("rfasttripdislock", "a:15", "rfasttripdislock", py_name="rfasttripdislock"),
+        DgsProperty("rclactivationt", "a:15", "rclactivationt", py_name="rclactivationt"),
+        DgsProperty("rcltripstolockout", "a:15", "rcltripstolockout", py_name="rcltripstolockout"),
+        DgsProperty("rclrecloseinterval", "a:15", "rclrecloseinterval", py_name="rclrecloseinterval"),
+        DgsProperty("iSchemeStatus", "i", "iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("groundlogic", "i", "groundlogic", py_name="groundlogic"),
+        DgsProperty("rresettimeunit", "i", "rresettimeunit", py_name="rresettimeunit"),
+        DgsProperty("rrecltime1unit", "i", "rrecltime1unit", py_name="rrecltime1unit"),
+        DgsProperty("rrecltime11phunit", "i", "rrecltime11phunit", py_name="rrecltime11phunit"),
+        DgsProperty("rrecltime2unit", "i", "rrecltime2unit", py_name="rrecltime2unit"),
+        DgsProperty("rrecltime3unit", "i", "rrecltime3unit", py_name="rrecltime3unit"),
+        DgsProperty("rrecltime4unit", "i", "rrecltime4unit", py_name="rrecltime4unit"),
+        DgsProperty("rrecltime5unit", "i", "rrecltime5unit", py_name="rrecltime5unit"),
+        DgsProperty("rclosingcomtimeunit", "i", "rclosingcomtimeunit", py_name="rclosingcomtimeunit"),
+        DgsProperty("rclactivationtunit", "i", "rclactivationtunit", py_name="rclactivationtunit"),
+        DgsProperty("rclrecloseintervalunit", "i", "rclrecloseintervalunit", py_name="rclrecloseintervalunit"),
+        DgsProperty("gnrl_modif", "i", "gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("fold_id", "p", "fold_id", py_name="fold_id"),
+        DgsProperty("root_id", "p", "root_id", py_name="root_id"),
+        DgsProperty("prefblock", "p", "prefblock", py_name="prefblock"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the TypRecl settings.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.atype: str = ""
+        self.rTCC1op: str = ""
+        self.roplockout: str = ""
+        self.rresettime: str = ""
+        self.rrecltime1: str = ""
+        self.rrecltime11ph: str = ""
+        self.rrecltime2: str = ""
+        self.rrecltime3: str = ""
+        self.rrecltime4: str = ""
+        self.rrecltime5: str = ""
+        self.rclosingcomtime: str = ""
+        self.rmaxseqcpsno: str = ""
+        self.rSEFtriptolock: str = ""
+        self.rfasttripdislock: str = ""
+        self.rclactivationt: str = ""
+        self.rcltripstolockout: str = ""
+        self.rclrecloseinterval: str = ""
+        self.iSchemeStatus: int = 0
+        self.groundlogic: int = 0
+        self.rresettimeunit: int = 0
+        self.rrecltime1unit: int = 0
+        self.rrecltime11phunit: int = 0
+        self.rrecltime2unit: int = 0
+        self.rrecltime3unit: int = 0
+        self.rrecltime4unit: int = 0
+        self.rrecltime5unit: int = 0
+        self.rclosingcomtimeunit: int = 0
+        self.rclactivationtunit: int = 0
+        self.rclrecloseintervalunit: int = 0
+        self.gnrl_modif: int = 0
+        self.fold_id: str | None = None
+        self.root_id: str | None = None
+        self.prefblock: str | None = None
+        self.ilogicpos: List[List[float | None]] = list()
+        self.blockid: str = ""
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> TypRecl:
+        """Parse the logic matrix and associated text.
+
+        :param line: DGS record.
+        :param header_map: Column names and their indices.
+        :return: Parsed recloser.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: TypRecl = super().parse_line(line, header_map)
+        rows: int = _parse_dgs_size(_dgs_get(parts, header_map, "ilogicpos:SIZEROW"))
+        columns: int = _parse_dgs_size(_dgs_get(parts, header_map, "ilogicpos:SIZECOL"))
+        if rows <= len(header_map) and columns <= len(header_map):
+            obj.ilogicpos = _parse_dgs_real_matrix(parts, header_map, "ilogicpos")
+        else:
+            pass
+        blockid: str | None = _parse_dgs_string_vector(parts, header_map, "blockid")
+        if blockid is not None:
+            obj.blockid = blockid
+        else:
+            pass
+        return obj
+
+
+class RelFrq(DGSElement):
+    """PowerFactory frequency protection element."""
+
+    __slots__ = ("root_id", "ID", "loc_name", "fold_id", "chr_name", "for_name", "outserv", "typ_id",
+                 "Fset", "dFset", "Tdel", "Ksample")
+    element_type = "RelFrq"
+    properties_list = [
+        DgsProperty("root_id", "p", "Source object", py_name="root_id", optional=True),
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("outserv", "i", "Out of service", py_name="outserv"),
+        DgsProperty("typ_id", "p", "Protection type", py_name="typ_id"),
+        DgsProperty("Fset", "r", "Frequency setting", py_name="Fset"),
+        DgsProperty("dFset", "r", "Frequency change setting", py_name="dFset"),
+        DgsProperty("Tdel", "r", "Time delay", py_name="Tdel"),
+        DgsProperty("Ksample", "r", "Sampling setting", py_name="Ksample"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the frequency protection fields.
+
+        :return: None.
+        """
+        self.root_id: str | None = None
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.outserv: int = 0
+        self.typ_id: str = ""
+        self.Fset: float = 0.0
+        self.dFset: float = 0.0
+        self.Tdel: float = 0.0
+        self.Ksample: float = 0.0
+
+
+class TypFrq(DGSElement):
+    """PowerFactory frequency protection type."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "rFset", "rdFset", "rKsample",
+                 "rTdel", "itype", "triggertype", "ireset", "iunitt", "iunitf", "iunitdf", "iNegatedfdt", "Tres")
+    element_type = "TypFrq"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object ID", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("rFset", "a:80", "Frequency setting expression", py_name="rFset"),
+        DgsProperty("rdFset", "a:80", "Frequency change setting expression", py_name="rdFset"),
+        DgsProperty("rKsample", "a:80", "Sampling setting expression", py_name="rKsample"),
+        DgsProperty("rTdel", "a:80", "Time delay expression", py_name="rTdel"),
+        DgsProperty("itype", "i", "Protection type", py_name="itype"),
+        DgsProperty("triggertype", "i", "Trigger type", py_name="triggertype"),
+        DgsProperty("ireset", "i", "Reset option", py_name="ireset"),
+        DgsProperty("iunitt", "i", "Time unit option", py_name="iunitt"),
+        DgsProperty("iunitf", "i", "Frequency unit option", py_name="iunitf"),
+        DgsProperty("iunitdf", "i", "Frequency change unit option", py_name="iunitdf"),
+        DgsProperty("iNegatedfdt", "i", "Frequency derivative option", py_name="iNegatedfdt"),
+        DgsProperty("Tres", "r", "Reset time", py_name="Tres"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the frequency protection type fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.rFset: str = ""
+        self.rdFset: str = ""
+        self.rKsample: str = ""
+        self.rTdel: str = ""
+        self.itype: int = 0
+        self.triggertype: int = 0
+        self.ireset: int = 0
+        self.iunitt: int = 0
+        self.iunitf: int = 0
+        self.iunitdf: int = 0
+        self.iNegatedfdt: int = 0
+        self.Tres: float = 0.0
+
+
 class RelFuse(DGSElement):
     __slots__ = (
         "ID",
@@ -4700,7 +14454,7 @@ class StaVmea(DGSElement):
     materialized as a second network device.
     """
 
-    __slots__ = (
+    __slots__ = ("root_id",
         "ID", "OP", "loc_name", "fold_id", "chr_name", "pbusbar",
         "pbusbar2", "outserv", "i_mode", "iOutput", "iUdcOutput",
         "iFreq", "freqOutput", "nominalFreq", "meatech", "nphase",
@@ -4710,6 +14464,7 @@ class StaVmea(DGSElement):
 
     element_type = "StaVmea"
     properties_list = [
+        DgsProperty("root_id", "p", "Source object", py_name="root_id", optional=True),
         DgsProperty("FID", "a:40", "Unique identifier", py_name="ID"),
         DgsProperty("OP", "a:1", "DGS operation marker", py_name="OP"),
         DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
@@ -4741,6 +14496,7 @@ class StaVmea(DGSElement):
 
         :return: None.
         """
+        self.root_id: str | None = None
         self.ID: str = ""
         self.OP: str = ""
         self.loc_name: str = ""
@@ -4772,7 +14528,7 @@ class StaVmea(DGSElement):
 class StaImea(DGSElement):
     """Represent one native current-measurement object."""
 
-    __slots__ = (
+    __slots__ = ("root_id",
         "ID", "OP", "loc_name", "fold_id", "chr_name", "pcubic",
         "outserv", "i_mode", "iOutput", "Inom", "nominalFreq",
         "nphase", "it2p", "samplingFreq", "samplesPerPeriod",
@@ -4781,6 +14537,7 @@ class StaImea(DGSElement):
 
     element_type = "StaImea"
     properties_list = [
+        DgsProperty("root_id", "p", "Source object", py_name="root_id", optional=True),
         DgsProperty("FID", "a:40", "Unique identifier", py_name="ID"),
         DgsProperty("OP", "a:1", "DGS operation marker", py_name="OP"),
         DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
@@ -4807,6 +14564,7 @@ class StaImea(DGSElement):
 
         :return: None.
         """
+        self.root_id: str | None = None
         self.ID: str = ""
         self.OP: str = ""
         self.loc_name: str = ""
@@ -4833,7 +14591,7 @@ class StaImea(DGSElement):
 class StaPqmea(DGSElement):
     """Represent one native active/reactive-power measurement object."""
 
-    __slots__ = (
+    __slots__ = ("root_id",
         "ID", "OP", "loc_name", "fold_id", "chr_name", "pcubic",
         "outserv", "i_mode", "i_orient", "Snom", "nominalFreq",
         "nphase", "it2p", "samplingFreq", "samplesPerPeriod",
@@ -4842,6 +14600,7 @@ class StaPqmea(DGSElement):
 
     element_type = "StaPqmea"
     properties_list = [
+        DgsProperty("root_id", "p", "Source object", py_name="root_id", optional=True),
         DgsProperty("FID", "a:40", "Unique identifier", py_name="ID"),
         DgsProperty("OP", "a:1", "DGS operation marker", py_name="OP"),
         DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
@@ -4868,6 +14627,7 @@ class StaPqmea(DGSElement):
 
         :return: None.
         """
+        self.root_id: str | None = None
         self.ID: str = ""
         self.OP: str = ""
         self.loc_name: str = ""
@@ -6331,6 +16091,79 @@ def _parse_dgs_size(raw: str | None) -> int:
         return 0
 
 
+def _parse_dgs_text_array(parts: List[str], header_map: Dict[str, int], name: str) -> List[str]:
+    """Read an ordered string array, preserving empty slots and cell contents.
+
+    :param parts: Split DGS row.
+    :param header_map: Column names and indices.
+    :param name: Attribute name.
+    :return: Strings in source order, or an empty list for an invalid size.
+    """
+    raw_size: str | None = _dgs_get(parts, header_map, f"{name}:SIZEROW")
+    if raw_size is None or raw_size.strip() in {"", "*"}:
+        size: int = _infer_dgs_vector_size(header_map, name)
+    else:
+        size = _parse_dgs_size(raw_size)
+    values: List[str] = list()
+    if size <= len(header_map) and _infer_dgs_vector_size(header_map, name) <= len(header_map):
+        for index in range(size):
+            raw: str | None = _dgs_get(parts, header_map, f"{name}:{index}")
+            values.append(raw if raw is not None else "")
+    else:
+        pass
+    return values
+
+
+def _parse_dgs_reference_vector(parts: List[str], header_map: Dict[str, int], name: str) -> List[str | None]:
+    """Read an ordered reference vector while retaining empty slots.
+
+    :param parts: Split DGS row.
+    :param header_map: Column names and indices.
+    :param name: Attribute name.
+    :return: References in source order, or an empty list for an invalid size.
+    """
+    raw_size: str | None = _dgs_get(parts, header_map, f"{name}:SIZEROW")
+    if raw_size is None or raw_size.strip() in {"", "*"}:
+        size: int = _infer_dgs_vector_size(header_map, name)
+    else:
+        size = _parse_dgs_size(raw_size)
+    values: List[str | None] = list()
+    if size <= len(header_map) and _infer_dgs_vector_size(header_map, name) <= len(header_map):
+        for index in range(size):
+            raw: str | None = _dgs_get(parts, header_map, f"{name}:{index}")
+            values.append(raw.strip() if raw is not None and raw.strip() not in {"", "*"} else None)
+    else:
+        pass
+    return values
+
+
+def _parse_dgs_string_vector(parts: List[str], header_map: Dict[str, int], name: str) -> str | None:
+    """Read a scalar or row-vector string while preserving each line's whitespace.
+
+    :param parts: Split DGS row.
+    :param header_map: Column names and indices.
+    :param name: Attribute name.
+    :return: Joined text, or None when no column is present or its size is invalid.
+    """
+    scalar: str | None = _dgs_get(parts, header_map, name)
+    if scalar is not None:
+        return scalar
+    else:
+        raw_size: str | None = _dgs_get(parts, header_map, f"{name}:SIZEROW")
+    if raw_size is None:
+        return None
+    else:
+        count: int = _parse_dgs_size(raw_size)
+    if count > len(header_map):
+        return None
+    else:
+        lines: List[str] = list()
+        for index in range(count):
+            value: str | None = _dgs_get(parts, header_map, f"{name}:{index}")
+            lines.append(value if value is not None else "")
+        return "\n".join(lines)
+
+
 def _parse_dgs_real_matrix(
         parts: List[str],
         header_map: Dict[str, int],
@@ -6417,6 +16250,32 @@ def _infer_dgs_vector_size(header_map: Dict[str, int], vector_name: str) -> int:
         else:
             pass
     return maximum_index + 1
+
+
+def _parse_dgs_bounded_float_vector(parts: List[str], header_map: Dict[str, int], name: str,
+                                    limit: int) -> List[float | None]:
+    """Read a numeric vector only when its declared and inferred sizes are bounded.
+
+    :param parts: Split DGS record.
+    :param header_map: Column names and their indices.
+    :param name: Vector field name.
+    :param limit: Maximum accepted vector length.
+    :return: Parsed values, or an empty list for an invalid size.
+    """
+    raw: str | None = _dgs_get(parts, header_map, f"{name}:SIZEROW")
+    inferred: int = _infer_dgs_vector_size(header_map, name)
+    if raw is None or raw.strip() in {"", "*"}:
+        size: int = inferred
+    else:
+        value: float | str | None = _parse_elm_dsl_param_value(raw)
+        if not isinstance(value, float) or not math.isfinite(value) or value < 0 or value != int(value):
+            return list()
+        else:
+            size = int(value)
+    if size > limit or inferred > limit:
+        return list()
+    else:
+        return _parse_dgs_float_vector(parts, header_map, name)
 
 
 def _parse_dgs_float_vector(
@@ -7086,7 +16945,10 @@ class TypVt(DGSElement):
                 values.append(self.properties[f'primtaps:{idx}'].format(self.primtaps[idx]))
             else:
                 values.append(self.properties[f'primtaps:{idx}'].format(0.0))
-        return ';'.join(values)
+        output: io.StringIO = io.StringIO(newline="")
+        quoting: int = csv.QUOTE_ALL if any(value and value != value.strip() for value in values) else csv.QUOTE_MINIMAL
+        csv.writer(output, delimiter=";", lineterminator="\n", quoting=quoting).writerow(values)
+        return output.getvalue()[:-1]
 
 
 class TypTow(DGSElement):

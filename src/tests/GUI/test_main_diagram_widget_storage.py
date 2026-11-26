@@ -118,3 +118,21 @@ def test_designer_preserves_diagram_toolbar_actions(tmp_path: Path) -> None:
     :return: None.
     """
     _run_gui_scenario(tmp_path=tmp_path, scenario="designer_action_roundtrip")
+
+
+def test_imported_power_lines_draw_on_map(tmp_path: Path) -> None:
+    """Render imported line waypoints in the real map editor.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="imported_power_map")
+
+
+def test_merge_substations_requests_missing_voltages(tmp_path: Path) -> None:
+    """A cancelled merge leaves voltages untouched; an accepted one repairs them.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="merge_zero_voltage")

@@ -14,11 +14,13 @@ from VeraGridEngine.Utils.Symbolic.symbolic import Comparison, Const, Expr, Var
 
 
 class DgsEventKind(Enum):
-    """Identify supported native event families independently of their origin."""
+    """Identify recognized native event families independently of their origin."""
 
     Generator = "EvtGen"
     Load = "EvtLod"
+    Outage = "EvtOutage"
     Parameter = "EvtParam"
+    ShortCircuit = "EvtShc"
     SynchronousMachine = "EvtSym"
     Switch = "EvtSwitch"
 
@@ -78,7 +80,7 @@ class DgsEventDeclaration:
     """Preserve the exported event identity, ownership and attribute text."""
 
     __slots__ = ("kind", "fields", "origin", "invocation", "enable", "trigger", "statement", "expressions",
-                 "temporal_trigger", "trigger_time")
+                 "temporal_trigger", "trigger_time", "field_types")
 
     def __init__(self, kind: DgsEventKind | None, fields: dict[str, str],
                  origin: DgsEventOrigin = DgsEventOrigin.Table,
@@ -86,7 +88,7 @@ class DgsEventDeclaration:
                  enable: str = "1", trigger: str = "0", statement: str = "",
                  expressions: dict[str, Expr | Comparison] | None = None,
                  temporal_trigger: DgsEventTemporalTrigger | None = None,
-                 trigger_time: float | None = None) -> None:
+                 trigger_time: float | None = None, field_types: dict[str, str] | None = None) -> None:
         """Retain source fields without substituting absent numeric values.
 
         :param kind: Native event family.
@@ -99,10 +101,12 @@ class DgsEventDeclaration:
         :param expressions: Already interpreted symbolic expressions.
         :param temporal_trigger: Previously normalized clock form when rebinding.
         :param trigger_time: Previously normalized clock boundary.
+        :param field_types: DGS type declarations for table fields, when available.
         :return: None.
         """
         self.kind: DgsEventKind | None = kind
         self.fields: dict[str, str] = dict(fields)
+        self.field_types: dict[str, str] = dict() if field_types is None else dict(field_types)
         self.origin: DgsEventOrigin = origin
         self.invocation: DgsEventInvocation = invocation
         self.enable: str = enable
@@ -135,6 +139,8 @@ class DgsEventDeclaration:
             return DgsEventAdapter.Unsupported
         elif self.invocation == DgsEventInvocation.Local:
             return DgsEventAdapter.LocalAssignment
+        elif self.kind in (DgsEventKind.Outage, DgsEventKind.ShortCircuit):
+            return DgsEventAdapter.Unsupported
         elif self.kind == DgsEventKind.Switch:
             return DgsEventAdapter.Switch
         elif self.kind is not None:
@@ -155,7 +161,7 @@ class DgsEventDeclaration:
             expressions[key] = expression.subs(mapping)
         return DgsEventDeclaration(self.kind, self.fields, self.origin, self.invocation,
                                    self.enable, self.trigger, self.statement, expressions,
-                                   self.temporal_trigger, self.trigger_time)
+                                   self.temporal_trigger, self.trigger_time, self.field_types)
 
     def numeric_expression(self, attribute: str, default: float | None = None) -> Expr:
         """Read an interpreted DSL value or convert a native numeric default.

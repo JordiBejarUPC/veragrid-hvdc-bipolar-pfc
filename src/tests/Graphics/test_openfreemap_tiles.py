@@ -18,6 +18,9 @@ from PySide6.QtTest import QSignalSpy
 from VeraGrid.Gui.Diagrams.MapWidget.map_widget import MapWidget
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.openfreemap import OpenFreeMapTiles, create_map_tile_sources
+from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_infrastructure import (
+    PowerFeature, PowerLayer, extract_power_area, extract_power_tile,
+)
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapLayer, MapStyle, VectorTileRenderer
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_worker import VectorTileWorker
 from tests.Graphics.test_map_tiles_cache import ensure_qapplication
@@ -239,6 +242,53 @@ def test_cached_gzipped_vectors_render_offline_and_overzoom(tmp_path: Path) -> N
     assert app is not None
     assert not image.isNull()
     assert image.pixelColor(128, 128) == VectorTileRenderer(MapStyle.Dark).colours.water
+
+
+def test_extract_power_features_from_cached_tile(tmp_path: Path) -> None:
+    """Extract attributes and geographic geometry from a cached power tile.
+
+    :param tmp_path: Isolated vector cache.
+    :return: None.
+    """
+    # Independent vector fixture from the decoder tests, renamed to power layers.
+    fixture: bytes = bytes.fromhex(
+        '1ace010a08666978747572657312150813120a000001010202030304041801220309283c'
+        '120b0814180122051102040404120c1802220809000212080e0b05'
+        '12101802220c0902040a0404090e200a2828'
+        '1225180322210900001a0800000807000f0902051a0002020000010f0910121a0800000807000f'
+        '1a046e616d651a08706f7369746976651a086e656761746976651a07646563696d616c1a04666c6167'
+        '22090a0745737061c3b1612202207b220b20d6ffffffffffffffff01220919000000000000f43f'
+        '220238012880207802')
+    line_tile: bytes = b'\x1a\xd0\x01\x0a\x0apower_line' + fixture[13:]
+    plant_tile: bytes = b'\x1a\xd1\x01\x0a\x0bpower_plant' + fixture[13:]
+    transformer_tile: bytes = b'\x1a\xd7\x01\x0a\x11power_transformer' + fixture[13:]
+    switch_tile: bytes = b'\x1a\xd2\x01\x0a\x0cpower_switch' + fixture[13:]
+    compensator_tile: bytes = b'\x1a\xd7\x01\x0a\x11power_compensator' + fixture[13:]
+    tower_tile: bytes = b'\x1a\xd1\x01\x0a\x0bpower_tower' + fixture[13:]
+    portal_tile: bytes = b'\x1a\xd6\x01\x0a\x10power_portal_way' + fixture[13:]
+    path: Path = tmp_path / 'openinframap' / 'power' / '0' / '0' / '0.pbf'
+    path.parent.mkdir(parents=True)
+    path.write_bytes(gzip.compress(line_tile + plant_tile + transformer_tile + switch_tile + compensator_tile + tower_tile + portal_tile))
+    features: list[PowerFeature] = extract_power_tile(0, 0, 0, str(tmp_path))
+    assert len(features) == 35
+    assert features[0].layer == PowerLayer.Line
+    assert features[0].feature_id == 19
+    assert features[0].properties['name'] == 'España'
+    assert features[0].geometry_type == 'Point'
+    assert features[0].coordinates[0] == pytest.approx(-178.2421875)
+    assert features[0].coordinates[1] == pytest.approx(84.818373, abs=0.00001)
+    assert features[5].layer == PowerLayer.Plant
+    assert features[5].properties['negative'] == -42
+    assert features[10].layer == PowerLayer.Transformer
+    assert features[15].layer == PowerLayer.Switch
+    assert features[20].layer == PowerLayer.Compensator
+    assert features[25].layer == PowerLayer.Tower
+    assert features[30].layer == PowerLayer.PortalWay
+    assert len(extract_power_area(-1.0, -1.0, 1.0, 1.0, 0, str(tmp_path))) == 35
+    with pytest.raises(ValueError, match='coordinates'):
+        extract_power_tile(0, 1, 0, str(tmp_path))
+    with pytest.raises(ValueError, match='area'):
+        extract_power_area(-180.0, -85.0, 180.0, 85.0, 10, str(tmp_path))
 
 
 def test_cached_power_overlay_can_be_switched_independently(tmp_path: Path) -> None:
