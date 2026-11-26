@@ -4,26 +4,28 @@ from pathlib import Path
 from collections import Counter
 import math
 import struct
+from typing import Any
 
-from trunk.power_factory_api.extract_pfd_objects import Field, Schema, decode_pfd_text, pfd_to_dgs_circuit, read_arrangement_data, read_dip_logic, read_discrete_scale, read_dpl, read_dsl_tail, read_electrical_matrix_data, read_electrical_type_data, read_event_folder, read_external_reference_table, read_fixed_references, read_format_selection, read_generator_references, read_graphic_layer, read_level_visibility, read_monitor_data, read_objects, read_characteristic_matrix, read_outage_data, read_plot_data, read_plot_presentation, read_python_command, read_recloser_data, read_relay_references, read_relay_type, read_result_data, read_protection_data, read_scheme_data, read_selection_data, read_source_root, read_subset_data, read_title_settings, read_visual_text_format, read_window_path, validate_empty_extension
+from trunk.power_factory_api.extract_pfd_objects import Field, PfdShuntConnection, PfdShuntNeutral, Schema, collect_pfd_library_subtree, decode_pfd_text, match_pfd_library_references, pfd_cable_core_properties, pfd_cable_outer_diameter, pfd_cable_sheath_resistivity, pfd_line_to_ground_voltage, pfd_shunt_connection, pfd_shunt_neutral, pfd_to_dgs_circuit, read_arrangement_data, read_dip_logic, read_discrete_scale, read_dpl, read_dsl_tail, read_electrical_matrix_data, read_electrical_type_data, read_event_folder, read_external_reference_table, read_fixed_references, read_format_selection, read_generator_references, read_graphic_layer, read_level_visibility, read_monitor_data, read_objects, read_pfd_identity_table, read_pfd_reference_tail, read_characteristic_matrix, read_outage_data, read_plot_data, read_plot_presentation, read_project_folder, read_python_command, read_recloser_data, read_relay_references, read_relay_type, read_result_data, read_protection_data, read_scheme_data, read_selection_data, read_source_root, read_subset_data, read_symbol_data, read_title_settings, read_typcab_fixed_arrays, read_typcabmult_fixed_arrays, read_visual_text_format, read_window_path, resolve_pfd_library_objects, validate_empty_extension
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
+from VeraGridEngine.IO.dgs.dgs_to_veragrid import _build_typcab_catalogue, _extract_shunt_gb, dgs_to_circuit
 from VeraGridEngine.IO.dgs.dgs_objects import BlkFrom, ElmBoundary, ElmComp, ElmDsl, ElmNec, ElmOwner, ElmRelay, IntForm, IntGrflayer, IntMat, IntMon, RelFmeas, RelFrq, RelIoc, RelLogic, RelLslogic, RelMeasure, RelTimer, RelToc, RelUlim, SetGrfpage, SetVitxt, TypChatoc, TypFmeas, TypFrq, TypIoc, TypLogic, TypMeasure, TypRelay, TypTimer, TypToc, TypUlim
 from VeraGridEngine.IO.dgs.dgs_objects import IntEvt, IntSdel, IntScheme, IntSstage, IntWdt, RelDismho, RelDispoly, RelFdetect, RelLogdip, SetFormat, SetLevelvis, TypDismho, TypDispoly, TypFdetect, TypLogdip
-from VeraGridEngine.IO.dgs.dgs_objects import ChaMat, ComDpl, IntFormsel, PltAxis, RelDir, RelDisdir, RelZpol, SetTitm, TriDisc, TypDir, TypDisdir, TypZpol, VisTitle
+from VeraGridEngine.IO.dgs.dgs_objects import ChaMat, ComDpl, IntFormsel, PltAxis, RelDir, RelDisdir, RelZpol, SetTitm, TriDisc, TypDir, TypDisdir, TypZpol, VisButton, VisTitle
 from VeraGridEngine.IO.dgs.dgs_objects import RelChar, RelCtadapt, RelDisbl, RelDisloadenc, TypChar, TypCtadapt, TypDisbl, TypDisloadenc
 from VeraGridEngine.IO.dgs.dgs_objects import IntMonsel, SetSelect, SetFilt, RelRecl, TypRecl
 from VeraGridEngine.IO.dgs.dgs_objects import RelBiasidiff, TypBiasidiff, RelFdetsie, TypFdetsie
 from VeraGridEngine.IO.dgs.dgs_objects import ComOutage, ElmSamp, ElmRes
 from VeraGridEngine.IO.dgs.dgs_objects import SetVilytaxis, SetVilytplot, SetVilytvalue
 from VeraGridEngine.IO.dgs.dgs_objects import VisPlot, VisXyplot
-from VeraGridEngine.IO.dgs.dgs_objects import IntRunarrange
+from VeraGridEngine.IO.dgs.dgs_objects import IntPrjfolder, IntRunarrange, IntSym
 from VeraGridEngine.IO.dgs.dgs_objects import RelDispspoly, TypDispspoly, RelFdetabb, TypFdetabb, RelSeldir, TypSeldir
 from VeraGridEngine.IO.dgs.dgs_objects import ChaPol, TypVtsec, TypBar
 from VeraGridEngine.IO.dgs.dgs_objects import PltDataseries, PltLinebarplot, PltLegend, PltTitle
 from VeraGridEngine.IO.dgs.dgs_objects import IntSubset, DgsSubsetFieldKind, DgsSubsetRow
-from VeraGridEngine.IO.dgs.dgs_objects import ComPython, ElmLne, ElmTr2, IntThrating
+from VeraGridEngine.IO.dgs.dgs_objects import ComPython, ElmCabsys, ElmClock, ElmGenstat, ElmGndswt, ElmLne, ElmPvsys, ElmShnt, ElmSubstat, ElmSym, ElmTerm, ElmTr2, IntQlim, IntQpcurve, IntThrating, TypCab, TypCabmult, TypCabsys
 from VeraGridEngine.IO.dgs.dgs_events import DgsEventDeclaration, DgsEventKind, DgsEventOrigin
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
@@ -46,13 +48,31 @@ def test_generator_reference_vectors() -> None:
     assert read_generator_references(payload, 0, len(payload) - 1, schema) is None
 
 
-def test_gb_reduced_model_generators() -> None:
+def test_gb_reduced_model_generators(tmp_path: Path) -> None:
     """Verify generator links in the GB model's empty-vector encoding.
 
+    :param tmp_path: Temporary directory for the DGS file.
     :return: None.
     """
     source: Path = Path(__file__).parent / "GB Reduced Model.pfd"
     circuit: DgsCircuit = pfd_to_dgs_circuit(source)
+    assert len(circuit.intprjfolders) == 36
+    folder: IntPrjfolder = next(item for item in circuit.intprjfolders if item.ID == "1955004")
+    assert folder.loc_name == "Study Cases" and folder.iopt_typ == "study" and folder.fold_id == "1955001"
+    assert len(circuit.intsyms) == 21
+    symbol: IntSym = next(item for item in circuit.intsyms if item.ID == "1962589")
+    assert symbol.sGeos.startswith("Icon(\ncoordinateSystem(")
+    assert len(symbol.rX) == len(symbol.rY) == 15 and symbol.raw_pfd_payload is not None
+    symbols: DgsCircuit = DgsCircuit()
+    symbols.intsyms.extend(circuit.intsyms)
+    symbol_file: Path = tmp_path / "gb_symbols.dgs"
+    symbols.write_dgs(str(symbol_file))
+    restored_symbols: DgsCircuit = DgsCircuit()
+    restored_symbols.parse_dgs(str(symbol_file))
+    assert len(restored_symbols.intsyms) == len(circuit.intsyms)
+    for original_symbol, restored_symbol in zip(circuit.intsyms, restored_symbols.intsyms):
+        assert restored_symbol.ID == original_symbol.ID and restored_symbol.sGeos == original_symbol.sGeos
+        assert restored_symbol.rX == original_symbol.rX and restored_symbol.rY == original_symbol.rY
     assert len(circuit.elmterms) == 1414
     assert len(circuit.elmsyms) == 174
     assert len(circuit.elmtr2s) == 318
@@ -76,8 +96,133 @@ def test_gb_reduced_model_generators() -> None:
     assert len(rating.preload) == 18 and len(rating.duration) == 5
     assert len(rating.MyMatrix) == 18 and all(len(row) == 5 for row in rating.MyMatrix)
     assert rating.preload[:3] == [0.0, 5.0, 10.0]
+    rating_circuit: DgsCircuit = DgsCircuit()
+    rating_circuit.intthratings.append(rating)
+    rating_file: Path = tmp_path / "gb_rating.dgs"
+    rating_circuit.write_dgs(str(rating_file))
+    restored_rating_circuit: DgsCircuit = DgsCircuit()
+    restored_rating_circuit.parse_dgs(str(rating_file))
+    assert restored_rating_circuit.intthratings[0].preload == rating.preload
+    assert restored_rating_circuit.intthratings[0].MyMatrix == rating.MyMatrix
+    assert restored_rating_circuit.intthratings[0].duration == rating.duration
     assert sum(bool(line.pRating) for line in circuit.elmlnes) == 46
     assert any(line.ID == "1955838" and line.pRating == "1955840" for line in circuit.elmlnes)
+    assert sum(bool(generator.pQlimType) for generator in circuit.elmgenstats) == 153
+    assert sum(bool(generator.pQPcurve) for generator in circuit.elmgenstats) == 2
+    assert len(circuit.intqpcurves) == 1
+    qp_curve: IntQpcurve = circuit.intqpcurves[0]
+    assert qp_curve.ID == "1957544" and qp_curve.P == [-3000.0, 0.0, 3000.0]
+    assert qp_curve.Q == [-1200.0, 0.0, -1200.0]
+    assert all(generator.pQPcurve == qp_curve.ID for generator in circuit.elmgenstats if generator.pQPcurve)
+    qp_circuit: DgsCircuit = DgsCircuit()
+    qp_circuit.intqpcurves.append(qp_curve)
+    qp_file: Path = tmp_path / "gb_qpcurve.dgs"
+    qp_circuit.write_dgs(str(qp_file))
+    restored_qp_circuit: DgsCircuit = DgsCircuit()
+    restored_qp_circuit.parse_dgs(str(qp_file))
+    assert restored_qp_circuit.intqpcurves[0].P == qp_curve.P
+    assert restored_qp_circuit.intqpcurves[0].Q == qp_curve.Q
+    assert any(generator.ID == "1955890" and generator.pQlimType == "1955892"
+               for generator in circuit.elmgenstats)
+    assert any(generator.loc_name == "Z04 Wind" and generator.iv_mode == 2 and generator.aCategory == "wgen"
+               and generator.nphase == 3 for generator in circuit.elmgenstats)
+    assert any(generator.ID == "1955626" and generator.aCategory == "hydr" and generator.mode_inp == "DEF"
+               for generator in circuit.elmsyms)
+    native: DgsCircuit = DgsCircuit()
+    native_file: Path = Path(__file__).parents[2] / "src/tests/data/grids/DGS/gb_reduced_complete_static_dynamic.dgs"
+    native.parse_dgs(str(native_file))
+    source_counts: Counter[str] = Counter(generator.loc_name for generator in circuit.elmgenstats)
+    native_counts: Counter[str] = Counter(generator.loc_name for generator in native.elmgenstats)
+    native_generators: dict[str, ElmGenstat] = {generator.loc_name: generator for generator in native.elmgenstats
+                                               if native_counts[generator.loc_name] == 1}
+    source_curves: dict[str, str] = {curve.ID: curve.loc_name for curve in circuit.intqlims}
+    native_curves: dict[str, str] = {curve.ID: curve.loc_name for curve in native.intqlims}
+    compared: int = 0
+    for generator in circuit.elmgenstats:
+        native_generator: ElmGenstat | None = native_generators.get(generator.loc_name, None)
+        if source_counts[generator.loc_name] == 1 and native_generator is not None:
+            assert generator.q_min is not None and native_generator.q_min is not None
+            assert generator.q_max is not None and native_generator.q_max is not None
+            assert math.isclose(generator.q_min, native_generator.q_min, rel_tol=1e-5, abs_tol=1e-5)
+            assert math.isclose(generator.q_max, native_generator.q_max, rel_tol=1e-5, abs_tol=1e-5)
+            if generator.phiini is not None and native_generator.phiini is not None:
+                assert math.isclose(generator.phiini, native_generator.phiini, rel_tol=1e-5, abs_tol=1e-5)
+            else:
+                pass
+            source_curve: str | None = source_curves.get(generator.pQlimType, None)
+            native_curve: str | None = native_curves.get(native_generator.pQlimType, None)
+            if source_curve is not None and native_curve is not None:
+                assert source_curve == native_curve
+                compared += 1
+            else:
+                pass
+        else:
+            pass
+    assert compared >= 140
+    assert sum(bool(terminal.cpSubstat) for terminal in circuit.elmterms) == 1412
+    source_terminal_counts: Counter[str] = Counter(terminal.loc_name for terminal in circuit.elmterms)
+    native_terminal_counts: Counter[str] = Counter(terminal.loc_name for terminal in native.elmterms)
+    native_terminals: dict[str, ElmTerm] = {terminal.loc_name: terminal for terminal in native.elmterms
+                                          if native_terminal_counts[terminal.loc_name] == 1}
+    source_substations: dict[str, str] = {station.ID: station.loc_name for station in circuit.elmsubstats}
+    native_substations: dict[str, str] = {station.ID: station.loc_name for station in native.elmsubstats}
+    compared_substations: int = 0
+    for terminal in circuit.elmterms:
+        native_terminal: ElmTerm | None = native_terminals.get(terminal.loc_name, None)
+        if source_terminal_counts[terminal.loc_name] == 1 and native_terminal is not None:
+            source_substation: str | None = source_substations.get(terminal.cpSubstat, None)
+            native_substation: str | None = native_substations.get(native_terminal.cpSubstat, None)
+            if source_substation is not None and native_substation is not None:
+                assert source_substation == native_substation
+                compared_substations += 1
+            else:
+                pass
+        else:
+            pass
+    assert compared_substations >= 12
+    assert sum(bool(terminal.cpZone) for terminal in circuit.elmterms) == 1412
+    source_zones: dict[str, str] = {zone.ID: zone.loc_name for zone in circuit.elmzones}
+    native_zones: dict[str, str] = {zone.ID: zone.loc_name for zone in native.elmzones}
+    native_by_station_name: dict[tuple[str | None, str], ElmTerm] = {
+        (native_substations.get(terminal.cpSubstat, None), terminal.loc_name): terminal for terminal in native.elmterms
+    }
+    compared_zones: int = 0
+    for terminal in circuit.elmterms:
+        key: tuple[str | None, str] = (source_substations.get(terminal.cpSubstat, None), terminal.loc_name)
+        native_terminal = native_by_station_name.get(key, None)
+        if native_terminal is not None and terminal.cpZone and native_terminal.cpZone:
+            assert source_zones.get(terminal.cpZone, None) == native_zones.get(native_terminal.cpZone, None)
+            assert terminal.nphase == 3 and terminal.nneutral == 0
+            assert math.isclose(terminal.unknom, native_terminal.unknom, rel_tol=1e-5, abs_tol=1e-4)
+            compared_zones += 1
+        else:
+            pass
+    assert compared_zones == 1412
+    native_shunts: dict[tuple[str | None, str], ElmShnt] = {
+        (native_substations.get(shunt.fold_id, None), shunt.loc_name): shunt for shunt in native.elmshnts
+    }
+    compared_shunts: int = 0
+    for shunt in circuit.elmshnts:
+        shunt_key: tuple[str | None, str] = (source_substations.get(shunt.fold_id, None), shunt.loc_name)
+        native_shunt: ElmShnt | None = native_shunts.get(shunt_key, None)
+        if native_shunt is not None:
+            assert shunt.ctech == native_shunt.ctech
+            source_g: float
+            source_b: float
+            native_g: float
+            native_b: float
+            source_g, source_b = _extract_shunt_gb(shunt, 50.0, Logger())
+            native_g, native_b = _extract_shunt_gb(native_shunt, 50.0, Logger())
+            assert math.isclose(source_g, native_g, rel_tol=1e-4, abs_tol=1e-4)
+            assert math.isclose(source_b, native_b, rel_tol=1e-4, abs_tol=1e-4)
+            compared_shunts += 1
+        else:
+            pass
+    assert compared_shunts == 10
+    assert len(circuit.elmpvsyss) == 1
+    pv: ElmPvsys = circuit.elmpvsyss[0]
+    assert pv.ID == "1982658" and pv.sgn == 110000.0 and pv.pini == 100000.0
+    assert pv.raw_pfd_payload is not None and pv.pfd_source_attributes["npnum"] == 1
 
 
 def test_sein_external_block_references() -> None:
@@ -92,10 +237,643 @@ def test_sein_external_block_references() -> None:
     matched: dict[str, str] = {block.ID: block.typ_id for block in circuit.blkrefs if block.ID in expected}
     assert matched == expected
     assert all(reference in circuit.pfd_external_references for reference in matched.values())
+    terminal: ElmTerm = next(item for item in circuit.elmterms if item.ID == "4500070")
+    assert terminal.pZone == terminal.cpZone == "4500053"
+    assert terminal.pArea == terminal.cpArea == "4500055"
+    dc_terminal: ElmTerm = next(item for item in circuit.elmterms if item.systype == 1)
+    assert dc_terminal.unknom is None
+    delta_shunt: ElmShnt = next(item for item in circuit.elmshnts if item.ID == "4699732")
+    assert delta_shunt.ctech == int(PfdShuntConnection.ThreePhaseDelta)
+    delta_g: float
+    delta_b: float
+    delta_g, delta_b = _extract_shunt_gb(delta_shunt, 60.0, Logger())
+    assert math.isclose(delta_b, delta_shunt.qcapn, rel_tol=1e-5, abs_tol=1e-5)
+    assert len(circuit.elmgndswts) == 8
+    ground_switch: ElmGndswt = next(item for item in circuit.elmgndswts if item.ID == "4547846")
+    assert ground_switch.loc_name == "ST-3" and ground_switch.fold_id == "4547799"
+    assert len(circuit.intprjfolders) == 30
+    assert any(folder.desc == "Sin Uso actual" for folder in circuit.intprjfolders)
+    assert len(circuit.elmclocks) == 11
+    assert any(clock.ID == "4534747" and clock.fold_id == "4534748" and clock.raw_pfd_payload is None
+               for clock in circuit.elmclocks)
+    assert len(circuit.elmcabsyss) == 7
+    assert all(cable.raw_pfd_payload is None for cable in circuit.elmcabsyss)
+    assert len(circuit.intsyms) == 15
+    assert all(symbol.sGeos and len(symbol.rX) == 15 and len(symbol.rY) == 15 for symbol in circuit.intsyms)
+
+
+def test_clock_reference_and_round_trip(tmp_path: Path) -> None:
+    """Preserve clock timing and type references, rejecting malformed tails.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    fields: list[Field] = [Field("dataExtBlob", 303, 0, 0), Field("root_id", 400, 0, 32),
+                           Field("fold_id", 400, 0, 40), Field("typ_id", 400, 0, 48),
+                           Field("charact", 500, 0, 56)]
+    schema: Schema = Schema("ElmClock", fields)
+    data: bytes = struct.pack("<IQQ", 0, 2, 3)
+    assert read_relay_references(data, 0, len(data), schema, {2, 3}) == {"root_id": "2", "typ_id": "3"}
+    assert read_relay_references(data, 0, len(data) - 1, schema, {2, 3}) is None
+    circuit: DgsCircuit = DgsCircuit()
+    clock: ElmClock = ElmClock()
+    clock.ID = "1"
+    clock.fold_id = "4"
+    clock.root_id = "2"
+    clock.typ_id = "3"
+    clock.Tp = 0.25
+    clock.tonTp = 0.75
+    clock.iopt_meas = 1
+    circuit.elmclocks.append(clock)
+    path: Path = tmp_path / "clock.dgs"
+    circuit.write_dgs(str(path))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(path))
+    assert len(restored.elmclocks) == 1
+    assert restored.elmclocks[0].Tp == 0.25 and restored.elmclocks[0].tonTp == 0.75
+    assert restored.elmclocks[0].root_id == "2" and restored.elmclocks[0].typ_id == "3"
+
+
+def test_cable_system_vectors_and_line_references() -> None:
+    """Decode cable frequency arrays and preserve empty line-reference slots.
+
+    :return: None.
+    """
+    vectors: tuple[str, ...] = ("dpolar", "pzs", "pys", "pa", "pTa", "polesZ_Re", "polesZ_Im", "resZ_Re",
+                                "resZ_Im", "polesY_Re", "polesY_Im", "resY_Re", "resY_Im", "polesA_Re",
+                                "polesA_Im", "resA_Re", "resA_Im", "delayIdx", "summandDelayIdx", "adcFR",
+                                "adc", "grpPoles", "dtmp")
+    matrices: tuple[str, ...] = ("tmat", "polesA", "zerosA", "Rsvec", "Lsvec")
+    fields: list[Field] = [Field(name, 300, 0, 0) for name in vectors]
+    fields.extend(Field(name, 301, 0, 0) for name in matrices)
+    fields.extend(Field(name, kind, 0, 0) for name, kind in (("desc", 302), ("dataExtBlob", 303),
+                  ("root_id", 400), ("fold_id", 400), ("typ_id", 400), ("pRoute", 400),
+                  ("plines", 401), ("charact", 500)))
+    schema: Schema = Schema("ElmCabsys", fields)
+    data: bytes = struct.pack("<Id", 1, 2.5) + bytes(4 * (len(vectors) - 1))
+    data += struct.pack("<IIdd", 1, 2, 1.0, 3.0) + bytes(8 * (len(matrices) - 1))
+    data += struct.pack("<I", 4) + b"note" + struct.pack("<IQQQIQQ", 0, 0, 10, 11, 2, 12, 0)
+    values: dict[str, Any] | None = read_electrical_matrix_data(data, 0, len(data), schema)
+    assert values is not None
+    assert values["dpolar"] == [2.5] and values["tmat"] == [[1.0, 3.0]]
+    assert values["desc"] == "note" and values["typ_id"] == "10" and values["pRoute"] == "11"
+    assert values["plines"] == ["12", None]
+    assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
+
+
+def test_cable_system_dgs_round_trip(tmp_path: Path) -> None:
+    """Preserve differently sized cable vectors, matrices and line links.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    cable: ElmCabsys = ElmCabsys()
+    cable.ID = "1"
+    cable.typ_id = "10"
+    cable.pRoute = "11"
+    cable.dpolar = [2.5, None, 4.0]
+    cable.pzs = [3.0]
+    cable.tmat = [[1.0, None], [2.0, 3.0]]
+    cable.plines = ["12", None, "13"]
+    cable.desc = " first; row\nsecond "
+    circuit.elmcabsyss.append(cable)
+    other: ElmCabsys = ElmCabsys()
+    other.ID = "2"
+    other.dpolar = [7.0]
+    other.tmat = [[8.0]]
+    circuit.elmcabsyss.append(other)
+    path: Path = tmp_path / "cable_systems.dgs"
+    circuit.write_dgs(str(path))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(path))
+    assert len(restored.elmcabsyss) == 2
+    assert restored.elmcabsyss[0].dpolar == cable.dpolar and restored.elmcabsyss[1].dpolar == [7.0]
+    assert restored.elmcabsyss[0].tmat == cable.tmat and restored.elmcabsyss[1].tmat == [[8.0]]
+    assert restored.elmcabsyss[0].plines == cable.plines and restored.elmcabsyss[0].desc == cable.desc
+    assert restored.elmcabsyss[0].typ_id == "10" and restored.elmcabsyss[0].pRoute == "11"
+
+
+def test_cable_system_type_round_trip(tmp_path: Path) -> None:
+    """Preserve multi-circuit cable types and both geometry matrices.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    cable: TypCabsys = TypCabsys()
+    cable.ID = "1"
+    cable.loc_name = "Cable type"
+    cable.nlcir = 2
+    cable.iopt_bur = "gnd"
+    cable.pcab_c = ["10", None, "11"]
+    cable.nphas = [3.0, 1.0]
+    cable.dInom = [0.5, 0.7]
+    cable.systpCct = [0.0, 1.0]
+    cable.xy_c = [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]
+    cable.Polar_c = [[7.0, 8.0]]
+    cable.desc = "first; row\n last "
+    circuit.typcabsys.append(cable)
+    other: TypCabsys = TypCabsys()
+    other.ID = "2"
+    other.pcab_c = ["12"]
+    other.nphas = [3.0]
+    other.xy_c = [[9.0]]
+    circuit.typcabsys.append(other)
+    legacy: TypCabsys = TypCabsys()
+    legacy.ID = "3"
+    legacy.pcab_c_SIZEROW = 1
+    legacy.pcab_c_0 = "13"
+    legacy.nphas_SIZEROW = 1
+    legacy.nphas_0 = 3.0
+    legacy.xy_c_SIZEROW = 1
+    legacy.xy_c_SIZECOL = 2
+    legacy.xy_c_0_0 = 1.5
+    legacy.xy_c_0_1 = 2.5
+    circuit.typcabsys.append(legacy)
+    path: Path = tmp_path / "cable_types.dgs"
+    circuit.write_dgs(str(path))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(path))
+    assert len(restored.typcabsys) == 3
+    assert restored.typcabsys[0].pcab_c == cable.pcab_c
+    assert restored.typcabsys[0].vectors() == cable.vectors()
+    assert restored.typcabsys[0].xy_c == cable.xy_c and restored.typcabsys[0].Polar_c == cable.Polar_c
+    assert restored.typcabsys[0].desc == cable.desc and restored.typcabsys[0].nlcir == 2
+    assert restored.typcabsys[1].pcab_c == ["12"] and restored.typcabsys[1].xy_c == [[9.0]]
+    assert restored.typcabsys[2].pcab_c == ["13"] and restored.typcabsys[2].nphas == [3.0]
+    assert restored.typcabsys[2].xy_c == [[1.5, 2.5]]
+
+
+def test_cable_system_type_pfd_arrays() -> None:
+    """Decode cable-type geometry and reject a truncated pointer vector.
+
+    :return: None.
+    """
+    fields: list[Field] = [Field(name, 300, 0, 0) for name in TypCabsys.vector_names]
+    fields.extend(Field(name, 301, 0, 0) for name in TypCabsys.matrix_names)
+    fields.extend(Field(name, kind, 0, 0) for name, kind in (("desc", 302), ("dataExtBlob", 303),
+                  ("root_id", 400), ("fold_id", 400), ("doc_id", 400), ("pcab_c", 401), ("charact", 500)))
+    schema: Schema = Schema("TypCabsys", fields)
+    assert TypCabsys.parse_line("17", {"ID": 0}).ID == "17"
+    assert TypCab.parse_line("18", {"ID": 0}).ID == "18"
+    data: bytes = struct.pack("<Id", 1, 3.0) + bytes(4 * (len(TypCabsys.vector_names) - 1))
+    data += struct.pack("<IIddII", 1, 2, 0.1, 0.2, 0, 0)
+    data += struct.pack("<I", 4) + b"note" + struct.pack("<IQQIQQ", 0, 0, 11, 2, 12, 0)
+    values: dict[str, Any] | None = read_electrical_matrix_data(data, 0, len(data), schema)
+    assert values is not None
+    assert values["nphas"] == [3.0] and values["xy_c"] == [[0.1, 0.2]]
+    assert values["doc_id"] == "11" and values["pcab_c"] == ["12", None]
+    assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
+
+
+def test_multicore_cable_fixed_arrays_and_dgs_round_trip(tmp_path: Path) -> None:
+    """Retain multicore construction, material data, geometry and metadata.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    three_layer: set[str] = {"thIns", "rho", "my", "epsr", "tand", "rhoT", "rhoT_c", "Cf", "ralpha"}
+    fields: list[Field] = list()
+    data: bytes = b""
+    for name in TypCabmult.vector_names[:24]:
+        width: int = 3 if name in three_layer else 2
+        fields.append(Field(name, 202, width, len(data)))
+        data += struct.pack(f"<{width}f", *range(1, width + 1))
+    schema: Schema = Schema("TypCabmult", fields)
+    arrays: dict[str, list[float]] | None = read_typcabmult_fixed_arrays(data, 0, len(data), schema)
+    assert arrays is not None and arrays["thIns"] == [1.0, 2.0, 3.0] and arrays["rho_c"] == [1.0, 2.0]
+    assert read_typcabmult_fixed_arrays(data, 0, len(data) - 1, schema) is None
+    variable_fields: list[Field] = [Field(name, 300, 0, 0) for name in TypCabmult.vector_names[24:]]
+    variable_fields.append(Field("Polar_c", 301, 0, 0))
+    variable_fields.extend(Field(name, 302, 0, 0) for name in TypCabmult.text_names)
+    variable_fields.extend(Field(name, kind, 0, 0) for name, kind in (("dataExtBlob", 303), ("root_id", 400),
+                           ("fold_id", 400), ("FreqChar", 400), ("doc_id", 400), ("charact", 500)))
+    variable_schema: Schema = Schema("TypCabmult", variable_fields)
+    variable_data: bytes = struct.pack("<Id", 1, 2.0) + bytes(12) + struct.pack("<IIdd", 1, 2, 3.0, 4.0)
+    variable_data += bytes(12) + struct.pack("<I", 4) + b"note" + struct.pack("<IQQQ", 0, 0, 7, 0)
+    decoded: dict[str, Any] | None = read_electrical_matrix_data(variable_data, 0, len(variable_data), variable_schema)
+    assert decoded is not None and decoded["materialCond"] == [2.0] and decoded["Polar_c"] == [[3.0, 4.0]]
+    assert decoded["desc"] == "note" and decoded["FreqChar"] == "7"
+    assert read_electrical_matrix_data(variable_data[:-1], 0, len(variable_data) - 1, variable_schema) is None
+    circuit: DgsCircuit = DgsCircuit()
+    cable: TypCabmult = TypCabmult()
+    cable.ID = "1"
+    cable.loc_name = "Multicore; cable"
+    cable.nphase = 3
+    cable.uline = 30.0
+    cable.thIns = [1.0, 2.0, 3.0]
+    cable.rho_c = [4.0, 5.0]
+    cable.materialCond = [2.0, 5.0, 0.0]
+    cable.materialIns_c = [6.0, 7.0]
+    cable.Polar_c = [[1.0, None, 3.0], [4.0, 5.0, 6.0]]
+    cable.typemetadata_version = " first\nsecond "
+    cable.desc = "source; comment"
+    cable.FreqChar = "7"
+    circuit.typcabmults.append(cable)
+    other: TypCabmult = TypCabmult()
+    other.ID = "2"
+    other.thIns = [9.0]
+    other.Polar_c = [[8.0]]
+    circuit.typcabmults.append(other)
+    path: Path = tmp_path / "multicore_cable.dgs"
+    circuit.write_dgs(str(path))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(path))
+    assert len(restored.typcabmults) == 2
+    assert restored.typcabmults[0].vectors() == cable.vectors()
+    assert restored.typcabmults[0].Polar_c == cable.Polar_c and restored.typcabmults[1].Polar_c == [[8.0]]
+    assert restored.typcabmults[0].texts() == cable.texts()
+    assert restored.typcabmults[0].FreqChar == "7" and restored.typcabmults[0].nphase == 3
+
+
+def test_physical_cable_source_arrays_and_unknown_properties(tmp_path: Path) -> None:
+    """Keep stored cable values separate from unavailable calculated DGS properties.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    names: tuple[str, ...] = ("thIns", "rho", "my", "epsr", "tand", "rhoT", "Cf", "ralpha",
+                               "rhoSc", "mySc", "epsrSc", "thSc")
+    fields: list[Field] = list()
+    data: bytes = b""
+    for name in names:
+        width: int = 2 if name in ("rhoSc", "mySc", "epsrSc", "thSc") else 3
+        fields.append(Field(name, 202, width, len(data)))
+        data += struct.pack(f"<{width}f", *range(1, width + 1))
+    schema: Schema = Schema("TypCab", fields)
+    arrays: dict[str, list[float]] | None = read_typcab_fixed_arrays(data, 0, len(data), schema)
+    assert arrays is not None and arrays["rho"] == [1.0, 2.0, 3.0] and arrays["thSc"] == [1.0, 2.0]
+    assert read_typcab_fixed_arrays(data, 0, len(data) - 1, schema) is None
+    circuit: DgsCircuit = DgsCircuit()
+    cable: TypCab = TypCab.parse_line("18;;;;;;;", {"ID": 0, "rpha": 1, "diaCab": 2, "crho:0": 3,
+                                                   "crho:1": 4, "cepsr:0": 5, "cepsr:1": 6, "ctand:0": 7})
+    cable.materialCond = [1.0, 2.0, 0.0]
+    cable.materialIns = [0.0, 12.0, 0.0]
+    cable.pfd_desc = "source; description\nsecond line"
+    circuit.typcabs.append(cable)
+    path: Path = tmp_path / "physical_cable.dgs"
+    circuit.write_dgs(str(path))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(path))
+    assert restored.typcabs[0].rpha is None and restored.typcabs[0].crho[:2] == [None, None]
+    assert restored.typcabs[0].materialCond == cable.materialCond
+    assert restored.typcabs[0].materialIns == cable.materialIns and restored.typcabs[0].pfd_desc == cable.pfd_desc
+    logger: Logger = Logger()
+    assert not _build_typcab_catalogue(restored, MultiCircuit(), logger)
+
+
+def test_pfd_cable_core_properties(tmp_path: Path) -> None:
+    """Match native tutorial core resistance while rejecting unverified input modes.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    copper: tuple[float, float] | None = pfd_cable_core_properties(1.0, "cmp", 1, 0, 8.253381729125977, 0.0, 100.0)
+    aluminium: tuple[float, float] | None = pfd_cable_core_properties(2.0, "cmp", 1, 0, 8.253381729125977, 0.0, 100.0)
+    assert copper is not None and math.isclose(copper[1], 0.322261, rel_tol=2e-6, abs_tol=1e-6)
+    assert aluminium is not None and math.isclose(aluminium[1], 0.528299, rel_tol=2e-6, abs_tol=1e-6)
+    assert pfd_cable_core_properties(3.0, "cmp", 1, 0, 8.0, 0.0, 100.0) is None
+    assert pfd_cable_core_properties(1.0, "seg", 1, 0, 8.0, 0.0, 100.0) is None
+    assert pfd_cable_core_properties(1.0, "cmp", 1, 1, 8.0, 0.0, 100.0) is None
+    assert pfd_cable_core_properties(1.0, "cmp", 1, 0, 8.0, 1.0, 100.0) is None
+    assert pfd_cable_core_properties(1.0, "cmp", 1, 0, 0.0, 0.0, 100.0) is None
+    circuit: DgsCircuit = DgsCircuit()
+    cable: TypCab = TypCab()
+    cable.ID = "1"
+    cable.rpha = copper[1]
+    cable.crho_SIZEROW = 1
+    cable.crho_0 = copper[0]
+    circuit.typcabs.append(cable)
+    path: Path = tmp_path / "cable_core.dgs"
+    circuit.write_dgs(str(path))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(path))
+    assert restored.typcabs[0].rpha == copper[1]
+    assert restored.typcabs[0].crho == [copper[0], None, None]
+
+
+def test_pfd_cable_sheath_and_diameter() -> None:
+    """Match the native simple-layer cases and reject unverified configurations.
+
+    :return: None.
+    """
+    assert pfd_cable_sheath_resistivity(5.0, 2.8399999141693115, "cmp", 1, 0) == 2.8399999141693115
+    assert pfd_cable_sheath_resistivity(6.0, 1.7240999937057495, "cmp", 1, 0) == 1.7240999937057495
+    assert pfd_cable_sheath_resistivity(5.0, 1.0, "cmp", 1, 0) is None
+    assert pfd_cable_sheath_resistivity(6.0, 1.7241, "cmp", 1, 1) is None
+    fields: dict[str, Any] = dict(typCon="cmp", iopt_treated=1, has_ins2=1, has_ins3=1, has_arm=0,
+                                  has_scco=0, has_scio=0, iopt_filler=0, iopt_belted=0, iopt_screen=0,
+                                  frmOilDct=0, frmShtCorrug=0, frmScreenTyp=0, frmintercl=0,
+                                  numaw=0, numat=0, numew=0, iShtScreen=0,
+                                  has_sht=1, diaCon=8.253381729125977, diaTube=0.0, thSht=0.7620000243186951)
+    diameter: float | None = pfd_cable_outer_diameter(fields, [6.287309169769287, 2.2860000133514404, 1.0])
+    assert diameter is not None and math.isclose(diameter, 26.924, abs_tol=1e-5)
+    fields["has_sht"] = 0
+    diameter = pfd_cable_outer_diameter(fields, [6.414309024810791, 2.246999979019165, 1.0])
+    assert diameter is not None and math.isclose(diameter, 21.082, abs_tol=1e-5)
+    fields["has_arm"] = 1
+    assert pfd_cable_outer_diameter(fields, [6.4143, 2.247, 1.0]) is None
+
+
+def test_project_folder_layout_and_round_trip(tmp_path: Path) -> None:
+    """Validate the folder description, hierarchy and malformed source data.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    fields: list[Field] = [Field("desc", 302, 0, 0), Field("dataExtBlob", 303, 0, 8),
+                           Field("root_id", 400, 0, 40), Field("fold_id", 400, 0, 48),
+                           Field("charact", 500, 0, 56), Field("contents", 500, 0, 64)]
+    schema: Schema = Schema("IntPrjfolder", fields)
+    description: bytes = "  first; línea\nsecond  ".encode("utf-8")
+    data: bytes = struct.pack("<I", len(description)) + description + struct.pack("<IQ", 0, 7)
+    values: dict[str, str] | None = read_project_folder(data, 0, len(data), schema, {7})
+    assert values == {"desc": description.decode("utf-8"), "root_id": "7"}
+    assert read_project_folder(data[:-1], 0, len(data) - 1, schema, {7}) is None
+    assert read_project_folder(data, 0, len(data), schema, set()) is None
+    circuit: DgsCircuit = DgsCircuit()
+    folder: IntPrjfolder = IntPrjfolder()
+    folder.ID = "1"
+    folder.loc_name = "Study Cases"
+    folder.fold_id = "2"
+    folder.iopt_typ = "study"
+    folder.desc = description.decode("utf-8")
+    circuit.intprjfolders.append(folder)
+    path: Path = tmp_path / "project_folder.dgs"
+    circuit.write_dgs(str(path))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(path))
+    assert len(restored.intprjfolders) == 1
+    assert restored.intprjfolders[0].desc == folder.desc
+    assert restored.intprjfolders[0].fold_id == "2" and restored.intprjfolders[0].iopt_typ == "study"
+
+
+def test_ground_switch_dgs_round_trip(tmp_path: Path) -> None:
+    """Preserve grounding switch state and references in DGS.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    switch: ElmGndswt = ElmGndswt()
+    switch.ID = "1"
+    switch.loc_name = "Earth switch"
+    switch.fold_id = "2"
+    switch.on_off = 1
+    switch.outserv = 0
+    switch.bus1 = "3"
+    switch.typ_id = "4"
+    circuit.elmgndswts.append(switch)
+    destination: Path = tmp_path / "ground_switch.dgs"
+    circuit.write_dgs(str(destination))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(destination))
+    assert len(restored.elmgndswts) == 1
+    assert restored.elmgndswts[0].on_off == 1
+    assert restored.elmgndswts[0].bus1 == "3" and restored.elmgndswts[0].typ_id == "4"
+
+
+def test_ground_switch_reference_tail() -> None:
+    """Decode the grounding switch's ordered references and reject unknown IDs.
+
+    :return: None.
+    """
+    fields: list[Field] = [Field("desc", 302, 0, 0), Field("dataExtBlob", 303, 0, 8),
+                           Field("root_id", 400, 0, 16), Field("fold_id", 400, 0, 24),
+                           Field("typ_id", 400, 0, 32), Field("bus1", 400, 0, 40),
+                           Field("doc_id", 400, 0, 48), Field("pOwner", 400, 0, 56),
+                           Field("pOperator", 400, 0, 64), Field("charact", 500, 0, 72)]
+    schema: Schema = Schema("ElmGndswt", fields)
+    data: bytes = struct.pack("<IIQQQQQQ", 0, 0, 0, 2, 3, 0, 0, 0)
+    references: dict[str, str] | None = read_pfd_reference_tail(data, 0, len(data), schema, {2, 3})
+    assert references == {"typ_id": "2", "bus1": "3"}
+    assert read_pfd_reference_tail(data, 0, len(data), schema, {2}) is None
+
+
+def test_qp_curve_dgs_round_trip(tmp_path: Path) -> None:
+    """Preserve both Q(P) unit systems, metadata and opaque-source warnings.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    curve: IntQpcurve = IntQpcurve()
+    curve.ID = "1"
+    curve.inputmod = 1
+    curve.mtype = 2
+    curve.iOrient = 1
+    curve.smoothfac = 0.5
+    curve.aP = 1.0
+    curve.bP = 2.0
+    curve.cP = 3.0
+    curve.P = [0.0, 20.0]
+    curve.Q = [-3.0, 5.0]
+    curve.Ppu = [0.0, 1.0]
+    curve.Qpu = [None, 0.25]
+    curve.pfd_desc = "curve; note\nsecond line"
+    curve.cimRdfId = "cim-id"
+    curve.pfd_root_id = "3"
+    curve.raw_pfd_payload = b"unsupported layout"
+    circuit.intqpcurves.append(curve)
+    second: IntQpcurve = IntQpcurve()
+    second.ID = "2"
+    second.P = [9.0]
+    circuit.intqpcurves.append(second)
+    destination: Path = tmp_path / "qp_curve.dgs"
+    circuit.write_dgs(str(destination))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(destination))
+    assert restored.intqpcurves[0].P == curve.P and restored.intqpcurves[0].Q == curve.Q
+    assert restored.intqpcurves[0].Ppu == curve.Ppu and restored.intqpcurves[0].Qpu == curve.Qpu
+    assert restored.intqpcurves[0].pfd_desc == curve.pfd_desc and restored.intqpcurves[0].cimRdfId == "cim-id"
+    assert restored.intqpcurves[0].pfd_root_id == "3" and restored.intqpcurves[1].P == [9.0]
+    assert restored.intqpcurves[0].inputmod == 1 and restored.intqpcurves[0].mtype == 2
+    assert restored.intqpcurves[0].iOrient == 1 and restored.intqpcurves[0].smoothfac == 0.5
+    assert (restored.intqpcurves[0].aP, restored.intqpcurves[0].bP, restored.intqpcurves[0].cP) == (1.0, 2.0, 3.0)
+    assert "Opaque PFD capability or matrix data" in str(circuit.logger)
+
+
+def test_qp_curve_pfd_bounds() -> None:
+    """Decode Q(P) vectors and reject truncated or oversized payloads.
+
+    :return: None.
+    """
+    fields: list[Field] = [Field(name, 300, 0, 0) for name in ("P", "Q", "Ppu", "Qpu")]
+    fields.extend((Field("desc", 302, 0, 0), Field("cimRdfId", 302, 0, 0), Field("dataExtBlob", 303, 0, 0),
+                   Field("root_id", 400, 0, 0), Field("fold_id", 400, 0, 0), Field("charact", 500, 0, 0)))
+    schema: Schema = Schema("IntQpcurve", fields)
+    payload: bytes = struct.pack("<IdIdIIIIIQ", 1, 2.0, 1, -3.0, 0, 0, 0, 0, 0, 7)
+    decoded: dict[str, object] | None = read_electrical_matrix_data(payload, 0, len(payload), schema)
+    assert decoded is not None and decoded["P"] == [2.0] and decoded["Q"] == [-3.0]
+    assert decoded["root_id"] == "7"
+    assert read_electrical_matrix_data(payload, 0, len(payload) - 1, schema) is None
+    assert read_electrical_matrix_data(struct.pack("<I", 0xffffffff) + payload[4:], 0, len(payload), schema) is None
+
+
+def test_terminal_zone_references_dgs_round_trip(tmp_path: Path) -> None:
+    """Preserve explicit and inherited terminal-zone references in DGS.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    station: ElmSubstat = ElmSubstat()
+    station.ID = "1"
+    station.pZone = "2"
+    station.pArea = "3"
+    station.cpZone = "2"
+    station.cpArea = "3"
+    circuit.elmsubstats.append(station)
+    terminal: ElmTerm = ElmTerm()
+    terminal.ID = "4"
+    terminal.pZone = "5"
+    terminal.pArea = "6"
+    terminal.pRating = "7"
+    terminal.cpZone = "5"
+    terminal.cpArea = "6"
+    terminal.cpSubstat = "1"
+    terminal.nphase = 3
+    terminal.nneutral = 1
+    terminal.unknom = 10.0
+    circuit.elmterms.append(terminal)
+    destination: Path = tmp_path / "terminal_zones.dgs"
+    circuit.write_dgs(str(destination))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(destination))
+    assert restored.elmsubstats[0].pZone == "2" and restored.elmsubstats[0].pArea == "3"
+    assert restored.elmterms[0].pZone == "5" and restored.elmterms[0].pArea == "6"
+    assert restored.elmterms[0].pRating == "7" and restored.elmterms[0].cpZone == "5"
+    assert restored.elmterms[0].cpArea == "6" and restored.elmterms[0].cpSubstat == "1"
+    assert restored.elmterms[0].nphase == 3 and restored.elmterms[0].nneutral == 1
+    assert restored.elmterms[0].unknom == 10.0
+
+
+def test_pfd_line_to_ground_voltage() -> None:
+    """Derive voltage only for a positive, explicit three-phase AC rating.
+
+    :return: None.
+    """
+    assert math.isclose(pfd_line_to_ground_voltage(0, 3, 400.0), 400.0 / math.sqrt(3.0))
+    assert pfd_line_to_ground_voltage(1, 3, 400.0) is None
+    assert pfd_line_to_ground_voltage(0, 1, 400.0) is None
+    assert pfd_line_to_ground_voltage(0, 3, None) is None
+    assert pfd_line_to_ground_voltage(0, 3, 0.0) is None
+    assert pfd_line_to_ground_voltage(0, 3, float("nan")) is None
+
+
+def test_pfd_shunt_connection() -> None:
+    """Recognize validated three-phase star windings and reject other cases.
+
+    :return: None.
+    """
+    assert pfd_shunt_connection(0, 3, "Y") == PfdShuntConnection.ThreePhaseStar
+    assert pfd_shunt_connection(0, 3, "YN") == PfdShuntConnection.ThreePhaseNeutralStar
+    assert pfd_shunt_connection(0, 3, "D") == PfdShuntConnection.ThreePhaseDelta
+    assert pfd_shunt_connection(1, 3, "Y") is None
+    assert pfd_shunt_connection(0, 1, "Y") is None
+    assert pfd_shunt_neutral(0, 0) == PfdShuntNeutral.Grounded
+    assert pfd_shunt_neutral(1, 0) == PfdShuntNeutral.Grounded
+    assert pfd_shunt_neutral(2, 0) == PfdShuntNeutral.Neutral
+    assert pfd_shunt_neutral(2, 1) is None
+    native_delta: DgsCircuit = DgsCircuit()
+    delta_file: Path = Path(__file__).parents[2] / "src/tests/data/grids/DGS/ThreePhaseShuntDelta.dgs"
+    native_delta.parse_dgs(str(delta_file))
+    assert native_delta.elmshnts[0].ctech == int(PfdShuntConnection.ThreePhaseDelta)
+    reference_dir: Path = (Path(__file__).parents[2] /
+                           "src/tests/data/grids/DGS/native_elmshnt_pf2024_20261113/matrix")
+    for filename in ("shnt_061_type0.dgs", "shnt_064_type0.dgs"):
+        native: DgsCircuit = DgsCircuit()
+        native.parse_dgs(str(reference_dir / filename))
+        native_shunt: ElmShnt = native.elmshnts[0]
+        neutral: PfdShuntNeutral | None = pfd_shunt_neutral(native_shunt.ignd, native_shunt.iintgnd)
+        assert neutral is not None and int(neutral) == native_shunt.cgnd
+
+
+def test_shunt_source_fields_dgs_round_trip(tmp_path: Path) -> None:
+    """Retain shunt source connection settings and equipment references.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    shunt: ElmShnt = ElmShnt()
+    shunt.ID = "1"
+    shunt.ctech = int(PfdShuntConnection.ThreePhaseNeutralStar)
+    shunt.capsa = "YN"
+    shunt.systp = 0
+    shunt.nshph = 3
+    shunt.ilcph = 1
+    shunt.ignd = 2
+    shunt.iintgnd = 0
+    shunt.cgnd = int(PfdShuntNeutral.Neutral)
+    shunt.bus1 = "2"
+    shunt.bus1n = "3"
+    shunt.p_cub = "4"
+    shunt.p_rem = "5"
+    shunt.pOwner = "6"
+    circuit.elmshnts.append(shunt)
+    destination: Path = tmp_path / "shunt_source.dgs"
+    circuit.write_dgs(str(destination))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(destination))
+    result: ElmShnt = restored.elmshnts[0]
+    assert result.capsa == "YN" and result.nshph == 3 and result.systp == 0
+    assert result.ilcph == 1 and result.ignd == 2 and result.iintgnd == 0 and result.cgnd == 1
+    assert result.bus1 == "2" and result.bus1n == "3" and result.p_cub == "4"
+    assert result.p_rem == "5" and result.pOwner == "6"
+
+
+def test_static_generator_limits_dgs_round_trip(tmp_path: Path) -> None:
+    """Retain source reactive limits and characteristic references in DGS.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    generator: ElmGenstat = ElmGenstat()
+    generator.ID = "1"
+    generator.q_min = -0.3
+    generator.q_max = 0.4
+    generator.pQlimType = "2"
+    generator.pQPcurve = "3"
+    generator.pQVcurve = "4"
+    generator.pStorage = "5"
+    generator.iv_mode = 2
+    generator.ip_mode = 1
+    generator.phiini = 0.2
+    generator.aCategory = "wgen"
+    generator.aSubCategory = "test"
+    generator.nphase = 3
+    circuit.elmgenstats.append(generator)
+    synchronous: ElmSym = ElmSym()
+    synchronous.ID = "6"
+    synchronous.mode_inp = "DEF"
+    synchronous.iv_mode = 1
+    synchronous.ip_mode = 2
+    synchronous.mode_pgi = 3
+    synchronous.phiini = 0.3
+    synchronous.aCategory = "hydr"
+    synchronous.aSubCategory = "test"
+    circuit.elmsyms.append(synchronous)
+    destination: Path = tmp_path / "static_generator.dgs"
+    circuit.write_dgs(str(destination))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(destination))
+    assert restored.elmgenstats[0].q_min == -0.3 and restored.elmgenstats[0].q_max == 0.4
+    assert restored.elmgenstats[0].pQlimType == "2" and restored.elmgenstats[0].pQPcurve == "3"
+    assert restored.elmgenstats[0].pQVcurve == "4" and restored.elmgenstats[0].pStorage == "5"
+    assert restored.elmgenstats[0].iv_mode == 2 and restored.elmgenstats[0].ip_mode == 1
+    assert restored.elmgenstats[0].phiini == 0.2 and restored.elmgenstats[0].aCategory == "wgen"
+    assert restored.elmgenstats[0].aSubCategory == "test" and restored.elmgenstats[0].nphase == 3
+    assert restored.elmsyms[0].mode_inp == "DEF" and restored.elmsyms[0].iv_mode == 1
+    assert restored.elmsyms[0].ip_mode == 2 and restored.elmsyms[0].mode_pgi == 3
+    assert restored.elmsyms[0].phiini == 0.3 and restored.elmsyms[0].aCategory == "hydr"
+    assert restored.elmsyms[0].aSubCategory == "test"
 
 
 def test_thermal_rating_dgs_scalar_round_trip(tmp_path: Path) -> None:
-    """Write rating settings and report the source tables excluded from DGS.
+    """Round-trip rating settings, tables, metadata and equipment references.
 
     :param tmp_path: Temporary directory for the DGS file.
     :return: None.
@@ -105,8 +883,23 @@ def test_thermal_rating_dgs_scalar_round_trip(tmp_path: Path) -> None:
     rating.ID = "42"
     rating.loc_name = "Rating"
     rating.PreRating = 95.0
-    rating.preload = [10.0]
+    rating.preload = [10.0, None, 30.0]
+    rating.duration = [5.0, 10.0]
+    rating.configTa = [20.0]
+    rating.configWind = [2.0]
+    rating.configSolar = [500.0]
+    rating.MyMatrix = [[1.0, None], [3.0, 4.0]]
+    rating.contRatMat = [[9.0]]
+    rating.pfd_desc = "winter; rating\nsecond line"
+    rating.typemetadata_version = "v1"
+    rating.pfd_root_id = "99"
     circuit.intthratings.append(rating)
+    second_rating: IntThrating = IntThrating()
+    second_rating.ID = "45"
+    second_rating.preload = [8.0]
+    second_rating.MyMatrix = [[5.0, 6.0, 7.0]]
+    second_rating.raw_pfd_payload = b"unsupported source layout"
+    circuit.intthratings.append(second_rating)
     line: ElmLne = ElmLne()
     line.ID = "43"
     line.pRating = "42"
@@ -122,7 +915,102 @@ def test_thermal_rating_dgs_scalar_round_trip(tmp_path: Path) -> None:
     assert restored.intthratings[0].ID == "42"
     assert restored.intthratings[0].PreRating == 95.0
     assert restored.elmlnes[0].pRating == "42" and restored.elmtr2s[0].pRating == "42"
-    assert "Thermal rating tables and metadata" in str(circuit.logger)
+    restored_rating: IntThrating = restored.intthratings[0]
+    assert restored_rating.preload == rating.preload and restored_rating.duration == rating.duration
+    assert restored_rating.configTa == rating.configTa and restored_rating.configWind == rating.configWind
+    assert restored_rating.configSolar == rating.configSolar
+    assert restored_rating.MyMatrix == rating.MyMatrix and restored_rating.contRatMat == rating.contRatMat
+    assert restored_rating.pfd_desc == rating.pfd_desc and restored_rating.typemetadata_version == "v1"
+    assert restored_rating.pfd_root_id == "99"
+    assert restored.intthratings[1].preload == [8.0]
+    assert restored.intthratings[1].MyMatrix == [[5.0, 6.0, 7.0]]
+    assert "Opaque thermal rating source data" in str(circuit.logger)
+    malformed: IntThrating = IntThrating.parse_line("1;999999999;2.0", {
+        "ID": 0, "preload:SIZEROW": 1, "preload:0": 2,
+    })
+    assert malformed.preload == list()
+    malformed_matrix: IntThrating = IntThrating.parse_line("1;999999999;0", {
+        "ID": 0, "MyMatrix:SIZEROW": 1, "MyMatrix:SIZECOL": 2,
+    })
+    assert malformed_matrix.MyMatrix == list()
+
+
+def test_native_capability_and_matrix_round_trip(tmp_path: Path) -> None:
+    """Preserve native capability arrays and characteristic matrix labels.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    native: DgsCircuit = DgsCircuit()
+    source: Path = Path(__file__).parents[2] / "src/tests/data/grids/DGS/gb_reduced_complete_static_dynamic.dgs"
+    native.parse_dgs(str(source))
+    assert native.intqlims and native.intmats
+    curve: IntQlim = native.intqlims[0]
+    matrix: IntMat = native.intmats[0]
+    assert curve.cap_Ppu and curve.cap_Qmnpu and curve.cap_Qmxpu
+    assert matrix.matrix and matrix.pfd_column_labels == "voltage [pu]\ncurrent [pu]"
+    curve.psetpoin = [0.2, 0.8]
+    curve.psetpoinpu = [0.1, 0.9]
+    curve.pfd_desc = "capability; note\nsecond line"
+    curve.pfd_root_id = "123"
+    matrix.pfd_row_labels = "first\nsecond\nthird"
+    matrix.pfd_root_id = "456"
+    selected: DgsCircuit = DgsCircuit()
+    selected.intqlims.append(curve)
+    selected.intmats.append(matrix)
+    manual: IntQlim = IntQlim()
+    manual.ID = "manual"
+    manual.inputmod = 1
+    manual.active_power = [0.0, 1.0]
+    manual.reactive_power_min = [-0.5, -0.1]
+    manual.reactive_power_max = [0.5, 0.1]
+    manual.raw_pfd_payload = b"unsupported source layout"
+    selected.intqlims.append(manual)
+    destination: Path = tmp_path / "capabilities.dgs"
+    selected.write_dgs(str(destination))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(destination))
+    restored_curve: IntQlim = restored.intqlims[0]
+    assert restored_curve.cap_P == curve.cap_P and restored_curve.cap_Ppu == curve.cap_Ppu
+    assert restored_curve.cap_Qmnpu == curve.cap_Qmnpu and restored_curve.cap_Qmxpu == curve.cap_Qmxpu
+    assert restored_curve.volevel == curve.volevel and restored_curve.volevelpu == curve.volevelpu
+    assert restored_curve.MatrixQmax == curve.MatrixQmax and restored_curve.MatQmaxpu == curve.MatQmaxpu
+    assert restored_curve.MatrixQmin == curve.MatrixQmin and restored_curve.MatQminpu == curve.MatQminpu
+    assert restored_curve.psetpoin == curve.psetpoin and restored_curve.psetpoinpu == curve.psetpoinpu
+    assert restored_curve.pfd_desc == curve.pfd_desc and restored_curve.pfd_root_id == "123"
+    assert restored.intmats[0].matrix == matrix.matrix
+    assert restored.intmats[0].pfd_column_labels == matrix.pfd_column_labels
+    assert restored.intmats[0].pfd_row_labels == matrix.pfd_row_labels and restored.intmats[0].pfd_root_id == "456"
+    assert restored.intqlims[1].active_power == manual.active_power
+    assert restored.intqlims[1].reactive_power_min == manual.reactive_power_min
+    assert "Opaque PFD capability or matrix data" in str(selected.logger)
+
+
+def test_photovoltaic_dgs_scalar_round_trip(tmp_path: Path) -> None:
+    """Write photovoltaic settings while warning about retained source data.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    pv: ElmPvsys = ElmPvsys()
+    pv.ID = "42"
+    pv.loc_name = "PV"
+    pv.sgn = 100.0
+    pv.pini = 80.0
+    pv.bus1 = "43"
+    pv.raw_pfd_payload = b"source"
+    circuit.elmpvsyss.append(pv)
+    destination: Path = tmp_path / "photovoltaic.dgs"
+    circuit.write_dgs(str(destination))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(destination))
+    assert restored.elmpvsyss[0].sgn == 100.0 and restored.elmpvsyss[0].pini == 80.0
+    assert restored.elmpvsyss[0].bus1 == "43"
+    assert "photovoltaic PFD source fields" in str(circuit.logger)
+    logger: Logger = Logger()
+    dgs_to_circuit(str(destination), logger_=logger)
+    assert "Photovoltaic systems are not yet converted" in str(logger)
 
 
 def test_read_folder_header() -> None:
@@ -208,9 +1096,9 @@ def test_pfd_to_dgs_circuit() -> None:
     assert len(circuit.elmnets) == 3
     assert circuit.elmnets[0].loc_name == "Grid"
     assert circuit.elmnets[0].frnom == 60.0
-    assert circuit.elmshnts[0].ctech is None
+    assert circuit.elmshnts[0].ctech == int(PfdShuntConnection.ThreePhaseStar)
     assert circuit.elmshnts[0].ccap is not None
-    assert "shunt connection types are unavailable" in str(circuit.logger)
+    assert "shunt connection types are unavailable" not in str(circuit.logger)
     assert len(circuit.setgrfpages) == 8
     assert all(page.iDrwFrm == 1 and not page.pDrwFrm for page in circuit.setgrfpages)
     assert "diagram page reference layout could not be validated" not in str(circuit.logger)
@@ -322,7 +1210,7 @@ def test_pfd_static_power_flow(tmp_path: Path) -> None:
     circuit.write_dgs(str(destination))
     restored: DgsCircuit = DgsCircuit()
     restored.parse_dgs(str(destination))
-    assert restored.elmshnts[0].ctech is None
+    assert restored.elmshnts[0].ctech == int(PfdShuntConnection.ThreePhaseStar)
     assert restored.elmshnts[0].ccap == circuit.elmshnts[0].ccap
     assert len(restored.intgrflayers) == len(circuit.intgrflayers)
     assert all(source.to_dgs_line() == target.to_dgs_line()
@@ -1322,6 +2210,110 @@ def test_plot_settings_round_trip(tmp_path: Path) -> None:
     assert restored.setvilytplots[0].ColorMain == 3 and restored.setvilytvalues[0].Precision == 4
 
 
+def test_pfd_identity_table() -> None:
+    """Match persistent identities only after validating the complete ID table.
+
+    :return: None.
+    """
+    header: bytes = struct.pack("<III", 25045, 1, 2)
+    first: bytes = struct.pack("<QI", 7, 5) + b"first"
+    second: bytes = struct.pack("<QI", 8, 6) + b"second"
+    table: bytes = header + first + second
+    assert read_pfd_identity_table(table, 0, {7, 8}, {8, 9}) == {8: "second"}
+    assert read_pfd_identity_table(table, 0, {7}, {7}) is None
+    assert read_pfd_identity_table(table[:-1], 0, {7, 8}, {7}) is None
+    duplicate: bytes = header + first + struct.pack("<QI", 7, 6) + b"second"
+    assert read_pfd_identity_table(duplicate, 0, {7, 8}, {7}) is None
+    assert read_pfd_identity_table(struct.pack("<III", 24037, 1, 2) + first + second, 0, {7, 8}, {7}) == {7: "first"}
+
+
+def test_pfd_library_identity_and_hierarchy_match() -> None:
+    """Reject external library matches with a wrong identity or hierarchy.
+
+    :return: None.
+    """
+    records: list[dict[str, Any]] = [
+        {"id": 1, "parent_id": 0, "class_name": "IntLibrary", "attributes": {"loc_name": "Lib"}},
+        {"id": 2, "parent_id": 1, "class_name": "IntFolder", "attributes": {"loc_name": "Dynamics"}},
+        {"id": 3, "parent_id": 2, "class_name": "BlkDef", "attributes": {"loc_name": "Model"}},
+    ]
+    path: str = "#database#identity;Database.IntFolder\\Lib.IntLibrary\\Dynamics.IntFolder\\Model.BlkDef"
+    assert match_pfd_library_references({"3": path}, records, {3: "identity"}) == {3}
+    assert not match_pfd_library_references({"3": path}, records, {3: "different"})
+    assert not match_pfd_library_references({"3": path.replace("Dynamics.IntFolder", "Other.IntFolder")},
+                                             records, {3: "identity"})
+    assert not match_pfd_library_references({"3": path.replace("Model.BlkDef", "Model.BlkSlot")},
+                                             records, {3: "identity"})
+    assert not match_pfd_library_references({"bad": path}, records, {3: "identity"})
+
+
+def test_pfd_library_subtree_requires_closed_references() -> None:
+    """Reject library subtrees with collisions or dangling core block links.
+
+    :return: None.
+    """
+    root_fields: list[Field] = [Field("root_id", 400, 0, 0), Field("fold_id", 400, 0, 8),
+                                Field("configScript", 400, 0, 16), Field("contents", 500, 0, 24)]
+    child_fields: list[Field] = [Field("root_id", 400, 0, 0), Field("fold_id", 400, 0, 8),
+                                 Field("typ_id", 400, 0, 16), Field("charact", 500, 0, 24)]
+    schemas: dict[int, Schema] = {1: Schema("BlkDef", root_fields), 2: Schema("BlkRef", child_fields)}
+    data: bytes = struct.pack("<IQQIQQ", 16, 0, 2, 16, 0, 1)
+    records: dict[int, dict[str, Any]] = {
+        1: {"id": 1, "class_id": 1, "class_name": "BlkDef", "offset": 4},
+        2: {"id": 2, "class_id": 2, "class_name": "BlkRef", "offset": 24},
+    }
+    children: dict[int, list[int]] = {1: [2]}
+    assert collect_pfd_library_subtree(data, schemas, records, children, 1, set(), {1, 2}) == {1, 2}
+    assert collect_pfd_library_subtree(data, schemas, records, children, 1, {2}, {1, 2}) is None
+    dangling: bytes = struct.pack("<IQQIQQ", 16, 0, 3, 16, 0, 1)
+    assert collect_pfd_library_subtree(dangling, schemas, records, children, 1, set(), {1, 2, 3}) is None
+
+
+def test_pfd_library_resolution_and_collision() -> None:
+    """Attach an identity-matched definition and reject an ID collision.
+
+    :return: None.
+    """
+    fixed: list[Field] = [Field("loc_name", 200, 7, 0)]
+    root_fields: list[Field] = [Field("loc_name", 200, 7, 0), Field("root_id", 400, 0, 8),
+                                Field("fold_id", 400, 0, 16), Field("configScript", 400, 0, 24),
+                                Field("contents", 500, 0, 32)]
+    ref_fields: list[Field] = [Field("loc_name", 200, 7, 0), Field("root_id", 400, 0, 8),
+                               Field("fold_id", 400, 0, 16), Field("typ_id", 400, 0, 24),
+                               Field("charact", 500, 0, 32)]
+    schemas: dict[int, Schema] = {1: Schema("IntLibrary", fixed), 2: Schema("IntFolder", fixed),
+                                  3: Schema("BlkDef", root_fields), 4: Schema("BlkRef", ref_fields)}
+    data: bytes = (struct.pack("<I", 8) + b"Lib\x00\x00\x00\x00\x00" +
+                   struct.pack("<I", 8) + b"Dyn\x00\x00\x00\x00\x00" +
+                   struct.pack("<I", 24) + b"Model\x00\x00\x00" + struct.pack("<QQ", 0, 0) +
+                   struct.pack("<I", 24) + b"Ref\x00\x00\x00\x00\x00" + struct.pack("<QQ", 0, 12))
+    records: list[dict[str, Any]] = [
+        {"id": 10, "parent_id": 0, "class_id": 1, "class_name": "IntLibrary", "offset": 4,
+         "attributes": {"loc_name": "Lib"}},
+        {"id": 11, "parent_id": 10, "class_id": 2, "class_name": "IntFolder", "offset": 16,
+         "attributes": {"loc_name": "Dyn"}},
+        {"id": 12, "parent_id": 11, "class_id": 3, "class_name": "BlkDef", "offset": 28,
+         "attributes": {"loc_name": "Model"}},
+        {"id": 13, "parent_id": 12, "class_id": 4, "class_name": "BlkRef", "offset": 56,
+         "attributes": {"loc_name": "Ref"}},
+    ]
+    data += (struct.pack("<III", 25045, 1, 4) + struct.pack("<QI", 10, 5) + b"libid" +
+             struct.pack("<QI", 11, 8) + b"folderid" + struct.pack("<QI", 12, 7) + b"modelid" +
+             struct.pack("<QI", 13, 5) + b"refid")
+    external: str = "#database#modelid;Database.IntFolder\\Lib.IntLibrary\\Dyn.IntFolder\\Model.BlkDef"
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.pfd_external_references["12"] = external
+    resolve_pfd_library_objects(circuit, {100}, data, schemas, records)
+    assert circuit.pfd_resolved_external_references == {"12"}
+    assert len(circuit.blkdefs) == 1 and circuit.blkdefs[0].ID == "12"
+    assert len(circuit.blkrefs) == 1 and circuit.blkrefs[0].typ_id == "12"
+    assert any(folder.ID == "11" for folder in circuit.intfolders)
+    collision: DgsCircuit = DgsCircuit()
+    collision.pfd_external_references["12"] = external
+    resolve_pfd_library_objects(collision, {13}, data, schemas, records)
+    assert not collision.pfd_resolved_external_references and not collision.blkdefs
+
+
 def test_external_reference_table() -> None:
     """Retain named and unnamed external references and reject truncated tables.
 
@@ -1700,6 +2692,160 @@ def test_additional_protection_round_trip(tmp_path: Path) -> None:
     assert restored.typdisbls[0].rX == "reactance"
     assert restored.reldisloadencs[0].typ_id == "12" and restored.reldisloadencs[0].ZLF == 3.0
     assert restored.typdisloadencs[0].rZLF == "reach"
+
+
+def test_symbol_layout_and_dgs_round_trip(tmp_path: Path) -> None:
+    """Preserve symbol coordinates, drawing text and image paths.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    paths: tuple[str, ...] = ("sFileName", "sFileName90", "sFileName180", "sFileName270", "sFileClos",
+                               "sFileClos90", "sFileClos180", "sFileClos270")
+    fields: list[Field] = [Field("rX", 202, 15, 0), Field("rY", 202, 15, 60), Field("sGeos", 302, 0, 120)]
+    fields.extend(Field(name, 307, 0, 0) for name in paths)
+    fields.extend(Field(name, kind, 0, 0) for name, kind in (("dataExtBlob", 303), ("root_id", 400),
+                  ("fold_id", 400), ("charact", 500), ("Internals", 500)))
+    schema: Schema = Schema("IntSym", fields)
+    drawing: bytes = "Icon(\n  línea; 1\n)".encode("utf-8")
+    filename: bytes = " símbolos; A.svg ".encode("utf-8")
+    data: bytes = struct.pack("<30f", *range(30)) + struct.pack("<I", len(drawing)) + drawing
+    data += struct.pack("<I", len(filename)) + filename + bytes(4 * 7) + struct.pack("<IQ", 0, 7)
+    values: dict[str, Any] | None = read_symbol_data(data, 0, len(data), schema, {7})
+    assert values is not None and values["sGeos"] == drawing.decode("utf-8")
+    assert values["sFileName"] == filename.decode("utf-8") and values["root_id"] == "7"
+    assert values["rX"] == [float(value) for value in range(15)]
+    assert values["rY"] == [float(value) for value in range(15, 30)]
+    assert read_symbol_data(data, 0, len(data) - 1, schema, {7}) is None
+    assert read_symbol_data(data, 0, len(data), schema, set()) is None
+    circuit: DgsCircuit = DgsCircuit()
+    symbol: IntSym = IntSym()
+    symbol.ID = "1"
+    symbol.sFileName = filename.decode("utf-8")
+    symbol.sGeos = drawing.decode("utf-8")
+    symbol.sVals = " a; b "
+    symbol.rX = [1.0, None, 3.0]
+    symbol.rY = [4.0, 5.0]
+    circuit.intsyms.append(symbol)
+    other: IntSym = IntSym()
+    other.ID = "2"
+    other.rX = [8.0]
+    circuit.intsyms.append(other)
+    path: Path = tmp_path / "symbols.dgs"
+    circuit.write_dgs(str(path))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(path))
+    assert len(restored.intsyms) == 2
+    assert restored.intsyms[0].sGeos == symbol.sGeos and restored.intsyms[0].sFileName == symbol.sFileName
+    assert restored.intsyms[0].sVals == symbol.sVals
+    assert restored.intsyms[0].rX == symbol.rX and restored.intsyms[0].rY == symbol.rY
+    assert restored.intsyms[1].rX == [8.0] and restored.intsyms[1].rY == []
+
+
+def test_button_round_trip(tmp_path: Path) -> None:
+    """Preserve a button's action, command and four coordinates.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    button: VisButton = VisButton()
+    button.ID = "1"
+    button.loc_name = "Botón de comando"
+    button.caption = "Ajuste; Jama"
+    button.action = 2
+    button.pObj = "3"
+    button.pCmd = "4"
+    button.Position = [1.5, None, 3.25, 4.0]
+    circuit.visbuttons.append(button)
+    destination: Path = tmp_path / "button.dgs"
+    circuit.write_dgs(str(destination))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(destination))
+    assert len(restored.visbuttons) == 1
+    assert restored.visbuttons[0].caption == button.caption
+    assert restored.visbuttons[0].action == 2
+    assert restored.visbuttons[0].pObj == "3" and restored.visbuttons[0].pCmd == "4"
+    assert restored.visbuttons[0].Position == button.Position
+
+
+def test_chile_diagram_button_commands(tmp_path: Path) -> None:
+    """Keep Chile's native button actions and their DPL/Python command links.
+
+    :param tmp_path: Temporary directory for the DGS file.
+    :return: None.
+    """
+    source: Path = Path(__file__).parent / "Chile_OD.pfd"
+    circuit: DgsCircuit = pfd_to_dgs_circuit(source)
+    assert len(circuit.visbuttons) == 95
+    assert len(circuit.intsyms) == 69
+    assert all(symbol.sGeos and len(symbol.rX) == 15 and len(symbol.rY) == 15 for symbol in circuit.intsyms)
+    assert len(circuit.elmclocks) == 19
+    assert len(circuit.elmcabsyss) == 29
+    cable: ElmCabsys = next(item for item in circuit.elmcabsyss if item.ID == "1528073")
+    assert cable.typ_id == "1528014" and cable.plines == ["1528037"]
+    assert cable.dpolar == [0.0]
+    assert all(item.raw_pfd_payload is None for item in circuit.elmcabsyss)
+    assert len(circuit.typcabsys) == 80
+    assert all(item.raw_pfd_payload is None for item in circuit.typcabsys)
+    assert len(circuit.typcabmults) == 3
+    multicore_ids: set[str] = {item.ID for item in circuit.typcabmults}
+    assert multicore_ids == {"1900382", "1901075", "1901091"}
+    assert sum(ref in multicore_ids for item in circuit.typcabsys for ref in item.pcab_c) == 3
+    assert all(len(item.materialCond) == 3 and len(item.materialCond_c) == 2
+               and len(item.materialIns) == 3 and len(item.materialIns_c) == 2
+               and len(item.Polar_c) == 1 and len(item.Polar_c[0]) == 6 for item in circuit.typcabmults)
+    cable_type: TypCabsys = next(item for item in circuit.typcabsys if item.ID == "1528014")
+    assert cable_type.pcab_c == ["1528008"] and cable_type.nphas == [3.0]
+    assert len(cable_type.xy_c) == 1 and len(cable_type.xy_c[0]) == 6
+    physical_cable: TypCab = next(item for item in circuit.typcabs if item.ID == "1528008")
+    assert physical_cable.raw_pfd_payload is not None and len(physical_cable.pfd_rho) == 3
+    assert len(physical_cable.materialCond) == 3 and len(physical_cable.materialIns) == 3
+    assert sum(item.rpha is not None for item in circuit.typcabs) == 65
+    assert sum(item.crho[1] is not None for item in circuit.typcabs) == 15
+    assert sum(item.diaCab is not None for item in circuit.typcabs) == 3
+    assert physical_cable.crho[2] is None
+    assert physical_cable.cepsr == [None, None, None] and physical_cable.ctand == [None, None, None]
+    commands: set[str] = {command.ID for command in circuit.comdpls}
+    commands.update(command.ID for command in circuit.compythons)
+    assert all(button.pCmd in commands for button in circuit.visbuttons)
+    assert all(button.raw_pfd_payload is None and len(button.Position) == 4 for button in circuit.visbuttons)
+    button: VisButton = next(item for item in circuit.visbuttons if item.ID == "2119355")
+    assert button.caption == "Ajuste Jama" and button.pCmd == "1915801"
+    assert math.isclose(button.Position[0], 14.655710220336914, rel_tol=1e-7)
+    sample: DgsCircuit = DgsCircuit()
+    sample.visbuttons.append(button)
+    sample.elmcabsyss.extend(circuit.elmcabsyss)
+    sample.typcabsys.extend(circuit.typcabsys)
+    sample.typcabmults.extend(circuit.typcabmults)
+    sample.intsyms.extend(circuit.intsyms)
+    destination: Path = tmp_path / "chile_button.dgs"
+    sample.write_dgs(str(destination))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(destination))
+    assert restored.visbuttons[0].pCmd == button.pCmd
+    assert restored.visbuttons[0].Position == button.Position
+    assert len(restored.elmcabsyss) == 29
+    for original_cable, restored_cable in zip(circuit.elmcabsyss, restored.elmcabsyss):
+        assert restored_cable.ID == original_cable.ID
+        assert restored_cable.typ_id == original_cable.typ_id and restored_cable.plines == original_cable.plines
+        assert restored_cable.vectors() == original_cable.vectors()
+        assert restored_cable.matrices() == original_cable.matrices()
+    assert len(restored.typcabsys) == 80
+    for original_type, restored_type in zip(circuit.typcabsys, restored.typcabsys):
+        assert restored_type.ID == original_type.ID and restored_type.pcab_c == original_type.pcab_c
+        assert restored_type.vectors() == original_type.vectors()
+        assert restored_type.xy_c == original_type.xy_c and restored_type.Polar_c == original_type.Polar_c
+    assert len(restored.typcabmults) == 3
+    for original_multicore, restored_multicore in zip(circuit.typcabmults, restored.typcabmults):
+        assert restored_multicore.ID == original_multicore.ID
+        assert restored_multicore.vectors() == original_multicore.vectors()
+        assert restored_multicore.Polar_c == original_multicore.Polar_c
+        assert restored_multicore.texts() == original_multicore.texts()
+    assert len(restored.intsyms) == len(circuit.intsyms)
+    for original_symbol, restored_symbol in zip(circuit.intsyms, restored.intsyms):
+        assert restored_symbol.ID == original_symbol.ID and restored_symbol.sGeos == original_symbol.sGeos
+        assert restored_symbol.rX == original_symbol.rX and restored_symbol.rY == original_symbol.rY
 
 
 def test_title_and_axis_round_trip(tmp_path: Path) -> None:

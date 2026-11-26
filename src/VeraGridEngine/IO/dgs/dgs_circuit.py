@@ -38,11 +38,15 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     ElmBranch,
     ElmComp,
     ElmCoup,
+    ElmCabsys,
+    ElmClock,
     ElmDcibi,
     ElmBattery,
     ElmDsl,
     ElmFeeder,
     ElmGenstat,
+    ElmGndswt,
+    ElmPvsys,
     # Alex review required: VSC equipment rows converted into the final MultiCircuit.
     ElmVsc,
     ElmVscmono,
@@ -65,6 +69,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     ElmTow,
     ElmTr2,
     IntQlim,
+    IntQpcurve,
     IntThrating,
     ElmTr3,
     ElmTr4,
@@ -75,6 +80,8 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     ElmZpu,
     General,
     IntFolder,
+    IntSym,
+    IntPrjfolder,
     IntGrf,
     IntMat,
     IntGrfcon,
@@ -134,6 +141,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     IntEvt,
     IntGrflayer,
     VisTitle,
+    VisButton,
     SetTitm,
     PltAxis,
     SetFormat,
@@ -186,6 +194,7 @@ from VeraGridEngine.IO.dgs.dgs_objects import (
     StaVt,
     TypAsmo,
     TypCab,
+    TypCabmult,
     TypCabsys,
     TypCon,
     TypCt,
@@ -309,7 +318,7 @@ class DgsUnmappedObject:
         :param object_id: Source object identifier.
         :param parent_id: Source parent identifier, or an empty string.
         :param class_name: PowerFactory class name.
-        :param attributes: Extracted scalar fields.
+        :param attributes: Extracted source fields, including validated arrays and references.
         :param source_offset: Byte offset in the decoded source payload.
         :return: None.
         """
@@ -326,6 +335,7 @@ class DgsCircuit:
         "events",
         "unmapped_objects",
         "pfd_external_references",
+        "pfd_resolved_external_references",
         "simulation_event_folders",
         "event_folder_parents",
         "_id_counter",
@@ -348,11 +358,15 @@ class DgsCircuit:
         "chavecs",
         "elmasms",
         "elmcoups",
+        "elmcabsyss",
+        "elmclocks",
         "elmdcibis",
         "elmbatteries",
         "elmvalves",
         "elmfeeders",
         "elmgenstats",
+        "elmgndswts",
+        "elmpvsyss",
         "elmvscs",
         "elmvscmonos",
         "elmlnes",
@@ -376,6 +390,7 @@ class DgsCircuit:
         "elmterms",
         "elmtr2s",
         "intqlims",
+        "intqpcurves",
         "intthratings",
         "elmtr3s",
         "elmtr4s",
@@ -387,6 +402,8 @@ class DgsCircuit:
         "elmowners",
         "elmnecs",
         "intfolders",
+        "intsyms",
+        "intprjfolders",
         "intrefs",
         "inttemplates",
         "intgrfs",
@@ -446,6 +463,7 @@ class DgsCircuit:
         "intevts",
         "intgrflayers",
         "vistitles",
+        "visbuttons",
         "settitms",
         "pltaxes",
         "setformats",
@@ -501,6 +519,7 @@ class DgsCircuit:
         "typcts",
         "typfuses",
         "typcabs",
+        "typcabmults",
         "typcabsys",
         "typcons",
         "typgeos",
@@ -537,11 +556,15 @@ class DgsCircuit:
         ElmBranch,
         ElmAsm,
         ElmCoup,
+        ElmCabsys,
+        ElmClock,
         ElmDcibi,
         ElmBattery,
         ElmValve,
         ElmFeeder,
         ElmGenstat,
+        ElmGndswt,
+        ElmPvsys,
         # Alex review required: recognize both VSC formats as declarative DGS elements.
         ElmVsc,
         ElmVscmono,
@@ -566,6 +589,7 @@ class DgsCircuit:
         ElmTerm,
         ElmTr2,
         IntQlim,
+        IntQpcurve,
         IntThrating,
         ElmTr3,
         ElmTr4,
@@ -577,6 +601,8 @@ class DgsCircuit:
         ElmOwner,
         ElmNec,
         IntFolder,
+        IntSym,
+        IntPrjfolder,
         IntRef,
         IntTemplate,
         IntGrf,
@@ -636,6 +662,7 @@ class DgsCircuit:
         IntEvt,
         IntGrflayer,
         VisTitle,
+        VisButton,
         SetTitm,
         PltAxis,
         SetFormat,
@@ -691,6 +718,7 @@ class DgsCircuit:
         TypCt,
         TypFuse,
         TypCab,
+        TypCabmult,
         TypCabsys,
         TypCon,
         TypGeo,
@@ -719,6 +747,7 @@ class DgsCircuit:
         self.events: List[DgsEventDeclaration] = list()
         self.unmapped_objects: List[DgsUnmappedObject] = list()
         self.pfd_external_references: Dict[str, str] = dict()
+        self.pfd_resolved_external_references: set[str] = set()
         self.simulation_event_folders: set[str] = set()
         self.event_folder_parents: Dict[str, str | None] = dict()
         self._id_counter = 0
@@ -742,10 +771,14 @@ class DgsCircuit:
         self.chavecs: List[ChaVec] = list()
         self.elmasms: List[ElmAsm] = list()
         self.elmcoups: List[ElmCoup] = list()
+        self.elmcabsyss: List[ElmCabsys] = list()
+        self.elmclocks: List[ElmClock] = list()
         self.elmdcibis: List[ElmDcibi] = list()
         self.elmvalves: List[ElmValve] = list()
         self.elmfeeders: List[ElmFeeder] = list()
         self.elmgenstats: List[ElmGenstat] = list()
+        self.elmgndswts: List[ElmGndswt] = list()
+        self.elmpvsyss: List[ElmPvsys] = list()
         # Alex review required: discard transient collections after creating the final VSC devices.
         self.elmvscs: List[ElmVsc] = list()
         self.elmvscmonos: List[ElmVscmono] = list()
@@ -771,6 +804,7 @@ class DgsCircuit:
         self.elmterms: List[ElmTerm] = list()
         self.elmtr2s: List[ElmTr2] = list()
         self.intqlims: List[IntQlim] = list()
+        self.intqpcurves: List[IntQpcurve] = list()
         self.intthratings: List[IntThrating] = list()
         self.elmtr3s: List[ElmTr3] = list()
         self.elmtr4s: List[ElmTr4] = list()
@@ -782,6 +816,8 @@ class DgsCircuit:
         self.elmowners: List[ElmOwner] = list()
         self.elmnecs: List[ElmNec] = list()
         self.intfolders: List[IntFolder] = list()
+        self.intsyms: List[IntSym] = list()
+        self.intprjfolders: List[IntPrjfolder] = list()
         self.intrefs: List[IntRef] = list()
         self.inttemplates: List[IntTemplate] = list()
         self.intgrfs: List[IntGrf] = list()
@@ -841,6 +877,7 @@ class DgsCircuit:
         self.intevts: List[IntEvt] = list()
         self.intgrflayers: List[IntGrflayer] = list()
         self.vistitles: List[VisTitle] = list()
+        self.visbuttons: List[VisButton] = list()
         self.settitms: List[SetTitm] = list()
         self.pltaxes: List[PltAxis] = list()
         self.setformats: List[SetFormat] = list()
@@ -896,6 +933,7 @@ class DgsCircuit:
         self.typcts: List[TypCt] = list()
         self.typfuses: List[TypFuse] = list()
         self.typcabs: List[TypCab] = list()
+        self.typcabmults: List[TypCabmult] = list()
         self.typcabsys: List[TypCabsys] = list()
         self.typcons: List[TypCon] = list()
         self.typgeos: List[TypGeo] = list()
@@ -929,10 +967,14 @@ class DgsCircuit:
             ElmBranch: self.elmbranches,
             ElmAsm: self.elmasms,
             ElmCoup: self.elmcoups,
+            ElmCabsys: self.elmcabsyss,
+            ElmClock: self.elmclocks,
             ElmDcibi: self.elmdcibis,
             ElmValve: self.elmvalves,
             ElmFeeder: self.elmfeeders,
             ElmGenstat: self.elmgenstats,
+            ElmGndswt: self.elmgndswts,
+            ElmPvsys: self.elmpvsyss,
             # Alex review required: route each VSC table into its typed import collection.
             ElmVsc: self.elmvscs,
             ElmVscmono: self.elmvscmonos,
@@ -958,6 +1000,7 @@ class DgsCircuit:
             ElmTerm: self.elmterms,
             ElmTr2: self.elmtr2s,
             IntQlim: self.intqlims,
+            IntQpcurve: self.intqpcurves,
             IntThrating: self.intthratings,
             ElmTr3: self.elmtr3s,
             ElmTr4: self.elmtr4s,
@@ -969,6 +1012,8 @@ class DgsCircuit:
             ElmOwner: self.elmowners,
             ElmNec: self.elmnecs,
             IntFolder: self.intfolders,
+            IntSym: self.intsyms,
+            IntPrjfolder: self.intprjfolders,
             IntRef: self.intrefs,
             IntTemplate: self.inttemplates,
             IntGrf: self.intgrfs,
@@ -1028,6 +1073,7 @@ class DgsCircuit:
             IntEvt: self.intevts,
             IntGrflayer: self.intgrflayers,
             VisTitle: self.vistitles,
+            VisButton: self.visbuttons,
             SetTitm: self.settitms,
             PltAxis: self.pltaxes,
             SetFormat: self.setformats,
@@ -1083,6 +1129,7 @@ class DgsCircuit:
             TypCt: self.typcts,
             TypFuse: self.typfuses,
             TypCab: self.typcabs,
+            TypCabmult: self.typcabmults,
             TypCabsys: self.typcabsys,
             TypCon: self.typcons,
             TypGeo: self.typgeos,
@@ -1279,9 +1326,72 @@ class DgsCircuit:
                                     value=opaque_python, device_class="ComPython")
         else:
             pass
-        if self.intthratings:
-            self.logger.add_warning("Thermal rating tables and metadata are retained in memory but not written to DGS",
-                                    value=len(self.intthratings), device_class="IntThrating")
+        opaque_ratings: int = sum(rating.raw_pfd_payload is not None for rating in self.intthratings)
+        if opaque_ratings:
+            self.logger.add_warning("Opaque thermal rating source data cannot be written to DGS",
+                                    value=opaque_ratings, device_class="IntThrating")
+        else:
+            pass
+        opaque_curves: int = sum(curve.raw_pfd_payload is not None for curve in self.intqlims)
+        opaque_curves += sum(curve.raw_pfd_payload is not None for curve in self.intqpcurves)
+        opaque_matrices: int = sum(matrix.raw_pfd_payload is not None for matrix in self.intmats)
+        if opaque_curves or opaque_matrices:
+            self.logger.add_warning("Opaque PFD capability or matrix data cannot be written to DGS",
+                                    value=opaque_curves + opaque_matrices)
+        else:
+            pass
+        opaque_cable_systems: int = sum(cable.raw_pfd_payload is not None for cable in self.elmcabsyss)
+        if opaque_cable_systems:
+            self.logger.add_warning("Opaque PFD cable-system data cannot be serialized to DGS",
+                                    value=opaque_cable_systems, device_class="ElmCabsys")
+        else:
+            pass
+        opaque_symbols: int = sum(symbol.raw_pfd_payload is not None for symbol in self.intsyms)
+        if opaque_symbols:
+            self.logger.add_warning("Original PFD symbol payloads cannot be serialized to DGS",
+                                    value=opaque_symbols, device_class="IntSym")
+        else:
+            pass
+        opaque_multicore_cables: int = sum(cable.raw_pfd_payload is not None for cable in self.typcabmults)
+        if opaque_multicore_cables:
+            self.logger.add_warning("Original PFD multicore cable payloads cannot be serialized to DGS",
+                                    value=opaque_multicore_cables, device_class="TypCabmult")
+        else:
+            pass
+        opaque_physical_cables: int = sum(cable.raw_pfd_payload is not None for cable in self.typcabs)
+        if opaque_physical_cables:
+            self.logger.add_warning("Some PFD physical cable source data cannot be serialized to DGS",
+                                    value=opaque_physical_cables, device_class="TypCab")
+        else:
+            pass
+        opaque_cable_types: int = sum(cable.raw_pfd_payload is not None for cable in self.typcabsys)
+        if opaque_cable_types:
+            self.logger.add_warning("Opaque PFD cable-system type data cannot be serialized to DGS",
+                                    value=opaque_cable_types, device_class="TypCabsys")
+        else:
+            pass
+        opaque_clocks: int = sum(clock.raw_pfd_payload is not None for clock in self.elmclocks)
+        if opaque_clocks:
+            self.logger.add_warning("Opaque PFD clock data cannot be serialized to DGS",
+                                    value=opaque_clocks, device_class="ElmClock")
+        else:
+            pass
+        opaque_buttons: int = sum(button.raw_pfd_payload is not None for button in self.visbuttons)
+        if opaque_buttons:
+            self.logger.add_warning("Opaque PFD button data cannot be serialized to DGS",
+                                    value=opaque_buttons, device_class="VisButton")
+        else:
+            pass
+        opaque_folders: int = sum(folder.raw_pfd_payload is not None for folder in self.intprjfolders)
+        if opaque_folders:
+            self.logger.add_warning("Opaque PFD project folder data cannot be serialized to DGS",
+                                    value=opaque_folders, device_class="IntPrjfolder")
+        else:
+            pass
+        pfd_pv_count: int = sum(pv.raw_pfd_payload is not None for pv in self.elmpvsyss)
+        if pfd_pv_count:
+            self.logger.add_warning("Some photovoltaic PFD source fields are not written to DGS",
+                                    value=pfd_pv_count, device_class="ElmPvsys")
         else:
             pass
 
@@ -1301,6 +1411,7 @@ class DgsCircuit:
                     vector_widths: List[int] = list()
                     matrix_rows: int = 0
                     matrix_columns: int = 0
+                    rating_matrix_sizes: List[Tuple[int, int]] = list()
                     prop: DgsProperty
                     for prop in cls.properties_list:
                         omit_legacy_resistance: bool = (
@@ -1308,7 +1419,9 @@ class DgsCircuit:
                                 and not elm_sind_resistance_declared
                                 and prop.name == "s:Rin"
                         )
-                        if omit_legacy_resistance:
+                        omit_cable_array: bool = (cls is TypCabsys and prop.name.split(':', 1)[0]
+                                                  in ("pcab_c", "nphas", "xy_c", "dInom"))
+                        if omit_legacy_resistance or omit_cable_array:
                             pass
                         else:
                             output_properties.append(prop)
@@ -1431,7 +1544,7 @@ class DgsCircuit:
                             extra_headers.append(f"{name}:SIZEROW(i)")
                             for index in range(width):
                                 extra_headers.append(f"{name}:{index}(r)")
-                    elif cls is VisTitle:
+                    elif cls in (VisTitle, VisButton):
                         for index in range(4):
                             extra_headers.append(f"Position:{index}(r)")
                     elif cls is SetTitm:
@@ -1451,6 +1564,26 @@ class DgsCircuit:
                             extra_headers.append(f"{name}:SIZEROW(i)")
                             for index in range(width):
                                 extra_headers.append(f"{name}:{index}(a)")
+                    elif cls is IntSym:
+                        for vector_index, name in enumerate(("rX", "rY")):
+                            width = max((len((symbol.rX, symbol.rY)[vector_index]) for symbol in self.intsyms), default=0)
+                            vector_widths.append(width)
+                            extra_headers.append(f"{name}:SIZEROW(i)")
+                            for index in range(width):
+                                extra_headers.append(f"{name}:{index}(r)")
+                        width = max((len(symbol.sGeos.split("\n")) if symbol.sGeos else 0
+                                     for symbol in self.intsyms), default=0)
+                        vector_widths.append(width)
+                        extra_headers.append("sGeos:SIZEROW(i)")
+                        for index in range(width):
+                            extra_headers.append(f"sGeos:{index}(a)")
+                    elif cls is IntPrjfolder:
+                        width = max((len(folder.desc.split("\n")) if folder.desc else 0
+                                     for folder in self.intprjfolders), default=0)
+                        vector_widths.append(width)
+                        extra_headers.append("desc:SIZEROW(i)")
+                        for index in range(width):
+                            extra_headers.append(f"desc:{index}(a)")
                     elif cls is IntSstage:
                         width = max((len(stage.desc.split("\n")) if stage.desc else 0
                                      for stage in self.intsstages), default=0)
@@ -1620,6 +1753,195 @@ class DgsCircuit:
                             extra_headers.append(f"{name}:SIZEROW(i)")
                             for index in range(width):
                                 extra_headers.append(f"{name}:{index}(a)")
+                    elif cls is IntQpcurve:
+                        for index, name in enumerate(("P", "Q", "Ppu", "Qpu")):
+                            width = max((len((curve.P, curve.Q, curve.Ppu, curve.Qpu)[index])
+                                         for curve in self.intqpcurves), default=0)
+                            vector_widths.append(width)
+                            extra_headers.append(f"{name}:SIZEROW(i)")
+                            for column_index in range(width):
+                                extra_headers.append(f"{name}:{column_index}(r)")
+                        for index, name in enumerate(("desc", "cimRdfId")):
+                            width = max((len(value.split("\n")) if value else 0 for value in
+                                         ((curve.pfd_desc, curve.cimRdfId)[index] for curve in self.intqpcurves)), default=0)
+                            vector_widths.append(width)
+                            extra_headers.append(f"{name}:SIZEROW(i)")
+                            for column_index in range(width):
+                                extra_headers.append(f"{name}:{column_index}(a)")
+                    elif cls is IntMat:
+                        for characteristic_matrix in self.intmats:
+                            matrix_rows = max(matrix_rows, len(characteristic_matrix.matrix))
+                            matrix_columns = max(matrix_columns, max((len(row) for row in characteristic_matrix.matrix), default=0))
+                        extra_headers.extend(("M:SIZEROW(i)", "M:SIZECOL(i)"))
+                        for row_index in range(matrix_rows):
+                            for column_index in range(matrix_columns):
+                                extra_headers.append(f"M:{row_index}:{column_index}(r)")
+                        for index, name in enumerate(("RowLabels", "ColLabels")):
+                            width = max((len(value.split("\n")) if value else 0 for value in
+                                         ((matrix.pfd_row_labels, matrix.pfd_column_labels)[index]
+                                          for matrix in self.intmats)), default=0)
+                            vector_widths.append(width)
+                            extra_headers.append(f"{name}:SIZEROW(i)")
+                            for column_index in range(width):
+                                extra_headers.append(f"{name}:{column_index}(a)")
+                    elif cls is IntQlim:
+                        for index, name in enumerate(("cap_P", "cap_Qmn", "cap_Qmx", "cap_Ppu", "cap_Qmnpu", "cap_Qmxpu",
+                                                      "volevel", "volevelpu", "psetpoin", "psetpoinpu")):
+                            width = 0
+                            for curve in self.intqlims:
+                                curve_vectors: Tuple[List[float | None], ...] = (curve.cap_P or (curve.active_power if curve.inputmod != 1 else list()),
+                                                 curve.cap_Qmn or (curve.reactive_power_min if curve.inputmod != 1 else list()),
+                                                 curve.cap_Qmx or (curve.reactive_power_max if curve.inputmod != 1 else list()),
+                                                 curve.cap_Ppu or (curve.active_power if curve.inputmod == 1 else list()),
+                                                 curve.cap_Qmnpu or (curve.reactive_power_min if curve.inputmod == 1 else list()),
+                                                 curve.cap_Qmxpu or (curve.reactive_power_max if curve.inputmod == 1 else list()),
+                                                 curve.volevel, curve.volevelpu, curve.psetpoin, curve.psetpoinpu)
+                                width = max(width, len(curve_vectors[index]))
+                            vector_widths.append(width)
+                            extra_headers.append(f"{name}:SIZEROW(i)")
+                            for column_index in range(width):
+                                extra_headers.append(f"{name}:{column_index}(r)")
+                        for index, name in enumerate(("MatrixQmax", "MatQmaxpu", "MatrixQmin", "MatQminpu")):
+                            rows: int = 0
+                            columns: int = 0
+                            for curve in self.intqlims:
+                                curve_matrix: List[List[float | None]] = (curve.MatrixQmax, curve.MatQmaxpu, curve.MatrixQmin, curve.MatQminpu)[index]
+                                rows = max(rows, len(curve_matrix))
+                                columns = max(columns, max((len(row) for row in curve_matrix), default=0))
+                            rating_matrix_sizes.append((rows, columns))
+                            extra_headers.extend((f"{name}:SIZEROW(i)", f"{name}:SIZECOL(i)"))
+                            for row_index in range(rows):
+                                for column_index in range(columns):
+                                    extra_headers.append(f"{name}:{row_index}:{column_index}(r)")
+                        width = max((len(curve.pfd_desc.split("\n")) if curve.pfd_desc else 0
+                                     for curve in self.intqlims), default=0)
+                        vector_widths.append(width)
+                        extra_headers.append("desc:SIZEROW(i)")
+                        for column_index in range(width):
+                            extra_headers.append(f"desc:{column_index}(a)")
+                    elif cls is TypCabmult:
+                        for vector_index, name in enumerate(TypCabmult.vector_names):
+                            width = max((len(cable.vectors()[vector_index]) for cable in self.typcabmults), default=0)
+                            vector_widths.append(width)
+                            extra_headers.append(f"{name}:SIZEROW(i)")
+                            for index in range(width):
+                                extra_headers.append(f"{name}:{index}(r)")
+                        matrix_rows = max((len(cable.Polar_c) for cable in self.typcabmults), default=0)
+                        matrix_columns = max((len(row) for cable in self.typcabmults for row in cable.Polar_c), default=0)
+                        extra_headers.append("Polar_c:SIZEROW(i)")
+                        extra_headers.append("Polar_c:SIZECOL(i)")
+                        for row_index in range(matrix_rows):
+                            for column_index in range(matrix_columns):
+                                extra_headers.append(f"Polar_c:{row_index}:{column_index}(r)")
+                        for text_index, name in enumerate(TypCabmult.text_names):
+                            width = max((len(cable.texts()[text_index].split("\n")) if cable.texts()[text_index] else 0
+                                         for cable in self.typcabmults), default=0)
+                            vector_widths.append(width)
+                            extra_headers.append(f"{name}:SIZEROW(i)")
+                            for index in range(width):
+                                extra_headers.append(f"{name}:{index}(a)")
+                    elif cls is TypCab:
+                        for name in ("materialCond", "materialIns"):
+                            if name == "materialCond":
+                                width = max((len(cable.materialCond) for cable in self.typcabs), default=0)
+                            else:
+                                width = max((len(cable.materialIns) for cable in self.typcabs), default=0)
+                            vector_widths.append(width)
+                            extra_headers.append(f"{name}:SIZEROW(i)")
+                            for index in range(width):
+                                extra_headers.append(f"{name}:{index}(r)")
+                        width = max((len(cable.pfd_desc.split("\n")) if cable.pfd_desc else 0
+                                     for cable in self.typcabs), default=0)
+                        vector_widths.append(width)
+                        extra_headers.append("desc:SIZEROW(i)")
+                        for index in range(width):
+                            extra_headers.append(f"desc:{index}(a)")
+                    elif cls is TypCabsys:
+                        for vector_index, name in enumerate(TypCabsys.vector_names):
+                            width = max((len(cable.vectors()[vector_index]) for cable in self.typcabsys), default=0)
+                            vector_widths.append(width)
+                            extra_headers.append(f"{name}:SIZEROW(i)")
+                            for index in range(width):
+                                extra_headers.append(f"{name}:{index}(r)")
+                        for matrix_index, name in enumerate(TypCabsys.matrix_names):
+                            rows = max((len((cable.coordinates(), cable.Polar_c)[matrix_index])
+                                        for cable in self.typcabsys), default=0)
+                            columns = max((len(row) for cable in self.typcabsys
+                                           for row in (cable.coordinates(), cable.Polar_c)[matrix_index]), default=0)
+                            rating_matrix_sizes.append((rows, columns))
+                            extra_headers.append(f"{name}:SIZEROW(i)")
+                            extra_headers.append(f"{name}:SIZECOL(i)")
+                            for row_index in range(rows):
+                                for column_index in range(columns):
+                                    extra_headers.append(f"{name}:{row_index}:{column_index}(r)")
+                        width = max((len(cable.cable_references()) for cable in self.typcabsys), default=0)
+                        vector_widths.append(width)
+                        extra_headers.append("pcab_c:SIZEROW(i)")
+                        for index in range(width):
+                            extra_headers.append(f"pcab_c:{index}(p)")
+                        width = max((len(cable.desc.split("\n")) if cable.desc else 0
+                                     for cable in self.typcabsys), default=0)
+                        vector_widths.append(width)
+                        extra_headers.append("desc:SIZEROW(i)")
+                        for index in range(width):
+                            extra_headers.append(f"desc:{index}(a)")
+                    elif cls is ElmCabsys:
+                        for vector_index, name in enumerate(ElmCabsys.vector_names):
+                            width = max((len(cable.vectors()[vector_index]) for cable in self.elmcabsyss), default=0)
+                            vector_widths.append(width)
+                            extra_headers.append(f"{name}:SIZEROW(i)")
+                            for index in range(width):
+                                extra_headers.append(f"{name}:{index}(r)")
+                        for matrix_index, name in enumerate(ElmCabsys.matrix_names):
+                            rows = max((len(cable.matrices()[matrix_index]) for cable in self.elmcabsyss), default=0)
+                            columns = max((len(row) for cable in self.elmcabsyss
+                                           for row in cable.matrices()[matrix_index]), default=0)
+                            rating_matrix_sizes.append((rows, columns))
+                            extra_headers.append(f"{name}:SIZEROW(i)")
+                            extra_headers.append(f"{name}:SIZECOL(i)")
+                            for row_index in range(rows):
+                                for column_index in range(columns):
+                                    extra_headers.append(f"{name}:{row_index}:{column_index}(r)")
+                        width = max((len(cable.plines) for cable in self.elmcabsyss), default=0)
+                        vector_widths.append(width)
+                        extra_headers.append("plines:SIZEROW(i)")
+                        for index in range(width):
+                            extra_headers.append(f"plines:{index}(p)")
+                        width = max((len(cable.desc.split("\n")) if cable.desc else 0
+                                     for cable in self.elmcabsyss), default=0)
+                        vector_widths.append(width)
+                        extra_headers.append("desc:SIZEROW(i)")
+                        for index in range(width):
+                            extra_headers.append(f"desc:{index}(a)")
+                    elif cls is IntThrating:
+                        for index, name in enumerate(("preload", "duration", "configTa", "configWind", "configSolar")):
+                            width = max((len((rating.preload, rating.duration, rating.configTa, rating.configWind,
+                                              rating.configSolar)[index]) for rating in self.intthratings), default=0)
+                            vector_widths.append(width)
+                            extra_headers.append(f"{name}:SIZEROW(i)")
+                            for column_index in range(width):
+                                extra_headers.append(f"{name}:{column_index}(r)")
+                        for index, name in enumerate(("MyMatrix", "contRatMat")):
+                            rows: int = 0
+                            columns: int = 0
+                            for rating in self.intthratings:
+                                rating_matrix: List[List[float | None]] = (rating.MyMatrix, rating.contRatMat)[index]
+                                rows = max(rows, len(rating_matrix))
+                                columns = max(columns, max((len(row) for row in rating_matrix), default=0))
+                            rating_matrix_sizes.append((rows, columns))
+                            extra_headers.append(f"{name}:SIZEROW(i)")
+                            extra_headers.append(f"{name}:SIZECOL(i)")
+                            for row_index in range(rows):
+                                for column_index in range(columns):
+                                    extra_headers.append(f"{name}:{row_index}:{column_index}(r)")
+                        for index, name in enumerate(("desc", "typemetadata_version", "typemetadata_key", "typemetadata_changeLog")):
+                            width = max((len(value.split("\n")) if value else 0 for value in
+                                         ((rating.pfd_desc, rating.typemetadata_version, rating.typemetadata_key,
+                                           rating.typemetadata_changeLog)[index] for rating in self.intthratings)), default=0)
+                            vector_widths.append(width)
+                            extra_headers.append(f"{name}:SIZEROW(i)")
+                            for column_index in range(width):
+                                extra_headers.append(f"{name}:{column_index}(a)")
                     elif cls is ChaMat:
                         for characteristic in self.chamats:
                             matrix_rows = max(matrix_rows, len(characteristic.matrix))
@@ -1953,6 +2275,17 @@ class DgsCircuit:
 
                     for obj in objects:
                         serialized_line: str = obj.to_dgs_line()
+                        if isinstance(obj, TypCabsys):
+                            original_values: List[str] = next(csv.reader(io.StringIO(serialized_line), delimiter=";"))
+                            scalar_values: List[str] = [value for prop, value in zip(cls.properties_list, original_values)
+                                                        if prop.name.split(':', 1)[0]
+                                                        not in ("pcab_c", "nphas", "xy_c", "dInom")]
+                            scalar_buffer: io.StringIO = io.StringIO(newline="")
+                            csv.writer(scalar_buffer, delimiter=";", lineterminator="\n",
+                                       quoting=csv.QUOTE_ALL).writerow(scalar_values)
+                            serialized_line = scalar_buffer.getvalue()[:-1]
+                        else:
+                            pass
                         if isinstance(obj, RelLslogic):
                             # Pad each vector to the shared header without changing its declared length.
                             extra_values: List[str] = list()
@@ -2044,7 +2377,7 @@ class DgsCircuit:
                                     else:
                                         extra_values.append("")
                             serialized_line += ";" + ";".join(extra_values)
-                        elif isinstance(obj, VisTitle):
+                        elif isinstance(obj, (VisTitle, VisButton)):
                             extra_values = list()
                             for index in range(4):
                                 if index < len(obj.Position) and obj.Position[index] is not None:
@@ -2072,6 +2405,28 @@ class DgsCircuit:
                             csv.writer(scheme_buffer, delimiter=";", lineterminator="\n",
                                        quoting=csv.QUOTE_ALL).writerow(extra_values)
                             serialized_line += ";" + scheme_buffer.getvalue()[:-1]
+                        elif isinstance(obj, IntSym):
+                            extra_values = list()
+                            for vector, width in zip((obj.rX, obj.rY), vector_widths[:2]):
+                                extra_values.append(str(len(vector)))
+                                for index in range(width):
+                                    extra_values.append(str(vector[index]) if index < len(vector) and vector[index] is not None else "")
+                            symbol_lines: List[str] = obj.sGeos.split("\n") if obj.sGeos else list()
+                            extra_values.append(str(len(symbol_lines)))
+                            for index in range(vector_widths[2]):
+                                extra_values.append(symbol_lines[index] if index < len(symbol_lines) else "")
+                            symbol_buffer: io.StringIO = io.StringIO(newline="")
+                            csv.writer(symbol_buffer, delimiter=";", lineterminator="\n", quoting=csv.QUOTE_ALL).writerow(extra_values)
+                            serialized_line += ";" + symbol_buffer.getvalue()[:-1]
+                        elif isinstance(obj, IntPrjfolder):
+                            folder_lines: List[str] = obj.desc.split("\n") if obj.desc else list()
+                            extra_values = [str(len(folder_lines))]
+                            for index in range(vector_widths[0]):
+                                extra_values.append(folder_lines[index] if index < len(folder_lines) else "")
+                            folder_buffer: io.StringIO = io.StringIO(newline="")
+                            csv.writer(folder_buffer, delimiter=";", lineterminator="\n",
+                                       quoting=csv.QUOTE_ALL).writerow(extra_values)
+                            serialized_line += ";" + folder_buffer.getvalue()[:-1]
                         elif isinstance(obj, IntSstage):
                             stage_lines: List[str] = obj.desc.split("\n") if obj.desc else list()
                             extra_values = [str(len(stage_lines))]
@@ -2223,6 +2578,187 @@ class DgsCircuit:
                             csv.writer(scale_buffer, delimiter=";", lineterminator="\n",
                                        quoting=csv.QUOTE_ALL).writerow(extra_values)
                             serialized_line += ";" + scale_buffer.getvalue()[:-1]
+                        elif isinstance(obj, IntQpcurve):
+                            extra_values = list()
+                            for vector, width in zip((obj.P, obj.Q, obj.Ppu, obj.Qpu), vector_widths[:4]):
+                                extra_values.append(str(len(vector)))
+                                for index in range(width):
+                                    extra_values.append(str(vector[index]) if index < len(vector) and vector[index] is not None else "")
+                            for value, width in zip((obj.pfd_desc, obj.cimRdfId), vector_widths[4:]):
+                                curve_lines: List[str] = value.split("\n") if value else list()
+                                extra_values.append(str(len(curve_lines)))
+                                for index in range(width):
+                                    extra_values.append(curve_lines[index] if index < len(curve_lines) else "")
+                            curve_buffer: io.StringIO = io.StringIO(newline="")
+                            csv.writer(curve_buffer, delimiter=";", lineterminator="\n",
+                                       quoting=csv.QUOTE_ALL).writerow(extra_values)
+                            serialized_line += ";" + curve_buffer.getvalue()[:-1]
+                        elif isinstance(obj, IntMat):
+                            extra_values = [str(len(obj.matrix)), str(max((len(row) for row in obj.matrix), default=0))]
+                            for row_index in range(matrix_rows):
+                                for column_index in range(matrix_columns):
+                                    if (row_index < len(obj.matrix) and column_index < len(obj.matrix[row_index])
+                                            and obj.matrix[row_index][column_index] is not None):
+                                        extra_values.append(str(obj.matrix[row_index][column_index]))
+                                    else:
+                                        extra_values.append("")
+                            for value, width in zip((obj.pfd_row_labels, obj.pfd_column_labels), vector_widths):
+                                label_lines: List[str] = value.split("\n") if value else list()
+                                extra_values.append(str(len(label_lines)))
+                                for index in range(width):
+                                    extra_values.append(label_lines[index] if index < len(label_lines) else "")
+                            matrix_buffer: io.StringIO = io.StringIO(newline="")
+                            csv.writer(matrix_buffer, delimiter=";", lineterminator="\n",
+                                       quoting=csv.QUOTE_ALL).writerow(extra_values)
+                            serialized_line += ";" + matrix_buffer.getvalue()[:-1]
+                        elif isinstance(obj, IntQlim):
+                            extra_values = list()
+                            curve_vectors = (obj.cap_P or (obj.active_power if obj.inputmod != 1 else list()),
+                                             obj.cap_Qmn or (obj.reactive_power_min if obj.inputmod != 1 else list()),
+                                             obj.cap_Qmx or (obj.reactive_power_max if obj.inputmod != 1 else list()),
+                                             obj.cap_Ppu or (obj.active_power if obj.inputmod == 1 else list()),
+                                             obj.cap_Qmnpu or (obj.reactive_power_min if obj.inputmod == 1 else list()),
+                                             obj.cap_Qmxpu or (obj.reactive_power_max if obj.inputmod == 1 else list()),
+                                             obj.volevel, obj.volevelpu, obj.psetpoin, obj.psetpoinpu)
+                            for vector, width in zip(curve_vectors, vector_widths[:10]):
+                                extra_values.append(str(len(vector)))
+                                for index in range(width):
+                                    extra_values.append(str(vector[index]) if index < len(vector) and vector[index] is not None else "")
+                            for curve_matrix, (rows, columns) in zip((obj.MatrixQmax, obj.MatQmaxpu, obj.MatrixQmin,
+                                                                      obj.MatQminpu), rating_matrix_sizes):
+                                extra_values.append(str(len(curve_matrix)))
+                                extra_values.append(str(max((len(row) for row in curve_matrix), default=0)))
+                                for row_index in range(rows):
+                                    for column_index in range(columns):
+                                        if (row_index < len(curve_matrix) and column_index < len(curve_matrix[row_index])
+                                                and curve_matrix[row_index][column_index] is not None):
+                                            extra_values.append(str(curve_matrix[row_index][column_index]))
+                                        else:
+                                            extra_values.append("")
+                            curve_lines: List[str] = obj.pfd_desc.split("\n") if obj.pfd_desc else list()
+                            extra_values.append(str(len(curve_lines)))
+                            for index in range(vector_widths[10]):
+                                extra_values.append(curve_lines[index] if index < len(curve_lines) else "")
+                            curve_buffer: io.StringIO = io.StringIO(newline="")
+                            csv.writer(curve_buffer, delimiter=";", lineterminator="\n",
+                                       quoting=csv.QUOTE_ALL).writerow(extra_values)
+                            serialized_line += ";" + curve_buffer.getvalue()[:-1]
+                        elif isinstance(obj, TypCabmult):
+                            extra_values = list()
+                            for vector, width in zip(obj.vectors(), vector_widths[:len(TypCabmult.vector_names)]):
+                                extra_values.append(str(len(vector)))
+                                for index in range(width):
+                                    extra_values.append(str(vector[index]) if index < len(vector) and vector[index] is not None else "")
+                            extra_values.append(str(len(obj.Polar_c)))
+                            extra_values.append(str(max((len(row) for row in obj.Polar_c), default=0)))
+                            for row_index in range(matrix_rows):
+                                for column_index in range(matrix_columns):
+                                    if (row_index < len(obj.Polar_c) and column_index < len(obj.Polar_c[row_index])
+                                            and obj.Polar_c[row_index][column_index] is not None):
+                                        extra_values.append(str(obj.Polar_c[row_index][column_index]))
+                                    else:
+                                        extra_values.append("")
+                            for value, width in zip(obj.texts(), vector_widths[len(TypCabmult.vector_names):]):
+                                text_lines: List[str] = value.split("\n") if value else list()
+                                extra_values.append(str(len(text_lines)))
+                                for index in range(width):
+                                    extra_values.append(text_lines[index] if index < len(text_lines) else "")
+                            multicore_buffer: io.StringIO = io.StringIO(newline="")
+                            csv.writer(multicore_buffer, delimiter=";", lineterminator="\n", quoting=csv.QUOTE_ALL).writerow(extra_values)
+                            serialized_line += ";" + multicore_buffer.getvalue()[:-1]
+                        elif isinstance(obj, TypCab):
+                            extra_values = list()
+                            for vector, width in zip((obj.materialCond, obj.materialIns), vector_widths[:2]):
+                                extra_values.append(str(len(vector)))
+                                for index in range(width):
+                                    extra_values.append(str(vector[index]) if index < len(vector) and vector[index] is not None else "")
+                            physical_description: List[str] = obj.pfd_desc.split("\n") if obj.pfd_desc else list()
+                            extra_values.append(str(len(physical_description)))
+                            for index in range(vector_widths[2]):
+                                extra_values.append(physical_description[index] if index < len(physical_description) else "")
+                            physical_buffer: io.StringIO = io.StringIO(newline="")
+                            csv.writer(physical_buffer, delimiter=";", lineterminator="\n", quoting=csv.QUOTE_ALL).writerow(extra_values)
+                            serialized_line += ";" + physical_buffer.getvalue()[:-1]
+                        elif isinstance(obj, TypCabsys):
+                            extra_values = list()
+                            for vector, width in zip(obj.vectors(), vector_widths[:len(TypCabsys.vector_names)]):
+                                extra_values.append(str(len(vector)))
+                                for index in range(width):
+                                    extra_values.append(str(vector[index]) if index < len(vector) and vector[index] is not None else "")
+                            for cable_matrix, (rows, columns) in zip((obj.coordinates(), obj.Polar_c), rating_matrix_sizes):
+                                extra_values.append(str(len(cable_matrix)))
+                                extra_values.append(str(max((len(row) for row in cable_matrix), default=0)))
+                                for row_index in range(rows):
+                                    for column_index in range(columns):
+                                        if (row_index < len(cable_matrix) and column_index < len(cable_matrix[row_index])
+                                                and cable_matrix[row_index][column_index] is not None):
+                                            extra_values.append(str(cable_matrix[row_index][column_index]))
+                                        else:
+                                            extra_values.append("")
+                            cable_references: List[str | None] = obj.cable_references()
+                            extra_values.append(str(len(cable_references)))
+                            for index in range(vector_widths[-2]):
+                                extra_values.append(cable_references[index] if index < len(cable_references) and cable_references[index] is not None else "")
+                            description_lines: List[str] = obj.desc.split("\n") if obj.desc else list()
+                            extra_values.append(str(len(description_lines)))
+                            for index in range(vector_widths[-1]):
+                                extra_values.append(description_lines[index] if index < len(description_lines) else "")
+                            cable_type_buffer: io.StringIO = io.StringIO(newline="")
+                            csv.writer(cable_type_buffer, delimiter=";", lineterminator="\n", quoting=csv.QUOTE_ALL).writerow(extra_values)
+                            serialized_line += ";" + cable_type_buffer.getvalue()[:-1]
+                        elif isinstance(obj, ElmCabsys):
+                            extra_values = list()
+                            for vector, width in zip(obj.vectors(), vector_widths[:len(ElmCabsys.vector_names)]):
+                                extra_values.append(str(len(vector)))
+                                for index in range(width):
+                                    extra_values.append(str(vector[index]) if index < len(vector) and vector[index] is not None else "")
+                            for cable_matrix, (rows, columns) in zip(obj.matrices(), rating_matrix_sizes):
+                                extra_values.append(str(len(cable_matrix)))
+                                extra_values.append(str(max((len(row) for row in cable_matrix), default=0)))
+                                for row_index in range(rows):
+                                    for column_index in range(columns):
+                                        if (row_index < len(cable_matrix) and column_index < len(cable_matrix[row_index])
+                                                and cable_matrix[row_index][column_index] is not None):
+                                            extra_values.append(str(cable_matrix[row_index][column_index]))
+                                        else:
+                                            extra_values.append("")
+                            extra_values.append(str(len(obj.plines)))
+                            for index in range(vector_widths[-2]):
+                                extra_values.append(obj.plines[index] if index < len(obj.plines) and obj.plines[index] is not None else "")
+                            cable_lines: List[str] = obj.desc.split("\n") if obj.desc else list()
+                            extra_values.append(str(len(cable_lines)))
+                            for index in range(vector_widths[-1]):
+                                extra_values.append(cable_lines[index] if index < len(cable_lines) else "")
+                            cable_buffer: io.StringIO = io.StringIO(newline="")
+                            csv.writer(cable_buffer, delimiter=";", lineterminator="\n", quoting=csv.QUOTE_ALL).writerow(extra_values)
+                            serialized_line += ";" + cable_buffer.getvalue()[:-1]
+                        elif isinstance(obj, IntThrating):
+                            extra_values = list()
+                            for vector, width in zip((obj.preload, obj.duration, obj.configTa, obj.configWind,
+                                                      obj.configSolar), vector_widths[:5]):
+                                extra_values.append(str(len(vector)))
+                                for index in range(width):
+                                    extra_values.append(str(vector[index]) if index < len(vector) and vector[index] is not None else "")
+                            for rating_matrix, (rows, columns) in zip((obj.MyMatrix, obj.contRatMat), rating_matrix_sizes):
+                                extra_values.append(str(len(rating_matrix)))
+                                extra_values.append(str(max((len(row) for row in rating_matrix), default=0)))
+                                for row_index in range(rows):
+                                    for column_index in range(columns):
+                                        if (row_index < len(rating_matrix) and column_index < len(rating_matrix[row_index])
+                                                and rating_matrix[row_index][column_index] is not None):
+                                            extra_values.append(str(rating_matrix[row_index][column_index]))
+                                        else:
+                                            extra_values.append("")
+                            for value, width in zip((obj.pfd_desc, obj.typemetadata_version, obj.typemetadata_key,
+                                                     obj.typemetadata_changeLog), vector_widths[5:]):
+                                rating_lines: List[str] = value.split("\n") if value else list()
+                                extra_values.append(str(len(rating_lines)))
+                                for index in range(width):
+                                    extra_values.append(rating_lines[index] if index < len(rating_lines) else "")
+                            rating_buffer: io.StringIO = io.StringIO(newline="")
+                            csv.writer(rating_buffer, delimiter=";", lineterminator="\n",
+                                       quoting=csv.QUOTE_ALL).writerow(extra_values)
+                            serialized_line += ";" + rating_buffer.getvalue()[:-1]
                         elif isinstance(obj, ChaMat):
                             extra_values = [str(len(obj.matrix)), str(max((len(row) for row in obj.matrix), default=0))]
                             for row_index in range(matrix_rows):

@@ -8431,60 +8431,75 @@ def _build_typcab_catalogue(dgs_grid: DgsCircuit,
     cable_type_dict: Dict[str, dev.UndergroundCableType] = dict()
     source_cable: TypCab
     for source_cable in dgs_grid.typcabs:
-        # PF retains material properties and thicknesses for disabled layers.
-        # Only the explicit existence flags establish that armour is active.
-        has_armour: bool = (
-                source_cable.has_arm not in (None, 0)
-                or source_cable.cHasEl_2 not in (None, 0)
-        )
-        if has_armour:
+        # Material-dependent cable properties must be known before calculating a model.
+        incomplete: bool = (source_cable.rpha is None or source_cable.diaCab is None
+                            or len(source_cable.crho) < 2 or len(source_cable.cepsr) < 2
+                            or len(source_cable.ctand) < 2 or len(source_cable.thIns) < 1
+                            or len(source_cable.Cf) < 2 or len(source_cable.my) < 2
+                            or any(value is None for value in source_cable.crho[:2])
+                            or any(value is None for value in source_cable.cepsr[:2])
+                            or any(value is None for value in source_cable.ctand[:2]))
+        if incomplete:
             logger.add_warning(
-                msg='Active cable armour is not modelled; only core and sheath are imported; cable results are an approximation',
+                msg='Cable material-dependent properties are unavailable; cable type skipped',
                 device=source_cable.loc_name,
                 device_class='TypCab',
-                device_property='has_arm / cHasEl:2',
-            )
-        elif source_cable.has_arm is None and source_cable.cHasEl_2 is None:
-            logger.add_warning(
-                msg='Cable armour flags are missing; importing core and sheath without verifying armour absence',
-                device=source_cable.loc_name,
-                device_class='TypCab',
-                device_property='has_arm / cHasEl:2',
             )
         else:
-            pass
-        cable_type: dev.UndergroundCableType = dev.UndergroundCableType(
-            name=source_cable.loc_name,
-            idtag=_ref_id(source_cable.ID),
-            nominal_voltage=source_cable.uline,
-            core_dc_resistance=source_cable.rpha,
-            core_diameter=source_cable.diaCon,
-            core_internal_diameter=source_cable.diaTube,
-            cable_diameter=source_cable.diaCab,
-            sheath_thickness=source_cable.thSht,
-            main_insulation_thickness=source_cable.thIns[0],
-            core_resistivity=source_cable.crho[0],
-            sheath_resistivity=source_cable.crho[1],
-            core_filling_factor=source_cable.Cf[0],
-            sheath_filling_factor=source_cable.Cf[1],
-            main_insulation_permittivity=source_cable.cepsr[0],
-            outer_insulation_permittivity=source_cable.cepsr[1],
-            main_insulation_loss_tangent=source_cable.ctand[0],
-            outer_insulation_loss_tangent=source_cable.ctand[1],
-            core_relative_permeability=source_cable.my[0],
-            sheath_relative_permeability=source_cable.my[1],
-            skin_effect_factor=source_cable.ks,
-            proximity_effect_factor=source_cable.kp,
-        )
-        grid.add_underground_cable(obj=cable_type)
+            # PF retains material properties and thicknesses for disabled layers.
+            # Only the explicit existence flags establish that armour is active.
+            has_armour: bool = (
+                    source_cable.has_arm not in (None, 0)
+                    or source_cable.cHasEl_2 not in (None, 0)
+            )
+            if has_armour:
+                logger.add_warning(
+                    msg='Active cable armour is not modelled; only core and sheath are imported; cable results are an approximation',
+                    device=source_cable.loc_name,
+                    device_class='TypCab',
+                    device_property='has_arm / cHasEl:2',
+                )
+            elif source_cable.has_arm is None and source_cable.cHasEl_2 is None:
+                logger.add_warning(
+                    msg='Cable armour flags are missing; importing core and sheath without verifying armour absence',
+                    device=source_cable.loc_name,
+                    device_class='TypCab',
+                    device_property='has_arm / cHasEl:2',
+                )
+            else:
+                pass
+            cable_type: dev.UndergroundCableType = dev.UndergroundCableType(
+                name=source_cable.loc_name,
+                idtag=_ref_id(source_cable.ID),
+                nominal_voltage=source_cable.uline,
+                core_dc_resistance=source_cable.rpha,
+                core_diameter=source_cable.diaCon,
+                core_internal_diameter=source_cable.diaTube,
+                cable_diameter=source_cable.diaCab,
+                sheath_thickness=source_cable.thSht,
+                main_insulation_thickness=source_cable.thIns[0],
+                core_resistivity=source_cable.crho[0],
+                sheath_resistivity=source_cable.crho[1],
+                core_filling_factor=source_cable.Cf[0],
+                sheath_filling_factor=source_cable.Cf[1],
+                main_insulation_permittivity=source_cable.cepsr[0],
+                outer_insulation_permittivity=source_cable.cepsr[1],
+                main_insulation_loss_tangent=source_cable.ctand[0],
+                outer_insulation_loss_tangent=source_cable.ctand[1],
+                core_relative_permeability=source_cable.my[0],
+                sheath_relative_permeability=source_cable.my[1],
+                skin_effect_factor=source_cable.ks,
+                proximity_effect_factor=source_cable.kp,
+            )
+            grid.add_underground_cable(obj=cable_type)
 
-        # DGS references may use either the complete FID or its pointer token.
-        cable_type_dict[source_cable.ID] = cable_type
-        normalized_id: str | None = _ref_id(source_cable.ID)
-        if normalized_id is not None:
-            cable_type_dict[normalized_id] = cable_type
-        else:
-            pass
+            # DGS references may use either the complete FID or its pointer token.
+            cable_type_dict[source_cable.ID] = cable_type
+            normalized_id: str | None = _ref_id(source_cable.ID)
+            if normalized_id is not None:
+                cable_type_dict[normalized_id] = cable_type
+            else:
+                pass
     return cable_type_dict
 
 
@@ -9347,6 +9362,31 @@ def dgs_to_circuit(path: str,
 
     dgs_grid = DgsCircuit()
     dgs_grid.parse_dgs(path)
+    if dgs_grid.elmpvsyss:
+        logger.add_warning("Photovoltaic systems are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmpvsyss), device_class="ElmPvsys")
+    else:
+        pass
+    if dgs_grid.elmgndswts:
+        logger.add_warning("Grounding switches are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmgndswts), device_class="ElmGndswt")
+    else:
+        pass
+    if dgs_grid.elmclocks:
+        logger.add_warning("Clock objects are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmclocks), device_class="ElmClock")
+    else:
+        pass
+    if dgs_grid.elmcabsyss:
+        logger.add_warning("Cable system objects are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmcabsyss), device_class="ElmCabsys")
+    else:
+        pass
+    if dgs_grid.typcabmults:
+        logger.add_warning("Multicore cable types are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.typcabmults), device_class="TypCabmult")
+    else:
+        pass
 
     # The DGS parser has no numeric array payload for these WECC limiter curves.
     # Use the exported scalar Imax limit when importing their RMS controllers.

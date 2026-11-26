@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter
 import csv
+from enum import Enum, IntEnum
 import hashlib
 import hmac
 import io
@@ -19,7 +20,7 @@ from cryptography.hazmat.decrepit.ciphers.algorithms import TripleDES
 from cryptography.hazmat.primitives.ciphers import Cipher, modes
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit, DgsUnmappedObject
 from VeraGridEngine.IO.dgs.dgs_events import DgsEventDeclaration, DgsEventKind, get_dgs_event_kind
-from VeraGridEngine.IO.dgs.dgs_objects import ComDpl, ComPython, DGSElement, ElmNet, ElmRes, IntRunarrange, IntSubset, IntMat, IntQlim, IntThrating
+from VeraGridEngine.IO.dgs.dgs_objects import ComDpl, ComPython, DGSElement, ElmCabsys, ElmClock, ElmNet, ElmPvsys, ElmRes, ElmSubstat, ElmTerm, IntPrjfolder, IntRunarrange, IntSubset, IntMat, IntQlim, IntQpcurve, IntSym, IntThrating, TypCab, TypCabmult, TypCabsys, VisButton
 
 
 def des_permute(value: int, size: int, table: tuple[int, ...]) -> int:
@@ -307,6 +308,185 @@ def decode_pfd_text(data: bytes) -> str:
     return result
 
 
+class PfdShuntConnection(IntEnum):
+    """Connection codes verified against native PowerFactory exports."""
+
+    ThreePhaseDelta = 0
+    ThreePhaseStar = 1
+    ThreePhaseNeutralStar = 2
+
+
+class PfdShuntNeutral(IntEnum):
+    """Native star-point connection codes."""
+
+    Grounded = 0
+    Neutral = 1
+
+
+class PfdCableCoreMaterial(IntEnum):
+    """Core material codes verified against the installed native tutorial."""
+
+    Copper = 1
+    Aluminium = 2
+
+
+class PfdCableSheathMaterial(IntEnum):
+    """Sheath material codes observed in the installed native tutorial."""
+
+    Aluminium = 5
+    Copper = 6
+
+
+class PfdCableInputMode(IntEnum):
+    """Cable input mode observed in the validated native tutorial."""
+
+    ObservedCompactMode = 1
+
+
+class PfdCableCoreShape(str, Enum):
+    """Cable core shape observed in the validated native tutorial."""
+
+    Compact = "cmp"
+
+
+def pfd_cable_core_properties(material_code: float | None, shape: str | None, input_mode: int | None,
+                              custom_resistivity: int | None, diameter: float | None, inner_diameter: float | None,
+                              filling_factor: float | None) -> tuple[float, float] | None:
+    """Calculate the verified compact-core resistivity and DC resistance.
+
+    :param material_code: Stored conductor material code.
+    :param shape: Stored core shape.
+    :param input_mode: Stored cable input mode.
+    :param custom_resistivity: Stored custom resistivity selection.
+    :param diameter: Core outer diameter in millimetres.
+    :param inner_diameter: Core inner diameter in millimetres.
+    :param filling_factor: Core filling factor in percent.
+    :return: Resistivity in micro-ohm centimetres and resistance in ohm per kilometre, or None.
+    """
+    # shortcut: other materials and layouts remain unresolved until verified against native exports.
+    if (shape != PfdCableCoreShape.Compact or input_mode != PfdCableInputMode.ObservedCompactMode
+            or custom_resistivity != 0 or inner_diameter != 0 or diameter is None or filling_factor is None
+            or not math.isfinite(diameter) or not math.isfinite(filling_factor)
+            or diameter <= 0 or not 0 < filling_factor <= 100):
+        return None
+    elif material_code == PfdCableCoreMaterial.Copper:
+        resistivity: float = 1.7241
+    elif material_code == PfdCableCoreMaterial.Aluminium:
+        resistivity = 2.8264
+    else:
+        return None
+    # The installed cable reference defines Rdc = rho * 10 / (area * filling fraction).
+    area: float = math.pi * (diameter / 2.0) ** 2
+    return resistivity, resistivity * 10.0 / (area * filling_factor / 100.0)
+
+
+def pfd_cable_sheath_resistivity(material_code: float | None, stored_resistivity: float | None,
+                                  shape: str | None, input_mode: int | None,
+                                  custom_resistivity: int | None) -> float | None:
+    """Resolve a tutorial-verified sheath material when its stored value agrees.
+
+    :param material_code: Stored sheath material code.
+    :param stored_resistivity: Stored sheath resistivity in micro-ohm centimetres.
+    :param shape: Stored core shape.
+    :param input_mode: Stored cable input mode.
+    :param custom_resistivity: Stored custom resistivity selection.
+    :return: Verified sheath resistivity, or None for other material settings.
+    """
+    if (shape != PfdCableCoreShape.Compact or input_mode != PfdCableInputMode.ObservedCompactMode
+            or custom_resistivity != 0 or stored_resistivity is None or not math.isfinite(stored_resistivity)):
+        return None
+    elif material_code == PfdCableSheathMaterial.Aluminium:
+        expected: float = 2.84
+    elif material_code == PfdCableSheathMaterial.Copper:
+        expected = 1.7241
+    else:
+        return None
+    if math.isclose(stored_resistivity, expected, rel_tol=1e-6, abs_tol=1e-7):
+        return stored_resistivity
+    else:
+        return None
+
+
+def pfd_cable_outer_diameter(attributes: dict[str, Any], insulation: list[float]) -> float | None:
+    """Calculate outer diameter for the simple constructions verified in the tutorial.
+
+    :param attributes: Extracted fixed cable fields.
+    :param insulation: Stored insulation thicknesses in millimetres.
+    :return: Outer diameter in millimetres, or None for an unverified construction.
+    """
+    # shortcut: other layer configurations need independent native-export comparisons.
+    absent: tuple[str, ...] = ("has_arm", "has_scco", "has_scio", "iopt_filler", "iopt_belted", "iopt_screen",
+                                "frmOilDct", "frmShtCorrug", "frmScreenTyp", "frmintercl", "numaw", "numat",
+                                "numew", "iShtScreen")
+    diameter: float | None = attributes.get("diaCon", None)
+    inner_diameter: float | None = attributes.get("diaTube", None)
+    sheath_thickness: float | None = attributes.get("thSht", None)
+    sheath_present: int | None = attributes.get("has_sht", None)
+    if (attributes.get("typCon", None) != PfdCableCoreShape.Compact
+            or attributes.get("iopt_treated", None) != PfdCableInputMode.ObservedCompactMode
+            or attributes.get("has_ins2", None) != 1 or attributes.get("has_ins3", None) != 1
+            or any(attributes.get(name, None) != 0 for name in absent)
+            or sheath_present not in (0, 1) or inner_diameter != 0 or len(insulation) < 2
+            or diameter is None or sheath_thickness is None
+            or not all(math.isfinite(value) for value in (diameter, sheath_thickness, insulation[0], insulation[1]))
+            or diameter <= 0 or sheath_thickness < 0 or insulation[0] < 0 or insulation[1] < 0):
+        return None
+    elif sheath_present == 1:
+        return diameter + 2.0 * (insulation[0] + sheath_thickness + insulation[1])
+    else:
+        return diameter + 2.0 * insulation[0]
+
+
+def pfd_shunt_neutral(ignd: int | None, iintgnd: int | None) -> PfdShuntNeutral | None:
+    """Resolve native star-point codes for the verified grounding settings.
+
+    :param ignd: Stored grounding selection.
+    :param iintgnd: Stored internal grounding selection.
+    :return: DGS star-point code, or None for an unsupported combination.
+    """
+    if iintgnd == 0 and ignd in (0, 1):
+        return PfdShuntNeutral.Grounded
+    elif iintgnd == 0 and ignd == 2:
+        return PfdShuntNeutral.Neutral
+    else:
+        return None
+
+
+def pfd_shunt_connection(systp: int | None, nshph: int | None, capsa: str | None) -> PfdShuntConnection | None:
+    """Identify verified three-phase AC connections from stored fields.
+
+    :param systp: Stored system type.
+    :param nshph: Stored number of phases.
+    :param capsa: Stored winding connection symbol.
+    :return: DGS connection code, or None for an unsupported combination.
+    """
+    if systp == 0 and nshph == 3:
+        if capsa == "D":
+            return PfdShuntConnection.ThreePhaseDelta
+        elif capsa == "Y":
+            return PfdShuntConnection.ThreePhaseStar
+        elif capsa == "YN":
+            return PfdShuntConnection.ThreePhaseNeutralStar
+        else:
+            return None
+    else:
+        return None
+
+
+def pfd_line_to_ground_voltage(systype: int | None, nphase: int | None, uknom: float | None) -> float | None:
+    """Compute the nominal phase voltage for an explicit three-phase AC terminal.
+
+    :param systype: PowerFactory system type code.
+    :param nphase: Stored number of phases.
+    :param uknom: Nominal line-to-line voltage in kV.
+    :return: Nominal line-to-ground voltage, or None when it cannot be derived.
+    """
+    if systype == 0 and nphase == 3 and uknom is not None and math.isfinite(uknom) and uknom > 0.0:
+        return uknom / math.sqrt(3.0)
+    else:
+        return None
+
+
 def read_objects(data: bytes, schemas: dict[int, Schema]) -> list[dict[str, Any]]:
     """Find record headers and extract fields with verified primitive layouts.
 
@@ -423,6 +603,182 @@ def read_objects(data: bytes, schemas: dict[int, Schema]) -> list[dict[str, Any]
     # A timestamped revision can precede the current sentinel record of the same object.
     return [record for record in objects if (record["id"] not in current_ids
                                               or data[record["offset"] - 24:record["offset"] - 16] == marker)]
+
+
+def read_pfd_identity_table(data: bytes, start: int, object_ids: set[int], wanted_ids: set[int]) -> dict[int, str] | None:
+    """Read selected persistent identities from a fully validated PFD object table.
+
+    :param data: Decoded PFD payload.
+    :param start: Offset of the table header.
+    :param object_ids: Complete set of extracted object IDs.
+    :param wanted_ids: IDs whose persistent identities should be retained.
+    :return: Requested identities, or None when the table does not match the objects.
+    """
+    if start < 0 or start + 12 > len(data) or not object_ids:
+        return None
+    else:
+        tag: int
+        flag: int
+        count: int
+        tag, flag, count = struct.unpack_from("<III", data, start)
+        cursor: int = start + 12
+    if tag not in (24037, 25045) or flag != 1 or count != len(object_ids) or count > (len(data) - cursor) // 12:
+        return None
+    else:
+        remaining: set[int] = object_ids.copy()
+        identities: dict[int, str] = dict()
+    for index in range(count):
+        if cursor + 12 > len(data):
+            return None
+        else:
+            object_id: int
+            length: int
+            object_id, length = struct.unpack_from("<QI", data, cursor)
+            cursor += 12
+        if object_id not in remaining or length > len(data) - cursor:
+            return None
+        else:
+            remaining.remove(object_id)
+            if object_id in wanted_ids:
+                identities[object_id] = decode_pfd_text(data[cursor:cursor + length])
+            else:
+                pass
+            cursor += length
+    if remaining:
+        return None
+    else:
+        return identities
+
+
+def find_pfd_identity_table(data: bytes, objects: list[dict[str, Any]], wanted_ids: set[int]) -> dict[int, str] | None:
+    """Locate and validate the object identity table after the source records.
+
+    :param data: Decoded PFD payload.
+    :param objects: Extracted PFD object records.
+    :param wanted_ids: IDs whose persistent identities should be retained.
+    :return: Requested identities, or None when no matching table is found.
+    """
+    if not objects:
+        return None
+    else:
+        object_ids: set[int] = {record["id"] for record in objects}
+        if len(object_ids) != len(objects):
+            return None
+        else:
+            last_end: int = max(record["offset"] + struct.unpack_from("<I", data, record["offset"] - 4)[0]
+                                for record in objects)
+    for position in range(last_end, min(last_end + 4096, len(data) - 11)):
+        if struct.unpack_from("<I", data, position)[0] in (24037, 25045):
+            identities: dict[int, str] | None = read_pfd_identity_table(data, position, object_ids, wanted_ids)
+            if identities is not None:
+                return identities
+            else:
+                pass
+        else:
+            pass
+    return None
+
+
+def match_pfd_library_references(external_references: dict[str, str],
+                                 library_objects: list[dict[str, Any]],
+                                 library_identities: dict[int, str]) -> set[int]:
+    """Match external objects by ID, persistent identity and source hierarchy.
+
+    :param external_references: Project external IDs and PowerFactory paths.
+    :param library_objects: Extracted library records with their parent IDs.
+    :param library_identities: Validated persistent identities from the library.
+    :return: Library object IDs whose identity and full available path agree.
+    """
+    by_id: dict[int, dict[str, Any]] = {record["id"]: record for record in library_objects}
+    matched: set[int] = set()
+    for reference, external_path in external_references.items():
+        if not reference.isdecimal():
+            pass
+        else:
+            object_id: int = int(reference)
+            record: dict[str, Any] | None = by_id.get(object_id, None)
+            identity: str | None = library_identities.get(object_id, None)
+            identity_prefix: str
+            separator: str
+            named_path: str
+            identity_prefix, separator, named_path = external_path.partition(";")
+            parts: list[str] = identity_prefix.split("#")
+            if (record is not None and identity is not None and separator and len(parts) == 3
+                    and not parts[0] and parts[1] and parts[2] == identity and named_path):
+                hierarchy: list[str] = list()
+                visited: set[int] = set()
+                current: dict[str, Any] | None = record
+                while current is not None and current["id"] not in visited:
+                    visited.add(current["id"])
+                    hierarchy.append(f'{current["attributes"]["loc_name"]}.{current["class_name"]}')
+                    current = by_id.get(current["parent_id"], None)
+                if current is None:
+                    hierarchy.reverse()
+                    expected: list[str] = named_path.split("\\")
+                    if len(hierarchy) <= len(expected) and expected[-len(hierarchy):] == hierarchy:
+                        matched.add(object_id)
+                    else:
+                        pass
+                else:
+                    pass
+            else:
+                pass
+    return matched
+
+
+def collect_pfd_library_subtree(data: bytes, schemas: dict[int, Schema], records_by_id: dict[int, dict[str, Any]],
+                                children_by_id: dict[int, list[int]], root_id: int,
+                                prohibited_ids: set[int], known_ids: set[int]) -> set[int] | None:
+    """Collect a collision-free library definition with closed core block references.
+
+    :param data: Decoded library payload.
+    :param schemas: Embedded library schemas.
+    :param records_by_id: Library record lookup.
+    :param children_by_id: Library child IDs by parent ID.
+    :param root_id: Root block-definition ID.
+    :param prohibited_ids: IDs that must not be added to the project.
+    :param known_ids: IDs valid in the complete library.
+    :return: Definition subtree, or None for collisions or unresolved core links.
+    """
+    selected: set[int] = set()
+    pending: list[int] = [root_id]
+    while pending:
+        object_id: int = pending.pop()
+        if object_id in selected:
+            pass
+        elif object_id in prohibited_ids:
+            return None
+        else:
+            record: dict[str, Any] | None = records_by_id.get(object_id, None)
+            if record is None:
+                return None
+            else:
+                selected.add(object_id)
+                descendants: list[int] | None = children_by_id.get(object_id, None)
+                if descendants is not None:
+                    pending.extend(descendants)
+                else:
+                    pass
+    for object_id in selected:
+        record = records_by_id[object_id]
+        if record["class_name"] in ("BlkDef", "BlkRef", "BlkSig", "BlkSlot"):
+            start: int = record["offset"]
+            if start < 4 or start > len(data):
+                return None
+            else:
+                size: int = struct.unpack_from("<I", data, start - 4)[0]
+                schema: Schema | None = schemas.get(record["class_id"], None)
+            if schema is None:
+                return None
+            else:
+                references: dict[str, str] | None = read_pfd_reference_tail(data, start, size, schema, known_ids)
+            if references is None or any(int(reference) not in selected for reference in references.values()):
+                return None
+            else:
+                pass
+        else:
+            pass
+    return selected
 
 
 def read_external_reference_table(data: bytes, start: int, schemas: dict[int, Schema]) -> dict[str, str] | None:
@@ -960,6 +1316,70 @@ def validate_empty_extension(data: bytes, start: int, size: int, schema: Schema,
     return root_id == 0 or root_id in object_ids
 
 
+def read_symbol_data(data: bytes, start: int, size: int, schema: Schema,
+                     object_ids: set[int]) -> dict[str, Any] | None:
+    """Read fixed connection coordinates, drawing text and image paths.
+
+    :param data: Decoded PFD payload.
+    :param start: Beginning of the source record.
+    :param size: Size of the source record.
+    :param schema: Embedded symbol schema.
+    :param object_ids: Known local and external source IDs.
+    :return: Named symbol data, or None for an unsupported layout.
+    """
+    if start < 0 or size < 0 or start > len(data) or size > len(data) - start or schema.name != "IntSym":
+        return None
+    else:
+        fields: list[Field] = [field for field in schema.fields if field.kind >= 300]
+    path_names: tuple[str, ...] = ("sFileName", "sFileName90", "sFileName180", "sFileName270",
+                                    "sFileClos", "sFileClos90", "sFileClos180", "sFileClos270")
+    expected: list[tuple[str, int]] = [("sGeos", 302)]
+    expected.extend((name, 307) for name in path_names)
+    expected.extend((("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                     ("charact", 500), ("Internals", 500)))
+    if not fields or [(field.name, field.kind) for field in fields] != expected or fields[0].offset < 0:
+        return None
+    else:
+        result: dict[str, Any] = dict()
+    # Coordinate arrays precede the variable drawing text and contain 15 floats each.
+    for name in ("rX", "rY"):
+        coordinate: Field | None = next((field for field in schema.fields if field.name == name and field.kind == 202), None)
+        if (coordinate is None or coordinate.width != 15 or coordinate.offset < 0
+                or coordinate.offset + 60 > fields[0].offset or coordinate.offset + 60 > size):
+            return None
+        else:
+            values: tuple[float, ...] = struct.unpack_from("<15f", data, start + coordinate.offset)
+        if not all(math.isfinite(value) for value in values):
+            return None
+        else:
+            result[name] = list(values)
+    cursor: int = start + fields[0].offset
+    end: int = start + size
+    for field in fields[:9]:
+        if cursor + 4 > end:
+            return None
+        else:
+            length: int = struct.unpack_from("<I", data, cursor)[0]
+            cursor += 4
+        if length > end - cursor:
+            return None
+        else:
+            result[field.name] = decode_pfd_text(data[cursor:cursor + length])
+            cursor += length
+    if cursor + 12 != end or data[cursor:cursor + 4] != bytes(4):
+        return None
+    else:
+        root_id: int = struct.unpack_from("<Q", data, cursor + 4)[0]
+    if root_id and root_id not in object_ids:
+        return None
+    else:
+        if root_id:
+            result["root_id"] = str(root_id)
+        else:
+            pass
+        return result
+
+
 def read_window_path(data: bytes, start: int, size: int, schema: Schema, object_ids: set[int]) -> str | None:
     """Read the window file path and validate the following root identifier.
 
@@ -1209,7 +1629,7 @@ def read_event_folder(data: bytes, start: int, size: int, schema: Schema, object
 
 
 def read_electrical_matrix_data(data: bytes, start: int, size: int, schema: Schema) -> dict[str, Any] | None:
-    """Decode capability-curve arrays or an external characteristic matrix.
+    """Decode capability, characteristic and cable-system arrays and references.
 
     :param data: Decoded PFD payload.
     :param start: Beginning of the source record.
@@ -1233,12 +1653,39 @@ def read_electrical_matrix_data(data: bytes, start: int, size: int, schema: Sche
         expected.extend((name, 301) for name in matrices)
         expected.extend((("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
                          ("charact", 500)))
+    elif schema.name == "IntQpcurve":
+        expected = [(name, 300) for name in ("P", "Q", "Ppu", "Qpu")]
+        expected.extend((("desc", 302), ("cimRdfId", 302), ("dataExtBlob", 303),
+                         ("root_id", 400), ("fold_id", 400), ("charact", 500)))
     elif schema.name == "IntThrating":
         expected = [(name, 300) for name in ("preload", "duration", "configTa", "configWind", "configSolar")]
         expected.extend((name, 301) for name in ("MyMatrix", "contRatMat"))
         expected.extend((name, 302) for name in ("desc", "typemetadata_version", "typemetadata_key",
                                                   "typemetadata_changeLog"))
         expected.extend((("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("charact", 500)))
+    elif schema.name == "ElmCabsys":
+        expected = [(name, 300) for name in ("dpolar", "pzs", "pys", "pa", "pTa", "polesZ_Re", "polesZ_Im",
+                                               "resZ_Re", "resZ_Im", "polesY_Re", "polesY_Im", "resY_Re", "resY_Im",
+                                               "polesA_Re", "polesA_Im", "resA_Re", "resA_Im", "delayIdx",
+                                               "summandDelayIdx", "adcFR", "adc", "grpPoles", "dtmp")]
+        expected.extend((name, 301) for name in ("tmat", "polesA", "zerosA", "Rsvec", "Lsvec"))
+        expected.extend((("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                         ("typ_id", 400), ("pRoute", 400), ("plines", 401), ("charact", 500)))
+    elif schema.name == "TypCabsys":
+        expected = [(name, 300) for name in ("nphas", "dInom", "systpCct", "red", "bond", "cPtX", "cPtY",
+                                               "cFormat", "cPhsDist")]
+        expected.extend((name, 301) for name in ("xy_c", "Polar_c"))
+        expected.extend((("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                         ("doc_id", 400), ("pcab_c", 401), ("charact", 500)))
+    elif schema.name == "TypCab":
+        expected = [("materialCond", 300), ("materialIns", 300), ("desc", 302), ("dataExtBlob", 303),
+                    ("root_id", 400), ("fold_id", 400), ("FreqChar", 400), ("doc_id", 400), ("charact", 500)]
+    elif schema.name == "TypCabmult":
+        expected = [(name, 300) for name in ("materialCond", "materialCond_c", "materialIns", "materialIns_c")]
+        expected.append(("Polar_c", 301))
+        expected.extend((name, 302) for name in TypCabmult.text_names)
+        expected.extend((("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                         ("FreqChar", 400), ("doc_id", 400), ("charact", 500)))
     else:
         return None
     if not fields or fields[0].offset < 0 or [(field.name, field.kind) for field in fields] != expected:
@@ -1299,12 +1746,97 @@ def read_electrical_matrix_data(data: bytes, start: int, size: int, schema: Sche
                     result["root_id"] = str(root_id)
                 else:
                     pass
+        elif ((schema.name == "ElmCabsys" and field.name in ("typ_id", "pRoute"))
+              or (schema.name == "TypCabsys" and field.name == "doc_id")
+              or (schema.name in ("TypCab", "TypCabmult") and field.name in ("FreqChar", "doc_id"))) and field.kind == 400:
+            if cursor + 8 > end:
+                return None
+            else:
+                reference: int = struct.unpack_from("<Q", data, cursor)[0]
+                cursor += 8
+                if reference:
+                    result[field.name] = str(reference)
+                else:
+                    pass
+        elif ((schema.name == "ElmCabsys" and field.name == "plines")
+              or (schema.name == "TypCabsys" and field.name == "pcab_c")) and field.kind == 401:
+            if cursor + 4 > end:
+                return None
+            else:
+                count = struct.unpack_from("<I", data, cursor)[0]
+                cursor += 4
+            if count > (end - cursor) // 8:
+                return None
+            else:
+                line_ids: tuple[int, ...] = struct.unpack_from(f"<{count}Q", data, cursor)
+                cursor += count * 8
+                result[field.name] = [str(value) if value else None for value in line_ids]
         else:
             pass
     if cursor != end:
         return None
     else:
         return result
+
+
+def read_typcabmult_fixed_arrays(data: bytes, start: int, size: int,
+                                 schema: Schema) -> dict[str, list[float]] | None:
+    """Read stored fixed-width multicore cable construction arrays.
+
+    :param data: Decoded PFD payload.
+    :param start: Beginning of the source record.
+    :param size: Size of the source record.
+    :param schema: Embedded multicore cable schema.
+    :return: Named arrays, or None if a field is invalid.
+    """
+    if start < 0 or size < 0 or start > len(data) or size > len(data) - start or schema.name != "TypCabmult":
+        return None
+    else:
+        fields: dict[str, Field] = {field.name: field for field in schema.fields if field.kind == 202}
+        result: dict[str, list[float]] = dict()
+    three_layer_fields: set[str] = {"thIns", "rho", "my", "epsr", "tand", "rhoT", "rhoT_c", "Cf", "ralpha"}
+    for name in TypCabmult.vector_names[:24]:
+        field: Field | None = fields.get(name, None)
+        expected_width: int = 3 if name in three_layer_fields else 2
+        if field is None or field.width != expected_width or field.offset < 0 or field.offset + 4 * expected_width > size:
+            return None
+        else:
+            values: tuple[float, ...] = struct.unpack_from(f"<{expected_width}f", data, start + field.offset)
+        if not all(math.isfinite(value) for value in values):
+            return None
+        else:
+            result[name] = list(values)
+    return result
+
+
+def read_typcab_fixed_arrays(data: bytes, start: int, size: int, schema: Schema) -> dict[str, list[float]] | None:
+    """Read the fixed-width PFD cable construction arrays without deriving material properties.
+
+    :param data: Decoded PFD payload.
+    :param start: Beginning of the source record.
+    :param size: Size of the source record.
+    :param schema: Embedded cable-type schema.
+    :return: Named arrays, or None if any field is invalid.
+    """
+    names: tuple[str, ...] = ("thIns", "rho", "my", "epsr", "tand", "rhoT", "Cf", "ralpha",
+                               "rhoSc", "mySc", "epsrSc", "thSc")
+    if start < 0 or size < 0 or start > len(data) or size > len(data) - start or schema.name != "TypCab":
+        return None
+    else:
+        fields: dict[str, Field] = {field.name: field for field in schema.fields if field.kind == 202}
+        result: dict[str, list[float]] = dict()
+    for name in names:
+        field: Field | None = fields.get(name, None)
+        expected_width: int = 2 if name in ("rhoSc", "mySc", "epsrSc", "thSc") else 3
+        if field is None or field.width != expected_width or field.offset < 0 or field.offset + 4 * expected_width > size:
+            return None
+        else:
+            values: tuple[float, ...] = struct.unpack_from(f"<{expected_width}f", data, start + field.offset)
+        if not all(math.isfinite(value) for value in values):
+            return None
+        else:
+            result[name] = list(values)
+    return result
 
 
 def read_electrical_type_data(data: bytes, start: int, size: int, schema: Schema) -> dict[str, Any] | None:
@@ -2191,6 +2723,51 @@ def read_source_root(data: bytes, start: int, size: int, schema: Schema) -> int 
         return struct.unpack_from("<Q", data, cursor)[0]
 
 
+def read_project_folder(data: bytes, start: int, size: int, schema: Schema,
+                        object_ids: set[int]) -> dict[str, str] | None:
+    """Decode a project folder description and source root.
+
+    :param data: Decoded PFD payload.
+    :param start: Beginning of the record.
+    :param size: Record size in bytes.
+    :param schema: Embedded project folder schema.
+    :param object_ids: Valid source object identifiers.
+    :return: Folder fields, or None when the layout is unsupported.
+    """
+    fields: list[Field] = [field for field in schema.fields if field.kind >= 300]
+    expected: list[tuple[str, int]] = [("desc", 302), ("dataExtBlob", 303), ("root_id", 400),
+                                      ("fold_id", 400), ("charact", 500), ("contents", 500)]
+    if (start < 0 or size < 0 or start > len(data) or size > len(data) - start
+            or [(field.name, field.kind) for field in fields] != expected or fields[0].offset < 0):
+        return None
+    else:
+        cursor: int = start + fields[0].offset
+        end: int = start + size
+    if cursor + 4 > end:
+        return None
+    else:
+        length: int = struct.unpack_from("<I", data, cursor)[0]
+        cursor += 4
+    if length > end - cursor or cursor + length + 12 != end:
+        return None
+    else:
+        description: str = decode_pfd_text(data[cursor:cursor + length])
+        cursor += length
+    if data[cursor:cursor + 4] != bytes(4):
+        return None
+    else:
+        root_id: int = struct.unpack_from("<Q", data, cursor + 4)[0]
+    if root_id and root_id not in object_ids:
+        return None
+    else:
+        result: dict[str, str] = {"desc": description}
+        if root_id:
+            result["root_id"] = str(root_id)
+        else:
+            pass
+        return result
+
+
 def read_fixed_references(data: bytes, start: int, size: int, schema: Schema,
                           object_ids: set[int]) -> dict[str, str] | None:
     """Decode the root and ordered scalar references in a fixed-reference record.
@@ -2377,8 +2954,39 @@ def read_scheme_data(data: bytes, start: int, size: int, schema: Schema) -> dict
     return result
 
 
+def read_pfd_reference_tail(data: bytes, start: int, size: int, schema: Schema,
+                            known_ids: set[int]) -> dict[str, str] | None:
+    """Read scalar references from a validated PFD reference tail.
+
+    :param data: Decoded PFD payload.
+    :param start: Beginning of the record.
+    :param size: Record size in bytes.
+    :param schema: Embedded class schema.
+    :param known_ids: Valid local and external object IDs.
+    :return: Nonempty scalar references, or None when the layout is invalid.
+    """
+    if start < 0 or size < 0 or start > len(data) or size > len(data) - start:
+        return None
+    else:
+        references: list[Field] = [field for field in schema.fields
+                                   if field.kind == 400 and field.name not in ("root_id", "fold_id")]
+        optional_count: int = sum(field.kind == 401 for field in schema.fields)
+        optional_start: int = start + size - 12 * optional_count
+        reference_start: int = optional_start - 8 * len(references)
+        first_variable: int = next((field.offset for field in schema.fields if field.kind >= 300), size)
+    if (not references or first_variable < 0 or optional_start < start or reference_start < start + first_variable
+            or data[optional_start:start + size] != (b"\x01\x00\x00\x00" + bytes(8)) * optional_count):
+        return None
+    else:
+        values: tuple[int, ...] = struct.unpack_from(f"<{len(references)}Q", data, reference_start)
+    if not all(value == 0 or value in known_ids for value in values):
+        return None
+    else:
+        return {field.name: str(value) for field, value in zip(references, values) if value}
+
+
 def read_generator_references(data: bytes, start: int, size: int, schema: Schema) -> dict[str, str] | None:
-    """Read generator scalar references after their variable-length fields.
+    """Read generator and photovoltaic scalar references after variable fields.
 
     :param data: Decoded PFD payload.
     :param start: Beginning of the record.
@@ -2387,7 +2995,7 @@ def read_generator_references(data: bytes, start: int, size: int, schema: Schema
     :return: Scalar references, or None if the layout is invalid.
     """
     fields: list[Field] = [field for field in schema.fields if field.kind >= 300]
-    if schema.name != "ElmSym" or not fields or start < 0 or size < 0 or start + size > len(data):
+    if schema.name not in ("ElmSym", "ElmGenstat", "ElmPvsys") or not fields or start < 0 or size < 0 or start + size > len(data):
         return None
     else:
         cursor: int = start + fields[0].offset
@@ -2938,7 +3546,7 @@ def read_relay_references(data: bytes, start: int, size: int, schema: Schema,
         fields: list[Field] = [field for field in schema.fields if field.kind >= 300]
     if schema.name in ("RelIoc", "RelMeasure", "RelTimer", "RelDismho", "RelDispoly", "RelFdetect",
                        "RelDir", "RelDisdir", "RelZpol", "RelCtadapt", "RelDisbl", "RelDisloadenc",
-                       "RelBiasidiff", "RelFdetsie", "ElmSamp", "RelDispspoly", "RelFdetabb", "RelSeldir"):
+                       "RelBiasidiff", "RelFdetsie", "ElmSamp", "ElmClock", "RelDispspoly", "RelFdetabb", "RelSeldir"):
         expected: list[tuple[str, int]] = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
                                           ("typ_id", 400), ("charact", 500)]
     elif schema.name in ("RelToc", "RelChar"):
@@ -2974,13 +3582,13 @@ def read_relay_references(data: bytes, start: int, size: int, schema: Schema,
         root_id: int = struct.unpack_from("<Q", data, cursor + 4)[0]
         cursor += 12
     if (root_id != 0 and root_id not in object_ids
-            and schema.name not in ("RelBiasidiff", "TypBiasidiff", "RelFdetsie", "TypFdetsie", "ElmSamp",
+            and schema.name not in ("RelBiasidiff", "TypBiasidiff", "RelFdetsie", "TypFdetsie", "ElmSamp", "ElmClock",
                                     "SetVilytaxis", "SetVilytplot", "SetVilytvalue", "RelDispspoly", "TypDispspoly",
                                     "RelFdetabb", "TypFdetabb", "RelSeldir", "TypSeldir")):
         return None
     else:
         result: dict[str, Any] = dict()
-        if root_id and schema.name in ("RelBiasidiff", "TypBiasidiff", "RelFdetsie", "TypFdetsie", "ElmSamp",
+        if root_id and schema.name in ("RelBiasidiff", "TypBiasidiff", "RelFdetsie", "TypFdetsie", "ElmSamp", "ElmClock",
                                        "SetVilytaxis", "SetVilytplot", "SetVilytvalue", "RelDispspoly", "TypDispspoly",
                                        "RelFdetabb", "TypFdetabb", "RelSeldir", "TypSeldir"):
             result["root_id"] = str(root_id)
@@ -3021,13 +3629,14 @@ def read_relay_references(data: bytes, start: int, size: int, schema: Schema,
         return None
 
 
-def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
+def pfd_to_dgs_circuit(source: str | Path, library_source: str | Path | None = None) -> DgsCircuit:
     """Extract the supported PFD objects into a DGS circuit.
 
     Scalar fields, parent IDs and verified equipment references are extracted.
     Other variable-length fields and reference layouts are not yet decoded.
 
     :param source: Path to an encrypted PowerFactory PFD file.
+    :param library_source: Optional PowerFactory library PFD for verified external definitions.
     :return: Partially populated DGS circuit, with a warning in its logger.
     """
     # Validate the envelope and payload before interpreting any records.
@@ -3043,12 +3652,34 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
     if not objects:
         raise ValueError("No supported object records found")
     else:
-        circuit: DgsCircuit = DgsCircuit()
+        circuit: DgsCircuit = pfd_objects_to_dgs_circuit(data, schemas, objects, None)
+    if library_source is not None:
+        resolve_pfd_library(circuit, {record["id"] for record in objects}, Path(library_source))
+    else:
+        pass
+    return circuit
+
+
+def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects: list[dict[str, Any]],
+                               selected_ids: set[int] | None) -> DgsCircuit:
+    """Convert all or selected records while validating references against the full source.
+
+    :param data: Decoded PFD payload.
+    :param schemas: Embedded class schemas.
+    :param objects: All extracted source records.
+    :param selected_ids: Optional IDs to convert; None converts all records.
+    :return: Circuit containing the selected source objects.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    if selected_ids is None:
+        records_to_convert: list[dict[str, Any]] = objects
+    else:
+        records_to_convert = [record for record in objects if record["id"] in selected_ids]
 
     # These reference tails have been checked against native DGS exports.
     # shortcut: other reference layouts need validation against native exports.
-    reference_classes: set[str] = {"StaCubic", "ElmLne", "ElmLod", "ElmTr2", "ElmSym", "IntGrf", "BlkSig",
-                                   "BlkRef", "RelFrq", "RelUlim", "RelFmeas"}
+    reference_classes: set[str] = {"StaCubic", "ElmLne", "ElmLod", "ElmTr2", "ElmSym", "ElmPvsys", "ElmTerm", "ElmSubstat", "ElmShnt", "IntGrf", "BlkSig",
+                                   "BlkRef", "RelFrq", "RelUlim", "RelFmeas", "ElmGndswt"}
     source_root_classes: set[str] = {"RelFrq", "RelFmeas", "RelUlim", "BlkSig", "SetVitxt", "SetGrfpage",
                                      "StaPqmea", "StaVmea", "StaImea"}
     object_ids: set[int] = {record["id"] for record in objects}
@@ -3083,6 +3714,15 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
     title_settings_invalid: int = 0
     graphic_title_invalid: int = 0
     graphic_title_external_refs: int = 0
+    graphic_button_invalid: int = 0
+    graphic_button_external_refs: int = 0
+    project_folder_invalid: int = 0
+    cable_system_invalid: int = 0
+    cable_type_invalid: int = 0
+    physical_cable_invalid: int = 0
+    physical_cable_unresolved: int = 0
+    multicore_cable_invalid: int = 0
+    symbol_invalid: int = 0
     layer_external_refs: int = 0
     characteristic_invalid: int = 0
     characteristic_external_refs: int = 0
@@ -3126,14 +3766,15 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
     electrical_type_external: int = 0
     electrical_matrix_invalid: int = 0
     electrical_matrix_external: int = 0
-    electrical_matrix_retained: int = 0
     subset_invalid: int = 0
     subset_external: int = 0
     subset_opaque: int = 0
     dsl_external_refs: int = 0
+    photovoltaic_source_retained: int = 0
+    terminal_voltage_unavailable: int = 0
     equipment_external_refs: Counter[str] = Counter()
     # Use the DGS parser's own field conversion and class-specific handling.
-    for record in objects:
+    for record in records_to_convert:
         class_name: str = record["class_name"]
         if class_name in ("ElmPhi__pll", "ElmPhi__Pll"):
             class_name = "ElmPhi"
@@ -3183,6 +3824,193 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
             dpl_raw: bytes | None = None
             python_blob: bytes | None = None
             python_raw: bytes | None = None
+            button_raw: bytes | None = None
+            clock_raw: bytes | None = None
+            cable_raw: bytes | None = None
+            symbol_raw: bytes | None = None
+            if class_name == "IntSym":
+                symbol_start: int = record["offset"]
+                symbol_size: int = struct.unpack_from("<I", data, symbol_start - 4)[0]
+                symbol_raw = data[symbol_start:symbol_start + symbol_size]
+                symbol_fields: dict[str, Any] | None = read_symbol_data(
+                    data, symbol_start, symbol_size, schemas[record["class_id"]], known_reference_ids)
+                if symbol_fields is not None:
+                    for name in ("rX", "rY"):
+                        coordinates: list[float] = symbol_fields[name]
+                        attributes[f"{name}:SIZEROW"] = len(coordinates)
+                        for index, value in enumerate(coordinates):
+                            attributes[f"{name}:{index}"] = value
+                    for name, value in symbol_fields.items():
+                        if name not in ("rX", "rY"):
+                            attributes[name] = value
+                        else:
+                            pass
+                else:
+                    symbol_invalid += 1
+            else:
+                pass
+            physical_cable_fields: dict[str, Any] | None = None
+            physical_cable_arrays: dict[str, list[float]] | None = None
+            if class_name == "TypCabmult":
+                multicore_start: int = record["offset"]
+                multicore_size: int = struct.unpack_from("<I", data, multicore_start - 4)[0]
+                cable_raw = data[multicore_start:multicore_start + multicore_size]
+                multicore_schema: Schema = schemas[record["class_id"]]
+                multicore_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, multicore_start, multicore_size, multicore_schema)
+                multicore_arrays: dict[str, list[float]] | None = read_typcabmult_fixed_arrays(
+                    data, multicore_start, multicore_size, multicore_schema)
+                if multicore_fields is not None and multicore_arrays is not None:
+                    for name in TypCabmult.vector_names:
+                        if name in multicore_arrays:
+                            multicore_vector: list[float] = multicore_arrays[name]
+                        else:
+                            multicore_vector = multicore_fields[name]
+                        attributes[f"{name}:SIZEROW"] = len(multicore_vector)
+                        for index, value in enumerate(multicore_vector):
+                            attributes[f"{name}:{index}"] = value
+                    multicore_matrix: list[list[float]] = multicore_fields["Polar_c"]
+                    attributes["Polar_c:SIZEROW"] = len(multicore_matrix)
+                    attributes["Polar_c:SIZECOL"] = max((len(row) for row in multicore_matrix), default=0)
+                    for row_index, row in enumerate(multicore_matrix):
+                        for column_index, value in enumerate(row):
+                            attributes[f"Polar_c:{row_index}:{column_index}"] = value
+                    for name in TypCabmult.text_names:
+                        attributes[name] = multicore_fields[name]
+                    for name in ("root_id", "FreqChar", "doc_id"):
+                        multicore_reference: Any = multicore_fields.get(name, None)
+                        if multicore_reference is not None:
+                            attributes[name] = multicore_reference
+                        else:
+                            pass
+                else:
+                    multicore_cable_invalid += 1
+            else:
+                pass
+            if class_name == "TypCab":
+                physical_cable_start: int = record["offset"]
+                physical_cable_size: int = struct.unpack_from("<I", data, physical_cable_start - 4)[0]
+                cable_raw = data[physical_cable_start:physical_cable_start + physical_cable_size]
+                physical_cable_schema: Schema = schemas[record["class_id"]]
+                physical_cable_fields = read_electrical_matrix_data(
+                    data, physical_cable_start, physical_cable_size, physical_cable_schema)
+                physical_cable_arrays = read_typcab_fixed_arrays(
+                    data, physical_cable_start, physical_cable_size, physical_cable_schema)
+                # These DGS fields are material-dependent calculations, not the stored PFD arrays.
+                for name in ("rpha", "diaCab", "crho:0", "crho:1", "crho:2", "cepsr:0", "cepsr:1",
+                             "cepsr:2", "ctand:0", "ctand:1", "ctand:2"):
+                    attributes[name] = ""
+                physical_cable_unresolved += 1
+                if physical_cable_fields is not None and physical_cable_arrays is not None:
+                    for name in ("thIns", "Cf", "my"):
+                        attributes[f"{name}:SIZEROW"] = len(physical_cable_arrays[name])
+                        for index, value in enumerate(physical_cable_arrays[name]):
+                            attributes[f"{name}:{index}"] = value
+                    for name in ("materialCond", "materialIns"):
+                        physical_material: list[float] = physical_cable_fields[name]
+                        attributes[f"{name}:SIZEROW"] = len(physical_material)
+                        for index, value in enumerate(physical_material):
+                            attributes[f"{name}:{index}"] = value
+                    core_materials: list[float] = physical_cable_fields["materialCond"]
+                    core_filling: list[float] = physical_cable_arrays["Cf"]
+                    if physical_cable_fields.get("FreqChar", None) is None:
+                        core_properties: tuple[float, float] | None = pfd_cable_core_properties(
+                            core_materials[0] if core_materials else None,
+                            attributes.get("typCon", None), attributes.get("iopt_treated", None),
+                            attributes.get("cndRhoUsr", None), attributes.get("diaCon", None),
+                            attributes.get("diaTube", None), core_filling[0] if core_filling else None)
+                    else:
+                        core_properties = None
+                    if core_properties is not None:
+                        attributes["crho:SIZEROW"] = 1
+                        attributes["crho:0"] = core_properties[0]
+                        attributes["rpha"] = core_properties[1]
+                    else:
+                        pass
+                    if physical_cable_fields.get("FreqChar", None) is None:
+                        sheath_resistivity: float | None = pfd_cable_sheath_resistivity(
+                            core_materials[1] if len(core_materials) > 1 else None,
+                            physical_cable_arrays["rho"][1], attributes.get("typCon", None),
+                            attributes.get("iopt_treated", None), attributes.get("cndRhoUsr", None))
+                    else:
+                        sheath_resistivity = None
+                    if sheath_resistivity is not None:
+                        attributes["crho:SIZEROW"] = 2
+                        attributes["crho:1"] = sheath_resistivity
+                    else:
+                        pass
+                    outer_diameter: float | None = pfd_cable_outer_diameter(attributes, physical_cable_arrays["thIns"])
+                    if outer_diameter is not None:
+                        attributes["diaCab"] = outer_diameter
+                    else:
+                        pass
+                    for name in ("root_id", "FreqChar", "doc_id"):
+                        physical_reference: Any = physical_cable_fields.get(name, None)
+                        if physical_reference is not None:
+                            attributes[name] = physical_reference
+                        else:
+                            pass
+                else:
+                    physical_cable_invalid += 1
+            else:
+                pass
+            if class_name in ("ElmCabsys", "TypCabsys"):
+                cable_start: int = record["offset"]
+                cable_size: int = struct.unpack_from("<I", data, cable_start - 4)[0]
+                cable_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, cable_start, cable_size, schemas[record["class_id"]])
+                if cable_fields is None:
+                    cable_raw = data[cable_start:cable_start + cable_size]
+                    if class_name == "ElmCabsys":
+                        cable_system_invalid += 1
+                    else:
+                        cable_type_invalid += 1
+                else:
+                    if class_name == "ElmCabsys":
+                        cable_vector_names: tuple[str, ...] = ElmCabsys.vector_names
+                        cable_matrix_names: tuple[str, ...] = ElmCabsys.matrix_names
+                        cable_reference_name: str = "plines"
+                    else:
+                        cable_vector_names = TypCabsys.vector_names
+                        cable_matrix_names = TypCabsys.matrix_names
+                        cable_reference_name = "pcab_c"
+                    for name in cable_vector_names:
+                        cable_vector: list[float] = cable_fields[name]
+                        attributes[f"{name}:SIZEROW"] = len(cable_vector)
+                        for index, value in enumerate(cable_vector):
+                            attributes[f"{name}:{index}"] = value
+                    for name in cable_matrix_names:
+                        cable_matrix: list[list[float]] = cable_fields[name]
+                        attributes[f"{name}:SIZEROW"] = len(cable_matrix)
+                        attributes[f"{name}:SIZECOL"] = max((len(row) for row in cable_matrix), default=0)
+                        for row_index, row in enumerate(cable_matrix):
+                            for column_index, value in enumerate(row):
+                                attributes[f"{name}:{row_index}:{column_index}"] = value
+                    cable_lines: list[str | None] = cable_fields[cable_reference_name]
+                    attributes[f"{cable_reference_name}:SIZEROW"] = len(cable_lines)
+                    for index, line_id in enumerate(cable_lines):
+                        attributes[f"{cable_reference_name}:{index}"] = line_id if line_id is not None else ""
+                    for name in ("root_id", "typ_id", "pRoute", "doc_id", "desc"):
+                        cable_value: Any = cable_fields.get(name, None)
+                        if cable_value is not None:
+                            attributes[name] = cable_value
+                        else:
+                            pass
+            else:
+                pass
+            project_folder_raw: bytes | None = None
+            if class_name == "IntPrjfolder":
+                project_folder_start: int = record["offset"]
+                project_folder_size: int = struct.unpack_from("<I", data, project_folder_start - 4)[0]
+                project_folder_fields: dict[str, str] | None = read_project_folder(
+                    data, project_folder_start, project_folder_size, schemas[record["class_id"]], known_reference_ids)
+                if project_folder_fields is not None:
+                    attributes.update(project_folder_fields)
+                else:
+                    project_folder_raw = data[project_folder_start:project_folder_start + project_folder_size]
+                    project_folder_invalid += 1
+            else:
+                pass
             electrical_matrix_fields: dict[str, Any] | None = None
             subset_fields: dict[str, Any] | None = None
             if class_name == "IntSubset":
@@ -3218,7 +4046,7 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
                             pass
             else:
                 pass
-            if class_name in ("IntMat", "IntQlim", "IntThrating"):
+            if class_name in ("IntMat", "IntQlim", "IntQpcurve", "IntThrating"):
                 electrical_matrix_start: int = record["offset"]
                 electrical_matrix_size: int = struct.unpack_from("<I", data, electrical_matrix_start - 4)[0]
                 electrical_matrix_fields = read_electrical_matrix_data(
@@ -3226,7 +4054,6 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
                 if electrical_matrix_fields is None:
                     electrical_matrix_invalid += 1
                 else:
-                    electrical_matrix_retained += 1
                     electrical_matrix_root: Any = electrical_matrix_fields.get("root_id", None)
                     if isinstance(electrical_matrix_root, str) and int(electrical_matrix_root) not in object_ids:
                         electrical_matrix_external += 1
@@ -3320,7 +4147,7 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
                               "RelDisloadenc", "TypChar", "TypCtadapt", "TypDisbl", "TypDisloadenc",
                               "RelBiasidiff", "TypBiasidiff", "RelFdetsie", "TypFdetsie", "ElmSamp",
                               "SetVilytaxis", "SetVilytplot", "SetVilytvalue", "RelDispspoly", "TypDispspoly",
-                              "RelFdetabb", "TypFdetabb", "RelSeldir", "TypSeldir"):
+                              "RelFdetabb", "TypFdetabb", "RelSeldir", "TypSeldir", "ElmClock"):
                 relay_reference_start: int = record["offset"]
                 relay_reference_size: int = struct.unpack_from("<I", data, relay_reference_start - 4)[0]
                 relay_reference_fields: dict[str, Any] | None = read_relay_references(
@@ -3334,6 +4161,10 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
                             pass
                 else:
                     relay_reference_invalid += 1
+                    if class_name == "ElmClock":
+                        clock_raw = data[relay_reference_start:relay_reference_start + relay_reference_size]
+                    else:
+                        pass
             else:
                 pass
             if class_name in ("RelLogdip", "TypLogdip"):
@@ -3417,6 +4248,34 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
                             pass
                 else:
                     characteristic_invalid += 1
+            else:
+                pass
+            if class_name == "VisButton":
+                button_start: int = record["offset"]
+                button_size: int = struct.unpack_from("<I", data, button_start - 4)[0]
+                button_schema: Schema = schemas[record["class_id"]]
+                button_position: Field | None = next((field for field in button_schema.fields
+                                                       if field.name == "Position" and field.kind == 202), None)
+                button_refs: dict[str, str] | None = read_fixed_references(
+                    data, button_start, button_size, button_schema, object_ids)
+                button_fields: list[tuple[str, int]] = [(field.name, field.kind) for field in button_schema.fields
+                                                        if field.kind >= 300]
+                if (button_position is not None and button_position.width == 4 and button_position.offset >= 0
+                        and button_position.offset + 16 <= button_size and button_refs is not None
+                        and button_fields == [("root_id", 400), ("fold_id", 400), ("pObj", 400), ("pCmd", 400),
+                                              ("charact", 500), ("Utils", 500)]):
+                    button_values: tuple[float, ...] = struct.unpack_from("<4f", data, button_start + button_position.offset)
+                    if all(math.isfinite(value) for value in button_values):
+                        for index, value in enumerate(button_values):
+                            attributes[f"Position:{index}"] = value
+                        attributes.update(button_refs)
+                        graphic_button_external_refs += sum(int(value) not in object_ids for value in button_refs.values())
+                    else:
+                        button_raw = data[button_start:button_start + button_size]
+                        graphic_button_invalid += 1
+                else:
+                    button_raw = data[button_start:button_start + button_size]
+                    graphic_button_invalid += 1
             else:
                 pass
             if class_name == "VisTitle":
@@ -3579,10 +4438,37 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
                     pass
             else:
                 pass
+            if class_name == "ElmTerm" and "unknom" not in attributes:
+                source_system: int | None = attributes.get("systype", None)
+                source_phases: int | None = attributes.get("nphase", None)
+                source_voltage: float | None = attributes.get("uknom", None)
+                ground_voltage: float | None = pfd_line_to_ground_voltage(source_system, source_phases, source_voltage)
+                if ground_voltage is None:
+                    attributes["unknom"] = ""
+                    terminal_voltage_unavailable += 1
+                else:
+                    attributes["unknom"] = ground_voltage
+            else:
+                pass
             if class_name == "ElmShnt" and "ctech" not in attributes:
-                # PFD does not expose the derived DGS connection technology.
-                attributes["ctech"] = ""
-                shunts_without_connection += 1
+                source_shunt_system: int | None = attributes.get("systp", None)
+                source_shunt_phases: int | None = attributes.get("nshph", None)
+                source_winding: str | None = attributes.get("capsa", None)
+                shunt_connection: PfdShuntConnection | None = pfd_shunt_connection(
+                    source_shunt_system, source_shunt_phases, source_winding)
+                source_ignd: int | None = attributes.get("ignd", None)
+                source_internal_ground: int | None = attributes.get("iintgnd", None)
+                shunt_neutral: PfdShuntNeutral | None = pfd_shunt_neutral(source_ignd, source_internal_ground)
+                if (shunt_connection is None or
+                        (shunt_connection == PfdShuntConnection.ThreePhaseNeutralStar and shunt_neutral is None)):
+                    attributes["ctech"] = ""
+                    shunts_without_connection += 1
+                else:
+                    attributes["ctech"] = int(shunt_connection)
+                    if shunt_connection == PfdShuntConnection.ThreePhaseNeutralStar and shunt_neutral is not None:
+                        attributes["cgnd"] = int(shunt_neutral)
+                    else:
+                        pass
             else:
                 pass
             if class_name in ("RelLslogic", "RelLogic", "TypLogic"):
@@ -3703,7 +4589,7 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
                     circuit.logger.add_warning("PFD connector matrix is missing or truncated", device=attributes["loc_name"])
             else:
                 pass
-            if record["class_name"] == "ElmSym":
+            if record["class_name"] in ("ElmSym", "ElmGenstat", "ElmPvsys"):
                 generator_start: int = record["offset"]
                 generator_size: int = struct.unpack_from("<I", data, generator_start - 4)[0]
                 generator_references: dict[str, str] | None = read_generator_references(
@@ -3716,32 +4602,13 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
                     circuit.logger.add_warning("PFD reference layout could not be validated", device=attributes["loc_name"], device_class=record["class_name"])
             elif record["class_name"] in reference_classes:
                 schema: Schema = schemas[record["class_id"]]
-                references: list[Field] = [field for field in schema.fields
-                                           if field.kind == 400 and field.name not in ("root_id", "fold_id")]
                 start: int = record["offset"]
                 size: int = struct.unpack_from("<I", data, start - 4)[0]
-                # Empty kind-401 references follow the scalar reference tail.
-                optional_count: int = sum(field.kind == 401 for field in schema.fields)
-                optional_start: int = start + size - 12 * optional_count
-                optional_empty: bool = (optional_start >= start and
-                                        data[optional_start:start + size] ==
-                                        (b"\x01\x00\x00\x00" + b"\x00" * 8) * optional_count)
-                reference_start: int = optional_start - 8 * len(references)
-                first_variable: int = next((field.offset for field in schema.fields if field.kind >= 300), size)
-                if references and optional_empty and reference_start >= start + first_variable:
-                    reference_values: tuple[int, ...] = struct.unpack_from(f"<{len(references)}Q", data, reference_start)
-                    if all(value == 0 or value in known_reference_ids for value in reference_values):
-                        for field, value in zip(references, reference_values):
-                            if value:
-                                attributes[field.name] = str(value)
-                                if value not in object_ids:
-                                    equipment_external_refs[record["class_name"]] += 1
-                                else:
-                                    pass
-                            else:
-                                pass
-                    else:
-                        circuit.logger.add_warning("PFD reference tail could not be validated", device=attributes["loc_name"], device_class=record["class_name"])
+                reference_values: dict[str, str] | None = read_pfd_reference_tail(data, start, size, schema, known_reference_ids)
+                if reference_values is not None:
+                    attributes.update(reference_values)
+                    equipment_external_refs[record["class_name"]] += sum(
+                        int(value) not in object_ids for value in reference_values.values())
                 else:
                     circuit.logger.add_warning("PFD reference layout could not be validated", device=attributes["loc_name"], device_class=record["class_name"])
             else:
@@ -3932,7 +4799,41 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
             csv.writer(row, delimiter=";", lineterminator="\n").writerow(values)
             element: DGSElement = element_class.parse_line(row.getvalue(), header)
             if element is not None:
-                if isinstance(element, ComDpl):
+                if isinstance(element, (IntMat, IntQlim, IntQpcurve)) and electrical_matrix_fields is None:
+                    raw_matrix_start: int = record["offset"]
+                    raw_matrix_size: int = struct.unpack_from("<I", data, raw_matrix_start - 4)[0]
+                    element.raw_pfd_payload = data[raw_matrix_start:raw_matrix_start + raw_matrix_size]
+                else:
+                    pass
+                if isinstance(element, IntSym):
+                    element.raw_pfd_payload = symbol_raw
+                elif isinstance(element, TypCabmult):
+                    element.raw_pfd_payload = cable_raw
+                elif isinstance(element, TypCab):
+                    element.raw_pfd_payload = cable_raw
+                    element.pfd_source_attributes = record["attributes"].copy()
+                    if physical_cable_fields is not None and physical_cable_arrays is not None:
+                        element.pfd_rho = physical_cable_arrays["rho"]
+                        element.pfd_epsr = physical_cable_arrays["epsr"]
+                        element.pfd_tand = physical_cable_arrays["tand"]
+                        element.pfd_rhoT = physical_cable_arrays["rhoT"]
+                        element.pfd_ralpha = physical_cable_arrays["ralpha"]
+                        element.pfd_rhoSc = physical_cable_arrays["rhoSc"]
+                        element.pfd_mySc = physical_cable_arrays["mySc"]
+                        element.pfd_epsrSc = physical_cable_arrays["epsrSc"]
+                        element.pfd_thSc = physical_cable_arrays["thSc"]
+                        element.pfd_desc = physical_cable_fields["desc"]
+                    else:
+                        pass
+                elif isinstance(element, (ElmCabsys, TypCabsys)):
+                    element.raw_pfd_payload = cable_raw
+                elif isinstance(element, ElmClock):
+                    element.raw_pfd_payload = clock_raw
+                elif isinstance(element, IntPrjfolder):
+                    element.raw_pfd_payload = project_folder_raw
+                elif isinstance(element, VisButton):
+                    element.raw_pfd_payload = button_raw
+                elif isinstance(element, ComDpl):
                     if dpl_blobs is not None:
                         element.encScript, element.encScriptExt, element.dataExtBlob = dpl_blobs
                     else:
@@ -3942,6 +4843,12 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
                         element.dataExtBlob = python_blob
                     else:
                         element.raw_pfd_payload = python_raw
+                elif isinstance(element, ElmPvsys):
+                    photovoltaic_start: int = record["offset"]
+                    photovoltaic_size: int = struct.unpack_from("<I", data, photovoltaic_start - 4)[0]
+                    element.raw_pfd_payload = data[photovoltaic_start:photovoltaic_start + photovoltaic_size]
+                    element.pfd_source_attributes = attributes.copy()
+                    photovoltaic_source_retained += 1
                 elif isinstance(element, ElmRes):
                     element.pObjects_label = attributes.get("pObjects_label", "")
                     element.pXObjects_label = attributes.get("pXObjects_label", "")
@@ -3953,6 +4860,14 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
                     element.pOpd_label = subset_fields["pOpd_label"]
                     element.pOpd_values = subset_fields["pOpd_values"]
                     element.pOpd_links = subset_fields["pOpd_links"]
+                elif isinstance(element, IntQpcurve) and electrical_matrix_fields is not None:
+                    element.P = electrical_matrix_fields["P"]
+                    element.Q = electrical_matrix_fields["Q"]
+                    element.Ppu = electrical_matrix_fields["Ppu"]
+                    element.Qpu = electrical_matrix_fields["Qpu"]
+                    element.pfd_desc = electrical_matrix_fields["desc"]
+                    element.cimRdfId = electrical_matrix_fields["cimRdfId"]
+                    element.pfd_root_id = electrical_matrix_fields.get("root_id", None)
                 elif isinstance(element, IntMat) and electrical_matrix_fields is not None:
                     element.matrix = electrical_matrix_fields["M"]
                     element.pfd_row_labels = electrical_matrix_fields["RowLabels"]
@@ -4030,22 +4945,67 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
     # Put grids containing terminals ahead of study-case summary grids: the
     # downstream DGS importer uses the first grid for system frequency.
     net_ids: set[int] = {int(net.ID) for net in circuit.elmnets}
+    substation_by_id: dict[int, ElmSubstat] = {int(substation.ID): substation for substation in circuit.elmsubstats}
+    site_ids: set[int] = {int(site.ID) for site in circuit.elmsites}
+    terminal_by_id: dict[int, ElmTerm] = {int(terminal.ID): terminal for terminal in circuit.elmterms}
     parent_by_id: dict[int, int] = {record["id"]: record["parent_id"] for record in objects}
     populated_net_ids: set[int] = set()
     terminals_without_grid: int = 0
-    for record in objects:
+    for substation in circuit.elmsubstats:
+        if substation.pZone and not substation.cpZone:
+            substation.cpZone = substation.pZone
+        else:
+            pass
+        if substation.pArea and not substation.cpArea:
+            substation.cpArea = substation.pArea
+        else:
+            pass
+    for record in records_to_convert:
         if record["class_name"] == "ElmTerm":
             parent_id: int = record["parent_id"]
+            terminal: ElmTerm = terminal_by_id[record["id"]]
+            if terminal.pZone and not terminal.cpZone:
+                terminal.cpZone = terminal.pZone
+            else:
+                pass
+            if terminal.pArea and not terminal.cpArea:
+                terminal.cpArea = terminal.pArea
+            else:
+                pass
             visited: set[int] = set()
             found_grid: bool = False
             while parent_id and parent_id not in visited:
-                if parent_id in net_ids:
+                if parent_id in net_ids and not found_grid:
                     populated_net_ids.add(parent_id)
                     found_grid = True
-                    break
+                    if not terminal.cpGrid:
+                        terminal.cpGrid = str(parent_id)
+                    else:
+                        pass
                 else:
-                    visited.add(parent_id)
-                    parent_id = parent_by_id.get(parent_id, 0)
+                    pass
+                if parent_id in substation_by_id and (not terminal.cpSubstat or terminal.cpSubstat == str(parent_id)):
+                    if not terminal.cpSubstat:
+                        terminal.cpSubstat = str(parent_id)
+                    else:
+                        pass
+                    parent_substation: ElmSubstat = substation_by_id[parent_id]
+                    if not terminal.cpZone and parent_substation.cpZone:
+                        terminal.cpZone = parent_substation.cpZone
+                    else:
+                        pass
+                    if not terminal.cpArea and parent_substation.cpArea:
+                        terminal.cpArea = parent_substation.cpArea
+                    else:
+                        pass
+                else:
+                    pass
+                if parent_id in site_ids and not terminal.cpSite:
+                    terminal.cpSite = str(parent_id)
+                else:
+                    pass
+                visited.add(parent_id)
+                parent_id = parent_by_id.get(parent_id, 0)
             if not found_grid:
                 terminals_without_grid += 1
             else:
@@ -4072,6 +5032,11 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
     if terminals_without_grid:
         circuit.logger.add_warning("PFD terminals could not be assigned to a source grid",
                                    value=terminals_without_grid, device_class="ElmTerm")
+    else:
+        pass
+    if terminal_voltage_unavailable:
+        circuit.logger.add_warning("PFD terminal line-to-ground nominal voltage could not be derived",
+                                   value=terminal_voltage_unavailable, device_class="ElmTerm")
     else:
         pass
     populated_frequencies: set[float] = {net.frnom for net in circuit.elmnets
@@ -4188,6 +5153,51 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
                                    value=characteristic_external_refs, device_class="ChaMat")
     else:
         pass
+    if cable_system_invalid:
+        circuit.logger.add_warning("PFD cable system layouts could not be validated",
+                                   value=cable_system_invalid, device_class="ElmCabsys")
+    else:
+        pass
+    if cable_type_invalid:
+        circuit.logger.add_warning("PFD cable-system type layouts could not be validated; source payload retained",
+                                   value=cable_type_invalid, device_class="TypCabsys")
+    else:
+        pass
+    if symbol_invalid:
+        circuit.logger.add_warning("PFD symbol layouts could not be validated; source payload retained",
+                                   value=symbol_invalid, device_class="IntSym")
+    else:
+        pass
+    if multicore_cable_invalid:
+        circuit.logger.add_warning("PFD multicore cable layouts could not be validated; source payload retained",
+                                   value=multicore_cable_invalid, device_class="TypCabmult")
+    else:
+        pass
+    if physical_cable_invalid:
+        circuit.logger.add_warning("PFD physical cable layouts could not be validated; source payload retained",
+                                   value=physical_cable_invalid, device_class="TypCab")
+    else:
+        pass
+    if physical_cable_unresolved:
+        circuit.logger.add_warning("PFD cable material-dependent DGS values are unavailable",
+                                   value=physical_cable_unresolved, device_class="TypCab")
+    else:
+        pass
+    if project_folder_invalid:
+        circuit.logger.add_warning("PFD project folder layouts could not be validated; source payload retained",
+                                   value=project_folder_invalid, device_class="IntPrjfolder")
+    else:
+        pass
+    if graphic_button_invalid:
+        circuit.logger.add_warning("PFD button layouts could not be validated; source payload retained",
+                                   value=graphic_button_invalid, device_class="VisButton")
+    else:
+        pass
+    if graphic_button_external_refs:
+        circuit.logger.add_warning("PFD button references are outside the extracted objects",
+                                   value=graphic_button_external_refs, device_class="VisButton")
+    else:
+        pass
     if graphic_title_invalid:
         circuit.logger.add_warning("PFD graphic title layouts could not be validated",
                                    value=graphic_title_invalid, device_class="VisTitle")
@@ -4271,6 +5281,11 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
                                    value=dsl_external_refs, device_class="ElmDsl")
     else:
         pass
+    if photovoltaic_source_retained:
+        circuit.logger.add_warning("Some photovoltaic source fields are retained as raw PFD data",
+                                   value=photovoltaic_source_retained, device_class="ElmPvsys")
+    else:
+        pass
     for equipment_class, external_count in equipment_external_refs.items():
         if external_count:
             circuit.logger.add_warning("PFD object references point to external library objects",
@@ -4293,11 +5308,6 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
     if electrical_matrix_external:
         circuit.logger.add_warning("PFD capability or matrix references point outside the extracted file",
                                    value=electrical_matrix_external)
-    else:
-        pass
-    if electrical_matrix_retained:
-        circuit.logger.add_warning("PFD capability and matrix data are retained in memory but not written to DGS",
-                                   value=electrical_matrix_retained)
     else:
         pass
     if electrical_type_invalid:
@@ -4390,6 +5400,148 @@ def pfd_to_dgs_circuit(source: str | Path) -> DgsCircuit:
         pass
     circuit.logger.add_warning("Experimental PFD import is incomplete: some references and variable-length fields are not decoded")
     return circuit
+
+
+def resolve_pfd_library(circuit: DgsCircuit, project_ids: set[int], library_source: Path) -> None:
+    """Attach identity-verified, collision-free external block definitions.
+
+    Core block references must remain inside each imported definition. Other
+    external classes and unresolved auxiliary references are reported.
+
+    :param circuit: Project circuit with its external-reference table.
+    :param project_ids: Object IDs already owned by the project.
+    :param library_source: Encrypted PowerFactory library PFD.
+    :return: None.
+    """
+    if not circuit.pfd_external_references:
+        return
+    else:
+        data: bytes = decode_pfd(library_source)
+    if len(data) < 4 or struct.unpack_from("<I", data)[0] != 0xf47b0003:
+        raise ValueError("Unsupported decoded PFD library signature")
+    else:
+        schemas: dict[int, Schema] = read_schemas(data)
+        objects: list[dict[str, Any]] = read_objects(data, schemas)
+    if not schemas or not objects:
+        circuit.logger.add_warning("PFD library contains no supported object records")
+        return
+    else:
+        resolve_pfd_library_objects(circuit, project_ids, data, schemas, objects)
+
+
+def resolve_pfd_library_objects(circuit: DgsCircuit, project_ids: set[int], data: bytes,
+                                schemas: dict[int, Schema], objects: list[dict[str, Any]]) -> None:
+    """Attach verified library records from a decoded PFD payload.
+
+    :param circuit: Project circuit with its external-reference table.
+    :param project_ids: Object IDs already owned by the project.
+    :param data: Decoded library payload.
+    :param schemas: Embedded library schemas.
+    :param objects: All extracted library records.
+    :return: None.
+    """
+    wanted_ids: set[int] = {int(reference) for reference in circuit.pfd_external_references if reference.isdecimal()}
+    identities: dict[int, str] | None = find_pfd_identity_table(data, objects, wanted_ids)
+    if identities is None:
+        circuit.logger.add_warning("PFD library identity table could not be validated")
+        return
+    else:
+        matched: set[int] = match_pfd_library_references(circuit.pfd_external_references, objects, identities)
+        records_by_id: dict[int, dict[str, Any]] = {record["id"]: record for record in objects}
+        known_ids: set[int] = set(records_by_id)
+        prohibited_ids: set[int] = project_ids.union(wanted_ids.difference(matched))
+        children_by_id: dict[int, list[int]] = dict()
+    for record in objects:
+        parent_id: int = record["parent_id"]
+        children: list[int] | None = children_by_id.get(parent_id, None)
+        if children is None:
+            children_by_id[parent_id] = [record["id"]]
+        else:
+            children.append(record["id"])
+    selected: set[int] = set()
+    rejected_roots: int = 0
+    for root_id in sorted(matched):
+        root: dict[str, Any] = records_by_id[root_id]
+        if root["class_name"] == "BlkDef":
+            subtree: set[int] | None = collect_pfd_library_subtree(
+                data, schemas, records_by_id, children_by_id, root_id, prohibited_ids, known_ids)
+            ancestors: set[int] = set()
+            parent_id = root["parent_id"]
+            valid_ancestors: bool = True
+            while parent_id and parent_id not in ancestors and valid_ancestors:
+                parent: dict[str, Any] | None = records_by_id.get(parent_id, None)
+                if parent is None:
+                    break
+                elif parent_id in prohibited_ids:
+                    valid_ancestors = False
+                else:
+                    ancestors.add(parent_id)
+                    parent_id = parent["parent_id"]
+            if parent_id in ancestors:
+                valid_ancestors = False
+            else:
+                pass
+            if subtree is None or not valid_ancestors:
+                rejected_roots += 1
+            else:
+                selected.update(subtree)
+                selected.update(ancestors)
+        else:
+            pass
+    if rejected_roots:
+        circuit.logger.add_warning("PFD library definitions rejected due to collisions or unresolved core references",
+                                   value=rejected_roots)
+    else:
+        pass
+    if not selected:
+        circuit.logger.add_warning("No identity-verified PFD library definitions could be attached")
+        return
+    else:
+        auxiliary_unvalidated: int = 0
+        auxiliary_outside: int = 0
+    for object_id in selected:
+        record = records_by_id[object_id]
+        if record["class_name"] not in ("BlkDef", "BlkRef", "BlkSig", "BlkSlot"):
+            schema: Schema = schemas[record["class_id"]]
+            if any(field.kind == 400 and field.name not in ("root_id", "fold_id") for field in schema.fields):
+                start: int = record["offset"]
+                size: int = struct.unpack_from("<I", data, start - 4)[0]
+                references: dict[str, str] | None = read_pfd_reference_tail(data, start, size, schema, known_ids)
+                if references is None:
+                    auxiliary_unvalidated += 1
+                else:
+                    auxiliary_outside += sum(int(reference) not in selected for reference in references.values())
+            else:
+                pass
+        else:
+            pass
+    library_circuit: DgsCircuit = pfd_objects_to_dgs_circuit(data, schemas, objects, selected)
+    for element_class, library_elements in library_circuit._CLASS_TO_LIST.items():
+        circuit._CLASS_TO_LIST[element_class].extend(library_elements)
+    circuit.events.extend(library_circuit.events)
+    circuit.unmapped_objects.extend(library_circuit.unmapped_objects)
+    circuit.simulation_event_folders.update(library_circuit.simulation_event_folders)
+    circuit.event_folder_parents.update(library_circuit.event_folder_parents)
+    circuit._id_counter = max(circuit._id_counter, max(selected))
+    resolved: set[str] = {str(object_id) for object_id in matched if object_id in selected}
+    circuit.pfd_resolved_external_references.update(resolved)
+    circuit.logger.add_info("Identity-verified PFD external library objects attached", value=len(resolved))
+    for entry in library_circuit.logger.entries:
+        if entry.msg in ("PFD external reference table could not be validated",
+                         "Experimental PFD import is incomplete: some references and variable-length fields are not decoded"):
+            pass
+        else:
+            circuit.logger.entries.append(entry)
+    if auxiliary_unvalidated or auxiliary_outside:
+        circuit.logger.add_warning("PFD library auxiliary references are incomplete or unvalidated",
+                                   value=auxiliary_unvalidated + auxiliary_outside)
+    else:
+        pass
+    unresolved: int = len(circuit.pfd_external_references) - len(circuit.pfd_resolved_external_references)
+    if unresolved:
+        circuit.logger.add_warning("PFD external references remain unresolved", value=unresolved)
+    else:
+        pass
 
 
 def main() -> None:

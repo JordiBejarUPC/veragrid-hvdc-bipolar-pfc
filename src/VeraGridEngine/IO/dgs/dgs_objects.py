@@ -9,7 +9,7 @@ import io
 import math
 import struct
 from enum import Enum, IntEnum
-from typing import Dict, List
+from typing import Any, Dict, List
 from VeraGridEngine.IO.dgs.dgs_events import DgsEventDeclaration
 
 
@@ -248,6 +248,10 @@ class DGSElement:
             # Fix ID vs FID thing, internally it is always ID, and we handle the FID issue
             if idx is None and prop.name == "ID":
                 idx = header_map.get("FID", None)
+            elif idx is None and prop.name == "FID":
+                idx = header_map.get("ID", None)
+            else:
+                pass
 
             if idx is not None:
 
@@ -536,6 +540,7 @@ class IntThrating(DGSElement):
         DgsProperty("optSolar", "i", "Solar radiation option", py_name="optSolar"),
         DgsProperty("PostRating", "r", "Post-fault rating", py_name="PostRating"),
         DgsProperty("PreRating", "r", "Pre-fault rating", py_name="PreRating"),
+        DgsProperty("root_id", "p", "Source root", py_name="pfd_root_id", optional=True),
     ]
 
     def __init__(self) -> None:
@@ -555,13 +560,13 @@ class IntThrating(DGSElement):
         self.optSolar: int = 0
         self.PostRating: float = 0.0
         self.PreRating: float = 0.0
-        self.preload: List[float] = list()
-        self.duration: List[float] = list()
-        self.configTa: List[float] = list()
-        self.configWind: List[float] = list()
-        self.configSolar: List[float] = list()
-        self.MyMatrix: List[List[float]] = list()
-        self.contRatMat: List[List[float]] = list()
+        self.preload: List[float | None] = list()
+        self.duration: List[float | None] = list()
+        self.configTa: List[float | None] = list()
+        self.configWind: List[float | None] = list()
+        self.configSolar: List[float | None] = list()
+        self.MyMatrix: List[List[float | None]] = list()
+        self.contRatMat: List[List[float | None]] = list()
         self.pfd_desc: str = ""
         self.typemetadata_version: str = ""
         self.typemetadata_key: str = ""
@@ -569,9 +574,95 @@ class IntThrating(DGSElement):
         self.pfd_root_id: str | None = None
         self.raw_pfd_payload: bytes | None = None
 
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> "IntThrating":
+        """Read the rating vectors, matrices and metadata from a DGS row.
+
+        :param line: Raw DGS row.
+        :param header_map: Column indices by attribute name.
+        :return: Parsed thermal-rating object.
+        """
+        obj: IntThrating = super().parse_line(line, header_map)
+        parts: List[str] = _split_dgs_line(line)
+        obj.preload = _parse_dgs_bounded_float_vector(parts, header_map, "preload", len(header_map))
+        obj.duration = _parse_dgs_bounded_float_vector(parts, header_map, "duration", len(header_map))
+        obj.configTa = _parse_dgs_bounded_float_vector(parts, header_map, "configTa", len(header_map))
+        obj.configWind = _parse_dgs_bounded_float_vector(parts, header_map, "configWind", len(header_map))
+        obj.configSolar = _parse_dgs_bounded_float_vector(parts, header_map, "configSolar", len(header_map))
+        obj.MyMatrix = _parse_dgs_real_matrix(parts, header_map, "MyMatrix")
+        obj.contRatMat = _parse_dgs_real_matrix(parts, header_map, "contRatMat")
+        obj.pfd_desc = _parse_dgs_string_vector(parts, header_map, "desc") or ""
+        obj.typemetadata_version = _parse_dgs_string_vector(parts, header_map, "typemetadata_version") or ""
+        obj.typemetadata_key = _parse_dgs_string_vector(parts, header_map, "typemetadata_key") or ""
+        obj.typemetadata_changeLog = _parse_dgs_string_vector(parts, header_map, "typemetadata_changeLog") or ""
+        return obj
+
+
+class IntQpcurve(DGSElement):
+    """Reactive-power versus active-power characteristic."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "mtype", "inputmod", "iOrient", "smoothfac", "aP", "bP", "cP",
+                 "P", "Q", "Ppu", "Qpu", "pfd_desc", "cimRdfId", "pfd_root_id", "raw_pfd_payload")
+    element_type = "IntQpcurve"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Unique identifier", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "In folder", py_name="fold_id"),
+        DgsProperty("mtype", "i", "Characteristic type", py_name="mtype"),
+        DgsProperty("inputmod", "i", "Input units", py_name="inputmod"),
+        DgsProperty("iOrient", "i", "Characteristic orientation", py_name="iOrient"),
+        DgsProperty("smoothfac", "r", "Smoothing factor", py_name="smoothfac"),
+        DgsProperty("aP", "r", "First polynomial coefficient", py_name="aP"),
+        DgsProperty("bP", "r", "Second polynomial coefficient", py_name="bP"),
+        DgsProperty("cP", "r", "Third polynomial coefficient", py_name="cP"),
+        DgsProperty("root_id", "p", "Source root", py_name="pfd_root_id", optional=True),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the curve settings and its source data.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.mtype: int = 0
+        self.inputmod: int = 0
+        self.iOrient: int = 0
+        self.smoothfac: float = 0.0
+        self.aP: float = 0.0
+        self.bP: float = 0.0
+        self.cP: float = 0.0
+        self.P: List[float | None] = list()
+        self.Q: List[float | None] = list()
+        self.Ppu: List[float | None] = list()
+        self.Qpu: List[float | None] = list()
+        self.pfd_desc: str = ""
+        self.cimRdfId: str = ""
+        self.pfd_root_id: str | None = None
+        self.raw_pfd_payload: bytes | None = None
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> "IntQpcurve":
+        """Read the curve's numeric vectors and text metadata.
+
+        :param line: Raw DGS row.
+        :param header_map: Column indices by attribute name.
+        :return: Parsed characteristic.
+        """
+        obj: IntQpcurve = super().parse_line(line, header_map)
+        parts: List[str] = _split_dgs_line(line)
+        obj.P = _parse_dgs_bounded_float_vector(parts, header_map, "P", len(header_map))
+        obj.Q = _parse_dgs_bounded_float_vector(parts, header_map, "Q", len(header_map))
+        obj.Ppu = _parse_dgs_bounded_float_vector(parts, header_map, "Ppu", len(header_map))
+        obj.Qpu = _parse_dgs_bounded_float_vector(parts, header_map, "Qpu", len(header_map))
+        obj.pfd_desc = _parse_dgs_string_vector(parts, header_map, "desc") or ""
+        obj.cimRdfId = _parse_dgs_string_vector(parts, header_map, "cimRdfId") or ""
+        return obj
+
 
 class IntQlim(DGSElement):
-    """Capability curve. Read only: its points are not written back to DGS."""
+    """PowerFactory generator capability curve and voltage-dependent limits."""
     __slots__ = (
         "ID",
         "loc_name",
@@ -583,7 +674,7 @@ class IntQlim(DGSElement):
         "reactive_power_max",
         "cap_P", "cap_Qmn", "cap_Qmx", "cap_Ppu", "cap_Qmnpu", "cap_Qmxpu",
         "volevel", "volevelpu", "psetpoin", "psetpoinpu", "MatrixQmax", "MatQmaxpu", "MatrixQmin",
-        "MatQminpu", "pfd_desc", "pfd_root_id",
+        "MatQminpu", "pfd_desc", "pfd_root_id", "raw_pfd_payload",
     )
     element_type = 'IntQlim'
     properties_list = [
@@ -592,6 +683,7 @@ class IntQlim(DGSElement):
         DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
         DgsProperty('inputmod', 'i', 'Input mode: 1 in p.u. of the machine, 0 in MW and Mvar', py_name='inputmod'),
         DgsProperty('voltagedep', 'i', 'Voltage-dependent capability', py_name='voltagedep'),
+        DgsProperty('root_id', 'p', 'Source root', py_name='pfd_root_id', optional=True),
     ]
 
     def __init__(self) -> None:
@@ -603,22 +695,23 @@ class IntQlim(DGSElement):
         self.active_power: List[float] = list()
         self.reactive_power_min: List[float] = list()
         self.reactive_power_max: List[float] = list()
-        self.cap_P: List[float] = list()
-        self.cap_Qmn: List[float] = list()
-        self.cap_Qmx: List[float] = list()
-        self.cap_Ppu: List[float] = list()
-        self.cap_Qmnpu: List[float] = list()
-        self.cap_Qmxpu: List[float] = list()
-        self.volevel: List[float] = list()
-        self.volevelpu: List[float] = list()
-        self.psetpoin: List[float] = list()
-        self.psetpoinpu: List[float] = list()
-        self.MatrixQmax: List[List[float]] = list()
-        self.MatQmaxpu: List[List[float]] = list()
-        self.MatrixQmin: List[List[float]] = list()
-        self.MatQminpu: List[List[float]] = list()
+        self.cap_P: List[float | None] = list()
+        self.cap_Qmn: List[float | None] = list()
+        self.cap_Qmx: List[float | None] = list()
+        self.cap_Ppu: List[float | None] = list()
+        self.cap_Qmnpu: List[float | None] = list()
+        self.cap_Qmxpu: List[float | None] = list()
+        self.volevel: List[float | None] = list()
+        self.volevelpu: List[float | None] = list()
+        self.psetpoin: List[float | None] = list()
+        self.psetpoinpu: List[float | None] = list()
+        self.MatrixQmax: List[List[float | None]] = list()
+        self.MatQmaxpu: List[List[float | None]] = list()
+        self.MatrixQmin: List[List[float | None]] = list()
+        self.MatQminpu: List[List[float | None]] = list()
         self.pfd_desc: str = ""
         self.pfd_root_id: str | None = None
+        self.raw_pfd_payload: bytes | None = None
 
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]) -> "IntQlim":
@@ -633,14 +726,34 @@ class IntQlim(DGSElement):
         """
         obj: IntQlim = super().parse_line(line, header_map)
         parts: List[str] = _split_dgs_line(line)
+        obj.cap_P = _parse_dgs_bounded_float_vector(parts, header_map, "cap_P", len(header_map))
+        obj.cap_Qmn = _parse_dgs_bounded_float_vector(parts, header_map, "cap_Qmn", len(header_map))
+        obj.cap_Qmx = _parse_dgs_bounded_float_vector(parts, header_map, "cap_Qmx", len(header_map))
+        obj.cap_Ppu = _parse_dgs_bounded_float_vector(parts, header_map, "cap_Ppu", len(header_map))
+        obj.cap_Qmnpu = _parse_dgs_bounded_float_vector(parts, header_map, "cap_Qmnpu", len(header_map))
+        obj.cap_Qmxpu = _parse_dgs_bounded_float_vector(parts, header_map, "cap_Qmxpu", len(header_map))
+        obj.volevel = _parse_dgs_bounded_float_vector(parts, header_map, "volevel", len(header_map))
+        obj.volevelpu = _parse_dgs_bounded_float_vector(parts, header_map, "volevelpu", len(header_map))
+        obj.psetpoin = _parse_dgs_bounded_float_vector(parts, header_map, "psetpoin", len(header_map))
+        obj.psetpoinpu = _parse_dgs_bounded_float_vector(parts, header_map, "psetpoinpu", len(header_map))
+        obj.MatrixQmax = _parse_dgs_real_matrix(parts, header_map, "MatrixQmax")
+        obj.MatQmaxpu = _parse_dgs_real_matrix(parts, header_map, "MatQmaxpu")
+        obj.MatrixQmin = _parse_dgs_real_matrix(parts, header_map, "MatrixQmin")
+        obj.MatQminpu = _parse_dgs_real_matrix(parts, header_map, "MatQminpu")
+        obj.pfd_desc = _parse_dgs_string_vector(parts, header_map, "desc") or ""
         suffix: str
         if obj.inputmod == 1:
             suffix = "pu"
         else:
             suffix = ""
-        active_power: List[float | None] = _parse_dgs_float_vector(parts, header_map, f"cap_P{suffix}")
-        reactive_power_min: List[float | None] = _parse_dgs_float_vector(parts, header_map, f"cap_Qmn{suffix}")
-        reactive_power_max: List[float | None] = _parse_dgs_float_vector(parts, header_map, f"cap_Qmx{suffix}")
+        if suffix:
+            active_power: List[float | None] = obj.cap_Ppu
+            reactive_power_min: List[float | None] = obj.cap_Qmnpu
+            reactive_power_max: List[float | None] = obj.cap_Qmxpu
+        else:
+            active_power = obj.cap_P
+            reactive_power_min = obj.cap_Qmn
+            reactive_power_max = obj.cap_Qmx
         if (len(active_power) == len(reactive_power_min) == len(reactive_power_max)
                 and None not in active_power + reactive_power_min + reactive_power_max):
             obj.active_power = active_power
@@ -824,12 +937,14 @@ class IntMat(DGSElement):
         "pfd_row_labels",
         "pfd_column_labels",
         "pfd_root_id",
+        "raw_pfd_payload",
     )
     element_type = 'IntMat'
     properties_list = [
         DgsProperty('ID', 'a:40', 'DGS field ID (a:40)', py_name='ID'),
         DgsProperty('loc_name', 'a:80', 'DGS field loc_name (a:80)', py_name='loc_name'),
         DgsProperty('fold_id', 'p', 'Owning object, e.g. the ElmDsl using the characteristic', py_name='fold_id'),
+        DgsProperty('root_id', 'p', 'Source root', py_name='pfd_root_id', optional=True),
     ]
 
     def __init__(self) -> None:
@@ -840,12 +955,21 @@ class IntMat(DGSElement):
         self.pfd_row_labels: str = ""
         self.pfd_column_labels: str = ""
         self.pfd_root_id: str | None = None
+        self.raw_pfd_payload: bytes | None = None
 
     @classmethod
-    def parse_line(cls, line: str, header_map: dict[str, int]):
-        parts = _split_dgs_line(line)
-        obj = super().parse_line(line, header_map)
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> "IntMat":
+        """Read the numeric matrix and its row and column labels.
+
+        :param line: Raw DGS row.
+        :param header_map: Column indices by attribute name.
+        :return: Parsed matrix object.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: IntMat = super().parse_line(line, header_map)
         obj.matrix = _parse_dgs_real_matrix(parts=parts, header_map=header_map, field_name='M')
+        obj.pfd_row_labels = _parse_dgs_string_vector(parts, header_map, "RowLabels") or ""
+        obj.pfd_column_labels = _parse_dgs_string_vector(parts, header_map, "ColLabels") or ""
         return obj
 
 
@@ -1481,6 +1605,95 @@ class PowerFactoryGeneratorTechnology(IntEnum):
     SinglePhasePhase = 4
 
 
+class ElmPvsys(DGSElement):
+    """Photovoltaic system settings retained from PowerFactory."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "typ_id", "bus1", "bus1n", "pQlimType", "pStoch",
+                 "outserv", "ngnum", "npnum", "mode_inp", "sgn", "cosn", "pini", "qini", "cosini",
+                 "scale0", "usetp", "usp_min", "usp_max", "q_min", "q_max", "Pmin_uc", "Pmax_uc",
+                 "ip_ctrl", "iv_mode", "inveff", "orient", "tilt", "ghi", "dhi", "dni", "Tamb",
+                 "pfd_source_attributes", "raw_pfd_payload")
+    element_type = "ElmPvsys"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Unique identifier", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "In folder", py_name="fold_id"),
+        DgsProperty("typ_id", "p", "Photovoltaic type", py_name="typ_id"),
+        DgsProperty("bus1", "p", "Connected cubicle", py_name="bus1"),
+        DgsProperty("bus1n", "p", "Neutral cubicle", py_name="bus1n"),
+        DgsProperty("pQlimType", "p", "Reactive capability curve", py_name="pQlimType"),
+        DgsProperty("pStoch", "p", "Stochastic model", py_name="pStoch"),
+        DgsProperty("outserv", "i", "Out of service", py_name="outserv"),
+        DgsProperty("ngnum", "i", "Number of parallel inverters", py_name="ngnum"),
+        DgsProperty("npnum", "i", "Number of parallel panels", py_name="npnum"),
+        DgsProperty("mode_inp", "a:6", "Input mode", py_name="mode_inp"),
+        DgsProperty("sgn", "r", "Rated apparent power", py_name="sgn"),
+        DgsProperty("cosn", "r", "Rated power factor", py_name="cosn"),
+        DgsProperty("pini", "r", "Initial active power", py_name="pini"),
+        DgsProperty("qini", "r", "Initial reactive power", py_name="qini"),
+        DgsProperty("cosini", "r", "Initial power factor", py_name="cosini"),
+        DgsProperty("scale0", "r", "Scaling factor", py_name="scale0"),
+        DgsProperty("usetp", "r", "Voltage setpoint", py_name="usetp"),
+        DgsProperty("usp_min", "r", "Minimum voltage setpoint", py_name="usp_min"),
+        DgsProperty("usp_max", "r", "Maximum voltage setpoint", py_name="usp_max"),
+        DgsProperty("q_min", "r", "Minimum reactive power", py_name="q_min"),
+        DgsProperty("q_max", "r", "Maximum reactive power", py_name="q_max"),
+        DgsProperty("Pmin_uc", "r", "Minimum active power", py_name="Pmin_uc"),
+        DgsProperty("Pmax_uc", "r", "Maximum active power", py_name="Pmax_uc"),
+        DgsProperty("ip_ctrl", "i", "Active power control", py_name="ip_ctrl"),
+        DgsProperty("iv_mode", "i", "Voltage control mode", py_name="iv_mode"),
+        DgsProperty("inveff", "r", "Inverter efficiency", py_name="inveff"),
+        DgsProperty("orient", "r", "Panel orientation", py_name="orient"),
+        DgsProperty("tilt", "r", "Panel tilt", py_name="tilt"),
+        DgsProperty("ghi", "r", "Global horizontal irradiance", py_name="ghi"),
+        DgsProperty("dhi", "r", "Diffuse horizontal irradiance", py_name="dhi"),
+        DgsProperty("dni", "r", "Direct normal irradiance", py_name="dni"),
+        DgsProperty("Tamb", "r", "Ambient temperature", py_name="Tamb"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize photovoltaic settings and retained PFD source data.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str = ""
+        self.typ_id: str = ""
+        self.bus1: str = ""
+        self.bus1n: str = ""
+        self.pQlimType: str = ""
+        self.pStoch: str = ""
+        self.outserv: int = 0
+        self.ngnum: int = 1
+        self.npnum: int = 1
+        self.mode_inp: str = ""
+        self.sgn: float = 0.0
+        self.cosn: float = 0.0
+        self.pini: float = 0.0
+        self.qini: float = 0.0
+        self.cosini: float = 0.0
+        self.scale0: float = 0.0
+        self.usetp: float = 0.0
+        self.usp_min: float = 0.0
+        self.usp_max: float = 0.0
+        self.q_min: float = 0.0
+        self.q_max: float = 0.0
+        self.Pmin_uc: float = 0.0
+        self.Pmax_uc: float = 0.0
+        self.ip_ctrl: int = 0
+        self.iv_mode: int = 0
+        self.inveff: float = 0.0
+        self.orient: float = 0.0
+        self.tilt: float = 0.0
+        self.ghi: float = 0.0
+        self.dhi: float = 0.0
+        self.dni: float = 0.0
+        self.Tamb: float = 0.0
+        self.pfd_source_attributes: Dict[str, Any] = dict()
+        self.raw_pfd_payload: bytes | None = None
+
+
 class ElmGenstat(DGSElement):
     __slots__ = (
         "uonthr",
@@ -1504,11 +1717,21 @@ class ElmGenstat(DGSElement):
         "qgini",
         "av_mode",
         "mode_inp",
+        "iv_mode",
+        "ip_mode",
+        "mode_pgi",
+        "phiini",
+        "aCategory",
+        "aSubCategory",
+        "nphase",
         "ip_ctrl",
         "iAstabint",
         "cCategory",
         "c_pmod",
         "pQlimType",
+        "pQPcurve",
+        "pQVcurve",
+        "pStorage",
         "scale0",
         "scaleQmin",
         "scaleQmax",
@@ -1518,6 +1741,8 @@ class ElmGenstat(DGSElement):
         "usetp",
         "cQ_min",
         "cQ_max",
+        "q_min",
+        "q_max",
         "phtech",
         "nneutral",
         "r0",
@@ -1549,11 +1774,21 @@ class ElmGenstat(DGSElement):
         DgsProperty('qgini', 'r', 'Reactive Power Setpoint in MVAr', py_name='qgini'),
         DgsProperty('av_mode', 'a', 'Active Power Control Mode', py_name='av_mode'),
         DgsProperty('mode_inp', 'a:6', 'Dispatch: Input mode', py_name='mode_inp'),
+        DgsProperty('iv_mode', 'i', 'Voltage control mode code', py_name='iv_mode', optional=True),
+        DgsProperty('ip_mode', 'i', 'Active power control mode code', py_name='ip_mode', optional=True),
+        DgsProperty('mode_pgi', 'i', 'Active power input selector', py_name='mode_pgi', optional=True),
+        DgsProperty('phiini', 'r', 'Initial power factor angle', py_name='phiini', optional=True),
+        DgsProperty('aCategory', 'a:40', 'Source category code', py_name='aCategory', optional=True),
+        DgsProperty('aSubCategory', 'a:40', 'Source subcategory code', py_name='aSubCategory', optional=True),
+        DgsProperty('nphase', 'i', 'Number of phases', py_name='nphase', optional=True),
         DgsProperty('ip_ctrl', 'i', 'Reference Machine Flag', py_name='ip_ctrl'),
         DgsProperty('iAstabint', 'i', 'A-stable integration algorithm', py_name='iAstabint', optional=True),
         DgsProperty('cCategory', 'a:40', 'plant types', py_name='cCategory'),
         DgsProperty('c_pmod', 'a:40', 'plant model', py_name='c_pmod'),
         DgsProperty('pQlimType', 'p', 'Capability curve in IntQlim', py_name='pQlimType'),
+        DgsProperty('pQPcurve', 'p', 'Reactive power versus active power curve', py_name='pQPcurve', optional=True),
+        DgsProperty('pQVcurve', 'p', 'Reactive power versus voltage curve', py_name='pQVcurve', optional=True),
+        DgsProperty('pStorage', 'p', 'Storage object', py_name='pStorage', optional=True),
         DgsProperty('scale0', 'r', 'DGS field scale0 (r)', py_name='scale0'),
         DgsProperty('scaleQmin', 'r', 'Scaling of the lower reactive limit in percent', py_name='scaleQmin',
                     optional=True),
@@ -1565,6 +1800,8 @@ class ElmGenstat(DGSElement):
         DgsProperty('usetp', 'r', 'Specified voltage setpoint [pu]', py_name='usetp'),
         DgsProperty('cQ_min', 'r', 'Minimum reactive power to inject/absorb [MVAr]', py_name='cQ_min'),
         DgsProperty('cQ_max', 'r', 'Maximum reactive power to inject/absorb [MVAr]', py_name='cQ_max'),
+        DgsProperty('q_min', 'r', 'Declared lower reactive power limit', py_name='q_min', optional=True),
+        DgsProperty('q_max', 'r', 'Declared upper reactive power limit', py_name='q_max', optional=True),
         DgsProperty('phtech', 'i', 'Generator phase technology', py_name='phtech', optional=True),
         DgsProperty('nneutral', 'i', 'Neutral conductor connection', py_name='nneutral', optional=True),
         DgsProperty('r0', 'r', 'Zero-sequence resistance on machine base [pu]', py_name='r0', optional=True),
@@ -1593,11 +1830,21 @@ class ElmGenstat(DGSElement):
         self.qgini: float = 0.0
         self.av_mode: str = ""
         self.mode_inp: str = ""
+        self.iv_mode: int | None = None
+        self.ip_mode: int | None = None
+        self.mode_pgi: int | None = None
+        self.phiini: float | None = None
+        self.aCategory: str | None = None
+        self.aSubCategory: str | None = None
+        self.nphase: int | None = None
         self.ip_ctrl: int = 0
         self.iAstabint: int | None = None
         self.cCategory: str = ""
         self.c_pmod: str = ""
         self.pQlimType: str | None = None
+        self.pQPcurve: str | None = None
+        self.pQVcurve: str | None = None
+        self.pStorage: str | None = None
         self.scale0: float = 1.0
         self.scaleQmin: float | None = None
         self.scaleQmax: float | None = None
@@ -1610,6 +1857,8 @@ class ElmGenstat(DGSElement):
         self.usetp: float = 0.0
         self.cQ_min: float = 0.0
         self.cQ_max: float = 0.0
+        self.q_min: float | None = None
+        self.q_max: float | None = None
         self.phtech: int | None = None
         self.nneutral: int | None = None
         self.r0: float | None = None
@@ -2729,6 +2978,18 @@ class ElmShnt(DGSElement):
         "outserv",
         "qrean",
         "ctech",
+        "capsa",
+        "nshph",
+        "systp",
+        "ilcph",
+        "ignd",
+        "iintgnd",
+        "iZeConfig",
+        "bus1",
+        "bus1n",
+        "pStoch",
+        "pOwner",
+        "pOperator",
         "fres",
         "greaf0",
         "grea",
@@ -2798,6 +3059,18 @@ class ElmShnt(DGSElement):
         DgsProperty('outserv', 'i', 'Out of Service', py_name='outserv'),
         DgsProperty('qrean', 'r', 'Rated Inductive Reactive Power per Step in MVAr', py_name='qrean'),
         DgsProperty('ctech', 'i', 'Connection Technology Code', py_name='ctech', optional=True),
+        DgsProperty('capsa', 'a:4', 'Stored winding connection', py_name='capsa', optional=True),
+        DgsProperty('nshph', 'i', 'Number of shunt phases', py_name='nshph', optional=True),
+        DgsProperty('systp', 'i', 'System type', py_name='systp', optional=True),
+        DgsProperty('ilcph', 'i', 'Connected phase selection', py_name='ilcph', optional=True),
+        DgsProperty('ignd', 'i', 'Grounding option', py_name='ignd', optional=True),
+        DgsProperty('iintgnd', 'i', 'Internal grounding option', py_name='iintgnd', optional=True),
+        DgsProperty('iZeConfig', 'i', 'Ground impedance configuration', py_name='iZeConfig', optional=True),
+        DgsProperty('bus1', 'p', 'Connected terminal cubicle', py_name='bus1', optional=True),
+        DgsProperty('bus1n', 'p', 'Neutral cubicle', py_name='bus1n', optional=True),
+        DgsProperty('pStoch', 'p', 'Stochastic model', py_name='pStoch', optional=True),
+        DgsProperty('pOwner', 'p', 'Owner', py_name='pOwner', optional=True),
+        DgsProperty('pOperator', 'p', 'Operator', py_name='pOperator', optional=True),
         DgsProperty('fres', 'r', 'Resonance Frequency in Hz', py_name='fres'),
         DgsProperty('greaf0', 'r', 'Zero-Sequence Conductance in S', py_name='greaf0'),
         DgsProperty('grea', 'r', 'Positive-Sequence Conductance in S', py_name='grea'),
@@ -2827,6 +3100,18 @@ class ElmShnt(DGSElement):
         self.outserv: int = 0
         self.qrean: float = 0.0
         self.ctech: int | None = 0
+        self.capsa: str | None = None
+        self.nshph: int | None = None
+        self.systp: int | None = None
+        self.ilcph: int | None = None
+        self.ignd: int | None = None
+        self.iintgnd: int | None = None
+        self.iZeConfig: int | None = None
+        self.bus1: str | None = None
+        self.bus1n: str | None = None
+        self.pStoch: str | None = None
+        self.pOwner: str | None = None
+        self.pOperator: str | None = None
         self.fres: float = 0.0
         self.greaf0: float = 0.0
         self.grea: float = 0.0
@@ -3080,6 +3365,8 @@ class ElmSubstat(DGSElement):
         "GPSlon",
         "cpArea",
         "cpZone",
+        "pZone",
+        "pArea",
         "pDiagram",
     )
     element_type = 'ElmSubstat'
@@ -3097,6 +3384,8 @@ class ElmSubstat(DGSElement):
         DgsProperty('GPSlon', 'r', 'Longitude / Easting in deg', py_name='GPSlon'),
         DgsProperty('cpArea', 'p', 'Default Area in ElmArea', py_name='cpArea'),
         DgsProperty('cpZone', 'p', 'Default Zone in ElmZone', py_name='cpZone'),
+        DgsProperty('pZone', 'p', 'Stored default zone', py_name='pZone', optional=True),
+        DgsProperty('pArea', 'p', 'Stored default area', py_name='pArea', optional=True),
         DgsProperty('pDiagram', 'p', 'Preferred static diagram in IntGrfnet', py_name='pDiagram'),
     ]
 
@@ -3114,6 +3403,8 @@ class ElmSubstat(DGSElement):
         self.GPSlon: float = 0.0
         self.cpArea: str = ""
         self.cpZone: str = ""
+        self.pZone: str | None = None
+        self.pArea: str | None = None
         self.pDiagram: str = ""
 
 
@@ -3131,6 +3422,12 @@ class ElmSym(DGSElement):
         "qgini",
         "usetp",
         "iv_mode",
+        "ip_mode",
+        "mode_pgi",
+        "mode_inp",
+        "phiini",
+        "aCategory",
+        "aSubCategory",
         "q_min",
         "q_max",
         "Pmin_uc",
@@ -3173,6 +3470,12 @@ class ElmSym(DGSElement):
         DgsProperty('qgini', 'r', 'Reactive Power Setpoint in MVAr', py_name='qgini'),
         DgsProperty('usetp', 'r', 'Voltage Setpoint in p.u.', py_name='usetp'),
         DgsProperty('iv_mode', 'i', 'Voltage Control Mode Code', py_name='iv_mode'),
+        DgsProperty('ip_mode', 'i', 'Active power control mode code', py_name='ip_mode', optional=True),
+        DgsProperty('mode_pgi', 'i', 'Active power input selector', py_name='mode_pgi', optional=True),
+        DgsProperty('mode_inp', 'a:6', 'Dispatch input mode', py_name='mode_inp', optional=True),
+        DgsProperty('phiini', 'r', 'Initial power factor angle', py_name='phiini', optional=True),
+        DgsProperty('aCategory', 'a:40', 'Source category code', py_name='aCategory', optional=True),
+        DgsProperty('aSubCategory', 'a:40', 'Source subcategory code', py_name='aSubCategory', optional=True),
         DgsProperty('q_min', 'r', 'Minimum Reactive Power Limit in pu on machine nominal MVA', py_name='q_min'),
         DgsProperty('q_max', 'r', 'Maximum Reactive Power Limit in pu on machine nominal MVA', py_name='q_max'),
         DgsProperty('Pmin_uc', 'r', 'Minimum Active Power Limit in MW', py_name='Pmin_uc'),
@@ -3218,6 +3521,12 @@ class ElmSym(DGSElement):
         self.qgini: float = 0.0
         self.usetp: float = 0.0
         self.iv_mode: int = 0
+        self.ip_mode: int | None = None
+        self.mode_pgi: int | None = None
+        self.mode_inp: str | None = None
+        self.phiini: float | None = None
+        self.aCategory: str | None = None
+        self.aSubCategory: str | None = None
         self.q_min: float = 0.0
         self.q_max: float = 0.0
         self.Pmin_uc: float = 0.0
@@ -3276,6 +3585,8 @@ class ElmTerm(DGSElement):
         "chr_name",
         "outserv",
         "phtech",
+        "nphase",
+        "nneutral",
         "for_name",
         "systype",
         "unknom",
@@ -3287,6 +3598,9 @@ class ElmTerm(DGSElement):
         "m_phiu",
         "cpArea",
         "cpZone",
+        "pZone",
+        "pArea",
+        "pRating",
         "cpGrid",
         "cpSubstat",
         "cpSite",
@@ -3304,13 +3618,18 @@ class ElmTerm(DGSElement):
         DgsProperty('outserv', 'i', 'Out of Service', py_name='outserv'),
         DgsProperty('cpArea', 'p', 'Area in ElmArea', py_name='cpArea'),
         DgsProperty('cpZone', 'p', 'Zone in ElmZone', py_name='cpZone'),
+        DgsProperty('pZone', 'p', 'Stored zone override', py_name='pZone', optional=True),
+        DgsProperty('pArea', 'p', 'Stored area override', py_name='pArea', optional=True),
+        DgsProperty('pRating', 'p', 'Thermal rating table', py_name='pRating', optional=True),
         DgsProperty('cpGrid', 'p', 'Owning network in ElmNet', py_name='cpGrid'),
         DgsProperty('cpSubstat', 'p', 'Owning substation in ElmSubstat', py_name='cpSubstat'),
         DgsProperty('cpSite', 'p', 'Owning site in ElmSite', py_name='cpSite'),
         DgsProperty('phtech', 'i', 'Phase Technology Code', py_name='phtech'),
+        DgsProperty('nphase', 'i', 'Number of phases', py_name='nphase', optional=True),
+        DgsProperty('nneutral', 'i', 'Number of neutral conductors', py_name='nneutral', optional=True),
         DgsProperty('for_name', 'a:50', 'Foreign Key', py_name='for_name'),
         DgsProperty('systype', 'i', 'System Type: AC:DC:AC/BI', py_name='systype'),
-        DgsProperty('unknom', 'r', 'Nominal Voltage Line-Ground in kV', py_name='unknom'),
+        DgsProperty('unknom', 'r', 'Nominal Voltage Line-Ground in kV', py_name='unknom', optional=True),
         DgsProperty('iminus', 'i', 'DC Polarity: Positive:Negative:Neutral', py_name='iminus'),
         DgsProperty('GPSlat', 'r', 'Latitude / Northing in deg', py_name='GPSlat'),
         DgsProperty('GPSlon', 'r', 'Longitude / Easting in deg', py_name='GPSlon'),
@@ -3329,9 +3648,11 @@ class ElmTerm(DGSElement):
         self.chr_name: str = ""
         self.outserv: int = 0
         self.phtech: int = 0
+        self.nphase: int | None = None
+        self.nneutral: int | None = None
         self.for_name: str = ""
         self.systype: int = 0
-        self.unknom: float = 0.0
+        self.unknom: float | None = 0.0
         self.iminus: int = 0
         self.GPSlat: float = 0.0
         self.GPSlon: float = 0.0
@@ -3340,6 +3661,9 @@ class ElmTerm(DGSElement):
         self.m_phiu: float = 0.0
         self.cpArea: str = ""
         self.cpZone: str = ""
+        self.pZone: str | None = None
+        self.pArea: str | None = None
+        self.pRating: str | None = None
         self.cpGrid: str = ""
         self.cpSubstat: str = ""
         self.cpSite: str = ""
@@ -4530,6 +4854,597 @@ class BlkDef(DGSElement):
             if raw_eq != '' and raw_eq != '*':
                 obj.equations_raw.append(raw_eq)
 
+        return obj
+
+
+class ElmCabsys(DGSElement):
+    """PowerFactory cable system, its frequency data and line links."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "appr_modby",
+        "iSchemeStatus",
+        "outserv",
+        "appr_status",
+        "i_dist",
+        "c_dist",
+        "c_lumped",
+        "iterVFZ",
+        "iterVFA",
+        "polesVFZ",
+        "polesVFA",
+        "disp_mode",
+        "disp_col",
+        "disp_row",
+        "disp_eig",
+        "iopt_tem",
+        "i_model",
+        "strategy",
+        "outputPoles",
+        "dcCorr",
+        "useDCcorr",
+        "tuneDelays",
+        "methodVFZ",
+        "methodVFA",
+        "passivity",
+        "fd_model",
+        "fd_fit",
+        "useZorY",
+        "internalDataLayout",
+        "writeMats",
+        "freqDepPiModel",
+        "numStates",
+        "modelPiSec",
+        "fittingMethod",
+        "numPiSec",
+        "ftau",
+        "fmin",
+        "fmax",
+        "maxErrVFY",
+        "maxErrVFZ",
+        "maxErrVFA",
+        "stMarginZ",
+        "stMarginA",
+        "maxResPoleRatioZ",
+        "maxResPoleRatioA",
+        "gnrl_modif",
+        "appr_modif",
+        "root_id",
+        "typ_id",
+        "pRoute",
+        "plines",
+        "desc",
+        "raw_pfd_payload",
+        "dpolar",
+        "pzs",
+        "pys",
+        "pa",
+        "pTa",
+        "polesZ_Re",
+        "polesZ_Im",
+        "resZ_Re",
+        "resZ_Im",
+        "polesY_Re",
+        "polesY_Im",
+        "resY_Re",
+        "resY_Im",
+        "polesA_Re",
+        "polesA_Im",
+        "resA_Re",
+        "resA_Im",
+        "delayIdx",
+        "summandDelayIdx",
+        "adcFR",
+        "adc",
+        "grpPoles",
+        "dtmp",
+        "tmat",
+        "polesA",
+        "zerosA",
+        "Rsvec",
+        "Lsvec",
+    )
+    element_type = "ElmCabsys"
+    vector_names: tuple[str, ...] = ("dpolar", "pzs", "pys", "pa", "pTa", "polesZ_Re", "polesZ_Im",
+                                     "resZ_Re", "resZ_Im", "polesY_Re", "polesY_Im", "resY_Re", "resY_Im",
+                                     "polesA_Re", "polesA_Im", "resA_Re", "resA_Im", "delayIdx",
+                                     "summandDelayIdx", "adcFR", "adc", "grpPoles", "dtmp")
+    matrix_names: tuple[str, ...] = ('tmat', 'polesA', 'zerosA', 'Rsvec', 'Lsvec')
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object identifier", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "PowerFactory field loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "PowerFactory field chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "PowerFactory field for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "PowerFactory field dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "PowerFactory field gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("appr_modby", "a:80", "PowerFactory field appr_modby", py_name="appr_modby"),
+        DgsProperty("iSchemeStatus", "i", "PowerFactory field iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "PowerFactory field outserv", py_name="outserv"),
+        DgsProperty("appr_status", "i", "PowerFactory field appr_status", py_name="appr_status"),
+        DgsProperty("i_dist", "i", "PowerFactory field i_dist", py_name="i_dist"),
+        DgsProperty("c_dist", "i", "PowerFactory field c_dist", py_name="c_dist"),
+        DgsProperty("c_lumped", "i", "PowerFactory field c_lumped", py_name="c_lumped"),
+        DgsProperty("iterVFZ", "i", "PowerFactory field iterVFZ", py_name="iterVFZ"),
+        DgsProperty("iterVFA", "i", "PowerFactory field iterVFA", py_name="iterVFA"),
+        DgsProperty("polesVFZ", "i", "PowerFactory field polesVFZ", py_name="polesVFZ"),
+        DgsProperty("polesVFA", "i", "PowerFactory field polesVFA", py_name="polesVFA"),
+        DgsProperty("disp_mode", "i", "PowerFactory field disp_mode", py_name="disp_mode"),
+        DgsProperty("disp_col", "i", "PowerFactory field disp_col", py_name="disp_col"),
+        DgsProperty("disp_row", "i", "PowerFactory field disp_row", py_name="disp_row"),
+        DgsProperty("disp_eig", "i", "PowerFactory field disp_eig", py_name="disp_eig"),
+        DgsProperty("iopt_tem", "i", "PowerFactory field iopt_tem", py_name="iopt_tem"),
+        DgsProperty("i_model", "i", "PowerFactory field i_model", py_name="i_model"),
+        DgsProperty("strategy", "i", "PowerFactory field strategy", py_name="strategy"),
+        DgsProperty("outputPoles", "i", "PowerFactory field outputPoles", py_name="outputPoles"),
+        DgsProperty("dcCorr", "i", "PowerFactory field dcCorr", py_name="dcCorr"),
+        DgsProperty("useDCcorr", "i", "PowerFactory field useDCcorr", py_name="useDCcorr"),
+        DgsProperty("tuneDelays", "i", "PowerFactory field tuneDelays", py_name="tuneDelays"),
+        DgsProperty("methodVFZ", "i", "PowerFactory field methodVFZ", py_name="methodVFZ"),
+        DgsProperty("methodVFA", "i", "PowerFactory field methodVFA", py_name="methodVFA"),
+        DgsProperty("passivity", "i", "PowerFactory field passivity", py_name="passivity"),
+        DgsProperty("fd_model", "i", "PowerFactory field fd_model", py_name="fd_model"),
+        DgsProperty("fd_fit", "i", "PowerFactory field fd_fit", py_name="fd_fit"),
+        DgsProperty("useZorY", "i", "PowerFactory field useZorY", py_name="useZorY"),
+        DgsProperty("internalDataLayout", "i", "PowerFactory field internalDataLayout", py_name="internalDataLayout"),
+        DgsProperty("writeMats", "i", "PowerFactory field writeMats", py_name="writeMats"),
+        DgsProperty("freqDepPiModel", "i", "PowerFactory field freqDepPiModel", py_name="freqDepPiModel"),
+        DgsProperty("numStates", "i", "PowerFactory field numStates", py_name="numStates"),
+        DgsProperty("modelPiSec", "i", "PowerFactory field modelPiSec", py_name="modelPiSec"),
+        DgsProperty("fittingMethod", "i", "PowerFactory field fittingMethod", py_name="fittingMethod"),
+        DgsProperty("numPiSec", "i", "PowerFactory field numPiSec", py_name="numPiSec"),
+        DgsProperty("ftau", "r", "PowerFactory field ftau", py_name="ftau"),
+        DgsProperty("fmin", "r", "PowerFactory field fmin", py_name="fmin"),
+        DgsProperty("fmax", "r", "PowerFactory field fmax", py_name="fmax"),
+        DgsProperty("maxErrVFY", "r", "PowerFactory field maxErrVFY", py_name="maxErrVFY"),
+        DgsProperty("maxErrVFZ", "r", "PowerFactory field maxErrVFZ", py_name="maxErrVFZ"),
+        DgsProperty("maxErrVFA", "r", "PowerFactory field maxErrVFA", py_name="maxErrVFA"),
+        DgsProperty("stMarginZ", "r", "PowerFactory field stMarginZ", py_name="stMarginZ"),
+        DgsProperty("stMarginA", "r", "PowerFactory field stMarginA", py_name="stMarginA"),
+        DgsProperty("maxResPoleRatioZ", "r", "PowerFactory field maxResPoleRatioZ", py_name="maxResPoleRatioZ"),
+        DgsProperty("maxResPoleRatioA", "r", "PowerFactory field maxResPoleRatioA", py_name="maxResPoleRatioA"),
+        DgsProperty("gnrl_modif", "i", "PowerFactory field gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("appr_modif", "i", "PowerFactory field appr_modif", py_name="appr_modif"),
+        DgsProperty("root_id", "p", "PowerFactory reference root_id", py_name="root_id"),
+        DgsProperty("typ_id", "p", "PowerFactory reference typ_id", py_name="typ_id"),
+        DgsProperty("pRoute", "p", "PowerFactory reference pRoute", py_name="pRoute"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize cable-system fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.appr_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.appr_status: int = 0
+        self.i_dist: int = 0
+        self.c_dist: int = 0
+        self.c_lumped: int = 0
+        self.iterVFZ: int = 0
+        self.iterVFA: int = 0
+        self.polesVFZ: int = 0
+        self.polesVFA: int = 0
+        self.disp_mode: int = 0
+        self.disp_col: int = 0
+        self.disp_row: int = 0
+        self.disp_eig: int = 0
+        self.iopt_tem: int = 0
+        self.i_model: int = 0
+        self.strategy: int = 0
+        self.outputPoles: int = 0
+        self.dcCorr: int = 0
+        self.useDCcorr: int = 0
+        self.tuneDelays: int = 0
+        self.methodVFZ: int = 0
+        self.methodVFA: int = 0
+        self.passivity: int = 0
+        self.fd_model: int = 0
+        self.fd_fit: int = 0
+        self.useZorY: int = 0
+        self.internalDataLayout: int = 0
+        self.writeMats: int = 0
+        self.freqDepPiModel: int = 0
+        self.numStates: int = 0
+        self.modelPiSec: int = 0
+        self.fittingMethod: int = 0
+        self.numPiSec: int = 0
+        self.ftau: float = 0.0
+        self.fmin: float = 0.0
+        self.fmax: float = 0.0
+        self.maxErrVFY: float = 0.0
+        self.maxErrVFZ: float = 0.0
+        self.maxErrVFA: float = 0.0
+        self.stMarginZ: float = 0.0
+        self.stMarginA: float = 0.0
+        self.maxResPoleRatioZ: float = 0.0
+        self.maxResPoleRatioA: float = 0.0
+        self.gnrl_modif: int = 0
+        self.appr_modif: int = 0
+        self.root_id: str | None = None
+        self.typ_id: str | None = None
+        self.pRoute: str | None = None
+        self.plines: List[str | None] = list()
+        self.desc: str = ""
+        self.raw_pfd_payload: bytes | None = None
+        self.dpolar: List[float | None] = list()
+        self.pzs: List[float | None] = list()
+        self.pys: List[float | None] = list()
+        self.pa: List[float | None] = list()
+        self.pTa: List[float | None] = list()
+        self.polesZ_Re: List[float | None] = list()
+        self.polesZ_Im: List[float | None] = list()
+        self.resZ_Re: List[float | None] = list()
+        self.resZ_Im: List[float | None] = list()
+        self.polesY_Re: List[float | None] = list()
+        self.polesY_Im: List[float | None] = list()
+        self.resY_Re: List[float | None] = list()
+        self.resY_Im: List[float | None] = list()
+        self.polesA_Re: List[float | None] = list()
+        self.polesA_Im: List[float | None] = list()
+        self.resA_Re: List[float | None] = list()
+        self.resA_Im: List[float | None] = list()
+        self.delayIdx: List[float | None] = list()
+        self.summandDelayIdx: List[float | None] = list()
+        self.adcFR: List[float | None] = list()
+        self.adc: List[float | None] = list()
+        self.grpPoles: List[float | None] = list()
+        self.dtmp: List[float | None] = list()
+        self.tmat: List[List[float | None]] = list()
+        self.polesA: List[List[float | None]] = list()
+        self.zerosA: List[List[float | None]] = list()
+        self.Rsvec: List[List[float | None]] = list()
+        self.Lsvec: List[List[float | None]] = list()
+
+    def vectors(self) -> tuple[List[float | None], ...]:
+        """Return the named numeric vectors in their DGS order.
+
+        :return: Numeric vectors.
+        """
+        return (self.dpolar, self.pzs, self.pys, self.pa, self.pTa, self.polesZ_Re, self.polesZ_Im,
+                self.resZ_Re, self.resZ_Im, self.polesY_Re, self.polesY_Im, self.resY_Re, self.resY_Im,
+                self.polesA_Re, self.polesA_Im, self.resA_Re, self.resA_Im, self.delayIdx, self.summandDelayIdx,
+                self.adcFR, self.adc, self.grpPoles, self.dtmp)
+
+    def matrices(self) -> tuple[List[List[float | None]], ...]:
+        """Return the named numeric matrices in their DGS order.
+
+        :return: Numeric matrices.
+        """
+        return (self.tmat, self.polesA, self.zerosA, self.Rsvec, self.Lsvec)
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> ElmCabsys:
+        """Read cable-system vectors, matrices and connected lines.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed cable system.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: ElmCabsys = super().parse_line(line, header_map)
+        obj.dpolar = _parse_dgs_float_vector(parts, header_map, "dpolar")
+        obj.pzs = _parse_dgs_float_vector(parts, header_map, "pzs")
+        obj.pys = _parse_dgs_float_vector(parts, header_map, "pys")
+        obj.pa = _parse_dgs_float_vector(parts, header_map, "pa")
+        obj.pTa = _parse_dgs_float_vector(parts, header_map, "pTa")
+        obj.polesZ_Re = _parse_dgs_float_vector(parts, header_map, "polesZ_Re")
+        obj.polesZ_Im = _parse_dgs_float_vector(parts, header_map, "polesZ_Im")
+        obj.resZ_Re = _parse_dgs_float_vector(parts, header_map, "resZ_Re")
+        obj.resZ_Im = _parse_dgs_float_vector(parts, header_map, "resZ_Im")
+        obj.polesY_Re = _parse_dgs_float_vector(parts, header_map, "polesY_Re")
+        obj.polesY_Im = _parse_dgs_float_vector(parts, header_map, "polesY_Im")
+        obj.resY_Re = _parse_dgs_float_vector(parts, header_map, "resY_Re")
+        obj.resY_Im = _parse_dgs_float_vector(parts, header_map, "resY_Im")
+        obj.polesA_Re = _parse_dgs_float_vector(parts, header_map, "polesA_Re")
+        obj.polesA_Im = _parse_dgs_float_vector(parts, header_map, "polesA_Im")
+        obj.resA_Re = _parse_dgs_float_vector(parts, header_map, "resA_Re")
+        obj.resA_Im = _parse_dgs_float_vector(parts, header_map, "resA_Im")
+        obj.delayIdx = _parse_dgs_float_vector(parts, header_map, "delayIdx")
+        obj.summandDelayIdx = _parse_dgs_float_vector(parts, header_map, "summandDelayIdx")
+        obj.adcFR = _parse_dgs_float_vector(parts, header_map, "adcFR")
+        obj.adc = _parse_dgs_float_vector(parts, header_map, "adc")
+        obj.grpPoles = _parse_dgs_float_vector(parts, header_map, "grpPoles")
+        obj.dtmp = _parse_dgs_float_vector(parts, header_map, "dtmp")
+        obj.tmat = _parse_dgs_real_matrix(parts, header_map, "tmat")
+        obj.polesA = _parse_dgs_real_matrix(parts, header_map, "polesA")
+        obj.zerosA = _parse_dgs_real_matrix(parts, header_map, "zerosA")
+        obj.Rsvec = _parse_dgs_real_matrix(parts, header_map, "Rsvec")
+        obj.Lsvec = _parse_dgs_real_matrix(parts, header_map, "Lsvec")
+        obj.plines = _parse_dgs_reference_vector(parts, header_map, "plines")
+        obj.desc = _parse_dgs_string_vector(parts, header_map, "desc") or ""
+        return obj
+
+
+class ElmClock(DGSElement):
+    """PowerFactory clock used by protection and control models."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby",
+                 "iSchemeStatus", "outserv", "iopt_meas", "iAstabint", "Tp", "tonTp", "gnrl_modif",
+                 "root_id", "typ_id", "raw_pfd_payload")
+    element_type = "ElmClock"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object identifier", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("outserv", "i", "Out of service", py_name="outserv"),
+        DgsProperty("iopt_meas", "i", "Measurement option", py_name="iopt_meas"),
+        DgsProperty("iAstabint", "i", "Stability integration option", py_name="iAstabint"),
+        DgsProperty("Tp", "r", "Clock period", py_name="Tp"),
+        DgsProperty("tonTp", "r", "Timing parameter tonTp", py_name="tonTp"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("root_id", "p", "Source root", py_name="root_id"),
+        DgsProperty("typ_id", "p", "Clock type", py_name="typ_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the clock data.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.outserv: int = 0
+        self.iopt_meas: int = 0
+        self.iAstabint: int = 0
+        self.Tp: float = 0.0
+        self.tonTp: float = 0.0
+        self.gnrl_modif: int = 0
+        self.root_id: str | None = None
+        self.typ_id: str | None = None
+        self.raw_pfd_payload: bytes | None = None
+
+
+class ElmGndswt(DGSElement):
+    """PowerFactory grounding switch and its electrical connection."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "outserv", "on_off", "constr", "nphase", "nneutral",
+                 "idetail", "GPSlat", "GPSlon", "typ_id", "bus1", "doc_id", "pOwner", "pOperator")
+    element_type = "ElmGndswt"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object identifier", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Switch name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent object", py_name="fold_id"),
+        DgsProperty("outserv", "i", "Out of service", py_name="outserv"),
+        DgsProperty("on_off", "i", "Switch state", py_name="on_off"),
+        DgsProperty("constr", "i", "Construction", py_name="constr"),
+        DgsProperty("nphase", "i", "Number of phases", py_name="nphase"),
+        DgsProperty("nneutral", "i", "Number of neutrals", py_name="nneutral"),
+        DgsProperty("idetail", "i", "Detailed representation", py_name="idetail"),
+        DgsProperty("GPSlat", "r", "Latitude", py_name="GPSlat"),
+        DgsProperty("GPSlon", "r", "Longitude", py_name="GPSlon"),
+        DgsProperty("typ_id", "p", "Switch type", py_name="typ_id"),
+        DgsProperty("bus1", "p", "Connected cubicle", py_name="bus1"),
+        DgsProperty("doc_id", "p", "Documentation", py_name="doc_id"),
+        DgsProperty("pOwner", "p", "Owner", py_name="pOwner"),
+        DgsProperty("pOperator", "p", "Operator", py_name="pOperator"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the switch fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.outserv: int = 0
+        self.on_off: int = 0
+        self.constr: int = 0
+        self.nphase: int = 0
+        self.nneutral: int = 0
+        self.idetail: int = 0
+        self.GPSlat: float = 0.0
+        self.GPSlon: float = 0.0
+        self.typ_id: str | None = None
+        self.bus1: str | None = None
+        self.doc_id: str | None = None
+        self.pOwner: str | None = None
+        self.pOperator: str | None = None
+
+
+class IntSym(DGSElement):
+    """PowerFactory diagram symbol with its drawing and connection geometry."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "sSymNam",
+                 "sClassTyp", "sVals", "iSchemeStatus", "iGrfTyp", "isNonConNode", "iShowVlA", "iFloatID",
+                 "iMirror", "iInsRef", "resizeMod", "maxCons", "iCompSwt", "iCompGroup", "rBoundSzX",
+                 "rBoundSzY", "gnrl_modif", "root_id", "sFileName", "sFileName90", "sFileName180",
+                 "sFileName270", "sFileClos", "sFileClos90", "sFileClos180", "sFileClos270", "rX", "rY",
+                 "sGeos", "raw_pfd_payload")
+    element_type = "IntSym"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object identifier", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("sSymNam", "a:512", "Symbol name", py_name="sSymNam"),
+        DgsProperty("sClassTyp", "a:40", "Symbol class", py_name="sClassTyp"),
+        DgsProperty("sVals", "a:512", "Symbol values", py_name="sVals"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("iGrfTyp", "i", "Graphic type", py_name="iGrfTyp"),
+        DgsProperty("isNonConNode", "i", "Non-connecting node", py_name="isNonConNode"),
+        DgsProperty("iShowVlA", "i", "Value display", py_name="iShowVlA"),
+        DgsProperty("iFloatID", "i", "Floating identifier option", py_name="iFloatID"),
+        DgsProperty("iMirror", "i", "Mirror option", py_name="iMirror"),
+        DgsProperty("iInsRef", "i", "Reference insertion option", py_name="iInsRef"),
+        DgsProperty("resizeMod", "i", "Resize mode", py_name="resizeMod"),
+        DgsProperty("maxCons", "i", "Maximum connections", py_name="maxCons"),
+        DgsProperty("iCompSwt", "i", "Switch component option", py_name="iCompSwt"),
+        DgsProperty("iCompGroup", "i", "Component group option", py_name="iCompGroup"),
+        DgsProperty("rBoundSzX", "r", "Bounding width", py_name="rBoundSzX"),
+        DgsProperty("rBoundSzY", "r", "Bounding height", py_name="rBoundSzY"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("root_id", "p", "Source root", py_name="root_id"),
+        DgsProperty("sFileName", "a", "Image path", py_name="sFileName"),
+        DgsProperty("sFileName90", "a", "Image path at 90 degrees", py_name="sFileName90"),
+        DgsProperty("sFileName180", "a", "Image path at 180 degrees", py_name="sFileName180"),
+        DgsProperty("sFileName270", "a", "Image path at 270 degrees", py_name="sFileName270"),
+        DgsProperty("sFileClos", "a", "Closed-state image path", py_name="sFileClos"),
+        DgsProperty("sFileClos90", "a", "Closed-state image path at 90 degrees", py_name="sFileClos90"),
+        DgsProperty("sFileClos180", "a", "Closed-state image path at 180 degrees", py_name="sFileClos180"),
+        DgsProperty("sFileClos270", "a", "Closed-state image path at 270 degrees", py_name="sFileClos270"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize symbol data.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.sSymNam: str = ""
+        self.sClassTyp: str = ""
+        self.sVals: str = ""
+        self.iSchemeStatus: int = 0
+        self.iGrfTyp: int = 0
+        self.isNonConNode: int = 0
+        self.iShowVlA: int = 0
+        self.iFloatID: int = 0
+        self.iMirror: int = 0
+        self.iInsRef: int = 0
+        self.resizeMod: int = 0
+        self.maxCons: int = 0
+        self.iCompSwt: int = 0
+        self.iCompGroup: int = 0
+        self.rBoundSzX: float = 0.0
+        self.rBoundSzY: float = 0.0
+        self.gnrl_modif: int = 0
+        self.root_id: str | None = None
+        self.sFileName: str = ""
+        self.sFileName90: str = ""
+        self.sFileName180: str = ""
+        self.sFileName270: str = ""
+        self.sFileClos: str = ""
+        self.sFileClos90: str = ""
+        self.sFileClos180: str = ""
+        self.sFileClos270: str = ""
+        self.rX: List[float | None] = list()
+        self.rY: List[float | None] = list()
+        self.sGeos: str = ""
+        self.raw_pfd_payload: bytes | None = None
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> IntSym:
+        """Read coordinates and drawing text.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed symbol.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: IntSym = super().parse_line(line, header_map)
+        obj.rX = _parse_dgs_float_vector(parts, header_map, "rX")
+        obj.rY = _parse_dgs_float_vector(parts, header_map, "rY")
+        obj.sGeos = _parse_dgs_string_vector(parts, header_map, "sGeos") or ""
+        obj.sSymNam = _dgs_get(parts, header_map, "sSymNam") or ""
+        obj.sClassTyp = _dgs_get(parts, header_map, "sClassTyp") or ""
+        obj.sVals = _dgs_get(parts, header_map, "sVals") or ""
+        obj.sFileName = _dgs_get(parts, header_map, "sFileName") or ""
+        obj.sFileName90 = _dgs_get(parts, header_map, "sFileName90") or ""
+        obj.sFileName180 = _dgs_get(parts, header_map, "sFileName180") or ""
+        obj.sFileName270 = _dgs_get(parts, header_map, "sFileName270") or ""
+        obj.sFileClos = _dgs_get(parts, header_map, "sFileClos") or ""
+        obj.sFileClos90 = _dgs_get(parts, header_map, "sFileClos90") or ""
+        obj.sFileClos180 = _dgs_get(parts, header_map, "sFileClos180") or ""
+        obj.sFileClos270 = _dgs_get(parts, header_map, "sFileClos270") or ""
+        return obj
+
+
+class IntPrjfolder(DGSElement):
+    """PowerFactory project folder and its hierarchy settings."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "iopt_typ",
+                 "filter", "iopt_icon", "iSchemeStatus", "share", "recnetdatonly", "gnrl_modif", "dat_date",
+                 "root_id", "desc", "raw_pfd_payload")
+    element_type = "IntPrjfolder"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object identifier", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("iopt_typ", "a:12", "Folder type", py_name="iopt_typ"),
+        DgsProperty("filter", "a:80", "Folder filter", py_name="filter"),
+        DgsProperty("iopt_icon", "a:12", "Folder icon", py_name="iopt_icon"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("share", "i", "Sharing option", py_name="share"),
+        DgsProperty("recnetdatonly", "i", "Network data option", py_name="recnetdatonly"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("dat_date", "i", "Data timestamp", py_name="dat_date"),
+        DgsProperty("root_id", "p", "Source root", py_name="root_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize project folder attributes.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.iopt_typ: str = ""
+        self.filter: str = ""
+        self.iopt_icon: str = ""
+        self.iSchemeStatus: int = 0
+        self.share: int = 0
+        self.recnetdatonly: int = 0
+        self.gnrl_modif: int = 0
+        self.dat_date: int = 0
+        self.root_id: str | None = None
+        self.desc: str = ""
+        self.raw_pfd_payload: bytes | None = None
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> IntPrjfolder:
+        """Read project folder data and its description lines.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed project folder.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: IntPrjfolder = super().parse_line(line, header_map)
+        obj.desc = _parse_dgs_string_vector(parts, header_map, "desc") or ""
         return obj
 
 
@@ -6545,6 +7460,106 @@ class IntGrflayer(DGSElement):
                     obj.loadGenPrioScalsR = _parse_dgs_float_vector(parts, header_map, name)
             else:
                 pass
+        return obj
+
+
+class VisButton(DGSElement):
+    """PowerFactory diagram button, including its action and target."""
+
+    __slots__ = ("ID", "loc_name", "fold_id", "chr_name", "for_name", "dat_src", "gnrl_modby", "Variable",
+                 "aleg", "caption", "iSchemeStatus", "FrmVis", "Depth", "iBordFont", "ishort", "ileg",
+                 "show_cap", "action", "Font", "color", "inv", "iedit", "temp", "iFreeze", "iExecMode",
+                 "Stack", "gnrl_modif", "pObj", "pCmd", "Position", "raw_pfd_payload")
+    element_type = "VisButton"
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object identifier", py_name="ID"),
+        DgsProperty("loc_name", "a:80", "Name", py_name="loc_name"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("chr_name", "a:40", "Description", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "Foreign name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "Data source", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "Last modifying user", py_name="gnrl_modby"),
+        DgsProperty("Variable", "a:512", "Variable", py_name="Variable"),
+        DgsProperty("aleg", "a:512", "Legend", py_name="aleg"),
+        DgsProperty("caption", "a:80", "Caption", py_name="caption"),
+        DgsProperty("iSchemeStatus", "i", "Scheme status", py_name="iSchemeStatus"),
+        DgsProperty("FrmVis", "i", "Frame visibility", py_name="FrmVis"),
+        DgsProperty("Depth", "i", "Depth", py_name="Depth"),
+        DgsProperty("iBordFont", "i", "Border font", py_name="iBordFont"),
+        DgsProperty("ishort", "i", "Short display", py_name="ishort"),
+        DgsProperty("ileg", "i", "Legend display", py_name="ileg"),
+        DgsProperty("show_cap", "i", "Caption display", py_name="show_cap"),
+        DgsProperty("action", "i", "Button action", py_name="action"),
+        DgsProperty("Font", "i", "Font", py_name="Font"),
+        DgsProperty("color", "i", "Colour", py_name="color"),
+        DgsProperty("inv", "i", "Invert display", py_name="inv"),
+        DgsProperty("iedit", "i", "Editing option", py_name="iedit"),
+        DgsProperty("temp", "i", "Temporary flag", py_name="temp"),
+        DgsProperty("iFreeze", "i", "Freeze option", py_name="iFreeze"),
+        DgsProperty("iExecMode", "i", "Execution mode", py_name="iExecMode"),
+        DgsProperty("Stack", "r", "Stack position", py_name="Stack"),
+        DgsProperty("gnrl_modif", "i", "Modification timestamp", py_name="gnrl_modif"),
+        DgsProperty("pObj", "p", "Target object", py_name="pObj"),
+        DgsProperty("pCmd", "p", "Command", py_name="pCmd"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize button data.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.loc_name: str = ""
+        self.fold_id: str | None = None
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.Variable: str = ""
+        self.aleg: str = ""
+        self.caption: str = ""
+        self.iSchemeStatus: int = 0
+        self.FrmVis: int = 0
+        self.Depth: int = 0
+        self.iBordFont: int = 0
+        self.ishort: int = 0
+        self.ileg: int = 0
+        self.show_cap: int = 0
+        self.action: int = 0
+        self.Font: int = 0
+        self.color: int = 0
+        self.inv: int = 0
+        self.iedit: int = 0
+        self.temp: int = 0
+        self.iFreeze: int = 0
+        self.iExecMode: int = 0
+        self.Stack: float = 0.0
+        self.gnrl_modif: int = 0
+        self.pObj: str | None = None
+        self.pCmd: str | None = None
+        self.Position: List[float | None] = list()
+        self.raw_pfd_payload: bytes | None = None
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> VisButton:
+        """Read button data and up to four position coordinates.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed button.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: VisButton = super().parse_line(line, header_map)
+        count: int = _infer_dgs_vector_size(header_map, "Position")
+        raw_size: str | None = _dgs_get(parts, header_map, "Position:SIZEROW")
+        if raw_size is not None and raw_size.strip() not in {"", "*"}:
+            count = max(count, _parse_dgs_size(raw_size))
+        else:
+            pass
+        if count <= 4:
+            obj.Position = _parse_dgs_float_vector(parts, header_map, "Position")
+        else:
+            pass
         return obj
 
 
@@ -16179,7 +17194,7 @@ def _parse_dgs_real_matrix(
     n_rows: int = _parse_dgs_size(_dgs_get(parts, header_map, f'{field_name}:SIZEROW'))
     n_cols: int = _parse_dgs_size(_dgs_get(parts, header_map, f'{field_name}:SIZECOL'))
     rows: List[List[float | None]] = list()
-    if n_rows * n_cols > len(header_map):
+    if n_rows > len(header_map) or n_cols > len(header_map) or n_rows * n_cols > len(header_map):
         # Sizes beyond the exported cells are malformed and read as empty
         return rows
     else:
@@ -16370,6 +17385,513 @@ class TypCon(DGSElement):
         self.iModel: int = 1
 
 
+class TypCabmult(DGSElement):
+    """PowerFactory multicore cable type and its stored construction data."""
+
+    __slots__ = (
+        "ID",
+        "fold_id",
+        "loc_name",
+        "chr_name",
+        "for_name",
+        "dat_src",
+        "gnrl_modby",
+        "typCon",
+        "iopt_cores",
+        "manuf",
+        "appr_modby",
+        "iSchemeStatus",
+        "iopt_neutral",
+        "iopt_type",
+        "nphase",
+        "has_ins2",
+        "has_ins3",
+        "has_arm",
+        "has_sht",
+        "has_shtcor",
+        "has_scco",
+        "has_scio",
+        "adv_scco",
+        "adv_scio",
+        "has_ins2_c",
+        "has_ins3_c",
+        "has_arm_c",
+        "has_sht_c",
+        "has_scco_c",
+        "has_scio_c",
+        "appr_status",
+        "iopt_armtyp",
+        "fr_pipetype",
+        "iopt_treated",
+        "iopt_filler",
+        "iopt_belted",
+        "iopt_screen",
+        "frmintercl",
+        "frmOilDct",
+        "cndRhoUsr",
+        "numaw",
+        "numat",
+        "frmShtCorrug",
+        "numew",
+        "insRhoUsr",
+        "frmArmourTyp",
+        "iShtScreen",
+        "frmScreenTyp",
+        "diaTube",
+        "diam_mltc",
+        "shtd_eff",
+        "diaCon",
+        "thSht",
+        "thArm",
+        "thSht_c",
+        "thArm_c",
+        "uline",
+        "Ithr",
+        "rad_pipe",
+        "th_pipe",
+        "my_pipe",
+        "epsr_fil",
+        "rho_pipe",
+        "th_ins",
+        "epsr_ins",
+        "pipeThermRes",
+        "tmax",
+        "tmax_screen",
+        "rtemp",
+        "eps_emiss",
+        "vgauge",
+        "tcrit",
+        "thk_belt",
+        "tshc",
+        "ks",
+        "kp",
+        "As",
+        "layf",
+        "thkOilDct",
+        "llaycc",
+        "cndOutRho",
+        "diaaw",
+        "thkaw",
+        "thkat",
+        "wdthat",
+        "gapat",
+        "llayaw",
+        "llayat",
+        "betaArm",
+        "gammaArm",
+        "wvHt",
+        "wvLt",
+        "diaew",
+        "thkew",
+        "llayew",
+        "insOutRho",
+        "gnrl_modif",
+        "appr_modif",
+        "root_id",
+        "FreqChar",
+        "doc_id",
+        "raw_pfd_payload",
+        "thIns",
+        "rho",
+        "my",
+        "rho_c",
+        "my_c",
+        "epsr",
+        "tand",
+        "thIns_c",
+        "epsr_c",
+        "tand_c",
+        "rhoT",
+        "rhoT_c",
+        "Cf",
+        "ralpha",
+        "Cf_c",
+        "ralpha_c",
+        "rhoSc",
+        "mySc",
+        "epsrSc",
+        "thSc",
+        "rhoSc_c",
+        "mySc_c",
+        "epsrSc_c",
+        "thSc_c",
+        "materialCond",
+        "materialCond_c",
+        "materialIns",
+        "materialIns_c",
+        "Polar_c",
+        "typemetadata_version",
+        "typemetadata_key",
+        "typemetadata_changeLog",
+        "desc",
+    )
+    element_type = "TypCabmult"
+    vector_names: tuple[str, ...] = (
+        'thIns',
+        'rho',
+        'my',
+        'rho_c',
+        'my_c',
+        'epsr',
+        'tand',
+        'thIns_c',
+        'epsr_c',
+        'tand_c',
+        'rhoT',
+        'rhoT_c',
+        'Cf',
+        'ralpha',
+        'Cf_c',
+        'ralpha_c',
+        'rhoSc',
+        'mySc',
+        'epsrSc',
+        'thSc',
+        'rhoSc_c',
+        'mySc_c',
+        'epsrSc_c',
+        'thSc_c',
+        'materialCond',
+        'materialCond_c',
+        'materialIns',
+        'materialIns_c',
+    )
+    matrix_names: tuple[str, ...] = ('Polar_c',)
+    text_names: tuple[str, ...] = ('typemetadata_version', 'typemetadata_key', 'typemetadata_changeLog', 'desc')
+    properties_list = [
+        DgsProperty("ID", "a:40", "Object identifier", py_name="ID"),
+        DgsProperty("fold_id", "p", "Parent", py_name="fold_id"),
+        DgsProperty("loc_name", "a:80", "PowerFactory field loc_name", py_name="loc_name"),
+        DgsProperty("chr_name", "a:40", "PowerFactory field chr_name", py_name="chr_name"),
+        DgsProperty("for_name", "a:100", "PowerFactory field for_name", py_name="for_name"),
+        DgsProperty("dat_src", "a:6", "PowerFactory field dat_src", py_name="dat_src"),
+        DgsProperty("gnrl_modby", "a:80", "PowerFactory field gnrl_modby", py_name="gnrl_modby"),
+        DgsProperty("typCon", "a:8", "PowerFactory field typCon", py_name="typCon"),
+        DgsProperty("iopt_cores", "a:8", "PowerFactory field iopt_cores", py_name="iopt_cores"),
+        DgsProperty("manuf", "a:40", "PowerFactory field manuf", py_name="manuf"),
+        DgsProperty("appr_modby", "a:80", "PowerFactory field appr_modby", py_name="appr_modby"),
+        DgsProperty("iSchemeStatus", "i", "PowerFactory field iSchemeStatus", py_name="iSchemeStatus"),
+        DgsProperty("iopt_neutral", "i", "PowerFactory field iopt_neutral", py_name="iopt_neutral"),
+        DgsProperty("iopt_type", "i", "PowerFactory field iopt_type", py_name="iopt_type"),
+        DgsProperty("nphase", "i", "PowerFactory field nphase", py_name="nphase"),
+        DgsProperty("has_ins2", "i", "PowerFactory field has_ins2", py_name="has_ins2"),
+        DgsProperty("has_ins3", "i", "PowerFactory field has_ins3", py_name="has_ins3"),
+        DgsProperty("has_arm", "i", "PowerFactory field has_arm", py_name="has_arm"),
+        DgsProperty("has_sht", "i", "PowerFactory field has_sht", py_name="has_sht"),
+        DgsProperty("has_shtcor", "i", "PowerFactory field has_shtcor", py_name="has_shtcor"),
+        DgsProperty("has_scco", "i", "PowerFactory field has_scco", py_name="has_scco"),
+        DgsProperty("has_scio", "i", "PowerFactory field has_scio", py_name="has_scio"),
+        DgsProperty("adv_scco", "i", "PowerFactory field adv_scco", py_name="adv_scco"),
+        DgsProperty("adv_scio", "i", "PowerFactory field adv_scio", py_name="adv_scio"),
+        DgsProperty("has_ins2_c", "i", "PowerFactory field has_ins2_c", py_name="has_ins2_c"),
+        DgsProperty("has_ins3_c", "i", "PowerFactory field has_ins3_c", py_name="has_ins3_c"),
+        DgsProperty("has_arm_c", "i", "PowerFactory field has_arm_c", py_name="has_arm_c"),
+        DgsProperty("has_sht_c", "i", "PowerFactory field has_sht_c", py_name="has_sht_c"),
+        DgsProperty("has_scco_c", "i", "PowerFactory field has_scco_c", py_name="has_scco_c"),
+        DgsProperty("has_scio_c", "i", "PowerFactory field has_scio_c", py_name="has_scio_c"),
+        DgsProperty("appr_status", "i", "PowerFactory field appr_status", py_name="appr_status"),
+        DgsProperty("iopt_armtyp", "i", "PowerFactory field iopt_armtyp", py_name="iopt_armtyp"),
+        DgsProperty("fr_pipetype", "i", "PowerFactory field fr_pipetype", py_name="fr_pipetype"),
+        DgsProperty("iopt_treated", "i", "PowerFactory field iopt_treated", py_name="iopt_treated"),
+        DgsProperty("iopt_filler", "i", "PowerFactory field iopt_filler", py_name="iopt_filler"),
+        DgsProperty("iopt_belted", "i", "PowerFactory field iopt_belted", py_name="iopt_belted"),
+        DgsProperty("iopt_screen", "i", "PowerFactory field iopt_screen", py_name="iopt_screen"),
+        DgsProperty("frmintercl", "i", "PowerFactory field frmintercl", py_name="frmintercl"),
+        DgsProperty("frmOilDct", "i", "PowerFactory field frmOilDct", py_name="frmOilDct"),
+        DgsProperty("cndRhoUsr", "i", "PowerFactory field cndRhoUsr", py_name="cndRhoUsr"),
+        DgsProperty("numaw", "i", "PowerFactory field numaw", py_name="numaw"),
+        DgsProperty("numat", "i", "PowerFactory field numat", py_name="numat"),
+        DgsProperty("frmShtCorrug", "i", "PowerFactory field frmShtCorrug", py_name="frmShtCorrug"),
+        DgsProperty("numew", "i", "PowerFactory field numew", py_name="numew"),
+        DgsProperty("insRhoUsr", "i", "PowerFactory field insRhoUsr", py_name="insRhoUsr"),
+        DgsProperty("frmArmourTyp", "i", "PowerFactory field frmArmourTyp", py_name="frmArmourTyp"),
+        DgsProperty("iShtScreen", "i", "PowerFactory field iShtScreen", py_name="iShtScreen"),
+        DgsProperty("frmScreenTyp", "i", "PowerFactory field frmScreenTyp", py_name="frmScreenTyp"),
+        DgsProperty("diaTube", "r", "PowerFactory field diaTube", py_name="diaTube"),
+        DgsProperty("diam_mltc", "r", "PowerFactory field diam_mltc", py_name="diam_mltc"),
+        DgsProperty("shtd_eff", "r", "PowerFactory field shtd_eff", py_name="shtd_eff"),
+        DgsProperty("diaCon", "r", "PowerFactory field diaCon", py_name="diaCon"),
+        DgsProperty("thSht", "r", "PowerFactory field thSht", py_name="thSht"),
+        DgsProperty("thArm", "r", "PowerFactory field thArm", py_name="thArm"),
+        DgsProperty("thSht_c", "r", "PowerFactory field thSht_c", py_name="thSht_c"),
+        DgsProperty("thArm_c", "r", "PowerFactory field thArm_c", py_name="thArm_c"),
+        DgsProperty("uline", "r", "PowerFactory field uline", py_name="uline"),
+        DgsProperty("Ithr", "r", "PowerFactory field Ithr", py_name="Ithr"),
+        DgsProperty("rad_pipe", "r", "PowerFactory field rad_pipe", py_name="rad_pipe"),
+        DgsProperty("th_pipe", "r", "PowerFactory field th_pipe", py_name="th_pipe"),
+        DgsProperty("my_pipe", "r", "PowerFactory field my_pipe", py_name="my_pipe"),
+        DgsProperty("epsr_fil", "r", "PowerFactory field epsr_fil", py_name="epsr_fil"),
+        DgsProperty("rho_pipe", "r", "PowerFactory field rho_pipe", py_name="rho_pipe"),
+        DgsProperty("th_ins", "r", "PowerFactory field th_ins", py_name="th_ins"),
+        DgsProperty("epsr_ins", "r", "PowerFactory field epsr_ins", py_name="epsr_ins"),
+        DgsProperty("pipeThermRes", "r", "PowerFactory field pipeThermRes", py_name="pipeThermRes"),
+        DgsProperty("tmax", "r", "PowerFactory field tmax", py_name="tmax"),
+        DgsProperty("tmax_screen", "r", "PowerFactory field tmax_screen", py_name="tmax_screen"),
+        DgsProperty("rtemp", "r", "PowerFactory field rtemp", py_name="rtemp"),
+        DgsProperty("eps_emiss", "r", "PowerFactory field eps_emiss", py_name="eps_emiss"),
+        DgsProperty("vgauge", "r", "PowerFactory field vgauge", py_name="vgauge"),
+        DgsProperty("tcrit", "r", "PowerFactory field tcrit", py_name="tcrit"),
+        DgsProperty("thk_belt", "r", "PowerFactory field thk_belt", py_name="thk_belt"),
+        DgsProperty("tshc", "r", "PowerFactory field tshc", py_name="tshc"),
+        DgsProperty("ks", "r", "PowerFactory field ks", py_name="ks"),
+        DgsProperty("kp", "r", "PowerFactory field kp", py_name="kp"),
+        DgsProperty("As", "r", "PowerFactory field As", py_name="As"),
+        DgsProperty("layf", "r", "PowerFactory field layf", py_name="layf"),
+        DgsProperty("thkOilDct", "r", "PowerFactory field thkOilDct", py_name="thkOilDct"),
+        DgsProperty("llaycc", "r", "PowerFactory field llaycc", py_name="llaycc"),
+        DgsProperty("cndOutRho", "r", "PowerFactory field cndOutRho", py_name="cndOutRho"),
+        DgsProperty("diaaw", "r", "PowerFactory field diaaw", py_name="diaaw"),
+        DgsProperty("thkaw", "r", "PowerFactory field thkaw", py_name="thkaw"),
+        DgsProperty("thkat", "r", "PowerFactory field thkat", py_name="thkat"),
+        DgsProperty("wdthat", "r", "PowerFactory field wdthat", py_name="wdthat"),
+        DgsProperty("gapat", "r", "PowerFactory field gapat", py_name="gapat"),
+        DgsProperty("llayaw", "r", "PowerFactory field llayaw", py_name="llayaw"),
+        DgsProperty("llayat", "r", "PowerFactory field llayat", py_name="llayat"),
+        DgsProperty("betaArm", "r", "PowerFactory field betaArm", py_name="betaArm"),
+        DgsProperty("gammaArm", "r", "PowerFactory field gammaArm", py_name="gammaArm"),
+        DgsProperty("wvHt", "r", "PowerFactory field wvHt", py_name="wvHt"),
+        DgsProperty("wvLt", "r", "PowerFactory field wvLt", py_name="wvLt"),
+        DgsProperty("diaew", "r", "PowerFactory field diaew", py_name="diaew"),
+        DgsProperty("thkew", "r", "PowerFactory field thkew", py_name="thkew"),
+        DgsProperty("llayew", "r", "PowerFactory field llayew", py_name="llayew"),
+        DgsProperty("insOutRho", "r", "PowerFactory field insOutRho", py_name="insOutRho"),
+        DgsProperty("gnrl_modif", "i", "PowerFactory field gnrl_modif", py_name="gnrl_modif"),
+        DgsProperty("appr_modif", "i", "PowerFactory field appr_modif", py_name="appr_modif"),
+        DgsProperty("root_id", "p", "PowerFactory reference root_id", py_name="root_id"),
+        DgsProperty("FreqChar", "p", "PowerFactory reference FreqChar", py_name="FreqChar"),
+        DgsProperty("doc_id", "p", "PowerFactory reference doc_id", py_name="doc_id"),
+    ]
+
+    def __init__(self) -> None:
+        """Initialize the multicore cable fields.
+
+        :return: None.
+        """
+        self.ID: str = ""
+        self.fold_id: str | None = None
+        self.loc_name: str = ""
+        self.chr_name: str = ""
+        self.for_name: str = ""
+        self.dat_src: str = ""
+        self.gnrl_modby: str = ""
+        self.typCon: str = ""
+        self.iopt_cores: str = ""
+        self.manuf: str = ""
+        self.appr_modby: str = ""
+        self.iSchemeStatus: int = 0
+        self.iopt_neutral: int = 0
+        self.iopt_type: int = 0
+        self.nphase: int = 0
+        self.has_ins2: int = 0
+        self.has_ins3: int = 0
+        self.has_arm: int = 0
+        self.has_sht: int = 0
+        self.has_shtcor: int = 0
+        self.has_scco: int = 0
+        self.has_scio: int = 0
+        self.adv_scco: int = 0
+        self.adv_scio: int = 0
+        self.has_ins2_c: int = 0
+        self.has_ins3_c: int = 0
+        self.has_arm_c: int = 0
+        self.has_sht_c: int = 0
+        self.has_scco_c: int = 0
+        self.has_scio_c: int = 0
+        self.appr_status: int = 0
+        self.iopt_armtyp: int = 0
+        self.fr_pipetype: int = 0
+        self.iopt_treated: int = 0
+        self.iopt_filler: int = 0
+        self.iopt_belted: int = 0
+        self.iopt_screen: int = 0
+        self.frmintercl: int = 0
+        self.frmOilDct: int = 0
+        self.cndRhoUsr: int = 0
+        self.numaw: int = 0
+        self.numat: int = 0
+        self.frmShtCorrug: int = 0
+        self.numew: int = 0
+        self.insRhoUsr: int = 0
+        self.frmArmourTyp: int = 0
+        self.iShtScreen: int = 0
+        self.frmScreenTyp: int = 0
+        self.diaTube: float = 0.0
+        self.diam_mltc: float = 0.0
+        self.shtd_eff: float = 0.0
+        self.diaCon: float = 0.0
+        self.thSht: float = 0.0
+        self.thArm: float = 0.0
+        self.thSht_c: float = 0.0
+        self.thArm_c: float = 0.0
+        self.uline: float = 0.0
+        self.Ithr: float = 0.0
+        self.rad_pipe: float = 0.0
+        self.th_pipe: float = 0.0
+        self.my_pipe: float = 0.0
+        self.epsr_fil: float = 0.0
+        self.rho_pipe: float = 0.0
+        self.th_ins: float = 0.0
+        self.epsr_ins: float = 0.0
+        self.pipeThermRes: float = 0.0
+        self.tmax: float = 0.0
+        self.tmax_screen: float = 0.0
+        self.rtemp: float = 0.0
+        self.eps_emiss: float = 0.0
+        self.vgauge: float = 0.0
+        self.tcrit: float = 0.0
+        self.thk_belt: float = 0.0
+        self.tshc: float = 0.0
+        self.ks: float = 0.0
+        self.kp: float = 0.0
+        self.As: float = 0.0
+        self.layf: float = 0.0
+        self.thkOilDct: float = 0.0
+        self.llaycc: float = 0.0
+        self.cndOutRho: float = 0.0
+        self.diaaw: float = 0.0
+        self.thkaw: float = 0.0
+        self.thkat: float = 0.0
+        self.wdthat: float = 0.0
+        self.gapat: float = 0.0
+        self.llayaw: float = 0.0
+        self.llayat: float = 0.0
+        self.betaArm: float = 0.0
+        self.gammaArm: float = 0.0
+        self.wvHt: float = 0.0
+        self.wvLt: float = 0.0
+        self.diaew: float = 0.0
+        self.thkew: float = 0.0
+        self.llayew: float = 0.0
+        self.insOutRho: float = 0.0
+        self.gnrl_modif: int = 0
+        self.appr_modif: int = 0
+        self.root_id: str | None = None
+        self.FreqChar: str | None = None
+        self.doc_id: str | None = None
+        self.raw_pfd_payload: bytes | None = None
+        self.thIns: List[float | None] = list()
+        self.rho: List[float | None] = list()
+        self.my: List[float | None] = list()
+        self.rho_c: List[float | None] = list()
+        self.my_c: List[float | None] = list()
+        self.epsr: List[float | None] = list()
+        self.tand: List[float | None] = list()
+        self.thIns_c: List[float | None] = list()
+        self.epsr_c: List[float | None] = list()
+        self.tand_c: List[float | None] = list()
+        self.rhoT: List[float | None] = list()
+        self.rhoT_c: List[float | None] = list()
+        self.Cf: List[float | None] = list()
+        self.ralpha: List[float | None] = list()
+        self.Cf_c: List[float | None] = list()
+        self.ralpha_c: List[float | None] = list()
+        self.rhoSc: List[float | None] = list()
+        self.mySc: List[float | None] = list()
+        self.epsrSc: List[float | None] = list()
+        self.thSc: List[float | None] = list()
+        self.rhoSc_c: List[float | None] = list()
+        self.mySc_c: List[float | None] = list()
+        self.epsrSc_c: List[float | None] = list()
+        self.thSc_c: List[float | None] = list()
+        self.materialCond: List[float | None] = list()
+        self.materialCond_c: List[float | None] = list()
+        self.materialIns: List[float | None] = list()
+        self.materialIns_c: List[float | None] = list()
+        self.Polar_c: List[List[float | None]] = list()
+        self.typemetadata_version: str = ""
+        self.typemetadata_key: str = ""
+        self.typemetadata_changeLog: str = ""
+        self.desc: str = ""
+
+    def vectors(self) -> tuple[List[float | None], ...]:
+        """Return source vectors in DGS order.
+
+        :return: Numeric vectors.
+        """
+        return (
+            self.thIns,
+            self.rho,
+            self.my,
+            self.rho_c,
+            self.my_c,
+            self.epsr,
+            self.tand,
+            self.thIns_c,
+            self.epsr_c,
+            self.tand_c,
+            self.rhoT,
+            self.rhoT_c,
+            self.Cf,
+            self.ralpha,
+            self.Cf_c,
+            self.ralpha_c,
+            self.rhoSc,
+            self.mySc,
+            self.epsrSc,
+            self.thSc,
+            self.rhoSc_c,
+            self.mySc_c,
+            self.epsrSc_c,
+            self.thSc_c,
+            self.materialCond,
+            self.materialCond_c,
+            self.materialIns,
+            self.materialIns_c,
+        )
+
+    def texts(self) -> tuple[str, ...]:
+        """Return source descriptions in DGS order.
+
+        :return: Text fields.
+        """
+        return (self.typemetadata_version, self.typemetadata_key, self.typemetadata_changeLog, self.desc)
+
+    @classmethod
+    def parse_line(cls, line: str, header_map: dict[str, int]) -> TypCabmult:
+        """Read multicore cable vectors, geometry and metadata.
+
+        :param line: Complete DGS record.
+        :param header_map: Column names and indices.
+        :return: Parsed multicore cable type.
+        """
+        parts: List[str] = _split_dgs_line(line)
+        obj: TypCabmult = super().parse_line(line, header_map)
+        obj.thIns = _parse_dgs_float_vector(parts, header_map, "thIns")
+        obj.rho = _parse_dgs_float_vector(parts, header_map, "rho")
+        obj.my = _parse_dgs_float_vector(parts, header_map, "my")
+        obj.rho_c = _parse_dgs_float_vector(parts, header_map, "rho_c")
+        obj.my_c = _parse_dgs_float_vector(parts, header_map, "my_c")
+        obj.epsr = _parse_dgs_float_vector(parts, header_map, "epsr")
+        obj.tand = _parse_dgs_float_vector(parts, header_map, "tand")
+        obj.thIns_c = _parse_dgs_float_vector(parts, header_map, "thIns_c")
+        obj.epsr_c = _parse_dgs_float_vector(parts, header_map, "epsr_c")
+        obj.tand_c = _parse_dgs_float_vector(parts, header_map, "tand_c")
+        obj.rhoT = _parse_dgs_float_vector(parts, header_map, "rhoT")
+        obj.rhoT_c = _parse_dgs_float_vector(parts, header_map, "rhoT_c")
+        obj.Cf = _parse_dgs_float_vector(parts, header_map, "Cf")
+        obj.ralpha = _parse_dgs_float_vector(parts, header_map, "ralpha")
+        obj.Cf_c = _parse_dgs_float_vector(parts, header_map, "Cf_c")
+        obj.ralpha_c = _parse_dgs_float_vector(parts, header_map, "ralpha_c")
+        obj.rhoSc = _parse_dgs_float_vector(parts, header_map, "rhoSc")
+        obj.mySc = _parse_dgs_float_vector(parts, header_map, "mySc")
+        obj.epsrSc = _parse_dgs_float_vector(parts, header_map, "epsrSc")
+        obj.thSc = _parse_dgs_float_vector(parts, header_map, "thSc")
+        obj.rhoSc_c = _parse_dgs_float_vector(parts, header_map, "rhoSc_c")
+        obj.mySc_c = _parse_dgs_float_vector(parts, header_map, "mySc_c")
+        obj.epsrSc_c = _parse_dgs_float_vector(parts, header_map, "epsrSc_c")
+        obj.thSc_c = _parse_dgs_float_vector(parts, header_map, "thSc_c")
+        obj.materialCond = _parse_dgs_float_vector(parts, header_map, "materialCond")
+        obj.materialCond_c = _parse_dgs_float_vector(parts, header_map, "materialCond_c")
+        obj.materialIns = _parse_dgs_float_vector(parts, header_map, "materialIns")
+        obj.materialIns_c = _parse_dgs_float_vector(parts, header_map, "materialIns_c")
+        obj.Polar_c = _parse_dgs_real_matrix(parts, header_map, "Polar_c")
+        obj.typemetadata_version = _parse_dgs_string_vector(parts, header_map, "typemetadata_version") or ""
+        obj.typemetadata_key = _parse_dgs_string_vector(parts, header_map, "typemetadata_key") or ""
+        obj.typemetadata_changeLog = _parse_dgs_string_vector(parts, header_map, "typemetadata_changeLog") or ""
+        obj.desc = _parse_dgs_string_vector(parts, header_map, "desc") or ""
+        return obj
+
+
 class TypCab(DGSElement):
     """PowerFactory geometrical single-core cable type."""
     __slots__ = (
@@ -16417,6 +17939,9 @@ class TypCab(DGSElement):
         "my",
         "ks",
         "kp",
+        "root_id", "FreqChar", "doc_id", "materialCond", "materialIns", "pfd_rho", "pfd_epsr",
+        "pfd_tand", "pfd_rhoT", "pfd_ralpha", "pfd_rhoSc", "pfd_mySc", "pfd_epsrSc", "pfd_thSc",
+        "pfd_desc", "pfd_source_attributes", "raw_pfd_payload",
     )
 
     element_type = 'TypCab'
@@ -16426,10 +17951,10 @@ class TypCab(DGSElement):
         DgsProperty('loc_name', 'a:80', 'Name', py_name='loc_name'),
         DgsProperty('fold_id', 'p', 'In Folder', py_name='fold_id'),
         DgsProperty('uline', 'r', 'Rated voltage in kV', py_name='uline'),
-        DgsProperty('rpha', 'r', 'Core DC resistance at 20 C in Ohm/km', py_name='rpha'),
+        DgsProperty('rpha', 'r', 'Core DC resistance at 20 C in Ohm/km', py_name='rpha', optional=True),
         DgsProperty('diaCon', 'r', 'Core outer diameter in mm', py_name='diaCon'),
         DgsProperty('diaTube', 'r', 'Core inner diameter in mm', py_name='diaTube'),
-        DgsProperty('diaCab', 'r', 'Overall cable diameter in mm', py_name='diaCab'),
+        DgsProperty('diaCab', 'r', 'Overall cable diameter in mm', py_name='diaCab', optional=True),
         DgsProperty('thSht', 'r', 'Metallic sheath thickness in mm', py_name='thSht'),
         DgsProperty('has_arm', 'i', 'Armour enabled', py_name='has_arm', optional=True),
         DgsProperty('cHasEl:2', 'i', 'Third conducting layer enabled', py_name='cHasEl_2', optional=True),
@@ -16438,27 +17963,30 @@ class TypCab(DGSElement):
         DgsProperty('thIns:1', 'r', 'Insulation thickness 1', py_name='thIns_1'),
         DgsProperty('thIns:2', 'r', 'Insulation thickness 2', py_name='thIns_2'),
         DgsProperty('crho:SIZEROW', 'i', 'Resistivity vector size', py_name='crho_SIZEROW'),
-        DgsProperty('crho:0', 'r', 'Conducting resistivity 0', py_name='crho_0'),
-        DgsProperty('crho:1', 'r', 'Conducting resistivity 1', py_name='crho_1'),
-        DgsProperty('crho:2', 'r', 'Conducting resistivity 2', py_name='crho_2'),
+        DgsProperty('crho:0', 'r', 'Conducting resistivity 0', py_name='crho_0', optional=True),
+        DgsProperty('crho:1', 'r', 'Conducting resistivity 1', py_name='crho_1', optional=True),
+        DgsProperty('crho:2', 'r', 'Conducting resistivity 2', py_name='crho_2', optional=True),
         DgsProperty('Cf:SIZEROW', 'i', 'Filling-factor vector size', py_name='Cf_SIZEROW'),
         DgsProperty('Cf:0', 'r', 'Filling factor 0', py_name='Cf_0'),
         DgsProperty('Cf:1', 'r', 'Filling factor 1', py_name='Cf_1'),
         DgsProperty('Cf:2', 'r', 'Filling factor 2', py_name='Cf_2'),
         DgsProperty('cepsr:SIZEROW', 'i', 'Permittivity vector size', py_name='cepsr_SIZEROW'),
-        DgsProperty('cepsr:0', 'r', 'Relative permittivity 0', py_name='cepsr_0'),
-        DgsProperty('cepsr:1', 'r', 'Relative permittivity 1', py_name='cepsr_1'),
-        DgsProperty('cepsr:2', 'r', 'Relative permittivity 2', py_name='cepsr_2'),
+        DgsProperty('cepsr:0', 'r', 'Relative permittivity 0', py_name='cepsr_0', optional=True),
+        DgsProperty('cepsr:1', 'r', 'Relative permittivity 1', py_name='cepsr_1', optional=True),
+        DgsProperty('cepsr:2', 'r', 'Relative permittivity 2', py_name='cepsr_2', optional=True),
         DgsProperty('ctand:SIZEROW', 'i', 'Loss-factor vector size', py_name='ctand_SIZEROW'),
-        DgsProperty('ctand:0', 'r', 'Dielectric loss factor 0', py_name='ctand_0'),
-        DgsProperty('ctand:1', 'r', 'Dielectric loss factor 1', py_name='ctand_1'),
-        DgsProperty('ctand:2', 'r', 'Dielectric loss factor 2', py_name='ctand_2'),
+        DgsProperty('ctand:0', 'r', 'Dielectric loss factor 0', py_name='ctand_0', optional=True),
+        DgsProperty('ctand:1', 'r', 'Dielectric loss factor 1', py_name='ctand_1', optional=True),
+        DgsProperty('ctand:2', 'r', 'Dielectric loss factor 2', py_name='ctand_2', optional=True),
         DgsProperty('my:SIZEROW', 'i', 'Permeability vector size', py_name='my_SIZEROW'),
         DgsProperty('my:0', 'r', 'Relative permeability 0', py_name='my_0'),
         DgsProperty('my:1', 'r', 'Relative permeability 1', py_name='my_1'),
         DgsProperty('my:2', 'r', 'Relative permeability 2', py_name='my_2'),
         DgsProperty('ks', 'r', 'Core skin-effect factor', py_name='ks'),
         DgsProperty('kp', 'r', 'Core proximity-effect factor', py_name='kp'),
+        DgsProperty('root_id', 'p', 'Source root', py_name='root_id'),
+        DgsProperty('FreqChar', 'p', 'Frequency characteristic', py_name='FreqChar'),
+        DgsProperty('doc_id', 'p', 'Documentation', py_name='doc_id'),
     ))
 
     def __init__(self) -> None:
@@ -16471,10 +17999,10 @@ class TypCab(DGSElement):
         self.loc_name: str = ''
         self.fold_id: str | None = None
         self.uline: float = 0.0
-        self.rpha: float = 0.0
+        self.rpha: float | None = None
         self.diaCon: float = 0.0
         self.diaTube: float = 0.0
-        self.diaCab: float = 0.0
+        self.diaCab: float | None = None
         self.thSht: float = 0.0
         self.has_arm: int | None = None
         self.cHasEl_2: int | None = None
@@ -16484,25 +18012,25 @@ class TypCab(DGSElement):
         self.thIns_2: float = 0.0
         self.thIns: List[float] = list()
         self.crho_SIZEROW: int = 0
-        self.crho_0: float = 0.0
-        self.crho_1: float = 0.0
-        self.crho_2: float = 0.0
-        self.crho: List[float] = list()
+        self.crho_0: float | None = None
+        self.crho_1: float | None = None
+        self.crho_2: float | None = None
+        self.crho: List[float | None] = list()
         self.Cf_SIZEROW: int = 0
         self.Cf_0: float = 0.0
         self.Cf_1: float = 0.0
         self.Cf_2: float = 0.0
         self.Cf: List[float] = list()
         self.cepsr_SIZEROW: int = 0
-        self.cepsr_0: float = 0.0
-        self.cepsr_1: float = 0.0
-        self.cepsr_2: float = 0.0
-        self.cepsr: List[float] = list()
+        self.cepsr_0: float | None = None
+        self.cepsr_1: float | None = None
+        self.cepsr_2: float | None = None
+        self.cepsr: List[float | None] = list()
         self.ctand_SIZEROW: int = 0
-        self.ctand_0: float = 0.0
-        self.ctand_1: float = 0.0
-        self.ctand_2: float = 0.0
-        self.ctand: List[float] = list()
+        self.ctand_0: float | None = None
+        self.ctand_1: float | None = None
+        self.ctand_2: float | None = None
+        self.ctand: List[float | None] = list()
         self.my_SIZEROW: int = 0
         self.my_0: float = 0.0
         self.my_1: float = 0.0
@@ -16510,6 +18038,23 @@ class TypCab(DGSElement):
         self.my: List[float] = list()
         self.ks: float = 1.0
         self.kp: float = 1.0
+        self.root_id: str | None = None
+        self.FreqChar: str | None = None
+        self.doc_id: str | None = None
+        self.materialCond: List[float] = list()
+        self.materialIns: List[float] = list()
+        self.pfd_rho: List[float] = list()
+        self.pfd_epsr: List[float] = list()
+        self.pfd_tand: List[float] = list()
+        self.pfd_rhoT: List[float] = list()
+        self.pfd_ralpha: List[float] = list()
+        self.pfd_rhoSc: List[float] = list()
+        self.pfd_mySc: List[float] = list()
+        self.pfd_epsrSc: List[float] = list()
+        self.pfd_thSc: List[float] = list()
+        self.pfd_desc: str = ''
+        self.pfd_source_attributes: Dict[str, Any] = dict()
+        self.raw_pfd_payload: bytes | None = None
 
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]) -> TypCab:
@@ -16519,6 +18064,7 @@ class TypCab(DGSElement):
         :param header_map: DGS column map.
         :return: Parsed cable type.
         """
+        parts: List[str] = _split_dgs_line(line)
         obj: TypCab = super().parse_line(line=line, header_map=header_map)
         obj.thIns = list((obj.thIns_0, obj.thIns_1, obj.thIns_2))
         obj.crho = list((obj.crho_0, obj.crho_1, obj.crho_2))
@@ -16526,11 +18072,17 @@ class TypCab(DGSElement):
         obj.cepsr = list((obj.cepsr_0, obj.cepsr_1, obj.cepsr_2))
         obj.ctand = list((obj.ctand_0, obj.ctand_1, obj.ctand_2))
         obj.my = list((obj.my_0, obj.my_1, obj.my_2))
+        obj.materialCond = _parse_dgs_float_vector(parts, header_map, 'materialCond')
+        obj.materialIns = _parse_dgs_float_vector(parts, header_map, 'materialIns')
+        obj.pfd_desc = _parse_dgs_string_vector(parts, header_map, 'desc') or ''
         return obj
 
 
 class TypCabsys(DGSElement):
     """PowerFactory geometrical cable-system type."""
+    vector_names: tuple[str, ...] = ("nphas", "dInom", "systpCct", "red", "bond", "cPtX", "cPtY",
+                                     "cFormat", "cPhsDist")
+    matrix_names: tuple[str, ...] = ("xy_c", "Polar_c")
     __slots__ = (
         "ID",
         "OP",
@@ -16561,6 +18113,12 @@ class TypCabsys(DGSElement):
         "dInom_SIZEROW",
         "dInom_0",
         "dInom",
+        "chr_name", "for_name", "dat_src", "gnrl_modby", "manuf", "appr_modby", "iSchemeStatus",
+        "appr_status", "ins_pipe", "circPosInput", "fr_pipetype", "itranspo", "iequalod", "iopt_calc",
+        "numFBFns", "frnomdc", "rad_pipe", "th_pipe", "my_pipe", "epsr_fil", "rho_pipe", "th_ins",
+        "epsr_ins", "dep_pipe", "pipeThermRes", "alphae", "cyclenhrs", "gnrl_modif", "appr_modif",
+        "root_id", "doc_id", "desc", "raw_pfd_payload", "systpCct", "red", "bond", "cPtX", "cPtY",
+        "cFormat", "cPhsDist", "Polar_c",
     )
 
     element_type = 'TypCabsys'
@@ -16590,6 +18148,37 @@ class TypCabsys(DGSElement):
         DgsProperty('rhoEarth', 'r', 'Earth resistivity in Ohm*m', py_name='rhoEarth'),
         DgsProperty('dInom:SIZEROW', 'i', 'Rated-current vector size', py_name='dInom_SIZEROW'),
         DgsProperty('dInom:0', 'r', 'Rated current 0 in kA', py_name='dInom_0'),
+        DgsProperty('chr_name', 'a:40', 'Description', py_name='chr_name'),
+        DgsProperty('for_name', 'a:100', 'Foreign name', py_name='for_name'),
+        DgsProperty('dat_src', 'a:6', 'Data source', py_name='dat_src'),
+        DgsProperty('gnrl_modby', 'a:80', 'Last modifying user', py_name='gnrl_modby'),
+        DgsProperty('manuf', 'a:40', 'Manufacturer', py_name='manuf'),
+        DgsProperty('appr_modby', 'a:80', 'Approval modifying user', py_name='appr_modby'),
+        DgsProperty('iSchemeStatus', 'i', 'Scheme status', py_name='iSchemeStatus'),
+        DgsProperty('appr_status', 'i', 'Approval status', py_name='appr_status'),
+        DgsProperty('ins_pipe', 'i', 'Pipe insulation option', py_name='ins_pipe'),
+        DgsProperty('circPosInput', 'i', 'Circuit position option', py_name='circPosInput'),
+        DgsProperty('fr_pipetype', 'i', 'Pipe type', py_name='fr_pipetype'),
+        DgsProperty('itranspo', 'i', 'Transposition option', py_name='itranspo'),
+        DgsProperty('iequalod', 'i', 'Equal outside diameter option', py_name='iequalod'),
+        DgsProperty('iopt_calc', 'i', 'Calculation option', py_name='iopt_calc'),
+        DgsProperty('numFBFns', 'i', 'Number of fitting basis functions', py_name='numFBFns'),
+        DgsProperty('frnomdc', 'r', 'DC nominal frequency', py_name='frnomdc'),
+        DgsProperty('rad_pipe', 'r', 'Pipe radius', py_name='rad_pipe'),
+        DgsProperty('th_pipe', 'r', 'Pipe thickness', py_name='th_pipe'),
+        DgsProperty('my_pipe', 'r', 'Pipe permeability', py_name='my_pipe'),
+        DgsProperty('epsr_fil', 'r', 'Filler permittivity', py_name='epsr_fil'),
+        DgsProperty('rho_pipe', 'r', 'Pipe resistivity', py_name='rho_pipe'),
+        DgsProperty('th_ins', 'r', 'Insulation thickness', py_name='th_ins'),
+        DgsProperty('epsr_ins', 'r', 'Insulation permittivity', py_name='epsr_ins'),
+        DgsProperty('dep_pipe', 'r', 'Pipe depth', py_name='dep_pipe'),
+        DgsProperty('pipeThermRes', 'r', 'Pipe thermal resistance', py_name='pipeThermRes'),
+        DgsProperty('alphae', 'r', 'Earth temperature coefficient', py_name='alphae'),
+        DgsProperty('cyclenhrs', 'r', 'Cycle duration', py_name='cyclenhrs'),
+        DgsProperty('gnrl_modif', 'i', 'Modification timestamp', py_name='gnrl_modif'),
+        DgsProperty('appr_modif', 'i', 'Approval timestamp', py_name='appr_modif'),
+        DgsProperty('root_id', 'p', 'Source root', py_name='root_id'),
+        DgsProperty('doc_id', 'p', 'Documentation', py_name='doc_id'),
     ))
 
     def __init__(self) -> None:
@@ -16626,6 +18215,85 @@ class TypCabsys(DGSElement):
         self.dInom_SIZEROW: int = 0
         self.dInom_0: float = 0.0
         self.dInom: List[float] = list()
+        self.chr_name: str = ''
+        self.for_name: str = ''
+        self.dat_src: str = ''
+        self.gnrl_modby: str = ''
+        self.manuf: str = ''
+        self.appr_modby: str = ''
+        self.iSchemeStatus: int = 0
+        self.appr_status: int = 0
+        self.ins_pipe: int = 0
+        self.circPosInput: int = 0
+        self.fr_pipetype: int = 0
+        self.itranspo: int = 0
+        self.iequalod: int = 0
+        self.iopt_calc: int = 0
+        self.numFBFns: int = 0
+        self.frnomdc: float = 0.0
+        self.rad_pipe: float = 0.0
+        self.th_pipe: float = 0.0
+        self.my_pipe: float = 0.0
+        self.epsr_fil: float = 0.0
+        self.rho_pipe: float = 0.0
+        self.th_ins: float = 0.0
+        self.epsr_ins: float = 0.0
+        self.dep_pipe: float = 0.0
+        self.pipeThermRes: float = 0.0
+        self.alphae: float = 0.0
+        self.cyclenhrs: float = 0.0
+        self.gnrl_modif: int = 0
+        self.appr_modif: int = 0
+        self.root_id: str | None = None
+        self.doc_id: str | None = None
+        self.desc: str = ''
+        self.raw_pfd_payload: bytes | None = None
+        self.systpCct: List[float | None] = list()
+        self.red: List[float | None] = list()
+        self.bond: List[float | None] = list()
+        self.cPtX: List[float | None] = list()
+        self.cPtY: List[float | None] = list()
+        self.cFormat: List[float | None] = list()
+        self.cPhsDist: List[float | None] = list()
+        self.Polar_c: List[List[float | None]] = list()
+
+    def vectors(self) -> tuple[List[float | None], ...]:
+        """Return native real vectors in schema order.
+
+        :return: Phase, rating and circuit vectors.
+        """
+        if not self.nphas and self.nphas_SIZEROW == 1:
+            phases: List[float | None] = [self.nphas_0]
+        else:
+            phases = self.nphas
+        if not self.dInom and self.dInom_SIZEROW == 1:
+            currents: List[float | None] = [self.dInom_0]
+        else:
+            currents = self.dInom
+        return (phases, currents, self.systpCct, self.red, self.bond, self.cPtX, self.cPtY,
+                self.cFormat, self.cPhsDist)
+
+    def cable_references(self) -> List[str | None]:
+        """Return cable pointers, including the legacy single-value fields.
+
+        :return: Cable type references.
+        """
+        if not self.pcab_c and self.pcab_c_SIZEROW == 1:
+            return [self.pcab_c_0]
+        else:
+            return self.pcab_c
+
+    def coordinates(self) -> List[List[float | None]]:
+        """Return geometry, including a legacy single-row representation.
+
+        :return: Cable coordinate matrix.
+        """
+        if not self.xy_c and self.xy_c_SIZEROW == 1 and 0 < self.xy_c_SIZECOL <= 6:
+            row: List[float | None] = [self.xy_c_0_0, self.xy_c_0_1, self.xy_c_0_2,
+                                       self.xy_c_0_3, self.xy_c_0_4, self.xy_c_0_5]
+            return [row[:self.xy_c_SIZECOL]]
+        else:
+            return self.xy_c
 
     @classmethod
     def parse_line(cls, line: str, header_map: dict[str, int]) -> TypCabsys:
@@ -16682,6 +18350,15 @@ class TypCabsys(DGSElement):
             )
             rated_current: float = float(raw_current.replace(',', '.')) if raw_current else 0.0
             obj.dInom.append(rated_current)
+        obj.systpCct = _parse_dgs_float_vector(parts, header_map, 'systpCct')
+        obj.red = _parse_dgs_float_vector(parts, header_map, 'red')
+        obj.bond = _parse_dgs_float_vector(parts, header_map, 'bond')
+        obj.cPtX = _parse_dgs_float_vector(parts, header_map, 'cPtX')
+        obj.cPtY = _parse_dgs_float_vector(parts, header_map, 'cPtY')
+        obj.cFormat = _parse_dgs_float_vector(parts, header_map, 'cFormat')
+        obj.cPhsDist = _parse_dgs_float_vector(parts, header_map, 'cPhsDist')
+        obj.Polar_c = _parse_dgs_real_matrix(parts, header_map, 'Polar_c')
+        obj.desc = _parse_dgs_string_vector(parts, header_map, 'desc') or ''
         return obj
 
 
