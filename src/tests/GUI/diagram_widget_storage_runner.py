@@ -561,6 +561,27 @@ def _scenario_independent_diagram_controls() -> None:
     linear_driver.run()
     gui.session.register(linear_driver)
     gui.update_available_results()
+    for diagram in (schematic, mapping):
+        for study in (SimulationTypes.DesignView, SimulationTypes.PowerFlow_run, SimulationTypes.LinearAnalysis_run):
+            index: int = diagram.results_combo.findData(study)
+            assert index >= 0
+            assert not diagram.results_combo.itemIcon(index).isNull()
+        model_index: QtCore.QModelIndex = diagram.results_combo.model().index(0, 0)
+        closed_option: QtWidgets.QStyleOptionViewItem = QtWidgets.QStyleOptionViewItem()
+        closed_option.widget = diagram.results_combo
+        diagram.results_combo.itemDelegate().initStyleOption(closed_option, model_index)
+        assert closed_option.text == ''
+        popup_option: QtWidgets.QStyleOptionViewItem = QtWidgets.QStyleOptionViewItem()
+        popup_option.widget = diagram.results_combo.view()
+        diagram.results_combo.itemDelegate().initStyleOption(popup_option, model_index)
+        assert popup_option.text == diagram.results_combo.itemText(0)
+        assert diagram.results_combo.view().minimumWidth() >= diagram.results_combo.view().sizeHintForColumn(0)
+        combo_option: QtWidgets.QStyleOptionComboBox = QtWidgets.QStyleOptionComboBox()
+        diagram.results_combo.initStyleOption(combo_option)
+        icon_rect: QtCore.QRect = diagram.results_combo.style().subControlRect(
+            QtWidgets.QStyle.ComplexControl.CC_ComboBox, combo_option,
+            QtWidgets.QStyle.SubControl.SC_ComboBoxEditField, diagram.results_combo)
+        assert icon_rect.width() >= diagram.results_combo.iconSize().width()
     schematic.results_combo.setCurrentIndex(schematic.results_combo.findData(SimulationTypes.DesignView))
     mapping.results_combo.setCurrentIndex(mapping.results_combo.findData(SimulationTypes.DesignView))
     other.results_combo.setCurrentIndex(other.results_combo.findData(SimulationTypes.LinearAnalysis_run))

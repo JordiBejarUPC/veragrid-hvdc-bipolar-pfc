@@ -55,7 +55,7 @@ from VeraGrid.Gui.ShortCircuitEditor.short_circuit_selector import ShortCircuitS
 from VeraGrid.Gui.general_dialogues import (CheckListDialogue, StartEndSelectionDialogue,
                                             InputNumberDialogue)
 from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely, is_dialog_available
-from VeraGrid.Gui.Icons.icon_associations import device_type_icons
+from VeraGrid.Gui.Icons.icon_associations import device_type_icons, get_simulation_tree_icons
 
 ALL_EDITORS = Union[SchematicWidget, GridMapWidget, BaseDiagramWidget]
 ALL_EDITORS_NONE = Union[None, SchematicWidget, GridMapWidget]
@@ -543,7 +543,10 @@ class DiagramsMain(ServerMain):
         :return: None.
         """
         blocker: QtCore.QSignalBlocker = QtCore.QSignalBlocker(diagram.results_combo)
-        diagram.results_combo.setModel(gf.ComboModel(enum_values=[SimulationTypes.DesignView], translate=self.tr))
+        icons: dict[SimulationTypes, str] = get_simulation_tree_icons()
+        diagram.results_combo.setModel(gf.ComboModel(
+            icon_enum_values=[(SimulationTypes.DesignView, icons[SimulationTypes.DesignView])], translate=self.tr))
+        diagram.results_combo.view().setMinimumWidth(diagram.results_combo.view().sizeHintForColumn(0) + 30)
         del blocker
         self.changed_study(diagram)
 

@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QAbstractItemView, QMainWindow, QWidget
 
 import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.gui_functions import ComboModel
-from VeraGrid.Gui.Icons.icon_associations import device_type_icons
+from VeraGrid.Gui.Icons.icon_associations import device_type_icons, get_simulation_tree_icons
 from VeraGrid.Gui.OperatorsView.operator_schematic import OperatorSchematic, get_operator_focal_buses
 from VeraGrid.Gui.OperatorsView.operator_view_ui import Ui_OperatorView
 from VeraGrid.Gui.object_model import ObjectsModel
@@ -245,7 +245,7 @@ class OperatorView(QMainWindow):
         current_type: object = self.ui.simulationResultsComboBox.currentData()
         self.ui.simulationResultsComboBox.blockSignals(True)
         result_items: list[tuple[str, object, str]] = list()
-        simulation_icons: dict = gf.get_simulation_tree_icons()
+        simulation_icons: dict = get_simulation_tree_icons()
         if isinstance(self._session, SimulationSession):
             driver: object
             for driver in self._session.get_available_drivers():

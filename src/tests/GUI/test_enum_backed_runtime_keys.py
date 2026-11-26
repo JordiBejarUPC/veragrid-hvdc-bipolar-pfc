@@ -123,7 +123,7 @@ def test_simulation_tree_icons_support_enum_keys_for_translated_result_tree() ->
     """
     icons: dict[SimulationTypes, str] = gf.get_simulation_tree_icons()
 
-    assert icons.get(SimulationTypes.PowerFlow_run, None) == ':/Icons/icons/pf'
+    assert icons.get(SimulationTypes.PowerFlow_run, None) == ':/Icons/icons/pf.png'
     assert SimulationTypes.PowerFlow_run.value not in icons
 
 
@@ -142,5 +142,5 @@ def test_persisted_session_tree_icon_map_converts_string_study_names() -> None:
 
     icon_map: dict[str, str] = get_session_tree_icon_map(session_data_dict=session_data_dict)
 
-    assert icon_map[SimulationTypes.PowerFlow_run.value] == ':/Icons/icons/pf'
+    assert icon_map[SimulationTypes.PowerFlow_run.value] == ':/Icons/icons/pf.png'
     assert "unknown study" not in icon_map
