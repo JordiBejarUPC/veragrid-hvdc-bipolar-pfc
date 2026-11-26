@@ -1,5 +1,6 @@
 <RCC>
   <qresource prefix="Icons">
+    <file>icons/import_osm_power.png</file>
     <file>icons/protection.png</file>
     <file>icons/protection_relay.png</file>
     <file>icons/protection_fuse.png</file>
