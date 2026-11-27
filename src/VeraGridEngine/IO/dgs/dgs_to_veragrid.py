@@ -6,9 +6,10 @@ from __future__ import annotations
 
 import re
 import copy
+import math
 import numpy as np
 from scipy.interpolate import CubicSpline
-from typing import Set, Tuple, TypeVar
+from typing import Set, Tuple, TypeVar, Dict
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.IO.dgs.dgs_battery_import import add_native_battery
