@@ -21,8 +21,9 @@ residues during the EMT simulation.
    file.
 2. Transform the phase-domain samples to modal coordinates.
 3. Fit the characteristic admittance and propagation terms with vector fitting.
-4. Evaluate sampled passivity-like checks on the fitted responses. These are
-   diagnostics, not a passivity correction algorithm or a global certificate.
+4. Enforce scalar passivity on the physical real-model fits (`|Hres| <= 1` and
+   `Re Yc >= 0` at every frequency, see below), then evaluate sampled
+   passivity-like checks as diagnostics. Neither is a multiport certificate.
 5. Keep the continuous fit with the physical line. Store discrete coefficients
    only when explicitly supplying a runtime override.
 
@@ -51,58 +52,9 @@ from a nonfinite pencil before its SVD. Nonnegative grids retain their DC sample
 in the data and pencil; only logarithmic starting poles use positive endpoints. This is an initial guess, not repair of source data,
 passivity enforcement or modification of an already-declared model.
 
-### Admissible construction of new propagation fits
-
-This section describes the conservative all-pass-prefix construction. It is
-no longer the physical default (see "Physical `Hres` construction"); it is
-used explicitly through `contractive=True` and as the fallback when residue
-correction cannot bound a fit. It constructs **new** `Hres` functions in a
-conservative globally bounded scalar family. It does not change declared fits,
-runtime overrides, discretization or dependencies. `Yc` retains its existing
-real-system vector fit. A direct-term bound alone is insufficient: for example,
-`2*a/(s+a)` has zero feedthrough but DC gain two.
-
-For ordered negative real poles `-a_i`, each prefix product
-`Q_k(s) = product((a_i-s)/(a_i+s), i=0..k-1)` is analytic on the right half-plane
-and has modulus at most one there. The construction solves the original complex
-least-squares objective for **signed real** weights in
-`R(s) = w_0 + sum(w_k*Q_k(s))`, subject to `sum(abs(w)) <= 1`.
-The resulting triangle bound holds throughout that half-plane, not just at
-training frequencies. These atoms can have signed impulse responses; no
-positive-kernel or complete-monotonicity premise is imposed on imported data.
-This remains an explicit restricted approximation family, not a characterization
-of every bounded-real function or a guarantee of a small approximation error.
-
-The selected/forced number of pole/residue positions is retained. A real pole
-grid spans the positive fitting band; a single-pole fit can reuse its real
-Loewner location. The original VF pole identities are not retained in this
-construction. Zero residues may reduce the **minimum effective degree**; no
-artificial residues are inserted to hide that distinction. With the constant
-term disabled, a common first low-pass section followed by all-pass sections
-provides a strictly proper basis with the same sufficient bound. The
-proportional term is necessarily zero, even when the general VF option allows
-it. General VF settings still apply to the unconstrained mathematical path.
-
-The optimizer uses real absolute-sum-ball projections, a 20,000-update ceiling
-and a machine-precision stationarity test. Its interior working radius is a
-roundoff guard, not permission for gain above one or a scientific fit-error
-threshold. Iteration/convergence diagnostics refer to this construction when
-it is selected. Before returning, exact rational triangular recovery reconstructs the atom
-weights from the **actual canonical pole/residue coefficients**, including
-export rounding. Python's standard-library `fractions.Fraction` preserves the
-binary64 inputs exactly and avoids the dependency inflation of interval back
-substitution at higher orders. The absolute-sum budget is exact; its float return
-is rounded upward when necessary, so an excess smaller than one float ULP cannot
-be rounded into acceptance. This check runs during offline construction, not in
-the EMT recurrence. Its cost depends on order and coefficient bit complexity.
-An unestablished or excessive bound is an error; the constructor never rescales
-or clips an already fitted/stored model to pass. The existing sampled-passivity
-report remains a separate finite-band diagnostic.
-
 ### Physical `Hres` construction (default)
 
-The physical coordinator now builds `Hres` the way Marti and Gustavsen do,
-and no longer uses the all-pass-prefix construction above by default:
+The physical coordinator builds `Hres` the way Marti and Gustavsen do:
 
 1. Vector Fitting with relocated real/conjugate poles and a **strictly
    proper** response (`strictly_proper=True`: no constant or proportional
@@ -119,18 +71,16 @@ and no longer uses the all-pass-prefix construction above by default:
    finds the smallest change of the response over the fitted samples with a
    quadratic program solved exactly through its nonnegative dual. It iterates
    until no band remains, raises `"JMARTI passivity enforcement did not
-   converge"` otherwise, and rejects a fit with a proportional term or
+   converge; widen the fitting band (for example 0.1 Hz to 100 MHz)"` otherwise, and rejects a fit with a proportional term or
    `|D| >= 1` with `"JMARTI passivity enforcement requires a proper fit with
    |D| < 1"`.
 
 Because the trapezoidal (bilinear) discretization maps the imaginary axis onto
 the unit circle, `|Hres(jw)| <= 1` for all `w` also bounds the digital
-response. This scalar bound is not a `Yc` positive-real certificate or a
-full-network stability theorem; terminal and temporal reference validation
+response. This scalar bound is not a full-network stability theorem; terminal and temporal reference validation
 remain necessary. For unbalanced or untransposed lines a constant modal
 transformation leaves a residual error; EMTP and PSCAD use a phase-domain
-(ULM) model in that case. The all-pass-prefix construction remains available
-through `contractive=True` at the scalar builder.
+(ULM) model in that case.
 
 **Fitting range.** The fitting band must extend well beyond the frequencies of
 interest, as ATP (9 decades by default) and Gustavsen recommend: above the last
@@ -143,12 +93,15 @@ error fell from 10.3-15.0% to 3.14%, the median from 1.34-1.47% to
 0.90-1.15% and the 95th percentile from 5.0-5.5% to 3.11-3.12%. In the 4 ms
 transient the RMS error fell in every phase; the maximum error fell at 1 us
 but rose slightly for phase B at 0.5 us (0.0094 V against 0.0085 V). If
-correction still fails for a mode (for example with a narrow stored sweep),
-that mode falls back to the conservative construction and the workflow logs
-"JMARTI Hres passivity enforcement failed; conservative bounded construction
-used". The automatic sweep therefore defaults to 0.1 Hz to
+correction still fails for a mode (for example with a narrow stored sweep), the
+fit stops with "JMARTI passivity enforcement did not converge; widen the fitting
+band (for example 0.1 Hz to 100 MHz)" instead of returning a degraded model.
+The sweep defaults live in `JMartiFitOptions` (`sweep_low_hz`, `sweep_high_hz`,
+`sweep_sample_count`) and are read by the template and the GUI dialog. The automatic sweep therefore defaults to 0.1 Hz to
 100 MHz with 181 logarithmic samples (20 per decade). Existing templates keep
-their stored sweep values. The remaining ~3.1% maximum at low frequency matches
+their stored sweep values; a stored narrow sweep (such as the former 10 Hz to
+10 kHz default) can now stop with the error above and must be widened before
+refitting. The remaining ~3.1% maximum at low frequency matches
 the constant modal transformation discrepancy of this untransposed line.
 
 The physical coordinator compares its nonnegative affine-delay proposal with a
@@ -156,18 +109,16 @@ nonnegative sampled phase-limit proposal by the same relative-L2 fitting
 objective. The chosen delay's affine-intercept phase RMS is recomputed on the
 existing effective delay window. Neither proposal certifies the exact physical
 wavefront. A nonnegative delay preserves the scalar bound in exact arithmetic;
-so does bilinear composition. This is **not** a finite-precision runtime proof,
-positivity-real certificate for `Yc`, full-terminal passivity or full-network
-stability theorem. Terminal and temporal reference validation remain necessary.
+so does bilinear composition. This is **not** a finite-precision runtime proof, full-terminal passivity or
+full-network stability theorem. Terminal and temporal reference validation remain necessary.
 
 The generic mathematical builders `build_jmarti_modal_samples`,
 `build_jmarti_mode_loewner_seed` and `build_jmarti_mode_vector_fit` retain
 `real_model=False` defaults. Opt into the real branch explicitly when composing
 those steps manually. The physical coordinator propagates its selection to all
 three stages and requests the strictly proper, passivity-enforced construction
-only for physical `Hres`. At the scalar builder, `strictly_proper=True` and
-the all-pass-prefix `contractive=True` (requiring `real_model=True`) are
-explicit options; both default to `False`. `real_model=False` at the
+only for physical `Hres`. At the scalar builder, `strictly_proper=True` is an
+explicit option that defaults to `False`. `real_model=False` at the
 coordinator explicitly requests the unchanged unconstrained complex workflow. Source-category metadata never selects an
 algorithm. Existing complex fit bundles and runtime overrides remain readable
 and usable unchanged; opening a circuit never refits them.
@@ -224,9 +175,14 @@ Non-convergence, unstable poles and failed sampled checks are warnings for the
 caller to assess, not silent changes to the declared fit. Passing a finite set
 of scalar checks does **not** prove broadband multiport passivity, physical
 accuracy of the source data, or correctness outside the sampled band. The
-only correction applied is the scalar `Hres` gain enforcement described in
-"Physical `Hres` construction"; `Yc` and full multiport passivity are not
-enforced.
+corrections applied are the scalar `Hres` gain enforcement described in
+"Physical `Hres` construction" and the scalar `Yc` positive-real enforcement
+(`find_jmarti_real_part_crossings_hz`, `enforce_jmarti_yc_passivity`: the
+positive-real Hamiltonian locates every band with `Re Yc(jw) < 0`, and the
+smallest residue change restores `Re Yc >= 2*tolerance` (checked against 0;
+`|Hres|` likewise targets `1-2*tolerance` against a `1-tolerance` check) with
+poles and `Yc(inf)`
+fixed). Full multiport terminal passivity is not enforced.
 
 For independent comparison, match physical matrices, units, terminal-current
 orientation, excitation, initial conditions and numerical resolution first.
@@ -351,6 +307,11 @@ Here $H$ includes the modal propagation delay. In the phase-domain runtime,
 voltage-wave propagation uses $T_v\operatorname{diag}(H)T_v^{-1}$, whereas
 characteristic admittance uses $T_i\operatorname{diag}(Y_c)T_v^{-1}$.
 For an orthonormal real basis $T_i=T_v$; in general, the two bases differ.
+With `real_model=True`, reference eigenvalues of $ZY$ that are equal within
+$10^{-6}\max|\lambda|$ get an orthonormal real basis for their shared subspace,
+as Clarke's transform does, so transposed or balanced lines decouple exactly
+(otherwise an arbitrary non-orthogonal basis leaves aerial-mode coupling). The
+complex mathematical path keeps the basis returned by the eigensolver.
 
 ## Special settings
 

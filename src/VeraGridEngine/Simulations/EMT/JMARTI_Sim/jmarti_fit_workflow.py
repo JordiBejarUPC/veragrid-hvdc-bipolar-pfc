@@ -32,6 +32,7 @@ from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing import es
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_passivity import JMartiPassivityReport
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_passivity import evaluate_jmarti_passivity_report
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_passivity import enforce_jmarti_hres_passivity
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_passivity import enforce_jmarti_yc_passivity
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit import JMartiRationalModeFit
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit import build_jmarti_mode_vector_fit
 
@@ -706,15 +707,9 @@ def build_jmarti_hres_modal_responses(modal_samples: JMartiModalSamples,
 
 def _build_jmarti_physical_propagation_fit(modal_samples: JMartiModalSamples,
                                             initial_delay: JMartiModeDelayEstimate,
-                                            options: JMartiFitOptions,
-                                            logger: Logger | None = None
+                                            options: JMartiFitOptions
                                             ) -> tuple[JMartiRationalModeFit, JMartiModeDelayEstimate]:
     """Compare two nonnegative delay proposals, each fitted and passivity-enforced.
-
-    If the residue correction cannot bound a proposal (typically a fitting band
-    that stops too close to the frequencies of interest), that proposal falls
-    back to the conservative all-pass-prefix construction and a warning is
-    logged, so a narrow stored sweep still yields a bounded model.
 
     A sampled phase limit is a fitting proposal, not an exact wavefront theorem.
     The original affine-window estimate remains the other proposal. Selection
@@ -724,7 +719,6 @@ def _build_jmarti_physical_propagation_fit(modal_samples: JMartiModalSamples,
     :param modal_samples: Existing modalized physical samples, including DC.
     :param initial_delay: Existing per-mode affine phase estimate.
     :param options: Existing order, window and direct-term settings.
-    :param logger: Optional caller-owned log receiving the fallback warning.
     :return: Best constructed propagation fit and its consistent delay record.
     """
     frequency: np.ndarray = modal_samples.get_frequency_hz()
@@ -752,21 +746,9 @@ def _build_jmarti_physical_propagation_fit(modal_samples: JMartiModalSamples,
             candidate = build_jmarti_mode_vector_fit(
                 frequency_hz=frequency, response_values=response, loewner_seed=seed,
                 options=options, real_model=True, strictly_proper=True)
-            try:
-                candidate = enforce_jmarti_hres_passivity(candidate, frequency, response, options)
-            except ValueError as error:
-                candidate = build_jmarti_mode_vector_fit(
-                    frequency_hz=frequency, response_values=response, loewner_seed=seed,
-                    options=options, real_model=True, contractive=True)
-                if logger is not None:
-                    logger.add_warning(
-                        "JMARTI Hres passivity enforcement failed; conservative bounded construction used",
-                        device=f"mode {mode_index}", device_class="JMARTI fitting", device_property="Hres",
-                        value=(f"reason={error}; tau_s={tau}; fitted_band_hz="
-                               f"{float(frequency[0])}-{float(frequency[-1])}"),
-                        expected_value="widen the fitting band, e.g. 0.1 Hz to 100 MHz")
-                else:
-                    pass
+            # A failure means the band is too narrow to constrain the fit out of
+            # band; the error asks for a wider sweep instead of a degraded model.
+            candidate = enforce_jmarti_hres_passivity(candidate, frequency, response, options)
             if best_fit is None or candidate.get_fit_error_rms() < best_fit.get_fit_error_rms():
                 best_fit, best_tau = candidate, tau
             else:
@@ -810,9 +792,10 @@ def build_jmarti_fit_bundle_from_frequency_samples(samples: JMartiFrequencySampl
     :param samples: Frequency-domain line dataset.
     :param options: Optional user-configurable fit options.
     :param logger: Optional caller-owned diagnostic log; warnings do not change the fit.
-    :param real_model: Build real constant modes, real Yc and strictly proper Hres
-        fits with relocated poles whose gain is enforced to |Hres(jw)| <= 1 at
-        every frequency (Hamiltonian check plus minimal residue correction). Delay selection is a finite-band approximation,
+    :param real_model: Build real constant modes, a real Yc whose real part is
+        enforced positive at every frequency, and strictly proper Hres fits with
+        relocated poles whose gain is enforced to |Hres(jw)| <= 1 at every
+        frequency (Hamiltonian checks plus minimal residue corrections). Delay selection is a finite-band approximation,
         not a physical wavefront certificate. False explicitly preserves the
         unconstrained complex mathematical pipeline.
     :return: Offline JMARTI fit bundle, not a scientific acceptance certificate.
@@ -855,10 +838,25 @@ def build_jmarti_fit_bundle_from_frequency_samples(samples: JMartiFrequencySampl
             )
         )
         if real_model:
+            # Positive-real Yc (Re Yc(jw) >= 0 at all frequencies), as EMTP and
+            # PSCAD enforce; it needs the positive feedthrough Yc(inf) = 1/Zc.
+            if (yc_fits[-1].get_proportional_term() == 0.0 and
+                    float(np.real(yc_fits[-1].get_constant_term())) > 0.0):
+                yc_fits[-1] = enforce_jmarti_yc_passivity(
+                    yc_fits[-1], frequency_hz, yc_response_values, resolved_options)
+            elif logger is not None:
+                logger.add_warning(
+                    "JMARTI Yc positive-real enforcement skipped: it requires a proper Yc fit with D > 0",
+                    device=f"mode {mode_index}", device_class="JMARTI fitting", device_property="Yc",
+                    value=(f"D={yc_fits[-1].get_constant_term()}; "
+                           f"E={yc_fits[-1].get_proportional_term()}"),
+                    expected_value="vf_include_constant_term=True, vf_include_proportional_term=False")
+            else:
+                pass
             physical_fit: JMartiRationalModeFit
             physical_delay: JMartiModeDelayEstimate
             physical_fit, physical_delay = _build_jmarti_physical_propagation_fit(
-                modal_samples, mode_delays[mode_index], resolved_options, logger)
+                modal_samples, mode_delays[mode_index], resolved_options)
             hres_fits.append(physical_fit)
             mode_delays[mode_index] = physical_delay
         else:

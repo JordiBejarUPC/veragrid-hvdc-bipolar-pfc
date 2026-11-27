@@ -316,6 +316,24 @@ def _build_reference_modal_transform(z_per_length_at_reference: np.ndarray,
             # Keep the established unit-column voltage-map convention; real
             # column scaling does not change the reciprocal phase-port model.
             modal_transform /= np.linalg.norm(modal_transform, axis=0)
+            # Equal eigenvalues (transposed/balanced lines) leave their eigenvectors
+            # free inside the degenerate subspace. Any orthonormal basis of it
+            # decouples the line exactly (as Clarke's transform does), while an
+            # arbitrary non-orthogonal one does not; orthonormalize each cluster.
+            sorted_eigenvalues: np.ndarray = eigenvalues[order_index]
+            scale: float = float(np.max(np.abs(sorted_eigenvalues)))
+            start: int = 0
+            stop: int
+            while start < sorted_eigenvalues.size:
+                stop = start + 1
+                while (stop < sorted_eigenvalues.size and
+                       abs(sorted_eigenvalues[stop] - sorted_eigenvalues[start]) <= 1.0e-6 * scale):
+                    stop += 1
+                if stop - start > 1:
+                    modal_transform[:, start:stop] = la.qr(modal_transform[:, start:stop], mode='economic')[0]
+                else:
+                    pass
+                start = stop
             modal_transform_inv = la.inv(modal_transform)
         except la.LinAlgError as exc:
             raise ValueError("JMARTI real modal transform is singular at the reference frequency") from exc

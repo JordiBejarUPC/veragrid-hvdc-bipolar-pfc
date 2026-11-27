@@ -22,6 +22,7 @@ from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing import (
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit import JMartiRationalModeFit
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit import evaluate_jmarti_rational_mode_fit
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_passivity import find_jmarti_unit_gain_crossings_hz
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_passivity import find_jmarti_real_part_crossings_hz
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_passivity import (
     JMartiPassivityReport, evaluate_jmarti_passivity_report,
 )
@@ -564,10 +565,10 @@ def test_jmarti_frequency_samples_can_be_imported_from_npz(tmp_path: Path) -> No
     assert samples.get_y_per_length().shape == (3, 2, 2)
 
 
-def test_jmarti_default_wide_geometry_sweep_gives_bounded_propagation_without_fallback() -> None:
+def test_jmarti_default_wide_geometry_sweep_gives_bounded_propagation() -> None:
     """Fit the product geometry sweep over the default 0.1 Hz-100 MHz band.
 
-    :return: None; every Hres is bounded at all frequencies with no fallback warning.
+    :return: None; every Hres is bounded at all frequencies.
     """
     conductor: gce.Wire = gce.Wire(name="LineConfig605 conductor", r=0.6959, max_current=0.23, diameter=8.8392)
     template: gce.OverheadLineType = gce.OverheadLineType(
@@ -578,17 +579,50 @@ def test_jmarti_default_wide_geometry_sweep_gives_bounded_propagation_without_fa
         bus_from=gce.Bus(name="684", Vnom=4.16), bus_to=gce.Bus(name="611", Vnom=4.16),
         length=10.0, template=template,
     )
+    options: JMartiFitOptions = JMartiFitOptions(passivity_frequency_sample_count=32)
+    # The automatic sweep defaults are the single source used by templates and the GUI.
+    assert (options.sweep_low_hz, options.sweep_high_hz, options.sweep_sample_count) == (0.1, 1.0e8, 181)
     samples = build_jmarti_frequency_samples_from_line(
         line=line, phase_n=False, phase_a=False, phase_b=False, phase_c=True,
-        low_hz=0.1, high_hz=1.0e8, sample_count=181, sbase_mva=100.0,
+        low_hz=options.sweep_low_hz, high_hz=options.sweep_high_hz,
+        sample_count=options.sweep_sample_count, sbase_mva=100.0,
     )
     logger: Logger = Logger()
-    bundle = build_jmarti_fit_bundle_from_frequency_samples(
-        samples, options=JMartiFitOptions(passivity_frequency_sample_count=32), logger=logger)
+    bundle = build_jmarti_fit_bundle_from_frequency_samples(samples, options=options, logger=logger)
     dense: np.ndarray = np.concatenate((np.zeros(1), np.geomspace(1.0e-3, 1.0e10, 20001)))
     fit: JMartiRationalModeFit
     for fit in bundle.get_hres_fits():
         assert fit.get_constant_term() == 0.0 and fit.get_proportional_term() == 0.0
         assert find_jmarti_unit_gain_crossings_hz(fit).size == 0
         assert np.max(np.abs(evaluate_jmarti_rational_mode_fit(fit, dense))) <= 1.0
-    assert not any("conservative bounded construction used" in entry.msg for entry in logger.entries)
+    for fit in bundle.get_yc_fits():
+        assert find_jmarti_real_part_crossings_hz(fit).size == 0
+        assert np.min(np.real(evaluate_jmarti_rational_mode_fit(fit, dense))) >= 0.0
+    assert not logger.has_errors()
+
+
+def test_jmarti_proportional_yc_option_skips_positive_real_enforcement_with_warning() -> None:
+    """An improper Yc (E != 0) cannot use the positive-real test: skip and say why.
+
+    :return: None; the fit completes and the warning names the actual cause.
+    """
+    conductor: gce.Wire = gce.Wire(name="LineConfig605 conductor", r=0.6959, max_current=0.23, diameter=8.8392)
+    template: gce.OverheadLineType = gce.OverheadLineType(
+        name="LineConfig605", Vnom=4.16, earth_resistivity=100.0, frequency=60.0,
+    )
+    template.add_wire_relationship(wire=conductor, xpos=0.1524, ypos=7.3152, phase=3)
+    line: gce.Line = gce.Line(
+        bus_from=gce.Bus(name="684", Vnom=4.16), bus_to=gce.Bus(name="611", Vnom=4.16),
+        length=10.0, template=template,
+    )
+    options: JMartiFitOptions = JMartiFitOptions(passivity_frequency_sample_count=32, vf_include_proportional_term=True)
+    samples = build_jmarti_frequency_samples_from_line(
+        line=line, phase_n=False, phase_a=False, phase_b=False, phase_c=True,
+        low_hz=options.sweep_low_hz, high_hz=options.sweep_high_hz,
+        sample_count=options.sweep_sample_count, sbase_mva=100.0,
+    )
+    logger: Logger = Logger()
+    bundle = build_jmarti_fit_bundle_from_frequency_samples(samples, options=options, logger=logger)
+    assert len(bundle.get_yc_fits()) == 1
+    assert any(entry.msg == "JMARTI Yc positive-real enforcement skipped: it requires a proper Yc fit with D > 0"
+               for entry in logger.entries) == (bundle.get_yc_fits()[0].get_proportional_term() != 0.0)
