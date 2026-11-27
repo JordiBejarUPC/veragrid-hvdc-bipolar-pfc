@@ -6,6 +6,13 @@
 from enum import Enum, IntEnum
 
 
+class IslandReferencePolicy(Enum):
+    """Choose whether an AC island needs a reference declared by the case."""
+
+    PromotePv = "PromotePv"
+    DeclaredReference = "DeclaredReference"
+
+
 class BusMode(Enum):
     """
     Bus modes

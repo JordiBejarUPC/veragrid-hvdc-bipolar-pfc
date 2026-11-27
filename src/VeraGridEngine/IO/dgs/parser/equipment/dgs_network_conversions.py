@@ -50,7 +50,7 @@ from VeraGridEngine.basic_structures import Logger
 
 
 
-from VeraGridEngine.IO.dgs.parser.equipment.dgs_conversion_common import _GLOBAL_PHASE_INDEX
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_conversion_common import _GLOBAL_PHASE_INDEX, apply_cubicle_switch_state
 from VeraGridEngine.IO.dgs.parser.equipment.dgs_conversion_common import PhaseMap, is_element_closed_by_cubicle_switches, get_tr3_winding_closed_states, ref_id, get_cubic_phase_names, get_cubic_phases, get_element_phases, stacubic_obj_bus_sort_key, bus_vnom_sort_key, resolve_pointer_dict_value, get_non_empty_name, get_parallel_device_name, get_parallel_device_idtag, get_transformer_tap_changer_type, sanitize_tap_window, apply_branch_tap_state, get_switch_impedance_in_pu, line_section_index_sort_key, get_terminal_ids, get_branch_buses, get_injection_bus
 
 
@@ -3826,7 +3826,8 @@ def convert_dgs_staticgen_to_gen(elmgenstat: ElmGenstat,
                                  bus_by_term_id: Dict[str, dev.Bus],
                                  parallel_index: int = 0,
                                  parallel_count: int = 1,
-                                 Sbase: float = 100.0) -> Tuple[dev.Bus, dev.Generator]:
+                                 Sbase: float = 100.0,
+                                 switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> Tuple[dev.Bus, dev.Generator]:
     """
     Convert dgs staticgen to gen.
 
@@ -3839,6 +3840,7 @@ def convert_dgs_staticgen_to_gen(elmgenstat: ElmGenstat,
     :param parallel_index: parallel_index parameter.
     :param parallel_count: parallel_count parameter.
     :param Sbase: Circuit base for imported sequence impedances.
+    :param switch_by_cubic_id: Imported cubicle switches, or None when unavailable.
     :return: Function result.
     """
     bus = get_injection_bus(elm_id=elmgenstat.ID,
@@ -3846,10 +3848,6 @@ def convert_dgs_staticgen_to_gen(elmgenstat: ElmGenstat,
                             buses=buses,
                             cubics_by_objid=cubics_by_objid,
                             bus_by_term_id=bus_by_term_id)
-
-    # Slack/reference machine indicator (PowerFactory exports ip_ctrl=1 on the slack generator)
-    if int(elmgenstat.ip_ctrl) == 1:
-        bus.set_is_slack_at(t=None, val=True, scn_idx=0)
 
     generator_name = get_non_empty_name(elmgenstat.loc_name, f"{ref_id(elmgenstat.ID)}")
     generator_name = get_parallel_device_name(generator_name, parallel_index, parallel_count)
@@ -3870,6 +3868,14 @@ def convert_dgs_staticgen_to_gen(elmgenstat: ElmGenstat,
     )
 
     _set_generator_load_flow_sequences(gen=gen, source=elmgenstat, Sbase=Sbase, logger=logger)
+
+    apply_cubicle_switch_state(device=gen, element_id=elmgenstat.ID,
+                               cubics_by_objid=cubics_by_objid, switch_by_cubic_id=switch_by_cubic_id)
+    # Only a connected, in-service source can declare a reference. Leave other declarations intact.
+    if gen.active and int(elmgenstat.ip_ctrl) == 1:
+        bus.set_is_slack_at(t=None, val=True, scn_idx=0)
+    else:
+        pass
 
     return bus, gen
 
@@ -3935,7 +3941,8 @@ def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
                               bus_by_term_id: Dict[str, dev.Bus],
                               parallel_index: int = 0,
                               parallel_count: int = 1,
-                              Sbase: float = 100.0) -> Tuple[dev.Bus, dev.StaticGenerator]:
+                              Sbase: float = 100.0,
+                              switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> Tuple[dev.Bus, dev.StaticGenerator]:
     """
     Convert dgs to static gen.
 
@@ -3948,6 +3955,7 @@ def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
     :param parallel_index: parallel_index parameter.
     :param parallel_count: parallel_count parameter.
     :param Sbase: Circuit base for imported sequence impedances.
+    :param switch_by_cubic_id: Imported cubicle switches, or None when unavailable.
     :return: Function result.
     """
     bus = get_injection_bus(elm_id=elmgenstat.ID,
@@ -3955,10 +3963,6 @@ def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
                             buses=buses,
                             cubics_by_objid=cubics_by_objid,
                             bus_by_term_id=bus_by_term_id)
-
-    # Slack/reference machine indicator (PowerFactory exports ip_ctrl=1 on the slack generator)
-    if int(elmgenstat.ip_ctrl) == 1:
-        bus.set_is_slack_at(t=None, val=True, scn_idx=0)
 
     generator_name = get_non_empty_name(elmgenstat.loc_name, f"StaticGen_{ref_id(elmgenstat.ID)}")
     generator_name = get_parallel_device_name(generator_name, parallel_index, parallel_count)
@@ -3984,5 +3988,13 @@ def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
         pass
 
     _set_generator_load_flow_sequences(gen=stagen, source=elmgenstat, Sbase=Sbase, logger=logger)
+
+    apply_cubicle_switch_state(device=stagen, element_id=elmgenstat.ID,
+                               cubics_by_objid=cubics_by_objid, switch_by_cubic_id=switch_by_cubic_id)
+    # Only a connected, in-service source can declare a reference. Leave other declarations intact.
+    if stagen.active and int(elmgenstat.ip_ctrl) == 1:
+        bus.set_is_slack_at(t=None, val=True, scn_idx=0)
+    else:
+        pass
 
     return bus, stagen

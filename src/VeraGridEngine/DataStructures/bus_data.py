@@ -108,6 +108,8 @@ class BusData:
         "idtag",
         "names",
         "active",
+        "declared_reference",
+        "energised",
         "Vbus",
         "Vmin",
         "Vmax",
@@ -131,6 +133,7 @@ class BusData:
         "ii_fixed",
         "b_fixed",
         "original_idx",
+        "root_bus_idx",
     )
 
     def __init__(self, nbus: int):
@@ -142,6 +145,8 @@ class BusData:
         self.idtag: StrVec = np.empty(nbus, dtype=object)
         self.names: StrVec = np.empty(nbus, dtype=object)
         self.active: IntVec = np.ones(nbus, dtype=int)
+        self.declared_reference: BoolVec = np.zeros(nbus, dtype=bool)
+        self.energised: BoolVec = np.ones(nbus, dtype=bool)
         self.Vbus: CxVec = np.ones(nbus, dtype=complex)
         self.Vmin: Vec = np.ones(nbus, dtype=float)
         self.Vmax: Vec = np.ones(nbus, dtype=float)
@@ -171,6 +176,8 @@ class BusData:
         self.b_fixed = np.zeros(nbus, dtype=float)  # same concept, but susceptance from shunts
 
         self.original_idx: IntVec = np.zeros(nbus, dtype=int)
+        # The unsliced circuit has identity root coordinates and needs no extra array.
+        self.root_bus_idx: IntVec | None = None
 
     def slice(self, elm_idx: IntVec) -> "BusData":
         """
@@ -186,6 +193,8 @@ class BusData:
         data.active = self.active[elm_idx]
 
         data.Vbus = self.Vbus[elm_idx]
+        data.declared_reference = self.declared_reference[elm_idx]
+        data.energised = self.energised[elm_idx]
         data.Vmin = self.Vmin[elm_idx]
         data.Vmax = self.Vmax[elm_idx]
         data.Vnom = self.Vnom[elm_idx]
@@ -210,7 +219,12 @@ class BusData:
         data.ii_fixed = self.ii_fixed[elm_idx]
         data.b_fixed = self.b_fixed[elm_idx]
 
+        # Solver assembly uses parent-local positions; reports need the root coordinates.
         data.original_idx = elm_idx
+        if self.root_bus_idx is None:
+            data.root_bus_idx = elm_idx.copy()
+        else:
+            data.root_bus_idx = self.root_bus_idx[elm_idx]
 
         return data
 
@@ -233,6 +247,8 @@ class BusData:
         data.names = self.names.copy()
         data.idtag = self.idtag.copy()
         data.active = self.active.copy()
+        data.declared_reference = self.declared_reference.copy()
+        data.energised = self.energised.copy()
 
         data.Vbus = self.Vbus.copy()
         data.Vmin = self.Vmin.copy()
@@ -260,6 +276,10 @@ class BusData:
         data.b_fixed = self.b_fixed.copy()
 
         data.original_idx = self.original_idx.copy()
+        if self.root_bus_idx is None:
+            data.root_bus_idx = None
+        else:
+            data.root_bus_idx = self.root_bus_idx.copy()
 
         return data
 
@@ -292,6 +312,8 @@ class BusData:
         """
         Propagate the strongest control status of the reduced buses into ``chosen_idx``.
         """
+        # Folding a switch does not remove a physical declaration on its donor bus.
+        self.declared_reference[chosen_idx] |= np.any(self.declared_reference[other_idx])
         propagate_controls(
             chosen_idx=chosen_idx,
             other_idx=other_idx,

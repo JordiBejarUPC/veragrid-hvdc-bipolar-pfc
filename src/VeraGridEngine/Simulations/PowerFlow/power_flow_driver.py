@@ -26,6 +26,7 @@ class PowerFlowDriver(DriverTemplate):
         "options",
         "opf_results",
         "t_idx",
+        "apply_snapshot_reference_policy",
         "convergence_reports",
     )
 
@@ -40,13 +41,16 @@ class PowerFlowDriver(DriverTemplate):
                  options: Union[PowerFlowOptions, None] = None,
                  opf_results: Union[OptimalPowerFlowResults, None] = None,
                  t_idx: int | None = None,
-                 engine: EngineType = EngineType.VeraGrid):
+                 engine: EngineType = EngineType.VeraGrid,
+                 *, apply_snapshot_reference_policy: bool = False) -> None:
         """
         PowerFlowDriver class constructor
         :param grid: MultiCircuit instance
         :param options: PowerFlowOptions instance (optional)
         :param opf_results: OptimalPowerFlowResults instance (optional)
+        :param t_idx: Time-series step, or ``None`` for a snapshot.
         :param engine: EngineType (i.e., EngineType.VeraGrid) (optional)
+        :param apply_snapshot_reference_policy: Use the declared-reference policy for a standalone VeraGrid snapshot.
         """
 
         DriverTemplate.__init__(self, grid=grid, engine=engine)
@@ -57,6 +61,7 @@ class PowerFlowDriver(DriverTemplate):
         self.opf_results: Union[OptimalPowerFlowResults, None] = opf_results
 
         self.t_idx: int | None = t_idx
+        self.apply_snapshot_reference_policy: bool = apply_snapshot_reference_policy
 
         self.results: PowerFlowResults = PowerFlowResults(
             n=self.grid.get_bus_number(),
@@ -153,7 +158,8 @@ class PowerFlowDriver(DriverTemplate):
                                            scn_idx=0,
                                            options=self.options,
                                            opf_results=self.opf_results,
-                                           logger=self.logger)
+                                           logger=self.logger,
+                                           apply_snapshot_reference_policy=self.apply_snapshot_reference_policy)
             self.convergence_reports = self.results.convergence_reports
 
         elif self.engine == EngineType.GSLV:

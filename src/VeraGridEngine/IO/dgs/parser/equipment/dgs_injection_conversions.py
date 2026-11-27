@@ -285,7 +285,11 @@ def convert_dgs_external_grid_to_generator(elmxnet: ElmXnet,
     )
 
     if bustype == 'SL':
-        bus.set_is_slack_at(t=None, val=True, scn_idx=0)
+        # An inactive source cannot anchor the island, but other sources may still declare this bus.
+        if gen.active:
+            bus.set_is_slack_at(t=None, val=True, scn_idx=0)
+        else:
+            pass
 
     elif bustype == 'PV':
         gen.Vset = elmxnet.usetp
@@ -991,7 +995,8 @@ def convert_dgs_to_generator(elmsym: ElmSym,
                              cubics_by_objid: Dict[str, List[StaCubic]],
                              bus_by_term_id: Dict[str, dev.Bus],
                              parallel_index: int = 0,
-                             parallel_count: int = 1) -> Tuple[dev.Bus, dev.Generator]:
+                             parallel_count: int = 1,
+                             switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> Tuple[dev.Bus, dev.Generator]:
     """
     Convert dgs to generator.
 
@@ -1005,6 +1010,7 @@ def convert_dgs_to_generator(elmsym: ElmSym,
     :param bus_by_term_id: bus_by_term_id parameter.
     :param parallel_index: parallel_index parameter.
     :param parallel_count: parallel_count parameter.
+    :param switch_by_cubic_id: Imported cubicle switches, or None when unavailable.
     :return: Function result.
     """
     name = get_non_empty_name(elmsym.loc_name, f"Gen_{ref_id(elmsym.ID)}")
@@ -1016,10 +1022,6 @@ def convert_dgs_to_generator(elmsym: ElmSym,
                             buses=buses,
                             cubics_by_objid=cubics_by_objid,
                             bus_by_term_id=bus_by_term_id)
-
-    # Slack/reference machine indicator (PowerFactory exports ip_ctrl=1 on the slack generator)
-    if int(elmsym.ip_ctrl) == 1:
-        bus.set_is_slack_at(t=None, val=True, scn_idx=0)
 
     # Resolve type
     typsym = typsym_dict.get(elmsym.typ_id, None)
@@ -1182,6 +1184,14 @@ def convert_dgs_to_generator(elmsym: ElmSym,
                                device=name, device_class='ElmSym')
         else:
             raise ValueError('Unsupported synchronous generator connection: ' + name)
+
+    apply_cubicle_switch_state(device=gen, element_id=elmsym.ID,
+                               cubics_by_objid=cubics_by_objid, switch_by_cubic_id=switch_by_cubic_id)
+    # Only a connected, in-service source can declare a reference. Leave other declarations intact.
+    if gen.active and int(elmsym.ip_ctrl) == 1:
+        bus.set_is_slack_at(t=None, val=True, scn_idx=0)
+    else:
+        pass
 
     return bus, gen
 
@@ -1393,10 +1403,9 @@ def add_elmsym_generators(dgs_grid: DgsCircuit,
                     cubics_by_objid=cubics_by_objid,
                     bus_by_term_id=bus_by_term_id,
                     parallel_index=parallel_index,
-                    parallel_count=parallel_count
+                    parallel_count=parallel_count,
+                    switch_by_cubic_id=switch_by_cubic_id
                 )
-                apply_cubicle_switch_state(device=gen, element_id=elmsym.ID, cubics_by_objid=cubics_by_objid,
-                                            switch_by_cubic_id=switch_by_cubic_id)
                 grid.add_generator(bus=bus, api_obj=gen)
         except (ValueError, NotImplementedError) as error:
             logger.add_warning(
@@ -2570,7 +2579,8 @@ def add_elmgenstat_devices(dgs_grid: DgsCircuit,
                                 cubics_by_objid=cubics_by_objid,
                                 bus_by_term_id=bus_by_term_id,
                                 parallel_index=parallel_index, parallel_count=parallel_count,
-                                Sbase=grid.Sbase)
+                                Sbase=grid.Sbase,
+                                switch_by_cubic_id=switch_by_cubic_id)
                             host.Q = float(elmgenstat.qgini)
                             # This is the PF law. The imported dynamic template keeps
                             # its own controller equations and receives the solved Q.
@@ -2582,9 +2592,6 @@ def add_elmgenstat_devices(dgs_grid: DgsCircuit,
                                 host.k_droop = float(elmgenstat.ddroop)
                             else:
                                 host.control_mode = GeneratorControlMode.Q
-                            apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID,
-                                                        cubics_by_objid=cubics_by_objid,
-                                                        switch_by_cubic_id=switch_by_cubic_id)
                             grid.add_generator(bus=bus, api_obj=host)
                         else:
                             bus, host = convert_dgs_to_static_gen(
@@ -2593,10 +2600,8 @@ def add_elmgenstat_devices(dgs_grid: DgsCircuit,
                                 cubics_by_objid=cubics_by_objid,
                                 bus_by_term_id=bus_by_term_id,
                                 parallel_index=parallel_index, parallel_count=parallel_count,
-                                Sbase=grid.Sbase)
-                            apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID,
-                                                        cubics_by_objid=cubics_by_objid,
-                                                        switch_by_cubic_id=switch_by_cubic_id)
+                                Sbase=grid.Sbase,
+                                switch_by_cubic_id=switch_by_cubic_id)
                             grid.add_static_generator(bus=bus, api_obj=host)
                         if use_complete_models_for_injections and complete_injection_hosts is not None:
                             complete_injection_hosts.append(host)
@@ -2610,10 +2615,9 @@ def add_elmgenstat_devices(dgs_grid: DgsCircuit,
                         bus_by_term_id=bus_by_term_id,
                         parallel_index=parallel_index,
                         parallel_count=parallel_count,
-                        Sbase=grid.Sbase
+                        Sbase=grid.Sbase,
+                        switch_by_cubic_id=switch_by_cubic_id
                     )
-                    apply_cubicle_switch_state(device=gen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
-                                                switch_by_cubic_id=switch_by_cubic_id)
                     grid.add_generator(bus=bus, api_obj=gen)
 
                 elif elmgenstat.cCategory == 'Storage' and elmgenstat.av_mode == 'constq':
@@ -2641,12 +2645,11 @@ def add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             cubics_by_objid=cubics_by_objid,
                             bus_by_term_id=bus_by_term_id,
                             parallel_index=parallel_index, parallel_count=parallel_count,
-                            Sbase=grid.Sbase)
+                            Sbase=grid.Sbase,
+                            switch_by_cubic_id=switch_by_cubic_id)
                         host.Q = float(elmgenstat.qgini)
                         host.control_mode = GeneratorControlMode.QVDroop
                         host.k_droop = float(elmgenstat.ddroop)
-                        apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
-                                                    switch_by_cubic_id=switch_by_cubic_id)
                         grid.add_generator(bus=bus, api_obj=host)
                         if complete_injection_hosts is not None:
                             complete_injection_hosts.append(host)
@@ -2676,11 +2679,10 @@ def add_elmgenstat_devices(dgs_grid: DgsCircuit,
                         bus_by_term_id=bus_by_term_id,
                         parallel_index=parallel_index,
                         parallel_count=parallel_count,
-                        Sbase=grid.Sbase
+                        Sbase=grid.Sbase,
+                        switch_by_cubic_id=switch_by_cubic_id
                     )
                     gen.control_mode = GeneratorControlMode.V
-                    apply_cubicle_switch_state(device=gen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
-                                                switch_by_cubic_id=switch_by_cubic_id)
                     grid.add_generator(bus=bus, api_obj=gen)
                 else:
                     bus, stagen = convert_dgs_to_static_gen(
@@ -2692,10 +2694,9 @@ def add_elmgenstat_devices(dgs_grid: DgsCircuit,
                         bus_by_term_id=bus_by_term_id,
                         parallel_index=parallel_index,
                         parallel_count=parallel_count,
-                        Sbase=grid.Sbase
+                        Sbase=grid.Sbase,
+                        switch_by_cubic_id=switch_by_cubic_id
                     )
-                    apply_cubicle_switch_state(device=stagen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
-                                                switch_by_cubic_id=switch_by_cubic_id)
                     grid.add_static_generator(bus=bus, api_obj=stagen)
         except (ValueError, NotImplementedError) as error:
             logger.add_warning(

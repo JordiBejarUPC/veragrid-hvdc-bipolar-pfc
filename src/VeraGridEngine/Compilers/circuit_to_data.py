@@ -351,6 +351,7 @@ def get_bus_data(bus_data: BusData,
     """
 
     substation_dict: Dict[dev.Substation | None, int] = {sub: i for i, sub in enumerate(circuit.substations)}
+    references: set[Bus] = circuit.get_declared_ac_reference_buses(t_idx=t_idx, scn_idx=scn_idx)
 
     for i, bus in enumerate(circuit.buses):
 
@@ -396,6 +397,8 @@ def get_bus_data(bus_data: BusData,
         bus_data.areas[i] = areas_dict.get(bus.area, 0)
 
         bus_data.active[i] = bus.get_active_at(t_idx, scn_idx=scn_idx)
+        # Capture the declared AC reference before any numerical PV promotion.
+        bus_data.declared_reference[i] = bus in references
         bus_data.Vmin[i] = bus.get_Vmin_at(t_idx, scn_idx=scn_idx)
         bus_data.Vmax[i] = bus.get_Vmax_at(t_idx, scn_idx=scn_idx)
 
@@ -3158,6 +3161,7 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
         sbase=circuit.Sbase,
         t_idx=t_idx
     )
+    nc.island_reference_policy = circuit.island_reference_policy
 
     if bus_dict is None:
         bus_dict = {bus: i for i, bus in enumerate(circuit.buses)}

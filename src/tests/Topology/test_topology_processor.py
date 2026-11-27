@@ -4,15 +4,20 @@
 # SPDX-License-Identifier: MPL-2.0
 import os
 
+import pytest
 from scipy.sparse import lil_matrix
 from VeraGridEngine.api import *
+import VeraGridEngine.api as gce
+from VeraGridEngine.Compilers.update_data import update_numerical_circuit_at
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.api import power_flow
 from VeraGridEngine.Topology.topology import compute_connectivity_flexible
-from VeraGridEngine.Simulations.PowerFlow.power_flow_worker import multi_island_pf_nc
+from VeraGridEngine.Simulations.PowerFlow.power_flow_worker import multi_island_pf, multi_island_pf_nc
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
-from VeraGridEngine.enumerations import BusMode, GeneratorControlMode
+import VeraGridEngine.DataStructures.numerical_circuit as numerical_circuit
+from VeraGridEngine.enumerations import BusMode, GeneratorControlMode, IslandReferencePolicy
+from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -673,6 +678,253 @@ def test_topology_3_nodes_A1() -> None:
     res = power_flow(grid, scn_idx=0)
 
     assert res.voltage[2] != 0
+
+
+def test_declared_reference_snapshot_excludes_isolated_pv_after_fusion() -> None:
+    """Preserve fallback promotion but exclude a PV island with no declared reference.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    first: dev.Bus = grid.add_bus(dev.Bus(name="First"))
+    reference: dev.Bus = grid.add_bus(dev.Bus(name="Reference"))
+    load_bus: dev.Bus = grid.add_bus(dev.Bus(name="Load"))
+    isolated: dev.Bus = grid.add_bus(dev.Bus(name="PV island"))
+    grid.add_switch(dev.Switch(bus_from=first, bus_to=reference, active=True))
+    grid.add_line(dev.Line(bus_from=reference, bus_to=load_bus, r=0.01, x=0.1))
+    grid.add_generator(bus=reference, api_obj=dev.Generator(P=10.0, control_mode=GeneratorControlMode.V))
+    grid.add_load(bus=load_bus, api_obj=dev.Load(P=10.0, Q=2.0))
+    grid.add_generator(bus=isolated, api_obj=dev.Generator(P=0.0, vset=1.02,
+                                                          control_mode=GeneratorControlMode.V))
+    options: PowerFlowOptions = PowerFlowOptions(SolverType.NR, ignore_single_node_islands=False)
+
+    # The existing singleton path energizes the PV but reports its input mode.
+    fallback: PowerFlowResults = power_flow(grid, options, scn_idx=0)
+    assert abs(fallback.voltage[3]) > 0.0
+    assert fallback.bus_types[3] == BusMode.PV_tpe.value
+
+    # The explicit reference belongs to the endpoint absorbed by the ideal switch.
+    reference.is_slack = True
+    grid.island_reference_policy = IslandReferencePolicy.DeclaredReference
+    circuit: NumericalCircuit = compile_numerical_circuit_at(grid, scn_idx=0)
+    active_before: np.ndarray = circuit.bus_data.active.copy()
+    mapping_before: np.ndarray = circuit.get_reduction_bus_mapping().copy()
+    types_before: np.ndarray = circuit.bus_data.bus_types.copy()
+    energisation: numerical_circuit.IslandEnergisation = circuit.get_island_energisation(Logger())
+
+    # Report all original buses and don't mutate the original numerical circuit.
+    np.testing.assert_array_equal(energisation.bus_energised, [True, True, True, False])
+    assert energisation.bus_island[0] == energisation.bus_island[1] == energisation.bus_island[2]
+    assert energisation.bus_island[3] != energisation.bus_island[0]
+    np.testing.assert_array_equal(energisation.island_slack[energisation.bus_island[0]], [0])
+    assert energisation.island_slack[energisation.bus_island[3]].size == 0
+    np.testing.assert_array_equal(circuit.bus_data.active, active_before)
+    np.testing.assert_array_equal(circuit.get_reduction_bus_mapping(), mapping_before)
+    np.testing.assert_array_equal(circuit.bus_data.bus_types, types_before)
+
+    actual: PowerFlowResults = power_flow(grid, options, scn_idx=0)
+    assert actual.voltage[3] == 0.0
+    assert actual.bus_types[3] == BusMode.PV_tpe.value
+    np.testing.assert_allclose(actual.voltage[:3], fallback.voltage[:3], atol=1e-6)
+
+
+def test_declared_reference_uses_the_current_slack_profile() -> None:
+    """Read the declared reference from the requested profile step, not the snapshot.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    reference: dev.Bus = grid.add_bus(dev.Bus(name="Profile reference"))
+    terminal: dev.Bus = grid.add_bus(dev.Bus(name="Terminal"))
+    grid.add_line(dev.Line(bus_from=reference, bus_to=terminal, r=0.01, x=0.1))
+    grid.add_generator(bus=reference, api_obj=dev.Generator(P=10.0, control_mode=GeneratorControlMode.V))
+    grid.add_load(bus=terminal, api_obj=dev.Load(P=10.0, Q=2.0))
+    grid.island_reference_policy = IslandReferencePolicy.DeclaredReference
+    grid.create_profiles(steps=2, step_length=1, step_unit="h")
+    reference.set_is_slack_at(t=0, val=True, scn_idx=0)
+    reference.set_is_slack_at(t=1, val=False, scn_idx=0)
+
+    # Alternate steps and snapshot; numerical compilation must not remember a previous step.
+    t_idx: int | None
+    expected: bool
+    for t_idx, expected in ((0, True), (1, False), (None, False), (0, True)):
+        circuit: NumericalCircuit = compile_numerical_circuit_at(grid, t_idx=t_idx, scn_idx=0)
+        report: numerical_circuit.IslandEnergisation = circuit.get_island_energisation(Logger())
+        np.testing.assert_array_equal(report.bus_energised, [expected, expected])
+        assert report.bus_island[0] >= 0
+        assert report.bus_island[0] == report.bus_island[1]
+        slack_indices: list[int] = list()
+        if expected:
+            slack_indices.append(0)
+        else:
+            pass
+        np.testing.assert_array_equal(report.island_slack[report.bus_island[0]], slack_indices)
+    assert not reference.get_is_slack_at(t=None, scn_idx=0)
+
+
+def _grid_with_different_reference_islands() -> MultiCircuit:
+    """Build a reference-backed island and an independent PV-only island.
+
+    :return: Network suitable for snapshot, linear, and time-series solves.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    slack: dev.Bus = grid.add_bus(dev.Bus(name='Declared reference'))
+    slack.set_is_slack_at(t=None, val=True, scn_idx=0)
+    main_load: dev.Bus = grid.add_bus(dev.Bus(name='Main load'))
+    pv: dev.Bus = grid.add_bus(dev.Bus(name='Independent PV'))
+    pv_load: dev.Bus = grid.add_bus(dev.Bus(name='Independent load'))
+    grid.add_line(dev.Line(name='Main branch', bus_from=slack, bus_to=main_load, r=0.01, x=0.1))
+    grid.add_line(dev.Line(name='PV branch', bus_from=pv, bus_to=pv_load, r=0.01, x=0.1))
+    grid.add_generator(bus=slack, api_obj=dev.Generator(P=5.0, control_mode=GeneratorControlMode.V))
+    grid.add_generator(bus=pv, api_obj=dev.Generator(P=5.0, control_mode=GeneratorControlMode.V))
+    grid.add_load(bus=main_load, api_obj=dev.Load(P=5.0, Q=1.0))
+    grid.add_load(bus=pv_load, api_obj=dev.Load(P=5.0, Q=1.0))
+    return grid
+
+
+def test_standalone_snapshot_excludes_unreferenced_island_without_changing_shared_driver() -> None:
+    """Opt in at the standalone API while retaining legacy shared-driver promotion.
+
+    :return: None.
+    """
+    grid: MultiCircuit = _grid_with_different_reference_islands()
+    options: PowerFlowOptions = PowerFlowOptions(SolverType.NR, ignore_single_node_islands=False)
+    grid.island_reference_policy = IslandReferencePolicy.DeclaredReference
+
+    shared: PowerFlowDriver = PowerFlowDriver(grid=grid, options=options)
+    shared.run()
+    assert shared.results.converged
+    assert np.all(np.abs(shared.results.voltage[2:]) > 0.9)
+
+    actual: PowerFlowResults = power_flow(grid, options, scn_idx=0)
+    assert actual.converged
+    np.testing.assert_array_equal(actual.voltage[2:], [0.0, 0.0])
+    np.testing.assert_allclose(actual.voltage[:2], shared.results.voltage[:2], atol=1e-6)
+
+
+def test_linear_power_flow_keeps_legacy_reference_selection() -> None:
+    """A policy selected for a snapshot must not alter the linear driver.
+
+    :return: None.
+    """
+    grid: MultiCircuit = _grid_with_different_reference_islands()
+    legacy: gce.LinearAnalysisResults = gce.linear_power_flow(grid=grid, scn_idx=0)
+    assert np.isclose(abs(legacy.Sf[1]), 5.0)
+    grid.island_reference_policy = IslandReferencePolicy.DeclaredReference
+    candidate: gce.LinearAnalysisResults = gce.linear_power_flow(grid=grid, scn_idx=0)
+    np.testing.assert_array_equal(candidate.PTDF, legacy.PTDF)
+    np.testing.assert_array_equal(candidate.Sf, legacy.Sf)
+
+
+def test_time_series_power_flow_keeps_legacy_reference_selection() -> None:
+    """Snapshot-only policy must not change time-series results by default.
+
+    :return: None.
+    """
+    grid: MultiCircuit = _grid_with_different_reference_islands()
+    grid.create_profiles(steps=2, step_length=1, step_unit='h')
+    legacy: gce.PowerFlowTimeSeriesResults = gce.power_flow_ts(grid=grid, scn_idx=0)
+    assert np.all(np.abs(legacy.voltage[:, 2:]) > 0.9)
+    grid.island_reference_policy = IslandReferencePolicy.DeclaredReference
+    candidate: gce.PowerFlowTimeSeriesResults = gce.power_flow_ts(grid=grid, scn_idx=0)
+    np.testing.assert_array_equal(candidate.voltage, legacy.voltage)
+
+
+def test_reference_report_refreshes_on_numerical_circuit_update() -> None:
+    """An explicit energization query after update must use the current declared slack.
+
+    :return: None.
+    """
+    grid: MultiCircuit = _grid_with_different_reference_islands()
+    grid.island_reference_policy = IslandReferencePolicy.DeclaredReference
+    grid.create_profiles(steps=2, step_length=1, step_unit='h')
+    source: dev.Bus = grid.buses[0]
+    source.set_is_slack_at(t=0, val=True, scn_idx=0)
+    source.set_is_slack_at(t=1, val=False, scn_idx=0)
+    nc: NumericalCircuit = compile_numerical_circuit_at(grid, t_idx=0, scn_idx=0)
+    np.testing.assert_array_equal(nc.get_island_energisation(Logger()).bus_energised, [True, True, False, False])
+    update_numerical_circuit_at(nc=nc, circuit=grid, t_idx=1, scn_idx=0)
+    report: numerical_circuit.IslandEnergisation = nc.get_island_energisation(Logger())
+    np.testing.assert_array_equal(report.bus_energised, [False, False, False, False])
+    assert all(slack.size == 0 for slack in report.island_slack)
+
+
+@pytest.mark.parametrize("local_reference", [False, True], ids=["pv-only", "referenced"])
+def test_explicit_energisation_report_on_default_island_slice(local_reference: bool) -> None:
+    """Use the explicit policy for a legacy slice and preserve original slack indices.
+
+    :param local_reference: Declare the source as AC slack on the selected island.
+    :return: None.
+    """
+    grid: MultiCircuit = _grid_with_different_reference_islands()
+    grid.island_reference_policy = IslandReferencePolicy.DeclaredReference
+    grid.buses[2].set_is_slack_at(t=None, val=local_reference, scn_idx=0)
+    logger: Logger = Logger()
+    nc: NumericalCircuit = compile_numerical_circuit_at(grid, scn_idx=0)
+    island: NumericalCircuit = nc.get_island(bus_idx=np.array([2, 3]), logger=logger)
+    prior_modes: np.ndarray = island.bus_data.bus_types.copy()
+    report: numerical_circuit.IslandEnergisation = island.get_island_energisation(logger)
+    np.testing.assert_array_equal(report.bus_energised, [local_reference, local_reference])
+    np.testing.assert_array_equal(report.bus_island, [0, 0])
+    np.testing.assert_array_equal(report.island_slack[0], [2] if local_reference else [])
+    np.testing.assert_array_equal(island.bus_data.bus_types, prior_modes)
+    np.testing.assert_array_equal(island.bus_data.original_idx, [2, 3])
+
+
+def test_explicit_snapshot_recomputes_energisation_on_precompiled_slice() -> None:
+    """Honor explicit policy on an extracted NC without altering the legacy caller's NC.
+
+    :return: None.
+    """
+    grid: MultiCircuit = _grid_with_different_reference_islands()
+    grid.island_reference_policy = IslandReferencePolicy.DeclaredReference
+    options: PowerFlowOptions = PowerFlowOptions(SolverType.NR, ignore_single_node_islands=False)
+    logger: Logger = Logger()
+    nc: NumericalCircuit = compile_numerical_circuit_at(grid, scn_idx=0)
+    part: NumericalCircuit = nc.get_island(bus_idx=np.array([2, 3]), logger=logger)
+
+    # This slice inherits legacy metadata and does not contain the root AC reference.
+    prior_modes: np.ndarray = part.bus_data.bus_types.copy()
+    prior_mapping: np.ndarray = part.get_reduction_bus_mapping().copy()
+    report: numerical_circuit.IslandEnergisation = part.get_island_energisation(logger)
+    np.testing.assert_array_equal(report.bus_energised, [False, False])
+    explicit: PowerFlowResults = multi_island_pf(multi_circuit=grid, numerical_circuit=part,
+                                               scn_idx=0, options=options, logger=logger,
+                                               apply_snapshot_reference_policy=True)
+    np.testing.assert_array_equal(explicit.voltage, [0.0, 0.0])
+    np.testing.assert_array_equal(part.bus_data.bus_types, prior_modes)
+    np.testing.assert_array_equal(part.get_reduction_bus_mapping(), prior_mapping)
+
+    # Using the same supplied NC without opt-in must still allow PV promotion.
+    legacy: PowerFlowResults = multi_island_pf(multi_circuit=grid, numerical_circuit=part,
+                                             scn_idx=0, options=options, logger=logger)
+    assert legacy.converged and np.all(np.abs(legacy.voltage) > 0.9)
+
+
+def test_energisation_report_preserves_root_slack_after_two_extractions() -> None:
+    """Translate slack to the root while leaving legacy parent-relative indices intact.
+
+    :return: None.
+    """
+    grid: MultiCircuit = _grid_with_different_reference_islands()
+    reference: dev.Bus = grid.add_bus(dev.Bus(name="Root index four"))
+    terminal: dev.Bus = grid.add_bus(dev.Bus(name="Root index five"))
+    reference.set_is_slack_at(t=None, val=True, scn_idx=0)
+    grid.add_line(dev.Line(bus_from=reference, bus_to=terminal, r=0.01, x=0.1))
+    grid.add_generator(bus=reference, api_obj=dev.Generator(P=5.0, control_mode=GeneratorControlMode.V))
+    grid.add_load(bus=terminal, api_obj=dev.Load(P=5.0, Q=1.0))
+    grid.island_reference_policy = IslandReferencePolicy.DeclaredReference
+    logger: Logger = Logger()
+
+    # Root [4, 5] are positions [2, 3] in the first extraction.
+    nc: NumericalCircuit = compile_numerical_circuit_at(grid, scn_idx=0)
+    outer: NumericalCircuit = nc.get_island(bus_idx=np.array([2, 3, 4, 5]), logger=logger)
+    inner: NumericalCircuit = outer.get_island(bus_idx=np.array([2, 3]), logger=logger)
+    report: numerical_circuit.IslandEnergisation = inner.get_island_energisation(logger)
+    np.testing.assert_array_equal(report.bus_island, [0, 0])
+    np.testing.assert_array_equal(report.bus_energised, [True, True])
+    np.testing.assert_array_equal(inner.bus_data.original_idx, [2, 3])
+    np.testing.assert_array_equal(report.island_slack[0], [4])
 
 
 def test_topology_3_nodes_A2() -> None:
