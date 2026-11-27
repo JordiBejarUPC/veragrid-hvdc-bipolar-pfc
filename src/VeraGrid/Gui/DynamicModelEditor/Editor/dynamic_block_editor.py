@@ -165,7 +165,7 @@ from VeraGridEngine.Devices.Events.dynamic_plot import DynamicPlot
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
 from VeraGridEngine.Devices.Diagrams.block_diagram import (
-    BlockDiagram, BlockDiagramConnection, BlockDiagramNode,
+    BlockDiagram, BlockDiagramConnection, BlockDiagramNode, BlockDiagramSignalPair,
 )
 
 if TYPE_CHECKING:
@@ -2381,18 +2381,21 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 internal_blocks.append(child_block)
 
-        # A public input whose stable variable belongs to an unconnected From
-        # node must enter through that node alone. The paired To nodes then fan
-        # the signal out to their consumers. Fully internal pairs, whose From
-        # already has an incoming branch, retain the ordinary UID-based layout.
+        # A public input whose effective variable belongs to an unconnected
+        # From node must enter through that node alone. The mirrored output map
+        # ensures that a public signal produced through an unconnected To node
+        # also leaves through that node instead of bypassing the authored route.
         internal_blocks_by_uid: Dict[int, Block] = dict()
         for child_block in internal_blocks:
             internal_blocks_by_uid[child_block.uid] = child_block
         connected_input_ports: set[tuple[int, int]] = set()
+        connected_output_ports: set[tuple[int, int]] = set()
         connection: BlockDiagramConnection
         for connection in self.diagram.con_data.values():
             connected_input_ports.add((connection.to_uid, connection.port_number_to))
-        boundary_signal_ports_by_stable_uid: Dict[int, set[tuple[int, int]]] = dict()
+            connected_output_ports.add((connection.from_uid, connection.port_number_from))
+        boundary_signal_ports_by_uid: Dict[int, set[tuple[int, int]]] = dict()
+        boundary_signal_output_ports_by_uid: Dict[int, set[tuple[int, int]]] = dict()
         signal_node_key: int
         signal_node: BlockDiagramNode
         signal_block: Block | None
@@ -2410,8 +2413,27 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     and len(signal_block.in_vars) == 1
                     and not signal_port_is_connected
             ):
-                stable_uid: int = signal_block.in_vars[0].non_mutable_uid
-                boundary_signal_ports_by_stable_uid.setdefault(stable_uid, set()).add(signal_port)
+                effective_uid: int = signal_block.in_vars[0].uid
+                boundary_signal_ports_by_uid.setdefault(effective_uid, set()).add(signal_port)
+            else:
+                pass
+
+            signal_output_port: tuple[int, int] = (signal_node.device_uid, 0)
+            signal_output_port_is_connected: bool = (
+                signal_output_port in connected_output_ports
+                or (signal_node_key, 0) in connected_output_ports
+            )
+            if (
+                    signal_node.tpe == "signal_out"
+                    and signal_block is not None
+                    and len(signal_block.out_vars) == 1
+                    and not signal_output_port_is_connected
+            ):
+                output_effective_uid: int = signal_block.out_vars[0].uid
+                boundary_signal_output_ports_by_uid.setdefault(
+                    output_effective_uid,
+                    set(),
+                ).add(signal_output_port)
             else:
                 pass
 
@@ -2434,25 +2456,50 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             source_port_index: int = int(layout_edge.properties["source_port_index"])
             target_port_index: int = int(layout_edge.properties["target_port_index"])
             source_interface_block: Block | None = interface_blocks_by_uid.get(source_uid, None)
+            target_interface_block: Block | None = interface_blocks_by_uid.get(target_uid, None)
             allowed_signal_ports: set[tuple[int, int]] | None = None
+            allowed_signal_output_ports: set[tuple[int, int]] | None = None
             if (
                     source_interface_block is not None
                     and 0 <= source_port_index < len(source_interface_block.out_vars)
             ):
-                source_var: Var = source_interface_block.out_vars[source_port_index]
-                allowed_signal_ports = boundary_signal_ports_by_stable_uid.get(
-                    source_var.non_mutable_uid,
+                source_interface_var: Var = source_interface_block.out_vars[source_port_index]
+                allowed_signal_ports = boundary_signal_ports_by_uid.get(
+                    source_interface_var.uid,
                     None,
                 )
             else:
                 pass
-            bypasses_boundary_signal_pair: bool = (
+            if (
+                    target_interface_block is not None
+                    and 0 <= target_port_index < len(target_interface_block.in_vars)
+            ):
+                target_interface_var: Var = target_interface_block.in_vars[target_port_index]
+                allowed_signal_output_ports = boundary_signal_output_ports_by_uid.get(
+                    target_interface_var.uid,
+                    None,
+                )
+            else:
+                pass
+            bypasses_input_signal_pair: bool = (
                 allowed_signal_ports is not None
                 and (target_uid, target_port_index) not in allowed_signal_ports
             )
+            bypasses_output_signal_pair: bool = (
+                allowed_signal_output_ports is not None
+                and (source_uid, source_port_index) not in allowed_signal_output_ports
+            )
+
+            if source_interface_block is not None:
+                boundary_edge_is_allowed: bool = not bypasses_input_signal_pair
+            elif target_interface_block is not None:
+                boundary_edge_is_allowed = not bypasses_output_signal_pair
+            else:
+                boundary_edge_is_allowed = False
+
             if (
                     (source_uid in interface_uids or target_uid in interface_uids)
-                    and not bypasses_boundary_signal_pair
+                    and boundary_edge_is_allowed
             ):
                 self.diagram.add_branch(
                     connectionitem_uid=next_connection_uid,
@@ -5280,6 +5327,49 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         self._refresh_all_variable_displays()
 
+    def _get_visible_root_output_vars(self) -> List[Var]:
+        """Resolve outputs which belong on the visible device boundary.
+
+        A nested reusable block exposes its complete symbolic output interface.
+        An RMS device root instead exposes variables participating in its
+        external mapping, leaving controller diagnostics available only inside
+        the model. Legacy roots without a matching mapping keep every output.
+
+        :return: Ordered variables to project on ``OUTPUT_CONN``.
+        """
+        if self.mode != DynamicSimulationMode.RMS or not self.is_root_editor:
+            return list(self.main_block.out_vars)
+        else:
+            pass
+
+        mapped_output_vars: List[Var] = list()
+        mapped_var: Var | None
+        output_var: Var
+        for output_var in self.main_block.out_vars:
+            output_is_mapped: bool = False
+            for mapped_var in self.main_block.external_mapping.values():
+                if (
+                        mapped_var is not None
+                        and (
+                            mapped_var is output_var
+                            or mapped_var.uid == output_var.uid
+                        )
+                ):
+                    output_is_mapped = True
+                else:
+                    pass
+            if output_is_mapped:
+                mapped_output_vars.append(output_var)
+            else:
+                pass
+
+        if len(mapped_output_vars) > 0:
+            return mapped_output_vars
+        else:
+            # Legacy models without an explicit root mapping retain their
+            # historical all-output boundary projection.
+            return list(self.main_block.out_vars)
+
     def create_measurements_block_basic(self, block_type: BlockType, input_output_blocks: List[Block]) -> None:
         """
         create a block containing the input variables in in_vars and the output variables in out_vars. With this block we will create MeasurementsItem
@@ -5372,7 +5462,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
         elif block_type == BlockType.OUTPUT_CONN:
             if self.main_block.out_vars:
-                for var in self.main_block.out_vars:
+                # A reusable composite exposes every free output, but a device
+                # root exposes only outputs participating in its external
+                # power-flow contract. Controller diagnostics remain available
+                # inside the hierarchy without becoming device terminals.
+                for var in self._get_visible_root_output_vars():
                     block_model.in_vars.append(var)
                 input_output_blocks.append(block_model)
             else:
@@ -5441,7 +5535,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 block_model.out_vars.append(var)
 
         elif block_type == BlockType.OUTPUT_CONN:
-            for var in self.main_block.out_vars:
+            for var in self._get_visible_root_output_vars():
                 block_model.in_vars.append(var)
 
         else:
@@ -5664,7 +5758,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
     def create_measurements_block_item(self,
                                        x_pos: float,
                                        y_pos: float,
-                                       bus: ALL_DEV_TYPES | None = None,
+                                       bus: Bus | None = None,
                                        block_type: BlockType = BlockType.INPUT_CONN,
                                        ref_inputs: List[VarPowerFlowReferenceType] | None = None,
                                        ref_outputs: List[VarPowerFlowReferenceType] | None = None,
@@ -5672,16 +5766,32 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         Create and place a measurements block item in the canvas scene.
 
-        :param bus:
-        :param block_type:
-        :param ref_inputs:
-        :param ref_outputs:
+        :param bus: Grid bus whose electrical variables feed the measurement. When omitted, use the edited
+                    injection bus or the from-side bus of the edited branch.
+        :param block_type: Measurement operation represented by the new block.
+        :param ref_inputs: Measurement references exposed as input ports.
+        :param ref_outputs: Measurement references exposed as output ports.
         :param color: Optional persisted fill colour to apply to the diagram node.
-        :return:
+        :return: Created graphics item, or ``None`` when the edited device has no usable bus.
         """
 
         if bus is None:
-            bus = self.api_object.bus
+            # A measurement belongs to one electrical terminal. Injections have
+            # one bus, while branches default to their from-side terminal and
+            # can later be changed to the to-side through the edit dialogue.
+            if isinstance(self.api_object, Bus):
+                bus = self.api_object
+            elif isinstance(self.api_object, InjectionParent):
+                bus = self.api_object.bus
+            elif isinstance(self.api_object, BranchParent):
+                bus = self.api_object.bus_from
+            else:
+                pass
+        else:
+            pass
+
+        if bus is None:
+            return None
         else:
             pass
 
@@ -6028,10 +6138,11 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """Build one generic symbolic parent around the selected canvas blocks.
 
         The exported parent owns the selected blocks as children and retains
-        their Qt-free diagram nodes and internal wires. Ports without a wire
-        inside the selection form the public interface of the new parent. This
-        includes ports whose original wire crosses the selection boundary,
-        because the external endpoint is not part of the exported model.
+        their Qt-free diagram nodes and internal wires. A device-root export
+        preserves its declared inputs, external mappings, and connection
+        intents while exposing every free output of the selected hierarchy. A
+        generic nested selection has no device contract, so its ports without
+        an internal wire form the public interface in both directions.
 
         :param selected_blocks: Canvas blocks included in the exported model.
         :param name: Name assigned to the reusable generic parent.
@@ -6050,59 +6161,43 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             selected_block_uids.add(selected_block.uid)
 
         # Signal-pair tags are implementation nodes rather than independent
-        # user models. A To tag that feeds a selected block brings its From
-        # owner into the archive so one external signal can keep feeding every
-        # selected consumer without becoming repeated public ports.
-        potential_signal_output_uids: set[int] = set()
+        # user models. Preserve a complete family whenever one of its To tags
+        # feeds a selected consumer or a selected producer feeds its From tag.
+        # The second direction is essential for output-side observation tags:
+        # without it an exported subsystem silently loses the entire family.
+        supporting_block_uids: set[int] = set()
         connection: BlockDiagramConnection
-        for connection in self.diagram.con_data.values():
-            if connection.to_uid in selected_block_uids:
-                potential_signal_output_uids.add(connection.from_uid)
-            else:
-                pass
-
-        connected_signal_inputs: List[tuple[Block, int]] = list()
-        connected_signal_outputs: List[tuple[Block, int]] = list()
-        source_signal_uids: set[int] = set()
-        target_signal_uids: set[int] = set()
-        scene_item: QGraphicsItem
-        for scene_item in self.scene.items():
-            if isinstance(scene_item, graph.PairedItem) and scene_item.subsys is not None:
-                signal_var: Var | None = scene_item.get_signal_var()
-                if signal_var is None:
-                    pass
-                elif scene_item.is_signal_in:
-                    connected_signal_inputs.append((
-                        scene_item.subsys,
-                        signal_var.non_mutable_uid,
-                    ))
-                    source_signal_uids.add(signal_var.non_mutable_uid)
-                elif (
-                        not scene_item.is_signal_in
-                        and scene_item.subsys.uid in potential_signal_output_uids
+        source_signal_pair: BlockDiagramSignalPair
+        signal_to_block_uid: int
+        for source_signal_pair in self.diagram.signal_pair_data.values():
+            from_block_uid: int = source_signal_pair.get_from_block_uid()
+            selected_producer_feeds_from: bool = False
+            selected_consumer_to_uids: set[int] = set()
+            for connection in self.diagram.con_data.values():
+                if (
+                        connection.from_uid in selected_block_uids
+                        and connection.to_uid == from_block_uid
                 ):
-                    connected_signal_outputs.append((
-                        scene_item.subsys,
-                        signal_var.non_mutable_uid,
-                    ))
-                    target_signal_uids.add(signal_var.non_mutable_uid)
+                    selected_producer_feeds_from = True
                 else:
                     pass
-            else:
-                pass
 
-        internal_signal_uids: set[int] = source_signal_uids.intersection(target_signal_uids)
-        supporting_block_uids: set[int] = set()
-        supporting_block: Block
-        signal_uid: int
-        for supporting_block, signal_uid in connected_signal_inputs:
-            if signal_uid in internal_signal_uids:
-                supporting_block_uids.add(supporting_block.uid)
-            else:
-                pass
-        for supporting_block, signal_uid in connected_signal_outputs:
-            if signal_uid in internal_signal_uids:
-                supporting_block_uids.add(supporting_block.uid)
+                for signal_to_block_uid in source_signal_pair.get_to_block_uids():
+                    if (
+                            connection.from_uid == signal_to_block_uid
+                            and connection.to_uid in selected_block_uids
+                    ):
+                        selected_consumer_to_uids.add(signal_to_block_uid)
+                    else:
+                        pass
+
+            if selected_producer_feeds_from:
+                supporting_block_uids.add(from_block_uid)
+                for signal_to_block_uid in source_signal_pair.get_to_block_uids():
+                    supporting_block_uids.add(signal_to_block_uid)
+            elif len(selected_consumer_to_uids) > 0:
+                supporting_block_uids.add(from_block_uid)
+                supporting_block_uids.update(selected_consumer_to_uids)
             else:
                 pass
 
@@ -6142,35 +6237,117 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
 
-        # Parent ports reuse the exact child variables. This is the established
-        # Block contract for a decomposable wrapper and does not allocate aliases
-        # that could diverge from the internal symbolic graph. Multiple physical
-        # ports carrying the same effective UID form one public signal, while
-        # distinct variables with the same visible name remain separate ports.
+        # A device-root export preserves its authoritative public inputs so
+        # internal consumers of Vm/Va do not become repeated parent ports. Its
+        # outputs are different: exporting a selected hierarchy as a reusable
+        # block must expose every signal that leaves that hierarchy, including
+        # controller diagnostics which were not connected to the device's own
+        # OUTPUT_CONN. A generic nested export has no authoritative boundary and
+        # therefore derives both directions from free child ports.
+        authoritative_boundary_types: set[str] = set((
+            BlockType.INPUT_CONN.name,
+            BlockType.OUTPUT_CONN.name,
+            BlockType.MEASUREMENTS_CURRENT_FROM_DC.name,
+            BlockType.MEASUREMENTS_CURRENT_FROM_PQ.name,
+            BlockType.MEASUREMENTS_P_Q.name,
+            BlockType.MEASUREMENTS_VOLTAGE_ANGLE.name,
+            BlockType.MEASUREMENTS_VOLTAGE_FROM_DC.name,
+            BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR.name,
+            BlockType.MEASUREMENTS_PLL.name,
+        ))
+        has_authoritative_root_boundary: bool = False
+        node: BlockDiagramNode
+        for node in self.diagram.node_data.values():
+            if node.tpe in authoritative_boundary_types:
+                has_authoritative_root_boundary = True
+            else:
+                pass
+
         interface_inputs: List[Var] = list()
         interface_outputs: List[Var] = list()
-        interface_input_uids: set[int] = set()
+        if self.is_root_editor and has_authoritative_root_boundary:
+            interface_inputs.extend(self.main_block.in_vars)
+        else:
+            interface_input_uids: set[int] = set()
+            port_index: int
+            port_var: Var
+            for selected_block in exported_blocks:
+                for port_index, port_var in enumerate(selected_block.in_vars):
+                    if (
+                            (selected_block.uid, port_index) not in internal_input_ports
+                            and port_var.uid not in interface_input_uids
+                    ):
+                        interface_inputs.append(port_var)
+                        interface_input_uids.add(port_var.uid)
+                    else:
+                        pass
+
+        # Parent outputs always reuse the exact free child variables. This is
+        # the established Block contract for a decomposable wrapper and avoids
+        # allocating aliases that could diverge from the symbolic graph. A
+        # signal-pair producer is internal while its unconsumed To tag becomes
+        # the one public output, preventing duplicate diagnostic ports.
         interface_output_uids: set[int] = set()
-        port_index: int
-        port_var: Var
+        exported_blocks_by_uid: Dict[int, Block] = dict()
         for selected_block in exported_blocks:
-            for port_index, port_var in enumerate(selected_block.in_vars):
-                if (
-                        (selected_block.uid, port_index) not in internal_input_ports
-                        and port_var.uid not in interface_input_uids
-                ):
-                    interface_inputs.append(port_var)
-                    interface_input_uids.add(port_var.uid)
+            exported_blocks_by_uid[selected_block.uid] = selected_block
+        output_port_index: int
+        output_port_var: Var
+        for selected_block in exported_blocks:
+            for output_port_index, output_port_var in enumerate(selected_block.out_vars):
+                output_port_is_internal: bool = (
+                    selected_block.uid,
+                    output_port_index,
+                ) in internal_output_ports
+                routed_public_var: Var | None = None
+                if output_port_is_internal:
+                    routed_connection: BlockDiagramConnection
+                    for routed_connection in exported_connections.values():
+                        if (
+                                routed_public_var is None
+                                and routed_connection.from_uid == selected_block.uid
+                                and routed_connection.port_number_from == output_port_index
+                        ):
+                            routed_signal_pair: BlockDiagramSignalPair | None = (
+                                self.diagram.get_signal_pair(
+                                    signal_pair_uid=routed_connection.to_uid,
+                                )
+                            )
+                            if routed_signal_pair is not None:
+                                routed_to_block_uid: int
+                                for routed_to_block_uid in routed_signal_pair.get_to_block_uids():
+                                    routed_to_block: Block | None = exported_blocks_by_uid.get(
+                                        routed_to_block_uid,
+                                        None,
+                                    )
+                                    if (
+                                            routed_public_var is None
+                                            and routed_to_block is not None
+                                            and len(routed_to_block.out_vars) == 1
+                                            and (routed_to_block_uid, 0) not in internal_output_ports
+                                    ):
+                                        routed_public_var = routed_to_block.out_vars[0]
+                                    else:
+                                        pass
+                            else:
+                                pass
+                        else:
+                            pass
                 else:
                     pass
 
-            for port_index, port_var in enumerate(selected_block.out_vars):
                 if (
-                        (selected_block.uid, port_index) not in internal_output_ports
-                        and port_var.uid not in interface_output_uids
+                        routed_public_var is not None
+                        and routed_public_var.uid not in interface_output_uids
                 ):
-                    interface_outputs.append(port_var)
-                    interface_output_uids.add(port_var.uid)
+                    interface_outputs.append(routed_public_var)
+                    interface_output_uids.add(routed_public_var.uid)
+                elif (
+                        not output_port_is_internal
+                        and output_port_var.uid not in interface_output_uids
+                ):
+                    interface_outputs.append(output_port_var)
+                    interface_output_uids.add(output_port_var.uid)
                 else:
                     pass
 
@@ -6179,7 +6356,6 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         exported_diagram: BlockDiagram = BlockDiagram()
         exported_diagram.status = self.diagram.status
         node_uid: int
-        node: BlockDiagramNode
         for node_uid, node in self.diagram.node_data.items():
             node_is_selected: bool = (
                 node.device_uid in selected_block_uids
@@ -6210,17 +6386,119 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 pass
         exported_diagram.con_data = exported_connections
 
+        # Retain only the structural signal-pair members included in this new
+        # parent. The later template duplicator will translate these source
+        # block UIDs together with every other diagram identity.
+        exported_to_block_uid: int
+        for source_signal_pair in self.diagram.signal_pair_data.values():
+            if source_signal_pair.get_from_block_uid() in selected_block_uids:
+                for exported_to_block_uid in source_signal_pair.get_to_block_uids():
+                    if exported_to_block_uid in selected_block_uids:
+                        exported_diagram.add_signal_pair(
+                            signal_pair_uid=source_signal_pair.get_from_block_uid(),
+                            from_block_uid=source_signal_pair.get_from_block_uid(),
+                            to_block_uid=exported_to_block_uid,
+                        )
+                    else:
+                        pass
+            else:
+                pass
+
         # This temporary parent is never inserted into the open editor. The
         # exporter duplicates it into its isolated factory before BlockSaver
         # serializes the single reusable model root.
+        exported_external_mapping: Dict[VarPowerFlowReferenceType, Var | None] = dict()
+        exported_connection_intents: List[DynamicConnectionIntent] = list()
+        if self.is_root_editor and has_authoritative_root_boundary:
+            # Rebind root mappings to the exported interface variable carrying
+            # the same unique semantic reference. Output mappings cannot keep
+            # pointing to an excluded device OUTPUT_CONN variable when the
+            # reusable block exposes the corresponding child output instead.
+            interface_vars_by_reference: Dict[VarPowerFlowReferenceType, List[Var]] = dict()
+            interface_var: Var
+            for interface_var in interface_inputs:
+                if interface_var.ref is not None:
+                    interface_vars_by_reference.setdefault(interface_var.ref, list()).append(interface_var)
+                else:
+                    pass
+            for interface_var in interface_outputs:
+                if interface_var.ref is not None:
+                    interface_vars_by_reference.setdefault(interface_var.ref, list()).append(interface_var)
+                else:
+                    pass
+
+            mapping_reference: VarPowerFlowReferenceType
+            mapped_var: Var | None
+            for mapping_reference, mapped_var in self.main_block.external_mapping.items():
+                referenced_interface_vars: List[Var] | None = interface_vars_by_reference.get(
+                    mapping_reference,
+                    None,
+                )
+                mapped_interface_vars: List[Var] = list()
+                mapped_interface_var_uids: set[int] = set()
+                if referenced_interface_vars is not None:
+                    for interface_var in referenced_interface_vars:
+                        if interface_var.uid not in mapped_interface_var_uids:
+                            mapped_interface_vars.append(interface_var)
+                            mapped_interface_var_uids.add(interface_var.uid)
+                        else:
+                            pass
+                else:
+                    pass
+
+                # A signal-pair output can have no PF reference even though its
+                # effective UID is connected to a mapped root output. Match the
+                # live symbolic connection before falling back to refs; names
+                # and legacy secondary identities are not part of this contract.
+                if mapped_var is not None:
+                    interface_var_collection: List[Var]
+                    for interface_var_collection in (interface_inputs, interface_outputs):
+                        for interface_var in interface_var_collection:
+                            interface_matches_mapping: bool = (
+                                interface_var is mapped_var
+                                or interface_var.uid == mapped_var.uid
+                            )
+                            if (
+                                    interface_matches_mapping
+                                    and interface_var.uid not in mapped_interface_var_uids
+                            ):
+                                mapped_interface_vars.append(interface_var)
+                                mapped_interface_var_uids.add(interface_var.uid)
+                            else:
+                                pass
+                else:
+                    pass
+
+                if len(mapped_interface_vars) == 1:
+                    exported_external_mapping[mapping_reference] = mapped_interface_vars[0]
+                elif mapped_var is None and referenced_interface_vars is not None:
+                    exported_external_mapping[mapping_reference] = None
+                else:
+                    pass
+
+            # Intent targets are retained only when their structural endpoint
+            # is present below the exported parent. The ordinary block
+            # duplicator remaps these stable identities for each later use.
+            source_intent: DynamicConnectionIntent
+            for source_intent in self.main_block.connection_intents:
+                if source_intent.get_internal_block_uid() in selected_block_uids:
+                    exported_connection_intents.append(source_intent.copy())
+                else:
+                    pass
+        else:
+            pass
+
         exported_block: Block = Block(
             children=exported_blocks,
             in_vars=interface_inputs,
             out_vars=interface_outputs,
+            connection_intents=exported_connection_intents,
+            external_mapping=exported_external_mapping,
             is_decomposable=True,
             name=name,
         )
         exported_block.diagram = exported_diagram
+        normalize_dynamic_connection_intents(block=exported_block)
         return exported_block
 
     @QtCore.Slot()
@@ -6353,6 +6631,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         """
         copied_entries: List[CanvasClipboardEntry] = list()
         selected_item: QGraphicsItem
+        signal_pair: BlockDiagramSignalPair | None
         for selected_item in self.scene.selectedItems():
             is_supported_block: bool = isinstance(
                 selected_item,
@@ -6392,19 +6671,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                         node_snapshot=source_node.copy(),
                     )
                 )
-            elif isinstance(selected_item, graph.PairedItem) and not selected_item.is_signal_in:
-                signal_input_item: graph.PairedItem | None = None
-                paired_item: graph.PairedItem
-                if selected_item.paired_items is not None:
-                    for paired_item in selected_item.paired_items:
-                        if paired_item.is_signal_in and signal_input_item is None:
-                            signal_input_item = paired_item
-                        else:
-                            pass
-                else:
-                    pass
-
-                if signal_input_item is not None and signal_input_item.subsys is not None:
+            elif (isinstance(selected_item, graph.PairedItem)
+                  and not selected_item.is_signal_in
+                  and selected_item.subsys is not None):
+                signal_pair = self.diagram.get_signal_pair_by_to_block_uid(
+                    to_block_uid=selected_item.subsys.uid,
+                )
+                if signal_pair is not None:
                     output_node: BlockDiagramNode | None = self.diagram.node_data.get(
                         selected_item.subsys.uid,
                         None,
@@ -6450,6 +6723,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     block=clipboard_entry.get_block_snapshot(),
                     var_factory=self.var_factory,
                     preserve_external_network_connections=source_node.tpe == BlockType.INTERCONNECTION.name,
+                    copy_diagram=source_node.sub_diagram is not None,
                 )
                 # Only the node is added to the parent diagram. No connection
                 # record is copied, so pasted blocks never recreate arrows.
@@ -6720,60 +6994,90 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             signal_input_items: List[graph.PairedItem],
             signal_output_items: List[graph.PairedItem],
     ) -> None:
-        """
-        Restore signal-pair relationships from persistent names and legacy UIDs.
+        """Restore signal tags from diagram ownership and migrate legacy pairs.
+
+        Persisted ``BlockDiagramSignalPair`` relations are authoritative for
+        current files. Older files are migrated only when one exact shared Var
+        object or one unique From/To name suffix identifies the owner. Mutable
+        and non-mutable symbolic UIDs are deliberately excluded because they
+        describe symbolic aliasing rather than graphical pair ownership.
 
         :param signal_input_items: Rebuilt From/input tags.
         :param signal_output_items: Rebuilt To/output tags.
         :return: None.
         """
-        bound_output_ids: set[int] = set()
+        signal_input_items_by_uid: Dict[int, graph.PairedItem] = dict()
+        persisted_output_uids: set[int] = set()
+        bound_output_uids: set[int] = set()
         signal_input_item: graph.PairedItem
         signal_output_item: graph.PairedItem
+        signal_pair: BlockDiagramSignalPair
+        resolved_signal_pair: BlockDiagramSignalPair | None
+        to_block_uid: int
         input_suffix: str | None
         output_suffix: str | None
-        matching_outputs: List[graph.PairedItem]
         output_var: Var | None
         input_var: Var | None
         candidate_input: graph.PairedItem | None
         candidate_count: int
+        relation_registered: bool
 
-        # Current files preserve the pair number in From/To block names. This
-        # path is deterministic and also supports one From with multiple To tags.
+        # A rebuilt scene starts with no runtime pair cache. Construct UID
+        # lookups from concrete block identities so persistence never depends
+        # on the symbolic variable carried by a tag.
         for signal_input_item in signal_input_items:
-            input_suffix = graph.get_signal_pair_suffix(
-                block_name=signal_input_item.subsys.name,
-                is_signal_input=True,
-            )
-            matching_outputs = list()
-
-            if input_suffix is None:
-                pass
+            signal_input_item.paired_items = None
+            if signal_input_item.subsys is not None:
+                signal_input_items_by_uid[signal_input_item.subsys.uid] = signal_input_item
             else:
-                for signal_output_item in signal_output_items:
-                    output_suffix = graph.get_signal_pair_suffix(
-                        block_name=signal_output_item.subsys.name,
-                        is_signal_input=False,
+                pass
+
+        for signal_output_item in signal_output_items:
+            signal_output_item.paired_items = None
+
+        # Remember every output claimed by persisted data, including malformed
+        # or ambiguous claims. Such outputs must not be silently reassigned by
+        # the legacy migration heuristics.
+        for signal_pair in self.diagram.signal_pair_data.values():
+            for to_block_uid in signal_pair.get_to_block_uids():
+                persisted_output_uids.add(to_block_uid)
+
+        # Restore current-format files exclusively from their diagram relation.
+        # Reverse lookup rejects a To listed under more than one From owner.
+        for signal_output_item in signal_output_items:
+            if signal_output_item.subsys is not None:
+                to_block_uid = signal_output_item.subsys.uid
+                if to_block_uid in persisted_output_uids:
+                    resolved_signal_pair = self.diagram.get_signal_pair_by_to_block_uid(
+                        to_block_uid=to_block_uid,
                     )
-                    if output_suffix == input_suffix:
-                        matching_outputs.append(signal_output_item)
-                        bound_output_ids.add(id(signal_output_item))
+                    if resolved_signal_pair is not None:
+                        signal_input_item = signal_input_items_by_uid.get(
+                            resolved_signal_pair.get_from_block_uid(),
+                            None,
+                        )
+                        if signal_input_item is not None:
+                            graph.bind_signal_pair_items(
+                                signal_input_item=signal_input_item,
+                                signal_output_items=list((signal_output_item,)),
+                            )
+                            bound_output_uids.add(to_block_uid)
+                        else:
+                            pass
                     else:
                         pass
-
-            if len(matching_outputs) > 0:
-                graph.bind_signal_pair_items(
-                    signal_input_item=signal_input_item,
-                    signal_output_items=matching_outputs,
-                )
+                else:
+                    pass
             else:
                 pass
 
-        # Older duplicated To blocks could have lost their To-prefix because the
-        # visible variable label was saved as the block name. Use mutable UID only
-        # when it identifies exactly one From tag; ambiguous matches are ignored.
+        # First legacy rule: the original signal-pair builder shares the exact
+        # same Var instance between From and To. Object identity is safe here
+        # because it cannot merge distinct variables that merely share a UID.
         for signal_output_item in signal_output_items:
-            if id(signal_output_item) in bound_output_ids:
+            if (signal_output_item.subsys is None
+                    or signal_output_item.subsys.uid in bound_output_uids
+                    or signal_output_item.subsys.uid in persisted_output_uids):
                 pass
             else:
                 output_var = signal_output_item.get_signal_var()
@@ -6785,17 +7089,77 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 else:
                     for signal_input_item in signal_input_items:
                         input_var = signal_input_item.get_signal_var()
-                        if input_var is not None and input_var.uid == output_var.uid:
+                        if input_var is output_var:
                             candidate_input = signal_input_item
                             candidate_count += 1
                         else:
                             pass
 
-                if candidate_input is not None and candidate_count == 1:
-                    graph.bind_signal_pair_items(
-                        signal_input_item=candidate_input,
-                        signal_output_items=list((signal_output_item,)),
+                if (candidate_input is not None
+                        and candidate_input.subsys is not None
+                        and candidate_count == 1):
+                    relation_registered = self.diagram.add_signal_pair(
+                        signal_pair_uid=candidate_input.subsys.uid,
+                        from_block_uid=candidate_input.subsys.uid,
+                        to_block_uid=signal_output_item.subsys.uid,
                     )
+                    if relation_registered:
+                        graph.bind_signal_pair_items(
+                            signal_input_item=candidate_input,
+                            signal_output_items=list((signal_output_item,)),
+                        )
+                        bound_output_uids.add(signal_output_item.subsys.uid)
+                    else:
+                        pass
+                else:
+                    pass
+
+        # Second legacy rule: independently deserialized variables can still be
+        # associated by a unique FromN/ToN suffix. Duplicate suffixes are left
+        # unresolved so two graphical families can never be merged by accident.
+        for signal_output_item in signal_output_items:
+            if (signal_output_item.subsys is None
+                    or signal_output_item.subsys.uid in bound_output_uids
+                    or signal_output_item.subsys.uid in persisted_output_uids):
+                pass
+            else:
+                output_suffix = graph.get_signal_pair_suffix(
+                    block_name=signal_output_item.subsys.name,
+                    is_signal_input=False,
+                )
+                candidate_input = None
+                candidate_count = 0
+
+                if output_suffix is None:
+                    pass
+                else:
+                    for signal_input_item in signal_input_items:
+                        input_suffix = graph.get_signal_pair_suffix(
+                            block_name=signal_input_item.subsys.name,
+                            is_signal_input=True,
+                        )
+                        if input_suffix == output_suffix:
+                            candidate_input = signal_input_item
+                            candidate_count += 1
+                        else:
+                            pass
+
+                if (candidate_input is not None
+                        and candidate_input.subsys is not None
+                        and candidate_count == 1):
+                    relation_registered = self.diagram.add_signal_pair(
+                        signal_pair_uid=candidate_input.subsys.uid,
+                        from_block_uid=candidate_input.subsys.uid,
+                        to_block_uid=signal_output_item.subsys.uid,
+                    )
+                    if relation_registered:
+                        graph.bind_signal_pair_items(
+                            signal_input_item=candidate_input,
+                            signal_output_items=list((signal_output_item,)),
+                        )
+                        bound_output_uids.add(signal_output_item.subsys.uid)
+                    else:
+                        pass
                 else:
                     pass
 
@@ -6858,6 +7222,23 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             tpe="signal_out",
             device_uid=blk_out.uid
         )
+
+        # Persist the graphical From/To ownership before exposing the runtime
+        # association. The relation uses block UIDs only and therefore remains
+        # valid when symbolic variable aliases change after wiring.
+        signal_pair_registered: bool = self.diagram.add_signal_pair(
+            signal_pair_uid=blk_in.uid,
+            from_block_uid=blk_in.uid,
+            to_block_uid=blk_out.uid,
+        )
+        if signal_pair_registered:
+            pass
+        else:
+            # A fresh From UID cannot legitimately collide. Keep the editor
+            # consistent if malformed pre-existing diagram data does so.
+            self.remove_block_item(item_out)
+            self.remove_block_item(item_in)
+            return None
 
         item_in.set_paired_item(item_out)
         item_out.set_paired_item(item_in)
@@ -7929,26 +8310,75 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         paired_dependents: List[graph.PairedItem] = list()
         candidate_item: graph.PairedItem
         surviving_paired_items: List[graph.PairedItem]
+        signal_pair: BlockDiagramSignalPair | None
+        registered_signal_pair_uid: int
+        signal_pair_input_item: graph.DynamicBlockGraphicsItem | None
+        signal_pair_output_item: graph.DynamicBlockGraphicsItem | None
+        to_block_uid: int
 
         if isinstance(item, graph.PairedItem):
-            # A From tag owns the canonical variable used by every associated
-            # To tag. Removing only that owner leaves output tags that cannot be
-            # rebound after save/reopen, so remove its dependants as one group.
-            if item.is_signal_in and item.paired_items is not None:
-                for paired_item in list(item.paired_items):
-                    if not paired_item.is_signal_in and paired_item.scene() is self.scene:
-                        paired_dependents.append(paired_item)
+            # Resolve deletion membership from the persistent diagram relation,
+            # never from a symbolic variable or a potentially stale Python
+            # paired-items cache.
+            if item.subsys is None:
+                signal_pair = None
+            elif item.is_signal_in:
+                signal_pair = self.diagram.get_signal_pair(
+                    signal_pair_uid=item.subsys.uid,
+                )
+                if signal_pair is not None:
+                    for to_block_uid in signal_pair.get_to_block_uids():
+                        signal_pair_output_item = self.get_scene_item_by_block_uid(
+                            block_uid=to_block_uid,
+                        )
+                        if (isinstance(signal_pair_output_item, graph.PairedItem)
+                                and not signal_pair_output_item.is_signal_in
+                                and signal_pair_output_item.scene() is self.scene):
+                            paired_dependents.append(signal_pair_output_item)
+                        else:
+                            pass
+                else:
+                    pass
+            else:
+                signal_pair = self.diagram.get_signal_pair_by_to_block_uid(
+                    to_block_uid=item.subsys.uid,
+                )
+                if signal_pair is not None:
+                    signal_pair_input_item = self.get_scene_item_by_block_uid(
+                        block_uid=signal_pair.get_from_block_uid(),
+                    )
+                    if isinstance(signal_pair_input_item, graph.PairedItem):
+                        item.set_paired_item(signal_pair_input_item)
                     else:
                         pass
-            else:
-                pass
+                else:
+                    pass
 
+                # A removed To block cannot remain valid in any family. Clean
+                # every malformed duplicate claim as well as the normal unique
+                # owner so the persisted diagram never retains a dead UID.
+                for registered_signal_pair_uid in self.diagram.signal_pair_data.keys():
+                    self.diagram.remove_signal_pair_output(
+                        signal_pair_uid=registered_signal_pair_uid,
+                        to_block_uid=item.subsys.uid,
+                    )
+
+            # Removing a From removes every To explicitly owned by its diagram
+            # relation. Ambiguous legacy tags without a migrated relation are
+            # deliberately left untouched rather than guessed.
             for paired_item in paired_dependents:
                 self.remove_block_item(paired_item)
 
-            # Removing one To tag remains a local operation. In both cases,
-            # prune the bidirectional runtime relationship before Qt destroys
-            # the scene item so no surviving tag retains a stale Python object.
+            if item.is_signal_in and signal_pair is not None:
+                self.diagram.remove_signal_pair(
+                    signal_pair_uid=signal_pair.get_signal_pair_uid(),
+                )
+            else:
+                pass
+
+            # Prune the runtime cache only after structural deletion has been
+            # decided from persistence. This cache remains useful for label and
+            # port refreshes but is not an ownership authority.
             if item.paired_items is not None:
                 for paired_item in list(item.paired_items):
                     if paired_item.paired_items is not None:
@@ -11537,6 +11967,24 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     signal_in_items.append(item)
                 else:
                     signal_out_items.append(item)
+
+                # Reopening or rebuilding an editor must advance the creation
+                # counter beyond every persisted pair number. Otherwise the
+                # next drop reuses names such as From1/To1 and a later rebuild
+                # cannot use those names as an unambiguous legacy fallback.
+                signal_pair_suffix: str | None = graph.get_signal_pair_suffix(
+                    block_name=block_model.name,
+                    is_signal_input=node.tpe == "signal_in",
+                )
+                if signal_pair_suffix is not None and signal_pair_suffix.isdecimal():
+                    signal_pair_index: int = int(signal_pair_suffix)
+                    current_signal_pair_index: int = self.block_counters.get(BlockType.FROM_GOTO, 0)
+                    if signal_pair_index > current_signal_pair_index:
+                        self.block_counters[BlockType.FROM_GOTO] = signal_pair_index
+                    else:
+                        pass
+                else:
+                    pass
             elif block_type == BlockType.SUM or block_type == BlockType.PRODUCT:
                 count: int = self.block_counters.get(block_type, 0) + 1
                 if len(block_model.in_vars) <= 3:
@@ -11617,16 +12065,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
 
-        # Restore From/To pairs before branches are replayed. Both graphical
-        # tags are rebound to one stable symbolic identity, and any legacy
-        # downstream VarFactory edges are migrated to that identity.
-        # if self.mode == DynamicSimulationMode.EMT:
-            # Only EMT uses individual protected wrappers. RMS grouped
-            # MeasurementsItems are already materialized by the loop above.
-            # self._materialize_missing_root_interface_scene_items(uid_to_blockitem)
-        # else:
-        #     pass
-
+        # Restore structural From/To ownership and its runtime presentation
+        # cache before persisted branches are replayed.
         self._restore_signal_pair_relationships(
             signal_input_items=signal_in_items,
             signal_output_items=signal_out_items,

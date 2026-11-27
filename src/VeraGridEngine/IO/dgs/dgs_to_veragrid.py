@@ -6,9 +6,10 @@ from __future__ import annotations
 
 import re
 import copy
+import math
 import numpy as np
 from scipy.interpolate import CubicSpline
-from typing import Set, Tuple, TypeVar
+from typing import Set, Tuple, TypeVar, Dict
 
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.IO.dgs.dgs_battery_import import add_native_battery
@@ -4869,7 +4870,7 @@ def _extract_shunt_gb(elmshnt: ElmShnt, f: float, logger: Logger) -> Tuple[float
     U: float = elmshnt.ushnm * 1e3  # Rated Voltage [kV] -> [V]
     fres: float = elmshnt.fres  # Resonance Frequency [Hz]
     h = fres / f  # Tuning Order
-    conn: int = elmshnt.ctech  # Connection
+    conn: int | None = elmshnt.ctech  # Connection
     quality_factor: float = elmshnt.grea  # Quality Factor
 
     w = 2 * np.pi * f  # Electrical angular speed [rad/s]
@@ -5024,7 +5025,7 @@ def convert_dgs_to_shunt(elmshnt: ElmShnt,
     phases = [phase for phase in _get_element_phases(elmshnt.ID, cubics_by_objid, phase_map) if phase != 0]
 
     # Unbalanced
-    if elmshnt.ctech == 0:  # 3PH-'D'
+    if elmshnt.ctech == PfdShuntConnection.ThreePhaseDelta:
         g_abc = [g_mw / 3] * 3
         b_abc = [b_mvar / 3] * 3
         connection = ShuntConnectionType.Delta
@@ -5045,10 +5046,10 @@ def convert_dgs_to_shunt(elmshnt: ElmShnt,
             g_abc[phase - 1] = g_mw / phase_count
             b_abc[phase - 1] = b_mvar / phase_count
 
-        if elmshnt.ctech == 1:  # 3PH-'Y'
+        if elmshnt.ctech == PfdShuntConnection.ThreePhaseStar:
             connection = ShuntConnectionType.FloatingStar
-        elif elmshnt.ctech in (2, 4):  # 3PH-'YN' or 2PH-'YN'
-            connection = (ShuntConnectionType.GroundedStar if elmshnt.cgnd == 0
+        elif elmshnt.ctech in (PfdShuntConnection.ThreePhaseNeutralStar, 4):  # 3PH-'YN' or 2PH-'YN'
+            connection = (ShuntConnectionType.GroundedStar if elmshnt.cgnd == PfdShuntNeutral.Grounded
                           else ShuntConnectionType.NeutralStar)
         elif elmshnt.ctech == 6:  # 1PH PH-N
             connection = ShuntConnectionType.NeutralStar
@@ -8431,60 +8432,75 @@ def _build_typcab_catalogue(dgs_grid: DgsCircuit,
     cable_type_dict: Dict[str, dev.UndergroundCableType] = dict()
     source_cable: TypCab
     for source_cable in dgs_grid.typcabs:
-        # PF retains material properties and thicknesses for disabled layers.
-        # Only the explicit existence flags establish that armour is active.
-        has_armour: bool = (
-                source_cable.has_arm not in (None, 0)
-                or source_cable.cHasEl_2 not in (None, 0)
-        )
-        if has_armour:
+        # Material-dependent cable properties must be known before calculating a model.
+        incomplete: bool = (source_cable.rpha is None or source_cable.diaCab is None
+                            or len(source_cable.crho) < 2 or len(source_cable.cepsr) < 2
+                            or len(source_cable.ctand) < 2 or len(source_cable.thIns) < 1
+                            or len(source_cable.Cf) < 2 or len(source_cable.my) < 2
+                            or any(value is None for value in source_cable.crho[:2])
+                            or any(value is None for value in source_cable.cepsr[:2])
+                            or any(value is None for value in source_cable.ctand[:2]))
+        if incomplete:
             logger.add_warning(
-                msg='Active cable armour is not modelled; only core and sheath are imported; cable results are an approximation',
+                msg='Cable material-dependent properties are unavailable; cable type skipped',
                 device=source_cable.loc_name,
                 device_class='TypCab',
-                device_property='has_arm / cHasEl:2',
-            )
-        elif source_cable.has_arm is None and source_cable.cHasEl_2 is None:
-            logger.add_warning(
-                msg='Cable armour flags are missing; importing core and sheath without verifying armour absence',
-                device=source_cable.loc_name,
-                device_class='TypCab',
-                device_property='has_arm / cHasEl:2',
             )
         else:
-            pass
-        cable_type: dev.UndergroundCableType = dev.UndergroundCableType(
-            name=source_cable.loc_name,
-            idtag=_ref_id(source_cable.ID),
-            nominal_voltage=source_cable.uline,
-            core_dc_resistance=source_cable.rpha,
-            core_diameter=source_cable.diaCon,
-            core_internal_diameter=source_cable.diaTube,
-            cable_diameter=source_cable.diaCab,
-            sheath_thickness=source_cable.thSht,
-            main_insulation_thickness=source_cable.thIns[0],
-            core_resistivity=source_cable.crho[0],
-            sheath_resistivity=source_cable.crho[1],
-            core_filling_factor=source_cable.Cf[0],
-            sheath_filling_factor=source_cable.Cf[1],
-            main_insulation_permittivity=source_cable.cepsr[0],
-            outer_insulation_permittivity=source_cable.cepsr[1],
-            main_insulation_loss_tangent=source_cable.ctand[0],
-            outer_insulation_loss_tangent=source_cable.ctand[1],
-            core_relative_permeability=source_cable.my[0],
-            sheath_relative_permeability=source_cable.my[1],
-            skin_effect_factor=source_cable.ks,
-            proximity_effect_factor=source_cable.kp,
-        )
-        grid.add_underground_cable(obj=cable_type)
+            # PF retains material properties and thicknesses for disabled layers.
+            # Only the explicit existence flags establish that armour is active.
+            has_armour: bool = (
+                    source_cable.has_arm not in (None, 0)
+                    or source_cable.cHasEl_2 not in (None, 0)
+            )
+            if has_armour:
+                logger.add_warning(
+                    msg='Active cable armour is not modelled; only core and sheath are imported; cable results are an approximation',
+                    device=source_cable.loc_name,
+                    device_class='TypCab',
+                    device_property='has_arm / cHasEl:2',
+                )
+            elif source_cable.has_arm is None and source_cable.cHasEl_2 is None:
+                logger.add_warning(
+                    msg='Cable armour flags are missing; importing core and sheath without verifying armour absence',
+                    device=source_cable.loc_name,
+                    device_class='TypCab',
+                    device_property='has_arm / cHasEl:2',
+                )
+            else:
+                pass
+            cable_type: dev.UndergroundCableType = dev.UndergroundCableType(
+                name=source_cable.loc_name,
+                idtag=_ref_id(source_cable.ID),
+                nominal_voltage=source_cable.uline,
+                core_dc_resistance=source_cable.rpha,
+                core_diameter=source_cable.diaCon,
+                core_internal_diameter=source_cable.diaTube,
+                cable_diameter=source_cable.diaCab,
+                sheath_thickness=source_cable.thSht,
+                main_insulation_thickness=source_cable.thIns[0],
+                core_resistivity=source_cable.crho[0],
+                sheath_resistivity=source_cable.crho[1],
+                core_filling_factor=source_cable.Cf[0],
+                sheath_filling_factor=source_cable.Cf[1],
+                main_insulation_permittivity=source_cable.cepsr[0],
+                outer_insulation_permittivity=source_cable.cepsr[1],
+                main_insulation_loss_tangent=source_cable.ctand[0],
+                outer_insulation_loss_tangent=source_cable.ctand[1],
+                core_relative_permeability=source_cable.my[0],
+                sheath_relative_permeability=source_cable.my[1],
+                skin_effect_factor=source_cable.ks,
+                proximity_effect_factor=source_cable.kp,
+            )
+            grid.add_underground_cable(obj=cable_type)
 
-        # DGS references may use either the complete FID or its pointer token.
-        cable_type_dict[source_cable.ID] = cable_type
-        normalized_id: str | None = _ref_id(source_cable.ID)
-        if normalized_id is not None:
-            cable_type_dict[normalized_id] = cable_type
-        else:
-            pass
+            # DGS references may use either the complete FID or its pointer token.
+            cable_type_dict[source_cable.ID] = cable_type
+            normalized_id: str | None = _ref_id(source_cable.ID)
+            if normalized_id is not None:
+                cable_type_dict[normalized_id] = cable_type
+            else:
+                pass
     return cable_type_dict
 
 
@@ -9347,6 +9363,99 @@ def dgs_to_circuit(path: str,
 
     dgs_grid = DgsCircuit()
     dgs_grid.parse_dgs(path)
+    if dgs_grid.elmpvsyss:
+        logger.add_warning("Photovoltaic systems are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmpvsyss), device_class="ElmPvsys")
+    else:
+        pass
+    if dgs_grid.elmgndswts:
+        logger.add_warning("Grounding switches are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmgndswts), device_class="ElmGndswt")
+    else:
+        pass
+    if dgs_grid.elmclocks:
+        logger.add_warning("Clock objects are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmclocks), device_class="ElmClock")
+    else:
+        pass
+    legacy_dynamic_count: int = (len(dgs_grid.elmpco__4s) + len(dgs_grid.elmpco__17s)
+                                 + len(dgs_grid.elmpmu__6s) + len(dgs_grid.elmvco__1s) + len(dgs_grid.elmpco__2s)
+                                 + len(dgs_grid.elmpmu__1s) + len(dgs_grid.elmpmu__17s))
+    if legacy_dynamic_count:
+        logger.add_warning("Legacy dynamic-model subtypes are not yet converted to VeraGrid devices",
+                           value=legacy_dynamic_count)
+    else:
+        pass
+    if dgs_grid.elmrecs or dgs_grid.elmdcus:
+        logger.add_warning("Rectifier and DC-unit objects are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmrecs) + len(dgs_grid.elmdcus))
+    else:
+        pass
+    if dgs_grid.elmshntctrls:
+        logger.add_warning("Shunt controllers are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmshntctrls), device_class="ElmShntctrl")
+    else:
+        pass
+    if dgs_grid.intdvars:
+        logger.add_warning("System-stage variable records are not yet applied to VeraGrid devices",
+                           value=len(dgs_grid.intdvars), device_class="IntDvar")
+    else:
+        pass
+    if dgs_grid.elmfrls:
+        logger.add_warning("ElmFrl elements are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmfrls), device_class="ElmFrl")
+    else:
+        pass
+    if dgs_grid.elmcompares:
+        logger.add_warning("Signal-comparison elements are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmcompares), device_class="ElmCompare")
+    else:
+        pass
+    if dgs_grid.elmfiles:
+        logger.add_warning("File-backed inputs are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmfiles), device_class="ElmFile")
+    else:
+        pass
+    if dgs_grid.typasms:
+        logger.add_warning("Induction motor types are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.typasms), device_class="TypAsm")
+    else:
+        pass
+    if dgs_grid.relfdetalsts:
+        logger.add_warning("Starting and fault-detection relays are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.relfdetalsts), device_class="RelFdetalst")
+    else:
+        pass
+    if dgs_grid.relfdetaegalsts:
+        logger.add_warning("Starting and fault-detection relays are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.relfdetaegalsts), device_class="RelFdetaegalst")
+    else:
+        pass
+    if dgs_grid.typlodinds:
+        logger.add_warning("Mixed static and motor load types are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.typlodinds), device_class="TypLodind")
+    else:
+        pass
+    if dgs_grid.elmsecctrls:
+        logger.add_warning("Secondary active-power controllers are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmsecctrls), device_class="ElmSecctrl")
+    else:
+        pass
+    if dgs_grid.elmcabsyss:
+        logger.add_warning("Cable system objects are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmcabsyss), device_class="ElmCabsys")
+    else:
+        pass
+    if dgs_grid.typcabmults:
+        logger.add_warning("Multicore cable types are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.typcabmults), device_class="TypCabmult")
+    else:
+        pass
+    if dgs_grid.typhmccurs:
+        logger.add_warning("Harmonic source spectra are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.typhmccurs), device_class="TypHmccur")
+    else:
+        pass
 
     # The DGS parser has no numeric array payload for these WECC limiter curves.
     # Use the exported scalar Imax limit when importing their RMS controllers.
@@ -9369,6 +9478,33 @@ def dgs_to_circuit(path: str,
 
     grid = dev.MultiCircuit()
 
+    # Apply the project base before converting any per-unit equipment values.
+    if len(dgs_grid.intprjs) == 1:
+        project_base: float = dgs_grid.intprjs[0].Sbase
+        if math.isfinite(project_base) and project_base > 0.0:
+            grid.Sbase = project_base
+        else:
+            logger.add_warning("Project base power is missing or invalid; using the default",
+                               value=project_base, device_class="IntPrj")
+        # Compare only settings within this project, excluding library or nested projects.
+        project_id: str | None = _ref_id(dgs_grid.intprjs[0].ID)
+        settings_folders: set[str] = {folder.ID for folder in dgs_grid.setfolds
+                                      if project_id is not None and _ref_id(folder.fold_id) == project_id}
+        for settings in dgs_grid.setprjs:
+            if (_ref_id(settings.fold_id) in settings_folders and settings.raw_pfd_payload is None
+                    and math.isfinite(settings.Sbase) and settings.Sbase > 0.0
+                    and math.isfinite(project_base) and project_base > 0.0
+                    and not math.isclose(settings.Sbase, project_base, rel_tol=1e-9)):
+                logger.add_warning("Project and calculation settings specify different base powers",
+                                   device=settings.loc_name, device_class="SetPrj",
+                                   value=settings.Sbase, expected_value=project_base)
+            else:
+                pass
+    elif len(dgs_grid.intprjs) > 1:
+        logger.add_warning("Multiple project records make the system base ambiguous; using the default",
+                           value=len(dgs_grid.intprjs), device_class="IntPrj")
+    else:
+        pass
     baseMVA = grid.Sbase
 
     # --- frequency ---

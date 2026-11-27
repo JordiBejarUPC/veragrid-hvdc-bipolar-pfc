@@ -827,14 +827,14 @@ def get_load_data(data: LoadData,
 
             if fill_three_phase:
                 if elm.conn == ShuntConnectionType.GroundedStar:
-                    data.S3_star[3 * ii + 1] += elm.get_Sa_at(t_idx, scn_idx=scn_idx)
-                    data.S3_star[3 * ii + 2] += elm.get_Sb_at(t_idx, scn_idx=scn_idx)
-                    data.S3_star[3 * ii + 3] += elm.get_Sc_at(t_idx, scn_idx=scn_idx)
+                    data.S3_star[4 * ii + 1] += elm.get_Sa_at(t_idx, scn_idx=scn_idx)
+                    data.S3_star[4 * ii + 2] += elm.get_Sb_at(t_idx, scn_idx=scn_idx)
+                    data.S3_star[4 * ii + 3] += elm.get_Sc_at(t_idx, scn_idx=scn_idx)
 
                 elif elm.conn == ShuntConnectionType.Delta:
-                    data.S3_delta[3 * ii + 1] += elm.get_Sa_at(t_idx, scn_idx=scn_idx)
-                    data.S3_delta[3 * ii + 2] += elm.get_Sb_at(t_idx, scn_idx=scn_idx)
-                    data.S3_delta[3 * ii + 3] += elm.get_Sc_at(t_idx, scn_idx=scn_idx)
+                    data.S3_delta[4 * ii + 1] += elm.get_Sa_at(t_idx, scn_idx=scn_idx)
+                    data.S3_delta[4 * ii + 2] += elm.get_Sb_at(t_idx, scn_idx=scn_idx)
+                    data.S3_delta[4 * ii + 3] += elm.get_Sc_at(t_idx, scn_idx=scn_idx)
 
                 else:
                     raise Exception(f"Unhandled connection type {elm.conn}")
@@ -873,15 +873,15 @@ def get_load_data(data: LoadData,
             if fill_three_phase:
                 if elm.conn == ShuntConnectionType.GroundedStar:
 
-                    data.I3_star[3 * ii + 1] += np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx))
-                    data.I3_star[3 * ii + 2] += np.conj(elm.get_I2_at(t_idx, scn_idx=scn_idx))
-                    data.I3_star[3 * ii + 3] += np.conj(elm.get_I3_at(t_idx, scn_idx=scn_idx))
+                    data.I3_star[4 * ii + 1] += np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx))
+                    data.I3_star[4 * ii + 2] += np.conj(elm.get_I2_at(t_idx, scn_idx=scn_idx))
+                    data.I3_star[4 * ii + 3] += np.conj(elm.get_I3_at(t_idx, scn_idx=scn_idx))
 
                 elif elm.conn == ShuntConnectionType.Delta:
 
-                    data.I3_delta[3 * ii + 1] += np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx))
-                    data.I3_delta[3 * ii + 2] += np.conj(elm.get_I2_at(t_idx, scn_idx=scn_idx))
-                    data.I3_delta[3 * ii + 3] += np.conj(elm.get_I3_at(t_idx, scn_idx=scn_idx))
+                    data.I3_delta[4 * ii + 1] += np.conj(elm.get_I1_at(t_idx, scn_idx=scn_idx))
+                    data.I3_delta[4 * ii + 2] += np.conj(elm.get_I2_at(t_idx, scn_idx=scn_idx))
+                    data.I3_delta[4 * ii + 3] += np.conj(elm.get_I3_at(t_idx, scn_idx=scn_idx))
 
                 else:
                     raise Exception(f"Unhandled connection type {elm.conn}")
@@ -2255,13 +2255,18 @@ def get_branch_data(
     return branch_dict
 
 
-def compile_line_couplings(circuit: MultiCircuit, data: PassiveBranchData) -> None:
+def compile_line_couplings(circuit: MultiCircuit, data: PassiveBranchData, frequency_ratio: float = 1.0) -> None:
     """Stamp complete physical tower sections, including mutual circuit admittances.
 
     :param circuit: Device model; only explicitly associated lines are coupled.
     :param data: Compiled branches, with lines occupying the first rows.
+    :param frequency_ratio: Frequency relative to the tower impedance base frequency.
     :return: None.
     """
+    if not np.isfinite(frequency_ratio) or frequency_ratio <= 0.0:
+        raise ValueError('Tower frequency ratio must be finite and positive.')
+    else:
+        pass
     groups: dict[str, list[int]] = dict()
     for k, line in enumerate(circuit.lines):
         if line.coupling_group and data.active[k]:
@@ -2307,8 +2312,11 @@ def compile_line_couplings(circuit: MultiCircuit, data: PassiveBranchData) -> No
         else:
             pass
         section_lengths: np.ndarray = np.minimum.outer(lengths, lengths)
-        ys: np.ndarray = np.linalg.inv(tower.z_abc[np.ix_(phases, phases)] * section_lengths)
-        yh: np.ndarray = tower.y_abc[np.ix_(phases, phases)] * section_lengths
+        base_z: np.ndarray = tower.z_abc[np.ix_(phases, phases)] * section_lengths
+        base_y: np.ndarray = tower.y_abc[np.ix_(phases, phases)] * section_lengths
+        # shortcut: constant resistance omits skin and earth-return effects; use frequency-dependent tower data when available.
+        ys: np.ndarray = np.linalg.inv(base_z.real + 1j * frequency_ratio * base_z.imag)
+        yh: np.ndarray = base_y.real + 1j * frequency_ratio * base_y.imag
         for i, k in enumerate(indices):
             line = circuit.lines[k]
             rows: IntVec = 4 * k + np.arange(1, 4)

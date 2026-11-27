@@ -35,7 +35,7 @@ The system contains three buses:
 
 The principal components are:
 
-- An external grid represented by a stiff classical source.
+- An external grid represented by the official ideal constant-voltage RMS source.
 - A switched Thevenin branch between the external grid and the island PCC, combining the ideal synchronisation breaker with the external-grid series impedance.
 - An aggregated renewable energy source capable of grid-forming and grid-following operation.
 - A grid-forming load with retained DC-link and outer grid-forming dynamics.
@@ -69,7 +69,8 @@ This is the main case script. It:
 
 - Builds the physical network and all devices.
 - Assigns the RMS dynamic models to their corresponding devices.
-- Connects the grid-forming-load synchroniser to the grid breaker.
+- Connects the external source `Vm`/`Va` measurements to the grid-forming-load
+  PLL and connects the load synchroniser to the grid breaker.
 - Creates the event sequence.
 - Defines the initial power-flow and RMS simulation options.
 - Saves the assembled system as `gfm_load_rms_demo.veragrid`.
@@ -92,8 +93,12 @@ This file contains the RMS-envelope representation of the grid-forming load. It 
 - The controlled DC load and its demand ramp.
 - The Load-Altering Grid-Forming Mechanism (LAGFM).
 - The internal frequency and phase dynamics.
-- A synchronous-reference-frame phase-locked loop.
-- The external-grid synchroniser. As in the source Simulink model, it compares the retained external-grid PLL against the GFM-load terminal-voltage PLL before issuing the breaker-close command. The internal LAGFM angle is not used as the breaker-side phase measurement.
+- A terminal synchronous-reference-frame phase-locked loop.
+- An external-grid synchronous-reference-frame PLL inside the complete GFM-load
+  hierarchy. Its explicit `grid_pll_vm` and `grid_pll_va` inputs are connected to the
+  external source bus, so it remains independent of the load-terminal PLL while
+  the breaker is open.
+- The external-grid synchroniser. As in the source Simulink model, it compares the internal external-grid PLL against the GFM-load terminal-voltage PLL before issuing the breaker-close command. The internal LAGFM angle is not used as the breaker-side phase measurement.
 - Terminal active and reactive power calculations.
 
 The plant impedances, virtual-admittance coefficients, limiter, PI gains, DC-energy controller, LAGFM gains, signs, limits and power-base conversions are retained from the validated EMT model. Balanced `abc` electrical states are transformed to their corresponding `dq` states and the redundant transfer-function realization is reduced without changing its input-output dynamics. The model starts from an energised low-demand operating condition instead of reproducing the EMT black-start sequence.
@@ -127,36 +132,40 @@ does not change its physical equations, gains, limits or power response.
 
 ### `models/external_grid.py`
 
-This file contains the constant external voltage source, its measurement PLL and the switched external-grid Thevenin branch. The source fixes its voltage magnitude and angle in the 50 Hz synchronous frame. The branch open state represents the synchronization breaker being open; its closed state applies the external-grid impedance of `0.01 + j0.10 pu`. It exposes active and reactive power at both terminals.
+This file contains the official constant external voltage source and the external-grid breaker hierarchy. The source fixes its voltage magnitude and angle in the 50 Hz synchronous frame. The breaker hierarchy is split into the GridForLoads-specific `RMS switched Thevenin impedance`, which owns the two-terminal electrical equations, and VeraGrid's official Basic `gradlim_const`, which converts the qualified close command into the applied-admittance fraction. The branch open state represents the synchronization breaker being open; its closed state applies the external-grid impedance of `0.01 + j0.10 pu`. It exposes active and reactive power at both terminals. The external-grid measurement PLL is defined inside the complete GFM-load hierarchy, not inside the generator model.
 
 Its close command is driven by the synchronism-qualified breaker output of the grid-forming-load synchroniser. Consequently, requesting synchronisation does not force an immediate closure: the breaker closes only after the external-grid and GFM-load terminal PLL phase and frequency differences satisfy the synchronization conditions for the configured qualification time.
 
 After qualification, the applied branch admittance increases from zero to the full Thevenin admittance over 10 ms. This is a numerical continuation of the RMS topology change: the current VeraGrid RMS event path does not perform a separate network-consistency initialization when an internally qualified procedural command changes a branch admittance. The continuation lets each accepted network solution seed the next Newton solve. It does not represent breaker arcing or electromagnetic switching dynamics, and it does not alter the synchronism criterion. The CSV exposes the applied fraction as `breaker_electrical_engagement`.
 
-The external source is an ideal constant phasor rather than GENCLS: there are no rotor, inertia or additional machine-reactance states. Together with the switched `0.01 + j0.10 pu` series branch it is exactly the intended Thevenin source at fundamental frequency. Combining the ideal breaker and Thevenin impedance avoids representing a topology merge with an ill-conditioned artificial admittance while preserving the impedance seen from the island PCC.
+The external source is an ideal constant phasor rather than GENCLS: there are no rotor, inertia or additional machine-reactance states. Together with the switched `0.01 + j0.10 pu` series branch it is exactly the intended Thevenin source at fundamental frequency. The electrical impedance and breaker engagement are separate child blocks, but form one `LineDevice` because they jointly define the power injection of the same physical branch. The fixed-dimension variable-admittance formulation avoids representing a topology merge with an ill-conditioned artificial admittance while preserving the impedance seen from the island PCC.
 
 ### `models/common.py`
 
 This file contains only functionality shared by the RES and grid-forming-load device models:
 
-- The RMS synchronous-reference-frame PLL implementation.
+- The RMS synchronous-reference-frame PLL implementation shared by the RES,
+  the GFM-load terminal measurement and the GFM load's external-grid measurement.
 - The typed symbolic connection helper used to connect child-model ports while preserving stable Dynamic Model Editor labels.
 
 ## Event sequence
 
 All event times are measured from the beginning of the eight-second RMS simulation.
 
-| Time | Event | Purpose |
-|---:|---|---|
-| 0.00 s | Energised island initial condition | The RES starts in grid-forming mode and supplies the island. The external-grid breaker is open. |
-| 0.50 s | GFM-load demand command set to 1.00 pu | Starts the demand increase. The original DC-load controller applies its internal ramp rather than an instantaneous power jump. |
-| 2.00 s | RES primitive-GFM command changes from 1 to 0 | Starts the internal 2 pu/s slew limiter, which transfers progressively away from RES grid-forming operation until 2.50 s. |
-| 2.00 s | RES GFL command changes from 0 to 1 | Starts the complementary internal 2 pu/s slew limiter, which completes the GFL transfer at 2.50 s. |
-| 3.00 s | Parallel disturbance resistor connected | Adds a 0.025 pu constant-impedance demand on the 4 MVA system base at 1 pu voltage. This is equivalent to 40 pu or 4 kOhm on the 20 kV, 4 MVA base, and its actual power follows `0.025*Vm^2`. |
-| 3.40 s | Parallel disturbance resistor disconnected | Removes the electrical disturbance while leaving the GFM load's internal controlled DC demand unchanged. |
-| 4.00 s | External-grid synchronisation enabled | Starts the synchronisation process. The breaker closes automatically after the synchroniser conditions are satisfied. |
-| Automatically after qualification | Synchronisation breaker close command latches | Closure is requested only after the external-grid and GFM-load terminal PLL phase and frequency differences have remained within tolerance for the 0.5 s qualification interval. The qualified Thevenin admittance is applied over the following 10 ms numerical-continuation interval. |
-| Breaker closure to 8.00 s | Grid-connected settling | Demonstrates stable active/reactive power, voltage, frequency and DC-link behaviour after reconnection. |
+The **Target variable** entries below are the exact case-sensitive symbolic
+names shown by the RMS event editor.
+
+| Time | Device or automatic action | Target variable (exact name) | Value | Purpose |
+|---:|---|---|---:|---|
+| `0.00 s` | Energised island initial condition | — | — | The RES starts in grid-forming mode and supplies the island. The external-grid breaker is open. |
+| `0.50 s` | Grid-forming load | `power_command_dc` | `1.0` | Starts the demand increase. The original DC-load controller applies its internal ramp rather than an instantaneous power jump. |
+| `2.00 s` | Aggregated RES | `res_tr_cg` | `0.0` | Changes the primitive-GFM command from 1 to 0 and starts the internal 2 pu/s slew limiter. Do not apply the event to the resulting weight `res_tr_kg`. |
+| `2.00 s` | Aggregated RES | `res_tr_cl` | `1.0` | Changes the GFL command from 0 to 1 and starts the complementary internal 2 pu/s slew limiter. Do not apply the event to the resulting weight `res_tr_kl`. |
+| `3.00 s` | Parallel resistive disturbance | `P0` | `-0.025 pu` | Adds a 0.025 pu constant-impedance demand on the 4 MVA system base at 1 pu voltage. This is equivalent to 40 pu or 4 kOhm on the 20 kV, 4 MVA base, and its actual power follows `0.025*Vm^2`. |
+| `3.40 s` | Parallel resistive disturbance | `P0` | `0.0` | Removes the electrical disturbance while leaving the GFM load's internal controlled DC demand unchanged. |
+| `4.00 s` | Grid-forming load | `sync_start_command_sy` | `1.0` | Starts the external-grid synchronisation process. |
+| Automatically after qualification | Synchronisation logic | — | — | The breaker-close output latches only after the external-grid and GFM-load terminal PLL phase and frequency differences have remained within tolerance for 0.5 s. Do not create a separate timed event for this closure. |
+| Breaker closure to `8.00 s` | Grid-connected settling | — | — | Demonstrates stable active/reactive power, voltage, frequency and DC-link behaviour after reconnection. |
 
 ## Expected interpretation and validation procedure
 
@@ -217,7 +226,9 @@ The files under `models/` are model definitions and should not be executed direc
 
 - `models/gfm_load.py` defines the grid-forming load.
 - `models/res_converter.py` defines the hybrid GFM/GFL RES converter.
-- `models/external_grid.py` defines the switched external-grid equivalent.
+- `models/external_grid.py` defines the official ideal source and switched
+  external-grid equivalent; the source-measurement PLL belongs to
+  `models/gfm_load.py`.
 - `models/common.py` contains shared symbolic connections and PLL functionality.
 
 After a successful run, inspect:
@@ -233,3 +244,12 @@ After a successful run, inspect:
 The expected workflow is therefore: run `gfm_load_rms_demo.py`, confirm that the simulation converged and reached 8.0 s, inspect the generated plots, and then open `gfm_load_rms_demo.veragrid` when the network or the GUI-friendly model hierarchy needs to be examined interactively.
 
 If a run stops before 8.0 s, its CSV and plots are partial results and should not be interpreted as a completed demonstration. The warning concerning an unavailable or outdated optional GSLV installation does not by itself mean that the RMS simulation failed; the convergence message and final retained time determine whether the run completed.
+
+For construction from the GUI, use
+`vgblock_exports_rms/README.md`. It identifies every official-library model and
+every exported device/component archive, and gives the complete port-to-port
+wiring tables needed to rebuild the RES and GFM load from their smaller
+blocks. For the parallel disturbance, select `Devices → Loads → Constant
+impedance load` from the RMS Dynamic Library. The neighbouring `Load` entry is
+constant power and is not equivalent to the required `P,Q proportional to
+Vm^2` law.

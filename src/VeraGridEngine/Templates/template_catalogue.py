@@ -2051,6 +2051,7 @@ RMS_TEMPLATE_CATALOGUE: dict[str, list[TemplateCatalogueEntry]] = {
     ],
     'Loads': [
         TemplateCatalogueEntry('Load', BlockType.LOAD_RMS, DynamicSimulationMode.RMS, DeviceType.LoadDevice, ('Loads',), 'Static constant-power load RMS model initialized from the solved operating point', '', (DeviceType.LoadDevice,)),
+        TemplateCatalogueEntry('Constant impedance load', BlockType.CONSTANT_IMPEDANCE_LOAD_RMS, DynamicSimulationMode.RMS, DeviceType.LoadDevice, ('Loads',), 'Voltage-dependent RMS load with active and reactive power proportional to the squared terminal-voltage magnitude', 'resistive load impedance admittance P Vm squared voltage dependent', (DeviceType.LoadDevice,)),
         TemplateCatalogueEntry('SFRM UFLS', DynamicDeviceTemplateType.RMS_SFRM_UFLS, DynamicSimulationMode.RMS, DeviceType.LoadDevice, ('Loads',), 'SFRM UFLS complete dynamic-device template', '', (DeviceType.LoadDevice,)),
     ],
     'Shunts': [

@@ -20,9 +20,11 @@ from PySide6.QtCore import QDirIterator, QResource
 from PySide6.QtSvg import QSvgRenderer
 from VeraGrid.Gui.i18n import ApplicationTranslator, read_saved_language
 from VeraGrid.Gui.update_gui_all import update_all_icons
-from VeraGrid.Gui.Main.SubClasses.Scripting.scripting import ScriptingMain
+from VeraGrid.Gui.Main.SubClasses.io import IoMain
+from VeraGrid.Gui.Scripting.scripting import ScriptingWindow
 from VeraGrid.Gui.OperatorsView.operator_view import OperatorView
 from VeraGrid.Gui.messages import yes_no_question
+from VeraGrid.Gui.dialog_lifecycle import is_dialog_available
 import VeraGrid.ThirdParty.qdarktheme as qdarktheme
 from VeraGrid.__version__ import __VeraGrid_VERSION__
 from VeraGridEngine.IO.file_system import get_create_veragrid_folder
@@ -145,7 +147,7 @@ def write_runtime_state_log(window: "VeraGridMainGUI", title: str) -> None:
 # Main Window
 ########################################################################################################################
 
-class VeraGridMainGUI(ScriptingMain):
+class VeraGridMainGUI(IoMain):
     """
     MainGUI
     """
@@ -156,7 +158,8 @@ class VeraGridMainGUI(ScriptingMain):
         """
 
         # create main window
-        ScriptingMain.__init__(self, parent=None)
+        IoMain.__init__(self, parent=None)
+        self.ui.actionScripting.triggered.connect(self.show_scripting_window)
         if translation_controller is not None:
             self.set_translation_controller(translation_controller)
         else:
@@ -165,7 +168,6 @@ class VeraGridMainGUI(ScriptingMain):
         self.setAcceptDrops(True)
 
         self.ui.mainTabWidget.setCurrentIndex(0)
-        self.ui.modelTabWidget.setCurrentIndex(0)
         self.ui.settingsTabWidget.setCurrentIndex(0)
         self.ui.resultsTabWidget.setCurrentIndex(0)
 
@@ -193,9 +195,6 @@ class VeraGridMainGUI(ScriptingMain):
 
         self.modify_ui_options_according_to_the_engine()
 
-        # this is the contingency planner tab, invisible until done
-        self.ui.modelTabWidget.setTabVisible(4, True)
-
         self.clear_results()
 
         self.load_all_config()
@@ -211,6 +210,26 @@ class VeraGridMainGUI(ScriptingMain):
         # global delete function
         self.ui.actionClear_cache.triggered.connect(self.clear_cache)
         self.ui.actionOperator_View.toggled.connect(self.set_operator_view_visible)
+
+    def show_scripting_window(self) -> None:
+        """Open or raise the managed scripting window.
+
+        :return: None.
+        """
+        window: QtWidgets.QMainWindow | QtWidgets.QDialog | None = self.window_manager.get("scripting")
+        if window is None:
+            scripting_window: ScriptingWindow = ScriptingWindow(app=self, parent=self)
+            scripting_window.setFont(self.font())
+            if self.isVisible():
+                scripting_window.resize(self.ui.mainTabWidget.currentWidget().size())
+            else:
+                pass
+            self.ui.dark_mode_checkBox.toggled.connect(scripting_window.recolour_script_editors)
+            scripting_window.recolour_script_editors(self.ui.dark_mode_checkBox.isChecked())
+            window = scripting_window
+        else:
+            pass
+        self.window_manager.show(win=window, key="scripting", delete_on_close=False)
 
     @QtCore.Slot(bool)
     def set_operator_view_visible(self, is_visible: bool) -> None:
@@ -299,15 +318,10 @@ class VeraGridMainGUI(ScriptingMain):
         Function to dispatch what to do when [supr] is pressed
         :return:
         """
-        if self.ui.mainTabWidget.currentIndex() == 0:  # Model
-            if self.ui.modelTabWidget.currentIndex() == 0:  # Diagrams
-                self.delete_selected_diagram_widgets()
-
-            elif self.ui.modelTabWidget.currentIndex() == 1:  # Database
-                self.delete_selected_db_table_objects()
-
-            else:
-                self.show_warning_toast(self.tr("No effect, select diagrams or database"))
+        if self.ui.mainTabWidget.currentWidget() is self.ui.GridSectionTab:
+            self.delete_selected_diagram_widgets()
+        elif self.ui.mainTabWidget.currentWidget() is self.ui.DataTab:
+            self.delete_selected_db_table_objects()
         else:
             self.show_warning_toast(self.tr("No effect, select diagrams or database"))
 
@@ -362,18 +376,41 @@ class VeraGridMainGUI(ScriptingMain):
 
         # save config regardless
         self.save_all_config()
-        ai_stopped: bool = self.shutdown_ai_dialogue_if_available()
-        threads_stopped: bool = self.stop_all_threads()
-
-        if not threads_stopped or not ai_stopped:
+        threads_stopped: bool = self.stop_project_threads()
+        if not threads_stopped or self.is_ai_turn_running():
+            if self.is_ai_turn_running():
+                self.shutdown_ai_dialogue_if_available()
+            else:
+                pass
             event.ignore()
             self.show_warning_toast(
                 self.tr("Some operations are still stopping. Try again after they finish.")
             )
             return
+        else:
+            pass
 
-        self.window_manager.close_all()
-        event.accept()
+        if not self.window_manager.close_all(exclude=self.ai_chat_dialogue):
+            event.ignore()
+            return
+        else:
+            pass
+        if not self.stop_all_threads():
+            event.ignore()
+            self.show_warning_toast(self.tr("Some operations are still stopping. Try again after they finish."))
+            return
+        else:
+            pass
+        if not self.shutdown_ai_dialogue_if_available():
+            event.ignore()
+            self.show_warning_toast(self.tr("Some operations are still stopping. Try again after they finish."))
+            return
+        else:
+            pass
+        if is_dialog_available(self.ai_chat_dialogue) and not self.ai_chat_dialogue.close():
+            event.ignore()
+        else:
+            event.accept()
 
 
 

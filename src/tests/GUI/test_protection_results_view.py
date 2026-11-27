@@ -10,7 +10,7 @@ from PySide6 import QtCore, QtWidgets
 from PySide6.QtCharts import QLineSeries, QScatterSeries
 
 from VeraGrid.Gui.Main.SubClasses.Results.protection_results_handler import ProtectionResultsHandler, ProtectionSplitterInitializer
-from VeraGrid.Gui.gui_functions import get_simulation_tree_icons
+from VeraGrid.Gui.Icons.icon_associations import SIMULATION_ICONS_DICT
 from VeraGrid.Gui.Main.MainWindow import Ui_mainWindow
 from VeraGridEngine.enumerations import DeviceType, SimulationTypes
 from VeraGridEngine.IO.file_open import FileOpen
@@ -69,9 +69,9 @@ def test_protection_case_tree_and_details() -> None:
     assert table.model().headerData(0, QtCore.Qt.Orientation.Vertical) == '0: Result'
     browser.select(case.child(0).child(0).index())
     assert table.model().table.data[0, 8] == float(coordination.results.values_valid[0, 8])
-    icons = get_simulation_tree_icons()
-    assert icons[SimulationTypes.ProtectionCoordination_run].endswith('/protection.png')
-    assert icons[SimulationTypes.ProtectionSequence_run].endswith('/protection_sequence.png')
+
+    assert SIMULATION_ICONS_DICT[SimulationTypes.ProtectionCoordination_run].endswith('/protection.png')
+    assert SIMULATION_ICONS_DICT[SimulationTypes.ProtectionSequence_run].endswith('/protection_sequence.png')
     assert app is not None
 
 

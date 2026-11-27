@@ -6,7 +6,7 @@ from __future__ import annotations
 from uuid import uuid4
 import pandas as pd
 import numpy as np
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import QObject, QThread, Signal, Slot
 from typing import Dict, Union, List, Tuple, Any, Generator
 from collections.abc import Callable
 from warnings import warn
@@ -90,6 +90,7 @@ class GcThread(QThread):
     """
     progress_signal = Signal(float)
     progress_text = Signal(str)
+    completed_signal = Signal()
 
     def __init__(self, driver: DriverTemplate):
         QThread.__init__(self)
@@ -166,6 +167,35 @@ class GcThread(QThread):
         """
         self.__cancel__ = True
         self.driver.cancel()
+
+
+class SimulationCompletion(QObject):
+    """Deliver completion only while the worker still belongs to its session."""
+
+    __slots__ = ('session', 'thread')
+
+    def __init__(self, session: SimulationSession, thread: GcThread) -> None:
+        """Bind a GUI-thread completion to its originating worker.
+
+        :param session: Session that owns the worker.
+        :param thread: Worker whose result is ready.
+        :return: None.
+        """
+        super().__init__(thread)
+        self.session: SimulationSession = session
+        self.thread: GcThread = thread
+
+    @Slot()
+    def deliver(self) -> None:
+        """Ignore completion queued before a session or driver was replaced.
+
+        :return: None.
+        """
+        if (self.session.threads.get(self.thread.tpe, None) is self.thread
+                and self.session.drivers.get(self.thread.tpe, None) is self.thread.driver):
+            self.thread.completed_signal.emit()
+        else:
+            pass
 
 
 class SimulationSession:
@@ -258,7 +288,9 @@ class SimulationSession:
             pass
 
         if post_func is not None:
-            thr.finished.connect(post_func)
+            completion: SimulationCompletion = SimulationCompletion(session=self, thread=thr)
+            thr.completed_signal.connect(post_func)
+            thr.finished.connect(completion.deliver)
         else:
             pass
 

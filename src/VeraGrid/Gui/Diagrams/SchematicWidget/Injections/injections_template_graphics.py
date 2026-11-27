@@ -251,6 +251,8 @@ class NexusSegmentHandleItem(QGraphicsEllipseItem):
             event.accept()
         else:
             delta = event.scenePos() - self._drag_origin_scene_pos
+            delta = self.parent_item.editor.snap_route_segment_delta(self._drag_origin_route_points,
+                                                                      self.segment_index, delta)
             self.parent_item.move_nexus_segment(segment_index=self.segment_index,
                                                 original_points=self._drag_origin_route_points,
                                                 delta_x=delta.x(),
@@ -322,7 +324,8 @@ class NexusVertexHandleItem(QGraphicsRectItem):
         :param event: Mouse event.
         :return: ``None``.
         """
-        self.parent_item.move_nexus_vertex(vertex_index=self.vertex_index, scene_pos=event.scenePos())
+        self.parent_item.move_nexus_vertex(vertex_index=self.vertex_index,
+                                          scene_pos=self.parent_item.editor.snap_scene_position(event.scenePos()))
         event.accept()
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
@@ -379,7 +382,8 @@ class NexusEndpointHandleItem(QGraphicsEllipseItem):
         :param event: Mouse event.
         :return: ``None``.
         """
-        self.parent_item.move_nexus_endpoint_alignment(endpoint=self.endpoint, scene_pos=event.scenePos())
+        self.parent_item.move_nexus_endpoint_alignment(endpoint=self.endpoint,
+                                                       scene_pos=self.parent_item.editor.snap_scene_position(event.scenePos()))
         event.accept()
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:

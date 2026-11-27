@@ -22,7 +22,9 @@ from PySide6 import QtWidgets
 import VeraGridEngine as vge
 import VeraGrid.Gui.GridReduce.grid_reduce as grid_reduce_module
 from VeraGrid.Gui.AboutDialogue.about_dialogue import AboutDialogueGuiGUI
-from VeraGrid.Gui.AiAgent.ai_chat_dialogue import AiChatDialogue
+from VeraGrid.Gui.AiAgent.ai_chat_dialogue import (AiChatDialogue, AiSimulationCommand, AiTurnWorker,
+                                                  DirectSimulationAnalysisRequest)
+from VeraGrid.AI import ApprovalPolicy, ToolRegistry
 from VeraGrid.Gui.Analysis.AnalysisDialogue import GridAnalysisGUI
 from VeraGrid.Gui.CatalogueElementsDialogue.catalogue_elements_dialogue import CatalogueElementsSelectionDialogue
 from VeraGrid.Gui.ContingencyPlanner.contingency_planner_dialogue import ContingencyPlannerGUI
@@ -1241,6 +1243,25 @@ def build_dialog_for_smoke(target: DialogSmokeTarget, context: DialogSmokeContex
         raise AssertionError(f"Unhandled smoke target {target}")
 
     return dialog
+
+
+def test_ai_cancellation_before_worker_start(qt_app: QtWidgets.QApplication) -> None:
+    """Keep a cancellation requested after queuing and before worker execution.
+
+    :param qt_app: Shared Qt application.
+    :return: None.
+    """
+    worker: AiTurnWorker = AiTurnWorker()
+    registry: ToolRegistry = ToolRegistry(ApprovalPolicy(require_mutating=True, require_destructive=True))
+    request: DirectSimulationAnalysisRequest = DirectSimulationAnalysisRequest(
+        tool_registry=registry, base_history=list(), user_message='Run power flow',
+        simulation_command=AiSimulationCommand.POWER_FLOW)
+    completed: QtTest.QSignalSpy = QtTest.QSignalSpy(worker.direct_simulation_analysis_completed)
+    worker.prepare_request()
+    worker.request_cancellation()
+    worker.run_direct_simulation_analysis(request)
+    assert completed.count() == 1
+    assert completed.at(0)[0].error_message == 'Generation stopped.'
 
 
 def close_dialog_for_smoke(dialog: QtWidgets.QWidget,

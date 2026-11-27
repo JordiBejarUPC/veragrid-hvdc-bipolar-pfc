@@ -11,7 +11,7 @@ from typing import Dict, List, Optional, Sequence
 
 from PySide6 import QtCore, QtGui
 
-from VeraGrid.Gui.Icons.icon_associations import device_type_icons
+from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT, CATEGORY_ICONS_DICT
 from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
@@ -2336,7 +2336,7 @@ def set_library_branch_icon(item: QtGui.QStandardItem, branch_label: str) -> Non
     :param branch_label: Branch text shown in the library tree.
     :return: None.
     """
-    icon_path: str | None = device_type_icons.get(branch_label, None)
+    icon_path: str | None = CATEGORY_ICONS_DICT.get(branch_label, None)
     if icon_path is None:
         if branch_label == "Basic":
             icon_path = ":/Icons/icons/Catalogue.png"
@@ -2389,19 +2389,19 @@ def set_library_item_icon(item: QtGui.QStandardItem, payload: object) -> None:
         else:
             item.setIcon(derivative_icon)
     elif isinstance(payload, FmuTemplate):
-        item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.FmuTemplateDevice.value]))
+        item.setIcon(QtGui.QIcon(DEV_ICONS_DICT[DeviceType.FmuTemplateDevice]))
     elif isinstance(payload, RmsModelTemplate):
-        item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.RmsModelTemplateDevice.value]))
+        item.setIcon(QtGui.QIcon(DEV_ICONS_DICT[DeviceType.RmsModelTemplateDevice]))
     elif isinstance(payload, InternationalStandardTemplateDescriptor):
-        item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.RmsModelTemplateDevice.value]))
+        item.setIcon(QtGui.QIcon(DEV_ICONS_DICT[DeviceType.RmsModelTemplateDevice]))
     elif isinstance(payload, LibraryDeviceTemplateSpec):
-        icon_path: str | None = device_type_icons.get(payload.device_type.value, None)
+        icon_path: str | None = DEV_ICONS_DICT.get(payload.device_type, None)
         if icon_path is not None:
             item.setIcon(QtGui.QIcon(icon_path))
         elif payload.mode == DynamicSimulationMode.RMS:
-            item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.RmsModelTemplateDevice.value]))
+            item.setIcon(QtGui.QIcon(DEV_ICONS_DICT[DeviceType.RmsModelTemplateDevice]))
         else:
-            item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.EmtModelTemplateDevice.value]))
+            item.setIcon(QtGui.QIcon(DEV_ICONS_DICT[DeviceType.EmtModelTemplateDevice]))
     elif isinstance(
             payload,
             (
@@ -2411,7 +2411,7 @@ def set_library_item_icon(item: QtGui.QStandardItem, payload: object) -> None:
                 ProceduralBlockTemplateDescriptor,
             ),
     ):
-        item.setIcon(QtGui.QIcon(device_type_icons[DeviceType.EmtModelTemplateDevice.value]))
+        item.setIcon(QtGui.QIcon(DEV_ICONS_DICT[DeviceType.EmtModelTemplateDevice]))
     elif isinstance(payload, BlockType):
         if payload == BlockType.FROM_GOTO:
             item.setIcon(QtGui.QIcon(":/Icons/icons/tree.png"))

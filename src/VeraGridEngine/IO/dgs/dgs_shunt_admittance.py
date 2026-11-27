@@ -27,6 +27,12 @@ def get_elmshnt_step_admittance(element: ElmShnt, frequency: float, logger: Logg
     :param logger: Import diagnostics for invalid explicit electrical data.
     :return: Positive-sequence step admittance in siemens, or None for legacy exports.
     """
+    # An unspecified connection cannot determine the phase scaling of components.
+    if element.ctech is None:
+        logger.add_warning('ElmShnt connection is unknown; using available rated power', device=element.loc_name)
+        return None
+    else:
+        pass
     # Missing component columns select the existing rating-based legacy conversion.
     if element.shtype not in tuple(DgsShuntTopology):
         return None

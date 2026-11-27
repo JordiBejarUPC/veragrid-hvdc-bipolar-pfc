@@ -45,6 +45,7 @@ from VeraGridEngine.IO.veragrid.catalogue import save_catalogue, load_catalogue
 from VeraGridEngine.Compilers.Gslv.activation import install_gslv_license
 from VeraGrid.Gui.CatalogueElementsDialogue.catalogue_elements_dialogue import CatalogueElementsSelectionDialogue
 from VeraGrid.Gui.FmuTemplateEditor.fmu_template_editor import FmuTemplateEditorDialog
+from VeraGrid.Gui.Icons.icon_associations import SIMULATION_ICONS_DICT
 from VeraGrid.Gui.ManufacturerNativeImporter.manufacturer_native_importer import ManufacturerNativeImporterDialog
 from VeraGrid.Gui.SymbolicBlockTemplateEditor.symbolic_block_template_editor import (
     SymbolicBlockTemplateEditorDialog,
@@ -64,7 +65,6 @@ def get_session_tree_icon_map(session_data_dict: Dict[str, Dict[str, List[str]]]
     :param session_data_dict: Persisted session tree data.
     :return: Icon map keyed by persisted study name strings.
     """
-    simulation_icons: Dict[SimulationTypes, str] = gf.get_simulation_tree_icons()
     icon_map: Dict[str, str] = dict()
     studies: Dict[str, List[str]]
     study_name: str
@@ -77,7 +77,7 @@ def get_session_tree_icon_map(session_data_dict: Dict[str, Dict[str, List[str]]]
             except ValueError:
                 pass
             else:
-                icon_path: str | None = simulation_icons.get(simulation_type, None)
+                icon_path: str | None = SIMULATION_ICONS_DICT.get(simulation_type, None)
                 if icon_path is not None:
                     icon_map[study_name] = icon_path
                 else:
@@ -142,6 +142,8 @@ class IoMain(ScenariosMain):
         self.remote_database_baseline_multiverse: MultiVerse | None = None
         self._pending_remote_database_context: dict[str, object] | None = None
         self._temporary_remote_download_paths: list[str] = list()
+        self._file_open_finishing: bool = False
+        self._file_open_callback: Callable[[], None] | None = None
 
         # actions
         self.ui.actionNew_project.triggered.connect(self.new_project)
@@ -416,6 +418,25 @@ class IoMain(ScenariosMain):
         :return: ``True`` when the project was replaced; ``False`` when an open
             dynamic editor cancelled the replacement.
         """
+        if self.is_ai_turn_running():
+            self.show_warning_toast(self.tr("Wait until the AI operation finishes before replacing the project."))
+            return False
+        else:
+            pass
+
+        if any(operation in self.stuff_running_now for operation in
+               (SimulationTypes.FileOpen, SimulationTypes.FileSave, SimulationTypes.ExportAll)):
+            self.show_warning_toast(self.tr("Wait until file operations finish before replacing the project."))
+            return False
+        else:
+            pass
+
+        if self.stop_project_threads():
+            pass
+        else:
+            self.show_warning_toast(self.tr("Some operations are still stopping. Try again after they finish."))
+            return False
+
         # Dynamic editors retain direct references to their circuit, devices,
         # symbolic blocks and working copies. Close the complete detachable
         # workspace family before invalidating those project-owned objects.
@@ -425,12 +446,6 @@ class IoMain(ScenariosMain):
         if dynamic_editors_closed:
             pass
         else:
-            return False
-
-        if self.stop_all_threads():
-            pass
-        else:
-            self.show_warning_toast(self.tr("Some operations are still stopping. Try again after they finish."))
             return False
 
         # clear the circuit model
@@ -884,6 +899,12 @@ class IoMain(ScenariosMain):
             extensions such as ``.xml`` or ``.zip`` open one selector dialogue.
         :return: None.
         """
+        if (self._file_open_finishing or SimulationTypes.FileOpen in self.stuff_running_now
+                or (self.open_file_thread_object is not None and self.open_file_thread_object.isRunning())):
+            self.show_warning_toast(self.tr("A file is already being opened. Wait until it finishes."))
+            return
+        else:
+            pass
         normalized_filenames: List[str]
         if isinstance(filenames, str):
             normalized_filenames = [filenames]
@@ -956,10 +977,8 @@ class IoMain(ScenariosMain):
             self.open_file_thread_object.progress_text.connect(self.ui.progress_label.setText)
             self.open_file_thread_object.finished.connect(self.UNLOCK)
 
-            if post_function is None:
-                self.open_file_thread_object.finished.connect(self.post_open_file)
-            else:
-                self.open_file_thread_object.finished.connect(post_function)
+            self._file_open_callback = self.post_open_file if post_function is None else post_function
+            self.open_file_thread_object.finished.connect(self.finish_file_open)
 
             # thread start
             self.open_file_thread_object.start()
@@ -969,6 +988,22 @@ class IoMain(ScenariosMain):
 
             # register thread
             self.stuff_running_now.append(SimulationTypes.FileOpen)
+
+    def finish_file_open(self) -> None:
+        """Finish loading without allowing a nested dialog to start another open.
+
+        :return: None.
+        """
+        self._file_open_finishing = True
+        callback: Callable[[], None] | None = self._file_open_callback
+        self._file_open_callback = None
+        try:
+            if callback is not None:
+                callback()
+            else:
+                pass
+        finally:
+            self._file_open_finishing = False
 
     def post_open_file(self) -> None:
         """
@@ -996,8 +1031,7 @@ class IoMain(ScenariosMain):
                 else:
                     self.show_info_toast(
                         self.tr(
-                            "The file was loaded but the current project was kept "
-                            "because closing a dynamic editor was cancelled."
+                            "The file was loaded but the current project was kept."
                         )
                     )
                     return
@@ -1588,6 +1622,13 @@ class IoMain(ScenariosMain):
         :return: None.
         """
 
+        if (SimulationTypes.ExportAll in self.stuff_running_now
+                or (self.export_all_thread_object is not None and self.export_all_thread_object.isRunning())):
+            self.show_warning_toast(self.tr("A results export is already running."))
+            return
+        else:
+            pass
+
         available_results = self.get_available_drivers()
 
         if len(available_results) > 0:
@@ -1751,7 +1792,11 @@ class IoMain(ScenariosMain):
         """
         if isinstance(self, QtWidgets.QWidget):
             dlg = CatalogueElementsSelectionDialogue(parent=self, circuit=self.circuit)
-            exec_dialog_safely(dialog=dlg)
+            if exec_dialog_safely(dialog=dlg):
+                self.refresh_catalogue_dependent_views()
+                self.show_info_toast(self.tr("Catalogue added!"))
+            else:
+                pass
             return None
 
         self.refresh_catalogue_dependent_views()

@@ -7227,7 +7227,7 @@ def test_graphical_routed_limit_cable_binds_the_limit_input_by_name_and_keeps_th
     (
         (list(("ElmVsc*",)), True),
         (list(("ElmComp*",)), True),
-        (list(("ElmPvsys*",)), False),
+        (list(("ElmPvsys*",)), True),
         (list(("ElmCom*",)), False),
         (list(), False),
     ),

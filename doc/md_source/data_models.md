@@ -46,6 +46,7 @@
 |emt_fmu_import_config   |str                      |       |False    |         |Serialized FMU Co-Simulation EMT configuration                                                      |False      |       |
 |rms_fmu_me_import_config|str                      |       |False    |         |Serialized FMU Model Exchange RMS configuration                                                     |False      |       |
 |emt_fmu_me_import_config|str                      |       |False    |         |Serialized FMU Model Exchange EMT configuration                                                     |False      |       |
+|harmonic_spectrum       |Harmonic spectrum        |       |False    |         |Harmonic current spectrum associated with this injection.                                           |False      |       |
 |bus                     |Bus                      |       |False    |         |Connection bus                                                                                      |False      |       |
 |active                  |bool                     |       |False    |         |Is the load active?                                                                                 |True       |       |
 |color                   |str                      |       |False    |         |Color to paint the element in the map diagram                                                       |False      |       |
@@ -378,6 +379,7 @@
 |emt_fmu_import_config   |str                     |            |False    |         |Serialized FMU Co-Simulation EMT configuration                                                                                                               |False      |       |
 |rms_fmu_me_import_config|str                     |            |False    |         |Serialized FMU Model Exchange RMS configuration                                                                                                              |False      |       |
 |emt_fmu_me_import_config|str                     |            |False    |         |Serialized FMU Model Exchange EMT configuration                                                                                                              |False      |       |
+|harmonic_spectrum       |Harmonic spectrum       |            |False    |         |Harmonic current spectrum associated with this injection.                                                                                                    |False      |       |
 |bus                     |Bus                     |            |False    |         |Connection bus                                                                                                                                               |False      |       |
 |active                  |bool                    |            |False    |         |Is the load active?                                                                                                                                          |True       |       |
 |color                   |str                     |            |False    |         |Color to paint the element in the map diagram                                                                                                                |False      |       |
@@ -474,6 +476,7 @@
 |emt_fmu_import_config   |str                     |     |False    |         |Serialized FMU Co-Simulation EMT configuration                                                      |False      |       |
 |rms_fmu_me_import_config|str                     |     |False    |         |Serialized FMU Model Exchange RMS configuration                                                     |False      |       |
 |emt_fmu_me_import_config|str                     |     |False    |         |Serialized FMU Model Exchange EMT configuration                                                     |False      |       |
+|harmonic_spectrum       |Harmonic spectrum       |     |False    |         |Harmonic current spectrum associated with this injection.                                           |False      |       |
 |bus                     |Bus                     |     |False    |         |Connection bus                                                                                      |False      |       |
 |active                  |bool                    |     |False    |         |Is the load active?                                                                                 |True       |       |
 |color                   |str                     |     |False    |         |Color to paint the element in the map diagram                                                       |False      |       |
@@ -683,6 +686,7 @@
 |device_name      |str               |    |False    |         |Device name                                             |False      |       |
 |device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
 |block            |DaeBlock          |    |False    |         |DAE block                                               |False      |       |
+|is_user_defined  |bool              |    |False    |         |Whether the template was imported by the user           |False      |       |
 
 
 ### ExternalGrid
@@ -712,6 +716,7 @@
 |emt_fmu_import_config   |str                     |       |False    |         |Serialized FMU Co-Simulation EMT configuration                                                      |False      |       |
 |rms_fmu_me_import_config|str                     |       |False    |         |Serialized FMU Model Exchange RMS configuration                                                     |False      |       |
 |emt_fmu_me_import_config|str                     |       |False    |         |Serialized FMU Model Exchange EMT configuration                                                     |False      |       |
+|harmonic_spectrum       |Harmonic spectrum       |       |False    |         |Harmonic current spectrum associated with this injection.                                           |False      |       |
 |bus                     |Bus                     |       |False    |         |Connection bus                                                                                      |False      |       |
 |active                  |bool                    |       |False    |         |Is the load active?                                                                                 |True       |       |
 |color                   |str                     |       |False    |         |Color to paint the element in the map diagram                                                       |False      |       |
@@ -988,6 +993,7 @@
 |emt_fmu_import_config   |str                      |       |False    |         |Serialized FMU Co-Simulation EMT configuration                                                      |False      |       |
 |rms_fmu_me_import_config|str                      |       |False    |         |Serialized FMU Model Exchange RMS configuration                                                     |False      |       |
 |emt_fmu_me_import_config|str                      |       |False    |         |Serialized FMU Model Exchange EMT configuration                                                     |False      |       |
+|harmonic_spectrum       |Harmonic spectrum        |       |False    |         |Harmonic current spectrum associated with this injection.                                           |False      |       |
 |bus                     |Bus                      |       |False    |         |Connection bus                                                                                      |False      |       |
 |active                  |bool                     |       |False    |         |Is the load active?                                                                                 |True       |       |
 |color                   |str                      |       |False    |         |Color to paint the element in the map diagram                                                       |False      |       |
@@ -1052,6 +1058,21 @@
 |srap_enabled            |bool                     |       |False    |         |Is the unit available for SRAP participation?                                                       |True       |       |
 |tpe                     |enum GeneratorType       |       |False    |         |Machine type of the generator.                                                                      |False      |       |
 |is_static_generator     |bool                     |       |False    |         |Use the static generator short-circuit model.                                                       |False      |       |
+
+
+### HarmonicSpectrum
+
+|      name       |   class_type   |unit|mandatory|max_chars|                           descriptions                            |has_profile|comment|
+|-----------------|----------------|----|---------|---------|-------------------------------------------------------------------|-----------|-------|
+|idtag            |str             |    |False    |         |Unique ID                                                          |False      |       |
+|name             |str             |    |False    |         |Name of the device.                                                |False      |       |
+|code             |str             |    |False    |         |Secondary ID                                                       |False      |       |
+|rdfid            |str             |    |False    |         |RDF ID for further compatibility                                   |False      |       |
+|action           |enum ActionType |    |False    |         |Object action to perform. Only used for model merging.             |False      |       |
+|selected_to_merge|bool            |    |False    |         |Whether this object should be applied during diff merge.           |False      |       |
+|comment          |str             |    |False    |         |User comment                                                       |False      |       |
+|diff_changes     |MergeInformation|    |False    |         |                                                                   |False      |       |
+|entries          |str             |    |False    |         |Semicolon-separated order, magnitude (pu), angle (degrees) entries.|False      |       |
 
 
 ### HvdcLine
@@ -1302,6 +1323,7 @@
 |emt_fmu_import_config   |str                     |     |False    |         |Serialized FMU Co-Simulation EMT configuration                                                      |False      |       |
 |rms_fmu_me_import_config|str                     |     |False    |         |Serialized FMU Model Exchange RMS configuration                                                     |False      |       |
 |emt_fmu_me_import_config|str                     |     |False    |         |Serialized FMU Model Exchange EMT configuration                                                     |False      |       |
+|harmonic_spectrum       |Harmonic spectrum       |     |False    |         |Harmonic current spectrum associated with this injection.                                           |False      |       |
 |bus                     |Bus                     |     |False    |         |Connection bus                                                                                      |False      |       |
 |active                  |bool                    |     |False    |         |Is the load active?                                                                                 |True       |       |
 |color                   |str                     |     |False    |         |Color to paint the element in the map diagram                                                       |False      |       |
@@ -2041,6 +2063,7 @@
 |device_name      |str               |    |False    |         |Device name                                             |False      |       |
 |device           |PhysicalDeviceType|    |False    |         |Device name                                             |False      |       |
 |block            |DaeBlock          |    |False    |         |DAE block                                               |False      |       |
+|is_user_defined  |bool              |    |False    |         |Whether the template was imported by the user           |False      |       |
 
 
 ### SequenceLineType
@@ -2197,6 +2220,7 @@
 |emt_fmu_import_config   |str                     |     |False    |         |Serialized FMU Co-Simulation EMT configuration                                                      |False      |       |
 |rms_fmu_me_import_config|str                     |     |False    |         |Serialized FMU Model Exchange RMS configuration                                                     |False      |       |
 |emt_fmu_me_import_config|str                     |     |False    |         |Serialized FMU Model Exchange EMT configuration                                                     |False      |       |
+|harmonic_spectrum       |Harmonic spectrum       |     |False    |         |Harmonic current spectrum associated with this injection.                                           |False      |       |
 |bus                     |Bus                     |     |False    |         |Connection bus                                                                                      |False      |       |
 |active                  |bool                    |     |False    |         |Is the load active?                                                                                 |True       |       |
 |color                   |str                     |     |False    |         |Color to paint the element in the map diagram                                                       |False      |       |
@@ -2260,6 +2284,7 @@
 |emt_fmu_import_config   |str                            |     |False    |         |Serialized FMU Co-Simulation EMT configuration                                                      |False      |       |
 |rms_fmu_me_import_config|str                            |     |False    |         |Serialized FMU Model Exchange RMS configuration                                                     |False      |       |
 |emt_fmu_me_import_config|str                            |     |False    |         |Serialized FMU Model Exchange EMT configuration                                                     |False      |       |
+|harmonic_spectrum       |Harmonic spectrum              |     |False    |         |Harmonic current spectrum associated with this injection.                                           |False      |       |
 |bus                     |Bus                            |     |False    |         |Connection bus                                                                                      |False      |       |
 |active                  |bool                           |     |False    |         |Is the load active?                                                                                 |True       |       |
 |color                   |str                            |     |False    |         |Color to paint the element in the map diagram                                                       |False      |       |

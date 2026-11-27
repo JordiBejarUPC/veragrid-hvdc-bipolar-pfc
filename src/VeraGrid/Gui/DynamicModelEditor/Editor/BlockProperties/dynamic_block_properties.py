@@ -5215,6 +5215,7 @@ def _get_documentation_relative_path(block_type_name: str, block_name: str) -> s
         (BlockType.VSC_DC_LINK_RMS, "vsc_dc_link.md"),
         (BlockType.DC_LINE_RMS, "dc_line.md"),
         (BlockType.VOLTAGE_SOURCE_RMS, "voltage_source.md"),
+        (BlockType.CONSTANT_IMPEDANCE_LOAD_RMS, "constant_impedance_load.md"),
     ))
     native_type: BlockType | None = BlockType.__members__.get(normalized, None)
     rms_page: str | None = rms_pages.get(native_type, None) if native_type is not None else None

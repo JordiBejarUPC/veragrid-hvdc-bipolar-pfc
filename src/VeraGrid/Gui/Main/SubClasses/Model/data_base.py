@@ -36,6 +36,7 @@ from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safe
 from VeraGrid.Gui.Visualization.visualization import NativeColorMap
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.FmuTemplateEditor.fmu_template_editor import FmuTemplateEditorDialog
+from VeraGrid.Gui.DeviceEditors.HarmonicSpectrumEditor.harmonic_spectrum_editor import HarmonicSpectrumEditor
 from VeraGrid.Gui.ManufacturerNativeImporter.manufacturer_native_importer import ManufacturerNativeImporterDialog
 from VeraGrid.Gui.SystemScaler.system_scaler import SystemScaler
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget, generate_map_diagram
@@ -46,7 +47,7 @@ from VeraGrid.Gui.SubstationDesigner.substation_designer import SubstationDesign
 from VeraGrid.Gui.general_dialogues import (LogsDialogue, CustomQuestionDialogue, CheckListDialogue,
                                             NewConnectedDeviceDialogue, DeviceSelectorDialogue, InputNumberDialogue)
 from VeraGrid.Gui.DeviceEditors.device_editor_factory import build_device_editor_dialog
-from VeraGrid.Gui.Icons.icon_associations import device_type_icons
+from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT
 
 
 class DataBaseTableMain(DiagramsMain):
@@ -92,6 +93,7 @@ class DataBaseTableMain(DiagramsMain):
                 (PrpCat.TP, ":/Icons/icons/automatic_layout.png"),
                 (PrpCat.PF, ":/Icons/icons/pf.png"),
                 (PrpCat.PF3, ":/Icons/icons/pf3.png"),
+                (PrpCat.Harmonics, ":/Icons/icons/harmonics_3ph.png"),
                 (PrpCat.SC, ":/Icons/icons/short_circuit.png"),
                 (PrpCat.OPF, ":/Icons/icons/dcopf.png"),
                 (PrpCat.CON, ":/Icons/icons/otdf.png"),
@@ -192,7 +194,7 @@ class DataBaseTableMain(DiagramsMain):
                 device_item.setEditable(False)
                 device_item.setData(device_type, QtCore.Qt.ItemDataRole.UserRole)
 
-                icon_path: str | None = device_type_icons.get(device_type.value, None)
+                icon_path: str | None = DEV_ICONS_DICT.get(device_type, None)
                 if icon_path is not None:
                     icon: QtGui.QIcon = QtGui.QIcon()
                     icon.addPixmap(QtGui.QPixmap(icon_path))
@@ -250,9 +252,12 @@ class DataBaseTableMain(DiagramsMain):
 
         filter_prop = self.ui.dbFilterComboBox.currentData()
 
+        # Spectrum points are edited in the dedicated table, not as serialized text.
+        property_list = [prop for prop in template_elm.property_list
+                         if elm_type != DeviceType.HarmonicSpectrumDevice or prop.name != 'entries']
         mdl = ObjectsModel(
             objects=elements,
-            property_list=list(template_elm.property_list),
+            property_list=property_list,
             time_index=self.get_db_slider_index(),
             scn_idx=self.get_time_series_scn_idx(),
             parent=self.ui.dataStructureTableView,
@@ -1815,6 +1820,10 @@ class DataBaseTableMain(DiagramsMain):
                 obj = dev.SequenceLineType(name=name)
                 self.circuit.add_sequence_line(obj)
 
+            elif elm_type == DeviceType.HarmonicSpectrumDevice:
+                name = f'Harmonic spectrum {len(self.circuit.harmonic_spectra) + 1}'
+                self.circuit.add_element(dev.HarmonicSpectrum(name=name))
+
             elif elm_type == DeviceType.WireDevice:
 
                 name = f'Wire {len(self.circuit.wire_types) + 1}'
@@ -1980,7 +1989,13 @@ class DataBaseTableMain(DiagramsMain):
         :return: None.
         """
         # Route the device through the same specialized editors used by database-row editing.
-        if elm.device_type == DeviceType.OverheadLineTypeDevice:
+        if isinstance(elm, dev.HarmonicSpectrum):
+            spectrum_editor: HarmonicSpectrumEditor = HarmonicSpectrumEditor(spectrum=elm, parent=self)
+            if exec_dialog_safely(dialog=spectrum_editor):
+                self.view_objects_data()
+            else:
+                pass
+        elif elm.device_type == DeviceType.OverheadLineTypeDevice:
             tower_builder_window: TowerBuilderGUI = TowerBuilderGUI(
                 tower=elm,
                 wires_catalogue=self.circuit.wire_types

@@ -2902,6 +2902,7 @@ class PrpCat(Enum):
     TP = 'Topology'
     PF = 'Power flow'
     PF3 = 'Power flow (unbalanced)'
+    Harmonics = 'Harmonics'
     SC = "Short Circuit"
     OPF = 'Optimal Power flow'
     CON = "Contingencies"
@@ -3075,6 +3076,7 @@ class DeviceType(Enum):
     IfMeasurementDevice = 'If Measurement'
     ItMeasurementDevice = 'It Measurement'
 
+    HarmonicSpectrumDevice = 'Harmonic spectrum'
     WireDevice = 'Wire'
     UndergroundCableTypeDevice = 'Underground cable'
     DcCableTypeDevice = 'DC cable type'
@@ -3406,6 +3408,7 @@ class StudyResultsType(Enum):
     Types of simulation results
     """
     PowerFlow = 'PowerFlow'
+    Harmonics3phase = 'Harmonics3phase'
     PowerFlowTimeSeries = 'PowerFlowTimeSeries'
     OptimalPowerFlow = 'PowerFlow'
     OptimalPowerFlowTimeSeries = 'PowerFlowTimeSeries'
@@ -3957,6 +3960,50 @@ class ResultTypes(Enum):
     """
     ResultTypes
     """
+    HarmonicVoltageMagnitude = 'Harmonic voltage magnitude'
+    HarmonicVoltageAngle = 'Harmonic voltage angle'
+    HarmonicCurrentFromMagnitude = 'Harmonic branch current from'
+    HarmonicCurrentToMagnitude = 'Harmonic branch current to'
+    HarmonicCurrentFromAngle = 'Harmonic branch current angle from'
+    HarmonicCurrentToAngle = 'Harmonic branch current angle to'
+    HarmonicCurrentFromTHD = 'Harmonic branch current THD from'
+    HarmonicCurrentToTHD = 'Harmonic branch current THD to'
+    HarmonicVoltageTHD = 'Harmonic voltage THD'
+    HarmonicVoltageMagnitudeN = 'Harmonic voltage magnitude (N)'
+    HarmonicVoltageMagnitudeA = 'Harmonic voltage magnitude (A)'
+    HarmonicVoltageMagnitudeB = 'Harmonic voltage magnitude (B)'
+    HarmonicVoltageMagnitudeC = 'Harmonic voltage magnitude (C)'
+    HarmonicVoltageAngleN = 'Harmonic voltage angle (N)'
+    HarmonicVoltageAngleA = 'Harmonic voltage angle (A)'
+    HarmonicVoltageAngleB = 'Harmonic voltage angle (B)'
+    HarmonicVoltageAngleC = 'Harmonic voltage angle (C)'
+    HarmonicCurrentFromMagnitudeN = 'Harmonic branch current from (N)'
+    HarmonicCurrentFromMagnitudeA = 'Harmonic branch current from (A)'
+    HarmonicCurrentFromMagnitudeB = 'Harmonic branch current from (B)'
+    HarmonicCurrentFromMagnitudeC = 'Harmonic branch current from (C)'
+    HarmonicCurrentToMagnitudeN = 'Harmonic branch current to (N)'
+    HarmonicCurrentToMagnitudeA = 'Harmonic branch current to (A)'
+    HarmonicCurrentToMagnitudeB = 'Harmonic branch current to (B)'
+    HarmonicCurrentToMagnitudeC = 'Harmonic branch current to (C)'
+    HarmonicCurrentFromAngleN = 'Harmonic branch current angle from (N)'
+    HarmonicCurrentFromAngleA = 'Harmonic branch current angle from (A)'
+    HarmonicCurrentFromAngleB = 'Harmonic branch current angle from (B)'
+    HarmonicCurrentFromAngleC = 'Harmonic branch current angle from (C)'
+    HarmonicCurrentToAngleN = 'Harmonic branch current angle to (N)'
+    HarmonicCurrentToAngleA = 'Harmonic branch current angle to (A)'
+    HarmonicCurrentToAngleB = 'Harmonic branch current angle to (B)'
+    HarmonicCurrentToAngleC = 'Harmonic branch current angle to (C)'
+    HarmonicCurrentFromTHDN = 'Harmonic branch current THD from (N)'
+    HarmonicCurrentFromTHDA = 'Harmonic branch current THD from (A)'
+    HarmonicCurrentFromTHDB = 'Harmonic branch current THD from (B)'
+    HarmonicCurrentFromTHDC = 'Harmonic branch current THD from (C)'
+    HarmonicCurrentToTHDN = 'Harmonic branch current THD to (N)'
+    HarmonicCurrentToTHDA = 'Harmonic branch current THD to (A)'
+    HarmonicCurrentToTHDB = 'Harmonic branch current THD to (B)'
+    HarmonicCurrentToTHDC = 'Harmonic branch current THD to (C)'
+    HarmonicVoltageTHDA = 'Harmonic voltage THD (A)'
+    HarmonicVoltageTHDB = 'Harmonic voltage THD (B)'
+    HarmonicVoltageTHDC = 'Harmonic voltage THD (C)'
     # Power flow
     BusActivePower = 'P: Active power'
 
@@ -4244,9 +4291,18 @@ class ResultTypes(Enum):
     SddpStageWaterValue = 'SDDP stage water value'
     SddpStageBatteryValue = 'SDDP stage battery value'
     SddpBidCurves = 'SDDP bid curves'
-    SddpScenarioFluidLevelFan = 'SDDP scenario fluid level fan (P10/P50/P90)'
-    SddpScenarioWaterValueFan = 'SDDP scenario water value fan (P10/P50/P90)'
-    SddpScenarioBatteryEnergyFan = 'SDDP scenario battery energy fan (P10/P50/P90)'
+    SddpScenarioFluidLevelP10 = 'SDDP scenario fluid level P10'
+    SddpScenarioFluidLevelP50 = 'SDDP scenario fluid level P50'
+    SddpScenarioFluidLevelP90 = 'SDDP scenario fluid level P90'
+    SddpScenarioFluidLevelMean = 'SDDP scenario fluid level Mean'
+    SddpScenarioWaterValueP10 = 'SDDP scenario water value P10'
+    SddpScenarioWaterValueP50 = 'SDDP scenario water value P50'
+    SddpScenarioWaterValueP90 = 'SDDP scenario water value P90'
+    SddpScenarioWaterValueMean = 'SDDP scenario water value Mean'
+    SddpScenarioBatteryEnergyP10 = 'SDDP scenario battery energy P10'
+    SddpScenarioBatteryEnergyP50 = 'SDDP scenario battery energy P50'
+    SddpScenarioBatteryEnergyP90 = 'SDDP scenario battery energy P90'
+    SddpScenarioBatteryEnergyMean = 'SDDP scenario battery energy Mean'
 
     # OPF plots
     OpfBalancePlot = "Balance plot"
@@ -4531,6 +4587,7 @@ class SimulationTypes(Enum):
     TemplateDriver = 'Template'
     PowerFlow_run = 'Power flow'
     PowerFlow3ph_run = 'Power flow 3ph'
+    Harmonics3phase_run = 'Harmonics 3ph'
     PowerFlowTimeSeries3ph_run = 'Power flow time series 3ph'
     StateEstimation_run = 'State estimation'
     ShortCircuit_run = 'Short circuit'
@@ -5742,6 +5799,7 @@ class ParamPowerFlowReferenceType(Enum):
     transformer_winding1_rated_voltage_ll_kv = "transformer_winding1_rated_voltage_ll_kv"
     transformer_winding2_rated_voltage_ll_kv = "transformer_winding2_rated_voltage_ll_kv"
     transformer_connection_clock = "transformer_connection_clock"
+    transformer_clock_phase = "transformer_clock_phase"
     transformer_open_circuit_current_pct = "transformer_open_circuit_current_pct"
     transformer_open_circuit_loss_kw = "transformer_open_circuit_loss_kw"
     transformer_short_circuit_voltage_pct = "transformer_short_circuit_voltage_pct"
@@ -6809,6 +6867,7 @@ class BlockType(Enum):
     EXCITER_RMS = "EXCITER_RMS"
     LINE_RMS = "Line_RMS"
     LOAD_RMS = "Load_RMS"
+    CONSTANT_IMPEDANCE_LOAD_RMS = "Constant_impedance_load_RMS"
     GFL_VSC_RMS = "GFL_VSC_RMS"
     DC_PV_SOURCE_RMS = "DC_PV_SOURCE_RMS"
     PLL_TRANSFORM_RMS = "Pll_transform_rms"

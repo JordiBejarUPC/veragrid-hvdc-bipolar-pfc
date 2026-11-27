@@ -410,6 +410,10 @@ def __multi_island_pf_nc_limited_support_3ph(nc: NumericalCircuit,
                 hvdc_idx=island.hvdc_data.original_idx,
                 vsc_idx=island.vsc_data.original_idx
             )
+            if solution.generator_q_total is not None:
+                results.gen_q_total[island.generator_data.original_idx] = solution.generator_q_total
+            else:
+                pass
             results.convergence_reports.append(report)
 
         else:

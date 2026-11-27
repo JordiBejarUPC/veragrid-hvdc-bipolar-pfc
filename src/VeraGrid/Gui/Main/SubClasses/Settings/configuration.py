@@ -377,7 +377,6 @@ class ConfigurationMain(ResultsMain):
         :param checked: Current checkbox state.
         :return: None.
         """
-        self.recolour_script_editors(dark_theme=checked)
         diagram_widgets_list: object = self.__dict__.get("diagram_widgets_list", None)
         if isinstance(diagram_widgets_list, list):
             self.change_theme_mode(checked)
@@ -410,7 +409,6 @@ class ConfigurationMain(ResultsMain):
                 if isinstance(diagram, SchematicWidget):
                     diagram.set_dark_mode()
 
-            self.recolour_script_editors(dark_theme=True)
             self.dynamic_editor_workspace_session.set_dark_mode()
 
             self.colour_diagrams()
@@ -426,24 +424,9 @@ class ConfigurationMain(ResultsMain):
                 if isinstance(diagram, SchematicWidget):
                     diagram.set_light_mode()
 
-            self.recolour_script_editors(dark_theme=False)
             self.dynamic_editor_workspace_session.set_light_mode()
 
             self.colour_diagrams()
-
-    def recolour_script_editors(self, dark_theme: bool) -> None:
-        """
-        Recolor the Main GUI scripting widgets from the Main theme event.
-
-        :param dark_theme: Whether the Main dark-mode checkbox is checked.
-        :return: None.
-        """
-        if dark_theme:
-            self.console.set_dark_mode()
-            self.code_editor.set_dark_mode()
-        else:
-            self.console.set_light_mode()
-            self.code_editor.set_light_mode()
 
     @staticmethod
     def config_file_path() -> str:
@@ -535,6 +518,10 @@ class ConfigurationMain(ResultsMain):
                 "add_pf_report": self.ui.addPowerFlowReportCheckBox,
                 "initialize_angles": self.ui.initialize_pf_angles_checkBox,
                 "controls_start_tolerance": self.ui.controls_start_tolerance_spinBox
+            },
+            "harmonics": {
+                "use_spectra": self.ui.harmonics_use_spectra_checkBox,
+                "order": self.ui.harmonics_order_doubleSpinBox,
             },
             "state_estimation": {
                 "solver": self.ui.se_solver_comboBox,

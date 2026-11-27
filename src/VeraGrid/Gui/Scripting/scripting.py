@@ -3,6 +3,7 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 import os
+from typing import Any
 import numpy as np
 import pandas as pd
 from PySide6.QtGui import Qt
@@ -10,7 +11,9 @@ from PySide6 import QtWidgets, QtCore
 from PySide6.QtCore import Qt
 
 from VeraGridEngine.IO.file_system import scripts_path
-from VeraGrid.Gui.Main.SubClasses.io import IoMain
+from VeraGrid.Gui.Scripting.scripting_window_ui import Ui_ScriptingWindow
+from VeraGrid.Gui.python_console import PythonConsole
+from VeraGrid.Gui.python_script_editor import ScriptingPythonEditor
 from VeraGrid.Gui.gui_functions import CustomFileSystemModel
 import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.messages import error_msg, yes_no_question
@@ -19,24 +22,31 @@ from VeraGridEngine.IO.file_system import get_create_veragrid_folder
 import VeraGridEngine as vg
 
 
-class ScriptingMain(IoMain):
-    """
-    Diagrams Main
-    """
+class ScriptingWindow(QtWidgets.QMainWindow):
+    """Window containing the script editor and console."""
 
-    def __init__(self, parent=None):
-        """
+    def __init__(self, app: Any, parent: QtWidgets.QWidget | None = None) -> None:
+        """Build the scripting window for an application.
 
-        @param parent:
+        :param app: Application exposed to scripts, providing the current circuit.
+        :param parent: Optional parent widget.
+        :return: None.
         """
 
         # create main window
-        IoMain.__init__(self, parent)
-
+        QtWidgets.QMainWindow.__init__(self, parent)
+        self.app: Any = app
+        self.ui: Ui_ScriptingWindow = Ui_ScriptingWindow()
+        self.ui.setupUi(self)
+        self.console: PythonConsole = PythonConsole(banner="VeraGrid Python Console!")
+        self.ui.consoleLayout.addWidget(self.console)
+        self.code_editor: ScriptingPythonEditor = ScriptingPythonEditor(vars_dict={})
+        self.ui.codeEditorLayout.addWidget(self.code_editor)
         self.add_console_vars()
 
         # scripts tree view --------------------------------------------------------------------------------------------
         self.python_fs_model = CustomFileSystemModel(root_path=scripts_path(), ext_filter=['*.py'])
+        self.python_fs_model.setParent(self)
         self.ui.sourceCodeTreeView.setModel(self.python_fs_model)
         self.ui.sourceCodeTreeView.setRootIndex(self.python_fs_model.index(scripts_path()))
 
@@ -178,8 +188,8 @@ class ScriptingMain(IoMain):
             elm.add_var("np", np)
             elm.add_var("pd", pd)
             elm.add_var("vg", vg)  # veragrid as a library
-            elm.add_var('app', self)
-            elm.add_var('circuit', self.circuit)
+            elm.add_var('app', self.app)
+            elm.add_var('circuit', self.app.circuit)
             elm.add_var('user_folder', get_create_veragrid_folder)
 
         self.console.add_var("clc", self.console.clear)
@@ -197,7 +207,7 @@ class ScriptingMain(IoMain):
         """
         source_code = self.code_editor.toPlainText()
 
-        if source_code[-1] != '\n':
+        if not source_code.endswith('\n'):
             source_code += "\n"
 
         self.console.execute(source_code)
@@ -274,3 +284,28 @@ class ScriptingMain(IoMain):
         # Convert global position to local position of the list widget
         mapped_pos = self.ui.sourceCodeTreeView.viewport().mapToGlobal(pos)
         context_menu.exec(mapped_pos)
+
+    def recolour_script_editors(self, dark_theme: bool) -> None:
+        """Apply the main window theme to the console and editor.
+
+        :param dark_theme: Whether dark mode is active.
+        :return: None.
+        """
+        if dark_theme:
+            self.console.set_dark_mode()
+            self.code_editor.set_dark_mode()
+        else:
+            self.console.set_light_mode()
+            self.code_editor.set_light_mode()
+
+    def changeEvent(self, event: QtCore.QEvent) -> None:
+        """Update translated labels when the application language changes.
+
+        :param event: Qt window event.
+        :return: None.
+        """
+        super().changeEvent(event)
+        if event.type() == QtCore.QEvent.Type.LanguageChange:
+            self.ui.retranslateUi(self)
+        else:
+            pass

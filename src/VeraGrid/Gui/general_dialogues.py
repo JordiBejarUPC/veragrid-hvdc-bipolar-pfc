@@ -19,7 +19,7 @@ from VeraGridEngine.basic_structures import Logger, IntVec
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.Parents.editable_device import GCProp
 from VeraGrid.Gui.gui_functions import ComboModel, get_list_model, get_checked_indices, get_chck_list_model
-from VeraGrid.Gui.Icons.icon_associations import device_type_icons
+from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT
 from VeraGrid.Gui.object_model import ObjectsModel
 from VeraGrid.Gui.object_column_filter_dialog import PopupResizeGrip
 from VeraGridEngine.enumerations import (FaultType, MethodShortCircuit, PhasesShortCircuit, FileType, CGMESVersions,
@@ -644,7 +644,7 @@ class DeviceSelectorPanel(QtWidgets.QFrame):
             if len(devices) > 0:
                 # Device type rows group leaves but are not assignable values.
                 device_type_item: QtGui.QStandardItem = QtGui.QStandardItem(device_type.value)
-                icon_path: str | None = device_type_icons.get(device_type.value, None)
+                icon_path: str | None = DEV_ICONS_DICT.get(device_type, None)
                 if icon_path is not None:
                     device_type_item.setIcon(QtGui.QIcon(icon_path))
                 else:

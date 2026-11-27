@@ -5,9 +5,9 @@
 from __future__ import annotations
 from typing import Dict
 from uuid import uuid4
-import shiboken6
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QMainWindow, QDialog
+from VeraGrid.Gui.dialog_lifecycle import is_dialog_available
 
 
 class WindowManager:
@@ -38,7 +38,7 @@ class WindowManager:
         key_name: str
         managed_window: QMainWindow | QDialog
         for key_name, managed_window in list(self.__win.items()):
-            if managed_window is destroyed_object or not shiboken6.isValid(managed_window):
+            if managed_window is destroyed_object or not is_dialog_available(managed_window):
                 dead_keys.append(key_name)
 
         # Pop all dead references from the registry
@@ -54,7 +54,7 @@ class WindowManager:
         :return: Window or None if not found.
         """
         win: QMainWindow | QDialog | None = self.__win.get(key, None)
-        if win is not None and not shiboken6.isValid(win):
+        if win is not None and not is_dialog_available(win):
             self.__win.pop(key, None)
             return None
         return win
@@ -87,23 +87,29 @@ class WindowManager:
         key: str
         win: QMainWindow | QDialog
         for key, win in list(self.__win.items()):
-            if win is not None and shiboken6.isValid(win):
+            if is_dialog_available(win):
                 active.append(win)
             else:
                 self.__win.pop(key, None)
         return active
 
-    def close_all(self) -> bool:
+    def close_all(self, exclude: QMainWindow | QDialog | None = None) -> bool:
         """
         Close all active managed windows.
 
+        :param exclude: Window to leave open, if any.
         :return: True if all accepted close, False otherwise.
         """
         all_closed: bool = True
         win: QMainWindow | QDialog
         for win in self.get_all_windows():
-            if not win.close():
-                all_closed = False
+            if win is not exclude and is_dialog_available(win):
+                if not win.close():
+                    all_closed = False
+                else:
+                    pass
+            else:
+                pass
         return all_closed
 
     def show(self,
@@ -124,7 +130,7 @@ class WindowManager:
 
         # Reuse existing window if already present and valid
         existing_window: QMainWindow | QDialog | None = self.get(key=key)
-        if existing_window is not None and shiboken6.isValid(existing_window):
+        if is_dialog_available(existing_window):
             if existing_window is not win:
                 win.deleteLater()
 

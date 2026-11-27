@@ -18,7 +18,7 @@ from VeraGridEngine.IO.cim.cgmes.cgmes_circuit import CgmesCircuit, CGMES_ASSETS
 from VeraGridEngine.IO.cim.cgmes.base import Base as CgmesBase
 from VeraGridEngine.Devices.Branches.line_locations import LineLocations
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
-from VeraGridEngine.enumerations import SimulationTypes, WindingType, WaveformSequenceType, V_I_CurveSequenceType
+from VeraGridEngine.enumerations import WindingType, WaveformSequenceType, V_I_CurveSequenceType
 from VeraGrid.Gui.font_config import MENU_FONT_SIZE
 from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely, is_dialog_available
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
@@ -1267,49 +1267,6 @@ def get_tree_model(d, top='', icons: Dict[str, str] = None) -> QtGui.QStandardIt
 
     return model
 
-
-def get_simulation_tree_icons() -> Dict[SimulationTypes, str]:
-    """
-    Build the icon map shared by simulation-oriented tree views.
-
-    :return: Mapping from simulation types to icon resource paths.
-    """
-    return {
-        SimulationTypes.PowerFlow_run: ':/Icons/icons/pf',
-        SimulationTypes.PowerFlow3ph_run: ':/Icons/icons/pf3',
-        SimulationTypes.PowerFlowTimeSeries3ph_run: ':/Icons/icons/pf3',
-        SimulationTypes.PowerFlowTimeSeries_run: ':/Icons/icons/pf_ts.png',
-        SimulationTypes.OPF_run: ':/Icons/icons/dcopf.png',
-        SimulationTypes.OPFTimeSeries_run: ':/Icons/icons/dcopf_ts.png',
-        SimulationTypes.SDDP_run: ':/Icons/icons/sddp.png',
-        SimulationTypes.ShortCircuit_run: ':/Icons/icons/short_circuit.png',
-        SimulationTypes.ProtectionCoordination_run: ':/Icons/icons/protection.png',
-        SimulationTypes.ProtectionSequence_run: ':/Icons/icons/protection_sequence.png',
-        SimulationTypes.LinearAnalysis_run: ':/Icons/icons/ptdf.png',
-        SimulationTypes.LinearAnalysis_TS_run: ':/Icons/icons/ptdf_ts.png',
-        SimulationTypes.SigmaAnalysis_run: ':/Icons/icons/sigma.png',
-        SimulationTypes.StochasticPowerFlow: ':/Icons/icons/stochastic_power_flow.png',
-        SimulationTypes.ContingencyAnalysis_run: ':/Icons/icons/otdf.png',
-        SimulationTypes.ContingencyAnalysisTS_run: ':/Icons/icons/otdf_ts.png',
-        SimulationTypes.NetTransferCapacity_run: ':/Icons/icons/atc.png',
-        SimulationTypes.NetTransferCapacityTS_run: ':/Icons/icons/atc_ts.png',
-        SimulationTypes.OptimalNetTransferCapacityTimeSeries_run: ':/Icons/icons/ntc_opf_ts.png',
-        SimulationTypes.InputsAnalysis_run: ':/Icons/icons/stats.png',
-        SimulationTypes.NodeGrouping_run: ':/Icons/icons/ml.png',
-        SimulationTypes.ContinuationPowerFlow_run: ':/Icons/icons/continuation_power_flow.png',
-        SimulationTypes.ClusteringAnalysis_run: ':/Icons/icons/clustering.png',
-        SimulationTypes.InvestmentsEvaluation_run: ':/Icons/icons/expansion_planning.png',
-        SimulationTypes.NodalCapacity_run: ':/Icons/icons/nodal_capacity.png',
-        SimulationTypes.NodalCapacityTimeSeries_run: ':/Icons/icons/nodal_capacity.png',
-        SimulationTypes.OPF_NTC_run: ':/Icons/icons/ntc_opf.png',
-        SimulationTypes.OPF_NTC_TS_run: ':/Icons/icons/ntc_opf_ts.png',
-        SimulationTypes.Reliability_run: ':/Icons/icons/reliability.png',
-        SimulationTypes.RmsSmallSignal_run: ':/Icons/icons/ss_icon.png',
-        SimulationTypes.RmsDynamic_run: ':/Icons/icons/dyn.png',
-        SimulationTypes.EmtSmallSignal_run: ':/Icons/icons/ss_emt_icon.png',
-        SimulationTypes.EmtDynamic_run: ':/Icons/icons/dyn_emt.png',
-        SimulationTypes.StateEstimation_run: ':/Icons/icons/SE.png',
-    }
 
 
 def get_tree_item_path(item: QtGui.QStandardItem) -> List[str]:

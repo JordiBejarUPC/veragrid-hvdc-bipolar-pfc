@@ -127,3 +127,43 @@ The returned arrays have shape `(time, bus)` or `(time, branch)` in the requeste
 - **`No module named gridsfm`:** run the combined installer with the Python executable you use for the benchmark.
 - **Checkpoint download fails:** verify Hugging Face network access, or set `gridsfm_checkpoint` to an existing local checkpoint in `benchmark_gridsfm_veragrid.py`.
 - **A case reports unsupported HVDC/VSC or control modes:** that grid is outside the current bridge's supported input schema; use an AC-only supported Matpower case.
+
+## EnerGNN
+
+`energnn_grid.py` converts a compiled VeraGrid AC `NumericalCircuit` into an
+[EnerGNN](https://github.com/energnn/energnn) NumPy-backed H2MG. Install a
+compatible EnerGNN environment separately (upstream requires Python 3.11 or
+newer). No dependency is added to VeraGrid by this example.
+The graph conversion test passes with EnerGNN 0.5.0, JAX 0.12.1 and Flax
+0.12.12. If importing EnerGNN fails with `jax.core.Effect`, upgrade Flax to a
+version compatible with the installed JAX; Flax 0.12.4 fails with JAX 0.12.1.
+
+```python
+import VeraGridEngine.api as gce
+from energnn.graph import JaxBackend
+from energnn_grid import numerical_circuit_to_energnn
+
+circuit = gce.open_file("case14.gridcal")
+nc = gce.compile_numerical_circuit_at(circuit)
+context = numerical_circuit_to_energnn(nc).to_backend(JaxBackend())
+```
+
+The bus hyper-edges have one port (`id`), and active branch hyper-edges have
+`from_bus` and `to_bus` ports. Bus rows follow numerical-circuit order; branch
+rows follow `numpy.flatnonzero(nc.passive_branch_data.active)`. Bus features
+include scheduled net P/Q, initial voltage magnitude and angle, mode, status,
+nominal kV, and shunt admittance. Branch features include all four complex
+terminal admittances, rating, and transformer flag. Power, admittances, and
+ratings are per unit; voltage angles are radians. Bus injections are scheduled
+values, not solved slack or reactive generation. HVDC, VSC and DC networks are
+rejected. Other device controls are not encoded separately.
+
+`energnn_grid.py` also provides `train_power_flow` and `predict_power_flow`.
+Training solves the selected profile indices with VeraGrid and fits an EnerGNN
+model to bus voltage magnitude and angle; prediction returns complex bus
+voltages. `energnn_grid_example.py` trains on IEEE 14 load profiles with the
+intact network and two single-line outages, then reports errors for a different
+held-out line outage against a VeraGrid power flow. Run it with the
+project's Python environment. This small demonstration is not a validated
+solver: assess accuracy and power-flow residuals on representative held-out
+cases before using the predictions.

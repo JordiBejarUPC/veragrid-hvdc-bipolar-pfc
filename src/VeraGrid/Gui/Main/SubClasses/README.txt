@@ -23,5 +23,4 @@ ResultsMain
 ConfigurationMain
 ScenariosMain
 IoMain
-ScriptingMain
 VeraGridMainGUI

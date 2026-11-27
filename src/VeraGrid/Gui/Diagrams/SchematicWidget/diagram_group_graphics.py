@@ -35,7 +35,7 @@ class GroupResizeHandle(QGraphicsEllipseItem):
 
     def mouseMoveEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         """Resize from the drag position in the circle's local coordinates."""
-        position: QPointF = self.owner.mapFromScene(event.scenePos())
+        position: QPointF = self.owner.mapFromScene(self.owner.editor.snap_scene_position(event.scenePos()))
         diameter: float = max(80.0, 2.0 * (position.x() ** 2 + position.y() ** 2) ** 0.5)
         self.owner.resize_circle(diameter)
         event.accept()
@@ -100,7 +100,11 @@ class DiagramGroupGraphic(QGraphicsEllipseItem):
         self.label.setFont(font)
         metrics: QFontMetrics = QFontMetrics(self.label.font())
         name: str = metrics.elidedText(self.group.name, Qt.TextElideMode.ElideRight, int(width - 8.0))
-        bus_count: int = len(self.editor.diagram.get_group_bus_ids(self.group))
+        # Flat groups need no hierarchy lookup, which matters for large overviews.
+        if self.group.child_group_ids:
+            bus_count: int = len(self.editor.diagram.get_group_bus_ids(self.group))
+        else:
+            bus_count = len(self.group.bus_ids)
         self.label.setPlainText(f'{name}\n{bus_count} buses')
         self.label.setTextWidth(width)
         options: QTextOption = self.label.document().defaultTextOption()

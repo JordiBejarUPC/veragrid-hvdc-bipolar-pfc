@@ -12,7 +12,6 @@ from typing import Dict, List, Union, Callable
 
 import numpy as np
 import pandas as pd
-import shiboken6
 
 # GUI imports
 from PySide6 import QtGui, QtWidgets, QtCore
@@ -50,8 +49,6 @@ from VeraGrid.Gui.DynamicModelEditor.Workspace.Tabs.dynamic_editor_tab import Dy
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_window import DynamicEditorWorkspaceWindow
 from VeraGrid.Gui.DynamicModelEditor.Workspace.dynamic_editor_workspace_session import DynamicEditorWorkspaceSession
 from VeraGrid.Gui.Diagrams.generic_graphics import is_dark_mode
-from VeraGrid.Gui.python_console import PythonConsole
-from VeraGrid.Gui.python_script_editor import ScriptingPythonEditor
 from VeraGrid.Gui.toast_widget import ToastManager
 from VeraGrid.Gui.AiAgent.ai_chat_dialogue import AiChatDialogue, AiBackendState
 from VeraGrid.AI import ProviderType
@@ -168,11 +165,16 @@ class BaseMainGui(QMainWindow):
         self.simulation_end_index: int = -1
         # Menu buttons -------------------------------------------------------------------------------------------------
 
+        self.harmonics_3ph_action: QtGui.QAction = QtGui.QAction(self.tr('Harmonics 3ph'), self)
+        self.harmonics_3ph_action.setIcon(QtGui.QIcon(':/Icons/icons/harmonics_3ph.png'))
+        self.ui.menuSimulations.insertAction(self.ui.actionShort_Circuit, self.harmonics_3ph_action)
+
         self.pf_menu_button = gf.create_menu_button(
             parent=self,
             toolbar=self.ui.toolBar,
             actions=[self.ui.actionPower_flow,
                      self.ui.actionPower_flow_3ph,
+                     self.harmonics_3ph_action,
                      self.ui.actionLinearAnalysis,
                      self.ui.actionSigma_analysis],
             position=self.ui.actionPower_flow,
@@ -212,13 +214,6 @@ class BaseMainGui(QMainWindow):
             position=self.ui.actionPower_flow_Stochastic,
             remove_actions=True
         )
-
-        # Add console --------------------------------------------------------------------------------------------------
-        self.console = PythonConsole(banner="VeraGrid Python Console!")
-        self.ui.consoleLayout.addWidget(self.console)
-
-        self.code_editor = ScriptingPythonEditor(vars_dict={}, )
-        self.ui.codeEditorLayout.addWidget(self.code_editor)
 
         # window pointers ----------------------------------------------------------------------------------------------
         self.window_manager = WindowManager(main_window=self)
@@ -288,7 +283,6 @@ class BaseMainGui(QMainWindow):
         self.ui.fromComboBox.currentIndexChanged.connect(self.update_from_to_list_views)
         self.ui.toComboBox.currentIndexChanged.connect(self.update_from_to_list_views)
         self.ui.engineComboBox.currentIndexChanged.connect(self.refresh_ai_context_if_available)
-        self.ui.available_results_to_color_comboBox.currentIndexChanged.connect(self.refresh_ai_context_if_available)
 
     def show_dialogue(self,
                       win: QMainWindow | QDialog,
@@ -629,7 +623,7 @@ class BaseMainGui(QMainWindow):
         all_threads: List[QtCore.QThread | None] = self.get_simulation_threads() + self.get_process_threads()
         return all_threads
 
-    def stop_all_threads(self) -> bool:
+    def stop_project_threads(self) -> bool:
         """
         Request all known GUI worker threads to stop without killing Python threads.
 
@@ -639,16 +633,11 @@ class BaseMainGui(QMainWindow):
         thread: GcThread | QtCore.QThread | None
         for thread in self.get_all_threads():
             if thread is not None:
-                if isinstance(thread, GcThread):
-                    thread.cancel()
-                elif isinstance(thread, RemoteJobDriver):
-                    thread.cancel()
-                elif isinstance(thread, ServerDriver):
-                    thread.cancel()
-                else:
-                    pass
-
                 if thread.isRunning():
+                    if isinstance(thread, (GcThread, RemoteJobDriver, ServerDriver, syncdrv.FileSyncThread)):
+                        thread.cancel()
+                    else:
+                        pass
                     thread.quit()
                     stopped: bool = thread.wait(5000)
                 else:
@@ -662,6 +651,13 @@ class BaseMainGui(QMainWindow):
                 pass
 
         return all_stopped
+
+    def stop_all_threads(self) -> bool:
+        """Stop the application workers before shutdown.
+
+        :return: Whether every worker stopped.
+        """
+        return self.stop_project_threads()
 
     def any_thread_running(self) -> bool:
         """
@@ -724,8 +720,22 @@ class BaseMainGui(QMainWindow):
         Get the diagram slider value
         :return: [None, int]
         """
-        idx = self.ui.diagram_step_slider.value()
-        return idx if idx > -1 else None
+        diagram = self.get_selected_diagram_widget()
+        if diagram is not None:
+            return diagram.get_time_index()
+        else:
+            return None
+
+    def get_current_diagram_study(self) -> SimulationTypes | None:
+        """Return the selected diagram's result study.
+
+        :return: Study type, or None when no diagram is selected.
+        """
+        diagram = self.get_selected_diagram_widget()
+        if diagram is not None:
+            return diagram.results_combo.currentData()
+        else:
+            return None
 
     def get_db_slider_index(self) -> Union[int, None]:
         """
@@ -739,12 +749,13 @@ class BaseMainGui(QMainWindow):
         """
         Setup the time sliders
         """
-        for slider in [self.ui.diagram_step_slider, self.ui.db_step_slider]:
-            if self.circuit.has_time_series:
-                slider.setRange(-1, self.circuit.get_time_number() - 1)
-            else:
-                slider.setRange(-1, -1)
-            slider.setValue(-1)
+        if self.circuit.has_time_series:
+            self.ui.db_step_slider.setRange(-1, self.circuit.get_time_number() - 1)
+        else:
+            self.ui.db_step_slider.setRange(-1, -1)
+        self.ui.db_step_slider.setValue(-1)
+        for diagram in self.diagram_widgets_list:
+            self.changed_study(diagram)
 
     def update_date_dependent_combos(self):
         """
@@ -877,7 +888,7 @@ class BaseMainGui(QMainWindow):
         state_to_save: AiBackendState
         data: dict[str, str | float | bool] = dict()
 
-        if self.ai_chat_dialogue is None:
+        if not is_dialog_available(self.ai_chat_dialogue):
             state_to_save = self.ai_backend_state
         else:
             state_to_save = self.ai_chat_dialogue.get_backend_state()
@@ -1045,7 +1056,7 @@ class BaseMainGui(QMainWindow):
         :return: Active AiChatDialogue instance, or None if not registered.
         """
         dialog: QMainWindow | QDialog | None = self.window_manager.get("AI_chat")
-        if isinstance(dialog, AiChatDialogue) and shiboken6.isValid(dialog):
+        if isinstance(dialog, AiChatDialogue) and is_dialog_available(dialog):
             return dialog
         else:
             return None
@@ -1114,19 +1125,29 @@ class BaseMainGui(QMainWindow):
 
         :returns: ``True`` when the AI dialogue has no live worker.
         """
-        if self.ai_chat_dialogue is None:
+        if not is_dialog_available(self.ai_chat_dialogue):
             self.ai_mcp_client.stop_server()
             self.ai_ollama_manager.stop()
             return True
         else:
-            self.ai_chat_dialogue.prepare_for_shutdown()
             stopped: bool = self.ai_chat_dialogue.shutdown_turn_thread()
             if stopped:
+                self.ai_chat_dialogue.prepare_for_shutdown()
                 self.ai_mcp_client.stop_server()
                 self.ai_ollama_manager.stop()
             else:
                 pass
             return stopped
+
+    def is_ai_turn_running(self) -> bool:
+        """Check whether the AI worker can still access the current project.
+
+        :return: Whether an AI turn is active.
+        """
+        if is_dialog_available(self.ai_chat_dialogue):
+            return self.ai_chat_dialogue.is_turn_running()
+        else:
+            return False
 
     def set_ai_dialogue_visible(self, visible: bool) -> None:
         """

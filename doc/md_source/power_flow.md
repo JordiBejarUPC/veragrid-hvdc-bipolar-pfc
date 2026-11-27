@@ -66,8 +66,8 @@ specify the initial voltage guess. If selected those values are used to initiali
   Batteries participate using fixed positive-sequence P/Q or the same local U1 voltage
   control as generators, including enabled Q limits. Their connection determines the
   passive zero-sequence path, and their Z2 determines the negative-sequence response.
-  Z2 must be finite and nonzero; Yg sources also require Z0, with exactly zero
-  imposing the ideal condition U0 = 0.
+  Z2 and the Z0 of Yg sources must be finite. Magnitudes below 1e-12 pu
+  impose the corresponding ideal constraint U2 = 0 or U0 = 0.
   See the [DGS modelling notes](file_operations.md) for import fields and power conventions.
 - **Distributed slack**: If selected, the slack power is distributed simply among the existing generators.
 - **Control Q limits**: This is the mode of reactive power control for the generators that are set in PV mode. 
@@ -741,8 +741,9 @@ without Newton iterations.
 A synchronous slack with physical sequence impedances fixes the **complex U1
 phasor**, rather than the three phase voltages separately. Its I1 supplies the
 network balance, while I2 = -U2/Z2 and the winding connection determines I0.
-For Yg, I0 = -U0/Z0; exactly zero Z0 instead imposes U0 = 0 and recovers I0
-from current balance. Delta and floating-star connections block I0. This reuses
+For Yg, I0 = -U0/Z0. For either impedance below 1e-12 pu in magnitude, the
+corresponding sequence voltage is set to zero and the current follows from KCL.
+Delta and floating-star connections block I0. This reuses
 the existing generator sequence response and ideal-source current elimination;
 the original numerical solvers and differentiation routine remain in use.
 Slack terminal powers are recovered from the resulting network currents.
