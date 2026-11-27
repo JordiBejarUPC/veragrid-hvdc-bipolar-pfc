@@ -93,6 +93,63 @@ Known limits:
 * The derived model is held by the Load while a problem is built; build one
   EMT problem at a time for the same circuit.
 
+## Shunt-governed constant-impedance equivalent
+
+Static Shunts and ControllableShunts have the same `emt_equivalent` property
+(EMT category of their tables), with the same values. The enumeration is
+shared with the Load (`EmtImpedanceEquivalent`); its saved values did not
+change, so files saved with the Load option still open.
+
+With a constant-impedance option, every EMT run rebuilds the shunt model from
+its connection (all star types and Delta), active phases and per-phase
+admittance y = G + jB, where G and B are the MW and MVAr consumed and supplied
+at 1 pu, as the power flow stamps them: explicit phase values, otherwise the
+balanced total split over three phases, converted from kW/kvar when `use_kw` is
+set. A discrete ControllableShunt uses the cumulative step admittance of the
+power flow (step 0 off, step k switches the first k blocks on). Like the
+three-phase power flow, a ControllableShunt splits its admittance over all three
+phases whatever its phase flags (its Delta and FloatingStar stamps are then the
+same equal floating star);
+only a locked one with explicit phase values keeps them. A fixed NeutralStar
+shunt without a neutral conductor is a floating star, as in the power flow.
+
+A ControllableShunt in Continuous or QV droop mode, or with a NeutralStar
+connection, has no fixed power-flow admittance (its controller sets B, or the
+three-phase power flow cannot stamp it). It keeps its assigned template model,
+as with `Template`, and the log warns.
+
+B > 0 is capacitive, so the shunt is the Load builder with P = G and Q = -B:
+
+| Phase susceptance | Element |
+| --- | --- |
+| B > 0 | R-C |
+| B < 0 | R-L |
+| B = 0 | R |
+
+The impedance does not depend on the power-flow voltage. A star branch has
+Z = 1/(3y) on the EMT phase current base; a delta branch A-B, B-C or C-A uses
+the admittance of phase A, B or C as power at nominal voltage, so it carries
+y/3 between two phases, like the three-phase power-flow delta stamp, and
+Z = 1/y. Series and parallel give the same 60 Hz admittance and differ at
+other frequencies. A floating star starts at its admittance-weighted neutral,
+which is the shunt neutral published by the three-phase power flow
+(`shunt_Vn`). A delta shunt with fewer than two active phases is rejected with
+a topology error. The EMT log reports the choice for each shunt and phase.
+
+Only the selection is saved. Because the three-phase power flow computes bus
+power through the admittance matrix, which already contains the shunt, the
+sources are not asked to supply it a second time.
+
+Known limits:
+
+* Use a three-phase power flow. A balanced power flow reports the generator
+  power of a slack bus without the power of a shunt at that bus, so the EMT
+  start is not periodic there.
+* The three-phase power flow does not apply `use_kw` to a fixed Shunt; the EMT
+  equivalent converts it, so that case does not start periodically.
+* NeutralStar is not verified on a four-wire network, and the derived model is
+  held by the shunt while a problem is built, as for the Load.
+
 ## Interface table
 
 | Category | Name | Meaning | Units |

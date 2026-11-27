@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
-from VeraGridEngine.enumerations import DeviceType, BuildStatus, PrpCat, ParamPowerFlowReferenceType, LoadEmtEquivalent
+from VeraGridEngine.enumerations import DeviceType, BuildStatus, PrpCat, ParamPowerFlowReferenceType, EmtImpedanceEquivalent
 from VeraGridEngine.Devices.Parents.load_parent import LoadParent
 from VeraGridEngine.Devices.Profiles import ProfileFloat, ProfileInt
 from VeraGridEngine.Utils.Symbolic.block import Block, VarPowerFlowReferenceType
@@ -225,7 +225,7 @@ class Load(LoadParent):
         GCProp(
             prop_name='emt_equivalent',
             units='',
-            tpe=LoadEmtEquivalent,
+            tpe=EmtImpedanceEquivalent,
             definition='EMT model source. Template uses the assigned EMT template. Constant Z parallel/series '
                        'derive an R-L (Q>0), R-C (Q<0) or R (Q=0) impedance from this Load P/Q, '
                        'PF voltage and connection at every EMT run.',
@@ -280,7 +280,7 @@ class Load(LoadParent):
         """
         # The EMT model selection is declared first because the EMT model
         # accessors of this class read it.
-        self._emt_equivalent: LoadEmtEquivalent = LoadEmtEquivalent.Template
+        self._emt_equivalent: EmtImpedanceEquivalent = EmtImpedanceEquivalent.Template
         self._emt_equivalent_model: Block | None = None
 
         LoadParent.__init__(self,
@@ -839,7 +839,7 @@ class Load(LoadParent):
             print(e)
 
     @property
-    def emt_equivalent(self) -> LoadEmtEquivalent:
+    def emt_equivalent(self) -> EmtImpedanceEquivalent:
         """
         Return the EMT model source of this Load.
 
@@ -848,7 +848,7 @@ class Load(LoadParent):
         return self._emt_equivalent
 
     @emt_equivalent.setter
-    def emt_equivalent(self, val: LoadEmtEquivalent) -> None:
+    def emt_equivalent(self, val: EmtImpedanceEquivalent) -> None:
         """
         Select the EMT model source of this Load.
 
@@ -860,9 +860,9 @@ class Load(LoadParent):
         :param val: EMT equivalent selection.
         :return: None.
         """
-        if isinstance(val, LoadEmtEquivalent):
+        if isinstance(val, EmtImpedanceEquivalent):
             self._emt_equivalent = val
-            if val == LoadEmtEquivalent.Template:
+            if val == EmtImpedanceEquivalent.Template:
                 self._emt_equivalent_model = None
             else:
                 pass
@@ -880,7 +880,7 @@ class Load(LoadParent):
 
         :return: EMT symbolic block.
         """
-        if self._emt_equivalent != LoadEmtEquivalent.Template and self._emt_equivalent_model is not None:
+        if self._emt_equivalent != EmtImpedanceEquivalent.Template and self._emt_equivalent_model is not None:
             return self._emt_equivalent_model
         else:
             return self._emt_model

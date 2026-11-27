@@ -2866,14 +2866,16 @@ class RlcTopology(str, Enum):
     Series = "Series"
 
 
-class LoadEmtEquivalent(str, Enum):
+class EmtImpedanceEquivalent(str, Enum):
     """
-    EMT model source of a static Load.
+    EMT model source of a static Load, Shunt or ControllableShunt.
 
-    ``Template`` uses the EMT template assigned to the Load. The constant
-    impedance options derive the EMT model from the Load's own P/Q, PF voltage
-    and connection at every EMT problem build, like the built-in EMT load
-    model of two-interface programs such as PowerFactory ElmLod.
+    ``Template`` uses the EMT template assigned to the device. The constant
+    impedance options derive the EMT model from the device's own static data
+    (Load P/Q at the PF voltage, shunt G/B), connection and PF operating point
+    at every EMT problem build, like the built-in EMT models of two-interface
+    programs such as PowerFactory ElmLod and ElmShnt. The value strings are
+    persisted, so they must not change.
     """
     Template = "Template"
     ConstantZParallel = "Constant Z parallel"
@@ -2883,7 +2885,7 @@ class LoadEmtEquivalent(str, Enum):
         """Return the enum value as text.
 
         Required by the native archive: enum device properties are written
-        with ``str(value)`` and read back with ``LoadEmtEquivalent(text)``.
+        with ``str(value)`` and read back with ``EmtImpedanceEquivalent(text)``.
         """
         return str(self.value)
 

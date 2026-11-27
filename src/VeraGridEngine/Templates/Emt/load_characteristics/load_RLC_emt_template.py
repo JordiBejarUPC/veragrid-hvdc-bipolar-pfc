@@ -2240,6 +2240,7 @@ def get_load_constant_impedance_emt_template(
     direct_c_value: float | None = None,
     name: str = "constant_impedance_emt",
     floating_star_pf_voltages: Tuple[complex, complex, complex, complex] | None = None,
+    phase_admittances_pu: Tuple[complex, complex, complex] | None = None,
 ) -> EmtModelTemplate:
     """Build one series or parallel R/L/C impedance equivalent for any connection.
 
@@ -2268,6 +2269,13 @@ def get_load_constant_impedance_emt_template(
     solved PF3 neutral when supplied. Otherwise it starts from the phase-voltage
     mean, which is exact for equal phase admittances.
 
+    A static shunt supplies ``phase_admittances_pu`` instead of P/Q: its
+    admittance ``y = G + jB`` is the power consumed at 1 pu, so each branch
+    uses ``P = G`` and ``Q = -B`` (B > 0 is capacitive) at the nominal branch
+    voltage, ``V^2 = 1`` for a star and ``V^2 = 3`` for a delta branch (the
+    three-phase PF stamps ``y/3`` between two phases). This gives ``Z = 1/(3 y)``
+    or ``Z = 1/y`` independently of the PF voltage and of the phase spacing.
+
     :param vf: EMT variable factory.
     :param phA: Enable phase A.
     :param phB: Enable phase B.
@@ -2283,6 +2291,9 @@ def get_load_constant_impedance_emt_template(
     :param name: Symbolic model name.
     :param floating_star_pf_voltages: Optional solved voltage phasors in NABC
         order, with the internal floating neutral as N, on the EMT voltage base.
+    :param phase_admittances_pu: Optional shunt admittance ``G + jB`` of the
+        branch of phase A, B and C on the system base, fixed by the caller at
+        this build; ``None`` sizes the branches from the Load P/Q references.
     :return: Wrapped EMT template.
     :raises ValueError: For no component, mixed direct and P/Q sizing, or a
         delta load with fewer than two phases.
@@ -2356,9 +2367,10 @@ def get_load_constant_impedance_emt_template(
     block.api_obj_mapping[ParamPowerFlowReferenceType.omega_base] = omega
 
     # PF sizing reads the per-phase operating voltage seeded by the EMT problem.
+    # An admittance-sized shunt does not depend on the PF voltage magnitude.
     phase_vm_vars: Dict[str, Var] = dict()
     phase_vm_var: Var
-    if power_sized:
+    if power_sized and phase_admittances_pu is None:
         for phase_label in active_phases:
             phase_vm_var = vf.add_var(f"Vm_pf_{phase_label}_{name}")
             block.event_dict[phase_vm_var] = vf.add_const(1.0)
@@ -2394,23 +2406,42 @@ def get_load_constant_impedance_emt_template(
         capacitance_value: Expr
         energized: Expr
         if power_sized:
-            # Squared branch voltage at the PF operating point.
-            from_squared: Expr = _get_power_conversion_voltage_squared(vf, phase_vm_vars[branch_ends[branch_index][0]])
-            if connection_type == ShuntConnectionType.Delta:
-                to_squared: Expr = _get_power_conversion_voltage_squared(vf, phase_vm_vars[branch_ends[branch_index][1]])
-                voltage_squared: Expr = from_squared + to_squared + sqrt(from_squared * to_squared)
-            elif floating_star_pf_voltages is not None and connection_type == ShuntConnectionType.FloatingStar:
-                branch_voltage_pf: complex = floating_star_pf_voltages[phase_position + 1] - floating_star_pf_voltages[0]
-                voltage_squared = max(vf.add_const(abs(branch_voltage_pf) ** 2), power_epsilon)
+            active_power: Expr
+            reactive_power: Expr
+            voltage_squared: Expr
+            if phase_admittances_pu is not None:
+                # Shunt: the branch admittance is its power at 1 pu, with the
+                # capacitive-positive susceptance turned into consumed Q.
+                branch_admittance: complex = complex(phase_admittances_pu[phase_position])
+                active_power = vf.add_const(branch_admittance.real)
+                reactive_power = vf.add_const(-branch_admittance.imag)
+                if connection_type == ShuntConnectionType.Delta:
+                    voltage_squared = vf.add_const(3.0)
+                else:
+                    voltage_squared = vf.add_const(1.0)
             else:
-                voltage_squared = from_squared
+                # Squared branch voltage at the PF operating point.
+                from_squared: Expr = _get_power_conversion_voltage_squared(
+                    vf, phase_vm_vars[branch_ends[branch_index][0]])
+                if connection_type == ShuntConnectionType.Delta:
+                    to_squared: Expr = _get_power_conversion_voltage_squared(
+                        vf, phase_vm_vars[branch_ends[branch_index][1]])
+                    voltage_squared = from_squared + to_squared + sqrt(from_squared * to_squared)
+                elif floating_star_pf_voltages is not None and connection_type == ShuntConnectionType.FloatingStar:
+                    branch_voltage_pf: complex = (floating_star_pf_voltages[phase_position + 1]
+                                                  - floating_star_pf_voltages[0])
+                    voltage_squared = max(vf.add_const(abs(branch_voltage_pf) ** 2), power_epsilon)
+                else:
+                    voltage_squared = from_squared
 
-            active_power: Var = vf.add_var(f"Pl0_{label}")
-            reactive_power: Var = vf.add_var(f"Ql0_{label}")
-            block.parameters[active_power] = vf.add_const(None)
-            block.parameters[reactive_power] = vf.add_const(None)
-            block.api_obj_mapping[_get_pl0_reference(label)] = active_power
-            block.api_obj_mapping[_get_ql0_reference(label)] = reactive_power
+                active_power_var: Var = vf.add_var(f"Pl0_{label}")
+                reactive_power_var: Var = vf.add_var(f"Ql0_{label}")
+                block.parameters[active_power_var] = vf.add_const(None)
+                block.parameters[reactive_power_var] = vf.add_const(None)
+                block.api_obj_mapping[_get_pl0_reference(label)] = active_power_var
+                block.api_obj_mapping[_get_ql0_reference(label)] = reactive_power_var
+                active_power = active_power_var
+                reactive_power = reactive_power_var
 
             if topology == RlcTopology.Series:
                 power_squared: Expr = active_power * active_power + reactive_power * reactive_power

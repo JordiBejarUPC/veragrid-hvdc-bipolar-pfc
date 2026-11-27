@@ -54,7 +54,7 @@ from VeraGridEngine.enumerations import (
     EmtInitializationMethod,
     EmtInitializationStatus,
     EmtSolverTypes,
-    LoadEmtEquivalent,
+    EmtImpedanceEquivalent,
     RlcTopology,
     ShuntConnectionType,
     TheveninSourceVoltageMode,
@@ -114,7 +114,7 @@ class LoadRun:
 
 
 def build_load_case(phase_p_mw: tuple[float, float, float], phase_q_mvar: tuple[float, float, float],
-                    connection: ShuntConnectionType, equivalent: LoadEmtEquivalent,
+                    connection: ShuntConnectionType, equivalent: EmtImpedanceEquivalent,
                     three_phase: bool = False) -> gce.MultiCircuit:
     """Build one source bus feeding one static Load.
 
@@ -148,7 +148,7 @@ def build_load_case(phase_p_mw: tuple[float, float, float], phase_q_mvar: tuple[
     return grid
 
 
-def balanced_load_case(reactive_mvar: float, connection: ShuntConnectionType, equivalent: LoadEmtEquivalent,
+def balanced_load_case(reactive_mvar: float, connection: ShuntConnectionType, equivalent: EmtImpedanceEquivalent,
                        active_mw: float = LOAD_P_MW) -> gce.MultiCircuit:
     """Build a balanced Load case.
 
@@ -358,13 +358,13 @@ def analytic_admittance(branch_voltage_squared: float, power: complex, topology:
     return admittance
 
 
-def topology_of(equivalent: LoadEmtEquivalent) -> RlcTopology:
+def topology_of(equivalent: EmtImpedanceEquivalent) -> RlcTopology:
     """Return the arrangement selected by one Load equivalent.
 
     :param equivalent: Constant-impedance selection.
     :return: Matching arrangement.
     """
-    if equivalent == LoadEmtEquivalent.ConstantZSeries:
+    if equivalent == EmtImpedanceEquivalent.ConstantZSeries:
         return RlcTopology.Series
     else:
         return RlcTopology.Parallel
@@ -412,10 +412,10 @@ def assert_steady_currents(run: LoadRun, consumption: np.ndarray) -> None:
 @pytest.mark.parametrize("reactive_mvar,kind", ((25.0, "R-L"), (-25.0, "R-C"), (0.0, "R")))
 @pytest.mark.parametrize("connection", (ShuntConnectionType.GroundedStar, ShuntConnectionType.FloatingStar,
                                         ShuntConnectionType.Delta))
-@pytest.mark.parametrize("equivalent", (LoadEmtEquivalent.ConstantZParallel, LoadEmtEquivalent.ConstantZSeries))
+@pytest.mark.parametrize("equivalent", (EmtImpedanceEquivalent.ConstantZParallel, EmtImpedanceEquivalent.ConstantZSeries))
 def test_load_governs_constant_impedance_emt_equivalent(reactive_mvar: float, kind: str,
                                                         connection: ShuntConnectionType,
-                                                        equivalent: LoadEmtEquivalent) -> None:
+                                                        equivalent: EmtImpedanceEquivalent) -> None:
     """Check sizing, periodic startup and the 60/120 Hz behavior of the derived equivalent.
 
     :param reactive_mvar: Total Load reactive power in MVAr.
@@ -465,8 +465,8 @@ def test_load_governs_constant_impedance_emt_equivalent(reactive_mvar: float, ki
     assert float(np.max(np.abs(run.voltages - expected_voltages))) < 2.0e-3 * np.sqrt(2.0) * abs(run.phase_voltages[0])
 
 
-@pytest.mark.parametrize("equivalent", (LoadEmtEquivalent.ConstantZParallel, LoadEmtEquivalent.ConstantZSeries))
-def test_mixed_sign_phases_use_per_phase_elements(equivalent: LoadEmtEquivalent) -> None:
+@pytest.mark.parametrize("equivalent", (EmtImpedanceEquivalent.ConstantZParallel, EmtImpedanceEquivalent.ConstantZSeries))
+def test_mixed_sign_phases_use_per_phase_elements(equivalent: EmtImpedanceEquivalent) -> None:
     """Give each phase its own element kind and start on the unbalanced PF3 orbit.
 
     Phase A consumes Q>0 (R-L), phase B Q<0 (R-C) and phase C Q=0 (R).
@@ -502,8 +502,8 @@ def test_mixed_sign_phases_use_per_phase_elements(equivalent: LoadEmtEquivalent)
                                                              ShuntConnectionType.GroundedStar))
 
 
-@pytest.mark.parametrize("equivalent", (LoadEmtEquivalent.ConstantZParallel, LoadEmtEquivalent.ConstantZSeries))
-def test_floating_star_mixed_q_starts_from_pf3_neutral(equivalent: LoadEmtEquivalent) -> None:
+@pytest.mark.parametrize("equivalent", (EmtImpedanceEquivalent.ConstantZParallel, EmtImpedanceEquivalent.ConstantZSeries))
+def test_floating_star_mixed_q_starts_from_pf3_neutral(equivalent: EmtImpedanceEquivalent) -> None:
     """Match the periodic ABC currents of a floating star with unequal branch admittances.
 
     :param equivalent: Series or parallel equivalent.
@@ -535,7 +535,7 @@ def test_balanced_pf_seed_of_unbalanced_load_is_logged() -> None:
     :return: None.
     """
     grid: gce.MultiCircuit = build_load_case((20.0, 20.0, 20.0), (20.0, -20.0, 0.0),
-                                             ShuntConnectionType.GroundedStar, LoadEmtEquivalent.ConstantZSeries)
+                                             ShuntConnectionType.GroundedStar, EmtImpedanceEquivalent.ConstantZSeries)
     problem: EmtProblemDae
     phase_voltages: np.ndarray
     options: EmtOptions
@@ -544,8 +544,8 @@ def test_balanced_pf_seed_of_unbalanced_load_is_logged() -> None:
                for entry in problem.logger.entries)
 
 
-@pytest.mark.parametrize("equivalent", (LoadEmtEquivalent.ConstantZParallel, LoadEmtEquivalent.ConstantZSeries))
-def test_zero_power_load_equivalent_is_open(equivalent: LoadEmtEquivalent) -> None:
+@pytest.mark.parametrize("equivalent", (EmtImpedanceEquivalent.ConstantZParallel, EmtImpedanceEquivalent.ConstantZSeries))
+def test_zero_power_load_equivalent_is_open(equivalent: EmtImpedanceEquivalent) -> None:
     """Handle a zero-power Load as an open circuit instead of raising.
 
     :param equivalent: Series or parallel equivalent.
@@ -562,7 +562,7 @@ def test_delta_load_with_one_phase_is_rejected() -> None:
 
     :return: None.
     """
-    grid: gce.MultiCircuit = balanced_load_case(25.0, ShuntConnectionType.Delta, LoadEmtEquivalent.ConstantZSeries)
+    grid: gce.MultiCircuit = balanced_load_case(25.0, ShuntConnectionType.Delta, EmtImpedanceEquivalent.ConstantZSeries)
     load: gce.Load = grid.loads[0]
     load.phB = False
     load.phC = False
@@ -581,7 +581,7 @@ def test_saved_after_run_keeps_only_selection(tmp_path: Path) -> None:
     :return: None.
     """
     original: gce.MultiCircuit = balanced_load_case(25.0, ShuntConnectionType.GroundedStar,
-                                                    LoadEmtEquivalent.ConstantZSeries)
+                                                    EmtImpedanceEquivalent.ConstantZSeries)
     first: LoadRun = run_load_case(original)
     assert not original.loads[0].emt_model.empty()
     path: Path = tmp_path / "load-emt-equivalent.veragrid"
@@ -593,7 +593,7 @@ def test_saved_after_run_keeps_only_selection(tmp_path: Path) -> None:
             assert b"constant_z_emt" not in archive.read(member), member
     loaded: gce.MultiCircuit | None = FileOpen(str(path)).open()
     assert loaded is not None
-    assert loaded.loads[0].emt_equivalent == LoadEmtEquivalent.ConstantZSeries
+    assert loaded.loads[0].emt_equivalent == EmtImpedanceEquivalent.ConstantZSeries
     assert loaded.loads[0].conn == ShuntConnectionType.GroundedStar
     assert loaded.loads[0].emt_template is None
     assert loaded.loads[0].emt_model.empty()
@@ -621,7 +621,7 @@ def test_repeated_builds_do_not_grow_circuit_factory() -> None:
     :return: None.
     """
     grid: gce.MultiCircuit = balanced_load_case(-25.0, ShuntConnectionType.GroundedStar,
-                                                LoadEmtEquivalent.ConstantZParallel)
+                                                EmtImpedanceEquivalent.ConstantZParallel)
     before: tuple[int, int, int] = factory_counts(grid)
     first: LoadRun = run_load_case(grid)
     after_first: tuple[int, int, int] = factory_counts(grid)
@@ -638,9 +638,9 @@ def test_switching_back_to_template_preserves_model(from_template: bool) -> None
     :param from_template: Assign the model through a template, otherwise as a user model.
     :return: None.
     """
-    grid: gce.MultiCircuit = balanced_load_case(25.0, ShuntConnectionType.GroundedStar, LoadEmtEquivalent.Template)
+    grid: gce.MultiCircuit = balanced_load_case(25.0, ShuntConnectionType.GroundedStar, EmtImpedanceEquivalent.Template)
     load: gce.Load = grid.loads[0]
-    assert gce.Load().emt_equivalent == LoadEmtEquivalent.Template
+    assert gce.Load().emt_equivalent == EmtImpedanceEquivalent.Template
     legacy: EmtModelTemplate = get_shunt_rlc_combo_emt_template(
         grid.var_factory, include_r=True, include_l=True, include_c=False)
     if from_template:
@@ -660,13 +660,13 @@ def test_switching_back_to_template_preserves_model(from_template: bool) -> None
         -consumption[None, :] * np.exp(1j * OMEGA * run.times[:, None]))
     assert float(np.max(np.abs(run.currents - expected_currents))) < 2.0e-3 * float(np.max(np.abs(expected_currents)))
     # A derived equivalent is used for the run but never replaces the model.
-    load.emt_equivalent = LoadEmtEquivalent.ConstantZSeries
+    load.emt_equivalent = EmtImpedanceEquivalent.ConstantZSeries
     derived: LoadRun = run_load_case(grid)
     assert derived.problem.initialization_report is not None
     assert load.emt_model is not model
     assert load.get_snapshot_value(load.registered_properties["emt_model"]) is model
     assert model.to_dict() == before
-    load.emt_equivalent = LoadEmtEquivalent.Template
+    load.emt_equivalent = EmtImpedanceEquivalent.Template
     assert load.emt_model is model and model.to_dict() == before
     if from_template:
         assert load.emt_template is legacy
