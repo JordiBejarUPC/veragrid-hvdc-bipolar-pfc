@@ -17,10 +17,12 @@ from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_frequency_samples import b
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_loewner_seed import build_jmarti_mode_loewner_seed
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing import build_jmarti_modal_samples
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing import estimate_jmarti_mode_delays
-from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime
-from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import get_jmarti_block_fit_bundle, get_jmarti_block_runtime_data, _get_delayed_incident_wave
-from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import set_jmarti_block_runtime_data
-from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import set_jmarti_block_fit_bundle
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import (
+    JMartiHistoryRuntime,
+    set_jmarti_line_fit_bundle,
+    set_jmarti_line_runtime_data,
+    _get_delayed_incident_wave,
+)
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data import JMartiModeRuntimeData, JMartiRuntimeData, build_jmarti_runtime_data
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit import build_jmarti_mode_vector_fit
 from VeraGridEngine.Templates.Emt.line.jmarti_line_emt_template import get_jmarti_line_emt_template
@@ -186,7 +188,7 @@ def _build_jmarti_runtime_fixture() -> tuple[JMartiHistoryRuntime, np.ndarray, n
     line.ys.phC = False
     vf = VarFactory()
     templ = get_jmarti_line_emt_template(vf=vf, phN=False, phA=True, phB=True, phC=False, name="JMartiLine").block
-    set_jmarti_block_runtime_data(templ, runtime_data)
+    set_jmarti_line_runtime_data(line, runtime_data)
     runtime = JMartiHistoryRuntime(line=line, line_block=templ, h=1.0e-4)
 
     v_f_vars = templ.in_vars[:2]
@@ -346,7 +348,7 @@ def test_jmarti_periodic_history_matches_telegrapher_terminal_currents_after_wra
         modal_transform=transform, modal_transform_inv=transform.T,
         reference_frequency_hz=50.0, mode_data=(mode_records[0], mode_records[1]),
     )
-    set_jmarti_block_runtime_data(block=original.block, runtime_data=data)
+    set_jmarti_line_runtime_data(line=original.line, runtime_data=data)
     runtime: JMartiHistoryRuntime = JMartiHistoryRuntime(
         line=original.line, line_block=original.block, h=original.h,
     )
@@ -525,7 +527,7 @@ def test_jmarti_pf_caller_transports_conventional_phase_current(three_phase: boo
     ).block
     fit_bundle: object = _build_jmarti_fit_bundle_for_three_phase_line()
     assert isinstance(fit_bundle, JMartiFitBundle)
-    set_jmarti_block_fit_bundle(block=model, fit_bundle=fit_bundle)
+    set_jmarti_line_fit_bundle(line=line, fit_bundle=fit_bundle)
     set_emt_model(device=line, model=model, var_factory=grid.var_factory)
 
     # Derive the oracle from the provider's conventional RMS current base, before
@@ -636,7 +638,7 @@ def test_jmarti_pf_caller_preserves_preindex_history_seed(three_phase: bool) -> 
     ).block
     fit_bundle: object = _build_jmarti_fit_bundle_for_three_phase_line()
     assert isinstance(fit_bundle, JMartiFitBundle)
-    set_jmarti_block_fit_bundle(block=model, fit_bundle=fit_bundle)
+    set_jmarti_line_fit_bundle(line=line, fit_bundle=fit_bundle)
     set_emt_model(device=line, model=model, var_factory=grid.var_factory)
     problem: EmtProblemDae = EmtProblemDae(
         grid=grid, options=source_problem.options,
@@ -966,7 +968,7 @@ def test_jmarti_runtime_periodic_initialization_preserves_discrete_two_port_orbi
         modal_transform=transform, modal_transform_inv=transform.T,
         reference_frequency_hz=50.0, mode_data=(mode_records[0], mode_records[1]),
     )
-    set_jmarti_block_runtime_data(block=original.block, runtime_data=data)
+    set_jmarti_line_runtime_data(line=original.line, runtime_data=data)
     if delay_steps == 0.0:
         # Matching-h input retains its declared identity, but all consumed
         # channels must be checked before the first short mode declares waves.
@@ -1015,10 +1017,10 @@ def test_jmarti_runtime_periodic_initialization_preserves_discrete_two_port_orbi
             )
             invalid_data: JMartiRuntimeData = JMartiRuntimeData(original.h, 1000.0, ("A", "B"),
                 transform, transform.T, 50.0, (data.get_mode_data()[0], invalid_mode))
-            set_jmarti_block_runtime_data(original.block, invalid_data)
+            set_jmarti_line_runtime_data(original.line, invalid_data)
             with pytest.raises(ValueError, match="consumed runtime"):
                 JMartiHistoryRuntime(original.line, original.block, original.h)
-            assert get_jmarti_block_runtime_data(original.block) is invalid_data
+            assert original.line.jmarti_data.runtime_override is invalid_data
             assert tuple(variable.uid for variable in original.block.event_dict) == source_events
             assert tuple(variable.uid for variable in original.block.algebraic_vars) == source_algebraic
         # Both direct inputs are finite, but their product cannot enter a
@@ -1031,10 +1033,10 @@ def test_jmarti_runtime_periodic_initialization_preserves_discrete_two_port_orbi
         )
         overflow_data: JMartiRuntimeData = JMartiRuntimeData(original.h, 1000.0, ("A", "B"),
             transform, transform.T, 50.0, (data.get_mode_data()[0], overflow_mode))
-        set_jmarti_block_runtime_data(original.block, overflow_data)
+        set_jmarti_line_runtime_data(original.line, overflow_data)
         with pytest.raises(ValueError, match="not representable"):
             JMartiHistoryRuntime(original.line, original.block, original.h)
-        assert get_jmarti_block_runtime_data(original.block) is overflow_data
+        assert original.line.jmarti_data.runtime_override is overflow_data
         assert tuple(variable.uid for variable in original.block.event_dict) == source_events
         assert tuple(variable.uid for variable in original.block.algebraic_vars) == source_algebraic
         # The producer's valid negative endpoint stays literal source data.
@@ -1050,10 +1052,10 @@ def test_jmarti_runtime_periodic_initialization_preserves_discrete_two_port_orbi
         )
         endpoint_data: JMartiRuntimeData = JMartiRuntimeData(original.h, 1000.0, ("A", "B"),
             transform, transform.T, 50.0, (data.get_mode_data()[0], endpoint_mode))
-        set_jmarti_block_runtime_data(original.block, endpoint_data)
+        set_jmarti_line_runtime_data(original.line, endpoint_data)
         endpoint_runtime: JMartiHistoryRuntime = JMartiHistoryRuntime(original.line, original.block, original.h)
         assert endpoint_runtime.runtime_data is endpoint_data
-        assert get_jmarti_block_runtime_data(original.block) is endpoint_data
+        assert original.line.jmarti_data.runtime_override is endpoint_data
         assert endpoint_mode.get_residual_delay_s() == endpoint_residual
         endpoint_runtime.buf_a_t[:, 1] = np.arange(endpoint_runtime.buffer_size)
         endpoint_sample: complex = _get_delayed_incident_wave(endpoint_runtime, 1, 0, endpoint_runtime.buf_a_t, False)
@@ -1071,13 +1073,13 @@ def test_jmarti_runtime_periodic_initialization_preserves_discrete_two_port_orbi
         )
         invalid_dimensions: JMartiRuntimeData = JMartiRuntimeData(original.h, 1000.0, ("A", "B"),
             transform[0], transform.T, 50.0, (causal_first_mode, endpoint_mode))
-        set_jmarti_block_runtime_data(original.block, invalid_dimensions)
+        set_jmarti_line_runtime_data(original.line, invalid_dimensions)
         with pytest.raises(ValueError, match="phase admittance"):
             JMartiHistoryRuntime(original.line, original.block, original.h)
-        assert get_jmarti_block_runtime_data(original.block) is invalid_dimensions
+        assert original.line.jmarti_data.runtime_override is invalid_dimensions
         assert tuple(variable.uid for variable in original.block.event_dict) == source_events
         assert tuple(variable.uid for variable in original.block.algebraic_vars) == source_algebraic
-        set_jmarti_block_runtime_data(original.block, data)
+        set_jmarti_line_runtime_data(original.line, data)
     else:
         pass
     runtime: JMartiHistoryRuntime = JMartiHistoryRuntime(
@@ -1339,17 +1341,19 @@ def test_jmarti_runtime_periodic_initialization_preserves_discrete_two_port_orbi
             original.h, 1000.0, ("A", "B"), 2.0 * transform, transform.T,
             50.0, data.get_mode_data(),
         )
-        set_jmarti_block_runtime_data(original.block, inconsistent)
+        set_jmarti_line_runtime_data(original.line, inconsistent)
         with pytest.raises(ValueError, match="transform/inverse"):
             JMartiHistoryRuntime(original.line, original.block, original.h)
-        set_jmarti_block_runtime_data(original.block, data)
+        set_jmarti_line_runtime_data(original.line, data)
     else:
         pass
-    # New-problem h resolution must use Data, even when an older Fit is attached.
-    original_fit: JMartiFitBundle | None = get_jmarti_block_fit_bundle(original.block)
+    # Changing the problem timestep must not replace either Line declaration.
+    original_fit: JMartiFitBundle | None = original.line.jmarti_data.fit_bundle
+    declaration: dict[str, object] = original.line.jmarti_data.to_dict()
     retimed: JMartiHistoryRuntime = JMartiHistoryRuntime(original.line, original.block, 2.0 * original.h)
-    assert get_jmarti_block_runtime_data(original.block) is data
-    assert get_jmarti_block_fit_bundle(original.block) is original_fit
+    assert original.line.jmarti_data.runtime_override is data
+    assert original.line.jmarti_data.fit_bundle is original_fit
+    assert original.line.jmarti_data.to_dict() == declaration
     assert retimed.runtime_data is not data
     assert retimed.runtime_data.get_time_step_s() == 2.0 * original.h
     for mode_index in range(runtime.m):
@@ -1379,11 +1383,11 @@ def test_jmarti_runtime_periodic_initialization_preserves_discrete_two_port_orbi
         )
         nonreal: JMartiRuntimeData = JMartiRuntimeData(original.h, 1000.0, ("A", "B"),
             transform, transform.T, 50.0, (perturbed, data.get_mode_data()[1]))
-        set_jmarti_block_runtime_data(original.block, nonreal)
+        set_jmarti_line_runtime_data(original.line, nonreal)
         general: JMartiHistoryRuntime = JMartiHistoryRuntime(original.line, original.block, original.h)
         assert not general.phase_real_kernel
         assert len(general.outgoing_wave_f_im) == runtime.m
         assert general.phase_coupling.imag[0, 0] != 0.0
-        set_jmarti_block_runtime_data(original.block, data)
+        set_jmarti_line_runtime_data(original.line, data)
     else:
         pass

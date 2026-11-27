@@ -39,7 +39,7 @@ def test_jmarti_modal_samples_recover_one_constant_diagonal_modal_basis() -> Non
     frequency_hz: np.ndarray = np.asarray([10.0, 100.0, 500.0, 1000.0], dtype=np.float64)
     transform: np.ndarray = np.asarray([
         [1.0, 1.0, 0.0],
-        [1.0, -1.0, 0.0],
+        [0.2, -1.0, 0.0],
         [0.0, 0.0, 1.0],
     ], dtype=np.complex128)
     transform_inv: np.ndarray = np.linalg.inv(transform)
@@ -60,8 +60,8 @@ def test_jmarti_modal_samples_recover_one_constant_diagonal_modal_basis() -> Non
         ], dtype=np.complex128)
         z_modal_matrix: np.ndarray = np.diag(z_modal_diag)
         y_modal_matrix: np.ndarray = np.diag(y_modal_diag)
-        z_per_length[sample_index, :, :] = transform @ z_modal_matrix @ transform_inv
-        y_per_length[sample_index, :, :] = transform @ y_modal_matrix @ transform_inv
+        z_per_length[sample_index, :, :] = transform @ z_modal_matrix @ transform.T
+        y_per_length[sample_index, :, :] = transform_inv.T @ y_modal_matrix @ transform_inv
         sample_index += 1
 
     samples = build_jmarti_frequency_samples(

@@ -2,6 +2,8 @@
 
 Run from the repository root with PYTHONPATH=src and myenv. No PF is rerun:
 this compares terminal operators, independently of load and initialization.
+JMARTI uses reciprocal current maps Ti=Tv^-T, with both terminal currents entering
+its full phase-port operator; voltage and current maps must not be interchanged.
 """
 from __future__ import annotations
 
@@ -13,13 +15,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import VeraGridEngine.api as gce
+from VeraGridEngine.Devices.Branches.jmarti_line_data import JMartiModeRuntimeData
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import build_line_static_matrices
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_options import JMartiFitOptions
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_workflow import (
     build_jmarti_fit_bundle_from_frequency_samples, build_jmarti_frequency_samples_from_line,
 )
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_frequency_samples import build_jmarti_frequency_samples
-from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime, set_jmarti_block_fit_bundle
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime, set_jmarti_line_fit_bundle
 from VeraGridEngine.Templates.Emt.line.bergeron_line_emt_template import (
     BergeronHistoryRuntime, get_bergeron_line_emt_template,
 )
@@ -104,28 +107,49 @@ def fit_jmarti(grid, line, geometry):
     )
 
 
-def jmarti_admittance(runtime, frequency):
-    """Full ABC response, including real output, discrete filters and interpolation."""
-    def complex_response(sign):
-        advance = np.exp(sign * 2j * np.pi * frequency * runtime.h)
-        modal_stamps = []
-        for mode in runtime.runtime_data.get_mode_data():
-            characteristic = mode.get_yc_constant_term() + np.sum(
+def jmarti_admittance(runtime: JMartiHistoryRuntime, frequency: float) -> np.ndarray:
+    """Evaluate the discrete phase-port operator using reciprocal current coordinates.
+
+    :param runtime: Initialized JMARTI realization providing modal filters and delays.
+    :param frequency: Harmonic frequency in Hz at which the runtime is evaluated.
+    :return: Complex admittance ordered from phases then to phases, both currents inward.
+    """
+    modes: tuple[JMartiModeRuntimeData, ...] = runtime.runtime_data.get_mode_data()
+    count: int = len(modes)
+    inverse: np.ndarray = runtime.runtime_data.get_modal_transform_inv()
+    modal_stamps: np.ndarray = np.empty((count, 2, 2), dtype=complex)
+    phase_stamp: np.ndarray = np.empty((2 * count, 2 * count), dtype=complex)
+    response: np.ndarray = np.zeros((2 * count, 2 * count), dtype=complex)
+    sign: int
+    index: int
+    mode: JMartiModeRuntimeData
+    row: int
+    column: int
+    # Preserve the real-output projection of the discrete filters at both signed frequencies.
+    for sign in (1, -1):
+        advance: complex = np.exp(sign * 2j * np.pi * frequency * runtime.h)
+        for index, mode in enumerate(modes):
+            characteristic: complex = mode.get_yc_constant_term() + np.sum(
                 mode.get_yc_beta() / (advance - mode.get_yc_alpha()))
-            residual = mode.get_hres_constant_term() + np.sum(
+            residual: complex = mode.get_hres_constant_term() + np.sum(
                 mode.get_hres_beta() / (advance - mode.get_hres_alpha()))
-            fraction = mode.get_residual_delay_s() / runtime.h
-            delay = advance ** (-mode.get_delay_step_count()) * (1 - fraction + fraction / advance)
-            propagation = residual * delay
-            # Eliminate outgoing waves from V_f=a_f+H*a_t, V_t=a_t+H*a_f.
-            modal_stamps.append(characteristic / (1 - propagation**2) * np.array(
-                [[1 + propagation**2, -2 * propagation],
-                 [-2 * propagation, 1 + propagation**2]]))
-        transform = runtime.runtime_data.get_modal_transform()
-        inverse = runtime.runtime_data.get_modal_transform_inv()
-        return np.block([[transform @ np.diag([stamp[i, j] for stamp in modal_stamps]) @ inverse
-                          for j in range(2)] for i in range(2)])
-    return (complex_response(1) + complex_response(-1).conj()) / 2
+            fraction: float = mode.get_residual_delay_s() / runtime.h
+            delay: complex = advance ** (-mode.get_delay_step_count()) * (1 - fraction + fraction / advance)
+            propagation: complex = residual * delay
+            # Eliminate outgoing waves without changing filter timing or fractional-delay interpolation.
+            modal_stamps[index] = characteristic / (1 - propagation**2) * np.asarray(
+                ((1 + propagation**2, -2 * propagation),
+                 (-2 * propagation, 1 + propagation**2)), dtype=complex)
+        # Vmodal=Tv^-1 Vphase, whereas Iphase=Tv^-T Imodal: this is a congruence, not similarity.
+        for row in range(2):
+            for column in range(2):
+                phase_stamp[row * count:(row + 1) * count, column * count:(column + 1) * count] = (
+                    inverse.T @ np.diag(modal_stamps[:, row, column]) @ inverse)
+        if sign == 1:
+            response += phase_stamp
+        else:
+            response += phase_stamp.conj()
+    return response / 2
 
 
 def difference(actual, reference, tolerance):
@@ -168,7 +192,7 @@ def audit(args):
                         actual = runtime.get_terminal_admittance(grid.fBase)
                     else:
                         block = get_jmarti_line_emt_template(grid.var_factory).block
-                        set_jmarti_block_fit_bundle(block, fit)
+                        set_jmarti_line_fit_bundle(line, fit)
                         runtime = JMartiHistoryRuntime(line, block, step)
                         actual = jmarti_admittance(runtime, grid.fBase)
                     key = f'{case}_{model}_{step}'

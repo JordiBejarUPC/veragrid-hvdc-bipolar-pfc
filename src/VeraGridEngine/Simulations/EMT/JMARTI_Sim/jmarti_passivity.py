@@ -9,185 +9,188 @@ from __future__ import annotations
 from typing import Sequence
 
 import numpy as np
+from scipy.optimize import nnls
 
+from VeraGridEngine.Devices.Branches.jmarti_line_data import (
+    JMartiModePassivityReport,
+    JMartiPassivityReport,
+    JMartiRationalModeFit,
+)
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_options import JMartiFitOptions
-from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit import JMartiRationalModeFit
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit import evaluate_jmarti_rational_mode_fit
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit import _build_jmarti_real_pole_basis
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit import build_jmarti_complex_frequency_points
 
 
-class JMartiModePassivityReport:
+def find_jmarti_unit_gain_crossings_hz(fit: JMartiRationalModeFit, gain: float = 1.0) -> np.ndarray:
     """
-    Passivity-like and boundedness metrics for one scalar JMARTI mode.
+    Find every frequency where a proper scalar fit reaches ``|H(jw)| = gain``.
 
-    The first JMARTI implementation treats the modal channels independently. For
-    that reason the physical admissibility checks are also scalar per mode:
-    ``Re(Yc)`` must remain non-negative within tolerance and ``|Hres|`` must not
-    exceed one beyond the configured slack.
+    The real state-space realization (A, B, C, D) of the stored poles and
+    residues defines the bounded-real Hamiltonian matrix
+
+    ``M = [[A + B D C / R, B B^T / R], [-C^T C / R, -A^T - C^T D B^T / R]]``
+
+    with ``R = 1 - D^2`` after scaling C and D by ``1/gain``. Its purely
+    imaginary eigenvalues ``j w`` are exactly the unit-gain crossings, so the
+    check covers all frequencies, including those outside the fitted band
+    (Grivet-Talocia; Gustavsen and Semlyen).
+
+    :param fit: Proper scalar fit with real poles and exact conjugate pairs.
+    :param gain: Positive gain level whose crossings are requested.
+    :return: Sorted positive crossing frequencies in Hz, empty if none.
+    :raises ValueError: If the fit is improper or its feedthrough reaches ``gain``.
     """
-
-    __slots__ = (
-        '_mode_index',
-        '_target_name',
-        '_minimum_real_part',
-        '_maximum_gain',
-        '_minimum_real_frequency_hz',
-        '_maximum_gain_frequency_hz',
-        '_passes_real_part_check',
-        '_passes_gain_check',
-    )
-
-    def __init__(self,
-                 mode_index: int,
-                 target_name: str,
-                 minimum_real_part: float,
-                 maximum_gain: float,
-                 minimum_real_frequency_hz: float,
-                 maximum_gain_frequency_hz: float,
-                 passes_real_part_check: bool,
-                 passes_gain_check: bool) -> None:
-        """
-        Store one scalar passivity/boundedness report.
-
-        :param mode_index: Modal channel index.
-        :param target_name: Scalar target name.
-        :param minimum_real_part: Minimum sampled real part.
-        :param maximum_gain: Maximum sampled magnitude.
-        :param minimum_real_frequency_hz: Frequency where the minimum real part occurs.
-        :param maximum_gain_frequency_hz: Frequency where the maximum gain occurs.
-        :param passes_real_part_check: Whether the real-part test passes.
-        :param passes_gain_check: Whether the gain test passes.
-        :return: None.
-        """
-        self._mode_index: int = int(mode_index)
-        self._target_name: str = str(target_name)
-        self._minimum_real_part: float = float(minimum_real_part)
-        self._maximum_gain: float = float(maximum_gain)
-        self._minimum_real_frequency_hz: float = float(minimum_real_frequency_hz)
-        self._maximum_gain_frequency_hz: float = float(maximum_gain_frequency_hz)
-        self._passes_real_part_check: bool = bool(passes_real_part_check)
-        self._passes_gain_check: bool = bool(passes_gain_check)
-
-    def get_mode_index(self) -> int:
-        """
-        Return the modal channel index.
-
-        :return: Modal channel index.
-        """
-        return self._mode_index
-
-    def get_target_name(self) -> str:
-        """
-        Return the scalar target name.
-
-        :return: Scalar target name.
-        """
-        return self._target_name
-
-    def get_minimum_real_part(self) -> float:
-        """
-        Return the minimum sampled real part.
-
-        :return: Minimum sampled real part.
-        """
-        return self._minimum_real_part
-
-    def get_maximum_gain(self) -> float:
-        """
-        Return the maximum sampled magnitude.
-
-        :return: Maximum sampled magnitude.
-        """
-        return self._maximum_gain
-
-    def get_minimum_real_frequency_hz(self) -> float:
-        """
-        Return the frequency where the minimum real part occurs.
-
-        :return: Frequency in Hz.
-        """
-        return self._minimum_real_frequency_hz
-
-    def get_maximum_gain_frequency_hz(self) -> float:
-        """
-        Return the frequency where the maximum magnitude occurs.
-
-        :return: Frequency in Hz.
-        """
-        return self._maximum_gain_frequency_hz
-
-    def get_passes_real_part_check(self) -> bool:
-        """
-        Return whether the real-part admissibility test passes.
-
-        :return: Boolean state.
-        """
-        return self._passes_real_part_check
-
-    def get_passes_gain_check(self) -> bool:
-        """
-        Return whether the gain admissibility test passes.
-
-        :return: Boolean state.
-        """
-        return self._passes_gain_check
+    direct: float = float(np.real(fit.get_constant_term())) / gain
+    if fit.get_proportional_term() == 0.0 and abs(direct) < 1.0:
+        pass
+    else:
+        raise ValueError("JMARTI passivity enforcement requires a proper fit with |D| < 1")
+    poles: np.ndarray = fit.get_poles_s()
+    if poles.size == 0:
+        return np.empty(0, dtype=np.float64)
+    else:
+        pass
+    # Real realization: the shared basis gives the block-diagonal state matrix
+    # and input vector; output coordinates are the real residue coordinates.
+    state: np.ndarray
+    input_vector: np.ndarray
+    residue_map: np.ndarray
+    _, state, input_vector, residue_map = _build_jmarti_real_pole_basis(np.empty(0, dtype=np.complex128), poles)
+    output: np.ndarray = np.real(np.linalg.solve(residue_map, fit.get_residues())) / gain
+    b_column: np.ndarray = input_vector[:, None]
+    c_row: np.ndarray = output[None, :]
+    scale: float = 1.0 - direct * direct
+    hamiltonian: np.ndarray = np.block([
+        [state + (b_column @ c_row) * direct / scale, (b_column @ b_column.T) / scale],
+        [-(c_row.T @ c_row) / scale, -state.T - (c_row.T @ b_column.T) * direct / scale],
+    ])
+    eigenvalues: np.ndarray = np.linalg.eigvals(hamiltonian)
+    # Keep numerically imaginary eigenvalues, then confirm each one on the
+    # actual response so that near-axis rounding cannot invent a crossing.
+    imaginary: np.ndarray = eigenvalues[(eigenvalues.imag > 0.0) &
+                                        (np.abs(eigenvalues.real) <= 1.0e-6 * np.abs(eigenvalues) + 1.0e-9)]
+    candidates: np.ndarray = np.sort(imaginary.imag) / (2.0 * np.pi)
+    crossings: list[float] = list()
+    frequency: float
+    for frequency in candidates:
+        value: float = float(np.abs(evaluate_jmarti_rational_mode_fit(fit, np.asarray((frequency,)))[0])) / gain
+        if abs(value - 1.0) <= 1.0e-3 and (len(crossings) == 0 or frequency > crossings[-1] * (1.0 + 1.0e-9)):
+            crossings.append(float(frequency))
+        else:
+            pass
+    return np.asarray(crossings, dtype=np.float64)
 
 
-class JMartiPassivityReport:
+def enforce_jmarti_hres_passivity(fit: JMartiRationalModeFit,
+                                  frequency_hz: Sequence[float],
+                                  response_values: np.ndarray,
+                                  options: JMartiFitOptions | None = None,
+                                  max_iterations: int = 20) -> JMartiRationalModeFit:
     """
-    Aggregate passivity-like report for a set of scalar JMARTI fits.
+    Enforce ``|H(jw)| <= 1`` for all frequencies by minimal residue changes.
+
+    Standard residue perturbation (Gustavsen and Semlyen 2001): poles stay
+    fixed; at the gain peak of every band located by the Hamiltonian test, the
+    gain is linearized in the real residue coordinates and the smallest change
+    of the response over the fitted samples is found by a quadratic program,
+    solved exactly through its nonnegative dual. Iterations repeat until the
+    Hamiltonian test shows no band above ``1 - tolerance``, the configured Hres
+    gain tolerance being used as the safety margin below unity.
+
+    :param fit: Proper scalar Hres fit with ``|D| < 1``.
+    :param frequency_hz: Fitted sample frequencies in Hz.
+    :param response_values: Fitted target samples, used for the reported errors.
+    :param options: Optional user-configurable JMARTI fitting options.
+    :param max_iterations: Maximum number of linearized corrections.
+    :return: The same fit if already bounded, otherwise a corrected copy.
+    :raises ValueError: If the fit is improper or the correction does not converge.
     """
-
-    __slots__ = (
-        '_frequency_hz',
-        '_mode_reports',
-    )
-
-    def __init__(self, frequency_hz: np.ndarray, mode_reports: Sequence[JMartiModePassivityReport]) -> None:
-        """
-        Store one aggregate passivity report.
-
-        :param frequency_hz: Dense frequency grid used for the checks.
-        :param mode_reports: Per-mode admissibility reports.
-        :return: None.
-        """
-        self._frequency_hz: np.ndarray = np.asarray(frequency_hz, dtype=np.float64)
-        self._mode_reports: tuple[JMartiModePassivityReport, ...] = tuple(mode_reports)
-
-    def get_frequency_hz(self) -> np.ndarray:
-        """
-        Return the dense frequency grid used for the checks.
-
-        :return: Dense frequency grid in Hz.
-        """
-        return self._frequency_hz
-
-    def get_mode_reports(self) -> tuple[JMartiModePassivityReport, ...]:
-        """
-        Return the per-mode reports.
-
-        :return: Per-mode report tuple.
-        """
-        return self._mode_reports
-
-    def get_all_checks_pass(self) -> bool:
-        """
-        Return whether every mode passes its admissibility checks.
-
-        :return: Boolean global status.
-        """
-        report_index: int = 0
-
-        while report_index < len(self._mode_reports):
-            report = self._mode_reports[report_index]
-
-            if report.get_passes_real_part_check() and report.get_passes_gain_check():
-                pass
+    resolved_options: JMartiFitOptions = JMartiFitOptions() if options is None else options
+    limit: float = 1.0 - resolved_options.get_passivity_maximum_hres_gain_tolerance()
+    if fit.get_proportional_term() == 0.0 and abs(fit.get_constant_term()) < limit:
+        pass
+    else:
+        raise ValueError("JMARTI passivity enforcement requires a proper fit with |D| < 1")
+    poles: np.ndarray = fit.get_poles_s()
+    if poles.size == 0:
+        return fit
+    else:
+        pass
+    fit_basis: np.ndarray
+    residue_map: np.ndarray
+    fit_basis, _, _, residue_map = _build_jmarti_real_pole_basis(build_jmarti_complex_frequency_points(frequency_hz), poles)
+    # The response change over the fitted samples is linear in the real
+    # coordinates; its Gram matrix defines the minimal-change metric.
+    stacked: np.ndarray = np.concatenate((fit_basis.real, fit_basis.imag), axis=0)
+    gram: np.ndarray = stacked.T @ stacked
+    gram = gram + 1.0e-12 * max(float(np.trace(gram)) / gram.shape[0], 1.0e-300) * np.eye(gram.shape[0])
+    lower: np.ndarray = np.linalg.cholesky(gram)
+    coordinates: np.ndarray = np.real(np.linalg.solve(residue_map, fit.get_residues()))
+    direct: complex = complex(fit.get_constant_term())
+    pole_scale: float = float(np.max(np.abs(poles))) / (2.0 * np.pi)
+    constraint_hz: list[float] = list()
+    candidate: JMartiRationalModeFit = fit
+    iteration: int = 0
+    while iteration <= max_iterations:
+        candidate = JMartiRationalModeFit(
+            mode_index=fit.get_mode_index(), target_name=fit.get_target_name(), poles_s=poles,
+            residues=residue_map @ coordinates, constant_term=direct, proportional_term=0.0 + 0.0j,
+            fit_error_rms=fit.get_fit_error_rms(), max_relative_error=fit.get_max_relative_error(),
+            iterations_completed=fit.get_iterations_completed(), converged=fit.get_converged(),
+            stable=fit.get_stable())
+        # Bands between consecutive crossings of the margin level: the peak of
+        # each band above the margin becomes a constraint frequency.
+        edges: np.ndarray = np.concatenate((np.zeros(1), find_jmarti_unit_gain_crossings_hz(candidate, limit)))
+        violated: bool = False
+        band: int
+        for band in range(edges.size):
+            low_hz: float = float(edges[band])
+            high_hz: float = float(edges[band + 1]) if band + 1 < edges.size else 1.0e3 * max(low_hz, pole_scale)
+            grid: np.ndarray = np.concatenate((np.asarray((low_hz,)), np.geomspace(
+                max(low_hz, 1.0e-6 * max(high_hz, pole_scale)), high_hz, 512)))
+            gain: np.ndarray = np.abs(evaluate_jmarti_rational_mode_fit(candidate, grid))
+            if float(np.max(gain)) > limit:
+                violated = True
+                constraint_hz.append(float(grid[int(np.argmax(gain))]))
             else:
-                return False
-
-            report_index += 1
-
-        return True
+                pass
+        if not violated:
+            if iteration == 0:
+                return fit
+            else:
+                break
+        elif iteration == max_iterations:
+            raise ValueError("JMARTI passivity enforcement did not converge")
+        else:
+            pass
+        # Linearize |H| at every accumulated constraint frequency.
+        peak_basis: np.ndarray = _build_jmarti_real_pole_basis(
+            build_jmarti_complex_frequency_points(np.asarray(constraint_hz)), poles)[0]
+        values: np.ndarray = peak_basis @ coordinates + direct
+        magnitudes: np.ndarray = np.abs(values)
+        gradients: np.ndarray = np.real(np.conj(values / magnitudes)[:, None] * peak_basis)
+        # Target slightly inside the check level so linearization rounding
+        # cannot leave an eps-sized excess that never clears.
+        bounds: np.ndarray = (limit - resolved_options.get_passivity_maximum_hres_gain_tolerance()) - magnitudes
+        # Dual of min ||F d||^2 s.t. G d <= b: with P = G (F^T F)^-1 G^T = U^T U,
+        # lambda >= 0 minimizes ||(U/2) lambda + U^-T b||^2, and d = -(F^T F)^-1 G^T lambda / 2.
+        whitened: np.ndarray = np.linalg.solve(lower, gradients.T)
+        dual: np.ndarray = whitened.T @ whitened
+        dual = dual + 1.0e-12 * max(float(np.trace(dual)) / dual.shape[0], 1.0e-300) * np.eye(dual.shape[0])
+        upper: np.ndarray = np.linalg.cholesky(dual).T
+        multipliers: np.ndarray = nnls(0.5 * upper, -np.linalg.solve(upper.T, bounds))[0]
+        coordinates = coordinates - 0.5 * np.linalg.solve(gram, gradients.T @ multipliers)
+        iteration += 1
+    fitted: np.ndarray = evaluate_jmarti_rational_mode_fit(candidate, frequency_hz)
+    target: np.ndarray = np.asarray(response_values, dtype=np.complex128)
+    return JMartiRationalModeFit(
+        mode_index=fit.get_mode_index(), target_name=fit.get_target_name(), poles_s=poles,
+        residues=candidate.get_residues(), constant_term=direct, proportional_term=0.0 + 0.0j,
+        fit_error_rms=float(np.linalg.norm(fitted - target) / max(np.linalg.norm(target), 1.0e-16)),
+        max_relative_error=float(np.max(np.abs(fitted - target) / (np.abs(target) + 1.0e-16))),
+        iterations_completed=fit.get_iterations_completed(), converged=fit.get_converged(),
+        stable=fit.get_stable())
 
 
 def build_jmarti_passivity_frequency_grid(low_hz: float,

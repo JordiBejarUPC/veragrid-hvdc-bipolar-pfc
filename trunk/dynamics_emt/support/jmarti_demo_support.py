@@ -19,7 +19,7 @@ from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_frequency_samples import b
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_loewner_seed import build_jmarti_mode_loewner_seed
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing import build_jmarti_modal_samples
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing import estimate_jmarti_mode_delays
-from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import set_jmarti_block_fit_bundle
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import set_jmarti_line_fit_bundle
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit import build_jmarti_mode_vector_fit
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_workflow import build_jmarti_fit_bundle_from_frequency_samples
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_workflow import build_jmarti_frequency_samples_from_line
@@ -515,8 +515,8 @@ def build_demo_line_case_grid(model_tpe: EmtLineTypes) -> tuple[MultiCircuit, Li
     load_model = get_shunt_r_emt_template(vf=grid.var_factory, phA=True, phB=True, phC=True, name="Load_R_demo").block
 
     if model_tpe == EmtLineTypes.J_Marti:
-        set_jmarti_block_fit_bundle(
-            line_model,
+        set_jmarti_line_fit_bundle(
+            line,
             build_jmarti_fit_bundle_from_frequency_samples(
                 samples=build_jmarti_frequency_samples_from_line(
                     line=line,
