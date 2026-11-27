@@ -2217,30 +2217,30 @@ class MultiCircuit(Assets):
         :param selected_objects: Regions, Areas, country, etc...
         :return: Set of substations
         """
-        elm2se: Dict[ALL_DEV_TYPES, List[dev.Substation]] = dict()
+        elm2se: Dict[str, List[dev.Substation]] = dict()
 
         # Associate country, community, region and municipality to substation
         for se in self.substations:
             for elm in [se.country, se.community, se.region, se.municipality]:
                 if elm is not None:
                     if elm in elm2se:
-                        elm2se[elm].append(se)
+                        elm2se[elm.idtag].append(se)
                     else:
-                        elm2se[elm] = [se]
+                        elm2se[elm.idtag] = [se]
 
         # associate voltage levels to substations
         for vl in self.voltage_levels:
             if vl.substation is not None:
-                elm2se[vl] = [vl.substation]
+                elm2se[vl.idtag] = [vl.substation]
 
         # associate buses to substations
         for bus in self.buses:
             if bus.substation is not None:
-                elm2se[bus] = [bus.substation]
+                elm2se[bus.idtag] = [bus.substation]
 
-        substations = set()
+        substations: Set[dev.Substation] = set()
         for sel_obj in selected_objects:
-            se_list = elm2se.get(sel_obj, None)
+            se_list = elm2se.get(sel_obj.idtag, None)
             if se_list is not None:
                 for se in se_list:
                     substations.add(se)
