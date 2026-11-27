@@ -2,15 +2,18 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_network_conversions import convert_dgs_series_capacitor_to_reactance
 from pathlib import Path
 import numpy as np
 import pytest
 import VeraGridEngine.api as vge
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmScap, StaCubic
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import convert_dgs_series_capacitor_to_reactance
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 
 
 @pytest.mark.parametrize('z1,z0,z2', ((0.02+0.06j, 0.04+0.12j, 0.03+0.07j),
@@ -62,16 +65,16 @@ def test_imported_series_capacitor_phase_currents(sbase: float, balanced: bool,
     source: vge.Bus = grid.add_bus(vge.Bus(name='Source', Vnom=400, is_slack=True))
     target: vge.Bus = grid.add_bus(vge.Bus(name='Target', Vnom=400))
     grid.add_generator(source, vge.Generator())
-    capacitor: ElmScap = ElmScap()
+    capacitor: dgs_dev.ElmScap = dgs_dev.ElmScap()
     capacitor.ID = 'capacitor'
     capacitor.loc_name = 'Series capacitor'
     capacitor.ucn = 400.0
     capacitor.Curn = 4.0
     capacitor.xcap = 9.2
-    from_cubic: StaCubic = StaCubic()
+    from_cubic: dgs_dev.StaCubic = dgs_dev.StaCubic()
     from_cubic.fold_id = 'source'
     from_cubic.obj_bus = 0
-    to_cubic: StaCubic = StaCubic()
+    to_cubic: dgs_dev.StaCubic = dgs_dev.StaCubic()
     to_cubic.fold_id = 'target'
     to_cubic.obj_bus = 1
     logger: vge.Logger = vge.Logger()
@@ -110,7 +113,7 @@ def test_imported_series_capacitor_phase_currents(sbase: float, balanced: bool,
         pass
 
 
-def convert_capacitor_between(capacitor: ElmScap, from_dc: bool, to_dc: bool,
+def convert_capacitor_between(capacitor: dgs_dev.ElmScap, from_dc: bool, to_dc: bool,
                               logger: vge.Logger) -> vge.SeriesReactance | vge.Switch:
     """Convert one exported capacitor between two buses of the given domains.
 
@@ -122,10 +125,10 @@ def convert_capacitor_between(capacitor: ElmScap, from_dc: bool, to_dc: bool,
     """
     plus: vge.Bus = vge.Bus(name='DC+', Vnom=0.575, is_dc=from_dc)
     minus: vge.Bus = vge.Bus(name='DC-', Vnom=0.575, is_dc=to_dc)
-    from_cubic: StaCubic = StaCubic()
+    from_cubic: dgs_dev.StaCubic = dgs_dev.StaCubic()
     from_cubic.fold_id = 'plus'
     from_cubic.obj_bus = 0
-    to_cubic: StaCubic = StaCubic()
+    to_cubic: dgs_dev.StaCubic = dgs_dev.StaCubic()
     to_cubic.fold_id = 'minus'
     to_cubic.obj_bus = 1
     return convert_dgs_series_capacitor_to_reactance(
@@ -147,7 +150,7 @@ def test_dc_link_capacitor_without_conductance_export_stays_open(tmp_path: Path)
                     '1151;C;Series Capacitor;1150;1.15;0;0;65.21739;\n')
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(path))
-    capacitor: ElmScap = circuit.elmscaps[0]
+    capacitor: dgs_dev.ElmScap = circuit.elmscaps[0]
     assert (capacitor.ccap, capacitor.gcap, capacitor.nphases) == (None, None, None)
     logger: vge.Logger = vge.Logger()
     branch: vge.Switch = convert_capacitor_between(capacitor, True, True, logger)
@@ -167,7 +170,7 @@ def test_declared_ideal_dc_capacitor_stays_open_without_warning(tmp_path: Path) 
                     '1537;C;Cdc;1536;1.15;0;0;65.21739;;1.701323;0;1;1\n')
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(path))
-    capacitor: ElmScap = circuit.elmscaps[0]
+    capacitor: dgs_dev.ElmScap = circuit.elmscaps[0]
     assert (capacitor.ccap, capacitor.gcap, capacitor.nphases) == (1.701323, 0.0, 1)
     logger: vge.Logger = vge.Logger()
     branch: vge.Switch = convert_capacitor_between(capacitor, True, True, logger)
@@ -187,7 +190,7 @@ def test_declared_dc_capacitor_data_fails_closed(field: str, value: float, messa
     :param value: Declared field value.
     :param message: Diagnostic fragment.
     """
-    capacitor: ElmScap = ElmScap()
+    capacitor: dgs_dev.ElmScap = dgs_dev.ElmScap()
     capacitor.ID = 'cdc'
     capacitor.loc_name = 'Cdc'
     capacitor.ucn = 1.15
@@ -207,7 +210,7 @@ def test_capacitor_between_ac_and_dc_fails(from_dc: bool, to_dc: bool) -> None:
     :param from_dc: The from terminal is DC.
     :param to_dc: The to terminal is DC.
     """
-    capacitor: ElmScap = ElmScap()
+    capacitor: dgs_dev.ElmScap = dgs_dev.ElmScap()
     capacitor.ID = 'cdc'
     capacitor.loc_name = 'Cdc'
     capacitor.ucn = 1.15
@@ -229,13 +232,13 @@ def test_ac_series_capacitor_uses_configured_capacitance_in_power_flow(frequency
     target: vge.Bus = grid.add_bus(vge.Bus(name="Target", Vnom=400.0))
     grid.add_generator(source, vge.Generator(vset=1.0))
     grid.add_load(target, vge.Load(P=300.0, Q=90.0))
-    capacitor: ElmScap = ElmScap()
+    capacitor: dgs_dev.ElmScap = dgs_dev.ElmScap()
     capacitor.ID, capacitor.loc_name = "capacitor", "Capacitor"
     capacitor.ucn, capacitor.Curn = 400.0, 4.0
     capacitor.ccap, capacitor.xcap = 0.000511, 6.22175
-    first: StaCubic = StaCubic()
+    first: dgs_dev.StaCubic = dgs_dev.StaCubic()
     first.fold_id, first.obj_bus = "source", 0
-    second: StaCubic = StaCubic()
+    second: dgs_dev.StaCubic = dgs_dev.StaCubic()
     second.fold_id, second.obj_bus = "target", 1
     branch: vge.SeriesReactance | vge.Switch = convert_dgs_series_capacitor_to_reactance(
         element=capacitor, buses=grid.buses,

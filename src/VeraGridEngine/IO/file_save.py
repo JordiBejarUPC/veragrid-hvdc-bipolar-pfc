@@ -841,7 +841,7 @@ def save_dgs_batch_zip(circuit: MultiCircuit,
                 else:
                     pass
 
-                dgs = circuit_to_dgs(grid=circuit, t_idx=t_idx, scn_idx=scn_idx)
+                dgs = circuit_to_dgs(grid=circuit, t_idx=t_idx, scn_idx=scn_idx, convert_gen_to_elmgenstat=False, t=None)
                 dgs.write_dgs(path=temp_file_name)
 
                 time_label: str = str(circuit.time_profile[t_idx])
@@ -884,7 +884,7 @@ def save_dgs(circuit: MultiCircuit,
 
         # Forward the selected time index so the DGS writer exports either the
         # snapshot state or one explicit time-series point.
-        dgs = circuit_to_dgs(grid=circuit, t_idx=options.t_idx, scn_idx=options.scn_idx)
+        dgs = circuit_to_dgs(grid=circuit, t_idx=options.t_idx, scn_idx=options.scn_idx, convert_gen_to_elmgenstat=False, t=None)
         dgs.write_dgs(path=file_name)
         return logger
 

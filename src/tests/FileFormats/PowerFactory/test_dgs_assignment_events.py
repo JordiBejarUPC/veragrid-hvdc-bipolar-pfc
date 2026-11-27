@@ -4,16 +4,19 @@
 # SPDX-License-Identifier: MPL-2.0
 """Exercise local DSL assignment events using the existing reset logic."""
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import ParsedDgsBlockDefinition, UnsupportedDgsExpression, build_standalone_blkdef_block_from_parsed_block, parse_dgs_block_definitions_from_circuit
+from VeraGridEngine.IO.dgs.devices.dgs_events import DgsEventAdapter
+
+
+
 import numpy as np
 import pytest
 
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import BlkDef
-from VeraGridEngine.IO.dgs.dgs_events import DgsEventAdapter
-from VeraGridEngine.IO.dgs.dgs_to_blocks import (
-    ParsedDgsBlockDefinition, UnsupportedDgsExpression, build_standalone_blkdef_block_from_parsed_block,
-    parse_dgs_block_definitions_from_circuit,
-)
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import EmtProblemTemplate
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
@@ -30,7 +33,7 @@ def _parse_assignment(statement: str) -> ParsedDgsBlockDefinition:
     :param statement: DSL event statement under test.
     :return: Parsed source with symbolic dependencies and initialization.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = 'capture'
     definition.loc_name = 'Capture'
     definition.states = list(('x',))

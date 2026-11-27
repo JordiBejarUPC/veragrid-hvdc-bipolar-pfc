@@ -30,7 +30,7 @@ python pf_reference_bench.py --config bench_gb.json --project "GB Reduced Model.
 python pf_reference_bench.py --config bench_gb.json --project "GB Reduced Model.IntPrj" --definition-source "<standard DGS export definition>" --tag <fresh tag> --output <new folder>
 ```
 
-Regenerate the definition whenever `src/VeraGridEngine/IO/dgs/dgs_objects.py` changes, from an environment where that
+Regenerate the definition whenever `src/VeraGridEngine/IO/dgs/devices` changes, from an environment where that
 VeraGridEngine is importable (the generation is idempotent, so the committed output can be its own base):
 
 ```bash

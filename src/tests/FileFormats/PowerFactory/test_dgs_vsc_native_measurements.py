@@ -1,4 +1,11 @@
 """Native VSC export completeness and stateful equipment-only PLL binding."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import ElmCompInstanceEntry
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_model_workflow import NativeDgsEquipmentKind, NativeDgsEquipmentPlan, required_command_names
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import DynamicModelImport, _DgsRmsMeasurementConnection, _DgsRmsMeasurementSpec, native_meter_output_aliases
+
+
 import hashlib
 import json
 import math
@@ -7,17 +14,12 @@ from pathlib import Path
 import pytest
 
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmPhi, PowerFactoryVscType
-from VeraGridEngine.IO.dgs.dgs_to_blocks import ElmCompInstanceEntry
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
-    DynamicModelImport, _DgsRmsMeasurementSpec, _DgsRmsMeasurementConnection,
-    _native_meter_output_aliases,
-)
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
-    NativeDgsEquipmentKind, NativeDgsEquipmentPlan, _required_command_names,
-)
+
+
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.basic_structures import Logger
@@ -38,20 +40,20 @@ def test_native_export_retains_measurement_instances_and_original_bytes():
     pll = next(meter for meter in source.elmphis if meter.loc_name == 'PLL Onshore')
     assert pll.outserv == 0 and pll.Kp == 30. and pll.Ki == 3.
     slot = next(slot for slot in source.blkslots if slot.loc_name == 'PLL')
-    aliases = _native_meter_output_aliases(source, slot.ID)
+    aliases = native_meter_output_aliases(source, slot.ID)
     assert aliases['cosref'] == aliases['cosr'] == 'cosphi'
     assert aliases['sinref'] == aliases['sinr'] == 'sinphi'
     # Cable display names do not define the source channel.
     for cable in source.blksigs:
         if str(cable.pnodfrom).lstrip('#') == slot.ID:
             cable.loc_name = 'same display label'
-    assert _native_meter_output_aliases(source, slot.ID) == aliases
+    assert native_meter_output_aliases(source, slot.ID) == aliases
 
 
 def test_equipment_only_pll_uses_exported_gains_and_keeps_stateful_response():
     circuit = MultiCircuit()
     importer = DynamicModelImport(DgsCircuit(), circuit, DynamicSimulationMode.RMS, Logger())
-    meter = ElmPhi()
+    meter = dgs_dev.ElmPhi()
     meter.ID, meter.Kp, meter.Ki = 'PLL', 30., 3.
     receivers = [Var('cosine_receiver'), Var('sine_receiver')]
     connections = [_DgsRmsMeasurementConnection(name, target)
@@ -76,13 +78,13 @@ def test_equipment_only_pll_uses_exported_gains_and_keeps_stateful_response():
     assert len(pll.copy().state_vars) == 2
 
 
-@pytest.mark.parametrize('topology,needs_bias', [(PowerFactoryVscType.HalfBridgeMmc, False),
-                                               (PowerFactoryVscType.FullBridgeMmc, True)])
+@pytest.mark.parametrize('topology,needs_bias', [(dgs_dev.PowerFactoryVscType.HalfBridgeMmc, False),
+                                               (dgs_dev.PowerFactoryVscType.FullBridgeMmc, True)])
 def test_only_full_bridge_mmc_requires_dc_bias_command(topology, needs_bias):
     entry = ElmCompInstanceEntry('slot', 'VSC', 'source', 'VSC', 'ElmVsc', 0, None, None,
                                 connected_inputs=['Pmd', 'Pmq', 'cosref', 'sinref'])
     plan = NativeDgsEquipmentPlan(NativeDgsEquipmentKind.BipolarVsc, entry, topology)
-    assert ('mdc' in _required_command_names(plan)) is needs_bias
+    assert ('mdc' in required_command_names(plan)) is needs_bias
 
 
 def test_native_onshore_controller_attaches_with_its_pll_and_fixed_half_bridge_bias():
@@ -112,4 +114,4 @@ def test_native_pll_negative_connector_ordinals_are_rejected(endpoint):
     else:
         cable.inodto = -1
     with pytest.raises(ValueError, match='invalid source or target port'):
-        _native_meter_output_aliases(source, slot.ID)
+        native_meter_output_aliases(source, slot.ID)

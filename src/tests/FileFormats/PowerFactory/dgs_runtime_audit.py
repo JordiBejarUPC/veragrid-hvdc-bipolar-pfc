@@ -7,6 +7,10 @@
 Shared by the native-export tests that use it; the validation lab keeps its own command-line copy.
 """
 from __future__ import annotations
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 import hashlib
 import json
 from pathlib import Path
@@ -17,7 +21,7 @@ import traceback
 def audit_one(path: Path, run_step: bool = False) -> dict:
     import numpy as np
     import VeraGridEngine.api as gce
-    from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+    pass
     from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
     from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
     from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions

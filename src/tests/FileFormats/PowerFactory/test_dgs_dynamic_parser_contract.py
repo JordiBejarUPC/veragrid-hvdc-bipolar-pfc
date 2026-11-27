@@ -1,8 +1,22 @@
 
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import build_dynamic_connection_map
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import DgsDynamicConnectionMap, DgsDynamicVariable, DgsRelationKind
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_logical_actuator_binding import prepare_dgs_logical_actuator_topology
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_variable_bindings import DgsVariableBindings
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import DgsDirectRootBuildResult, DgsExpressionParser, DgsGraphicTreeResult, DgsGraphicalIndexes, DgsGraphicalInitialization, DgsLookupTable, DgsRootBlockResult, DgsSlotSignalDirection, ElmCompInstanceEntry, ParsedDgsBlockDefinition, UnsupportedDgsExpression, bind_graphical_reference_internals, bind_graphical_reference_lookup_tables, bind_graphical_reference_states, build_block_from_parsed, build_dgs_graphical_indexes, build_dgs_root_block_from_circuit, build_direct_root_elmcomp_block, build_graphical_arithmetic_block, build_graphical_switch_block, build_standalone_blkdef_block_from_parsed_block, dgs_to_root_block, extract_elmcomp_direct_instances, extract_root_slot_block_graphical_tree, extract_root_slot_graphical_tree_from_circuit, get_elmdsl_lookup_tables, get_unambiguous_elmcomp_direct_instances, parse_dgs_block_definitions_from_circuit, resolve_graphical_child_lookup_tables, slot_filter_names_a_registered_class
+from VeraGridEngine.IO.dgs.parser.dynamics.dgs_rms_preparation import bind_dgs_switch_event_runtime, build_dgs_elmsym_fixed_injection_rms_template
+from VeraGridEngine.IO.dgs.parser.dynamics.dyn_dgs_parser import DynDgsParser
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_model_workflow import NativeDgsEquipmentKind, NativeDgsEquipmentPlan, assemble_native_dgs_model, detect_native_dgs_equipment
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import DgsDynamicTemplateConversionResult, DynamicModelImport, add_dynamic_import_selection_requests_to_circuit, apply_dgs_dynamic_templates_to_devices, assign_dgs_external_input_references, build_dgs_dynamic_model_import_bundle, build_dynamic_import_template_fingerprint, convert_and_add_dgs_dynamic_templates_to_circuit, get_dgs_dynamic_host_device_tpe
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_circuit_construction import add_dgs_terminal_buses
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_injection_conversions import convert_dgs_to_monopolar_vsc
+from VeraGridEngine.IO.dgs.parser.graphical.dgs_graphical_interfaces import DgsGraphicalConnectorKind
 
 import copy
 import hashlib
@@ -29,95 +43,18 @@ from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit, parse_header
-from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
-from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBindings
-from VeraGridEngine.IO.dgs.dgs_dynamic_connections import DgsDynamicConnectionMap, DgsDynamicVariable, DgsRelationKind
-from VeraGridEngine.IO.dgs.dgs_logical_actuator_binding import (
-    prepare_dgs_logical_actuator_topology,
-)
-from VeraGridEngine.IO.dgs.dgs_rms_preparation import (
-    _build_dgs_elmsym_fixed_injection_rms_template,
-    bind_dgs_switch_event_runtime,
-)
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import (
-    add_dgs_terminal_buses,
-    convert_dgs_to_monopolar_vsc,
-    dgs_to_circuit,
-)
-from VeraGridEngine.IO.dgs.dgs_to_blocks import (
-    DgsDirectRootBuildResult,
-    DgsExpressionParser,
-    DgsGraphicTreeResult,
-    DgsGraphicalIndexes,
-    DgsGraphicalInitialization,
-    DgsGraphicalConnectorKind,
-    DgsSlotSignalDirection,
-    DgsRootBlockResult,
-    DgsLookupTable,
-    ElmCompInstanceEntry,
-    ParsedDgsBlockDefinition,
-    UnsupportedDgsExpression,
-    _bind_graphical_reference_internals,
-    _bind_graphical_reference_states,
-    _bind_graphical_reference_lookup_tables,
-    _build_block_from_parsed,
-    _resolve_graphical_child_lookup_tables,
-    _slot_filter_names_a_registered_class,
-    build_dgs_graphical_indexes,
-    build_direct_root_elmcomp_block,
-    build_graphical_arithmetic_block,
-    build_graphical_switch_block,
-    build_standalone_blkdef_block_from_parsed_block,
-    dgs_to_root_block,
-    build_dgs_root_block_from_circuit,
-    extract_elmcomp_direct_instances,
-    extract_root_slot_block_graphical_tree,
-    extract_root_slot_graphical_tree_from_circuit,
-    get_elmdsl_lookup_tables,
-    get_unambiguous_elmcomp_direct_instances,
-    parse_dgs_block_definitions_from_circuit,
-    _bind_graphical_reference_states,
-)
-from VeraGridEngine.IO.dgs.dgs_objects import (
-    ElmSvs,
-    BlkDef,
-    BlkDiv,
-    BlkFrom,
-    BlkGoto,
-    BlkMul,
-    BlkRef,
-    BlkSig,
-    BlkSlot,
-    BlkSum,
-    ElmComp,
-    ElmDsl,
-    ElmSind,
-    ElmTerm,
-    ElmVscmono,
-    IntMat,
-    PowerFactoryVscType,
-    StaCubic,
-    StaImea,
-    TypLne,
-)
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
-    NativeDgsEquipmentKind,
-    NativeDgsEquipmentPlan,
-    assemble_native_dgs_model,
-    detect_native_dgs_equipment,
-)
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
-    DgsDynamicTemplateConversionResult,
-    DynamicModelImport,
-    _assign_dgs_external_input_references,
-    add_dynamic_import_selection_requests_to_circuit,
-    apply_dgs_dynamic_templates_to_devices,
-    build_dgs_dynamic_model_import_bundle,
-    build_dynamic_import_template_fingerprint,
-    convert_and_add_dgs_dynamic_templates_to_circuit,
-    get_dgs_dynamic_host_device_tpe,
-)
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import parse_header
+
+
+
+
+
+from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
+
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
 
 
 from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
@@ -197,7 +134,7 @@ def test_unresolved_elmsym_shell_uses_generator_power_mapping(
 ) -> None:
     """An ElmSym fallback must use its owning generator-family P/Q contract."""
     circuit: MultiCircuit = MultiCircuit()
-    template: RmsModelTemplate = _build_dgs_elmsym_fixed_injection_rms_template(
+    template: RmsModelTemplate = build_dgs_elmsym_fixed_injection_rms_template(
         circuit=circuit,
         device_tpe=device_type,
     )
@@ -291,7 +228,7 @@ def test_dgs_vsc_unconnected_inputs_create_terminal_measurements() -> None:
         in_vars=list(controller_inputs),
     )
 
-    _assign_dgs_external_input_references(
+    assign_dgs_external_input_references(
         block=root_block,
         device_tpe=DeviceType.VscDevice,
     )
@@ -448,10 +385,10 @@ def test_import_reports_current_meter_with_invalid_terminal(terminal_index: int,
         measured_ids = set(device.idtag for device in grid.vsc_devices)
     else:
         measured_ids = set(device.idtag for device in grid.get_branches_iter(add_vsc=False, add_hvdc=False))
-    meter: StaImea = next(item for item in source.staimeas if item.outserv == 0
+    meter: dgs_dev.StaImea = next(item for item in source.staimeas if item.outserv == 0
                          and any(cubic.ID == item.pcubic and cubic.obj_id in measured_ids
                                  for cubic in source.stacubics))
-    cubicle: StaCubic = next(item for item in source.stacubics if item.ID == meter.pcubic)
+    cubicle: dgs_dev.StaCubic = next(item for item in source.stacubics if item.ID == meter.pcubic)
     cubicle.obj_bus = terminal_index
     logger: Logger = Logger()
     _import_test_dynamic_models(source, grid, logger)
@@ -543,9 +480,9 @@ def test_elmterm_bus_addition_rejects_empty_fid_atomically() -> None:
     :return: None.
     """
     dgs_circuit: DgsCircuit = DgsCircuit()
-    valid_terminal: ElmTerm = ElmTerm()
+    valid_terminal: dgs_dev.ElmTerm = dgs_dev.ElmTerm()
     valid_terminal.ID = "valid-terminal"
-    invalid_terminal: ElmTerm = ElmTerm()
+    invalid_terminal: dgs_dev.ElmTerm = dgs_dev.ElmTerm()
     invalid_terminal.ID = ""
     dgs_circuit.elmterms.append(valid_terminal)
     dgs_circuit.elmterms.append(invalid_terminal)
@@ -599,7 +536,7 @@ def test_typlne_parser_preserves_installation_evidence(
     :param expected_cohl_declared: Whether the row declares the current field.
     :return: None.
     """
-    source_type: TypLne = TypLne.parse_line(
+    source_type: dgs_dev.TypLne = dgs_dev.TypLne.parse_line(
         line=line,
         header_map=header_map,
     )
@@ -616,9 +553,9 @@ def test_elmterm_bus_addition_rejects_duplicate_fid_atomically() -> None:
     :return: None.
     """
     dgs_circuit: DgsCircuit = DgsCircuit()
-    first_terminal: ElmTerm = ElmTerm()
+    first_terminal: dgs_dev.ElmTerm = dgs_dev.ElmTerm()
     first_terminal.ID = "duplicate-terminal"
-    second_terminal: ElmTerm = ElmTerm()
+    second_terminal: dgs_dev.ElmTerm = dgs_dev.ElmTerm()
     second_terminal.ID = "folder\\duplicate-terminal"
     dgs_circuit.elmterms.append(first_terminal)
     dgs_circuit.elmterms.append(second_terminal)
@@ -720,9 +657,9 @@ def _parse_native_graphical_operator_fixture() -> DgsCircuit:
 # Dynamic contract: build a minimal fixture for per-instance BlkRef parameters.
 def _build_nested_graphical_parent_fixture() -> tuple[
     DgsCircuit,
-    ElmComp,
-    ElmComp,
-    BlkRef,
+    dgs_dev.ElmComp,
+    dgs_dev.ElmComp,
+    dgs_dev.BlkRef,
 ]:
     """Build one exact nested ElmComp relation reached by a graphical BlkRef.
 
@@ -730,28 +667,28 @@ def _build_nested_graphical_parent_fixture() -> tuple[
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
     circuit.blkslots[0].filtmod = "ElmComp"
 
-    nested_component: ElmComp = ElmComp()
+    nested_component: dgs_dev.ElmComp = dgs_dev.ElmComp()
     nested_component.ID = "NESTED_COMPONENT"
     nested_component.loc_name = "Nested graphical component"
     nested_component.typ_id = "MACRO"
     circuit.elmcomps.append(nested_component)
     root_element.pelm[0] = nested_component.ID
 
-    child_definition: BlkDef = BlkDef()
+    child_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     child_definition.ID = "NESTED_CHILD_DEFINITION"
     child_definition.loc_name = "Nested child definition"
     child_definition.inputs.append("external_x")
     circuit.blkdefs.append(child_definition)
 
-    child_reference: BlkRef = BlkRef()
+    child_reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
     child_reference.ID = "NESTED_CHILD_REFERENCE"
     child_reference.typ_id = child_definition.ID
     circuit.blkrefs.append(child_reference)
 
-    child_signal: BlkSig = BlkSig()
+    child_signal: dgs_dev.BlkSig = dgs_dev.BlkSig()
     child_signal.ID = "ROOT_TO_NESTED_CHILD"
     child_signal.loc_name = "external_x"
     child_signal.inodfrom = 0
@@ -844,9 +781,9 @@ def test_two_level_vsc_exports_retain_native_dc_link_capacitance(
     )
 
     assert len(dgs_circuit.elmvscmonos) == 2
-    converter: ElmVscmono
+    converter: dgs_dev.ElmVscmono
     for converter in dgs_circuit.elmvscmonos:
-        assert converter.vsctype == PowerFactoryVscType.TwoLevel
+        assert converter.vsctype == dgs_dev.PowerFactoryVscType.TwoLevel
         assert converter.Cdc == 76.80000305175781
     else:
         pass
@@ -876,7 +813,7 @@ def test_complete_hvdc_vsc_exports_declare_directional_equipment_slots(
         path=str(_get_complete_hvdc_vsc_dgs_path(file_name=file_name))
     )
     physical_entries: list[ElmCompInstanceEntry] = list()
-    root_element: ElmComp
+    root_element: dgs_dev.ElmComp
     for root_element in dgs_circuit.elmcomps:
         direct_entry: ElmCompInstanceEntry
         for direct_entry in extract_elmcomp_direct_instances(
@@ -1056,24 +993,24 @@ def _resolve_controller_output_names(
     :return: Resolved runtime output names per ordinal.
     """
     source: DgsCircuit = DgsCircuit()
-    frame: BlkDef = BlkDef()
+    frame: dgs_dev.BlkDef = dgs_dev.BlkDef()
     frame.ID = 'frame'
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = 'controller_definition'
     definition.outputs = block_outputs
     source.blkdefs.extend((frame, definition))
-    root: ElmComp = ElmComp()
+    root: dgs_dev.ElmComp = dgs_dev.ElmComp()
     root.ID, root.typ_id = 'root', frame.ID
     root.pblk, root.pelm = list(('slot',)), list(('controller',))
     source.elmcomps.append(root)
-    instance: ElmDsl = ElmDsl()
+    instance: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
     instance.ID, instance.typ_id = 'controller', definition.ID
     source.elmdsls.append(instance)
-    slot: BlkSlot = BlkSlot()
+    slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
     slot.ID = 'slot'
     slot.outputs = slot_outputs.split(',')
     source.blkslots.append(slot)
-    connection_map: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    connection_map: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     resolved: list[list[str]] = list(list() for name in slot_outputs.split(','))
     for relation in connection_map.relations:
         target: DgsDynamicVariable = connection_map.variables[relation.right]
@@ -1364,7 +1301,7 @@ def test_complete_hvdc_vsc_exports_apply_direct_dynamic_templates_by_fid(
     )
 
     expected_root_ids: set[str] = set()
-    root_element: ElmComp
+    root_element: dgs_dev.ElmComp
     for root_element in dgs_circuit.elmcomps:
         expected_root_ids.add(root_element.ID)
     import_diagnostics: list[tuple[str, str]] = list()
@@ -1477,7 +1414,7 @@ def test_v3_dynamic_route_binds_both_logical_chopper_actuators() -> None:
         logger_=logger,
     )
     actuator_source_ids: set[str] = set()
-    source_root: ElmComp
+    source_root: dgs_dev.ElmComp
     for source_root in dgs_circuit.elmcomps:
         direct_entry: ElmCompInstanceEntry
         for direct_entry in extract_elmcomp_direct_instances(
@@ -1493,7 +1430,7 @@ def test_v3_dynamic_route_binds_both_logical_chopper_actuators() -> None:
                 pass
     assert actuator_source_ids == set(("254", "255"))
     enriched_resistance_count: int = 0
-    passive_source: ElmSind
+    passive_source: dgs_dev.ElmSind
     for passive_source in dgs_circuit.elmsinds:
         if passive_source.ID in actuator_source_ids:
             assert passive_source.initial_resistance_column_declared
@@ -1992,7 +1929,7 @@ def test_logical_actuator_missing_physical_branches_is_diagnostic() -> None:
     dgs_circuit: DgsCircuit = DgsCircuit()
     dgs_circuit.parse_dgs(path=str(dgs_path))
     templates_by_root_id: dict[str, RmsModelTemplate] = dict()
-    source_root: ElmComp
+    source_root: dgs_dev.ElmComp
     for source_root in dgs_circuit.elmcomps:
         has_passive_entry: bool = False
         direct_entry: ElmCompInstanceEntry
@@ -2274,13 +2211,13 @@ def test_delayed_switch_event_opens_on_the_guarded_trigger_boundary() -> None:
 
 def test_graphical_state_alias_keeps_initialization_on_the_producing_state() -> None:
     """An exported state alias must seed the state read by connected blocks."""
-    parent_definition = BlkDef()
+    parent_definition = dgs_dev.BlkDef()
     parent_definition.ID = "PARENT"
     parent_definition.loc_name = "Parent"
     parent_definition.inputs = ["field_voltage", "gain"]
     parent_definition.states = ["state_alias"]
     parent_definition.equations_raw = ["inc(state_alias)=field_voltage/gain"]
-    child_definition = BlkDef()
+    child_definition = dgs_dev.BlkDef()
     child_definition.ID = "CHILD"
     child_definition.loc_name = "Integrator"
     child_definition.inputs = ["input_signal"]
@@ -2292,12 +2229,12 @@ def test_graphical_state_alias_keeps_initialization_on_the_producing_state() -> 
     parsed = parse_dgs_block_definitions_from_circuit(circuit)
     parent = build_standalone_blkdef_block_from_parsed_block(parsed["PARENT"])
     child = build_standalone_blkdef_block_from_parsed_block(parsed["CHILD"])
-    reference = BlkRef()
+    reference = dgs_dev.BlkRef()
     reference.ID = "REFERENCE"
     reference.typ_id = "CHILD"
     reference.states = ["state_alias"]
 
-    _bind_graphical_reference_states(
+    bind_graphical_reference_states(
         reference, parsed["CHILD"], child, parsed["PARENT"], parent,
     )
     parent.children = [child]
@@ -2319,14 +2256,14 @@ def test_inc0_is_only_a_fallback_for_explicit_initialization() -> None:
 
     :return: None.
     """
-    fallback_definition: BlkDef = BlkDef()
+    fallback_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     fallback_definition.ID = "inc0_fallback"
     fallback_definition.loc_name = "Inc0Fallback"
     fallback_definition.outputs = list(("y",))
     fallback_definition.states = list(("x",))
     fallback_definition.equations_raw = list(("inc0(x)=1.0;y=x",))
 
-    override_definition: BlkDef = BlkDef()
+    override_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     override_definition.ID = "inc_override"
     override_definition.loc_name = "IncOverride"
     override_definition.outputs = list(("y",))
@@ -2366,22 +2303,22 @@ def test_monopolar_vsc_rejects_an_unexpected_extra_cubicle() -> None:
 
     :return: None.
     """
-    source: ElmVscmono = ElmVscmono()
+    source: dgs_dev.ElmVscmono = dgs_dev.ElmVscmono()
     source.ID = "VSC_SOURCE"
     source.loc_name = "Generic monopolar converter"
     ac_bus: Bus = Bus(name="AC bus", Vnom=220.0)
     dc_bus: Bus = Bus(name="DC bus", Vnom=320.0)
     extra_bus: Bus = Bus(name="Unexpected bus", Vnom=320.0)
 
-    ac_cubicle: StaCubic = StaCubic()
+    ac_cubicle: dgs_dev.StaCubic = dgs_dev.StaCubic()
     ac_cubicle.ID = "AC_CUBICLE"
     ac_cubicle.fold_id = "AC_TERMINAL"
     ac_cubicle.obj_bus = 0
-    dc_cubicle: StaCubic = StaCubic()
+    dc_cubicle: dgs_dev.StaCubic = dgs_dev.StaCubic()
     dc_cubicle.ID = "DC_CUBICLE"
     dc_cubicle.fold_id = "DC_TERMINAL"
     dc_cubicle.obj_bus = 1
-    extra_cubicle: StaCubic = StaCubic()
+    extra_cubicle: dgs_dev.StaCubic = dgs_dev.StaCubic()
     extra_cubicle.ID = "EXTRA_CUBICLE"
     extra_cubicle.fold_id = "EXTRA_TERMINAL"
     extra_cubicle.obj_bus = 2
@@ -2506,7 +2443,7 @@ def test_native_graphical_arithmetic_records_build_executable_blocks(
     :return: None.
     """
     circuit: DgsCircuit = _parse_native_graphical_operator_fixture()
-    arithmetic_nodes: tuple[BlkDiv | BlkMul, ...] = (
+    arithmetic_nodes: tuple[dgs_dev.BlkDiv | dgs_dev.BlkMul, ...] = (
         circuit.blkdivs[0],
         circuit.blkmuls[0],
     )
@@ -2518,7 +2455,7 @@ def test_native_graphical_arithmetic_records_build_executable_blocks(
             dict[tuple[DgsGraphicalConnectorKind, int], int],
         ]
     ] = list()
-    arithmetic_node: BlkDiv | BlkMul
+    arithmetic_node: dgs_dev.BlkDiv | dgs_dev.BlkMul
 
     for arithmetic_node in arithmetic_nodes:
         arithmetic_results.append(
@@ -2645,13 +2582,13 @@ def test_sparse_native_sum_resolves_its_exported_output_port() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
     circuit.blksigs = [
         signal
         for signal in circuit.blksigs
         if signal.ID != "MUL_TO_ROOT"
     ]
-    sparse_sum: BlkSum = BlkSum()
+    sparse_sum: dgs_dev.BlkSum = dgs_dev.BlkSum()
     sparse_sum.ID = "SPARSE_SUM"
     sparse_sum.loc_name = "Sparse sum producer"
     sparse_sum.iInput0 = 0
@@ -2660,7 +2597,7 @@ def test_sparse_native_sum_resolves_its_exported_output_port() -> None:
 
     raw_input_index: int
     for raw_input_index in (0, 3):
-        input_signal: BlkSig = BlkSig()
+        input_signal: dgs_dev.BlkSig = dgs_dev.BlkSig()
         input_signal.ID = f"ROOT_TO_SPARSE_SUM_{raw_input_index}"
         input_signal.loc_name = "external_x"
         input_signal.inodfrom = 0
@@ -2671,7 +2608,7 @@ def test_sparse_native_sum_resolves_its_exported_output_port() -> None:
         input_signal.pnodto = sparse_sum.ID
         circuit.blksigs.append(input_signal)
 
-    output_signal: BlkSig = BlkSig()
+    output_signal: dgs_dev.BlkSig = dgs_dev.BlkSig()
     output_signal.ID = "SPARSE_SUM_TO_ROOT"
     output_signal.loc_name = "public_y"
     output_signal.inodfrom = 4
@@ -2789,10 +2726,10 @@ def test_graphical_macro_rejects_an_output_without_semantics() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    dynamic_element: ElmDsl = circuit.elmdsls[0]
-    dynamic_definition: BlkDef | None = None
-    candidate_definition: BlkDef
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    dynamic_element: dgs_dev.ElmDsl = circuit.elmdsls[0]
+    dynamic_definition: dgs_dev.BlkDef | None = None
+    candidate_definition: dgs_dev.BlkDef
     for candidate_definition in circuit.blkdefs:
         if candidate_definition.ID == dynamic_element.typ_id:
             dynamic_definition = candidate_definition
@@ -2827,8 +2764,8 @@ def test_graphical_macro_rejects_an_init_only_output() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    remaining_signals: list[BlkSig] = [
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    remaining_signals: list[dgs_dev.BlkSig] = [
         signal
         for signal in circuit.blksigs
         if signal.ID != "MUL_TO_ROOT"
@@ -2861,9 +2798,9 @@ def test_graphical_macro_rejects_multiple_explicit_input_cables() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
 
-    duplicate_signal: BlkSig = BlkSig()
+    duplicate_signal: dgs_dev.BlkSig = dgs_dev.BlkSig()
     duplicate_signal.ID = "DUPLICATE_ROOT_TO_MUL_0"
     duplicate_signal.loc_name = "external_x"
     duplicate_signal.inodfrom = 0
@@ -2900,8 +2837,8 @@ def test_graphical_macro_rejects_an_invalid_explicit_source_connector() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    graphical_signal: BlkSig
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    graphical_signal: dgs_dev.BlkSig
     for graphical_signal in circuit.blksigs:
         if graphical_signal.ID == "ROOT_TO_MUL_0":
             graphical_signal.iconfrom = 2
@@ -2951,8 +2888,8 @@ def test_graphical_macro_rejects_an_invalid_explicit_output_source(
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    graphical_signal: BlkSig
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    graphical_signal: dgs_dev.BlkSig
     for graphical_signal in circuit.blksigs:
         if graphical_signal.ID == "MUL_TO_ROOT":
             graphical_signal.pnodfrom = source_id
@@ -3001,8 +2938,8 @@ def test_graphical_macro_rejects_an_invalid_explicit_output_target(
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    graphical_signal: BlkSig
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    graphical_signal: dgs_dev.BlkSig
     for graphical_signal in circuit.blksigs:
         if graphical_signal.ID == "MUL_TO_ROOT":
             graphical_signal.pnodto = target_id
@@ -3034,8 +2971,8 @@ def test_graphical_macro_rejects_multiple_explicit_output_cables() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    duplicate_signal: BlkSig = BlkSig()
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    duplicate_signal: dgs_dev.BlkSig = dgs_dev.BlkSig()
     duplicate_signal.ID = "DUPLICATE_MUL_TO_ROOT"
     duplicate_signal.loc_name = "public_y"
     duplicate_signal.inodfrom = 2
@@ -3072,14 +3009,14 @@ def test_graphical_macro_rejects_an_explicit_blank_output_source() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    graphical_signal: BlkSig
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    graphical_signal: dgs_dev.BlkSig
     for graphical_signal in circuit.blksigs:
         if graphical_signal.ID == "MUL_TO_ROOT":
             graphical_signal.pnodfrom = ""
         else:
             pass
-    alias_signal: BlkSig = BlkSig()
+    alias_signal: dgs_dev.BlkSig = dgs_dev.BlkSig()
     alias_signal.ID = "UNCONNECTED_PUBLIC_OUTPUT_ALIAS"
     alias_signal.loc_name = "public_y"
     alias_signal.inodfrom = 2
@@ -3117,8 +3054,8 @@ def test_graphical_macro_does_not_invent_a_source_for_an_explicit_blank_cable(
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    route_reader: BlkFrom = circuit.blkfroms[0]
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    route_reader: dgs_dev.BlkFrom = circuit.blkfroms[0]
     route_reader.signals.append("external_x")
 
     root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
@@ -3147,10 +3084,10 @@ def test_graphical_macro_rejects_ambiguous_root_aliases() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    dynamic_element: ElmDsl = circuit.elmdsls[0]
-    dynamic_definition: BlkDef | None = None
-    candidate_definition: BlkDef
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    dynamic_element: dgs_dev.ElmDsl = circuit.elmdsls[0]
+    dynamic_definition: dgs_dev.BlkDef | None = None
+    candidate_definition: dgs_dev.BlkDef
     for candidate_definition in circuit.blkdefs:
         if candidate_definition.ID == dynamic_element.typ_id:
             dynamic_definition = candidate_definition
@@ -3158,14 +3095,14 @@ def test_graphical_macro_rejects_ambiguous_root_aliases() -> None:
             pass
     assert dynamic_definition is not None
     dynamic_definition.inputs.append("secondary_input")
-    route_reader: BlkFrom = circuit.blkfroms[0]
+    route_reader: dgs_dev.BlkFrom = circuit.blkfroms[0]
     route_reader.signals = [
         "ambiguous_route",
         "external_x",
         "secondary_input",
     ]
 
-    alias_definition: BlkDef = BlkDef()
+    alias_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     alias_definition.ID = "AMBIGUOUS_ALIAS_DEFINITION"
     alias_definition.loc_name = "Ambiguous alias consumer"
     alias_definition.inputs.append("ambiguous_route")
@@ -3174,12 +3111,12 @@ def test_graphical_macro_rejects_ambiguous_root_aliases() -> None:
         "unused_alias_output=ambiguous_route"
     )
     circuit.blkdefs.append(alias_definition)
-    alias_reference: BlkRef = BlkRef()
+    alias_reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
     alias_reference.ID = "AMBIGUOUS_ALIAS_REFERENCE"
     alias_reference.typ_id = alias_definition.ID
     alias_reference.cdisName = alias_definition.loc_name
     circuit.blkrefs.append(alias_reference)
-    rescue_signal: BlkSig = BlkSig()
+    rescue_signal: dgs_dev.BlkSig = dgs_dev.BlkSig()
     rescue_signal.ID = "RESCUE_AMBIGUOUS_ALIAS_REFERENCE"
     rescue_signal.loc_name = "external_x"
     rescue_signal.inodfrom = 0
@@ -3216,8 +3153,8 @@ def test_graphical_macro_rejects_ambiguous_output_producers() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    source_signal: BlkSig
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    source_signal: dgs_dev.BlkSig
     for source_signal in circuit.blksigs:
         if source_signal.ID == "MUL_TO_ROOT":
             source_signal.iconto = 0
@@ -3225,12 +3162,12 @@ def test_graphical_macro_rejects_ambiguous_output_producers() -> None:
         else:
             pass
 
-    duplicate_multiplier: BlkMul = BlkMul()
+    duplicate_multiplier: dgs_dev.BlkMul = dgs_dev.BlkMul()
     duplicate_multiplier.ID = "DUPLICATE_MULTIPLIER"
     duplicate_multiplier.loc_name = "Duplicate output producer"
     circuit.blkmuls.append(duplicate_multiplier)
 
-    duplicate_input_zero: BlkSig = BlkSig()
+    duplicate_input_zero: dgs_dev.BlkSig = dgs_dev.BlkSig()
     duplicate_input_zero.ID = "ROOT_TO_DUPLICATE_0"
     duplicate_input_zero.loc_name = "external_x"
     duplicate_input_zero.inodfrom = 0
@@ -3241,7 +3178,7 @@ def test_graphical_macro_rejects_ambiguous_output_producers() -> None:
     duplicate_input_zero.pnodto = duplicate_multiplier.ID
     circuit.blksigs.append(duplicate_input_zero)
 
-    duplicate_input_one: BlkSig = BlkSig()
+    duplicate_input_one: dgs_dev.BlkSig = dgs_dev.BlkSig()
     duplicate_input_one.ID = "ROOT_TO_DUPLICATE_1"
     duplicate_input_one.loc_name = "external_x"
     duplicate_input_one.inodfrom = 0
@@ -3252,7 +3189,7 @@ def test_graphical_macro_rejects_ambiguous_output_producers() -> None:
     duplicate_input_one.pnodto = duplicate_multiplier.ID
     circuit.blksigs.append(duplicate_input_one)
 
-    duplicate_output: BlkSig = BlkSig()
+    duplicate_output: dgs_dev.BlkSig = dgs_dev.BlkSig()
     duplicate_output.ID = "DUPLICATE_TO_ROOT"
     duplicate_output.loc_name = "public_y"
     duplicate_output.inodfrom = 2
@@ -3287,12 +3224,12 @@ def test_graphical_macro_rejects_a_missing_nested_blkdef() -> None:
 
     :return: None.
     """
-    fixture: tuple[DgsCircuit, ElmComp, ElmComp, BlkRef] = (
+    fixture: tuple[DgsCircuit, dgs_dev.ElmComp, dgs_dev.ElmComp, dgs_dev.BlkRef] = (
         _build_nested_graphical_parent_fixture()
     )
     circuit: DgsCircuit = fixture[0]
-    root_element: ElmComp = fixture[1]
-    source_reference: BlkRef = fixture[3]
+    root_element: dgs_dev.ElmComp = fixture[1]
+    source_reference: dgs_dev.BlkRef = fixture[3]
     source_reference.typ_id = "MISSING_NESTED_BLOCK_DEFINITION"
 
     root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
@@ -3321,12 +3258,12 @@ def test_graphical_macro_rejects_an_unsupported_reached_child() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    unsupported_slot: BlkSlot = BlkSlot()
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    unsupported_slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
     unsupported_slot.ID = "UNSUPPORTED_GRAPHICAL_SLOT"
     unsupported_slot.loc_name = "Unsupported graphical slot"
     circuit.blkslots.append(unsupported_slot)
-    unsupported_signal: BlkSig = BlkSig()
+    unsupported_signal: dgs_dev.BlkSig = dgs_dev.BlkSig()
     unsupported_signal.ID = "ROOT_TO_UNSUPPORTED_GRAPHICAL_SLOT"
     unsupported_signal.loc_name = "external_x"
     unsupported_signal.inodfrom = 0
@@ -3362,9 +3299,9 @@ def test_graphical_macro_rejects_an_ambiguous_nested_instance_label() -> None:
     :return: None.
     """
     circuit: DgsCircuit
-    root_element: ElmComp
-    nested_component: ElmComp
-    child_reference: BlkRef
+    root_element: dgs_dev.ElmComp
+    nested_component: dgs_dev.ElmComp
+    child_reference: dgs_dev.BlkRef
     (
         circuit,
         root_element,
@@ -3375,11 +3312,11 @@ def test_graphical_macro_rejects_an_ambiguous_nested_instance_label() -> None:
 
     relation_index: int
     for relation_index in range(2):
-        nested_slot: BlkSlot = BlkSlot()
+        nested_slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
         nested_slot.ID = f"NESTED_SLOT_{relation_index}"
         nested_slot.loc_name = child_reference.cdisName
         nested_slot.filtmod = "ElmDsl"
-        nested_element: ElmDsl = ElmDsl()
+        nested_element: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
         nested_element.ID = f"NESTED_ELEMENT_{relation_index}"
         nested_element.loc_name = f"Nested element {relation_index}"
         nested_element.typ_id = child_reference.typ_id
@@ -3414,9 +3351,9 @@ def test_graphical_macro_rejects_nested_parameters_from_another_blkdef() -> None
     :return: None.
     """
     circuit: DgsCircuit
-    root_element: ElmComp
-    nested_component: ElmComp
-    child_reference: BlkRef
+    root_element: dgs_dev.ElmComp
+    nested_component: dgs_dev.ElmComp
+    child_reference: dgs_dev.BlkRef
     (
         circuit,
         root_element,
@@ -3425,11 +3362,11 @@ def test_graphical_macro_rejects_nested_parameters_from_another_blkdef() -> None
     ) = _build_nested_graphical_parent_fixture()
     child_reference.cdisName = "Mismatched nested instance"
 
-    nested_slot: BlkSlot = BlkSlot()
+    nested_slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
     nested_slot.ID = "MISMATCHED_NESTED_SLOT"
     nested_slot.loc_name = child_reference.cdisName
     nested_slot.filtmod = "ElmDsl"
-    nested_element: ElmDsl = ElmDsl()
+    nested_element: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
     nested_element.ID = "MISMATCHED_NESTED_ELEMENT"
     nested_element.loc_name = "Mismatched nested element"
     nested_element.typ_id = "FRAME"
@@ -3479,7 +3416,7 @@ def test_dgs_root_selection_rejects_distinct_resolvable_roots() -> None:
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
 
-    alternate_frame: BlkDef = BlkDef()
+    alternate_frame: dgs_dev.BlkDef = dgs_dev.BlkDef()
     alternate_frame.ID = "ALTERNATE_FRAME"
     alternate_frame.loc_name = "Alternate frame"
     alternate_frame.inputs.append("alternate_x")
@@ -3487,7 +3424,7 @@ def test_dgs_root_selection_rejects_distinct_resolvable_roots() -> None:
     alternate_frame.outputs.append("alternate_z")
     circuit.blkdefs.append(alternate_frame)
 
-    alternate_root: ElmComp = ElmComp()
+    alternate_root: dgs_dev.ElmComp = dgs_dev.ElmComp()
     alternate_root.ID = "ALTERNATE_ROOT"
     alternate_root.loc_name = "Alternate root"
     alternate_root.typ_id = alternate_frame.ID
@@ -3514,7 +3451,7 @@ def test_dgs_direct_instances_reject_incomplete_and_ambiguous_relations() -> Non
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
     parsed_blocks: dict[str, ParsedDgsBlockDefinition] = (
         parse_dgs_block_definitions_from_circuit(circuit=circuit)
     )
@@ -3592,8 +3529,8 @@ def test_dgs_block_definition_index_rejects_duplicate_fids() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    source_definition: BlkDef = circuit.blkdefs[0]
-    duplicate_definition: BlkDef = BlkDef()
+    source_definition: dgs_dev.BlkDef = circuit.blkdefs[0]
+    duplicate_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     duplicate_definition.ID = source_definition.ID
     duplicate_definition.loc_name = "Duplicate block definition"
     circuit.blkdefs.append(duplicate_definition)
@@ -3613,9 +3550,9 @@ def test_dgs_element_index_rejects_duplicate_blkslot_fids() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    source_slot: BlkSlot = circuit.blkslots[0]
-    duplicate_slot: BlkSlot = BlkSlot()
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    source_slot: dgs_dev.BlkSlot = circuit.blkslots[0]
+    duplicate_slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
     duplicate_slot.ID = source_slot.ID
     duplicate_slot.loc_name = "Duplicate slot"
     circuit.blkslots.append(duplicate_slot)
@@ -3638,9 +3575,9 @@ def test_dgs_element_index_rejects_duplicate_pelm_fids() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    source_element: ElmDsl = circuit.elmdsls[0]
-    duplicate_element: ElmDsl = ElmDsl()
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    source_element: dgs_dev.ElmDsl = circuit.elmdsls[0]
+    duplicate_element: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
     duplicate_element.ID = source_element.ID
     duplicate_element.loc_name = "Duplicate dynamic instance"
     circuit.elmdsls.append(duplicate_element)
@@ -3662,7 +3599,7 @@ def test_dgs_direct_builder_rejects_a_missing_dynamic_blkdef() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
     root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
         circuit=circuit,
         parsed_blocks=parse_dgs_block_definitions_from_circuit(circuit=circuit),
@@ -3690,8 +3627,8 @@ def test_dgs_direct_builder_rejects_a_physical_target_in_a_dynamic_slot() -> Non
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    physical_target: StaCubic = StaCubic()
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    physical_target: dgs_dev.StaCubic = dgs_dev.StaCubic()
     physical_target.ID = "PHYSICAL_SLOT_TARGET"
     physical_target.loc_name = "Physical slot target"
     circuit.stacubics.append(physical_target)
@@ -3723,7 +3660,7 @@ def test_dgs_direct_builder_requires_an_exact_slot_element_class() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
     root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
         circuit=circuit,
         parsed_blocks=parse_dgs_block_definitions_from_circuit(circuit=circuit),
@@ -3731,7 +3668,7 @@ def test_dgs_direct_builder_requires_an_exact_slot_element_class() -> None:
         root_typ_id=root_element.typ_id,
         root_dgs_id=root_element.ID,
     )
-    dynamic_slot: BlkSlot = circuit.blkslots[0]
+    dynamic_slot: dgs_dev.BlkSlot = circuit.blkslots[0]
     dynamic_slot.filtmod = "ElmVsc*"
 
     with pytest.raises(
@@ -3745,6 +3682,35 @@ def test_dgs_direct_builder_requires_an_exact_slot_element_class() -> None:
         )
 
 
+def test_pv_slot_rejects_non_solar_genstat() -> None:
+    """Keep the PV-slot exception limited to native solar sources.
+
+    :return: None.
+    """
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    source: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
+    source.ID = "NON_SOLAR_SOURCE"
+    source.cCategory = "Wind"
+    circuit.elmgenstats.append(source)
+    root_element.pelm[0] = source.ID
+    circuit.blkslots[0].filtmod = "ElmPvsys*"
+    result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
+        circuit=circuit,
+        parsed_blocks=parse_dgs_block_definitions_from_circuit(circuit=circuit),
+        root_name=root_element.loc_name,
+        root_typ_id=root_element.typ_id,
+        root_dgs_id=root_element.ID,
+    )
+    with pytest.raises(ValueError, match="does not satisfy its typed BlkSlot filter"):
+        build_direct_root_elmcomp_block(
+            circuit=circuit,
+            result=result,
+            graphical_indexes=build_dgs_graphical_indexes(circuit=circuit),
+        )
+
+
 # Dynamic contract: unregistered Elm roles retain their ElmDsl container.
 def test_dgs_direct_builder_accepts_a_specialized_dynamic_role() -> None:
     """Accept an ElmDsl container for an unregistered specialized role.
@@ -3753,10 +3719,10 @@ def test_dgs_direct_builder_accepts_a_specialized_dynamic_role() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    dynamic_element: ElmDsl = circuit.elmdsls[0]
-    dynamic_definition: BlkDef | None = None
-    candidate_definition: BlkDef
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    dynamic_element: dgs_dev.ElmDsl = circuit.elmdsls[0]
+    dynamic_definition: dgs_dev.BlkDef | None = None
+    candidate_definition: dgs_dev.BlkDef
     for candidate_definition in circuit.blkdefs:
         if candidate_definition.ID == dynamic_element.typ_id:
             dynamic_definition = candidate_definition
@@ -3764,7 +3730,7 @@ def test_dgs_direct_builder_accepts_a_specialized_dynamic_role() -> None:
             pass
     assert dynamic_definition is not None
     dynamic_definition.isMacro = 0
-    dynamic_slot: BlkSlot = circuit.blkslots[0]
+    dynamic_slot: dgs_dev.BlkSlot = circuit.blkslots[0]
     dynamic_slot.filtmod = "ElmEpc*"
 
     root_result: DgsRootBlockResult = build_dgs_root_block_from_circuit(
@@ -3796,8 +3762,8 @@ def test_dgs_direct_builder_leaves_an_empty_specialized_dynamic_role_unconnected
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    dynamic_slot: BlkSlot = circuit.blkslots[0]
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    dynamic_slot: dgs_dev.BlkSlot = circuit.blkslots[0]
     dynamic_slot.filtmod = "ElmEpc*"
     root_element.pelm.clear()
 
@@ -3861,10 +3827,10 @@ def test_direct_dynamic_import_rejects_unsupported_root_syntax() -> None:
             )
         )
     )
-    source_root: ElmComp = dgs_circuit.elmcomps[0]
+    source_root: dgs_dev.ElmComp = dgs_circuit.elmcomps[0]
     dgs_circuit.elmcomps = [source_root]
-    root_definition: BlkDef | None = None
-    candidate_definition: BlkDef
+    root_definition: dgs_dev.BlkDef | None = None
+    candidate_definition: dgs_dev.BlkDef
     for candidate_definition in dgs_circuit.blkdefs:
         if candidate_definition.ID == source_root.typ_id:
             root_definition = candidate_definition
@@ -3910,10 +3876,10 @@ def test_direct_dynamic_import_rejects_supported_root_equations() -> None:
             )
         )
     )
-    source_root: ElmComp = dgs_circuit.elmcomps[0]
+    source_root: dgs_dev.ElmComp = dgs_circuit.elmcomps[0]
     dgs_circuit.elmcomps = [source_root]
-    root_definition: BlkDef | None = None
-    candidate_definition: BlkDef
+    root_definition: dgs_dev.BlkDef | None = None
+    candidate_definition: dgs_dev.BlkDef
     for candidate_definition in dgs_circuit.blkdefs:
         if candidate_definition.ID == source_root.typ_id:
             root_definition = candidate_definition
@@ -3959,10 +3925,10 @@ def test_direct_dynamic_import_rejects_root_parameter_limits() -> None:
             )
         )
     )
-    source_root: ElmComp = dgs_circuit.elmcomps[0]
+    source_root: dgs_dev.ElmComp = dgs_circuit.elmcomps[0]
     dgs_circuit.elmcomps = [source_root]
-    root_definition: BlkDef | None = None
-    candidate_definition: BlkDef
+    root_definition: dgs_dev.BlkDef | None = None
+    candidate_definition: dgs_dev.BlkDef
     for candidate_definition in dgs_circuit.blkdefs:
         if candidate_definition.ID == source_root.typ_id:
             root_definition = candidate_definition
@@ -4005,9 +3971,9 @@ def test_structural_root_accepts_ignored_comment_statements() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    root_definition: BlkDef | None = None
-    candidate_definition: BlkDef
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    root_definition: dgs_dev.BlkDef | None = None
+    candidate_definition: dgs_dev.BlkDef
     for candidate_definition in circuit.blkdefs:
         if candidate_definition.ID == root_element.typ_id:
             root_definition = candidate_definition
@@ -4038,9 +4004,9 @@ def test_root_shell_does_not_materialize_signal_overlap_candidates() -> None:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    root_definition: BlkDef | None = None
-    candidate_definition: BlkDef
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    root_definition: dgs_dev.BlkDef | None = None
+    candidate_definition: dgs_dev.BlkDef
     for candidate_definition in circuit.blkdefs:
         if candidate_definition.ID == root_element.typ_id:
             root_definition = candidate_definition
@@ -4049,7 +4015,7 @@ def test_root_shell_does_not_materialize_signal_overlap_candidates() -> None:
     assert root_definition is not None
     assert len(root_definition.inputs) > 0
 
-    overlap_definition: BlkDef = BlkDef()
+    overlap_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     overlap_definition.ID = "UNRELATED_OVERLAP_BLOCK"
     overlap_definition.loc_name = "Unrelated overlap block"
     overlap_definition.inputs.append(root_definition.inputs[0])
@@ -4081,9 +4047,9 @@ def test_direct_dynamic_import_excludes_every_empty_or_duplicate_root_fid() -> N
     """
     dgs_circuit: DgsCircuit = DgsCircuit()
     dgs_circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    source_root: ElmComp = dgs_circuit.elmcomps[0]
+    source_root: dgs_dev.ElmComp = dgs_circuit.elmcomps[0]
 
-    duplicate_root: ElmComp = ElmComp()
+    duplicate_root: dgs_dev.ElmComp = dgs_dev.ElmComp()
     duplicate_root.ID = source_root.ID
     duplicate_root.loc_name = "Duplicate root"
     duplicate_root.typ_id = source_root.typ_id
@@ -4091,7 +4057,7 @@ def test_direct_dynamic_import_excludes_every_empty_or_duplicate_root_fid() -> N
     duplicate_root.pelm = list(source_root.pelm)
     dgs_circuit.elmcomps.append(duplicate_root)
 
-    empty_id_root: ElmComp = ElmComp()
+    empty_id_root: dgs_dev.ElmComp = dgs_dev.ElmComp()
     empty_id_root.loc_name = "Empty FID root"
     empty_id_root.typ_id = source_root.typ_id
     dgs_circuit.elmcomps.append(empty_id_root)
@@ -4132,7 +4098,7 @@ def test_import_rejects_duplicate_dynamic_root() -> None:
     source: DgsCircuit = DgsCircuit()
     source.parse_dgs(str(path))
     grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=False)
-    root: ElmComp = source.elmcomps[0]
+    root: dgs_dev.ElmComp = source.elmcomps[0]
     source.elmcomps.append(copy.deepcopy(root))
     logger: Logger = Logger()
     with pytest.raises(ValueError, match="DGS element FID is duplicated"):
@@ -4256,7 +4222,7 @@ def _parse_round_quantizer(statement: str) -> ParsedDgsBlockDefinition:
     :param statement: DSL equation of the output.
     :return: Parsed definition.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "ROUND_QUANTIZER"
     definition.loc_name = "Round quantizer"
     definition.inputs = ["in"]
@@ -4289,7 +4255,7 @@ def test_dgs_not_operator_parses_at_any_position(statement: str, z: float, x: fl
     :param expected: Logical value of y.
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "NOT_OPERATOR"
     definition.loc_name = "Not operator"
     definition.inputs = ["z", "x"]
@@ -4336,7 +4302,7 @@ def test_dgs_not_of_a_flipflop_parses_as_in_the_dfig_voltage_block() -> None:
 
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "VBLOCK"
     definition.loc_name = "VBlock"
     definition.inputs = ["Vmeas"]
@@ -4359,7 +4325,7 @@ def test_dgs_block_definition_preserves_open_and_closed_limfix_bounds() -> None:
 
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "PARAMETER_LIMIT_DEFINITION"
     definition.loc_name = "Parameter limits"
     definition.params = [
@@ -4438,7 +4404,7 @@ def test_dgs_block_definition_rejects_malformed_limfix_bounds(
     :param statement: Invalid PowerFactory parameter-domain declaration.
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "INVALID_PARAMETER_LIMIT_DEFINITION"
     definition.loc_name = "Invalid parameter limits"
     definition.params = ["Kp"]
@@ -4458,7 +4424,7 @@ def test_dgs_boolean_helpers_accept_comparisons_only_as_conditions() -> None:
 
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "BOOLEAN_HELPER_DEFINITION"
     definition.loc_name = "Boolean helpers"
     definition.inputs = ["u1", "flag"]
@@ -4493,7 +4459,7 @@ def test_dgs_selector_uses_powerfactory_half_threshold() -> None:
 
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "POWERFACTORY_SELECTOR_HALF_THRESHOLD"
     definition.loc_name = "PowerFactory selector half threshold"
     definition.outputs = ["below_threshold", "above_threshold"]
@@ -4520,7 +4486,7 @@ def test_dgs_numeric_helper_rejects_a_comparison_argument() -> None:
 
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "INVALID_BOOLEAN_POSITION_DEFINITION"
     definition.loc_name = "Invalid boolean position"
     definition.inputs = ["u1"]
@@ -4542,7 +4508,7 @@ def test_dgs_conditional_diagnostics_are_canonical_and_round_trip() -> None:
 
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "CONDITIONAL_DIAGNOSTIC_DEFINITION"
     definition.loc_name = "Conditional diagnostics"
     definition.inputs = ["enabled", "measured"]
@@ -4608,7 +4574,7 @@ def test_dgs_external_event_fails_closed_without_runtime_actuation(
     :param statement: External event declaration lacking canonical actuation.
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "INVALID_EXTERNAL_EVENT_DEFINITION"
     definition.loc_name = "Invalid external event"
     definition.inputs = ["enabled", "trigger", "configuration_symbol"]
@@ -4640,7 +4606,7 @@ def test_dgs_conditional_diagnostics_reject_ambiguous_surfaces(
     :param statement: Malformed diagnostic declaration.
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "INVALID_CONDITIONAL_DIAGNOSTIC_DEFINITION"
     definition.loc_name = "Invalid conditional diagnostic"
     definition.inputs = ["enabled", "message_symbol"]
@@ -4660,7 +4626,7 @@ def test_dgs_bracket_unit_metadata_preserves_exact_known_symbol_unit() -> None:
 
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "BRACKET_UNIT_METADATA_DEFINITION"
     definition.loc_name = "Bracket unit metadata"
     definition.internals = ["theta1"]
@@ -4684,7 +4650,7 @@ def test_dgs_bracket_unit_metadata_rejects_an_unknown_symbol() -> None:
     :return: None.
     """
     statement: str = "[unknown]='rad'"
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "UNKNOWN_BRACKET_UNIT_METADATA_DEFINITION"
     definition.loc_name = "Unknown bracket unit metadata"
     definition.equations_raw = [statement]
@@ -4703,7 +4669,7 @@ def test_dgs_equation_continuation_preserves_one_nested_expression() -> None:
 
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "CONTINUED_EXPRESSION_DEFINITION"
     definition.loc_name = "Continued expression"
     definition.inputs = ["trip", "trigger", "voltage", "power"]
@@ -4729,7 +4695,7 @@ def test_dgs_equation_continuation_discards_interleaved_comments() -> None:
 
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "COMMENTED_CONTINUED_EXPRESSION_DEFINITION"
     definition.loc_name = "Commented continued expression"
     definition.inputs = ["trip", "trigger", "voltage", "power"]
@@ -4762,7 +4728,7 @@ def test_dgs_inline_comment_keeps_its_semicolons_as_comment_text() -> None:
 
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "SEMICOLON_COMMENT_DEFINITION"
     definition.loc_name = "Semicolon comment"
     definition.inputs = ["u"]
@@ -4795,8 +4761,8 @@ def test_dgs_blkslot_preserves_filter_after_quoted_semicolons() -> None:
     )
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(path=str(dgs_path))
-    island_control_slot: BlkSlot | None = None
-    candidate_slot: BlkSlot
+    island_control_slot: dgs_dev.BlkSlot | None = None
+    candidate_slot: dgs_dev.BlkSlot
     for candidate_slot in circuit.blkslots:
         if candidate_slot.ID == "186":
             island_control_slot = candidate_slot
@@ -4815,7 +4781,7 @@ def test_dgs_runtime_limits_become_continuous_diagnostics() -> None:
     :return: None.
     """
     statement: str = "limits(enabled)=[0,1]"
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "RUNTIME_LIMIT_DEFINITION"
     definition.loc_name = "Runtime limit"
     definition.inputs = ["enabled"]
@@ -4857,7 +4823,7 @@ def test_dgs_modulo_and_variadic_extrema_preserve_numeric_semantics() -> None:
 
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "MODULO_VARIADIC_EXTREMA_DEFINITION"
     definition.loc_name = "modulo_variadic_extrema"
     definition.inputs = ["angle"]
@@ -4890,7 +4856,7 @@ def test_dgs_not_equal_is_supported_inside_a_selector_condition() -> None:
 
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "NOT_EQUAL_SELECTOR_DEFINITION"
     definition.loc_name = "Not equal selector"
     definition.inputs = ["T1", "T2", "selected", "alternate"]
@@ -4922,7 +4888,7 @@ def _build_single_definition_block(
     :param equations: DSL statements.
     :return: Materialized block.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "KEYWORD_DEFINITION"
     definition.loc_name = "LPF"
     definition.inputs = inputs
@@ -4932,7 +4898,7 @@ def _build_single_definition_block(
     circuit: DgsCircuit = DgsCircuit()
     circuit.blkdefs.append(definition)
     parsed: dict[str, ParsedDgsBlockDefinition] = parse_dgs_block_definitions_from_circuit(circuit=circuit)
-    return _build_block_from_parsed(parsed[definition.ID], dict())
+    return build_block_from_parsed(parsed[definition.ID], dict())
 
 
 def _evaluate_by_local_name(expression: Expr, values: dict[str, float]) -> float:
@@ -5065,7 +5031,7 @@ def test_dgs_keyword_output_is_computed_by_its_equation() -> None:
 
 def test_dgs_inactive_selector_division_has_finite_value_and_derivative() -> None:
     """Preserve lazy branch semantics when a bypassed time constant is zero."""
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "ZERO_TIME_CONSTANT_SELECTOR_DEFINITION"
     definition.loc_name = "Zero time constant selector"
     definition.inputs = ["T", "source"]
@@ -5098,7 +5064,7 @@ def test_dgs_network_mode_helpers_use_the_explicit_target_domain() -> None:
 
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "NETWORK_MODE_HELPER_DEFINITION"
     definition.loc_name = "Network mode helpers"
     definition.outputs = ["balanced_result", "rms_result"]
@@ -5474,7 +5440,7 @@ def _native_slot_entry(slot_id: str, element_kind: str, slot_inputs: list[str],
     )
 
 
-def _native_cable(cable_id: str, name: str, source: str, target: str) -> BlkSig:
+def _native_cable(cable_id: str, name: str, source: str, target: str) -> dgs_dev.BlkSig:
     """Scalar BlkSig between the first connectors of two slots.
 
     :param cable_id: Cable FID.
@@ -5483,7 +5449,7 @@ def _native_cable(cable_id: str, name: str, source: str, target: str) -> BlkSig:
     :param target: Consuming slot FID.
     :return: Graphical cable record.
     """
-    cable: BlkSig = BlkSig()
+    cable: dgs_dev.BlkSig = dgs_dev.BlkSig()
     cable.ID = cable_id
     cable.loc_name = name
     cable.pnodfrom = source
@@ -5527,30 +5493,30 @@ def test_native_assembly_keeps_the_terminal_voltage_an_equipment_input() -> None
     dgs_circuit: DgsCircuit = DgsCircuit()
     dgs_circuit.blksigs = list((_native_cable("1", "VT", "svs", "ctrl"), _native_cable("2", "bsvs", "ctrl", "svs")))
 
-    frame_definition: BlkDef = BlkDef()
+    frame_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     frame_definition.ID = 'frame_definition'
-    controller_definition: BlkDef = BlkDef()
+    controller_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     controller_definition.ID = 'controller_definition'
     controller_definition.inputs, controller_definition.outputs = list(('VT',)), list(('bsvs',))
     controller_definition.equations_raw = list(('bsvs=1-VT',))
     dgs_circuit.blkdefs.extend((frame_definition, controller_definition))
-    root: ElmComp = ElmComp()
+    root: dgs_dev.ElmComp = dgs_dev.ElmComp()
     root.ID, root.typ_id = 'root', frame_definition.ID
     root.pblk, root.pelm = list(('svs', 'ctrl')), list(('svs_equipment', 'ctrl_equipment'))
     dgs_circuit.elmcomps.append(root)
-    native: ElmSvs = ElmSvs()
+    native: dgs_dev.ElmSvs = dgs_dev.ElmSvs()
     native.ID = 'svs_equipment'
     dgs_circuit.elmsvss.append(native)
-    instance: ElmDsl = ElmDsl()
+    instance: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
     instance.ID, instance.typ_id = 'ctrl_equipment', controller_definition.ID
     dgs_circuit.elmdsls.append(instance)
     equipment_entry.element_id, controller_entry.element_id = native.ID, instance.ID
     for entry in (equipment_entry, controller_entry):
-        slot: BlkSlot = BlkSlot()
+        slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
         slot.ID, slot.inputs, slot.outputs = str(entry.slot_id), entry.slot_inputs, entry.slot_outputs
         dgs_circuit.blkslots.append(slot)
     bindings: DgsVariableBindings = DgsVariableBindings(
-        dgs_circuit.build_dynamic_connection_map(), VarFactory(), ('root',))
+        build_dynamic_connection_map(dgs_circuit), VarFactory(), ('root',))
     bindings.register_symbols(('root', instance.ID), controller, dict((('VT', measured), ('bsvs', command))))
     direct_result.variable_bindings = bindings
 
@@ -5644,12 +5610,12 @@ def _collect_constant_values(expression: Expr, constants: list[float]) -> None:
         pass
 
 
-def _build_lookup_test_definition() -> BlkDef:
+def _build_lookup_test_definition() -> dgs_dev.BlkDef:
     """Build one DSL definition with internal and external characteristics.
 
     :return: Definition declaring ``array_a``, ``array_b`` and ``oarray_c``.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "LOOKUP_DEFINITION"
     definition.loc_name = "Lookup definition"
     definition.inputs = ["yi"]
@@ -5669,18 +5635,18 @@ def test_dgs_elmdsl_lookup_tables_follow_powerfactory_storage() -> None:
 
     :return: None.
     """
-    element: ElmDsl = ElmDsl()
+    element: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
     element.ID = "DSL_FID"
     element.matrix = [
         [2.0, 0.0, 2.0, 0.0],
         [1.1, 1.1, 1.1, 1.1],
         [1.15, 1.0, 1.15, 1.0],
     ]
-    own_table: IntMat = IntMat()
+    own_table: dgs_dev.IntMat = dgs_dev.IntMat()
     own_table.loc_name = "c"
     own_table.fold_id = "DSL_FID"
     own_table.matrix = [[0.0, 0.0], [1.0, 10.0]]
-    foreign_table: IntMat = IntMat()
+    foreign_table: dgs_dev.IntMat = dgs_dev.IntMat()
     foreign_table.loc_name = "c"
     foreign_table.fold_id = "OTHER_FID"
     foreign_table.matrix = [[0.0, 5.0], [1.0, 6.0]]
@@ -5755,7 +5721,7 @@ def test_dgs_lapprox_uses_the_catalog_lookup_array_expression() -> None:
     assert parsed.unsupported_lines == []
     table: DgsLookupTable = DgsLookupTable(x_points=[0.0, 1.0, 2.0], y_points=[0.0, 2.0, 3.0])
 
-    imported: Block = _build_block_from_parsed(
+    imported: Block = build_block_from_parsed(
         parsed,
         dict(),
         parameter_values=dict([("K", 1.0)]),
@@ -5787,7 +5753,7 @@ def test_dgs_lapprox_without_its_characteristic_fails_closed() -> None:
     parsed: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)["LOOKUP_DEFINITION"]
 
     with pytest.raises(UnsupportedDgsExpression):
-        _build_block_from_parsed(parsed, dict(), parameter_values=dict([("K", 1.0)]))
+        build_block_from_parsed(parsed, dict(), parameter_values=dict([("K", 1.0)]))
 
 
 def test_dgs_graphical_reference_passes_characteristics_to_its_child() -> None:
@@ -5795,7 +5761,7 @@ def test_dgs_graphical_reference_passes_characteristics_to_its_child() -> None:
 
     :return: None.
     """
-    child: BlkDef = BlkDef()
+    child: dgs_dev.BlkDef = dgs_dev.BlkDef()
     child.ID = "VDL_DEFINITION"
     child.loc_name = "VDL"
     child.inputs = ["yi"]
@@ -5805,12 +5771,12 @@ def test_dgs_graphical_reference_passes_characteristics_to_its_child() -> None:
     circuit: DgsCircuit = DgsCircuit()
     circuit.blkdefs.append(child)
     parsed_child: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)["VDL_DEFINITION"]
-    reference: BlkRef = BlkRef()
+    reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
     reference.params = ["array_vdl2"]
     first: DgsLookupTable = DgsLookupTable(x_points=[0.0, 1.0], y_points=[0.0, 1.0])
     second: DgsLookupTable = DgsLookupTable(x_points=[1.1, 1.15], y_points=[1.1, 1.0])
 
-    bound: dict[str, DgsLookupTable] = _bind_graphical_reference_lookup_tables(
+    bound: dict[str, DgsLookupTable] = bind_graphical_reference_lookup_tables(
         reference=reference,
         parsed_child=parsed_child,
         root_lookup_tables=dict([("array_vdl1", first), ("array_vdl2", second)]),
@@ -5829,19 +5795,19 @@ def test_dgs_malformed_characteristic_cells_keep_the_file_parseable() -> None:
         "M:0:0(r);M:0:1(r);M:1:0(r);M:1:1(r)"
     )[1]
 
-    with_bad_cell: IntMat = IntMat.parse_line(line="  7;C;c;DSL_FID;2;2;0;*;1;bad", header_map=header_map)
-    with_bad_size: IntMat = IntMat.parse_line(line="  8;C;c;DSL_FID;*;2;0;0;1;1", header_map=header_map)
-    with_infinite_size: IntMat = IntMat.parse_line(line="  9;C;c;DSL_FID;inf;2;0;0;1;1", header_map=header_map)
-    with_nan_x: IntMat = IntMat.parse_line(line=" 10;C;c;DSL_FID;2;2;0;0;nan;1", header_map=header_map)
-    with_nan_y: IntMat = IntMat.parse_line(line=" 11;C;c;DSL_FID;2;2;0;0;1;nan", header_map=header_map)
-    element: ElmDsl = ElmDsl()
+    with_bad_cell: dgs_dev.IntMat = dgs_dev.IntMat.parse_line(line="  7;C;c;DSL_FID;2;2;0;*;1;bad", header_map=header_map)
+    with_bad_size: dgs_dev.IntMat = dgs_dev.IntMat.parse_line(line="  8;C;c;DSL_FID;*;2;0;0;1;1", header_map=header_map)
+    with_infinite_size: dgs_dev.IntMat = dgs_dev.IntMat.parse_line(line="  9;C;c;DSL_FID;inf;2;0;0;1;1", header_map=header_map)
+    with_nan_x: dgs_dev.IntMat = dgs_dev.IntMat.parse_line(line=" 10;C;c;DSL_FID;2;2;0;0;nan;1", header_map=header_map)
+    with_nan_y: dgs_dev.IntMat = dgs_dev.IntMat.parse_line(line=" 11;C;c;DSL_FID;2;2;0;0;1;nan", header_map=header_map)
+    element: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
     element.ID = "DSL_FID"
     element.matrix = [[float("inf"), 0.0], [0.0, 0.0], [1.0, 1.0]]
 
     assert with_bad_cell.matrix == [[0.0, None], [1.0, None]]
     assert with_bad_size.matrix == []
     assert with_infinite_size.matrix == []
-    nan_table: IntMat
+    nan_table: dgs_dev.IntMat
     for nan_table in (with_nan_x, with_nan_y):
         assert get_elmdsl_lookup_tables(element=element, blkdef=_build_lookup_test_definition(),
                                         intmats=[nan_table]) == dict()
@@ -5852,7 +5818,7 @@ def test_dgs_lapprox_reads_an_external_intmat_characteristic() -> None:
 
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "VDL_OBJECT_DEFINITION"
     definition.loc_name = "VDL object"
     definition.inputs = ["yi"]
@@ -5864,14 +5830,14 @@ def test_dgs_lapprox_reads_an_external_intmat_characteristic() -> None:
     parsed: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)[
         "VDL_OBJECT_DEFINITION"
     ]
-    element: ElmDsl = ElmDsl()
+    element: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
     element.ID = "VDL_FID"
-    table: IntMat = IntMat()
+    table: dgs_dev.IntMat = dgs_dev.IntMat()
     table.loc_name = "vdl"
     table.fold_id = "VDL_FID"
     table.matrix = [[1.1, 1.1], [1.15, 1.0], [1.3, 0.0]]
 
-    block: Block = _build_block_from_parsed(
+    block: Block = build_block_from_parsed(
         parsed,
         dict(),
         lookup_tables=get_elmdsl_lookup_tables(element=element, blkdef=definition, intmats=[table]),
@@ -5887,7 +5853,7 @@ def test_dgs_graphical_child_characteristics_prefer_the_sparams_binding() -> Non
 
     :return: None.
     """
-    child: BlkDef = BlkDef()
+    child: dgs_dev.BlkDef = dgs_dev.BlkDef()
     child.ID = "VDL_PRECEDENCE_DEFINITION"
     child.loc_name = "VDL"
     child.inputs = ["yi"]
@@ -5899,7 +5865,7 @@ def test_dgs_graphical_child_characteristics_prefer_the_sparams_binding() -> Non
     parsed_child: ParsedDgsBlockDefinition = parse_dgs_block_definitions_from_circuit(circuit=circuit)[
         "VDL_PRECEDENCE_DEFINITION"
     ]
-    reference: BlkRef = BlkRef()
+    reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
     # A Block Reference binds every declared parameter (User Manual 2025 p. 799); array_own names no
     # characteristic of the enclosing block, so the nested instance supplies it.
     reference.params = ["array_vdl1", "array_own"]
@@ -5918,7 +5884,7 @@ def test_dgs_graphical_child_characteristics_prefer_the_sparams_binding() -> Non
         lookup_tables=dict([("array_vdl", nested_vdl), ("array_own", nested_own)]),
     )
 
-    tables: dict[str, DgsLookupTable] = _resolve_graphical_child_lookup_tables(
+    tables: dict[str, DgsLookupTable] = resolve_graphical_child_lookup_tables(
         reference=reference,
         parsed_child=parsed_child,
         instance_entry=nested,
@@ -5942,7 +5908,7 @@ def _build_v2_slave_root(empty_ffs: bool, ffs_element_id: str | None = None) -> 
         ))
     )
     if empty_ffs:
-        root: ElmComp = next(comp for comp in dgs_circuit.elmcomps if comp.loc_name == "SlavePWM_Model")
+        root: dgs_dev.ElmComp = next(comp for comp in dgs_circuit.elmcomps if comp.loc_name == "SlavePWM_Model")
         slot_name_by_id: dict[str, str] = dict((slot.ID, slot.loc_name) for slot in dgs_circuit.blkslots)
         ffs_index: int = next(
             index for index, slot_id in enumerate(root.pblk) if slot_name_by_id.get(slot_id, "") == "FFS"
@@ -5997,7 +5963,7 @@ def _build_internal_binding_fixture(
         parent_equations: list[str],
         child_equations: list[str],
         bound_names: list[str],
-) -> tuple[BlkRef, ParsedDgsBlockDefinition, Block, ParsedDgsBlockDefinition, Block]:
+) -> tuple[dgs_dev.BlkRef, ParsedDgsBlockDefinition, Block, ParsedDgsBlockDefinition, Block]:
     """Build an enclosing macro and one child sharing an internal through ``sIntern``.
 
     :param parent_equations: Enclosing definition equations.
@@ -6005,14 +5971,14 @@ def _build_internal_binding_fixture(
     :param bound_names: Enclosing names written on the ``BlkRef``.
     :return: Reference, parsed child, child block, parsed parent and parent block.
     """
-    parent: BlkDef = BlkDef()
+    parent: dgs_dev.BlkDef = dgs_dev.BlkDef()
     parent.ID = "INTERN_PARENT"
     parent.loc_name = "REEC"
     parent.inputs = ["Vt"]
     parent.outputs = ["Verr"]
     parent.internals = ["Vref"]
     parent.equations_raw = parent_equations
-    child: BlkDef = BlkDef()
+    child: dgs_dev.BlkDef = dgs_dev.BlkDef()
     child.ID = "INTERN_CHILD"
     child.loc_name = "Vref0_select"
     child.inputs = ["yi"]
@@ -6022,11 +5988,11 @@ def _build_internal_binding_fixture(
     circuit: DgsCircuit = DgsCircuit()
     circuit.blkdefs.extend([parent, child])
     parsed: dict[str, ParsedDgsBlockDefinition] = parse_dgs_block_definitions_from_circuit(circuit=circuit)
-    reference: BlkRef = BlkRef()
+    reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
     reference.ID = "284"
     reference.internals = list(bound_names)
-    return (reference, parsed["INTERN_CHILD"], _build_block_from_parsed(parsed["INTERN_CHILD"], dict()),
-            parsed["INTERN_PARENT"], _build_block_from_parsed(parsed["INTERN_PARENT"], dict()))
+    return (reference, parsed["INTERN_CHILD"], build_block_from_parsed(parsed["INTERN_CHILD"], dict()),
+            parsed["INTERN_PARENT"], build_block_from_parsed(parsed["INTERN_PARENT"], dict()))
 
 
 def _uids_read_by(block: Block) -> set[int]:
@@ -6053,7 +6019,7 @@ def test_dgs_reference_internal_reads_the_enclosing_initialized_variable() -> No
     )
     parent_vref: Var = next(var for var in parent_block.event_dict if var.name == "REEC__Vref")
 
-    _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child, child_block=child_block,
+    bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                         parsed_parent=parsed_parent, parent_block=parent_block)
 
     assert parent_vref.uid in _uids_read_by(child_block)
@@ -6075,7 +6041,7 @@ def test_dgs_reference_internal_computed_by_the_child_takes_the_enclosing_inc_as
     )
     child_vsel: Var = next(var for var in child_block.algebraic_vars if var.name == "Vref0_select__Vsel")
 
-    _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child, child_block=child_block,
+    bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                         parsed_parent=parsed_parent, parent_block=parent_block)
 
     assert child_vsel.uid in _uids_read_by(parent_block)
@@ -6096,7 +6062,7 @@ def test_dgs_reference_internal_computed_on_both_sides_fails_closed() -> None:
     )
 
     with pytest.raises(ValueError, match="computed by both"):
-        _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
+        bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
                                             child_block=child_block, parsed_parent=parsed_parent,
                                             parent_block=parent_block)
 
@@ -6113,7 +6079,7 @@ def test_dgs_reference_internal_count_must_match_the_child_definition() -> None:
     )
 
     with pytest.raises(ValueError, match="do not match"):
-        _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
+        bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
                                             child_block=child_block, parsed_parent=parsed_parent,
                                             parent_block=parent_block)
 
@@ -6130,7 +6096,7 @@ def test_dgs_reference_internal_initialized_on_both_sides_fails_closed() -> None
     )
 
     with pytest.raises(ValueError, match="initialized by both"):
-        _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
+        bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
                                             child_block=child_block, parsed_parent=parsed_parent,
                                             parent_block=parent_block)
 
@@ -6147,7 +6113,7 @@ def test_dgs_reference_internal_initialized_by_the_child_but_computed_by_the_enc
     )
 
     with pytest.raises(ValueError, match="initialized by the child but computed"):
-        _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
+        bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
                                             child_block=child_block, parsed_parent=parsed_parent,
                                             parent_block=parent_block)
 
@@ -6164,7 +6130,7 @@ def test_dgs_reference_internal_naming_an_enclosing_port_fails_closed() -> None:
     )
 
     with pytest.raises(ValueError, match="enclosing port"):
-        _bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
+        bind_graphical_reference_internals(reference=reference, parsed_child=parsed_child,
                                             child_block=child_block, parsed_parent=parsed_parent,
                                             parent_block=parent_block)
 
@@ -6176,12 +6142,12 @@ def _build_sintern_selector_tree() -> tuple[DgsGraphicTreeResult | None, str]:
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    macro: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    macro: dgs_dev.BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
     macro.internals.append("held")
     macro.equations_raw.append("inc(held) = external_x")
 
-    child_definition: BlkDef = BlkDef()
+    child_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     child_definition.ID = "SELECTOR_DEFINITION"
     child_definition.loc_name = "Selector"
     child_definition.inputs = ["yi"]
@@ -6189,13 +6155,13 @@ def _build_sintern_selector_tree() -> tuple[DgsGraphicTreeResult | None, str]:
     child_definition.internals = ["Vsel"]
     child_definition.equations_raw = ["yo = Vsel + yi"]
     circuit.blkdefs.append(child_definition)
-    child_reference: BlkRef = BlkRef()
+    child_reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
     child_reference.ID = "SELECTOR_REFERENCE"
     child_reference.typ_id = child_definition.ID
     child_reference.cdisName = "Selector instance"
     child_reference.internals = ["held"]
     circuit.blkrefs.append(child_reference)
-    child_signal: BlkSig = BlkSig()
+    child_signal: dgs_dev.BlkSig = dgs_dev.BlkSig()
     child_signal.ID = "ROOT_TO_SELECTOR"
     child_signal.loc_name = "external_x"
     child_signal.inodfrom = 0
@@ -6263,23 +6229,23 @@ def _build_labelled_root_input_tree(port: int, label: str) -> tuple[DgsGraphicTr
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    macro: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    macro: dgs_dev.BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
     macro.inputs.append("second_x")
 
-    child_definition: BlkDef = BlkDef()
+    child_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     child_definition.ID = "COPY_DEFINITION"
     child_definition.loc_name = "Copy"
     child_definition.inputs = ["yi"]
     child_definition.outputs = ["yo"]
     child_definition.equations_raw = ["yo = yi"]
     circuit.blkdefs.append(child_definition)
-    child_reference: BlkRef = BlkRef()
+    child_reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
     child_reference.ID = "COPY_REFERENCE"
     child_reference.typ_id = child_definition.ID
     child_reference.cdisName = "Copy instance"
     circuit.blkrefs.append(child_reference)
-    signal: BlkSig = BlkSig()
+    signal: dgs_dev.BlkSig = dgs_dev.BlkSig()
     signal.ID = "ROOT_TO_COPY"
     signal.loc_name = label
     signal.inodfrom = port
@@ -6342,7 +6308,7 @@ def _build_state_binding_fixture(
         parent_equations: list[str],
         child_equations: list[str],
         bound_names: list[str],
-) -> tuple[BlkRef, ParsedDgsBlockDefinition, Block, ParsedDgsBlockDefinition, Block]:
+) -> tuple[dgs_dev.BlkRef, ParsedDgsBlockDefinition, Block, ParsedDgsBlockDefinition, Block]:
     """Build an enclosing macro and one child sharing a state through ``sStates``.
 
     :param parent_equations: Enclosing definition equations.
@@ -6350,14 +6316,14 @@ def _build_state_binding_fixture(
     :param bound_names: Enclosing names written on the ``BlkRef``.
     :return: Reference, parsed child, child block, parsed parent and parent block.
     """
-    parent: BlkDef = BlkDef()
+    parent: dgs_dev.BlkDef = dgs_dev.BlkDef()
     parent.ID = "STATE_PARENT"
     parent.loc_name = "REGC"
     parent.inputs = ["Ipcmd"]
     parent.outputs = ["idref"]
     parent.states = ["xp"]
     parent.equations_raw = parent_equations
-    child: BlkDef = BlkDef()
+    child: dgs_dev.BlkDef = dgs_dev.BlkDef()
     child.ID = "STATE_CHILD"
     child.loc_name = "Lag"
     child.inputs = ["yi"]
@@ -6367,11 +6333,11 @@ def _build_state_binding_fixture(
     circuit: DgsCircuit = DgsCircuit()
     circuit.blkdefs.extend([parent, child])
     parsed: dict[str, ParsedDgsBlockDefinition] = parse_dgs_block_definitions_from_circuit(circuit=circuit)
-    reference: BlkRef = BlkRef()
+    reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
     reference.ID = "290"
     reference.states = list(bound_names)
-    return (reference, parsed["STATE_CHILD"], _build_block_from_parsed(parsed["STATE_CHILD"], dict()),
-            parsed["STATE_PARENT"], _build_block_from_parsed(parsed["STATE_PARENT"], dict()))
+    return (reference, parsed["STATE_CHILD"], build_block_from_parsed(parsed["STATE_CHILD"], dict()),
+            parsed["STATE_PARENT"], build_block_from_parsed(parsed["STATE_PARENT"], dict()))
 
 
 def test_dgs_reference_state_takes_the_enclosing_inc_as_initial_value() -> None:
@@ -6390,7 +6356,7 @@ def test_dgs_reference_state_takes_the_enclosing_inc_as_initial_value() -> None:
     child_x: Var = child_block.state_vars[0]
     parent_ipcmd: Var = parent_block.in_vars[0]
 
-    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+    bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                      parsed_parent=parsed_parent, parent_block=parent_block)
 
     assert child_x in parent_block.init_eqs
@@ -6410,7 +6376,7 @@ def test_dgs_reference_state_read_by_the_enclosing_block_reads_the_child_state()
     )
     child_x: Var = child_block.state_vars[0]
 
-    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+    bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                      parsed_parent=parsed_parent, parent_block=parent_block)
 
     assert child_x.uid in _uids_read_by(parent_block)
@@ -6429,7 +6395,7 @@ def test_dgs_reference_state_self_referencing_inc_reads_the_child_state() -> Non
     )
     child_x: Var = child_block.state_vars[0]
 
-    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+    bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                      parsed_parent=parsed_parent, parent_block=parent_block)
 
     assert all(var.name != "REGC__xp" for var in parent_block.init_eqs[child_x].get_vars())
@@ -6449,7 +6415,7 @@ def test_dgs_reference_state_naming_an_enclosing_parameter_fails_closed() -> Non
     parent_block.event_dict[parent_xp] = parent_block.init_eqs.pop(parent_xp)
 
     with pytest.raises(ValueError, match="enclosing parameter"):
-        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+        bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                          parsed_parent=parsed_parent, parent_block=parent_block)
 
 
@@ -6466,7 +6432,7 @@ def test_dgs_reference_state_with_a_child_derivative_initialization_fails_closed
     child_block.diff_init_eqs[child_block.state_vars[0]] = Const(0.0)
 
     with pytest.raises(ValueError, match="initialized by both"):
-        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+        bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                          parsed_parent=parsed_parent, parent_block=parent_block)
 
 
@@ -6485,7 +6451,7 @@ def test_dgs_reference_state_enclosing_derivative_initialization_moves_to_the_ch
     # Keyed by another object with the same UID, which update_model cannot re-key by identity.
     parent_block.diff_init_eqs[copy.copy(parent_xp)] = Const(0.0)
 
-    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+    bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                      parsed_parent=parsed_parent, parent_block=parent_block)
 
     assert child_x in parent_block.diff_init_eqs
@@ -6506,7 +6472,7 @@ def test_dgs_reference_state_with_an_enclosing_derivative_initialization_and_a_c
     parent_block.diff_init_eqs[parent_xp] = parent_block.init_eqs.pop(parent_xp)
 
     with pytest.raises(ValueError, match="initialized by both"):
-        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+        bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                          parsed_parent=parsed_parent, parent_block=parent_block)
 
 
@@ -6523,7 +6489,7 @@ def test_dgs_reference_state_with_a_child_parameter_initialization_fails_closed(
     child_block.event_dict[child_block.state_vars[0]] = Const(0.0)
 
     with pytest.raises(ValueError, match="initialized by both"):
-        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+        bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                          parsed_parent=parsed_parent, parent_block=parent_block)
 
 
@@ -6539,7 +6505,7 @@ def test_dgs_reference_state_absent_from_the_enclosing_runtime_is_skipped() -> N
     )
     child_x: Var = child_block.state_vars[0]
 
-    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+    bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                      parsed_parent=parsed_parent, parent_block=parent_block)
 
     assert child_x not in parent_block.init_eqs
@@ -6558,7 +6524,7 @@ def test_dgs_reference_state_count_must_match_the_child_definition() -> None:
     )
 
     with pytest.raises(ValueError, match="do not match"):
-        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+        bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                          parsed_parent=parsed_parent, parent_block=parent_block)
 
 
@@ -6574,7 +6540,7 @@ def test_dgs_reference_state_initialized_on_both_sides_fails_closed() -> None:
     )
 
     with pytest.raises(ValueError, match="initialized by both"):
-        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+        bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                          parsed_parent=parsed_parent, parent_block=parent_block)
 
 
@@ -6590,7 +6556,7 @@ def test_dgs_reference_state_computed_by_the_enclosing_block_fails_closed() -> N
     )
 
     with pytest.raises(ValueError, match="computed by the enclosing block"):
-        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+        bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                          parsed_parent=parsed_parent, parent_block=parent_block)
 
 
@@ -6606,7 +6572,7 @@ def test_dgs_reference_state_naming_an_enclosing_port_fails_closed() -> None:
     )
 
     with pytest.raises(ValueError, match="enclosing port"):
-        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+        bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                          parsed_parent=parsed_parent, parent_block=parent_block)
 
 
@@ -6622,7 +6588,7 @@ def test_dgs_reference_state_naming_a_child_algebraic_variable_fails_closed() ->
     )
 
     with pytest.raises(ValueError, match="not a state"):
-        _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+        bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                          parsed_parent=parsed_parent, parent_block=parent_block)
 
 
@@ -6633,12 +6599,12 @@ def test_graphical_macro_child_state_takes_the_enclosing_inc_named_in_sstates() 
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    macro: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    macro: dgs_dev.BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
     macro.states.append("held_state")
     macro.equations_raw.append("inc(held_state) = 3 * external_x")
 
-    child_definition: BlkDef = BlkDef()
+    child_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     child_definition.ID = "LAG_DEFINITION"
     child_definition.loc_name = "Lag"
     child_definition.inputs = ["yi"]
@@ -6646,13 +6612,13 @@ def test_graphical_macro_child_state_takes_the_enclosing_inc_named_in_sstates() 
     child_definition.states = ["x"]
     child_definition.equations_raw = ["x. = (yi - x) / 0.1", "yo = x"]
     circuit.blkdefs.append(child_definition)
-    child_reference: BlkRef = BlkRef()
+    child_reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
     child_reference.ID = "LAG_REFERENCE"
     child_reference.typ_id = child_definition.ID
     child_reference.cdisName = "Lag instance"
     child_reference.states = ["held_state"]
     circuit.blkrefs.append(child_reference)
-    child_signal: BlkSig = BlkSig()
+    child_signal: dgs_dev.BlkSig = dgs_dev.BlkSig()
     child_signal.ID = "ROOT_TO_LAG"
     child_signal.loc_name = "external_x"
     child_signal.inodfrom = 0
@@ -6685,7 +6651,7 @@ def test_graphical_macro_child_state_takes_the_enclosing_inc_named_in_sstates() 
 
 def _build_circular_state_fixture(
         child_equations: list[str],
-) -> tuple[BlkRef, ParsedDgsBlockDefinition, Block, ParsedDgsBlockDefinition, Block]:
+) -> tuple[dgs_dev.BlkRef, ParsedDgsBlockDefinition, Block, ParsedDgsBlockDefinition, Block]:
     """Build an enclosing macro whose ``inc()`` names the output its child computes from the bound state.
 
     GB ``vol_stator_voltage_REGC_C`` declares ``inc(x_lpf_d)=ur_ref`` while the
@@ -6714,7 +6680,7 @@ def test_dgs_reference_state_with_a_circular_inc_starts_a_lag_at_its_equilibrium
     child_x: Var = child_block.state_vars[0]
     child_yi: Var = child_block.in_vars[0]
 
-    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+    bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                      parsed_parent=parsed_parent, parent_block=parent_block)
 
     initial_value = parent_block.init_eqs[child_x]
@@ -6733,7 +6699,7 @@ def test_dgs_reference_state_with_a_circular_inc_keeps_an_integrator_initializat
     child_x: Var = child_block.state_vars[0]
     child_yo: Var = child_block.out_vars[0]
 
-    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+    bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                      parsed_parent=parsed_parent, parent_block=parent_block)
 
     assert set(var.uid for var in parent_block.init_eqs[child_x].get_vars()) == {child_yo.uid}
@@ -6750,7 +6716,7 @@ def test_dgs_reference_state_with_a_circular_inc_keeps_a_nonlinear_initializatio
     child_x: Var = child_block.state_vars[0]
     child_yo: Var = child_block.out_vars[0]
 
-    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+    bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                      parsed_parent=parsed_parent, parent_block=parent_block)
 
     assert set(var.uid for var in parent_block.init_eqs[child_x].get_vars()) == {child_yo.uid}
@@ -6767,7 +6733,7 @@ def test_dgs_reference_state_with_a_circular_inc_and_a_vanishing_slope_stays_fin
     child_x: Var = child_block.state_vars[0]
     child_yi: Var = child_block.in_vars[0]
 
-    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+    bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                      parsed_parent=parsed_parent, parent_block=parent_block)
 
     initial_value = parent_block.init_eqs[child_x]
@@ -6787,7 +6753,7 @@ def test_dgs_reference_state_with_a_circular_inc_and_no_symbolic_derivative_keep
     child_yo: Var = child_block.out_vars[0]
     child_block.state_eqs[0] = child_block.state_eqs[0] * rand(child_x)
 
-    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+    bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                      parsed_parent=parsed_parent, parent_block=parent_block)
 
     assert set(var.uid for var in parent_block.init_eqs[child_x].get_vars()) == {child_yo.uid}
@@ -6806,7 +6772,7 @@ def test_dgs_reference_state_with_a_non_circular_inc_keeps_its_initialization() 
     child_x: Var = child_block.state_vars[0]
     parent_idref: Var = parent_block.out_vars[0]
 
-    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+    bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                      parsed_parent=parsed_parent, parent_block=parent_block)
 
     assert set(var.uid for var in parent_block.init_eqs[child_x].get_vars()) == {parent_idref.uid}
@@ -6823,7 +6789,7 @@ def test_dgs_reference_state_with_a_circular_inc_through_another_feedback_keeps_
     child_x: Var = child_block.state_vars[0]
     child_yo: Var = child_block.out_vars[0]
 
-    _bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
+    bind_graphical_reference_states(reference=reference, parsed_child=parsed_child, child_block=child_block,
                                      parsed_parent=parsed_parent, parent_block=parent_block)
 
     assert set(var.uid for var in parent_block.init_eqs[child_x].get_vars()) == {child_yo.uid}
@@ -6849,15 +6815,15 @@ def _build_nested_macro_tree(leaf_type_id: str | None,
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
 
-    inner_definition: BlkDef = BlkDef()
+    inner_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     inner_definition.ID = "INNER_DEFINITION"
     inner_definition.loc_name = "Inner"
     inner_definition.isMacro = 1
     inner_definition.inputs = ["external_x"]
     inner_definition.outputs = ["yo"]
-    leaf_definition: BlkDef = BlkDef()
+    leaf_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     leaf_definition.ID = "LEAF_DEFINITION"
     leaf_definition.loc_name = "Leaf"
     leaf_definition.inputs = ["yi"]
@@ -6866,7 +6832,7 @@ def _build_nested_macro_tree(leaf_type_id: str | None,
     if initialize_child_state:
         # The outer frame aliases a state implemented two levels below it.
         # Neither the wrapper's macro flag nor its initialization defines the ODE.
-        parent_definition: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+        parent_definition: dgs_dev.BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
         parent_definition.states = list(("xp",))
         parent_definition.internals = list()
         parent_definition.equations_raw = list()
@@ -6880,7 +6846,7 @@ def _build_nested_macro_tree(leaf_type_id: str | None,
         pass
     circuit.blkdefs.extend([inner_definition, leaf_definition])
 
-    inner_reference: BlkRef = BlkRef()
+    inner_reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
     inner_reference.ID = "INNER_REFERENCE"
     inner_reference.typ_id = inner_definition.ID
     inner_reference.cdisName = "Inner instance"
@@ -6891,7 +6857,7 @@ def _build_nested_macro_tree(leaf_type_id: str | None,
     circuit.blkrefs.append(inner_reference)
     cables: list[tuple[str, str, str]] = [("ROOT_TO_INNER", "MACRO", inner_reference.ID)]
     if leaf_type_id is not None:
-        leaf_reference: BlkRef = BlkRef()
+        leaf_reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
         leaf_reference.ID = "LEAF_REFERENCE"
         leaf_reference.typ_id = leaf_type_id
         leaf_reference.cdisName = "Leaf instance"
@@ -6906,14 +6872,14 @@ def _build_nested_macro_tree(leaf_type_id: str | None,
     else:
         pass
     if middle_draws_inner:
-        middle_definition: BlkDef = BlkDef()
+        middle_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
         middle_definition.ID = "MIDDLE_DEFINITION"
         middle_definition.loc_name = "Middle"
         middle_definition.isMacro = 1
         middle_definition.inputs = ["external_x"]
         middle_definition.outputs = ["yo"]
         circuit.blkdefs.append(middle_definition)
-        back_reference: BlkRef = BlkRef()
+        back_reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
         back_reference.ID = "BACK_REFERENCE"
         back_reference.typ_id = inner_definition.ID
         back_reference.cdisName = "Back instance"
@@ -6923,7 +6889,7 @@ def _build_nested_macro_tree(leaf_type_id: str | None,
         pass
 
     for signal_id, source, target in cables:
-        signal: BlkSig = BlkSig()
+        signal: dgs_dev.BlkSig = dgs_dev.BlkSig()
         signal.ID = signal_id
         signal.loc_name = "external_x"
         signal.inodfrom = 0
@@ -7049,11 +7015,11 @@ def _build_limit_port_tree(connector: int) -> tuple[DgsGraphicTreeResult | None,
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    macro: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    macro: dgs_dev.BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
     macro.inputs.append("second_x")
 
-    child_definition: BlkDef = BlkDef()
+    child_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     child_definition.ID = "LIMITED_DEFINITION"
     child_definition.loc_name = "Limited lag"
     child_definition.inputs = ["yi"]
@@ -7066,7 +7032,7 @@ def _build_limit_port_tree(connector: int) -> tuple[DgsGraphicTreeResult | None,
     child_definition.outputs = ["yo"]
     child_definition.equations_raw = ["yo = yi"]
     circuit.blkdefs.append(child_definition)
-    child_reference: BlkRef = BlkRef()
+    child_reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
     child_reference.ID = "LIMITED_REFERENCE"
     child_reference.typ_id = child_definition.ID
     child_reference.cdisName = "Limited instance"
@@ -7074,7 +7040,7 @@ def _build_limit_port_tree(connector: int) -> tuple[DgsGraphicTreeResult | None,
     child_reference.upper_limit_params = ["1.5"]
     child_reference.lower_limit_params = ["-1.5"]
     circuit.blkrefs.append(child_reference)
-    signal: BlkSig = BlkSig()
+    signal: dgs_dev.BlkSig = dgs_dev.BlkSig()
     signal.ID = "ROOT_TO_LIMIT_PORT"
     signal.loc_name = "second_x"
     signal.inodfrom = macro.inputs.index("second_x")
@@ -7133,17 +7099,17 @@ def test_graphical_routed_limit_cable_binds_the_limit_input_by_name_and_keeps_th
     """
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(_get_graphical_parent_signal_binding_dgs_path()))
-    root_element: ElmComp = circuit.elmcomps[0]
-    macro: BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
+    root_element: dgs_dev.ElmComp = circuit.elmcomps[0]
+    macro: dgs_dev.BlkDef = next(definition for definition in circuit.blkdefs if definition.ID == "MACRO")
 
-    producer_definition: BlkDef = BlkDef()
+    producer_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     producer_definition.ID = "ROUTED_PRODUCER_DEFINITION"
     producer_definition.loc_name = "Routed producer"
     producer_definition.inputs = ["u"]
     producer_definition.outputs = ["up_lim", "r_max"]
     producer_definition.equations_raw = ["up_lim = 2*u", "r_max = 3*u"]
     circuit.blkdefs.append(producer_definition)
-    limited_definition: BlkDef = BlkDef()
+    limited_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     limited_definition.ID = "ROUTED_LIMITED_DEFINITION"
     limited_definition.loc_name = "Routed limited lag"
     limited_definition.inputs = ["yi"]
@@ -7155,10 +7121,10 @@ def test_graphical_routed_limit_cable_binds_the_limit_input_by_name_and_keeps_th
     limited_definition.equations_raw = ["yo = yi"]
     circuit.blkdefs.append(limited_definition)
 
-    references: list[BlkRef] = list()
-    definition: BlkDef
+    references: list[dgs_dev.BlkRef] = list()
+    definition: dgs_dev.BlkDef
     for definition in (producer_definition, limited_definition):
-        reference: BlkRef = BlkRef()
+        reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
         reference.ID = definition.ID.replace("DEFINITION", "REFERENCE")
         reference.typ_id = definition.ID
         reference.cdisName = definition.loc_name
@@ -7168,14 +7134,14 @@ def test_graphical_routed_limit_cable_binds_the_limit_input_by_name_and_keeps_th
     producer_reference, limited_reference = references
     # A second limiter of the same definition with no limit cable, like the
     # REEC_C limiters whose y_max the BlkRef sets.
-    unwired_reference: BlkRef = BlkRef()
+    unwired_reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
     unwired_reference.ID = "ROUTED_UNWIRED_REFERENCE"
     unwired_reference.typ_id = limited_definition.ID
     unwired_reference.cdisName = "Unwired limited lag"
     unwired_reference.upper_limit_params = list("1.5" for _ in limited_definition.upper_limit_params)
     circuit.blkrefs.append(unwired_reference)
     # The Goto writing the tag the BlkFrom reads, fed by the producer's up_lim
-    routed_writer: BlkGoto = BlkGoto()
+    routed_writer: dgs_dev.BlkGoto = dgs_dev.BlkGoto()
     routed_writer.ID = "GOTO_ROUTE"
     routed_writer.loc_name = "Write routed internal"
     routed_writer.signals = list((circuit.blkfroms[0].signals[0],))
@@ -7190,7 +7156,7 @@ def test_graphical_routed_limit_cable_binds_the_limit_input_by_name_and_keeps_th
     ]
     spec: tuple[str, int, int, str, int, int, str]
     for spec in signal_specs:
-        signal: BlkSig = BlkSig()
+        signal: dgs_dev.BlkSig = dgs_dev.BlkSig()
         signal.ID, signal.iconfrom, signal.inodfrom, signal.pnodfrom = spec[0], spec[1], spec[2], spec[3]
         signal.iconto, signal.inodto, signal.pnodto = spec[4], spec[5], spec[6]
         signal.loc_name = "up_lim_s" if spec[0] in ("ROUTE_TO_LIMIT_PORT", "PRODUCER_TO_GOTO") else "external_x"
@@ -7239,7 +7205,7 @@ def test_slot_filter_is_checked_only_against_registered_classes(patterns: list[s
     :param expected: Whether the importer can verify the filter.
     :return: None.
     """
-    assert _slot_filter_names_a_registered_class(element_kind_patterns=patterns) is expected
+    assert slot_filter_names_a_registered_class(element_kind_patterns=patterns) is expected
 
 
 def test_graphical_initialized_internal_alias_survives_template_instantiation() -> None:
@@ -7279,7 +7245,7 @@ def test_dgs_strict_threshold_selects_the_zero_power_branch(pe: float, expected:
     :param expected: Sampled truth value.
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "ZERO_POWER_THRESHOLD_DEFINITION"
     definition.loc_name = "Zero power threshold"
     definition.inputs = ["Pe"]

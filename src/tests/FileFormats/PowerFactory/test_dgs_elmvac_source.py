@@ -5,6 +5,12 @@
 """Import native AC voltage sources with the same physical PF and RMS circuit."""
 from __future__ import annotations
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.dynamics.dgs_rms_preparation import prepare_dgs_circuit_for_rms
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_injection_conversions import add_elmvac_loads, add_elmvac_voltage_source
+
+
+
 import math
 from pathlib import Path
 
@@ -14,22 +20,24 @@ import pytest
 import VeraGridEngine.api as gce
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmVac
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import _add_elmvac_loads, _add_elmvac_voltage_source
-from VeraGridEngine.IO.dgs.dgs_rms_preparation import prepare_dgs_circuit_for_rms
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
+
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.basic_structures import Logger
 
 
-def make_source() -> ElmVac:
+def make_source() -> dgs_dev.ElmVac:
     """Declare an exported finite voltage source with nontrivial units.
 
     :return: Voltage source in its native units.
     """
-    source: ElmVac = ElmVac()
+    source: dgs_dev.ElmVac = dgs_dev.ElmVac()
     source.ID = 'source'
     source.loc_name = 'AC source'
     source.usetp = 1.03
@@ -56,7 +64,7 @@ def test_elmvac_parser_retains_source_fields(tmp_path: Path) -> None:
                     'source;0;1.03;12;1;9;3;30;2;10;120;50;terminal;model\n')
     circuit: DgsCircuit = DgsCircuit()
     circuit.parse_dgs(str(path))
-    source: ElmVac = circuit.elmvacs[0]
+    source: dgs_dev.ElmVac = circuit.elmvacs[0]
     assert source.usetp == 1.03 and source.phisetp == 12.0
     assert (source.R1, source.X1, source.R0, source.X0, source.R2, source.X2) == (1, 9, 3, 30, 2, 10)
     assert source.Unom == 120.0 and source.freq == 50.0
@@ -73,9 +81,9 @@ def test_elmvac_impedance_and_boundary_preserve_units_and_service(active: bool) 
     grid: MultiCircuit = MultiCircuit()
     terminal: Bus = Bus(name='Terminal', Vnom=110.0)
     grid.add_bus(terminal)
-    source: ElmVac = make_source()
+    source: dgs_dev.ElmVac = make_source()
     source.outserv = 0 if active else 1
-    _add_elmvac_voltage_source(source, grid, terminal, Logger())
+    add_elmvac_voltage_source(source, grid, terminal, Logger())
     assert len(grid.buses) == 2 and len(grid.external_grids) == 1 and len(grid.series_reactances) == 1
     assert grid.external_grids[0].active == active
     assert grid.external_grids[0].Vm == pytest.approx(1.03 * 120 / 110)
@@ -98,10 +106,10 @@ def test_elmvac_ideal_source_does_not_manufacture_impedance() -> None:
     grid: MultiCircuit = MultiCircuit()
     terminal: Bus = Bus(Vnom=120.0)
     grid.add_bus(terminal)
-    source: ElmVac = make_source()
+    source: dgs_dev.ElmVac = make_source()
     source.R1 = 0.0
     source.X1 = 0.0
-    _add_elmvac_voltage_source(source, grid, terminal, Logger())
+    add_elmvac_voltage_source(source, grid, terminal, Logger())
     assert len(grid.buses) == 1 and len(grid.series_reactances) == 0
     assert grid.external_grids[0].bus is terminal
 
@@ -114,8 +122,8 @@ def test_elmvac_source_runs_pf_and_rms_under_load() -> None:
     grid: MultiCircuit = MultiCircuit()
     terminal: Bus = Bus(name='Terminal', Vnom=110.0)
     grid.add_bus(terminal)
-    source: ElmVac = make_source()
-    _add_elmvac_voltage_source(source, grid, terminal, Logger())
+    source: dgs_dev.ElmVac = make_source()
+    add_elmvac_voltage_source(source, grid, terminal, Logger())
     grid.add_load(terminal, gce.Load(P=10.0, Q=3.0))
     prepare_dgs_circuit_for_rms(grid, set(), Logger())
     pf: gce.PowerFlowResults = gce.power_flow(grid, scn_idx=0)
@@ -145,7 +153,7 @@ def test_inactive_elmvac_source_is_excluded_from_loaded_pf_and_rms() -> None:
     grid: MultiCircuit = MultiCircuit()
     terminal: Bus = Bus(name='Terminal', Vnom=110.0)
     grid.add_bus(terminal)
-    supplied: ElmVac = make_source()
+    supplied: dgs_dev.ElmVac = make_source()
     supplied.ID = 'supplied'
     supplied.loc_name = 'Supplied source'
     supplied.R1 = 1.0
@@ -153,12 +161,12 @@ def test_inactive_elmvac_source_is_excluded_from_loaded_pf_and_rms() -> None:
     supplied.usetp = 1.0
     supplied.phisetp = 0.0
     supplied.Unom = 110.0
-    _add_elmvac_voltage_source(supplied, grid, terminal, Logger())
-    inactive: ElmVac = make_source()
+    add_elmvac_voltage_source(supplied, grid, terminal, Logger())
+    inactive: dgs_dev.ElmVac = make_source()
     inactive.ID = 'inactive'
     inactive.loc_name = 'Inactive source'
     inactive.outserv = 1
-    _add_elmvac_voltage_source(inactive, grid, terminal, Logger())
+    add_elmvac_voltage_source(inactive, grid, terminal, Logger())
     grid.add_load(terminal, gce.Load(P=10.0, Q=3.0))
     prepare_dgs_circuit_for_rms(grid, set(), Logger())
     assert len(grid.external_grids) == 2
@@ -189,7 +197,7 @@ def test_elmvac_ward_equivalent_remains_a_load() -> None:
 
     :return: None.
     """
-    source: ElmVac = make_source()
+    source: dgs_dev.ElmVac = make_source()
     source.itype = 2
     source.Pload = 10.0
     source.Pgen = 2.0
@@ -200,7 +208,7 @@ def test_elmvac_ward_equivalent_remains_a_load() -> None:
     grid: MultiCircuit = MultiCircuit()
     terminal: Bus = Bus(Vnom=120.0)
     grid.add_bus(terminal)
-    _add_elmvac_loads(dgs, grid, dict(((source.ID, list((0,))),)), Logger(), dict(), dict())
+    add_elmvac_loads(dgs, grid, dict(((source.ID, list((0,))),)), Logger(), dict(), dict())
     assert len(grid.loads) == 1 and len(grid.external_grids) == 0
     assert grid.loads[0].P == 8.0 and grid.loads[0].Q == 3.0
 
@@ -213,12 +221,12 @@ def test_elmvac_ward_equivalent_runs_loaded_pf_and_rms() -> None:
     grid: MultiCircuit = MultiCircuit()
     terminal: Bus = Bus(name='Ward terminal', Vnom=110.0)
     grid.add_bus(terminal)
-    supply: ElmVac = make_source()
+    supply: dgs_dev.ElmVac = make_source()
     supply.ID = 'supply'
     supply.loc_name = 'Supply'
     supply.Unom = 110.0
-    _add_elmvac_voltage_source(supply, grid, terminal, Logger())
-    ward: ElmVac = make_source()
+    add_elmvac_voltage_source(supply, grid, terminal, Logger())
+    ward: dgs_dev.ElmVac = make_source()
     ward.ID = 'ward'
     ward.loc_name = 'Ward equivalent'
     ward.itype = 2
@@ -230,7 +238,7 @@ def test_elmvac_ward_equivalent_runs_loaded_pf_and_rms() -> None:
     ward.Qzload = 0.5
     dgs: DgsCircuit = DgsCircuit()
     dgs.elmvacs.append(ward)
-    _add_elmvac_loads(dgs, grid, dict((('ward', list((0,))),)), Logger(),
+    add_elmvac_loads(dgs, grid, dict((('ward', list((0,))),)), Logger(),
                       dict(), dict())
     prepare_dgs_circuit_for_rms(grid, set(), Logger())
     assert len(grid.loads) == 1

@@ -1,8 +1,9 @@
-
 # This Source Code Form is subject to the terms of the Mozilla Public
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
+
+from VeraGridEngine.IO.dgs.parser.dynamics.dgs_rms_preparation import prepare_dgs_circuit_for_rms
 
 import numpy as np
 import pytest
@@ -15,7 +16,7 @@ from VeraGridEngine.basic_structures import BoolVec, ObjVec, Logger, LogEntry
 from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.switch import Switch
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
-from VeraGridEngine.IO.dgs.dgs_rms_preparation import prepare_dgs_circuit_for_rms
+
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent

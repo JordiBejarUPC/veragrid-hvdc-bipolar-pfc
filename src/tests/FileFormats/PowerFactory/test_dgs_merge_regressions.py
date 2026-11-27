@@ -1,15 +1,19 @@
 """Protect workflow integration points affected by the parser merge."""
 from __future__ import annotations
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import DgsDirectRootBuildResult, ElmCompInstanceEntry
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_model_workflow import NativeDgsEquipmentPlan, NativeDgsStaticSourceModel, construct_native_dgs_equipment, detect_native_dgs_equipment
+
+
+
 from pathlib import Path
 
 from VeraGridEngine.Devices.Injections.generator import Generator
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat
-from VeraGridEngine.IO.dgs.dgs_to_blocks import DgsDirectRootBuildResult, ElmCompInstanceEntry
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
-    NativeDgsEquipmentPlan, NativeDgsStaticSourceModel, construct_native_dgs_equipment, detect_native_dgs_equipment,
-)
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
 from VeraGridEngine.Utils.Symbolic.block import Block
 
 
@@ -19,7 +23,7 @@ def test_genstat_schema_exports_each_selector_once(tmp_path: Path) -> None:
     :param tmp_path: Temporary export directory.
     :return: None.
     """
-    source: ElmGenstat = ElmGenstat()
+    source: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     source.ID = 'source'
     source.iSimModel = 1
     source.iDelay = 1
@@ -43,7 +47,7 @@ def test_auto_genstat_detection_and_builder_agree_when_both_orders_are_connected
 
     :return: None.
     """
-    source: ElmGenstat = ElmGenstat()
+    source: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     source.ID = 'source'
     source.iSimModel = 0
     source.sgn = 50.0

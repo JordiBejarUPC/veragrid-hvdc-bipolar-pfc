@@ -1,5 +1,12 @@
 """End-to-end checks for the experimental PFD to DGS extraction."""
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_circuit_construction import build_typcab_catalogue
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_injection_conversions import extract_shunt_gb
+from VeraGridEngine.IO.dgs.devices.dgs_events import DgsEventDeclaration, DgsEventKind, DgsEventOrigin
+
+
+
 from pathlib import Path
 from collections import Counter
 import csv
@@ -8,57 +15,58 @@ import math
 import struct
 from typing import Any
 
-from trunk.power_factory_api.extract_pfd_objects import Field, PfdShuntConnection, PfdShuntNeutral, Schema, collect_pfd_library_subtree, decode_pfd_text, match_pfd_library_references, pfd_cable_core_properties, pfd_cable_outer_diameter, pfd_cable_sheath_resistivity, pfd_line_to_ground_voltage, pfd_shunt_connection, pfd_shunt_neutral, pfd_to_dgs_circuit, read_arrangement_data, read_dip_logic, read_discrete_scale, read_dpl, read_dsl_tail, read_electrical_matrix_data, read_electrical_type_data, read_event_folder, read_external_reference_table, read_fixed_references, read_format_selection, read_generator_references, read_graphic_layer, read_level_visibility, read_monitor_data, read_objects, read_pfd_identity_table, read_pfd_reference_tail, read_characteristic_matrix, read_outage_data, read_plot_data, read_plot_presentation, read_project_folder, read_python_command, read_recloser_data, read_relay_references, read_relay_type, read_result_data, read_protection_data, read_scheme_data, read_selection_data, read_source_root, read_subset_data, read_symbol_data, read_title_settings, read_typcab_fixed_arrays, read_typcabmult_fixed_arrays, read_visual_text_format, read_window_path, resolve_pfd_library_objects, validate_empty_extension
+from trunk.power_factory_api.extract_pfd_objects import Field, Schema, collect_pfd_library_subtree, decode_pfd_text, match_pfd_library_references, pfd_cable_core_properties, pfd_cable_outer_diameter, pfd_cable_sheath_resistivity, pfd_line_to_ground_voltage, pfd_shunt_connection, pfd_shunt_neutral, pfd_to_dgs_circuit, read_arrangement_data, read_dip_logic, read_discrete_scale, read_dpl, read_dsl_tail, read_electrical_matrix_data, read_electrical_type_data, read_event_folder, read_external_reference_table, read_fixed_references, read_format_selection, read_generator_references, read_graphic_layer, read_level_visibility, read_monitor_data, read_objects, read_pfd_identity_table, read_pfd_reference_tail, read_characteristic_matrix, read_outage_data, read_plot_data, read_plot_presentation, read_project_folder, read_python_command, read_recloser_data, read_relay_references, read_relay_type, read_result_data, read_protection_data, read_scheme_data, read_selection_data, read_source_root, read_subset_data, read_symbol_data, read_title_settings, read_typcab_fixed_arrays, read_typcabmult_fixed_arrays, read_visual_text_format, read_window_path, resolve_pfd_library_objects, validate_empty_extension
 from trunk.power_factory_api.extract_pfd_objects import decode_pfd, read_schemas, read_elmfolder_data, read_load_shedding_type, read_external_data_manager, read_tower_references, read_variable_text, read_external_model, read_model_type, pfd_objects_to_dgs_circuit
 from trunk.power_factory_api.extract_pfd_objects import log_pfd_diagnostics
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit, DgsUnmappedObject
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import _build_typcab_catalogue, _extract_shunt_gb, dgs_to_circuit
-from VeraGridEngine.IO.dgs.dgs_objects import BlkFrom, ElmBoundary, ElmComp, ElmDsl, ElmNec, ElmOwner, ElmRelay, ElmTow, IntForm, IntGrflayer, IntMat, IntMon, RelFmeas, RelFrq, RelIoc, RelLogic, RelLslogic, RelMeasure, RelTimer, RelToc, RelUlim, SetGrfpage, SetVitxt, TypChatoc, TypFmeas, TypFrq, TypIoc, TypLogic, TypMeasure, TypRelay, TypTimer, TypToc, TypUlim
-from VeraGridEngine.IO.dgs.dgs_objects import IntEvt, IntSdel, IntScheme, IntSstage, IntWdt, RelDismho, RelDispoly, RelFdetect, RelLogdip, SetFormat, SetLevelvis, TypDismho, TypDispoly, TypFdetect, TypLogdip
-from VeraGridEngine.IO.dgs.dgs_objects import ChaMat, ComDpl, ComEcho, ComInc, ComShc, ComSim, ComStep, ComStepres, ComNew, ComReset, ComEd, SetTime, ComPfdimport, ComWr, ComHldf, ComMod, IntVec, ComNmink, ComDbupd, ComHist, ComFsweep, ComVstab, ComOpf, ComSimoutage, TypLodind, ChaScalar, IntFaultgrp, RelFdetaegalst, TypFdetaegalst, SetTrigger, ComImport, ComCheck, ComCheckctrl, ComSet, ComExport, ElmRec, TypRec, ElmDcu, ElmPco__2, ElmPmu__1, ElmPmu__17, ElmPco__4, ElmPco__17, ElmPmu__6, ElmVco__1, IntPrj, IntScenario, ComReport, ComRes, IntAcscheme, IntEvtshc, IntScn, IntCase, ElmSecctrl, GrpPage, IntDplmap, IntDplvec, IntPlot, SetDeskpage, ElmMut, ElmOperator, IntViewbookmark, SetAutofilter, IntFormsel, PltAxis, RelDir, RelDisdir, RelZpol, SetTitm, TriDisc, TriFreq, TypDir, TypDisdir, TypZpol, VisButton, VisLegend, VisTitle
-from VeraGridEngine.IO.dgs.dgs_objects import RelChar, RelCtadapt, RelDisbl, RelDisloadenc, TypChar, TypCtadapt, TypDisbl, TypDisloadenc
-from VeraGridEngine.IO.dgs.dgs_objects import RelFdetalst, TypFdetalst
-from VeraGridEngine.IO.dgs.dgs_objects import ChaVec, ElmCompare, ElmFrl, ElmScap, ElmSind, ElmVac, ElmValve, IntDvar, IntGrf, StaCt, TriDisc, TriFreq, TriTime
-from VeraGridEngine.IO.dgs.dgs_objects import IntColpalette, IntFont, SetVilytpage
-from VeraGridEngine.IO.dgs.dgs_objects import DgsOption, OptElmlod, OptTyplne, OptTyptr2
-from VeraGridEngine.IO.dgs.dgs_objects import ComExppsse, ComPfdexport
-from VeraGridEngine.IO.dgs.dgs_objects import VisPlot2
-from VeraGridEngine.IO.dgs.dgs_objects import VisMeas, VisValue, VisXvalue, VisCursor, IntSwitching
-from VeraGridEngine.IO.dgs.dgs_objects import VisPath, VisGrfnet, VisText, VisSwitch, VisBitmap, VisDefcrv
-from VeraGridEngine.IO.dgs.dgs_objects import TypLodwecc, TriCont, TriTime, ComBoundary, ComRel3, SetDataext, EvtTap
-from VeraGridEngine.IO.dgs.dgs_objects import FunDistest, IntTrigger
-from VeraGridEngine.IO.dgs.dgs_objects import ComIdent
-from VeraGridEngine.IO.dgs.dgs_objects import SetColours, SetColscheme
-from VeraGridEngine.IO.dgs.dgs_objects import ComCosim, ComCosimsetup
-from VeraGridEngine.IO.dgs.dgs_objects import ComGrp, ComHeatmap, ComInterfconf, ComLoadsnapshot, ComModres, ComSgllayout
-from VeraGridEngine.IO.dgs.dgs_objects import ComCk, ComCoordreport, ComFeedertool, ComFreqresp, ComProtreport, ComShcsweep
-from VeraGridEngine.IO.dgs.dgs_objects import ComAddlabel, ComAddon, ComCntreport, ComDiffoutage, ComSeteval, ComShctrace, ComVsag, SetTransf
-from VeraGridEngine.IO.dgs.dgs_objects import ComNntrain, IntDislm, SetChavec, SetVariable, IntSsfolder
-from VeraGridEngine.IO.dgs.dgs_objects import ComArcreport, ComStatsim, ComRndest, ComSto, ComAuditreport, SetFeedertools, SetScenariosel
-from VeraGridEngine.IO.dgs.dgs_objects import IntFltcases, IntFltgroups, IntMeteostat
-from VeraGridEngine.IO.dgs.dgs_objects import IntBbone, IntCablay, IntDependency, IntEvtqds, IntRasfolder, IntRasgroups, SetViewbookmark
-from VeraGridEngine.IO.dgs.dgs_objects import IntFiltset, IntPlotstyles, SetScenario
-from VeraGridEngine.IO.dgs.dgs_objects import IntMonsel, SetSelect, SetFilt, RelRecl, TypRecl
-from VeraGridEngine.IO.dgs.dgs_objects import RelBiasidiff, TypBiasidiff, RelFdetsie, TypFdetsie
-from VeraGridEngine.IO.dgs.dgs_objects import ComOutage, ElmSamp, ElmRes
-from VeraGridEngine.IO.dgs.dgs_objects import SetVilytaxis, SetVilytplot, SetVilytvalue
-from VeraGridEngine.IO.dgs.dgs_objects import VisPlot, VisXyplot
-from VeraGridEngine.IO.dgs.dgs_objects import IntPrjfolder, IntRunarrange, IntSym
-from VeraGridEngine.IO.dgs.dgs_objects import RelDispspoly, TypDispspoly, RelFdetabb, TypFdetabb, RelSeldir, TypSeldir
-from VeraGridEngine.IO.dgs.dgs_objects import ChaPol, TypVtsec, TypBar, TypFrl, TypFlicker
-from VeraGridEngine.IO.dgs.dgs_objects import PltDataseries, PltLinebarplot, PltLegend, PltTitle
-from VeraGridEngine.IO.dgs.dgs_objects import IntSubset, DgsSubsetFieldKind, DgsSubsetRow
-from VeraGridEngine.IO.dgs.dgs_objects import ComDiff, ComDocu, ComDsl2mod, ComPrjdiff, ComPython, ComSh, SetDesktop, SetFold, SetFoldflex, SetPrj, SetTabgroup, ElmCabsys, ElmClock, ElmFile, ElmFolder, ElmGenstat, ElmGndswt, ElmLne, ElmPvsys, ElmShnt, ElmShntctrl, ElmSubstat, ElmSym, ElmTerm, ElmTr2, IntBmu, IntBoundary, IntQlim, IntQpcurve, IntThrating, TypAsm, TypCab, TypCabmult, TypCabsys, TypHmccur
-from VeraGridEngine.IO.dgs.dgs_objects import ComLdf, ElmAsm, ElmLod, ElmStactrl, ElmSym, ElmTr3, ElmXnet, TypLne, TypSym, TypTr2, TypTr3
-from VeraGridEngine.IO.dgs.dgs_objects import ComFrequency, ElmCoup, ElmMdl, IntFolder, IntGrf, IntGrfcon, StaCubic, StaSwitch, TypLod, TypMdl
-from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, BlkDiv, BlkMul, BlkRef, BlkSlot, BlkSwt, StaVt
-from VeraGridEngine.IO.dgs.dgs_objects import ElmNet, ElmTr4, ElmVsc, IntGrfnet
-from VeraGridEngine.IO.dgs.dgs_objects import ElmLnesec, ElmTow, StaVmea, TypAsmo
-from VeraGridEngine.IO.dgs.dgs_objects import BlkGoto, TypCt, TypGeo, TypSwitch, TypTow, TypVt
-from VeraGridEngine.IO.dgs.dgs_objects import ComPsse, ComBalance
-from VeraGridEngine.IO.dgs.dgs_events import DgsEventDeclaration, DgsEventKind, DgsEventOrigin
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsUnmappedObject
+from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
@@ -89,11 +97,11 @@ def test_psse_and_phase_balance_commands(tmp_path: Path) -> None:
     assert read_electrical_matrix_data(struct.pack("<I", 1) + b"x" + balance_payload[4:], 0,
                                        len(balance_payload) + 1, balance_schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    psse: ComPsse = ComPsse()
+    psse: dgs_dev.ComPsse = dgs_dev.ComPsse()
     psse.ID = "1"
     psse.rawname = "a.raw"
     psse.targpath = "8"
-    balance: ComBalance = ComBalance()
+    balance: dgs_dev.ComBalance = dgs_dev.ComBalance()
     balance.ID = "2"
     balance.startElm = "9"
     balance.mutationRate = 0.1
@@ -113,7 +121,7 @@ def test_pfd_diagnostic_counts_and_missing_targets() -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    curve: ChaVec = ChaVec()
+    curve: dgs_dev.ChaVec = dgs_dev.ChaVec()
     curve.ID = "1"
     curve.scale = "99"
     circuit.chavecs.append(curve)
@@ -203,31 +211,31 @@ def test_electrical_extra_vectors_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    line: ElmLne = ElmLne()
+    line: dgs_dev.ElmLne = dgs_dev.ElmLne()
     line.ID = "1"
     line.pfd_vectors = {"Rsvec": [1.5, 2.5], "Lsvec": [3.5]}
     circuit.elmlnes.append(line)
-    machine: ElmSym = ElmSym()
+    machine: dgs_dev.ElmSym = dgs_dev.ElmSym()
     machine.ID = "2"
     machine.pfd_vectors = {"cpower_Q": [1.0, 2.0], "ccost_Q": [3.0], "vecBreakpointsQ": [4.0]}
     circuit.elmsyms.append(machine)
-    static_generator: ElmGenstat = ElmGenstat()
+    static_generator: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     static_generator.ID = "3"
     static_generator.pfd_vectors = {"cpower_Q": [5.0], "ccost_Q": [6.0], "vecBreakpointsQ": [7.0]}
     circuit.elmgenstats.append(static_generator)
-    capacitor: ElmScap = ElmScap()
+    capacitor: dgs_dev.ElmScap = dgs_dev.ElmScap()
     capacitor.ID = "4"
     capacitor.desc = "capacitor; description\nsecond line"
     capacitor.cimRdfId = "capacitor-cim"
     capacitor.pfd_vectors = {"Im": [0.0, 1.0], "Vm": [2.0, 3.0]}
     circuit.elmscaps.append(capacitor)
-    reactor: ElmSind = ElmSind()
+    reactor: dgs_dev.ElmSind = dgs_dev.ElmSind()
     reactor.ID = "5"
     reactor.desc = "reactor description"
     reactor.cimRdfId = "reactor-cim"
     reactor.pfd_vectors = {"satcur": [1.0, 2.0], "satflux": [3.0, 4.0]}
     circuit.elmsinds.append(reactor)
-    motor_type: TypAsmo = TypAsmo()
+    motor_type: dgs_dev.TypAsmo = dgs_dev.TypAsmo()
     motor_type.ID = "6"
     motor_type.pfd_vectors = {"tab_w": [0.5, 1.0], "tab_Tpu": [0.2, 0.3], "satV": [1.0]}
     circuit.typasmos.append(motor_type)
@@ -283,7 +291,7 @@ def test_valve_pfd_references(tmp_path: Path) -> None:
     records: list[dict[str, Any]] = [{"id": 1, "class_id": 1, "class_name": "ElmValve", "offset": 4,
                                      "parent_id": 0, "attributes": {"loc_name": "valve"}}]
     circuit: DgsCircuit = pfd_objects_to_dgs_circuit(source_data, {1: schema}, records, None)
-    valve: ElmValve = circuit.elmvalves[0]
+    valve: dgs_dev.ElmValve = circuit.elmvalves[0]
     assert valve.desc == "test" and valve.root_id == valve.bus1 == valve.bus2 == "1"
     output: Path = tmp_path / "valve.dgs"
     circuit.write_dgs(str(output))
@@ -309,7 +317,7 @@ def test_voltage_source_pfd_references(tmp_path: Path) -> None:
                                      "parent_id": 0, "attributes": {"loc_name": "voltage source", "usetp2": 0.3,
                                                                       "Ksf": 2.5, "GPSlat": -12.5}}]
     circuit: DgsCircuit = pfd_objects_to_dgs_circuit(source_data, {1: schema}, records, None)
-    source: ElmVac = circuit.elmvacs[0]
+    source: dgs_dev.ElmVac = circuit.elmvacs[0]
     assert source.pfd_vectors["ifreqs"] == [50.0] and source.desc == "test"
     assert source.usetp2 == 0.3 and source.Ksf == 2.5 and source.GPSlat == -12.5
     assert source.root_id == source.bus1 == source.fcharR1 == source.p_uctrl == "1"
@@ -395,7 +403,7 @@ def test_induction_machine_variable_fields(tmp_path: Path) -> None:
     records: list[dict[str, Any]] = [{"id": 1, "class_id": 1, "class_name": "ElmAsm", "offset": 4,
                                      "parent_id": 0, "attributes": {"loc_name": "machine"}}]
     circuit: DgsCircuit = pfd_objects_to_dgs_circuit(source_data, {1: schema}, records, None)
-    machine: ElmAsm = circuit.elmasms[0]
+    machine: dgs_dev.ElmAsm = circuit.elmasms[0]
     assert machine.pfd_vectors == {"chr_p": [2.0], "chr_slip": [0.1]}
     assert machine.pfd_matrices["mdTradd"] == [[3.0, 4.0]]
     assert machine.pCharYrMW == ["1"] and machine.pCharYrWS == [None, "1"]
@@ -412,7 +420,7 @@ def test_induction_machine_variable_fields(tmp_path: Path) -> None:
     assert restored.elmasms[0].pfd_vectors == machine.pfd_vectors
     assert restored.elmasms[0].pfd_matrices == machine.pfd_matrices
     assert restored.elmasms[0].pCharYrMW == machine.pCharYrMW and restored.elmasms[0].pCharYrWS == machine.pCharYrWS
-    empty_machine: ElmAsm = ElmAsm()
+    empty_machine: dgs_dev.ElmAsm = dgs_dev.ElmAsm()
     empty_machine.ID = "2"
     empty_machine.pfd_matrices["mdTradd"] = []
     empty_machine.pfd_matrix_columns["mdTradd"] = 3
@@ -422,17 +430,17 @@ def test_induction_machine_variable_fields(tmp_path: Path) -> None:
     restored.parse_dgs(str(output))
     assert restored.elmasms[1].pfd_matrices["mdTradd"] == []
     assert restored.elmasms[1].pfd_matrix_columns["mdTradd"] == 3
-    malformed: ElmAsm = ElmAsm.parse_line("3;0;999999999", {
+    malformed: dgs_dev.ElmAsm = dgs_dev.ElmAsm.parse_line("3;0;999999999", {
         "ID": 0, "mdTradd:SIZEROW": 1, "mdTradd:SIZECOL": 2})
     assert malformed.pfd_matrices["mdTradd"] == [] and not malformed.pfd_matrix_columns
-    malformed_capability: ChaMat = ChaMat.parse_line("4;0;999999999", {
+    malformed_capability: dgs_dev.ChaMat = dgs_dev.ChaMat.parse_line("4;0;999999999", {
         "ID": 0, "matrix:SIZEROW": 1, "matrix:SIZECOL": 2})
     assert malformed_capability.matrix_SIZECOL == 0
-    malformed_line: ElmLne = ElmLne.parse_line("5;0;999999999", {
+    malformed_line: dgs_dev.ElmLne = dgs_dev.ElmLne.parse_line("5;0;999999999", {
         "ID": 0, "tmat:SIZEROW": 1, "tmat:SIZECOL": 2})
-    malformed_shunt: ElmShnt = ElmShnt.parse_line("6;0;999999999", {
+    malformed_shunt: dgs_dev.ElmShnt = dgs_dev.ElmShnt.parse_line("6;0;999999999", {
         "ID": 0, "mTaps:SIZEROW": 1, "mTaps:SIZECOL": 2})
-    malformed_transformer: ElmTr2 = ElmTr2.parse_line("7;0;999999999", {
+    malformed_transformer: dgs_dev.ElmTr2 = dgs_dev.ElmTr2.parse_line("7;0;999999999", {
         "ID": 0, "coldloadtab2:SIZEROW": 1, "coldloadtab2:SIZECOL": 2})
     assert malformed_line.tmat_SIZECOL == 0
     assert malformed_shunt.pfd_matrix_columns["mTaps"] == 0
@@ -460,7 +468,7 @@ def test_instrument_transformer_taps(tmp_path: Path) -> None:
     assert malformed_circuit.typcts[0].raw_pfd_payload == malformed_payload
     malformed_circuit.write_dgs(str(tmp_path / "opaque_instrument.dgs"))
     assert "instrument, switch, valve or series-capacitor data cannot be serialized" in str(malformed_circuit.logger)
-    voltage_type: TypVt = TypVt()
+    voltage_type: dgs_dev.TypVt = dgs_dev.TypVt()
     voltage_type.ID = "2"
     voltage_type.primtaps = [400.0, None, 1000.0]
     voltage_type.desc = "voltage; transformer\nsecond line"
@@ -474,9 +482,9 @@ def test_instrument_transformer_taps(tmp_path: Path) -> None:
     assert restored.typvts[0].primtaps == [400.0, None, 1000.0]
     assert restored.typvts[0].desc == voltage_type.desc
     assert restored.typvts[0].typemetadata_version == "v001.0"
-    empty_current: TypCt = TypCt.parse_line("3;0;0", {"ID": 0, "primtaps:SIZEROW": 1, "sectaps:SIZEROW": 2})
+    empty_current: dgs_dev.TypCt = dgs_dev.TypCt.parse_line("3;0;0", {"ID": 0, "primtaps:SIZEROW": 1, "sectaps:SIZEROW": 2})
     assert empty_current.primtaps == [] and empty_current.sectaps == []
-    malformed_voltage: TypVt = TypVt.parse_line("4;999999999;400", {
+    malformed_voltage: dgs_dev.TypVt = dgs_dev.TypVt.parse_line("4;999999999;400", {
         "ID": 0, "primtaps:SIZEROW": 1, "primtaps:0": 2})
     assert malformed_voltage.primtaps == []
 
@@ -524,7 +532,7 @@ def test_external_model_payload(tmp_path: Path) -> None:
                                           for index, (name, kind) in enumerate(entries)])
     assert read_external_model(payload, 0, len(payload), bad_offset, {2, 3}) is None
     circuit: DgsCircuit = DgsCircuit()
-    model: ElmMdl = ElmMdl()
+    model: dgs_dev.ElmMdl = dgs_dev.ElmMdl()
     model.ID, model.attrs, model.arrayObject = "1", b"[1]", ["3", None]
     circuit.elmmdls.append(model)
     path: Path = tmp_path / "external_model.dgs"
@@ -542,7 +550,7 @@ def test_model_type_vectors_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    model_type: TypMdl = TypMdl()
+    model_type: dgs_dev.TypMdl = dgs_dev.TypMdl()
     model_type.ID = "1"
     model_type.loc_name = "Model"
     model_type.inputName = "a\nb"
@@ -569,7 +577,7 @@ def test_frequency_command_references_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    command: ComFrequency = ComFrequency()
+    command: dgs_dev.ComFrequency = dgs_dev.ComFrequency()
     command.ID = "1"
     command.inputVar = "s:ur\ns:ui"
     command.inputRes = ["2", "2"]
@@ -591,15 +599,15 @@ def test_transformer_saturation_vectors_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    two_winding: TypTr2 = TypTr2()
+    two_winding: dgs_dev.TypTr2 = dgs_dev.TypTr2()
     two_winding.ID = "1"
     two_winding.pfd_vectors = {"satcur": [1.0, 2.0], "satflux": [3.0, 4.0]}
-    three_winding: TypTr3 = TypTr3()
+    three_winding: dgs_dev.TypTr3 = dgs_dev.TypTr3()
     three_winding.ID = "2"
     three_winding.pfd_vectors = {"satcue": [5.0, 6.0], "satvol": [7.0, 8.0]}
     circuit.typtr2s.append(two_winding)
     circuit.typtr3s.append(three_winding)
-    machine: TypSym = TypSym()
+    machine: dgs_dev.TypSym = dgs_dev.TypSym()
     machine.ID = "3"
     machine.saturation_voltage_points = [0.5, 1.0]
     machine.saturation_excitation_points = [0.6, 1.2]
@@ -621,7 +629,7 @@ def test_line_coordinates_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    line: ElmLne = ElmLne()
+    line: dgs_dev.ElmLne = dgs_dev.ElmLne()
     line.ID = "1"
     line.GPScoords = [[-21.98404884, -68.72031403], [-21.98344994, -68.71671295]]
     line.pfd_vectors = {"pz1": [0.5, 0.25]}
@@ -644,16 +652,16 @@ def test_equipment_tap_matrices_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    transformer: ElmTr2 = ElmTr2()
+    transformer: dgs_dev.ElmTr2 = dgs_dev.ElmTr2()
     transformer.ID = "1"
     transformer.mTaps = [[198.0, 0.0, 12.56], [200.2, 0.0, 12.56]]
     transformer.coldloadtab2 = [[2.0, 300.0], [3.0, 10.0]]
-    shunt: ElmShnt = ElmShnt()
+    shunt: dgs_dev.ElmShnt = dgs_dev.ElmShnt()
     shunt.ID = "2"
     shunt.mTaps = [[0.0, 0.0], [2.5, 0.0]]
     shunt.pfd_vectors = {"satcur": [1.0, 2.0], "satflux": [3.0, 4.0]}
     circuit.elmtr2s.append(transformer)
-    empty_transformer: ElmTr2 = ElmTr2()
+    empty_transformer: dgs_dev.ElmTr2 = dgs_dev.ElmTr2()
     empty_transformer.ID = "3"
     empty_transformer.pfd_matrix_columns["mTaps"] = 3
     circuit.elmtr2s.append(empty_transformer)
@@ -677,12 +685,12 @@ def test_generator_curves_and_references_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    static: ElmGenstat = ElmGenstat()
+    static: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     static.ID = "1"
     static.pfd_vectors = {"cpower": [1.0, 2.0], "ccost": [3.0, 4.0]}
     static.pCharYrMW = ["10", None, "11"]
     static.pCharYrWS = ["12"]
-    synchronous: ElmSym = ElmSym()
+    synchronous: dgs_dev.ElmSym = dgs_dev.ElmSym()
     synchronous.ID = "2"
     synchronous.pCharYrMW = ["13"]
     synchronous.pCharYrWS = [None, "14"]
@@ -706,14 +714,14 @@ def test_equipment_and_protection_references_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    line_type: TypLne = TypLne()
+    line_type: dgs_dev.TypLne = dgs_dev.TypLne()
     line_type.ID = "1"
     line_type.fcharL1 = "2"
     line_type.fcharR1 = "3"
-    logic: RelLslogic = RelLslogic()
+    logic: dgs_dev.RelLslogic = dgs_dev.RelLslogic()
     logic.ID = "4"
     logic.root_id = "5"
-    switch: StaSwitch = StaSwitch()
+    switch: dgs_dev.StaSwitch = dgs_dev.StaSwitch()
     switch.ID = "6"
     switch.root_id = "7"
     circuit.typlnes.append(line_type)
@@ -734,11 +742,11 @@ def test_relay_and_boundary_vectors_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    boundary: ElmBoundary = ElmBoundary()
+    boundary: dgs_dev.ElmBoundary = dgs_dev.ElmBoundary()
     boundary.ID = "1"
     boundary.iorient = [1.0, -1.0, 0.0]
     boundary.cubicles = ["2", None, "3"]
-    relay: ElmRelay = ElmRelay()
+    relay: dgs_dev.ElmRelay = dgs_dev.ElmRelay()
     relay.ID = "4"
     relay.pelm = [None, "5", "6"]
     relay.pReference = "7"
@@ -762,7 +770,7 @@ def test_composite_references_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    composite: ElmComp = ElmComp()
+    composite: dgs_dev.ElmComp = dgs_dev.ElmComp()
     composite.ID = "1"
     composite.typ_id = "2"
     composite.root_id = "3"
@@ -862,7 +870,7 @@ def test_tower_reference_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    tower: ElmTow = ElmTow()
+    tower: dgs_dev.ElmTow = dgs_dev.ElmTow()
     tower.ID = "1"
     tower.pGeo = ["2", None]
     tower.pCon_e = [None, "3", "4"]
@@ -877,7 +885,7 @@ def test_tower_reference_round_trip(tmp_path: Path) -> None:
     tower.pfd_matrices["polesZ"] = list()
     tower.pfd_matrix_columns["polesZ"] = 3
     circuit.elmtows.append(tower)
-    tower_type: TypTow = TypTow()
+    tower_type: dgs_dev.TypTow = dgs_dev.TypTow()
     tower_type.ID = "2"
     tower_type.pcond_e = ["8", None, "9"]
     tower_type.pcond_c = ["10", "11", "12"]
@@ -899,7 +907,7 @@ def test_tower_reference_round_trip(tmp_path: Path) -> None:
     circuit.write_dgs(str(path))
     restored: DgsCircuit = DgsCircuit()
     restored.parse_dgs(str(path))
-    result: ElmTow = restored.elmtows[0]
+    result: dgs_dev.ElmTow = restored.elmtows[0]
     assert result.pGeo == tower.pGeo and result.plines == tower.plines
     assert result.pCon_e == tower.pCon_e and result.pCon_c == tower.pCon_c
     assert result.dpolar == tower.dpolar and result.dphasing == tower.dphasing and result.ctransp == tower.ctransp
@@ -908,7 +916,7 @@ def test_tower_reference_round_trip(tmp_path: Path) -> None:
     assert result.pfd_vectors["towdist"] == tower.pfd_vectors["towdist"]
     assert result.pfd_matrices["tmat"] == tower.pfd_matrices["tmat"]
     assert result.pfd_matrices["polesZ"] == list() and result.pfd_matrix_columns["polesZ"] == 3
-    restored_type: TypTow = restored.typtows[0]
+    restored_type: dgs_dev.TypTow = restored.typtows[0]
     assert restored_type.pcond_e == tower_type.pcond_e and restored_type.pcond_c == tower_type.pcond_c
     assert restored_type.nphas == tower_type.nphas and restored_type.ktrto == tower_type.ktrto
     assert restored_type.xy_c == tower_type.xy_c
@@ -940,7 +948,7 @@ def test_external_data_manager_retention(tmp_path: Path) -> None:
     assert read_external_data_manager(payload, 0, len(payload), schema) == (b"\x01\x00\x02\x00", "7")
     assert read_external_data_manager(payload[:-1], 0, len(payload) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    settings: SetDataext = SetDataext()
+    settings: dgs_dev.SetDataext = dgs_dev.SetDataext()
     settings.ID, settings.currentClassManager = "1", b"\x01\x00\x02\x00"
     circuit.setdataexts.append(settings)
     path: Path = tmp_path / "external_data.dgs"
@@ -968,7 +976,7 @@ def test_reliability_command_round_trip(tmp_path: Path) -> None:
     assert decoded is not None and decoded["p_event"] == "8" and decoded["sel_user"] == "9" and decoded["loadTariff"] == "10"
     assert read_electrical_matrix_data(payload[:-1], 0, len(payload) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    command: ComRel3 = ComRel3()
+    command: dgs_dev.ComRel3 = dgs_dev.ComRel3()
     command.ID, command.p_event, command.loadTariff = "1", "8", "10"
     command.restoration = [1, 0, 2]
     circuit.comrel3s.append(command)
@@ -996,7 +1004,7 @@ def test_time_scale_utc_round_trip(tmp_path: Path) -> None:
     assert decoded is not None and decoded["scale"] == [0.25] and decoded["scaleUTC"] == ["a", ""]
     assert decoded["formatUTC"] == "fmt" and read_electrical_matrix_data(payload[:-1], 0, len(payload) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    scale: TriTime = TriTime()
+    scale: dgs_dev.TriTime = dgs_dev.TriTime()
     scale.ID, scale.scale, scale.scaleUTC = "1", [0.25, 0.5], [" UTC; time ", ""]
     scale.desc, scale.formatUTC = " description;\n", " format;\n"
     circuit.tritimes.append(scale)
@@ -1022,9 +1030,9 @@ def test_file_visuals_round_trip(tmp_path: Path) -> None:
     assert decoded is not None and decoded["FileName"] == "a;b" and decoded["Curves"] == ["9", None]
     assert read_electrical_matrix_data(payload[:-1], 0, len(payload) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    bitmap: VisBitmap = VisBitmap()
+    bitmap: dgs_dev.VisBitmap = dgs_dev.VisBitmap()
     bitmap.ID, bitmap.FileName, bitmap.Position = "1", " image; name ", [1.0, 2.0, 3.0, 4.0]
-    curve: VisDefcrv = VisDefcrv()
+    curve: dgs_dev.VisDefcrv = dgs_dev.VisDefcrv()
     curve.ID, curve.FileName, curve.typ_id, curve.Curves = "2", " curve; file ", "8", ["9", None]
     curve.Position, curve.x_end, curve.y_end, curve.xy_org = [5.0, 6.0, 7.0, 8.0], [1.0, 2.0], [3.0, 4.0], [5.0, 6.0]
     circuit.visbitmaps.append(bitmap)
@@ -1045,7 +1053,7 @@ def test_wecc_load_and_tap_event_round_trip(tmp_path: Path) -> None:
     :param tmp_path: Temporary directory for the DGS file.
     :return: None.
     """
-    entries: list[tuple[str, int]] = [(name, 300) for name in TypLodwecc.numeric_names]
+    entries: list[tuple[str, int]] = [(name, 300) for name in dgs_dev.TypLodwecc.numeric_names]
     entries.extend((("typemetadata_version", 302), ("typemetadata_key", 302), ("typemetadata_changeLog", 302),
                     ("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
                     ("doc_id", 400), ("charact", 500)))
@@ -1055,13 +1063,13 @@ def test_wecc_load_and_tap_event_round_trip(tmp_path: Path) -> None:
     assert decoded is not None and decoded["motor3phA"] == [2.5] and decoded["doc_id"] == "8"
     assert read_electrical_matrix_data(payload[:-1], 0, len(payload) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    load: TypLodwecc = TypLodwecc()
+    load: dgs_dev.TypLodwecc = dgs_dev.TypLodwecc()
     load.ID, load.motor3phA, load.TstallvecD, load.doc_id = "1", [2.5], [1.0, 2.0], "8"
-    scale: TriCont = TriCont()
+    scale: dgs_dev.TriCont = dgs_dev.TriCont()
     scale.ID, scale.scale, scale.desc, scale.trival = "2", [0.0, 1.0], " scale;\n", "9"
-    boundary: ComBoundary = ComBoundary()
+    boundary: dgs_dev.ComBoundary = dgs_dev.ComBoundary()
     boundary.ID, boundary.pRegions, boundary.pBranches = "3", "10", "11"
-    tap: EvtTap = EvtTap()
+    tap: dgs_dev.EvtTap = dgs_dev.EvtTap()
     tap.ID, tap.time, tap.ntap, tap.p_target = "4", 2.0, 3, "12"
     circuit.typlodweccs.append(load)
     circuit.triconts.append(scale)
@@ -1093,14 +1101,14 @@ def test_visual_vector_round_trip(tmp_path: Path) -> None:
     assert decoded is not None and decoded["gColor"] == [3.0] and decoded["feeder"] == ["10", None]
     assert decoded["pStartNode"] == "9" and read_electrical_matrix_data(payload[:-1], 0, len(payload) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    plot: VisPath = VisPath()
+    plot: dgs_dev.VisPath = dgs_dev.VisPath()
     plot.ID, plot.Variable, plot.gColor, plot.feeder = "1", " voltage;\n", [3.0], ["10", None]
     plot.Position = [1.0, 2.0, 3.0, 4.0]
-    network: VisGrfnet = VisGrfnet()
+    network: dgs_dev.VisGrfnet = dgs_dev.VisGrfnet()
     network.ID, network.sglGrf, network.Position = "2", "11", [5.0, 6.0, 7.0, 8.0]
-    text: VisText = VisText()
+    text: dgs_dev.VisText = dgs_dev.VisText()
     text.ID, text.Text, text.Position = "3", " note;\n", [9.0, 10.0, 11.0, 12.0]
-    switch: VisSwitch = VisSwitch()
+    switch: dgs_dev.VisSwitch = dgs_dev.VisSwitch()
     switch.ID, switch.pObj, switch.Position = "4", "12", [13.0, 14.0, 15.0, 16.0]
     circuit.vispaths.append(plot)
     circuit.visgrfnets.append(network)
@@ -1133,11 +1141,11 @@ def test_switching_matrix_round_trip(tmp_path: Path) -> None:
     assert decoded is not None and decoded["MyMatrix"] == [[1.0, 2.0], [3.0, 4.0]]
     assert decoded["MyMatrix:SIZECOL"] == 2 and decoded["Switches"] == ["8", None] and decoded["Faults"] == ["9"]
     assert read_electrical_matrix_data(payload[:-1], 0, len(payload) - 1, schema) is None
-    switching: IntSwitching = IntSwitching()
+    switching: dgs_dev.IntSwitching = dgs_dev.IntSwitching()
     switching.ID, switching.desc = "1", " note;\n"
     switching.MyMatrix, switching.matrix_columns = [[1.0, 2.0], [3.0, 4.0]], 2
     switching.Switches, switching.Faults = ["8", None], ["9"]
-    empty: IntSwitching = IntSwitching()
+    empty: dgs_dev.IntSwitching = dgs_dev.IntSwitching()
     empty.ID, empty.matrix_columns = "2", 3
     circuit: DgsCircuit = DgsCircuit()
     circuit.intswitchings.extend((switching, empty))
@@ -1162,7 +1170,7 @@ def test_plot_cursor_round_trip(tmp_path: Path) -> None:
     decoded: dict[str, Any] | None = read_electrical_matrix_data(payload, 0, len(payload), schema)
     assert decoded is not None and decoded["root_id"] == "7"
     assert read_electrical_matrix_data(payload[:-1], 0, len(payload) - 1, schema) is None
-    cursor: VisCursor = VisCursor()
+    cursor: dgs_dev.VisCursor = dgs_dev.VisCursor()
     cursor.ID, cursor.index, cursor.value = "1", 2, 0.25
     cursor.Position = [1.0, 2.0, 3.0, 4.0]
     circuit: DgsCircuit = DgsCircuit()
@@ -1189,19 +1197,19 @@ def test_vector_settings_round_trip(tmp_path: Path) -> None:
     assert decoded is not None and decoded["selScenarios"] == ["8", None, "9"]
     assert read_electrical_matrix_data(payload[:-1], 0, len(payload) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    arc: ComArcreport = ComArcreport()
+    arc: dgs_dev.ComArcreport = dgs_dev.ComArcreport()
     arc.ID, arc.resultFile, arc.reports = "1", "8", ["9", None]
-    simulation: ComStatsim = ComStatsim()
+    simulation: dgs_dev.ComStatsim = dgs_dev.ComStatsim()
     simulation.ID, simulation.vecTimes, simulation.caseNum = "2", [1.0, 2.0], " case;\n"
-    random: ComRndest = ComRndest()
+    random: dgs_dev.ComRndest = dgs_dev.ComRndest()
     random.ID, random.tmpVals, random.inputGA = "3", [3.5], "10"
-    stochastic: ComSto = ComSto()
+    stochastic: dgs_dev.ComSto = dgs_dev.ComSto()
     stochastic.ID, stochastic.stopEstNiv, stochastic.est = "4", [1.0], ["11", None]
-    audit: ComAuditreport = ComAuditreport()
+    audit: dgs_dev.ComAuditreport = dgs_dev.ComAuditreport()
     audit.ID, audit.trip3ph, audit.vecCritElm = "5", [4.0], ["12"]
-    feeder: SetFeedertools = SetFeedertools()
+    feeder: dgs_dev.SetFeedertools = dgs_dev.SetFeedertools()
     feeder.ID, feeder.newvolt, feeder.pTypOld = "6", [13.0], ["14", None]
-    scenarios: SetScenariosel = SetScenariosel()
+    scenarios: dgs_dev.SetScenariosel = dgs_dev.SetScenariosel()
     scenarios.ID, scenarios.selScenarios = "7", ["8", None, "9"]
     circuit.comarcreports.append(arc)
     circuit.comstatsims.append(simulation)
@@ -1245,7 +1253,7 @@ def test_older_project_settings_round_trip(tmp_path: Path) -> None:
     assert decoded["drawingToolbarStateModelica"] == " older;\n" and decoded["defaultPlotStyle"] == "9"
     assert read_electrical_matrix_data(bytes(payload[:-1]), 0, len(payload) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    settings: SetPrj = SetPrj()
+    settings: dgs_dev.SetPrj = dgs_dev.SetPrj()
     settings.ID, settings.useNewPlotFramework = "1", 1
     settings.drawingToolbarStateModelica = " older;\n"
     settings.sSubstTyp = ["a", "", ""]
@@ -1275,15 +1283,15 @@ def test_study_configuration_round_trip(tmp_path: Path) -> None:
     assert decoded is not None and decoded["newDataDir"] == "a;\n" and decoded["trainedDataset"] == "9"
     assert read_electrical_matrix_data(payload[:-1], 0, len(payload) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    training: ComNntrain = ComNntrain()
+    training: dgs_dev.ComNntrain = dgs_dev.ComNntrain()
     training.ID, training.contDataset, training.newDataDir = "1", "7", " dir;\n"
-    display: IntDislm = IntDislm()
+    display: dgs_dev.IntDislm = dgs_dev.IntDislm()
     display.ID, display.xDesc = "2", " display;\n"
-    characteristic: SetChavec = SetChavec()
+    characteristic: dgs_dev.SetChavec = dgs_dev.SetChavec()
     characteristic.ID, characteristic.min, characteristic.max = "3", -1.0, 2.0
-    variable: SetVariable = SetVariable()
+    variable: dgs_dev.SetVariable = dgs_dev.SetVariable()
     variable.ID, variable.filtclass = "4", " classes;\n"
-    folder: IntSsfolder = IntSsfolder()
+    folder: dgs_dev.IntSsfolder = dgs_dev.IntSsfolder()
     folder.ID, folder.cimRdfId, folder.desc = "5", " cim;\n", " substation;\n"
     circuit.comnntrains.append(training)
     circuit.intdislms.append(display)
@@ -1314,21 +1322,21 @@ def test_chile_analysis_commands_round_trip(tmp_path: Path) -> None:
     assert decoded is not None and decoded["set"] == "8" and decoded["p_rescnt"] == "9"
     assert read_electrical_matrix_data(payload[:-1], 0, len(payload) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    label: ComAddlabel = ComAddlabel()
+    label: dgs_dev.ComAddlabel = dgs_dev.ComAddlabel()
     label.ID, label.stepSizeDots = "1", 3
-    addon: ComAddon = ComAddon()
+    addon: dgs_dev.ComAddon = dgs_dev.ComAddon()
     addon.ID, addon.key = "2", "plugin"
-    report: ComCntreport = ComCntreport()
+    report: dgs_dev.ComCntreport = dgs_dev.ComCntreport()
     report.ID, report.set, report.p_rescnt = "3", "8", "9"
-    diff: ComDiffoutage = ComDiffoutage()
+    diff: dgs_dev.ComDiffoutage = dgs_dev.ComDiffoutage()
     diff.ID, diff.order = "4", 1.5
-    evaluate: ComSeteval = ComSeteval()
+    evaluate: dgs_dev.ComSeteval = dgs_dev.ComSeteval()
     evaluate.ID, evaluate.signal = "5", "voltage"
-    trace: ComShctrace = ComShctrace()
+    trace: dgs_dev.ComShctrace = dgs_dev.ComShctrace()
     trace.ID, trace.p_shc, trace.p_event = "6", "10", "11"
-    sag: ComVsag = ComVsag()
+    sag: dgs_dev.ComVsag = dgs_dev.ComVsag()
     sag.ID, sag.sel_id, sag.p_resvar = "7", "12", "13"
-    transform: SetTransf = SetTransf()
+    transform: dgs_dev.SetTransf = dgs_dev.SetTransf()
     transform.ID, transform.sampleRate = "14", 500.0
     circuit.comaddlabels.append(label)
     circuit.comaddons.append(addon)
@@ -1355,7 +1363,7 @@ def test_flicker_type_round_trip(tmp_path: Path) -> None:
     :param tmp_path: Temporary directory for the DGS file.
     :return: None.
     """
-    entries: list[tuple[str, int]] = [(name, 300) for name in TypFlicker.vector_names]
+    entries: list[tuple[str, int]] = [(name, 300) for name in dgs_dev.TypFlicker.vector_names]
     entries.extend((("typemetadata_version", 302), ("typemetadata_key", 302),
                     ("typemetadata_changeLog", 302), ("desc", 302), ("dataExtBlob", 303),
                     ("root_id", 400), ("fold_id", 400), ("doc_id", 400), ("charact", 500)))
@@ -1367,7 +1375,7 @@ def test_flicker_type_round_trip(tmp_path: Path) -> None:
     assert read_electrical_type_data(source[:-1], 0, len(source) - 1, schema) is None
     bad_source: bytes = source[:4] + struct.pack("<d", math.nan) + source[12:]
     assert read_electrical_type_data(bad_source, 0, len(bad_source), schema) is None
-    item: TypFlicker = TypFlicker()
+    item: dgs_dev.TypFlicker = dgs_dev.TypFlicker()
     item.ID, item.doc_id, item.n10, item.n120 = "1", "2", 10.0, 120.0
     item.desc, item.typemetadata_key = " note;\n", " key;\n"
     item.psi, item.coeff, item.kf, item.ku = [0.25, 0.5], [2.0], [3.0], [4.0, None]
@@ -1377,7 +1385,7 @@ def test_flicker_type_round_trip(tmp_path: Path) -> None:
     circuit.write_dgs(str(path))
     restored: DgsCircuit = DgsCircuit()
     restored.parse_dgs(str(path))
-    parsed: TypFlicker = restored.typflickers[0]
+    parsed: dgs_dev.TypFlicker = restored.typflickers[0]
     assert parsed.doc_id == "2" and parsed.n10 == 10.0 and parsed.n120 == 120.0
     assert parsed.desc == item.desc and parsed.typemetadata_key == item.typemetadata_key
     assert parsed.curves() == item.curves()
@@ -1397,10 +1405,10 @@ def test_load_shedding_type_round_trip(tmp_path: Path) -> None:
     decoded: dict[str, Any] | None = read_electrical_type_data(payload, 0, len(payload), schema)
     assert decoded is not None and decoded["typemetadata_version:0"] == "v" and decoded["doc_id"] == "8"
     assert read_electrical_type_data(payload[:-1], 0, len(payload) - 1, schema) is None
-    fixed_names: list[str] = [prop.name for prop in TypFrl.properties_list
+    fixed_names: list[str] = [prop.name for prop in dgs_dev.TypFrl.properties_list
                               if prop.name not in ("ID", "fold_id", "root_id", "doc_id")]
     fields: list[Field] = [Field(name, 101, 0, 0) for name in fixed_names]
-    fields.extend(Field(name, 202, 5, index * 20) for index, name in enumerate(TypFrl.vector_names))
+    fields.extend(Field(name, 202, 5, index * 20) for index, name in enumerate(dgs_dev.TypFrl.vector_names))
     fields.extend(Field(name, kind, 0, 120) for name, kind in entries)
     full_schema: Schema = Schema("TypFrl", fields)
     source: bytes = struct.pack("<30f5I2Q", *range(30), 0, 0, 0, 0, 0, 7, 8)
@@ -1409,7 +1417,7 @@ def test_load_shedding_type_round_trip(tmp_path: Path) -> None:
     assert curves["doc_id"] == "8" and read_load_shedding_type(source[:-1], 0, len(source) - 1, full_schema) is None
     bad_source: bytes = struct.pack("<f", math.nan) + source[4:]
     assert read_load_shedding_type(bad_source, 0, len(bad_source), full_schema) is None
-    item: TypFrl = TypFrl()
+    item: dgs_dev.TypFrl = dgs_dev.TypFrl()
     item.ID, item.doc_id, item.locbr, item.ufrlm = "1", "2", "load", 49.5
     item.typemetadata_key, item.desc = " key;\n", " description;\n"
     item.stpfr, item.dltfr, item.dltbr = [1.0, None], [2.0], [3.0]
@@ -1420,7 +1428,7 @@ def test_load_shedding_type_round_trip(tmp_path: Path) -> None:
     circuit.write_dgs(str(path))
     restored: DgsCircuit = DgsCircuit()
     restored.parse_dgs(str(path))
-    parsed: TypFrl = restored.typfrls[0]
+    parsed: dgs_dev.TypFrl = restored.typfrls[0]
     assert parsed.doc_id == "2" and parsed.ufrlm == 49.5 and parsed.locbr == "load"
     assert parsed.typemetadata_key == " key;\n" and parsed.desc == " description;\n"
     assert parsed.curves() == item.curves()
@@ -1440,17 +1448,17 @@ def test_shared_analysis_commands_round_trip(tmp_path: Path) -> None:
     assert decoded is not None and decoded["root_id"] == "7" and decoded["p_res"] == "8"
     assert decoded["p_pathDist"] == "9" and read_electrical_matrix_data(payload[:-1], 0, len(payload) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    check: ComCk = ComCk()
+    check: dgs_dev.ComCk = dgs_dev.ComCk()
     check.ID, check.iopt_pat = "1", 1
-    report: ComCoordreport = ComCoordreport()
+    report: dgs_dev.ComCoordreport = dgs_dev.ComCoordreport()
     report.ID, report.p_res, report.p_pathCurr = "2", "8", "9"
-    feeder: ComFeedertool = ComFeedertool()
+    feeder: dgs_dev.ComFeedertool = dgs_dev.ComFeedertool()
     feeder.ID, feeder.pStartElm = "3", "10"
-    response: ComFreqresp = ComFreqresp()
+    response: dgs_dev.ComFreqresp = dgs_dev.ComFreqresp()
     response.ID, response.pResults, response.freqFrom = "4", "11", 0.5
-    protection: ComProtreport = ComProtreport()
+    protection: dgs_dev.ComProtreport = dgs_dev.ComProtreport()
     protection.ID, protection.p_selection, protection.info_select = "5", "12", " info;\n"
-    sweep: ComShcsweep = ComShcsweep()
+    sweep: dgs_dev.ComShcsweep = dgs_dev.ComShcsweep()
     sweep.ID, sweep.path, sweep.rels = "6", "13", "14"
     circuit.comcks.append(check)
     circuit.comcoordreports.append(report)
@@ -1482,25 +1490,25 @@ def test_shared_hierarchy_folders_round_trip(tmp_path: Path) -> None:
     assert decoded is not None and decoded["desc"] == "x;\n" and decoded["root_id"] == "7"
     assert read_electrical_matrix_data(payload[:-1], 0, len(payload) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    backbone: IntBbone = IntBbone()
+    backbone: dgs_dev.IntBbone = dgs_dev.IntBbone()
     backbone.ID, backbone.fold_id, backbone.desc = "1", "8", " description;\n"
-    cable: IntCablay = IntCablay()
+    cable: dgs_dev.IntCablay = dgs_dev.IntCablay()
     cable.ID, cable.desc = "2", "cable"
-    dependency: IntDependency = IntDependency()
+    dependency: dgs_dev.IntDependency = dgs_dev.IntDependency()
     dependency.ID, dependency.desc = "3", "dependency"
-    events: IntEvtqds = IntEvtqds()
+    events: dgs_dev.IntEvtqds = dgs_dev.IntEvtqds()
     events.ID, events.desc = "4", "events"
-    ras: IntRasfolder = IntRasfolder()
+    ras: dgs_dev.IntRasfolder = dgs_dev.IntRasfolder()
     ras.ID, ras.share = "5", 2
-    groups: IntRasgroups = IntRasgroups()
+    groups: dgs_dev.IntRasgroups = dgs_dev.IntRasgroups()
     groups.ID, groups.share = "6", 3
-    bookmark: SetViewbookmark = SetViewbookmark()
+    bookmark: dgs_dev.SetViewbookmark = dgs_dev.SetViewbookmark()
     bookmark.ID = "7"
-    filter_folder: IntFiltset = IntFiltset()
+    filter_folder: dgs_dev.IntFiltset = dgs_dev.IntFiltset()
     filter_folder.ID, filter_folder.fold_id = "15", "8"
-    plot_styles: IntPlotstyles = IntPlotstyles()
+    plot_styles: dgs_dev.IntPlotstyles = dgs_dev.IntPlotstyles()
     plot_styles.ID, plot_styles.fold_id = "16", "8"
-    scenarios: SetScenario = SetScenario()
+    scenarios: dgs_dev.SetScenario = dgs_dev.SetScenario()
     scenarios.ID, scenarios.fold_id = "17", "8"
     circuit.intbbones.append(backbone)
     circuit.intcablays.append(cable)
@@ -1667,7 +1675,7 @@ def test_diagram_colour_settings_references() -> None:
 
     :return: None.
     """
-    entries: list[tuple[str, int]] = [(name, kind) for name, kind in SetColours.pfd_field_kinds if kind >= 300]
+    entries: list[tuple[str, int]] = [(name, kind) for name, kind in dgs_dev.SetColours.pfd_field_kinds if kind >= 300]
     schema: Schema = Schema("SetColours", [Field(name, kind, 0, 0) for name, kind in entries])
     payload: bytes = struct.pack("<I2d", 2, 1.0, 0.95) + bytes(4 * 122)
     payload += struct.pack("<IQQQI2Q", 0, 7, 8, 9, 2, 10, 0)
@@ -1686,7 +1694,7 @@ def test_cosimulation_references() -> None:
     entries: list[tuple[str, int]] = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
                                      ("results", 400), ("slackLocation", 400), ("bdyExclusionUser", 400),
                                      ("tempSetting", 400)]
-    entries.extend((name, 401) for name in ComCosim.reference_names)
+    entries.extend((name, 401) for name in dgs_dev.ComCosim.reference_names)
     entries.extend((("charact", 500), ("contents", 500)))
     schema: Schema = Schema("ComCosim", [Field(name, kind, 0, 0) for name, kind in entries])
     payload: bytes = struct.pack("<I5QI2Q", 0, 7, 8, 0, 0, 0, 2, 9, 0) + bytes(28)
@@ -1799,13 +1807,13 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
     for original, restored in ((routing.blkfroms, restored_routing.blkfroms),
                                (routing.blkgotos, restored_routing.blkgotos)):
         assert {route.ID: route.signals for route in original} == {route.ID: route.signals for route in restored}
-    composite: ElmComp = next(item for item in circuit.elmcomps if item.ID == "1955625")
+    composite: dgs_dev.ElmComp = next(item for item in circuit.elmcomps if item.ID == "1955625")
     assert composite.pblk[:3] == ["1955039", "1955032", "1955088"]
     assert composite.pelm[:3] == ["1955626", "1955627", "1955628"]
     assert next(item for item in circuit.elmboundaries if item.ID == "1979621").cubicles == ["1977898"]
     assert next(item for item in circuit.elmrelays if item.ID == "1981204").pelm[:4] == [None, "1981205", "1981206", "1981207"]
     assert all(switch.desc == source_records[switch.ID]["desc"] for switch in circuit.elmcoups)
-    switch: ElmCoup = next(item for item in circuit.elmcoups if item.ID == "1955936")
+    switch: dgs_dev.ElmCoup = next(item for item in circuit.elmcoups if item.ID == "1955936")
     assert switch.desc and '<Attribute Name="iSubset"' in switch.desc
     switch_circuit: DgsCircuit = DgsCircuit()
     switch_circuit.elmcoups.append(switch)
@@ -1821,7 +1829,7 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
             else:
                 pass
     assert next(item for item in circuit.blkdefs if item.ID == "1955064").desc == source_records["1955064"]["desc"]
-    block_metadata: BlkDef = next(item for item in circuit.blkdefs if item.ID == "1956774")
+    block_metadata: dgs_dev.BlkDef = next(item for item in circuit.blkdefs if item.ID == "1956774")
     assert block_metadata.sAuthor == "DIgSILENT GmbH" and block_metadata.sVersion == "001.2.0.0"
     assert next(item for item in circuit.blkdefs if item.ID == "1956773").sAddInter == (
         "freeze_Voltage_Dip,S,freeze_up_sig,freeze_low_sig")
@@ -1831,7 +1839,7 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
         '11.Jan.2008\n<Attribute Name="AHR Family Type" Type="string">P32</>')
     assert next(item for item in circuit.typsyms if item.ID == "1955630").desc == (
         "$Comm-tqss,Sub had no entry. Estimated value.")
-    machine_type: TypSym = next(item for item in circuit.typsyms if item.ID == "1955630")
+    machine_type: dgs_dev.TypSym = next(item for item in circuit.typsyms if item.ID == "1955630")
     assert machine_type.pfd_vectors["satv"][:4] == [0.5, 0.6, 0.7, 0.8]
     assert machine_type.pfd_vectors["satse"][:4] == [0.5, 0.605, 0.706, 0.8065]
     assert machine_type.saturation_voltage_points == machine_type.pfd_vectors["satv"]
@@ -1843,16 +1851,16 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
     restored_machine.parse_dgs(str(machine_path))
     assert restored_machine.typsyms[0].pfd_vectors["satv"] == machine_type.pfd_vectors["satv"]
     assert restored_machine.typsyms[0].saturation_excitation_points == machine_type.pfd_vectors["satse"]
-    generator: ElmSym = next(item for item in circuit.elmsyms if item.ID == "1956726")
+    generator: dgs_dev.ElmSym = next(item for item in circuit.elmsyms if item.ID == "1956726")
     assert generator.cap_P[:3] == [0.0, 23.5, 46.0]
     assert generator.cap_Qmn[:3] == [-55.82, -47.27, -39.08]
     assert generator.cap_Qmx[:3] == [104.1, 102.4, 97.28]
-    controller: ElmStactrl = next(item for item in circuit.elmstactrls if item.ID == "1959312")
+    controller: dgs_dev.ElmStactrl = next(item for item in circuit.elmstactrls if item.ID == "1959312")
     assert controller.vqq[:3] == [1.0, 1.0, 1.0]
     capability_circuit: DgsCircuit = DgsCircuit()
     capability_circuit.elmsyms.append(generator)
     capability_circuit.elmstactrls.append(controller)
-    sparse_controller: ElmStactrl = ElmStactrl()
+    sparse_controller: dgs_dev.ElmStactrl = dgs_dev.ElmStactrl()
     sparse_controller.ID = "sparse"
     sparse_controller.psym = ["42", None, "44"]
     sparse_controller.pshunts = [None, "45", "46"]
@@ -1870,7 +1878,7 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
     assert restored_capability.elmstactrls[1].psym == sparse_controller.psym
     assert restored_capability.elmstactrls[1].pshunts == sparse_controller.pshunts
     assert restored_capability.elmstactrls[1].vqq == sparse_controller.vqq
-    malformed_controller: ElmStactrl = ElmStactrl.parse_line("1;999999999;1;999999999;2", {
+    malformed_controller: dgs_dev.ElmStactrl = dgs_dev.ElmStactrl.parse_line("1;999999999;1;999999999;2", {
         "ID": 0, "psym:SIZEROW": 1, "psym:0": 2, "pshunts:SIZEROW": 3, "pshunts:0": 4})
     assert malformed_controller.psym == [] and malformed_controller.pshunts == []
     description_circuit: DgsCircuit = DgsCircuit()
@@ -1903,7 +1911,7 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
     for reference in circuit.blkrefs:
         assert reference.sParams == source_records[reference.ID]["sParams"]
         assert reference.sStates == source_records[reference.ID]["sStates"]
-    tower_type: TypTow = next(item for item in circuit.typtows if item.ID == "1955862")
+    tower_type: dgs_dev.TypTow = next(item for item in circuit.typtows if item.ID == "1955862")
     assert tower_type.pcond_e == ["1955863"] and tower_type.pcond_c == ["1955864"]
     assert tower_type.nphas == [3.0] and tower_type.ktrto == [0.0]
     assert tower_type.xy_e == [[0.0, 44.04]]
@@ -2016,7 +2024,7 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
     assert sum(bool(block.configScript) for block in circuit.blkdefs) == 4
     assert sum(bool(transformer.pbusbar) for transformer in circuit.stavts) == 1
     assert len(circuit.comdpls) == 303 and all(item.raw_pfd_payload is None for item in circuit.comdpls)
-    script: ComDpl = next(item for item in circuit.comdpls if item.ID == "1957004")
+    script: dgs_dev.ComDpl = next(item for item in circuit.comdpls if item.ID == "1957004")
     assert len(script.xScript) == 7491 and len(script.IntName) == 2
     # Verify each newly recognized GB record has a decoded payload.
     for objects in (circuit.pltvectorplots, circuit.plteigenmodes, circuit.pltcomplexdatas,
@@ -2133,8 +2141,8 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
     assert len(circuit.setcolourss) == 1 and circuit.setcolourss[0].raw_pfd_payload is None
     assert circuit.setcolourss[0].colPerfRest is None and len(circuit.setcolourss[0].rLLVRanges) == 3
     assert len(circuit.compfdexports) == len(circuit.comexppsses) == 1
-    pfd_export: ComPfdexport = circuit.compfdexports[0]
-    psse_export: ComExppsse = circuit.comexppsses[0]
+    pfd_export: dgs_dev.ComPfdexport = circuit.compfdexports[0]
+    psse_export: dgs_dev.ComExppsse = circuit.comexppsses[0]
     assert pfd_export.raw_pfd_payload is None and psse_export.raw_pfd_payload is None
     assert pfd_export.cbExportPrjData is None and pfd_export.cbAskForFiles is None
     assert pfd_export.cbFileExports is None and pfd_export.fileNames is None
@@ -2142,17 +2150,17 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
     assert pfd_export.versionVersion == ["1984929"] and pfd_export.g_file.endswith("GB Reduced Model.pfd")
     assert psse_export.frawFile.endswith("Reduced.raw") and psse_export.fseqFile.endswith("Reduced.seq")
     assert psse_export.fdynFile.endswith("Reduced.dyr")
-    source_options: list[DgsOption] = [item for item in circuit.get_all_elements_iter() if isinstance(item, DgsOption)]
+    source_options: list[dgs_dev.DgsOption] = [item for item in circuit.get_all_elements_iter() if isinstance(item, dgs_dev.DgsOption)]
     assert len(source_options) == 15 and all(item.raw_pfd_payload is None for item in source_options)
     assert len(circuit.optelmlods) == len(circuit.opttyptr2s) == 1 and len(circuit.opttyplnes) == 2
     assert all(item.raw_pfd_payload is None for item in circuit.optelmlods)
     assert all(item.raw_pfd_payload is None for item in circuit.opttyptr2s)
     assert all(item.raw_pfd_payload is None for item in circuit.opttyplnes)
     assert len(circuit.intprjfolders) == 36
-    folder: IntPrjfolder = next(item for item in circuit.intprjfolders if item.ID == "1955004")
+    folder: dgs_dev.IntPrjfolder = next(item for item in circuit.intprjfolders if item.ID == "1955004")
     assert folder.loc_name == "Study Cases" and folder.iopt_typ == "study" and folder.fold_id == "1955001"
     assert len(circuit.intsyms) == 21 and all(item.raw_pfd_payload is None for item in circuit.intsyms)
-    symbol: IntSym = next(item for item in circuit.intsyms if item.ID == "1962589")
+    symbol: dgs_dev.IntSym = next(item for item in circuit.intsyms if item.ID == "1962589")
     assert symbol.sGeos.startswith("Icon(\ncoordinateSystem(")
     assert len(symbol.rX) == len(symbol.rY) == 15 and symbol.raw_pfd_payload is None
     symbols: DgsCircuit = DgsCircuit()
@@ -2176,7 +2184,7 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
     assert any(cubicle.ID == "1978125" and cubicle.obj_id == "1956425" for cubicle in circuit.stacubics)
     assert any(cubicle.ID == "1978124" and cubicle.obj_id == "1978121" for cubicle in circuit.stacubics)
     assert any(dsl.ID == "1956417" for dsl in circuit.elmdsls)
-    external_dsl: ElmDsl = next(dsl for dsl in circuit.elmdsls if dsl.ID == "1981401")
+    external_dsl: dgs_dev.ElmDsl = next(dsl for dsl in circuit.elmdsls if dsl.ID == "1981401")
     assert external_dsl.typ_id == "835593" and external_dsl.typ_id in circuit.pfd_external_references
     assert len(external_dsl.params) == len(external_dsl.parameter_names) == 33
     assert len(external_dsl.signal) == len(external_dsl.pelm) == 2
@@ -2184,7 +2192,7 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
     assert any(graphic.ID == "1955883" for graphic in circuit.intgrfnets)
     assert any(script.ID == "1984801" for script in circuit.comdpls)
     assert len(circuit.intthratings) == 50
-    rating: IntThrating = next(item for item in circuit.intthratings if item.ID == "1955842")
+    rating: dgs_dev.IntThrating = next(item for item in circuit.intthratings if item.ID == "1955842")
     assert rating.raw_pfd_payload is None
     assert len(rating.preload) == 18 and len(rating.duration) == 5
     assert len(rating.MyMatrix) == 18 and all(len(row) == 5 for row in rating.MyMatrix)
@@ -2203,7 +2211,7 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
     assert sum(bool(generator.pQlimType) for generator in circuit.elmgenstats) == 153
     assert sum(bool(generator.pQPcurve) for generator in circuit.elmgenstats) == 2
     assert len(circuit.intqpcurves) == 1
-    qp_curve: IntQpcurve = circuit.intqpcurves[0]
+    qp_curve: dgs_dev.IntQpcurve = circuit.intqpcurves[0]
     assert qp_curve.ID == "1957544" and qp_curve.P == [-3000.0, 0.0, 3000.0]
     assert qp_curve.Q == [-1200.0, 0.0, -1200.0]
     assert all(generator.pQPcurve == qp_curve.ID for generator in circuit.elmgenstats if generator.pQPcurve)
@@ -2230,13 +2238,13 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
     native.parse_dgs(str(native_file))
     source_counts: Counter[str] = Counter(generator.loc_name for generator in circuit.elmgenstats)
     native_counts: Counter[str] = Counter(generator.loc_name for generator in native.elmgenstats)
-    native_generators: dict[str, ElmGenstat] = {generator.loc_name: generator for generator in native.elmgenstats
+    native_generators: dict[str, dgs_dev.ElmGenstat] = {generator.loc_name: generator for generator in native.elmgenstats
                                                if native_counts[generator.loc_name] == 1}
     source_curves: dict[str, str] = {curve.ID: curve.loc_name for curve in circuit.intqlims}
     native_curves: dict[str, str] = {curve.ID: curve.loc_name for curve in native.intqlims}
     compared: int = 0
     for generator in circuit.elmgenstats:
-        native_generator: ElmGenstat | None = native_generators.get(generator.loc_name, None)
+        native_generator: dgs_dev.ElmGenstat | None = native_generators.get(generator.loc_name, None)
         if source_counts[generator.loc_name] == 1 and native_generator is not None:
             assert generator.q_min is not None and native_generator.q_min is not None
             assert generator.q_max is not None and native_generator.q_max is not None
@@ -2259,13 +2267,13 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
     assert sum(bool(terminal.cpSubstat) for terminal in circuit.elmterms) == 1412
     source_terminal_counts: Counter[str] = Counter(terminal.loc_name for terminal in circuit.elmterms)
     native_terminal_counts: Counter[str] = Counter(terminal.loc_name for terminal in native.elmterms)
-    native_terminals: dict[str, ElmTerm] = {terminal.loc_name: terminal for terminal in native.elmterms
+    native_terminals: dict[str, dgs_dev.ElmTerm] = {terminal.loc_name: terminal for terminal in native.elmterms
                                           if native_terminal_counts[terminal.loc_name] == 1}
     source_substations: dict[str, str] = {station.ID: station.loc_name for station in circuit.elmsubstats}
     native_substations: dict[str, str] = {station.ID: station.loc_name for station in native.elmsubstats}
     compared_substations: int = 0
     for terminal in circuit.elmterms:
-        native_terminal: ElmTerm | None = native_terminals.get(terminal.loc_name, None)
+        native_terminal: dgs_dev.ElmTerm | None = native_terminals.get(terminal.loc_name, None)
         if source_terminal_counts[terminal.loc_name] == 1 and native_terminal is not None:
             source_substation: str | None = source_substations.get(terminal.cpSubstat, None)
             native_substation: str | None = native_substations.get(native_terminal.cpSubstat, None)
@@ -2280,7 +2288,7 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
     assert sum(bool(terminal.cpZone) for terminal in circuit.elmterms) == 1412
     source_zones: dict[str, str] = {zone.ID: zone.loc_name for zone in circuit.elmzones}
     native_zones: dict[str, str] = {zone.ID: zone.loc_name for zone in native.elmzones}
-    native_by_station_name: dict[tuple[str | None, str], ElmTerm] = {
+    native_by_station_name: dict[tuple[str | None, str], dgs_dev.ElmTerm] = {
         (native_substations.get(terminal.cpSubstat, None), terminal.loc_name): terminal for terminal in native.elmterms
     }
     compared_zones: int = 0
@@ -2295,21 +2303,21 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
         else:
             pass
     assert compared_zones == 1412
-    native_shunts: dict[tuple[str | None, str], ElmShnt] = {
+    native_shunts: dict[tuple[str | None, str], dgs_dev.ElmShnt] = {
         (native_substations.get(shunt.fold_id, None), shunt.loc_name): shunt for shunt in native.elmshnts
     }
     compared_shunts: int = 0
     for shunt in circuit.elmshnts:
         shunt_key: tuple[str | None, str] = (source_substations.get(shunt.fold_id, None), shunt.loc_name)
-        native_shunt: ElmShnt | None = native_shunts.get(shunt_key, None)
+        native_shunt: dgs_dev.ElmShnt | None = native_shunts.get(shunt_key, None)
         if native_shunt is not None:
             assert shunt.ctech == native_shunt.ctech
             source_g: float
             source_b: float
             native_g: float
             native_b: float
-            source_g, source_b = _extract_shunt_gb(shunt, 50.0, Logger())
-            native_g, native_b = _extract_shunt_gb(native_shunt, 50.0, Logger())
+            source_g, source_b = extract_shunt_gb(shunt, 50.0, Logger())
+            native_g, native_b = extract_shunt_gb(native_shunt, 50.0, Logger())
             assert math.isclose(source_g, native_g, rel_tol=1e-4, abs_tol=1e-4)
             assert math.isclose(source_b, native_b, rel_tol=1e-4, abs_tol=1e-4)
             compared_shunts += 1
@@ -2317,7 +2325,7 @@ def test_gb_reduced_model_generators(tmp_path: Path) -> None:
             pass
     assert compared_shunts == 10
     assert len(circuit.elmpvsyss) == 1
-    pv: ElmPvsys = circuit.elmpvsyss[0]
+    pv: dgs_dev.ElmPvsys = circuit.elmpvsyss[0]
     assert pv.ID == "1982658" and pv.sgn == 110000.0 and pv.pini == 100000.0
     assert pv.raw_pfd_payload is None and pv.pfd_source_attributes["npnum"] == 1
     assert "photovoltaic source fields are retained as raw PFD data" not in str(circuit.logger)
@@ -2341,14 +2349,14 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     """
     source: Path = Path(__file__).parent / "Modelo del SEIN 2026.pfd"
     circuit: DgsCircuit = pfd_to_dgs_circuit(source)
-    capacitor: ElmScap = next(item for item in circuit.elmscaps if item.ID == "5161348")
+    capacitor: dgs_dev.ElmScap = next(item for item in circuit.elmscaps if item.ID == "5161348")
     assert capacitor.pfd_vectors["Im"][:3] == [0.0, 0.0, 0.0]
     assert capacitor.pfd_vectors["Vm"][:3] == [0.0, 0.0, 0.0]
-    voltage_type: TypVt = next(item for item in circuit.typvts if item.ID == "5174571")
-    current_type: TypCt = next(item for item in circuit.typcts if item.ID == "4973040")
+    voltage_type: dgs_dev.TypVt = next(item for item in circuit.typvts if item.ID == "5174571")
+    current_type: dgs_dev.TypCt = next(item for item in circuit.typcts if item.ID == "4973040")
     assert voltage_type.primtaps[:3] == [230.0, 240.0, 260.0]
     assert current_type.primtaps == [200.0] and current_type.sectaps == [1.0]
-    protection_curve: TypChatoc = next(item for item in circuit.typchatocs if item.ID == "4540120")
+    protection_curve: dgs_dev.TypChatoc = next(item for item in circuit.typchatocs if item.ID == "4540120")
     assert len(protection_curve.vmat) == 4 and protection_curve.vmat_SIZECOL == 1
     assert protection_curve.vmat[0] == [28.27]
     protection_circuit: DgsCircuit = DgsCircuit()
@@ -2359,10 +2367,10 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     restored_protection.parse_dgs(str(protection_path))
     assert restored_protection.typchatocs[0].vmat == protection_curve.vmat
     assert restored_protection.typchatocs[0].vmat_SIZECOL == 1
-    characteristic: ChaVec = next(item for item in circuit.chavecs if item.ID == "4500057")
+    characteristic: dgs_dev.ChaVec = next(item for item in circuit.chavecs if item.ID == "4500057")
     assert characteristic.scale == "4500059" and len(characteristic.vector) == 33
     assert characteristic.vector[:5] == [1.0025, 1.0, 0.972, 0.9616, 0.9534]
-    frequency_scale: TriFreq = next(item for item in circuit.trifreqs if item.ID == characteristic.scale)
+    frequency_scale: dgs_dev.TriFreq = next(item for item in circuit.trifreqs if item.ID == characteristic.scale)
     assert len(frequency_scale.scale) == 33 and frequency_scale.scale[:5] == [50.0, 60.0, 240.0, 360.0, 600.0]
     characteristic_circuit: DgsCircuit = DgsCircuit()
     characteristic_circuit.chavecs.append(characteristic)
@@ -2375,14 +2383,14 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     assert restored_characteristic.chavecs[0].vector == characteristic.vector
     assert restored_characteristic.trifreqs[0].ID == restored_characteristic.chavecs[0].scale
     assert restored_characteristic.trifreqs[0].scale == frequency_scale.scale
-    time_characteristic: ChaVec = next(item for item in circuit.chavecs if item.ID == "4539292")
-    time_scale: TriTime = next(item for item in circuit.tritimes if item.ID == time_characteristic.scale)
+    time_characteristic: dgs_dev.ChaVec = next(item for item in circuit.chavecs if item.ID == "4539292")
+    time_scale: dgs_dev.TriTime = next(item for item in circuit.tritimes if item.ID == time_characteristic.scale)
     assert len(time_characteristic.vector) == len(time_scale.scale) == 96
     assert time_characteristic.vector[:4] == [0.962668518, 0.963685409, 0.972287209, 0.980930337]
     assert time_scale.scale[:4] == [0.25, 0.5, 0.75, 1.0]
     characteristic_circuit.chavecs.append(time_characteristic)
     characteristic_circuit.tritimes.append(time_scale)
-    described_characteristic: ChaVec = next(item for item in circuit.chavecs if item.ID == "4682700")
+    described_characteristic: dgs_dev.ChaVec = next(item for item in circuit.chavecs if item.ID == "4682700")
     assert described_characteristic.desc == "2022_11_LT 220kV Tintaya Nueva - Pumiri"
     characteristic_circuit.chavecs.append(described_characteristic)
     characteristic_circuit.write_dgs(str(characteristic_path))
@@ -2392,7 +2400,7 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     assert restored_characteristic.chavecs[1].scale == restored_characteristic.tritimes[0].ID
     assert restored_characteristic.tritimes[0].scale == time_scale.scale
     assert restored_characteristic.chavecs[2].desc == described_characteristic.desc
-    sein_composite: ElmComp = next(item for item in circuit.elmcomps if item.ID == "4501331")
+    sein_composite: dgs_dev.ElmComp = next(item for item in circuit.elmcomps if item.ID == "4501331")
     assert sein_composite.pblk[:2] == ["4500086", "4500087"]
     assert sein_composite.pelm[:2] == ["4501334", "4501330"]
     assert next(item for item in circuit.elmrelays if item.ID == "4502517").pelm[:4] == ["4502519", "4502520", "4502521", "4502522"]
@@ -2400,7 +2408,7 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     assert next(item for item in circuit.rellslogics if item.ID == "4566970").root_id == "4566847"
     assert next(item for item in circuit.staswitchs if item.ID == "4548883").root_id == "4547731"
     assert next(item for item in circuit.typfuses if item.ID == "4553162").pmelt == "4553164"
-    current_transformer: StaCt = next(item for item in circuit.stacts if item.ID == "4544537")
+    current_transformer: dgs_dev.StaCt = next(item for item in circuit.stacts if item.ID == "4544537")
     assert current_transformer.typ_id == "4544538"
     transformer_circuit: DgsCircuit = DgsCircuit()
     transformer_circuit.stacts.append(current_transformer)
@@ -2424,11 +2432,11 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     assert next(item for item in circuit.intfolders if item.ID == "4500084").desc == "Esto NO ELIMINAR"
     assert next(item for item in circuit.blkrefs if item.ID == "4700916").desc == "CH Zaña"
     assert next(item for item in circuit.elmsvss if item.ID == "4677419").desc == "Homologado"
-    tower: ElmTow = next(item for item in circuit.elmtows if item.ID == "4553016")
+    tower: dgs_dev.ElmTow = next(item for item in circuit.elmtows if item.ID == "4553016")
     assert tower.pGeo == ["4553017"] and tower.plines == ["4552917", "4552991"]
     assert tower.pCon_e == [None, None] and tower.pCon_c == [None, None]
     assert tower.pfd_vectors["towdist"] == [0.0] and tower.pfd_matrices["tmat"] == [[]]
-    tower_type: TypTow = next(item for item in circuit.typtows if item.ID == "4500641")
+    tower_type: dgs_dev.TypTow = next(item for item in circuit.typtows if item.ID == "4500641")
     assert tower_type.pcond_e == ["4500643", "4500643"] and tower_type.pcond_c == ["4500644"]
     assert tower_type.xy_c == [[-3.2, 0.0, 3.2, 11.51, 11.51, 11.51]]
     assert all(item.raw_pfd_payload is None for item in circuit.elmtows)
@@ -2492,7 +2500,7 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     assert len(circuit.comsgllayouts) == 3
     assert all(item.raw_pfd_payload is None and item.useCustomTargLayProt is not None for item in circuit.comsgllayouts)
     assert len(circuit.comidents) == 4 and all(item.raw_pfd_payload is None for item in circuit.comidents)
-    identification: ComIdent = next(item for item in circuit.comidents if item.ID == "5216199")
+    identification: dgs_dev.ComIdent = next(item for item in circuit.comidents if item.ID == "5216199")
     assert identification.imode == [0.0, 0.0] and identification.pelm == [None, None]
     assert len(circuit.fundistests) == 5 and len(circuit.inttriggers) == 2
     assert all(item.raw_pfd_payload is None and item.tmpVals == [] for item in circuit.fundistests)
@@ -2501,20 +2509,20 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     assert all(item.raw_pfd_payload is None and len(item.Position) == 4 for item in circuit.vismeass)
     assert all(item.raw_pfd_payload is None and len(item.Position) == 4 for item in circuit.visvalues)
     assert all(item.raw_pfd_payload is None and len(item.Position) == 4 for item in circuit.visxvalues)
-    value_display: VisValue = next(item for item in circuit.visvalues if item.ID == "5225300")
+    value_display: dgs_dev.VisValue = next(item for item in circuit.visvalues if item.ID == "5225300")
     assert value_display.top_txt == "-0.100 kW" and value_display.bot_txt == "46.981 kW"
     assert len(circuit.visplot2s) == 6
     assert all(item.raw_pfd_payload is None for item in circuit.visplot2s)
-    two_axis_plot: VisPlot2 = next(item for item in circuit.visplot2s if item.ID == "5225282")
+    two_axis_plot: dgs_dev.VisPlot2 = next(item for item in circuit.visplot2s if item.ID == "5225282")
     assert two_axis_plot.Color == [2.0, 4.0] and two_axis_plot.Style == [1.0, 1.0]
     assert two_axis_plot.iPlot == [0.0, 1.0] and two_axis_plot.ResFile == [None, None]
-    source_options: list[DgsOption] = [item for item in circuit.get_all_elements_iter() if isinstance(item, DgsOption)]
+    source_options: list[dgs_dev.DgsOption] = [item for item in circuit.get_all_elements_iter() if isinstance(item, dgs_dev.DgsOption)]
     assert source_options and all(item.raw_pfd_payload is None for item in source_options)
     assert len(circuit.elmfrls) == 1 and circuit.elmfrls[0].ID == "4516010"
     assert circuit.elmfrls[0].raw_pfd_payload is None
     assert len(circuit.elmfiles) == 4
     assert all(item.raw_pfd_payload is None for item in circuit.elmfiles)
-    measurement: ElmFile = next(item for item in circuit.elmfiles if item.ID == "5216081")
+    measurement: dgs_dev.ElmFile = next(item for item in circuit.elmfiles if item.ID == "5216081")
     assert measurement.icol == list(range(1, 25)) and measurement.afac == [1.0] * 24
     assert measurement.bfac == [0.0] * 24 and measurement.object == [None] * 24
     assert measurement.f_name.endswith("mantaro.txt")
@@ -2523,7 +2531,7 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     assert all(item.raw_pfd_payload is None for item in circuit.comdsl2mods)
     assert len(circuit.setprjs) == 2
     assert all(item.raw_pfd_payload is None for item in circuit.setprjs)
-    settings: SetPrj = next(item for item in circuit.setprjs if item.ID == "5184370")
+    settings: dgs_dev.SetPrj = next(item for item in circuit.setprjs if item.ID == "5184370")
     assert settings.sSubstTyp[0] == "Primary Substation" and len(settings.sSubstTyp) == 11
     assert len(circuit.intcmpfolds) == len(circuit.intfilts) == len(circuit.intversionmans) == len(circuit.setfolds) == 1
     assert len(circuit.setfoldflexs) == 4
@@ -2537,62 +2545,62 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     assert circuit.intbmus[0].ID == "4512231" and circuit.intbmus[0].fold_id == "4500013"
     assert circuit.intboundarys[0].ID == "4512232" and circuit.intboundarys[0].raw_pfd_payload is None
     assert len(circuit.typasms) == 1
-    motor_type: TypAsm = circuit.typasms[0]
+    motor_type: dgs_dev.TypAsm = circuit.typasms[0]
     assert motor_type.ID == "4500889" and motor_type.raw_pfd_payload is None
     assert len(motor_type.rrttb) == len(motor_type.x1stb) == len(motor_type.x2stb) == 8
     assert len(circuit.elmshntctrls) == 2
     assert all(item.raw_pfd_payload is None for item in circuit.elmshntctrls)
-    shunt_controller: ElmShntctrl = next(item for item in circuit.elmshntctrls if item.ID == "5098243")
+    shunt_controller: dgs_dev.ElmShntctrl = next(item for item in circuit.elmshntctrls if item.ID == "5098243")
     assert shunt_controller.rembar is None and shunt_controller.p_cub == "4993236"
     assert shunt_controller.pcap == ["4993250", "4993256", "4993262", "4993268", "4993275", "4993281", "4993287", "4993293"]
     assert len(circuit.comshs) == 7
     assert all(item.raw_pfd_payload is None for item in circuit.comshs)
-    results: ComSh = next(item for item in circuit.comshs if item.ID == "4985057")
+    results: dgs_dev.ComSh = next(item for item in circuit.comshs if item.ID == "4985057")
     assert results.p_resEig == "4984939" and results.pSelGen == [None]
     assert len(circuit.settabgroups) == 7
     assert all(item.raw_pfd_payload is None for item in circuit.settabgroups)
-    tab_group: SetTabgroup = next(item for item in circuit.settabgroups if item.ID == "5175350")
+    tab_group: dgs_dev.SetTabgroup = next(item for item in circuit.settabgroups if item.ID == "5175350")
     assert tab_group.tabSet == ["5164151", "5164160", "5164159", "5175351"]
     assert len(circuit.setdesktops) == 7
     assert all(item.raw_pfd_payload is None for item in circuit.setdesktops)
-    desktop: SetDesktop = next(item for item in circuit.setdesktops if item.ID == "4985071")
+    desktop: dgs_dev.SetDesktop = next(item for item in circuit.setdesktops if item.ID == "4985071")
     assert desktop.PlotTyp == "4985072"
     assert len(circuit.comdocus) == 7
     assert all(item.raw_pfd_payload is None for item in circuit.comdocus)
-    documentation: ComDocu = next(item for item in circuit.comdocus if item.ID == "4568090")
+    documentation: dgs_dev.ComDocu = next(item for item in circuit.comdocus if item.ID == "4568090")
     assert len(documentation.shw_elm) > 5000 and documentation.shw_elm.startswith("ElmNet ")
     assert documentation.shw_mod.startswith("sh_basic\nsh_ldf\n")
     assert len(circuit.comdiffs) == 7
     assert all(item.raw_pfd_payload is None for item in circuit.comdiffs)
-    comparison: ComDiff = next(item for item in circuit.comdiffs if item.ID == "4547496")
+    comparison: dgs_dev.ComDiff = next(item for item in circuit.comdiffs if item.ID == "4547496")
     assert comparison.deltaval == [-20.0, -10.0, -5.0, -2.0, 2.0, 5.0, 10.0, 20.0, 100.0]
     assert comparison.deltacol == [2.0, 11.0, 4.0, 12.0, 1.0, 12.0, 4.0, 11.0, 2.0]
     assert len(circuit.comstepress) == 7
     assert all(item.raw_pfd_payload is None for item in circuit.comstepress)
-    step_response: ComStepres = next(item for item in circuit.comstepress if item.ID == "4628000")
+    step_response: dgs_dev.ComStepres = next(item for item in circuit.comstepress if item.ID == "4628000")
     assert step_response.ptarget == "4628001" and step_response.ptemplat == "10315"
     assert len(circuit.comnews) == len(circuit.comresets) == len(circuit.comeds) == len(circuit.settimes) == 7
     assert all(item.raw_pfd_payload is None for item in circuit.comnews)
     assert all(item.raw_pfd_payload is None for item in circuit.comresets)
     assert all(item.raw_pfd_payload is None for item in circuit.comeds)
     assert all(item.raw_pfd_payload is None for item in circuit.settimes)
-    create: ComNew = next(item for item in circuit.comnews if item.ID == "4534822")
+    create: dgs_dev.ComNew = next(item for item in circuit.comnews if item.ID == "4534822")
     assert create.pTarPrj == "1499002" and create.pTarSgl == "4500013"
     assert len(circuit.compfdimports) == 4 and len(circuit.comwrs) == 8
     assert all(item.raw_pfd_payload is None for item in circuit.compfdimports)
     assert all(item.raw_pfd_payload is None for item in circuit.comwrs)
-    import_command: ComPfdimport = next(item for item in circuit.compfdimports if item.ID == "4781156")
+    import_command: dgs_dev.ComPfdimport = next(item for item in circuit.compfdimports if item.ID == "4781156")
     assert import_command.g_target == "1499002" and import_command.g_file.lower().endswith(".pfd")
     assert import_command.g_contents == "PV_Matarani.IntTemplate"
-    save_command: ComWr = next(item for item in circuit.comwrs if item.ID == "4519196")
+    save_command: dgs_dev.ComWr = next(item for item in circuit.comwrs if item.ID == "4519196")
     assert save_command.f.lower().endswith(".pdf")
     assert len(circuit.comhldfs) == 3 and len(circuit.commods) == 6
     assert all(item.raw_pfd_payload is None for item in circuit.comhldfs)
     assert all(item.raw_pfd_payload is None for item in circuit.commods)
-    harmonic: ComHldf = next(item for item in circuit.comhldfs if item.ID == "4984817")
+    harmonic: dgs_dev.ComHldf = next(item for item in circuit.comhldfs if item.ID == "4984817")
     assert harmonic.p_resvar == "4984818" and harmonic.hrm_userdef1 == [1.0]
     assert harmonic.alpha_userdef1 == [0.0] and harmonic.hrm_userdef2 == [1.0]
-    modal: ComMod = next(item for item in circuit.commods if item.ID == "4984938")
+    modal: dgs_dev.ComMod = next(item for item in circuit.commods if item.ID == "4984938")
     assert modal.ResultFile == "4984939"
     assert len(circuit.intvecs) == 10
     assert len(circuit.comnminks) == len(circuit.comdbupds) == len(circuit.comhists) == 6
@@ -2600,7 +2608,7 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     assert all(item.raw_pfd_payload is None for item in circuit.comnminks)
     assert all(item.raw_pfd_payload is None for item in circuit.comdbupds)
     assert all(item.raw_pfd_payload is None for item in circuit.comhists)
-    load_vector: IntVec = next(item for item in circuit.intvecs if item.ID == "4531788")
+    load_vector: dgs_dev.IntVec = next(item for item in circuit.intvecs if item.ID == "4531788")
     assert len(load_vector.V) == 11 and load_vector.V[0] == 0.0
     assert load_vector.V[1] is not None and math.isclose(load_vector.V[1], 0.03)
     assert len(circuit.comfsweeps) == len(circuit.comvstabs) == len(circuit.comopfs) == 6
@@ -2609,9 +2617,9 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     assert all(item.raw_pfd_payload is None for item in circuit.comvstabs)
     assert all(item.raw_pfd_payload is None for item in circuit.comopfs)
     assert all(item.raw_pfd_payload is None for item in circuit.comsimoutages)
-    sweep: ComFsweep = next(item for item in circuit.comfsweeps if item.ID == "4984814")
+    sweep: dgs_dev.ComFsweep = next(item for item in circuit.comfsweeps if item.ID == "4984814")
     assert sweep.p_resvar == "4984815"
-    opf: ComOpf = next(item for item in circuit.comopfs if item.ID == "4985051")
+    opf: dgs_dev.ComOpf = next(item for item in circuit.comopfs if item.ID == "4985051")
     assert opf.pResNonOpt == "4985052" and opf.pResOpt == "4985053"
     assert len(opf.solverParameterNames.splitlines()) == len(opf.solverParameterValues.splitlines()) == 6
     assert len(circuit.comimports) == len(circuit.comchecks) == len(circuit.comcheckctrls) == 7
@@ -2620,19 +2628,19 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     assert all(item.raw_pfd_payload is None for item in circuit.comchecks)
     assert all(item.raw_pfd_payload is None for item in circuit.comcheckctrls)
     assert all(item.raw_pfd_payload is None for item in circuit.comsets)
-    import_command: ComImport = next(item for item in circuit.comimports if item.ID == "4548939")
+    import_command: dgs_dev.ComImport = next(item for item in circuit.comimports if item.ID == "4548939")
     assert import_command.fFile.upper().endswith(".DGS")
     assert len(circuit.comexports) == 7
-    export_command: ComExport = next(item for item in circuit.comexports if item.ID == "4519638")
+    export_command: dgs_dev.ComExport = next(item for item in circuit.comexports if item.ID == "4519638")
     assert export_command.raw_pfd_payload is None and export_command.fFile.endswith(".dgs")
     assert len(circuit.comreports) == 7
     assert all(item.raw_pfd_payload is None for item in circuit.comreports)
-    report: ComReport = next(item for item in circuit.comreports if item.ID == "5175341")
+    report: dgs_dev.ComReport = next(item for item in circuit.comreports if item.ID == "5175341")
     assert len(report.vecReports) == 3 and len(report.paramsReport) == 2
     assert report.vecReports[1] == report.vecReports[2]
     assert len(circuit.comress) == 7
     assert all(item.raw_pfd_payload is None for item in circuit.comress)
-    result_export: ComRes = next(item for item in circuit.comress if item.ID == "5019776")
+    result_export: dgs_dev.ComRes = next(item for item in circuit.comress if item.ID == "5019776")
     assert len(result_export.variable.split("\n")) == len(result_export.element) == len(result_export.resultobj) == 32
     assert result_export.element[-1] is None and result_export.resultobj[-1] is None
     assert len(circuit.intcases) == 7
@@ -2642,12 +2650,12 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     assert all(item.raw_pfd_payload is None for item in circuit.intscns)
     assert next(item for item in circuit.intscns if item.ID == "4539455").fold_id == "4500002"
     assert all(item.raw_pfd_payload is None for item in circuit.intcases)
-    study_case: IntCase = next(item for item in circuit.intcases if item.ID == "4500002")
+    study_case: dgs_dev.IntCase = next(item for item in circuit.intcases if item.ID == "4500002")
     assert study_case.pRecSstage == "4500004" and study_case.toolbars == ["219"]
     assert study_case.toolboxgroups == ["221"] and study_case.toolboxes == ["224"]
     assert len(circuit.elmsecctrls) == 6
     assert all(item.raw_pfd_payload is None for item in circuit.elmsecctrls)
-    secondary: ElmSecctrl = next(item for item in circuit.elmsecctrls if item.ID == "4683741")
+    secondary: dgs_dev.ElmSecctrl = next(item for item in circuit.elmsecctrls if item.ID == "4683741")
     assert len(secondary.vpp) == 9 and len(secondary.psym) == 9
     assert secondary.psym[:6] == [None] * 6 and all(secondary.psym[6:])
     assert len(circuit.comshcs) == 7 and len(circuit.comsims) == 7
@@ -2657,7 +2665,7 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     assert all(item.raw_pfd_payload is None for item in circuit.setdeskpages)
     assert next(item for item in circuit.setdeskpages if item.ID == "5145490").pGrph == "5089517"
     assert all(item.raw_pfd_payload is None for item in circuit.comincs)
-    initial: ComInc = next(item for item in circuit.comincs if item.ID == "4539454")
+    initial: dgs_dev.ComInc = next(item for item in circuit.comincs if item.ID == "4539454")
     assert (initial.p_resvar, initial.p_event, initial.p_simscn) == ("4519782", "4519184", "4539455")
     assert all(item.raw_pfd_payload is None for item in circuit.comshcs)
     assert all(item.raw_pfd_payload is None for item in circuit.comsims)
@@ -2667,19 +2675,19 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     matched: dict[str, str] = {block.ID: block.typ_id for block in circuit.blkrefs if block.ID in expected}
     assert matched == expected
     assert all(reference in circuit.pfd_external_references for reference in matched.values())
-    terminal: ElmTerm = next(item for item in circuit.elmterms if item.ID == "4500070")
+    terminal: dgs_dev.ElmTerm = next(item for item in circuit.elmterms if item.ID == "4500070")
     assert terminal.pZone == terminal.cpZone == "4500053"
     assert terminal.pArea == terminal.cpArea == "4500055"
-    dc_terminal: ElmTerm = next(item for item in circuit.elmterms if item.systype == 1)
+    dc_terminal: dgs_dev.ElmTerm = next(item for item in circuit.elmterms if item.systype == 1)
     assert dc_terminal.unknom is None
-    delta_shunt: ElmShnt = next(item for item in circuit.elmshnts if item.ID == "4699732")
-    assert delta_shunt.ctech == int(PfdShuntConnection.ThreePhaseDelta)
+    delta_shunt: dgs_dev.ElmShnt = next(item for item in circuit.elmshnts if item.ID == "4699732")
+    assert delta_shunt.ctech == int(dgs_dev.DgsShuntConnection.ThreePhaseDelta)
     delta_g: float
     delta_b: float
-    delta_g, delta_b = _extract_shunt_gb(delta_shunt, 60.0, Logger())
+    delta_g, delta_b = extract_shunt_gb(delta_shunt, 60.0, Logger())
     assert math.isclose(delta_b, delta_shunt.qcapn, rel_tol=1e-5, abs_tol=1e-5)
     assert len(circuit.elmgndswts) == 8
-    ground_switch: ElmGndswt = next(item for item in circuit.elmgndswts if item.ID == "4547846")
+    ground_switch: dgs_dev.ElmGndswt = next(item for item in circuit.elmgndswts if item.ID == "4547846")
     assert ground_switch.loc_name == "ST-3" and ground_switch.fold_id == "4547799"
     assert len(circuit.intprjfolders) == 30
     assert any(folder.desc == "Sin Uso actual" for folder in circuit.intprjfolders)
@@ -2690,7 +2698,7 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     assert all(cable.raw_pfd_payload is None for cable in circuit.elmcabsyss)
     assert len(circuit.intsyms) == 15
     assert len(circuit.elmfolders) == 28
-    equipment_folder: ElmFolder = next(item for item in circuit.elmfolders if item.ID == "4651731")
+    equipment_folder: dgs_dev.ElmFolder = next(item for item in circuit.elmfolders if item.ID == "4651731")
     assert equipment_folder.p_conn1 == "4651732" and equipment_folder.raw_pfd_payload is None
     folders: DgsCircuit = DgsCircuit()
     folders.elmfolders.extend(circuit.elmfolders)
@@ -2706,7 +2714,7 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     assert all(symbol.sGeos and len(symbol.rX) == 15 and len(symbol.rY) == 15 for symbol in circuit.intsyms)
     assert len(circuit.typhmccurs) == 31
     assert len(circuit.trifreqs) == 15
-    frequency: TriFreq = next(item for item in circuit.trifreqs if item.ID == "4500059")
+    frequency: dgs_dev.TriFreq = next(item for item in circuit.trifreqs if item.ID == "4500059")
     assert frequency.scale[:3] == [50.0, 60.0, 240.0] and len(frequency.scale) == 33
     assert all(item.raw_pfd_payload is None for item in circuit.trifreqs)
     scales: DgsCircuit = DgsCircuit()
@@ -2719,7 +2727,7 @@ def test_sein_external_block_references(tmp_path: Path) -> None:
     for original_scale, restored_scale in zip(circuit.trifreqs, restored_scales.trifreqs):
         assert restored_scale.ID == original_scale.ID and restored_scale.scale == original_scale.scale
         assert restored_scale.desc == original_scale.desc and restored_scale.root_id == original_scale.root_id
-    harmonic: TypHmccur = next(item for item in circuit.typhmccurs if item.ID == "4500528")
+    harmonic: dgs_dev.TypHmccur = next(item for item in circuit.typhmccurs if item.ID == "4500528")
     assert harmonic.ifreqs == [1.0, 3.0, 5.0] and harmonic.k012mat == [] and harmonic.k012mat_columns == 7
     assert all(item.raw_pfd_payload is None for item in circuit.typhmccurs)
     harmonics: DgsCircuit = DgsCircuit()
@@ -2750,7 +2758,7 @@ def test_clock_reference_and_round_trip(tmp_path: Path) -> None:
     assert read_relay_references(data, 0, len(data), schema, {2, 3}) == {"root_id": "2", "typ_id": "3"}
     assert read_relay_references(data, 0, len(data) - 1, schema, {2, 3}) is None
     circuit: DgsCircuit = DgsCircuit()
-    clock: ElmClock = ElmClock()
+    clock: dgs_dev.ElmClock = dgs_dev.ElmClock()
     clock.ID = "1"
     clock.fold_id = "4"
     clock.root_id = "2"
@@ -2802,7 +2810,7 @@ def test_cable_system_dgs_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    cable: ElmCabsys = ElmCabsys()
+    cable: dgs_dev.ElmCabsys = dgs_dev.ElmCabsys()
     cable.ID = "1"
     cable.typ_id = "10"
     cable.pRoute = "11"
@@ -2812,7 +2820,7 @@ def test_cable_system_dgs_round_trip(tmp_path: Path) -> None:
     cable.plines = ["12", None, "13"]
     cable.desc = " first; row\nsecond "
     circuit.elmcabsyss.append(cable)
-    other: ElmCabsys = ElmCabsys()
+    other: dgs_dev.ElmCabsys = dgs_dev.ElmCabsys()
     other.ID = "2"
     other.dpolar = [7.0]
     other.tmat = [[8.0]]
@@ -2835,7 +2843,7 @@ def test_cable_system_type_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    cable: TypCabsys = TypCabsys()
+    cable: dgs_dev.TypCabsys = dgs_dev.TypCabsys()
     cable.ID = "1"
     cable.loc_name = "Cable type"
     cable.nlcir = 2
@@ -2848,13 +2856,13 @@ def test_cable_system_type_round_trip(tmp_path: Path) -> None:
     cable.Polar_c = [[7.0, 8.0]]
     cable.desc = "first; row\n last "
     circuit.typcabsys.append(cable)
-    other: TypCabsys = TypCabsys()
+    other: dgs_dev.TypCabsys = dgs_dev.TypCabsys()
     other.ID = "2"
     other.pcab_c = ["12"]
     other.nphas = [3.0]
     other.xy_c = [[9.0]]
     circuit.typcabsys.append(other)
-    legacy: TypCabsys = TypCabsys()
+    legacy: dgs_dev.TypCabsys = dgs_dev.TypCabsys()
     legacy.ID = "3"
     legacy.pcab_c_SIZEROW = 1
     legacy.pcab_c_0 = "13"
@@ -2884,14 +2892,14 @@ def test_cable_system_type_pfd_arrays() -> None:
 
     :return: None.
     """
-    fields: list[Field] = [Field(name, 300, 0, 0) for name in TypCabsys.vector_names]
-    fields.extend(Field(name, 301, 0, 0) for name in TypCabsys.matrix_names)
+    fields: list[Field] = [Field(name, 300, 0, 0) for name in dgs_dev.TypCabsys.vector_names]
+    fields.extend(Field(name, 301, 0, 0) for name in dgs_dev.TypCabsys.matrix_names)
     fields.extend(Field(name, kind, 0, 0) for name, kind in (("desc", 302), ("dataExtBlob", 303),
                   ("root_id", 400), ("fold_id", 400), ("doc_id", 400), ("pcab_c", 401), ("charact", 500)))
     schema: Schema = Schema("TypCabsys", fields)
-    assert TypCabsys.parse_line("17", {"ID": 0}).ID == "17"
-    assert TypCab.parse_line("18", {"ID": 0}).ID == "18"
-    data: bytes = struct.pack("<Id", 1, 3.0) + bytes(4 * (len(TypCabsys.vector_names) - 1))
+    assert dgs_dev.TypCabsys.parse_line("17", {"ID": 0}).ID == "17"
+    assert dgs_dev.TypCab.parse_line("18", {"ID": 0}).ID == "18"
+    data: bytes = struct.pack("<Id", 1, 3.0) + bytes(4 * (len(dgs_dev.TypCabsys.vector_names) - 1))
     data += struct.pack("<IIddII", 1, 2, 0.1, 0.2, 0, 0)
     data += struct.pack("<I", 4) + b"note" + struct.pack("<IQQIQQ", 0, 0, 11, 2, 12, 0)
     values: dict[str, Any] | None = read_electrical_matrix_data(data, 0, len(data), schema)
@@ -2916,7 +2924,7 @@ def test_frequency_scale_layout_and_round_trip(tmp_path: Path) -> None:
     assert values is not None and values["scale"] == [50.0] and values["root_id"] == "7"
     assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    frequency: TriFreq = TriFreq()
+    frequency: dgs_dev.TriFreq = dgs_dev.TriFreq()
     frequency.ID = "1"
     frequency.scale = [50.0, None, 150.0]
     frequency.desc = " first; line\nsecond "
@@ -2945,7 +2953,7 @@ def test_mutual_measurement_layout_and_round_trip(tmp_path: Path) -> None:
     assert values == {"desc": "note", "root_id": "7", "bus1": "11", "bus2": "12"}
     assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    mutual: ElmMut = ElmMut()
+    mutual: dgs_dev.ElmMut = dgs_dev.ElmMut()
     mutual.ID = "1"
     mutual.bus1 = "11"
     mutual.bus2 = "12"
@@ -2984,14 +2992,14 @@ def test_operator_bookmark_and_filter_layouts(tmp_path: Path) -> None:
         assert read_electrical_matrix_data(data, 0, len(data), schema) == expected
         assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    operator: ElmOperator = ElmOperator()
+    operator: dgs_dev.ElmOperator = dgs_dev.ElmOperator()
     operator.ID = "1"
     operator.desc = "operator note"
-    bookmark: IntViewbookmark = IntViewbookmark()
+    bookmark: dgs_dev.IntViewbookmark = dgs_dev.IntViewbookmark()
     bookmark.ID = "2"
     bookmark.pDiagram = "11"
     bookmark.viewAreaLeft = -12.5
-    autofilter: SetAutofilter = SetAutofilter()
+    autofilter: dgs_dev.SetAutofilter = dgs_dev.SetAutofilter()
     autofilter.ID = "3"
     autofilter.sValue1 = "first; line\nsecond"
     autofilter.columnVariable = "e:loc_name"
@@ -3026,135 +3034,135 @@ def test_study_time_and_lifecycle_commands_round_trip(tmp_path: Path) -> None:
     assert decoded is not None and decoded["sSymFile"] == "dir;\n" and decoded["pTarPrj"] == "11"
     assert decoded["pTarSgl"] == "12" and read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    create: ComNew = ComNew()
+    create: dgs_dev.ComNew = dgs_dev.ComNew()
     create.ID, create.pTarPrj, create.sSymFile = "1", "11", "dir;\n"
-    reset: ComReset = ComReset()
+    reset: dgs_dev.ComReset = dgs_dev.ComReset()
     reset.ID, reset.iopt_calc = "2", 1
-    edit: ComEd = ComEd()
+    edit: dgs_dev.ComEd = dgs_dev.ComEd()
     edit.ID, edit.obj = "3", "ElmTerm"
-    study_time: SetTime = SetTime()
+    study_time: dgs_dev.SetTime = dgs_dev.SetTime()
     study_time.ID, study_time.datetime, study_time.desc = "4", 1099511627776, " when\n"
-    response: ComStepres = ComStepres()
+    response: dgs_dev.ComStepres = dgs_dev.ComStepres()
     response.ID, response.ptarget, response.ptrgpath, response.ptemplat = "5", "11", "12", "13"
-    comparison: ComDiff = ComDiff()
+    comparison: dgs_dev.ComDiff = dgs_dev.ComDiff()
     comparison.ID, comparison.sname = "6", "  comparison;\n"
     comparison.deltaval, comparison.deltacol = [-20.0, 2.0], [11.0]
-    documentation: ComDocu = ComDocu()
+    documentation: dgs_dev.ComDocu = dgs_dev.ComDocu()
     documentation.ID, documentation.set, documentation.pSelObj = "7", "14", "15"
     documentation.shw_elm, documentation.shw_mod = " ElmNet  \n" * 600, " one;\ntwo "
-    desktop: SetDesktop = SetDesktop()
+    desktop: dgs_dev.SetDesktop = dgs_dev.SetDesktop()
     desktop.ID, desktop.PlotTyp, desktop.pObjx, desktop.pRes = "8", "16", "17", "18"
     desktop.Objectx, desktop.Variablex, desktop.descx, desktop.pfm_type = " a;\n", " b ", " c\n", " d "
-    tab_group: SetTabgroup = SetTabgroup()
+    tab_group: dgs_dev.SetTabgroup = dgs_dev.SetTabgroup()
     tab_group.ID, tab_group.tabSet = "9", ["20", None, "22"]
-    results: ComSh = ComSh()
+    results: dgs_dev.ComSh = dgs_dev.ComSh()
     results.ID, results.p_resEig, results.pSelGen = "10", "23", ["24", None, "26"]
     results.shw_elm, results.shw_mod, results.pSelSig = " Elm;\n", " mode ", " sig\n"
-    shunt_controller: ElmShntctrl = ElmShntctrl()
+    shunt_controller: dgs_dev.ElmShntctrl = dgs_dev.ElmShntctrl()
     shunt_controller.ID, shunt_controller.rembar, shunt_controller.pcap = "11", "30", ["31", None, "33"]
     shunt_controller.sOpComment, shunt_controller.desc = " comment \n", " description;\n"
-    motor_type: TypAsm = TypAsm()
+    motor_type: dgs_dev.TypAsm = dgs_dev.TypAsm()
     motor_type.ID, motor_type.fcharrstr, motor_type.desc = "12", "34", " motor;\n"
     motor_type.rrttb, motor_type.x1stb, motor_type.x2stb = [0.25, 0.5], [1.25], [3.0, None]
-    network_folder: IntBmu = IntBmu()
+    network_folder: dgs_dev.IntBmu = dgs_dev.IntBmu()
     network_folder.ID, network_folder.fold_id, network_folder.desc = "13", "45", " network;\n"
-    boundary_folder: IntBoundary = IntBoundary()
+    boundary_folder: dgs_dev.IntBoundary = dgs_dev.IntBoundary()
     boundary_folder.ID, boundary_folder.fold_id = "14", "45"
-    flex_folder: SetFoldflex = SetFoldflex()
+    flex_folder: dgs_dev.SetFoldflex = dgs_dev.SetFoldflex()
     flex_folder.ID, flex_folder.fold_id, flex_folder.iTabPos = "15", "45", 3
-    settings: SetPrj = SetPrj()
+    settings: dgs_dev.SetPrj = dgs_dev.SetPrj()
     settings.ID, settings.Sbase, settings.frnom = "16", 250.0, 60.0
     settings.sSubstTyp, settings.sSiteTypes = [" sub;\n", ""], [" site "]
     settings.extDataDir, settings.odbcSettings = " directory;\n", "50"
-    project_compare: ComPrjdiff = ComPrjdiff()
+    project_compare: dgs_dev.ComPrjdiff = dgs_dev.ComPrjdiff()
     project_compare.ID, project_compare.baseprj_id, project_compare.diffprj_id = "17", "51", "52"
-    dsl_export: ComDsl2mod = ComDsl2mod()
+    dsl_export: dgs_dev.ComDsl2mod = dgs_dev.ComDsl2mod()
     dsl_export.ID, dsl_export.blkobj, dsl_export.dllName = "18", "53", " library;\n"
-    measurement: ElmFile = ElmFile()
+    measurement: dgs_dev.ElmFile = dgs_dev.ElmFile()
     measurement.ID, measurement.f_name, measurement.results = "19", "input.txt", "54"
     measurement.icol, measurement.afac, measurement.bfac = [1, 2], [0.5, None], [1.0, -2.0]
     measurement.object, measurement.Variable, measurement.desc = ["55", None], " V;\n", " note \n"
-    fault_start: RelFdetalst = RelFdetalst()
+    fault_start: dgs_dev.RelFdetalst = dgs_dev.RelFdetalst()
     fault_start.ID, fault_start.typ_id, fault_start.linelen = "20", "56", 12.5
-    fault_type: TypFdetalst = TypFdetalst()
+    fault_type: dgs_dev.TypFdetalst = dgs_dev.TypFdetalst()
     fault_type.ID, fault_type.pz01refblock, fault_type.pz02refblock = "56", "57", "58"
-    stage_change: IntDvar = IntDvar()
+    stage_change: dgs_dev.IntDvar = dgs_dev.IntDvar()
     stage_change.ID, stage_change.obj_id, stage_change.ptr_to = "21", "59", "60"
     stage_change.strval = " dline=3.62e+001k;\n"
-    frl: ElmFrl = ElmFrl()
+    frl: dgs_dev.ElmFrl = dgs_dev.ElmFrl()
     frl.ID, frl.typ_id, frl.plocbr, frl.pload, frl.desc = "22", "61", "62", "63", " description \n"
-    signal_compare: ElmCompare = ElmCompare()
+    signal_compare: dgs_dev.ElmCompare = dgs_dev.ElmCompare()
     signal_compare.ID, signal_compare.qz, signal_compare.tmpVals = "23", [0.25, None], [1.5, -3.0]
     signal_compare.desc = " compare;\n"
-    page_layout: SetVilytpage = SetVilytpage()
+    page_layout: dgs_dev.SetVilytpage = dgs_dev.SetVilytpage()
     page_layout.ID, page_layout.fold_id, page_layout.WidthTit = "24", "70", 123
-    font: IntFont = IntFont()
+    font: dgs_dev.IntFont = dgs_dev.IntFont()
     font.ID, font.fontnme, font.fheight = "25", "Arial", 12
-    palette: IntColpalette = IntColpalette()
+    palette: dgs_dev.IntColpalette = dgs_dev.IntColpalette()
     palette.ID, palette.colours = "26", [-16777216.0, None, -255.0]
-    load_options: OptElmlod = OptElmlod()
+    load_options: dgs_dev.OptElmlod = dgs_dev.OptElmlod()
     load_options.ID, load_options.iopt_p, load_options.fold_id = "27", 1, "71"
-    transformer_options: OptTyptr2 = OptTyptr2()
+    transformer_options: dgs_dev.OptTyptr2 = dgs_dev.OptTyptr2()
     transformer_options.ID, transformer_options.iopt_uk = "28", "pct"
-    line_options: OptTyplne = OptTyplne()
+    line_options: dgs_dev.OptTyplne = dgs_dev.OptTyplne()
     line_options.ID, line_options.typemetadata_key = "29", " metadata;\n"
-    pfd_export: ComPfdexport = ComPfdexport()
+    pfd_export: dgs_dev.ComPfdexport = dgs_dev.ComPfdexport()
     pfd_export.ID, pfd_export.g_file, pfd_export.codepage = "30", " file;\n", " UTF-8 "
     pfd_export.versionExport, pfd_export.g_objects, pfd_export.versionVersion = [1.0], ["72", None], ["73"]
     pfd_export.cbExportPrjData, pfd_export.cbAskForFiles = 1, 0
     pfd_export.cbFileExports, pfd_export.fileNames = [1.0, None], [" one;\ntwo ", ""]
-    psse_export: ComExppsse = ComExppsse()
+    psse_export: dgs_dev.ComExppsse = dgs_dev.ComExppsse()
     psse_export.ID, psse_export.frawFile, psse_export.fseqFile, psse_export.fdynFile = "31", " raw;\n", " seq ", " dyr "
-    two_axis_plot: VisPlot2 = VisPlot2()
+    two_axis_plot: dgs_dev.VisPlot2 = dgs_dev.VisPlot2()
     two_axis_plot.ID, two_axis_plot.Position, two_axis_plot.Color = "32", [1.0, 2.0, 3.0, 4.0], [2.0, 4.0]
     two_axis_plot.iPlot, two_axis_plot.Variable, two_axis_plot.ResFile = [0.0, 1.0], " A;\nB ", ["74", None]
-    display: VisMeas = VisMeas()
+    display: dgs_dev.VisMeas = dgs_dev.VisMeas()
     display.ID, display.pObj, display.Position = "33", "75", [1.0, 2.0, 3.0, 4.0]
-    value_display: VisValue = VisValue()
+    value_display: dgs_dev.VisValue = dgs_dev.VisValue()
     value_display.ID, value_display.tpe, value_display.refObj = "34", 2, "76"
     value_display.Position, value_display.top_txt, value_display.bot_txt = [5.0, 6.0, 7.0, 8.0], " top;\n", " bottom "
-    x_display: VisXvalue = VisXvalue()
+    x_display: dgs_dev.VisXvalue = dgs_dev.VisXvalue()
     x_display.ID, x_display.Position, x_display.lab_text = "35", [9.0, 10.0, 11.0, 12.0], " label \n"
-    distribution: FunDistest = FunDistest()
+    distribution: dgs_dev.FunDistest = dgs_dev.FunDistest()
     distribution.ID, distribution.data, distribution.tmpVals = "36", "77", [1.25, None, -2.0]
-    trigger_folder: IntTrigger = IntTrigger()
+    trigger_folder: dgs_dev.IntTrigger = dgs_dev.IntTrigger()
     trigger_folder.ID, trigger_folder.fold_id = "37", "78"
-    identification: ComIdent = ComIdent()
+    identification: dgs_dev.ComIdent = dgs_dev.ComIdent()
     identification.ID, identification.param, identification.ptarget = "38", " parameter;\n", "79"
     identification.imode, identification.init, identification.pelm = [1.0, 2.0], [0.5, None], ["80", None]
-    fault_cases: IntFltcases = IntFltcases()
+    fault_cases: dgs_dev.IntFltcases = dgs_dev.IntFltcases()
     fault_cases.ID, fault_cases.fold_id, fault_cases.share = "39", "81", 1
-    fault_groups: IntFltgroups = IntFltgroups()
+    fault_groups: dgs_dev.IntFltgroups = dgs_dev.IntFltgroups()
     fault_groups.ID, fault_groups.share = "40", 2
-    meteo_folder: IntMeteostat = IntMeteostat()
+    meteo_folder: dgs_dev.IntMeteostat = dgs_dev.IntMeteostat()
     meteo_folder.ID, meteo_folder.desc = "41", " meteo;\n"
-    colour_scheme: SetColscheme = SetColscheme()
+    colour_scheme: dgs_dev.SetColscheme = dgs_dev.SetColscheme()
     colour_scheme.ID, colour_scheme.desc = "42", " scheme;\n"
     colour_scheme.energizing, colour_scheme.alarm, colour_scheme.colouring = [1, None, -1], [2], [3, 4]
     colour_scheme.udefColouring = ["82", None]
-    colour_settings: SetColours = SetColours()
+    colour_settings: dgs_dev.SetColours = dgs_dev.SetColours()
     colour_settings.ID, colour_settings.defCol = "43", "83"
     colour_settings.tripcol, colour_settings.iBBCol, colour_settings.triprg = [1, None], [2, 3], [0.5, 0.75]
     colour_settings.rLLVRanges, colour_settings.rLLVCols = [0.9, 1.0], [2.0, None]
     colour_settings.pBoundary = ["84", None]
-    cosim: ComCosim = ComCosim()
+    cosim: dgs_dev.ComCosim = dgs_dev.ComCosim()
     cosim.ID, cosim.results, cosim.pBounds = "44", "85", ["86", None]
     cosim.keepLdfMeth, cosim.doNotExeInc = 1, 0
-    cosim_setup: ComCosimsetup = ComCosimsetup()
+    cosim_setup: dgs_dev.ComCosimsetup = dgs_dev.ComCosimsetup()
     cosim_setup.ID, cosim_setup.boundary, cosim_setup.fmuLocation = "45", "87", " file;\n"
     cosim_setup.keepLdfMeth, cosim_setup.doNotExeInc = 0, 1
     cosim_setup.active, cosim_setup.pBounds = [1.0, 0.0], [None, "88"]
-    graphic_command: ComGrp = ComGrp()
+    graphic_command: dgs_dev.ComGrp = dgs_dev.ComGrp()
     graphic_command.ID, graphic_command.sAttr = "46", " attr;\n"
-    heatmap: ComHeatmap = ComHeatmap()
+    heatmap: dgs_dev.ComHeatmap = dgs_dev.ComHeatmap()
     heatmap.ID, heatmap.iResol = "47", 123
-    interface: ComInterfconf = ComInterfconf()
+    interface: dgs_dev.ComInterfconf = dgs_dev.ComInterfconf()
     interface.ID = "48"
-    snapshot: ComLoadsnapshot = ComLoadsnapshot()
+    snapshot: dgs_dev.ComLoadsnapshot = dgs_dev.ComLoadsnapshot()
     snapshot.ID, snapshot.snapFile = "49", "snapshot.bin"
-    modal_result: ComModres = ComModres()
+    modal_result: dgs_dev.ComModres = dgs_dev.ComModres()
     modal_result.ID, modal_result.pRes_user, modal_result.selIndices = "50", "89", " 1;2\n"
-    layout: ComSgllayout = ComSgllayout()
+    layout: dgs_dev.ComSgllayout = dgs_dev.ComSgllayout()
     layout.ID, layout.neighborStartElems, layout.pGrids = "51", "90", "91"
     layout.useCustomTargLayProt, layout.adjustNodeDensityStrength = 1, 0.75
     circuit.comnews.append(create)
@@ -3333,14 +3341,14 @@ def test_pfd_import_and_file_save_round_trip(tmp_path: Path) -> None:
     assert "cbFileImports" not in older and "fileNames" not in older and "g_selectedFiles" not in older
     assert read_electrical_matrix_data(older_data[:-1], 0, len(older_data) - 1, older_schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    import_command: ComPfdimport = ComPfdimport()
+    import_command: dgs_dev.ComPfdimport = dgs_dev.ComPfdimport()
     import_command.ID, import_command.g_target, import_command.g_file = "1", "11", "café;\n.pfd"
     import_command.cbFileImports, import_command.fileNames = [1.0, None], ["one", "two;\n"]
     import_command.g_contents = " A\n"
-    save_command: ComWr = ComWr()
+    save_command: dgs_dev.ComWr = dgs_dev.ComWr()
     save_command.ID, save_command.pExpObj, save_command.f = "2", "12", "out;\n.pdf"
     circuit.compfdimports.append(import_command)
-    older_import: ComPfdimport = ComPfdimport()
+    older_import: dgs_dev.ComPfdimport = dgs_dev.ComPfdimport()
     older_import.ID, older_import.cbFileImports, older_import.fileNames = "3", None, None
     circuit.compfdimports.append(older_import)
     circuit.comwrs.append(save_command)
@@ -3354,7 +3362,7 @@ def test_pfd_import_and_file_save_round_trip(tmp_path: Path) -> None:
     assert restored.compfdimports[0].g_contents == " A\n"
     assert restored.compfdimports[1].cbFileImports is None and restored.compfdimports[1].fileNames is None
     assert restored.compfdimports[1].g_selectedFiles is None
-    unsized: ComPfdimport = ComPfdimport.parse_line('"4";"0.5";"input.pfd"',
+    unsized: dgs_dev.ComPfdimport = dgs_dev.ComPfdimport.parse_line('"4";"0.5";"input.pfd"',
                                                   {"ID": 0, "cbFileImports:0": 1, "fileNames:0": 2})
     assert unsized.cbFileImports == [0.5] and unsized.fileNames == ["input.pfd"]
     assert restored.comwrs[0].f == "out;\n.pdf" and restored.comwrs[0].pExpObj == "12"
@@ -3377,11 +3385,11 @@ def test_harmonic_and_modal_commands_round_trip(tmp_path: Path) -> None:
     assert decoded["p_resvar"] == "11" and decoded["pInputCont"] == "12"
     assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    harmonic: ComHldf = ComHldf()
+    harmonic: dgs_dev.ComHldf = dgs_dev.ComHldf()
     harmonic.ID, harmonic.p_resvar = "1", "11"
     harmonic.hrm_userdef1, harmonic.alpha_userdef1 = [1.0, None], [0.0, 90.0]
     harmonic.hrm_userdef2, harmonic.alpha_userdef2 = [5.0], [45.0]
-    modal: ComMod = ComMod()
+    modal: dgs_dev.ComMod = dgs_dev.ComMod()
     modal.ID, modal.ResultFile, modal.dirMatl = "2", "12", "dir;\n"
     circuit.comhldfs.append(harmonic)
     circuit.commods.append(modal)
@@ -3410,14 +3418,14 @@ def test_vector_and_contingency_definition_round_trip(tmp_path: Path) -> None:
     assert decoded is not None and decoded["V"] == [0.0, 0.03, -0.5] and decoded["root_id"] == "7"
     assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    vector: IntVec = IntVec()
+    vector: dgs_dev.IntVec = dgs_dev.IntVec()
     vector.ID, vector.V = "1", [0.0, None, -0.5]
-    definition: ComNmink = ComNmink()
+    definition: dgs_dev.ComNmink = dgs_dev.ComNmink()
     definition.ID, definition.sel_user, definition.sel_folder = "2", "11", "12"
     definition.iopt_n2 = 1
-    update: ComDbupd = ComDbupd()
+    update: dgs_dev.ComDbupd = dgs_dev.ComDbupd()
     update.ID, update.sel_filter = "3", "13"
-    history: ComHist = ComHist()
+    history: dgs_dev.ComHist = dgs_dev.ComHist()
     history.ID, history.iopt_all = "4", 1
     circuit.intvecs.append(vector)
     circuit.comnminks.append(definition)
@@ -3452,15 +3460,15 @@ def test_analysis_commands_and_round_trip(tmp_path: Path) -> None:
     assert decoded["caseNum"] == "case" and decoded["setExclude"] == "11"
     assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    contingency: ComSimoutage = ComSimoutage()
+    contingency: dgs_dev.ComSimoutage = dgs_dev.ComSimoutage()
     contingency.ID, contingency.setExclude = "1", "11"
     contingency.studyTime, contingency.bIgnoreTime, contingency.timePhases = [10.0, None], [0.0], [3.0]
-    opf: ComOpf = ComOpf()
+    opf: dgs_dev.ComOpf = dgs_dev.ComOpf()
     opf.ID, opf.pResOpt = "2", "12"
     opf.solverParameterNames, opf.solverParameterValues = "x\ny\n", "0;1\n0;2\n"
-    sweep: ComFsweep = ComFsweep()
+    sweep: dgs_dev.ComFsweep = dgs_dev.ComFsweep()
     sweep.ID, sweep.p_resvar, sweep.fstop = "3", "13", 100.0
-    sensitivity: ComVstab = ComVstab()
+    sensitivity: dgs_dev.ComVstab = dgs_dev.ComVstab()
     sensitivity.ID, sensitivity.filename = "4", "path;\n"
     circuit.comsimoutages.append(contingency)
     circuit.comopfs.append(opf)
@@ -3494,13 +3502,13 @@ def test_motor_load_and_scalar_characteristic_round_trip(tmp_path: Path) -> None
     assert decoded is not None and decoded["root_id"] == "7" and decoded["fcharrs"] == "11"
     assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    load_type: TypLodind = TypLodind()
+    load_type: dgs_dev.TypLodind = dgs_dev.TypLodind()
     load_type.ID, load_type.fcharrs, load_type.pgrd = "1", "11", 0.4
     load_type.desc = " mixed load\n"
-    characteristic: ChaScalar = ChaScalar()
+    characteristic: dgs_dev.ChaScalar = dgs_dev.ChaScalar()
     characteristic.ID, characteristic.scale, characteristic.f_lin = "2", "12", 0.75
     characteristic.desc = " factor\n"
-    group: IntFaultgrp = IntFaultgrp()
+    group: dgs_dev.IntFaultgrp = dgs_dev.IntFaultgrp()
     group.ID, group.fold_id = "3", "13"
     circuit.typlodinds.append(load_type)
     circuit.chascalars.append(characteristic)
@@ -3530,11 +3538,11 @@ def test_fault_start_and_trigger_round_trip(tmp_path: Path) -> None:
         assert read_electrical_matrix_data(data, 0, len(data), schema) == {"root_id": "7", reference: "11"}
         assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    relay_type: TypFdetaegalst = TypFdetaegalst()
+    relay_type: dgs_dev.TypFdetaegalst = dgs_dev.TypFdetaegalst()
     relay_type.ID, relay_type.Ts = "1", 0.25
-    relay: RelFdetaegalst = RelFdetaegalst()
+    relay: dgs_dev.RelFdetaegalst = dgs_dev.RelFdetaegalst()
     relay.ID, relay.typ_id, relay.IMM = "2", "1", 1.5
-    trigger: SetTrigger = SetTrigger()
+    trigger: dgs_dev.SetTrigger = dgs_dev.SetTrigger()
     trigger.ID, trigger.ptrigger, trigger.ftrigger = "3", "11", 2.5
     circuit.typfdetaegalsts.append(relay_type)
     circuit.relfdetaegalsts.append(relay)
@@ -3566,13 +3574,13 @@ def test_rectifier_data_and_round_trip(tmp_path: Path) -> None:
     assert decoded["root_id"] == "7" and decoded["doc_id"] == "11"
     assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    rectifier_type: TypRec = TypRec()
+    rectifier_type: dgs_dev.TypRec = dgs_dev.TypRec()
     rectifier_type.ID = "1"
     rectifier_type.Im_iv, rectifier_type.Vm_iv = [1.0, None, 2.0], [3.0, None, 4.0]
-    rectifier: ElmRec = ElmRec()
+    rectifier: dgs_dev.ElmRec = dgs_dev.ElmRec()
     rectifier.ID, rectifier.typ_id, rectifier.busac, rectifier.pctrl = "2", "1", "11", "12"
     rectifier.Pset = 125.0
-    dc_unit: ElmDcu = ElmDcu()
+    dc_unit: dgs_dev.ElmDcu = dgs_dev.ElmDcu()
     dc_unit.ID, dc_unit.bus1, dc_unit.Unom = "3", "13", 320.0
     circuit.typrecs.append(rectifier_type)
     circuit.elmrecs.append(rectifier)
@@ -3602,19 +3610,19 @@ def test_legacy_dynamic_model_parameters_round_trip(tmp_path: Path) -> None:
         assert read_electrical_matrix_data(data, 0, len(data), schema) == {"root_id": "7", "typ_id": "11"}
         assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    governor: ElmPco__4 = ElmPco__4()
+    governor: dgs_dev.ElmPco__4 = dgs_dev.ElmPco__4()
     governor.ID, governor.bp, governor.typ_id = "1", 0.125, "11"
-    governor_17: ElmPco__17 = ElmPco__17()
+    governor_17: dgs_dev.ElmPco__17 = dgs_dev.ElmPco__17()
     governor_17.ID, governor_17.k3 = "2", 2.5
-    turbine: ElmPmu__6 = ElmPmu__6()
+    turbine: dgs_dev.ElmPmu__6 = dgs_dev.ElmPmu__6()
     turbine.ID, turbine.tw = "3", 3.5
-    exciter: ElmVco__1 = ElmVco__1()
+    exciter: dgs_dev.ElmVco__1 = dgs_dev.ElmVco__1()
     exciter.ID, exciter.tvm = "4", 0.05
-    governor_2: ElmPco__2 = ElmPco__2()
+    governor_2: dgs_dev.ElmPco__2 = dgs_dev.ElmPco__2()
     governor_2.ID, governor_2.tp = "5", 1.25
-    turbine_1: ElmPmu__1 = ElmPmu__1()
+    turbine_1: dgs_dev.ElmPmu__1 = dgs_dev.ElmPmu__1()
     turbine_1.ID, turbine_1.thd = "6", 2.25
-    turbine_17: ElmPmu__17 = ElmPmu__17()
+    turbine_17: dgs_dev.ElmPmu__17 = dgs_dev.ElmPmu__17()
     turbine_17.ID, turbine_17.tcd = "7", 3.25
     circuit.elmpco__2s.append(governor_2)
     circuit.elmpmu__1s.append(turbine_1)
@@ -3666,14 +3674,14 @@ def test_import_and_check_commands_round_trip(tmp_path: Path) -> None:
     encrypted: bytes = prefix + struct.pack("<I", 1) + b"x" + suffix
     assert read_electrical_matrix_data(encrypted, 0, len(encrypted), schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    command: ComImport = ComImport()
+    command: dgs_dev.ComImport = dgs_dev.ComImport()
     command.ID, command.fFile, command.datapartLabels, command.targpath = "1", "path;\n", "d\n", "11"
     command.generalKey, command.generalValue = ["k", ""], ["v", "a;\n"]
-    assignment: ComSet = ComSet()
+    assignment: dgs_dev.ComSet = dgs_dev.ComSet()
     assignment.ID, assignment.var, assignment.val = "2", "x\n", " y; "
-    check: ComCheck = ComCheck()
+    check: dgs_dev.ComCheck = dgs_dev.ComCheck()
     check.ID, check.ImpThresh = "3", 0.25
-    controls: ComCheckctrl = ComCheckctrl()
+    controls: dgs_dev.ComCheckctrl = dgs_dev.ComCheckctrl()
     controls.ID, controls.Vthresh = "4", 0.5
     circuit.comimports.append(command)
     circuit.comsets.append(assignment)
@@ -3722,7 +3730,7 @@ def test_export_command_strings_and_round_trip(tmp_path: Path) -> None:
     encrypted: bytes = prefix + struct.pack("<I", 1) + b"x" + suffix
     assert read_electrical_matrix_data(encrypted, 0, len(encrypted), schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    export: ComExport = ComExport()
+    export: dgs_dev.ComExport = dgs_dev.ComExport()
     export.ID, export.fFile, export.pDatabase = "1", "path;\n", "11"
     export.generalKey, export.generalValue = ["k", ""], ["v", "a;\n"]
     circuit.comexports.append(export)
@@ -3780,12 +3788,12 @@ def test_project_reference_vectors_and_round_trip(tmp_path: Path) -> None:
     assert read_electrical_matrix_data(older_data[:-1], 0, len(older_data) - 1, older_schema) is None
     assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    project: IntPrj = IntPrj()
+    project: dgs_dev.IntPrj = dgs_dev.IntPrj()
     project.ID, project.pCase, project.Sbase = "1", "11", 250.0
     project.share_a, project.share_g, project.project_id = [0.25, 0.75], ["12", None], ["13"]
     project.project_mapped, project.fkey_prefix = [" a; ", ""], ["key"]
     project.customPrjDir, project.pfm_files = "dir; \n", "file"
-    scenario: IntScenario = IntScenario()
+    scenario: dgs_dev.IntScenario = dgs_dev.IntScenario()
     scenario.ID, scenario.fold_id, scenario.desc = "2", "1", " peak load\n"
     circuit.intprjs.append(project)
     circuit.intscenarios.append(scenario)
@@ -3802,11 +3810,11 @@ def test_project_reference_vectors_and_round_trip(tmp_path: Path) -> None:
     assert grid.Sbase == 250.0
 
     # Only the settings folder owned by this project is relevant to its calculation base.
-    settings_folder: SetFold = SetFold()
+    settings_folder: dgs_dev.SetFold = dgs_dev.SetFold()
     settings_folder.ID, settings_folder.fold_id = "20", "1"
-    project_settings: SetPrj = SetPrj()
+    project_settings: dgs_dev.SetPrj = dgs_dev.SetPrj()
     project_settings.ID, project_settings.fold_id, project_settings.Sbase = "21", "20", 100.0
-    foreign_settings: SetPrj = SetPrj()
+    foreign_settings: dgs_dev.SetPrj = dgs_dev.SetPrj()
     foreign_settings.ID, foreign_settings.fold_id, foreign_settings.Sbase = "22", "99", 50.0
     circuit.setfolds.append(settings_folder)
     circuit.setprjs.append(project_settings)
@@ -3841,7 +3849,7 @@ def test_report_selections_round_trip(tmp_path: Path) -> None:
     assert decoded["vecReports"] == ["12", None] and decoded["paramsReport"] == ["13"]
     assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    report: ComReport = ComReport()
+    report: dgs_dev.ComReport = dgs_dev.ComReport()
     report.ID = "1"
     report.paramsId = "first\nsecond\n"
     report.vecReports = ["12", None]
@@ -3876,7 +3884,7 @@ def test_result_export_selection_round_trip(tmp_path: Path) -> None:
     assert decoded["element"] == ["12", None] and decoded["resultobj"] == ["13", "13"]
     assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    export: ComRes = ComRes()
+    export: dgs_dev.ComRes = dgs_dev.ComRes()
     export.ID = "1"
     export.variable = "m:u\ns:p\n"
     export.element = ["12", None]
@@ -3908,11 +3916,11 @@ def test_study_case_containers_round_trip(tmp_path: Path) -> None:
         assert read_electrical_matrix_data(data, 0, len(data), schema) == {"desc": "note", "root_id": "7"}
         assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    variation: IntAcscheme = IntAcscheme()
+    variation: dgs_dev.IntAcscheme = dgs_dev.IntAcscheme()
     variation.ID, variation.fold_id = "1", "10"
-    faults: IntEvtshc = IntEvtshc()
+    faults: dgs_dev.IntEvtshc = dgs_dev.IntEvtshc()
     faults.ID, faults.fold_id, faults.desc = "2", "10", "short; circuits\nnotes"
-    scan: IntScn = IntScn()
+    scan: dgs_dev.IntScn = dgs_dev.IntScn()
     scan.ID, scan.fold_id, scan.desc = "3", "10", "scan"
     circuit.intacschemes.append(variation)
     circuit.intevtshcs.append(faults)
@@ -3947,7 +3955,7 @@ def test_study_case_references_and_round_trip(tmp_path: Path) -> None:
     assert decoded["toolboxes"] == ["224"]
     assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    case: IntCase = IntCase()
+    case: dgs_dev.IntCase = dgs_dev.IntCase()
     case.ID = "1"
     case.desc = "study; case\nsecond line"
     case.pRecSstage = "11"
@@ -3982,7 +3990,7 @@ def test_secondary_control_vectors_and_round_trip(tmp_path: Path) -> None:
     assert decoded["root_id"] == "7" and decoded["rembar"] == "11"
     assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    control: ElmSecctrl = ElmSecctrl()
+    control: dgs_dev.ElmSecctrl = dgs_dev.ElmSecctrl()
     control.ID = "1"
     control.vpp = [25.0, None, 75.0]
     control.psym = ["12", None, "13"]
@@ -4014,13 +4022,13 @@ def test_plot_group_and_dpl_declarations_round_trip(tmp_path: Path) -> None:
     assert read_electrical_matrix_data(struct.pack("<I", 1) + data[4:], 0, len(data), schema) is None
     assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    group: GrpPage = GrpPage()
+    group: dgs_dev.GrpPage = dgs_dev.GrpPage()
     group.ID = "1"
     group.colourPalette, group.resultFile, group.plotStyle = "11", "12", "13"
     group.zoomAreaLeft = -5.0
-    vector: IntDplvec = IntDplvec()
+    vector: dgs_dev.IntDplvec = dgs_dev.IntDplvec()
     vector.ID, vector.loc_name = "2", "directories"
-    mapping: IntDplmap = IntDplmap()
+    mapping: dgs_dev.IntDplmap = dgs_dev.IntDplmap()
     mapping.ID, mapping.loc_name = "3", "lookup"
     circuit.grppages.append(group)
     circuit.intdplvecs.append(vector)
@@ -4051,10 +4059,10 @@ def test_plot_and_desktop_layout_and_round_trip(tmp_path: Path) -> None:
         "pageStateStr": "zoom", "root_id": "7", "pGrph": "11"}
     assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    plot: IntPlot = IntPlot()
+    plot: dgs_dev.IntPlot = dgs_dev.IntPlot()
     plot.ID = "1"
     plot.y_min, plot.y_max = -1.5, 2.5
-    page: SetDeskpage = SetDeskpage()
+    page: dgs_dev.SetDeskpage = dgs_dev.SetDeskpage()
     page.ID = "2"
     page.pGrph = "11"
     page.pageStateStr = "zoom; x\nline"
@@ -4087,16 +4095,16 @@ def test_initialization_command_layout_and_round_trip(tmp_path: Path) -> None:
         "root_id": "7", "p_resvar": "11", "p_event": "12", "p_simscn": "13"}
     assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    initial: ComInc = ComInc()
+    initial: dgs_dev.ComInc = dgs_dev.ComInc()
     initial.ID = "1"
     initial.iopt_sim = "rms"
     initial.p_resvar, initial.p_event, initial.p_simscn = "11", "12", "13"
     initial.dtgrd = 0.01
-    step: ComStep = ComStep()
+    step: dgs_dev.ComStep = dgs_dev.ComStep()
     step.ID = "2"
     step.p_resvar = "11"
     step.valstop = 5.0
-    echo: ComEcho = ComEcho()
+    echo: dgs_dev.ComEcho = dgs_dev.ComEcho()
     echo.ID = "3"
     echo.iopt_err = 1
     circuit.comincs.append(initial)
@@ -4138,12 +4146,12 @@ def test_calculation_commands_layout_and_round_trip(tmp_path: Path) -> None:
     assert older is not None and older["shcobj"] == "11" and older["p_simres"] == "12" and older["pDCRes"] == "13"
     assert read_electrical_matrix_data(older_data[:-1], 0, len(older_data) - 1, older_schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    short_circuit: ComShc = ComShc()
+    short_circuit: dgs_dev.ComShc = dgs_dev.ComShc()
     short_circuit.ID = "1"
     short_circuit.shcobj = "11"
     short_circuit.Rf = 2.5
     short_circuit.iopt_shc = "3psc"
-    simulation: ComSim = ComSim()
+    simulation: dgs_dev.ComSim = dgs_dev.ComSim()
     simulation.ID = "2"
     simulation.tstop = 12.5
     circuit.comshcs.append(short_circuit)
@@ -4164,7 +4172,7 @@ def test_legend_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    legend: VisLegend = VisLegend()
+    legend: dgs_dev.VisLegend = dgs_dev.VisLegend()
     legend.ID = "1"
     legend.Position = [1.5, None, -3.25, 4.0]
     legend.show_unit = 1
@@ -4200,7 +4208,7 @@ def test_equipment_folder_data_and_round_trip(tmp_path: Path) -> None:
     assert read_elmfolder_data(data, 0, len(data), schema, set()) is None
     assert read_elmfolder_data(data, 0, len(data) - 1, schema, {7}) is None
     circuit: DgsCircuit = DgsCircuit()
-    folder: ElmFolder = ElmFolder()
+    folder: dgs_dev.ElmFolder = dgs_dev.ElmFolder()
     folder.ID = "1"
     folder.p_conn1 = "7"
     folder.iDatCon0 = 1
@@ -4220,20 +4228,20 @@ def test_harmonic_spectrum_layout_and_dgs_round_trip(tmp_path: Path) -> None:
     :param tmp_path: Temporary directory for the DGS file.
     :return: None.
     """
-    fields: list[Field] = [Field(name, 300, 0, 0) for name in TypHmccur.vector_names]
+    fields: list[Field] = [Field(name, 300, 0, 0) for name in dgs_dev.TypHmccur.vector_names]
     fields.append(Field("k012mat", 301, 0, 0))
-    fields.extend(Field(name, 302, 0, 0) for name in TypHmccur.text_names)
+    fields.extend(Field(name, 302, 0, 0) for name in dgs_dev.TypHmccur.text_names)
     fields.extend(Field(name, kind, 0, 0) for name, kind in (("dataExtBlob", 303), ("root_id", 400),
                   ("fold_id", 400), ("doc_id", 400), ("charact", 500)))
     schema: Schema = Schema("TypHmccur", fields)
-    data: bytes = struct.pack("<Id", 1, 3.0) + bytes(4 * (len(TypHmccur.vector_names) - 1))
+    data: bytes = struct.pack("<Id", 1, 3.0) + bytes(4 * (len(dgs_dev.TypHmccur.vector_names) - 1))
     data += struct.pack("<II", 0, 7) + struct.pack("<I", 4) + b"note" + bytes(12) + struct.pack("<IQQ", 0, 0, 8)
     values: dict[str, Any] | None = read_electrical_matrix_data(data, 0, len(data), schema)
     assert values is not None and values["ifreqs"] == [3.0] and values["k012mat"] == []
     assert values["k012mat:SIZECOL"] == 7 and values["desc"] == "note" and values["doc_id"] == "8"
     assert read_electrical_matrix_data(data[:-1], 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    spectrum: TypHmccur = TypHmccur()
+    spectrum: dgs_dev.TypHmccur = dgs_dev.TypHmccur()
     spectrum.ID = "1"
     spectrum.ifreqs = [1.0, 3.0, 5.0]
     spectrum.ka = [0.0, None, 2.0]
@@ -4241,7 +4249,7 @@ def test_harmonic_spectrum_layout_and_dgs_round_trip(tmp_path: Path) -> None:
     spectrum.desc = "first; row\nsecond "
     spectrum.doc_id = "8"
     circuit.typhmccurs.append(spectrum)
-    other: TypHmccur = TypHmccur()
+    other: dgs_dev.TypHmccur = dgs_dev.TypHmccur()
     other.ID = "2"
     other.k012mat = [[1.0, None], [2.0, 3.0]]
     other.k012mat_columns = 2
@@ -4266,7 +4274,7 @@ def test_multicore_cable_fixed_arrays_and_dgs_round_trip(tmp_path: Path) -> None
     three_layer: set[str] = {"thIns", "rho", "my", "epsr", "tand", "rhoT", "rhoT_c", "Cf", "ralpha"}
     fields: list[Field] = list()
     data: bytes = b""
-    for name in TypCabmult.vector_names[:24]:
+    for name in dgs_dev.TypCabmult.vector_names[:24]:
         width: int = 3 if name in three_layer else 2
         fields.append(Field(name, 202, width, len(data)))
         data += struct.pack(f"<{width}f", *range(1, width + 1))
@@ -4274,9 +4282,9 @@ def test_multicore_cable_fixed_arrays_and_dgs_round_trip(tmp_path: Path) -> None
     arrays: dict[str, list[float]] | None = read_typcabmult_fixed_arrays(data, 0, len(data), schema)
     assert arrays is not None and arrays["thIns"] == [1.0, 2.0, 3.0] and arrays["rho_c"] == [1.0, 2.0]
     assert read_typcabmult_fixed_arrays(data, 0, len(data) - 1, schema) is None
-    variable_fields: list[Field] = [Field(name, 300, 0, 0) for name in TypCabmult.vector_names[24:]]
+    variable_fields: list[Field] = [Field(name, 300, 0, 0) for name in dgs_dev.TypCabmult.vector_names[24:]]
     variable_fields.append(Field("Polar_c", 301, 0, 0))
-    variable_fields.extend(Field(name, 302, 0, 0) for name in TypCabmult.text_names)
+    variable_fields.extend(Field(name, 302, 0, 0) for name in dgs_dev.TypCabmult.text_names)
     variable_fields.extend(Field(name, kind, 0, 0) for name, kind in (("dataExtBlob", 303), ("root_id", 400),
                            ("fold_id", 400), ("FreqChar", 400), ("doc_id", 400), ("charact", 500)))
     variable_schema: Schema = Schema("TypCabmult", variable_fields)
@@ -4287,7 +4295,7 @@ def test_multicore_cable_fixed_arrays_and_dgs_round_trip(tmp_path: Path) -> None
     assert decoded["desc"] == "note" and decoded["FreqChar"] == "7"
     assert read_electrical_matrix_data(variable_data[:-1], 0, len(variable_data) - 1, variable_schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    cable: TypCabmult = TypCabmult()
+    cable: dgs_dev.TypCabmult = dgs_dev.TypCabmult()
     cable.ID = "1"
     cable.loc_name = "Multicore; cable"
     cable.nphase = 3
@@ -4301,7 +4309,7 @@ def test_multicore_cable_fixed_arrays_and_dgs_round_trip(tmp_path: Path) -> None
     cable.desc = "source; comment"
     cable.FreqChar = "7"
     circuit.typcabmults.append(cable)
-    other: TypCabmult = TypCabmult()
+    other: dgs_dev.TypCabmult = dgs_dev.TypCabmult()
     other.ID = "2"
     other.thIns = [9.0]
     other.Polar_c = [[8.0]]
@@ -4336,7 +4344,7 @@ def test_physical_cable_source_arrays_and_unknown_properties(tmp_path: Path) -> 
     assert arrays is not None and arrays["rho"] == [1.0, 2.0, 3.0] and arrays["thSc"] == [1.0, 2.0]
     assert read_typcab_fixed_arrays(data, 0, len(data) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    cable: TypCab = TypCab.parse_line("18;;;;;;;", {"ID": 0, "rpha": 1, "diaCab": 2, "crho:0": 3,
+    cable: dgs_dev.TypCab = dgs_dev.TypCab.parse_line("18;;;;;;;", {"ID": 0, "rpha": 1, "diaCab": 2, "crho:0": 3,
                                                    "crho:1": 4, "cepsr:0": 5, "cepsr:1": 6, "ctand:0": 7})
     cable.materialCond = [1.0, 2.0, 0.0]
     cable.materialIns = [0.0, 12.0, 0.0]
@@ -4357,7 +4365,7 @@ def test_physical_cable_source_arrays_and_unknown_properties(tmp_path: Path) -> 
     assert (restored.typcabs[0].iopt_treated, restored.typcabs[0].tmax) == (1, 90.5)
     assert restored.typcabs[0].source_arrays() == cable.source_arrays()
     logger: Logger = Logger()
-    assert not _build_typcab_catalogue(restored, MultiCircuit(), logger)
+    assert not build_typcab_catalogue(restored, MultiCircuit(), logger)
 
 
 def test_pfd_cable_core_properties(tmp_path: Path) -> None:
@@ -4376,7 +4384,7 @@ def test_pfd_cable_core_properties(tmp_path: Path) -> None:
     assert pfd_cable_core_properties(1.0, "cmp", 1, 0, 8.0, 1.0, 100.0) is None
     assert pfd_cable_core_properties(1.0, "cmp", 1, 0, 0.0, 0.0, 100.0) is None
     circuit: DgsCircuit = DgsCircuit()
-    cable: TypCab = TypCab()
+    cable: dgs_dev.TypCab = dgs_dev.TypCab()
     cable.ID = "1"
     cable.rpha = copper[1]
     cable.crho_SIZEROW = 1
@@ -4430,7 +4438,7 @@ def test_project_folder_layout_and_round_trip(tmp_path: Path) -> None:
     assert read_project_folder(data[:-1], 0, len(data) - 1, schema, {7}) is None
     assert read_project_folder(data, 0, len(data), schema, set()) is None
     circuit: DgsCircuit = DgsCircuit()
-    folder: IntPrjfolder = IntPrjfolder()
+    folder: dgs_dev.IntPrjfolder = dgs_dev.IntPrjfolder()
     folder.ID = "1"
     folder.loc_name = "Study Cases"
     folder.fold_id = "2"
@@ -4453,7 +4461,7 @@ def test_ground_switch_dgs_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    switch: ElmGndswt = ElmGndswt()
+    switch: dgs_dev.ElmGndswt = dgs_dev.ElmGndswt()
     switch.ID = "1"
     switch.loc_name = "Earth switch"
     switch.fold_id = "2"
@@ -4496,7 +4504,7 @@ def test_qp_curve_dgs_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    curve: IntQpcurve = IntQpcurve()
+    curve: dgs_dev.IntQpcurve = dgs_dev.IntQpcurve()
     curve.ID = "1"
     curve.inputmod = 1
     curve.mtype = 2
@@ -4514,7 +4522,7 @@ def test_qp_curve_dgs_round_trip(tmp_path: Path) -> None:
     curve.pfd_root_id = "3"
     curve.raw_pfd_payload = b"unsupported layout"
     circuit.intqpcurves.append(curve)
-    second: IntQpcurve = IntQpcurve()
+    second: dgs_dev.IntQpcurve = dgs_dev.IntQpcurve()
     second.ID = "2"
     second.P = [9.0]
     circuit.intqpcurves.append(second)
@@ -4556,14 +4564,14 @@ def test_terminal_zone_references_dgs_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    station: ElmSubstat = ElmSubstat()
+    station: dgs_dev.ElmSubstat = dgs_dev.ElmSubstat()
     station.ID = "1"
     station.pZone = "2"
     station.pArea = "3"
     station.cpZone = "2"
     station.cpArea = "3"
     circuit.elmsubstats.append(station)
-    terminal: ElmTerm = ElmTerm()
+    terminal: dgs_dev.ElmTerm = dgs_dev.ElmTerm()
     terminal.ID = "4"
     terminal.pZone = "5"
     terminal.pArea = "6"
@@ -4605,26 +4613,26 @@ def test_pfd_shunt_connection() -> None:
 
     :return: None.
     """
-    assert pfd_shunt_connection(0, 3, "Y") == PfdShuntConnection.ThreePhaseStar
-    assert pfd_shunt_connection(0, 3, "YN") == PfdShuntConnection.ThreePhaseNeutralStar
-    assert pfd_shunt_connection(0, 3, "D") == PfdShuntConnection.ThreePhaseDelta
+    assert pfd_shunt_connection(0, 3, "Y") == dgs_dev.DgsShuntConnection.ThreePhaseStar
+    assert pfd_shunt_connection(0, 3, "YN") == dgs_dev.DgsShuntConnection.ThreePhaseNeutralStar
+    assert pfd_shunt_connection(0, 3, "D") == dgs_dev.DgsShuntConnection.ThreePhaseDelta
     assert pfd_shunt_connection(1, 3, "Y") is None
     assert pfd_shunt_connection(0, 1, "Y") is None
-    assert pfd_shunt_neutral(0, 0) == PfdShuntNeutral.Grounded
-    assert pfd_shunt_neutral(1, 0) == PfdShuntNeutral.Grounded
-    assert pfd_shunt_neutral(2, 0) == PfdShuntNeutral.Neutral
+    assert pfd_shunt_neutral(0, 0) == dgs_dev.DgsShuntNeutral.Grounded
+    assert pfd_shunt_neutral(1, 0) == dgs_dev.DgsShuntNeutral.Grounded
+    assert pfd_shunt_neutral(2, 0) == dgs_dev.DgsShuntNeutral.Neutral
     assert pfd_shunt_neutral(2, 1) is None
     native_delta: DgsCircuit = DgsCircuit()
     delta_file: Path = Path(__file__).parents[2] / "src/tests/data/grids/DGS/ThreePhaseShuntDelta.dgs"
     native_delta.parse_dgs(str(delta_file))
-    assert native_delta.elmshnts[0].ctech == int(PfdShuntConnection.ThreePhaseDelta)
+    assert native_delta.elmshnts[0].ctech == int(dgs_dev.DgsShuntConnection.ThreePhaseDelta)
     reference_dir: Path = (Path(__file__).parents[2] /
                            "src/tests/data/grids/DGS/native_elmshnt_pf2024_20261113/matrix")
     for filename in ("shnt_061_type0.dgs", "shnt_064_type0.dgs"):
         native: DgsCircuit = DgsCircuit()
         native.parse_dgs(str(reference_dir / filename))
-        native_shunt: ElmShnt = native.elmshnts[0]
-        neutral: PfdShuntNeutral | None = pfd_shunt_neutral(native_shunt.ignd, native_shunt.iintgnd)
+        native_shunt: dgs_dev.ElmShnt = native.elmshnts[0]
+        neutral: dgs_dev.DgsShuntNeutral | None = pfd_shunt_neutral(native_shunt.ignd, native_shunt.iintgnd)
         assert neutral is not None and int(neutral) == native_shunt.cgnd
 
 
@@ -4635,16 +4643,16 @@ def test_shunt_source_fields_dgs_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    shunt: ElmShnt = ElmShnt()
+    shunt: dgs_dev.ElmShnt = dgs_dev.ElmShnt()
     shunt.ID = "1"
-    shunt.ctech = int(PfdShuntConnection.ThreePhaseNeutralStar)
+    shunt.ctech = int(dgs_dev.DgsShuntConnection.ThreePhaseNeutralStar)
     shunt.capsa = "YN"
     shunt.systp = 0
     shunt.nshph = 3
     shunt.ilcph = 1
     shunt.ignd = 2
     shunt.iintgnd = 0
-    shunt.cgnd = int(PfdShuntNeutral.Neutral)
+    shunt.cgnd = int(dgs_dev.DgsShuntNeutral.Neutral)
     shunt.bus1 = "2"
     shunt.bus1n = "3"
     shunt.p_cub = "4"
@@ -4655,7 +4663,7 @@ def test_shunt_source_fields_dgs_round_trip(tmp_path: Path) -> None:
     circuit.write_dgs(str(destination))
     restored: DgsCircuit = DgsCircuit()
     restored.parse_dgs(str(destination))
-    result: ElmShnt = restored.elmshnts[0]
+    result: dgs_dev.ElmShnt = restored.elmshnts[0]
     assert result.capsa == "YN" and result.nshph == 3 and result.systp == 0
     assert result.ilcph == 1 and result.ignd == 2 and result.iintgnd == 0 and result.cgnd == 1
     assert result.bus1 == "2" and result.bus1n == "3" and result.p_cub == "4"
@@ -4669,57 +4677,57 @@ def test_network_equipment_source_fields_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    line: ElmLne = ElmLne()
-    transformer: ElmTr2 = ElmTr2()
-    machine: ElmSym = ElmSym()
-    load: ElmLod = ElmLod()
-    terminal: ElmTerm = ElmTerm()
-    motor: ElmAsm = ElmAsm()
-    external: ElmXnet = ElmXnet()
-    transformer3: ElmTr3 = ElmTr3()
-    transformer_type: TypTr2 = TypTr2()
-    line_type: TypLne = TypLne()
-    machine_type: TypSym = TypSym()
-    transformer3_type: TypTr3 = TypTr3()
-    shunt: ElmShnt = ElmShnt()
-    controller: ElmStactrl = ElmStactrl()
-    load_flow: ComLdf = ComLdf()
-    coupler: ElmCoup = ElmCoup()
-    diagram: IntGrf = IntGrf()
-    connector: IntGrfcon = IntGrfcon()
-    cubicle: StaCubic = StaCubic()
-    switch: StaSwitch = StaSwitch()
-    division: BlkDiv = BlkDiv()
-    multiply: BlkMul = BlkMul()
-    graph_switch: BlkSwt = BlkSwt()
-    frequency_relay: RelFrq = RelFrq()
-    logic_relay: RelLogic = RelLogic()
-    logic_type: TypLogic = TypLogic()
-    substation: ElmSubstat = ElmSubstat()
-    protection: ElmRelay = ElmRelay()
-    converter: ElmVsc = ElmVsc()
-    transformer4: ElmTr4 = ElmTr4()
-    network: ElmNet = ElmNet()
-    diagram_network: IntGrfnet = IntGrfnet()
-    line_section: ElmLnesec = ElmLnesec()
-    tower: ElmTow = ElmTow()
-    voltage_measurement: StaVmea = StaVmea()
-    motor_type: TypAsmo = TypAsmo()
-    capability: IntQlim = IntQlim()
-    boundary: ElmBoundary = ElmBoundary()
-    neutral: ElmNec = ElmNec()
-    matrix: IntMat = IntMat()
-    go_to: BlkGoto = BlkGoto()
-    switch_type: TypSwitch = TypSwitch()
-    current_type: TypCt = TypCt()
-    geometry_type: TypGeo = TypGeo()
-    voltage_type: TypVt = TypVt()
-    tower_type: TypTow = TypTow()
-    block_definition: BlkDef = BlkDef()
-    voltage_transformer: StaVt = StaVt()
-    slot: BlkSlot = BlkSlot()
-    empty_slot: BlkSlot = BlkSlot()
-    folder: IntFolder = IntFolder()
+    line: dgs_dev.ElmLne = dgs_dev.ElmLne()
+    transformer: dgs_dev.ElmTr2 = dgs_dev.ElmTr2()
+    machine: dgs_dev.ElmSym = dgs_dev.ElmSym()
+    load: dgs_dev.ElmLod = dgs_dev.ElmLod()
+    terminal: dgs_dev.ElmTerm = dgs_dev.ElmTerm()
+    motor: dgs_dev.ElmAsm = dgs_dev.ElmAsm()
+    external: dgs_dev.ElmXnet = dgs_dev.ElmXnet()
+    transformer3: dgs_dev.ElmTr3 = dgs_dev.ElmTr3()
+    transformer_type: dgs_dev.TypTr2 = dgs_dev.TypTr2()
+    line_type: dgs_dev.TypLne = dgs_dev.TypLne()
+    machine_type: dgs_dev.TypSym = dgs_dev.TypSym()
+    transformer3_type: dgs_dev.TypTr3 = dgs_dev.TypTr3()
+    shunt: dgs_dev.ElmShnt = dgs_dev.ElmShnt()
+    controller: dgs_dev.ElmStactrl = dgs_dev.ElmStactrl()
+    load_flow: dgs_dev.ComLdf = dgs_dev.ComLdf()
+    coupler: dgs_dev.ElmCoup = dgs_dev.ElmCoup()
+    diagram: dgs_dev.IntGrf = dgs_dev.IntGrf()
+    connector: dgs_dev.IntGrfcon = dgs_dev.IntGrfcon()
+    cubicle: dgs_dev.StaCubic = dgs_dev.StaCubic()
+    switch: dgs_dev.StaSwitch = dgs_dev.StaSwitch()
+    division: dgs_dev.BlkDiv = dgs_dev.BlkDiv()
+    multiply: dgs_dev.BlkMul = dgs_dev.BlkMul()
+    graph_switch: dgs_dev.BlkSwt = dgs_dev.BlkSwt()
+    frequency_relay: dgs_dev.RelFrq = dgs_dev.RelFrq()
+    logic_relay: dgs_dev.RelLogic = dgs_dev.RelLogic()
+    logic_type: dgs_dev.TypLogic = dgs_dev.TypLogic()
+    substation: dgs_dev.ElmSubstat = dgs_dev.ElmSubstat()
+    protection: dgs_dev.ElmRelay = dgs_dev.ElmRelay()
+    converter: dgs_dev.ElmVsc = dgs_dev.ElmVsc()
+    transformer4: dgs_dev.ElmTr4 = dgs_dev.ElmTr4()
+    network: dgs_dev.ElmNet = dgs_dev.ElmNet()
+    diagram_network: dgs_dev.IntGrfnet = dgs_dev.IntGrfnet()
+    line_section: dgs_dev.ElmLnesec = dgs_dev.ElmLnesec()
+    tower: dgs_dev.ElmTow = dgs_dev.ElmTow()
+    voltage_measurement: dgs_dev.StaVmea = dgs_dev.StaVmea()
+    motor_type: dgs_dev.TypAsmo = dgs_dev.TypAsmo()
+    capability: dgs_dev.IntQlim = dgs_dev.IntQlim()
+    boundary: dgs_dev.ElmBoundary = dgs_dev.ElmBoundary()
+    neutral: dgs_dev.ElmNec = dgs_dev.ElmNec()
+    matrix: dgs_dev.IntMat = dgs_dev.IntMat()
+    go_to: dgs_dev.BlkGoto = dgs_dev.BlkGoto()
+    switch_type: dgs_dev.TypSwitch = dgs_dev.TypSwitch()
+    current_type: dgs_dev.TypCt = dgs_dev.TypCt()
+    geometry_type: dgs_dev.TypGeo = dgs_dev.TypGeo()
+    voltage_type: dgs_dev.TypVt = dgs_dev.TypVt()
+    tower_type: dgs_dev.TypTow = dgs_dev.TypTow()
+    block_definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
+    voltage_transformer: dgs_dev.StaVt = dgs_dev.StaVt()
+    slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
+    empty_slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
+    folder: dgs_dev.IntFolder = dgs_dev.IntFolder()
     for index, element in enumerate((line, transformer, machine, load, terminal, motor, external,
                                      transformer3, transformer_type, line_type, machine_type, transformer3_type,
                                      shunt, controller, load_flow, coupler, diagram, connector, cubicle, switch,
@@ -4859,7 +4867,7 @@ def test_static_generator_limits_dgs_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    generator: ElmGenstat = ElmGenstat()
+    generator: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     generator.ID = "1"
     generator.q_min = -0.3
     generator.q_max = 0.4
@@ -4878,7 +4886,7 @@ def test_static_generator_limits_dgs_round_trip(tmp_path: Path) -> None:
     generator.bus1n, generator.pPowerCrv, generator.pOperator = "7", "8", "9"
     generator.root_id = "13"
     circuit.elmgenstats.append(generator)
-    synchronous: ElmSym = ElmSym()
+    synchronous: dgs_dev.ElmSym = dgs_dev.ElmSym()
     synchronous.ID = "6"
     synchronous.mode_inp = "DEF"
     synchronous.iv_mode = 1
@@ -4920,7 +4928,7 @@ def test_thermal_rating_dgs_scalar_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    rating: IntThrating = IntThrating()
+    rating: dgs_dev.IntThrating = dgs_dev.IntThrating()
     rating.ID = "42"
     rating.loc_name = "Rating"
     rating.PreRating = 95.0
@@ -4935,17 +4943,17 @@ def test_thermal_rating_dgs_scalar_round_trip(tmp_path: Path) -> None:
     rating.typemetadata_version = "v1"
     rating.pfd_root_id = "99"
     circuit.intthratings.append(rating)
-    second_rating: IntThrating = IntThrating()
+    second_rating: dgs_dev.IntThrating = dgs_dev.IntThrating()
     second_rating.ID = "45"
     second_rating.preload = [8.0]
     second_rating.MyMatrix = [[5.0, 6.0, 7.0]]
     second_rating.raw_pfd_payload = b"unsupported source layout"
     circuit.intthratings.append(second_rating)
-    line: ElmLne = ElmLne()
+    line: dgs_dev.ElmLne = dgs_dev.ElmLne()
     line.ID = "43"
     line.pRating = "42"
     circuit.elmlnes.append(line)
-    transformer: ElmTr2 = ElmTr2()
+    transformer: dgs_dev.ElmTr2 = dgs_dev.ElmTr2()
     transformer.ID = "44"
     transformer.pRating = "42"
     circuit.elmtr2s.append(transformer)
@@ -4956,7 +4964,7 @@ def test_thermal_rating_dgs_scalar_round_trip(tmp_path: Path) -> None:
     assert restored.intthratings[0].ID == "42"
     assert restored.intthratings[0].PreRating == 95.0
     assert restored.elmlnes[0].pRating == "42" and restored.elmtr2s[0].pRating == "42"
-    restored_rating: IntThrating = restored.intthratings[0]
+    restored_rating: dgs_dev.IntThrating = restored.intthratings[0]
     assert restored_rating.preload == rating.preload and restored_rating.duration == rating.duration
     assert restored_rating.configTa == rating.configTa and restored_rating.configWind == rating.configWind
     assert restored_rating.configSolar == rating.configSolar
@@ -4966,11 +4974,11 @@ def test_thermal_rating_dgs_scalar_round_trip(tmp_path: Path) -> None:
     assert restored.intthratings[1].preload == [8.0]
     assert restored.intthratings[1].MyMatrix == [[5.0, 6.0, 7.0]]
     assert "Opaque thermal rating source data" in str(circuit.logger)
-    malformed: IntThrating = IntThrating.parse_line("1;999999999;2.0", {
+    malformed: dgs_dev.IntThrating = dgs_dev.IntThrating.parse_line("1;999999999;2.0", {
         "ID": 0, "preload:SIZEROW": 1, "preload:0": 2,
     })
     assert malformed.preload == list()
-    malformed_matrix: IntThrating = IntThrating.parse_line("1;999999999;0", {
+    malformed_matrix: dgs_dev.IntThrating = dgs_dev.IntThrating.parse_line("1;999999999;0", {
         "ID": 0, "MyMatrix:SIZEROW": 1, "MyMatrix:SIZECOL": 2,
     })
     assert malformed_matrix.MyMatrix == list()
@@ -4986,8 +4994,8 @@ def test_native_capability_and_matrix_round_trip(tmp_path: Path) -> None:
     source: Path = Path(__file__).parents[2] / "src/tests/data/grids/DGS/gb_reduced_complete_static_dynamic.dgs"
     native.parse_dgs(str(source))
     assert native.intqlims and native.intmats
-    curve: IntQlim = native.intqlims[0]
-    matrix: IntMat = native.intmats[0]
+    curve: dgs_dev.IntQlim = native.intqlims[0]
+    matrix: dgs_dev.IntMat = native.intmats[0]
     assert curve.cap_Ppu and curve.cap_Qmnpu and curve.cap_Qmxpu
     assert matrix.matrix and matrix.pfd_column_labels == "voltage [pu]\ncurrent [pu]"
     curve.psetpoin = [0.2, 0.8]
@@ -4999,7 +5007,7 @@ def test_native_capability_and_matrix_round_trip(tmp_path: Path) -> None:
     selected: DgsCircuit = DgsCircuit()
     selected.intqlims.append(curve)
     selected.intmats.append(matrix)
-    manual: IntQlim = IntQlim()
+    manual: dgs_dev.IntQlim = dgs_dev.IntQlim()
     manual.ID = "manual"
     manual.inputmod = 1
     manual.active_power = [0.0, 1.0]
@@ -5011,7 +5019,7 @@ def test_native_capability_and_matrix_round_trip(tmp_path: Path) -> None:
     selected.write_dgs(str(destination))
     restored: DgsCircuit = DgsCircuit()
     restored.parse_dgs(str(destination))
-    restored_curve: IntQlim = restored.intqlims[0]
+    restored_curve: dgs_dev.IntQlim = restored.intqlims[0]
     assert restored_curve.cap_P == curve.cap_P and restored_curve.cap_Ppu == curve.cap_Ppu
     assert restored_curve.cap_Qmnpu == curve.cap_Qmnpu and restored_curve.cap_Qmxpu == curve.cap_Qmxpu
     assert restored_curve.volevel == curve.volevel and restored_curve.volevelpu == curve.volevelpu
@@ -5032,7 +5040,7 @@ def test_photovoltaic_variable_fields() -> None:
 
     :return: None.
     """
-    fields: list[Field] = [Field(name, kind, width, 0) for name, kind, width in ElmPvsys.pfd_field_layout if kind >= 300]
+    fields: list[Field] = [Field(name, kind, width, 0) for name, kind, width in dgs_dev.ElmPvsys.pfd_field_layout if kind >= 300]
     schema: Schema = Schema("ElmPvsys", fields)
     payload: bytearray = bytearray()
     blob_offset: int = 0
@@ -5069,7 +5077,7 @@ def test_photovoltaic_dgs_scalar_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    pv: ElmPvsys = ElmPvsys()
+    pv: dgs_dev.ElmPvsys = dgs_dev.ElmPvsys()
     pv.ID = "42"
     pv.loc_name = "PV"
     pv.sgn = 100.0
@@ -5208,7 +5216,7 @@ def test_pfd_to_dgs_circuit() -> None:
     assert len(circuit.elmnets) == 3
     assert circuit.elmnets[0].loc_name == "Grid"
     assert circuit.elmnets[0].frnom == 60.0
-    assert circuit.elmshnts[0].ctech == int(PfdShuntConnection.ThreePhaseStar)
+    assert circuit.elmshnts[0].ctech == int(dgs_dev.DgsShuntConnection.ThreePhaseStar)
     assert circuit.elmshnts[0].ccap is not None
     assert "shunt connection types are unavailable" not in str(circuit.logger)
     assert len(circuit.setgrfpages) == 8
@@ -5230,7 +5238,7 @@ def test_pfd_to_dgs_circuit() -> None:
     assert "graphic title layouts could not be validated" not in str(circuit.logger)
     assert "diagram visibility layouts could not be validated" not in str(circuit.logger)
     assert len(circuit.setvitxts) == 54
-    text_object: SetVitxt = next(element for element in circuit.setvitxts if element.ID == "5693552")
+    text_object: dgs_dev.SetVitxt = next(element for element in circuit.setvitxts if element.ID == "5693552")
     assert text_object.loc_name == "ResElmTermShortTermStrip"
     assert text_object.fold_id == "5693449"
     assert text_object.ifont == 2
@@ -5324,7 +5332,7 @@ def test_pfd_static_power_flow(tmp_path: Path) -> None:
     for source_colours, restored_colours in zip(circuit.setcolourss, restored.setcolourss):
         assert source_colours.vectors() == restored_colours.vectors()
         assert source_colours.pBoundary == restored_colours.pBoundary
-    assert restored.elmshnts[0].ctech == int(PfdShuntConnection.ThreePhaseStar)
+    assert restored.elmshnts[0].ctech == int(dgs_dev.DgsShuntConnection.ThreePhaseStar)
     assert restored.elmshnts[0].ccap == circuit.elmshnts[0].ccap
     assert len(restored.intgrflayers) == len(circuit.intgrflayers)
     assert all(source.to_dgs_line() == target.to_dgs_line()
@@ -5359,41 +5367,41 @@ def test_new_dgs_classes_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    owner: ElmOwner = ElmOwner()
+    owner: dgs_dev.ElmOwner = dgs_dev.ElmOwner()
     owner.ID = "1"
     owner.loc_name = "Owner"
     owner.icolor = 7
     circuit.elmowners.append(owner)
-    neutral: ElmNec = ElmNec()
+    neutral: dgs_dev.ElmNec = dgs_dev.ElmNec()
     neutral.ID = "2"
     neutral.loc_name = "Neutral"
     neutral.R0 = 2.5
     neutral.bus1 = "3"
     circuit.elmnecs.append(neutral)
-    boundary: ElmBoundary = ElmBoundary()
+    boundary: dgs_dev.ElmBoundary = dgs_dev.ElmBoundary()
     boundary.ID = "4"
     boundary.iNeutral = 1
     circuit.elmboundaries.append(boundary)
-    relay: ElmRelay = ElmRelay()
+    relay: dgs_dev.ElmRelay = dgs_dev.ElmRelay()
     relay.ID = "5"
     relay.ctprim = 600.0
     circuit.elmrelays.append(relay)
-    frequency_type: TypFrq = TypFrq()
+    frequency_type: dgs_dev.TypFrq = dgs_dev.TypFrq()
     frequency_type.ID = "6"
     frequency_type.rFset = "Fset"
     frequency_type.itype = 2
     circuit.typfrqs.append(frequency_type)
-    frequency: RelFrq = RelFrq()
+    frequency: dgs_dev.RelFrq = dgs_dev.RelFrq()
     frequency.ID = "7"
     frequency.typ_id = "6"
     frequency.Fset = 49.5
     frequency.Tdel = 0.2
     circuit.relfrqs.append(frequency)
-    logic: TypLogic = TypLogic()
+    logic: dgs_dev.TypLogic = dgs_dev.TypLogic()
     logic.ID = "8"
     logic.imat = [[1.0, 0.0], [0.0, 1.0]]
     circuit.typlogics.append(logic)
-    shedding: RelLslogic = RelLslogic()
+    shedding: dgs_dev.RelLslogic = dgs_dev.RelLslogic()
     shedding.ID = "9"
     shedding.typ_id = "8"
     shedding.shed = [2.5, 7.0]
@@ -5401,49 +5409,49 @@ def test_new_dgs_classes_round_trip(tmp_path: Path) -> None:
     shedding.iout = [0.0]
     shedding.pLoad = ["5", None]
     circuit.rellslogics.append(shedding)
-    smaller: RelLslogic = RelLslogic()
+    smaller: dgs_dev.RelLslogic = dgs_dev.RelLslogic()
     smaller.ID = "10"
     smaller.shed = [4.0]
     circuit.rellslogics.append(smaller)
-    protection_logic: RelLogic = RelLogic()
+    protection_logic: dgs_dev.RelLogic = dgs_dev.RelLogic()
     protection_logic.ID = "11"
     protection_logic.typ_id = "8"
     protection_logic.iout = [1.0, 0.0]
     protection_logic.pSwitch = [None, "12"]
     circuit.rellogics.append(protection_logic)
-    voltage_type: TypUlim = TypUlim()
+    voltage_type: dgs_dev.TypUlim = dgs_dev.TypUlim()
     voltage_type.ID = "12"
     voltage_type.rUset = "Uset"
     voltage_type.sfansi = "27"
     circuit.typulims.append(voltage_type)
-    voltage: RelUlim = RelUlim()
+    voltage: dgs_dev.RelUlim = dgs_dev.RelUlim()
     voltage.ID = "13"
     voltage.typ_id = "12"
     voltage.Uset = 0.9
     circuit.relulims.append(voltage)
-    measurement_type: TypFmeas = TypFmeas()
+    measurement_type: dgs_dev.TypFmeas = dgs_dev.TypFmeas()
     measurement_type.ID = "14"
     measurement_type.rFnom = "Fnom"
     circuit.typfmeas.append(measurement_type)
-    measurement: RelFmeas = RelFmeas()
+    measurement: dgs_dev.RelFmeas = dgs_dev.RelFmeas()
     measurement.ID = "15"
     measurement.typ_id = "14"
     measurement.Fnom = 50.0
     circuit.relfmeas.append(measurement)
-    text_object: SetVitxt = SetVitxt()
+    text_object: dgs_dev.SetVitxt = dgs_dev.SetVitxt()
     text_object.ID = "16"
     text_object.loc_name = "Diagram label"
     text_object.ifont = 2
     text_object.center_x = 0.875
     text_object.format_ref = "357"
     circuit.setvitxts.append(text_object)
-    page: SetGrfpage = SetGrfpage()
+    page: dgs_dev.SetGrfpage = dgs_dev.SetGrfpage()
     page.ID = "99"
     page.loc_name = "Page"
     page.iDrwFrm = 1
     page.pDrwFrm = "357"
     circuit.setgrfpages.append(page)
-    layer: IntGrflayer = IntGrflayer()
+    layer: dgs_dev.IntGrflayer = dgs_dev.IntGrflayer()
     layer.ID = "98"
     layer.loc_name = "Capa estándar"
     layer.annotationElementsStr = '  $G\nText("S/E Peñón; alta")\n  '
@@ -5451,13 +5459,13 @@ def test_new_dgs_classes_round_trip(tmp_path: Path) -> None:
     layer.loadGenPrioScalsR = [1.0]
     layer.filterPtr = "357"
     circuit.intgrflayers.append(layer)
-    diagram_format: IntForm = IntForm()
+    diagram_format: dgs_dev.IntForm = dgs_dev.IntForm()
     diagram_format.ID = "17"
     diagram_format.loc_name = "Format; with quotes"
     diagram_format.modulesym = 2 ** 60 + 3
     diagram_format.lstr = '  value; "quoted"\r\n* not a comment\n$$NotAHeader; still text\n  tail  '
     circuit.intforms.append(diagram_format)
-    monitor: IntMon = IntMon()
+    monitor: dgs_dev.IntMon = dgs_dev.IntMon()
     monitor.ID = "18"
     monitor.obj_id = "13"
     monitor.classnm = "*"
@@ -5465,32 +5473,32 @@ def test_new_dgs_classes_round_trip(tmp_path: Path) -> None:
     monitor.filtbus = "*"
     monitor.vars = ["m:u1", "", 'name;"quoted"\n*still a value']
     circuit.intmons.append(monitor)
-    shorter_monitor: IntMon = IntMon()
+    shorter_monitor: dgs_dev.IntMon = dgs_dev.IntMon()
     shorter_monitor.ID = "19"
     shorter_monitor.vars = ["s:P"]
     circuit.intmons.append(shorter_monitor)
-    instant_type: TypIoc = TypIoc()
+    instant_type: dgs_dev.TypIoc = dgs_dev.TypIoc()
     instant_type.ID = "20"
     instant_type.rIpset = "Ipset"
     instant_type.pIref = "21"
     circuit.typiocs.append(instant_type)
-    instant: RelIoc = RelIoc()
+    instant: dgs_dev.RelIoc = dgs_dev.RelIoc()
     instant.ID = "22"
     instant.typ_id = "20"
     instant.Ipset = 2.5
     circuit.reliocs.append(instant)
-    timed_type: TypToc = TypToc()
+    timed_type: dgs_dev.TypToc = dgs_dev.TypToc()
     timed_type.ID = "23"
     timed_type.pcharac = [None, "24"]
     timed_type.prcharac = ["25"]
     circuit.typtocs.append(timed_type)
-    timed: RelToc = RelToc()
+    timed: dgs_dev.RelToc = dgs_dev.RelToc()
     timed.ID = "26"
     timed.typ_id = "23"
     timed.pcharac = "24"
     timed.Tpset = 0.6
     circuit.reltocs.append(timed)
-    characteristic: TypChatoc = TypChatoc()
+    characteristic: dgs_dev.TypChatoc = dgs_dev.TypChatoc()
     characteristic.ID = "29"
     characteristic.vmat = [[1.0, None], [3.0, 4.0]]
     characteristic.expr = ' Tp * (I; "quoted")\nsecond line '
@@ -5498,11 +5506,11 @@ def test_new_dgs_classes_round_trip(tmp_path: Path) -> None:
     characteristic.root_id = "7"
     characteristic.raw_pfd_payload = b"unsupported protection matrix"
     circuit.typchatocs.append(characteristic)
-    empty_characteristic: TypChatoc = TypChatoc()
+    empty_characteristic: dgs_dev.TypChatoc = dgs_dev.TypChatoc()
     empty_characteristic.ID = "34"
     empty_characteristic.vmat_SIZECOL = 3
     circuit.typchatocs.append(empty_characteristic)
-    relay_type: TypRelay = TypRelay()
+    relay_type: dgs_dev.TypRelay = dgs_dev.TypRelay()
     relay_type.ID = "28"
     relay_type.typ_id = "27"
     relay_type.desc = '  first; "test"\nsecond line  '
@@ -5510,21 +5518,21 @@ def test_new_dgs_classes_round_trip(tmp_path: Path) -> None:
     relay_type.pblk = ["31", None, "33"]
     relay_type.ptyp = [None, "32"]
     circuit.typrelays.append(relay_type)
-    relay_measurement_type: TypMeasure = TypMeasure()
+    relay_measurement_type: dgs_dev.TypMeasure = dgs_dev.TypMeasure()
     relay_measurement_type.ID = "30"
     relay_measurement_type.rInom = "rated current"
     relay_measurement_type.measureCurrent = 1
     circuit.typmeasures.append(relay_measurement_type)
-    relay_measure: RelMeasure = RelMeasure()
+    relay_measure: dgs_dev.RelMeasure = dgs_dev.RelMeasure()
     relay_measure.ID = "31"
     relay_measure.typ_id = "30"
     relay_measure.Inom = 5.0
     circuit.relmeasures.append(relay_measure)
-    timer_type: TypTimer = TypTimer()
+    timer_type: dgs_dev.TypTimer = dgs_dev.TypTimer()
     timer_type.ID = "32"
     timer_type.rTdelay = "delay"
     circuit.typtimers.append(timer_type)
-    timer: RelTimer = RelTimer()
+    timer: dgs_dev.RelTimer = dgs_dev.RelTimer()
     timer.ID = "33"
     timer.typ_id = "32"
     timer.Tdelay = 0.5
@@ -5620,7 +5628,7 @@ def test_characteristic_scalar_values_round_trip(tmp_path: Path) -> None:
     :param tmp_path: Temporary output directory.
     :return: None.
     """
-    characteristic: ChaVec = ChaVec()
+    characteristic: dgs_dev.ChaVec = dgs_dev.ChaVec()
     characteristic.ID = "1"
     characteristic.scale = "2"
     characteristic.root_id = "7"
@@ -5637,10 +5645,10 @@ def test_characteristic_scalar_values_round_trip(tmp_path: Path) -> None:
     restored.parse_dgs(str(output))
     assert restored.chavecs[0].scale == "2" and restored.chavecs[0].vector == [1.5, 2.5]
     assert restored.chavecs[0].root_id == "7"
-    sparse: ChaVec = ChaVec.parse_line("4;3;1;;3", {
+    sparse: dgs_dev.ChaVec = dgs_dev.ChaVec.parse_line("4;3;1;;3", {
         "ID": 0, "vector:SIZEROW": 1, "vector:0": 2, "vector:1": 3, "vector:2": 4})
     assert sparse.vector == [1.0, None, 3.0]
-    malformed: ChaVec = ChaVec.parse_line("5;999999999;1", {
+    malformed: dgs_dev.ChaVec = dgs_dev.ChaVec.parse_line("5;999999999;1", {
         "ID": 0, "vector:SIZEROW": 1, "vector:0": 2})
     assert malformed.vector == []
     sparse_circuit: DgsCircuit = DgsCircuit()
@@ -5661,7 +5669,7 @@ def test_characteristic_scalar_values_round_trip(tmp_path: Path) -> None:
     restored.parse_dgs(str(output))
     assert [(item.ID, item.scale, item.vector) for item in restored.chavecs] == [
         (item.ID, item.scale, item.vector) for item in native.chavecs]
-    discrete: TriDisc = TriDisc()
+    discrete: dgs_dev.TriDisc = dgs_dev.TriDisc()
     discrete.ID = "3"
     discrete.root_id = "7"
     discrete.raw_pfd_payload = b"unsupported scale"
@@ -5679,7 +5687,7 @@ def test_graphic_scalar_attributes_round_trip(tmp_path: Path) -> None:
     :param tmp_path: Temporary output directory.
     :return: None.
     """
-    graphic: IntGrf = IntGrf()
+    graphic: dgs_dev.IntGrf = dgs_dev.IntGrf()
     graphic.ID = "1"
     graphic.sAttr_SIZEROW = 2
     graphic.sAttr_0 = "CONPOINT,1"
@@ -5720,7 +5728,7 @@ def test_legacy_connector_geometry(tmp_path: Path) -> None:
     assert circuit.elmvacs[0].gnrl_modif == 1573076839 and circuit.elmvacs[0].appr_modif == 1573072593
     assert math.isclose(circuit.elmvacs[0].tdss, 0.03, rel_tol=1e-6)
     assert math.isclose(circuit.elmvacs[0].tds, 1.2, rel_tol=1e-6)
-    voltage_source: ElmVac = ElmVac.parse_line("1;2.5;3", {"FID": 0, "Kpf": 1, "iAstabint": 2})
+    voltage_source: dgs_dev.ElmVac = dgs_dev.ElmVac.parse_line("1;2.5;3", {"FID": 0, "Kpf": 1, "iAstabint": 2})
     assert voltage_source.Kpf == 2.5 and voltage_source.iAstabint == 3
     assert circuit.elmvacs[0].pfd_vectors["ifreqs"] == [1.0]
     assert circuit.elmvacs[0].pfd_matrices["matZ"] == [[], [], [], [], []]
@@ -5891,32 +5899,32 @@ def test_quoted_dynamic_rows() -> None:
     """
     line: str = '1;"name;with\nnewline";owner'
     header: dict[str, int] = {"ID": 0, "loc_name": 1, "fold_id": 2}
-    component: ElmComp = ElmComp.parse_line(line, header)
-    matrix: IntMat = IntMat.parse_line(line, header)
-    source: BlkFrom = BlkFrom.parse_line(line, header)
+    component: dgs_dev.ElmComp = dgs_dev.ElmComp.parse_line(line, header)
+    matrix: dgs_dev.IntMat = dgs_dev.IntMat.parse_line(line, header)
+    source: dgs_dev.BlkFrom = dgs_dev.BlkFrom.parse_line(line, header)
     assert component.loc_name == matrix.loc_name == source.loc_name == "name;with\nnewline"
     assert component.fold_id == matrix.fold_id == source.fold_id == "owner"
-    instance: ElmDsl = ElmDsl.parse_line("1;3;left;;right", {
+    instance: dgs_dev.ElmDsl = dgs_dev.ElmDsl.parse_line("1;3;left;;right", {
         "ID": 0, "signal:SIZEROW": 1, "signal:0": 2, "signal:1": 3, "signal:2": 4,
     })
     assert instance.signal == ["left", "", "right"]
-    malformed_logic: RelLogic = RelLogic.parse_line("1;1;0", {
+    malformed_logic: dgs_dev.RelLogic = dgs_dev.RelLogic.parse_line("1;1;0", {
         "ID": 0, "iout:SIZEROW": 1, "iout:999999999": 2,
     })
-    malformed_shedding: RelLslogic = RelLslogic.parse_line("1;1;0", {
+    malformed_shedding: dgs_dev.RelLslogic = dgs_dev.RelLslogic.parse_line("1;1;0", {
         "ID": 0, "shed:SIZEROW": 1, "shed:999999999": 2,
     })
-    malformed_type: TypLogic = TypLogic.parse_line("1;999999999;0", {
+    malformed_type: dgs_dev.TypLogic = dgs_dev.TypLogic.parse_line("1;999999999;0", {
         "ID": 0, "imat:SIZEROW": 1, "imat:SIZECOL": 2,
     })
-    malformed_monitor: IntMon = IntMon.parse_line("1;1;value", {
+    malformed_monitor: dgs_dev.IntMon = dgs_dev.IntMon.parse_line("1;1;value", {
         "ID": 0, "vars:SIZEROW": 1, "vars:999999999": 2,
     })
     assert malformed_logic.iout == list()
     assert malformed_shedding.shed == list()
     assert malformed_type.imat == list()
     assert malformed_monitor.vars == list()
-    vector_format: IntForm = IntForm.parse_line('1;3;"  first";;"last  "', {
+    vector_format: dgs_dev.IntForm = dgs_dev.IntForm.parse_line('1;3;"  first";;"last  "', {
         "ID": 0, "lstr:SIZEROW": 1, "lstr:0": 2, "lstr:1": 3, "lstr:2": 4,
     })
     assert vector_format.lstr == "  first\n\nlast  "
@@ -5973,7 +5981,7 @@ def test_dsl_description_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    model: ElmDsl = ElmDsl()
+    model: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
     model.ID = "1"
     model.desc = "Homologado\nSecond line"
     model.root_id = "8"
@@ -5993,7 +6001,7 @@ def test_block_interface_and_equations_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    block: BlkDef = BlkDef()
+    block: dgs_dev.BlkDef = dgs_dev.BlkDef()
     block.ID = "1"
     block.sInput = "u1,u2"
     block.sOutput = "y"
@@ -6003,7 +6011,7 @@ def test_block_interface_and_equations_round_trip(tmp_path: Path) -> None:
     block.sCompany = "Company"
     block.pfd_equations = " y = K * u1;\n\n  y2 = u2 \n"
     circuit.blkdefs.append(block)
-    slot: BlkSlot = BlkSlot()
+    slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
     slot.ID = "2"
     slot.sInput = "input_a,input_b"
     slot.sOutput = "output"
@@ -6011,7 +6019,7 @@ def test_block_interface_and_equations_round_trip(tmp_path: Path) -> None:
     slot.typ_id = "4"
     slot.pDsl = "5"
     circuit.blkslots.append(slot)
-    reference: BlkRef = BlkRef()
+    reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
     reference.ID = "6"
     reference.sParams = "gain,delay"
     reference.sStates = "state"
@@ -6020,7 +6028,7 @@ def test_block_interface_and_equations_round_trip(tmp_path: Path) -> None:
     circuit.write_dgs(str(path))
     restored: DgsCircuit = DgsCircuit()
     restored.parse_dgs(str(path))
-    result: BlkDef = restored.blkdefs[0]
+    result: dgs_dev.BlkDef = restored.blkdefs[0]
     assert result.pfd_equations == block.pfd_equations
     assert result.sPSSEParam == block.sPSSEParam and result.sCompany == block.sCompany
     assert result.inputs == ["u1", "u2"] and result.outputs == ["y"]
@@ -6081,8 +6089,8 @@ def test_t4_dynamic_instances_against_dgs() -> None:
                            and math.isclose(value, expected_value, rel_tol=1e-6, abs_tol=1e-6)
                            for value, expected_value in zip(instance.params, expected.params))
                    for instance in circuit.elmdsls)
-    pfd_composite: ElmComp = next(item for item in circuit.elmcomps if item.loc_name == "Modelica_test")
-    dgs_composite: ElmComp = next(item for item in reference.elmcomps if item.loc_name == "Modelica_test")
+    pfd_composite: dgs_dev.ElmComp = next(item for item in circuit.elmcomps if item.loc_name == "Modelica_test")
+    dgs_composite: dgs_dev.ElmComp = next(item for item in reference.elmcomps if item.loc_name == "Modelica_test")
     pfd_names: dict[str, str] = {item.ID: item.loc_name for group in (circuit.elmdsls, circuit.stavmeas, circuit.staimeas)
                                  for item in group}
     dgs_names: dict[str, str] = {item.ID: item.loc_name for group in (reference.elmdsls, reference.stavmeas, reference.staimeas)
@@ -6091,15 +6099,15 @@ def test_t4_dynamic_instances_against_dgs() -> None:
         dgs_names.get(pointer, None) for pointer in dgs_composite.pelm[:2]]
     assert [pfd_names.get(pointer, None) for pointer in pfd_composite.pelm[3:7]] == [
         dgs_names.get(pointer, None) for pointer in dgs_composite.pelm[3:7]]
-    external_model: ElmMdl = next(item for item in circuit.elmmdls if item.ID == pfd_composite.pelm[2])
+    external_model: dgs_dev.ElmMdl = next(item for item in circuit.elmmdls if item.ID == pfd_composite.pelm[2])
     assert external_model.loc_name == "Meas_mdl" and b'T_dq_v' in external_model.attrs
-    native_model: ElmMdl = next(item for item in reference.elmmdls if item.ID == dgs_composite.pelm[2])
+    native_model: dgs_dev.ElmMdl = next(item for item in reference.elmmdls if item.ID == dgs_composite.pelm[2])
     assert native_model.loc_name == external_model.loc_name
     assert external_model.parameterNames == native_model.parameterNames
     assert external_model.parameters[:2] == [("T_dq_v", 0.004), ("T_dq_i", 0.00016)]
-    model_type: TypMdl = next(item for item in circuit.typmdls if item.ID == external_model.typ_id)
+    model_type: dgs_dev.TypMdl = next(item for item in circuit.typmdls if item.ID == external_model.typ_id)
     assert model_type.loc_name == "Meas" and model_type.inputName == "Udc_p\nUdc_n\nVr\nVi\nIr\nIi"
-    native_type: TypMdl = next(item for item in reference.typmdls if item.ID == native_model.typ_id)
+    native_type: dgs_dev.TypMdl = next(item for item in reference.typmdls if item.ID == native_model.typ_id)
     assert native_type.loc_name == model_type.loc_name and native_type.cCategory == ""
     assert native_type.typemetadata_version == "" and native_type.typemetadata_key == ""
     assert model_type.paramName and model_type.paramName.startswith("T_dq_v\nT_dq_i")
@@ -6237,7 +6245,7 @@ def test_python_command_and_round_trip(tmp_path: Path) -> None:
     assert decoded[0]["obj_id:0"] == "9" and decoded[0]["obj_id:1"] == "" and decoded[1] == b"xyz"
     assert read_python_command(payload, 0, len(payload) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    command: ComPython = ComPython()
+    command: dgs_dev.ComPython = dgs_dev.ComPython()
     command.ID = "1"
     command.xScript = script.decode()
     command.IntType = ["int", ""]
@@ -6259,17 +6267,17 @@ def test_subset_decoded_row() -> None:
 
     :return: None.
     """
-    subset: IntSubset = IntSubset()
+    subset: dgs_dev.IntSubset = dgs_dev.IntSubset()
     subset.pOpd_label = "ElmTest;state,i;voltage,r;power,d;name,a,2;comment,s;target,p"
     subset.pOpd = ["7"]
     subset.pOpd_values = [struct.pack("<Hifd", 0, -2, 1.5, 2.5) + "ñ".encode("utf-8") + b"\x00" + b"X" + bytes(7)]
     subset.pOpd_links = [["9"]]
-    row: DgsSubsetRow | None = subset.decode_pfd_row(0)
+    row: dgs_dev.DgsSubsetRow | None = subset.decode_pfd_row(0)
     assert row is not None and row.object_id == "7" and row.class_name == "ElmTest"
     assert [field.name for field in row.fields] == ["state", "voltage", "power", "name", "comment", "target"]
     assert [field.value for field in row.fields] == [-2, 1.5, 2.5, "ñ", b"X" + bytes(7), "9"]
-    assert row.fields[4].kind is DgsSubsetFieldKind.StringStorage
-    assert row.fields[5].kind is DgsSubsetFieldKind.ObjectReference
+    assert row.fields[4].kind is dgs_dev.DgsSubsetFieldKind.StringStorage
+    assert row.fields[5].kind is dgs_dev.DgsSubsetFieldKind.ObjectReference
     assert subset.decode_pfd_row(-1) is None and subset.decode_pfd_row(1) is None
     subset.pOpd_values[0] = subset.pOpd_values[0][:-1]
     assert subset.decode_pfd_row(0) is None
@@ -6294,7 +6302,7 @@ def test_subset_source_data_and_reference_round_trip(tmp_path: Path) -> None:
     assert decoded["pOpd_values"] == [b"\x00\x01\x02", b""] and decoded["pOpd_links"] == [["10", None], []]
     assert read_subset_data(payload, 0, 20, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    subset: IntSubset = IntSubset()
+    subset: dgs_dev.IntSubset = dgs_dev.IntSubset()
     subset.ID = "1"
     subset.desc = "a\nb"
     subset.paraminfo = "x"
@@ -6393,21 +6401,21 @@ def test_plot_series_and_presentation_round_trip(tmp_path: Path) -> None:
     title_fields: dict[str, object] | None = read_plot_presentation(title_payload, 0, len(title_payload), title_schema)
     assert title_fields is not None and title_fields["titleString:1"] == "b" and title_fields["root_id"] == "7"
     circuit: DgsCircuit = DgsCircuit()
-    series: PltDataseries = PltDataseries()
+    series: dgs_dev.PltDataseries = dgs_dev.PltDataseries()
     series.ID = "1"
     series.curveTableVisible = [1.0, 0.0]
     series.curveVariableStore = ["m:u", ""]
     series.curveTableResultFile = ["9", None]
     series.harmonicStandard = "a\nb"
     circuit.pltdataseries.append(series)
-    title: PltTitle = PltTitle()
+    title: dgs_dev.PltTitle = dgs_dev.PltTitle()
     title.ID = "2"
     title.titleString = "Title\nother"
     circuit.plttitles.append(title)
-    plot: PltLinebarplot = PltLinebarplot()
+    plot: dgs_dev.PltLinebarplot = dgs_dev.PltLinebarplot()
     plot.ID = "3"
     circuit.pltlinebarplots.append(plot)
-    legend: PltLegend = PltLegend()
+    legend: dgs_dev.PltLegend = dgs_dev.PltLegend()
     legend.ID = "4"
     circuit.pltlegends.append(legend)
     destination: Path = tmp_path / "plot_series.dgs"
@@ -6440,17 +6448,17 @@ def test_electrical_types_round_trip(tmp_path: Path) -> None:
     assert read_electrical_type_data(payload, 0, len(payload) - 1, schema) is None
     assert read_electrical_type_data(struct.pack("<I", 0xffffffff) + payload[4:], 0, len(payload), schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    characteristic: ChaPol = ChaPol()
+    characteristic: dgs_dev.ChaPol = dgs_dev.ChaPol()
     characteristic.ID = "1"
     characteristic.a = 1.25
     characteristic.desc = "a\nb"
     circuit.chapols.append(characteristic)
-    voltage_type: TypVtsec = TypVtsec()
+    voltage_type: dgs_dev.TypVtsec = dgs_dev.TypVtsec()
     voltage_type.ID = "2"
     voltage_type.sectaps = [0.5, 1.0]
     voltage_type.doc_id = "8"
     circuit.typvtsecs.append(voltage_type)
-    bar_type: TypBar = TypBar()
+    bar_type: dgs_dev.TypBar = dgs_dev.TypBar()
     bar_type.ID = "3"
     bar_type.uknom = 220.0
     bar_type.pStoch = "9"
@@ -6477,30 +6485,30 @@ def test_distance_fault_direction_round_trip(tmp_path: Path) -> None:
     assert read_relay_references(payload, 0, len(payload), schema, set()) == {"root_id": "7", "typ_id": "8"}
     assert read_relay_references(payload, 0, len(payload) - 1, schema, set()) is None
     circuit: DgsCircuit = DgsCircuit()
-    distance: RelDispspoly = RelDispspoly()
+    distance: dgs_dev.RelDispspoly = dgs_dev.RelDispspoly()
     distance.ID = "1"
     distance.typ_id = "2"
     distance.Rtilt = 1.25
     circuit.reldispspolys.append(distance)
-    distance_type: TypDispspoly = TypDispspoly()
+    distance_type: dgs_dev.TypDispspoly = dgs_dev.TypDispspoly()
     distance_type.ID = "2"
     distance_type.Ts = 0.5
     circuit.typdispspolys.append(distance_type)
-    fault: RelFdetabb = RelFdetabb()
+    fault: dgs_dev.RelFdetabb = dgs_dev.RelFdetabb()
     fault.ID = "3"
     fault.typ_id = "4"
     fault.X1PE = 2.5
     circuit.relfdetabbs.append(fault)
-    fault_type: TypFdetabb = TypFdetabb()
+    fault_type: dgs_dev.TypFdetabb = dgs_dev.TypFdetabb()
     fault_type.ID = "4"
     fault_type.rX1PE = "X1;PE"
     circuit.typfdetabbs.append(fault_type)
-    directional: RelSeldir = RelSeldir()
+    directional: dgs_dev.RelSeldir = dgs_dev.RelSeldir()
     directional.ID = "5"
     directional.typ_id = "6"
     directional.phi = 30.0
     circuit.relseldirs.append(directional)
-    directional_type: TypSeldir = TypSeldir()
+    directional_type: dgs_dev.TypSeldir = dgs_dev.TypSeldir()
     directional_type.ID = "6"
     directional_type.rphi = "phi"
     circuit.typseldirs.append(directional_type)
@@ -6532,7 +6540,7 @@ def test_arrangement_states_and_round_trip(tmp_path: Path) -> None:
     assert read_arrangement_data(payload, 0, len(payload) - 1, schema) is None
     assert read_arrangement_data(payload.replace(label, b"X" * len(label)), 0, len(payload), schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    arrangement: IntRunarrange = IntRunarrange()
+    arrangement: dgs_dev.IntRunarrange = dgs_dev.IntRunarrange()
     arrangement.ID = "1"
     arrangement.desc = "a\nb"
     arrangement.pSubstat = "8"
@@ -6571,14 +6579,14 @@ def test_plot_data_and_round_trip(tmp_path: Path) -> None:
     assert decoded["Variable:1"] == "Q" and decoded["root_id"] == "7" and decoded["ResFile:0"] == "9"
     assert read_plot_data(payload, 0, len(payload) - 1, schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    plot: VisPlot = VisPlot()
+    plot: dgs_dev.VisPlot = dgs_dev.VisPlot()
     plot.ID = "1"
     plot.Position = [1.0, 2.0, 3.0, 4.0]
     plot.Color = [5.0, 6.0]
     plot.Variable = "P\nQ"
     plot.ResFile = ["9", None]
     circuit.visplots.append(plot)
-    xy: VisXyplot = VisXyplot()
+    xy: dgs_dev.VisXyplot = dgs_dev.VisXyplot()
     xy.ID = "2"
     xy.Position = [0.0, 1.0, 2.0, 3.0]
     xy.x_min = [0.5]
@@ -6593,11 +6601,11 @@ def test_plot_data_and_round_trip(tmp_path: Path) -> None:
     assert restored.visplots[0].Variable == plot.Variable and restored.visplots[0].ResFile == ["9", None]
     assert restored.visxyplots[0].x_min == [0.5] and restored.visxyplots[0].xVar == "m:u"
     assert restored.visxyplots[0].pyObj == ["12", None]
-    oversized: VisPlot = VisPlot.parse_line("1000000000;1000000000", {"Position:SIZEROW": 0, "Color:SIZEROW": 1})
+    oversized: dgs_dev.VisPlot = dgs_dev.VisPlot.parse_line("1000000000;1000000000", {"Position:SIZEROW": 0, "Color:SIZEROW": 1})
     assert not oversized.Position and not oversized.Color
-    sparse: VisPlot = VisPlot.parse_line("1", {"Color:999999999": 0})
+    sparse: dgs_dev.VisPlot = dgs_dev.VisPlot.parse_line("1", {"Color:999999999": 0})
     assert not sparse.Color
-    fractional: VisPlot = VisPlot.parse_line("1000000000.5", {"Color:SIZEROW": 0})
+    fractional: dgs_dev.VisPlot = dgs_dev.VisPlot.parse_line("1000000000.5", {"Color:SIZEROW": 0})
     assert not fractional.Color
 
 
@@ -6614,19 +6622,19 @@ def test_plot_settings_round_trip(tmp_path: Path) -> None:
     assert read_relay_references(payload, 0, len(payload) - 1, schema, set()) is None
     assert read_relay_references(b"\x01" + payload[1:], 0, len(payload), schema, set()) is None
     circuit: DgsCircuit = DgsCircuit()
-    axis: SetVilytaxis = SetVilytaxis()
+    axis: dgs_dev.SetVilytaxis = dgs_dev.SetVilytaxis()
     axis.ID = "1"
     axis.fold_id = "4"
     axis.root_id = "7"
     axis.Ticks = 5
     axis.DistText = 1.5
     circuit.setvilytaxes.append(axis)
-    plot: SetVilytplot = SetVilytplot()
+    plot: dgs_dev.SetVilytplot = dgs_dev.SetVilytplot()
     plot.ID = "2"
     plot.fold_id = "4"
     plot.ColorMain = 3
     circuit.setvilytplots.append(plot)
-    value: SetVilytvalue = SetVilytvalue()
+    value: dgs_dev.SetVilytvalue = dgs_dev.SetVilytvalue()
     value.ID = "3"
     value.Precision = 4
     circuit.setvilytvalues.append(value)
@@ -6786,7 +6794,7 @@ def test_result_references_and_round_trip(tmp_path: Path) -> None:
     corrupted: bytes = payload[:-17] + b"\x01" + payload[-16:]
     assert read_result_data(corrupted, 0, len(corrupted), schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    result: ElmRes = ElmRes()
+    result: dgs_dev.ElmRes = dgs_dev.ElmRes()
     result.ID = "1"
     result.desc = "a\nb"
     result.pXObjs = ["10"]
@@ -6819,14 +6827,14 @@ def test_outage_and_sampling_round_trip(tmp_path: Path) -> None:
     assert read_outage_data(payload, 0, len(payload) - 1, schema) is None
     assert read_outage_data(struct.pack("<I", 0xffffffff) + payload[4:], 0, len(payload), schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    outage: ComOutage = ComOutage()
+    outage: dgs_dev.ComOutage = dgs_dev.ComOutage()
     outage.ID = "1"
     outage.pCase = "8"
     outage.IntState = [1.0, 0.0]
     outage.Elms = ["9", None]
     outage.Nodes = ["10"]
     circuit.comoutages.append(outage)
-    sample: ElmSamp = ElmSamp()
+    sample: dgs_dev.ElmSamp = dgs_dev.ElmSamp()
     sample.ID = "2"
     sample.typ_id = "11"
     sample.nphase = 3
@@ -6856,24 +6864,24 @@ def test_differential_protection_round_trip(tmp_path: Path) -> None:
         "root_id": "7", "pIref": "8", "ptref": "9"}
     assert read_relay_references(payload, 0, len(payload) - 1, schema, {7}) is None
     circuit: DgsCircuit = DgsCircuit()
-    differential: RelBiasidiff = RelBiasidiff()
+    differential: dgs_dev.RelBiasidiff = dgs_dev.RelBiasidiff()
     differential.ID = "1"
     differential.typ_id = "2"
     differential.Idiff = 1.25
     differential.root_id = "7"
     circuit.relbiasidiffs.append(differential)
-    differential_type: TypBiasidiff = TypBiasidiff()
+    differential_type: dgs_dev.TypBiasidiff = dgs_dev.TypBiasidiff()
     differential_type.ID = "2"
     differential_type.pIref = "8"
     differential_type.ptref = "9"
     differential_type.rIdiff = "Idiff; setting"
     circuit.typbiasidiffs.append(differential_type)
-    detector: RelFdetsie = RelFdetsie()
+    detector: dgs_dev.RelFdetsie = dgs_dev.RelFdetsie()
     detector.ID = "3"
     detector.typ_id = "4"
     detector.Ieg = 0.3
     circuit.relfdetsies.append(detector)
-    detector_type: TypFdetsie = TypFdetsie()
+    detector_type: dgs_dev.TypFdetsie = dgs_dev.TypFdetsie()
     detector_type.ID = "4"
     detector_type.rIeg = "Ieg"
     circuit.typfdetsies.append(detector_type)
@@ -6911,12 +6919,12 @@ def test_recloser_fields_and_round_trip(tmp_path: Path) -> None:
     relay_fields: dict[str, object] | None = read_recloser_data(relay_payload, 0, len(relay_payload), relay_schema)
     assert relay_fields is not None and relay_fields["typ_id"] == "42" and relay_fields["ilogic:0:1"] == 2.0
     circuit: DgsCircuit = DgsCircuit()
-    relay: RelRecl = RelRecl()
+    relay: dgs_dev.RelRecl = dgs_dev.RelRecl()
     relay.ID = "1"
     relay.typ_id = "42"
     relay.ilogic = [[1.0, 2.0], [3.0, 4.0]]
     circuit.relrecls.append(relay)
-    relay_type: TypRecl = TypRecl()
+    relay_type: dgs_dev.TypRecl = dgs_dev.TypRecl()
     relay_type.ID = "42"
     relay_type.ilogicpos = [[4.0, 5.0], [6.0, 7.0]]
     relay_type.blockid = "Z1\nZ2;X\n"
@@ -6965,18 +6973,18 @@ def test_selection_fields_and_round_trip(tmp_path: Path) -> None:
     assert read_selection_data(older_payload[:-1], 0, len(older_payload) - 1, older_schema) is None
     assert read_selection_data(filter_payload, 0, len(filter_payload) - 1, filter_schema) is None
     circuit: DgsCircuit = DgsCircuit()
-    selection: IntMonsel = IntMonsel()
+    selection: dgs_dev.IntMonsel = dgs_dev.IntMonsel()
     selection.ID = "1"
     selection.mon_ptrs = ["8", None, "9"]
     circuit.intmonsels.append(selection)
-    filt: SetFilt = SetFilt()
+    filt: dgs_dev.SetFilt = dgs_dev.SetFilt()
     filt.ID = "2"
     filt.objset = "*.Xx"
     filt.expr = expression.decode("utf-8")
     filt.cmpObj = "9"
     assert filt.ptrName is None
     circuit.setfilts.append(filt)
-    selected: SetSelect = SetSelect()
+    selected: dgs_dev.SetSelect = dgs_dev.SetSelect()
     selected.ID = "3"
     selected.iused = 1
     circuit.setselects.append(selected)
@@ -7006,7 +7014,7 @@ def test_source_root_layout_and_round_trip(tmp_path: Path) -> None:
                                              Field("format", 400, 0, 0), Field("charact", 500, 0, 0)])
     assert read_source_root(struct.pack("<QQ", 7, 8), 0, 16, fixed_schema) == 7
     circuit: DgsCircuit = DgsCircuit()
-    relay: RelFrq = RelFrq()
+    relay: dgs_dev.RelFrq = dgs_dev.RelFrq()
     relay.ID = "4566949"
     relay.root_id = "4566851"
     circuit.relfrqs.append(relay)
@@ -7024,20 +7032,20 @@ def test_scheme_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    scheme: IntScheme = IntScheme()
+    scheme: dgs_dev.IntScheme = dgs_dev.IntScheme()
     scheme.ID = "1"
     scheme.iStartTime = 2 ** 60 + 3
     scheme.desc = "  historial; proyecto\nsegunda línea  "
     scheme.sRepres = "cambio de línea\n"
     circuit.intschemes.append(scheme)
-    stage: IntSstage = IntSstage()
+    stage: dgs_dev.IntSstage = dgs_dev.IntSstage()
     stage.ID = "2"
     stage.fold_id = "1"
     stage.doc_id = "4"
     stage.InvCosts = 123.5
     stage.desc = "  etapa  "
     circuit.intsstages.append(stage)
-    deletion: IntSdel = IntSdel()
+    deletion: dgs_dev.IntSdel = dgs_dev.IntSdel()
     deletion.ID = "3"
     deletion.fold_id = "2"
     deletion.root_id = "4506726"
@@ -7081,43 +7089,43 @@ def test_additional_protection_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    characteristic: RelChar = RelChar()
+    characteristic: dgs_dev.RelChar = dgs_dev.RelChar()
     characteristic.ID = "1"
     characteristic.typ_id = "2"
     characteristic.pcharac = "3"
     characteristic.Ipset = 1.5
     circuit.relchars.append(characteristic)
-    characteristic_type: TypChar = TypChar()
+    characteristic_type: dgs_dev.TypChar = dgs_dev.TypChar()
     characteristic_type.ID = "2"
     characteristic_type.pref = "4"
     characteristic_type.pcharac = [None, "3"]
     characteristic_type.prcharac = ["5"]
     circuit.typchars.append(characteristic_type)
-    adapter: RelCtadapt = RelCtadapt()
+    adapter: dgs_dev.RelCtadapt = dgs_dev.RelCtadapt()
     adapter.ID = "6"
     adapter.typ_id = "7"
     adapter.CTratio = 100.0
     circuit.relctadapts.append(adapter)
-    adapter_type: TypCtadapt = TypCtadapt()
+    adapter_type: dgs_dev.TypCtadapt = dgs_dev.TypCtadapt()
     adapter_type.ID = "7"
     adapter_type.prefblock = "8"
     adapter_type.rCTratio = "ratio"
     circuit.typctadapts.append(adapter_type)
-    blocking: RelDisbl = RelDisbl()
+    blocking: dgs_dev.RelDisbl = dgs_dev.RelDisbl()
     blocking.ID = "9"
     blocking.typ_id = "10"
     blocking.X = 0.5
     circuit.reldisbls.append(blocking)
-    blocking_type: TypDisbl = TypDisbl()
+    blocking_type: dgs_dev.TypDisbl = dgs_dev.TypDisbl()
     blocking_type.ID = "10"
     blocking_type.rX = "reactance"
     circuit.typdisbls.append(blocking_type)
-    encroachment: RelDisloadenc = RelDisloadenc()
+    encroachment: dgs_dev.RelDisloadenc = dgs_dev.RelDisloadenc()
     encroachment.ID = "11"
     encroachment.typ_id = "12"
     encroachment.ZLF = 3.0
     circuit.reldisloadencs.append(encroachment)
-    encroachment_type: TypDisloadenc = TypDisloadenc()
+    encroachment_type: dgs_dev.TypDisloadenc = dgs_dev.TypDisloadenc()
     encroachment_type.ID = "12"
     encroachment_type.rZLF = "reach"
     circuit.typdisloadencs.append(encroachment_type)
@@ -7162,7 +7170,7 @@ def test_symbol_layout_and_dgs_round_trip(tmp_path: Path) -> None:
     assert read_symbol_data(data, 0, len(data) - 1, schema, {7}) is None
     assert read_symbol_data(data, 0, len(data), schema, set()) is None
     circuit: DgsCircuit = DgsCircuit()
-    symbol: IntSym = IntSym()
+    symbol: dgs_dev.IntSym = dgs_dev.IntSym()
     symbol.ID = "1"
     symbol.sFileName = filename.decode("utf-8")
     symbol.sGeos = drawing.decode("utf-8")
@@ -7170,7 +7178,7 @@ def test_symbol_layout_and_dgs_round_trip(tmp_path: Path) -> None:
     symbol.rX = [1.0, None, 3.0]
     symbol.rY = [4.0, 5.0]
     circuit.intsyms.append(symbol)
-    other: IntSym = IntSym()
+    other: dgs_dev.IntSym = dgs_dev.IntSym()
     other.ID = "2"
     other.rX = [8.0]
     circuit.intsyms.append(other)
@@ -7192,7 +7200,7 @@ def test_button_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    button: VisButton = VisButton()
+    button: dgs_dev.VisButton = dgs_dev.VisButton()
     button.ID = "1"
     button.loc_name = "Botón de comando"
     button.caption = "Ajuste; Jama"
@@ -7220,14 +7228,14 @@ def test_chile_diagram_button_commands(tmp_path: Path) -> None:
     """
     source: Path = Path(__file__).parent / "Chile_OD.pfd"
     circuit: DgsCircuit = pfd_to_dgs_circuit(source)
-    described_current: TypCt = next(item for item in circuit.typcts if item.ID == "2697629")
-    described_voltage: TypVt = next(item for item in circuit.typvts if item.ID == "2404409")
+    described_current: dgs_dev.TypCt = next(item for item in circuit.typcts if item.ID == "2697629")
+    described_voltage: dgs_dev.TypVt = next(item for item in circuit.typvts if item.ID == "2404409")
     assert described_current.typemetadata_version == described_voltage.typemetadata_version == "v001.0"
     assert described_current.typemetadata_key == "40dfcd0f-2bbc-4c32-96a6-64cf99d8dc84"
     assert described_voltage.typemetadata_key == "a8174f49-3d20-4ee4-9cbe-75b33afd18bd"
     assert next(item for item in circuit.elmasms if item.ID == "1902637").desc.startswith(">>Controladores")
     assert next(item for item in circuit.typasmos if item.ID == "2655514").desc.startswith("ProyectoActual")
-    induction_machine: ElmAsm = next(item for item in circuit.elmasms if item.ID == "1902562")
+    induction_machine: dgs_dev.ElmAsm = next(item for item in circuit.elmasms if item.ID == "1902562")
     assert induction_machine.typ_id == "1902563"
     assert induction_machine.pfd_matrices["mdTradd"] == [[], [], []]
     assert induction_machine.pfd_matrix_columns["mdTradd"] == 0
@@ -7240,20 +7248,20 @@ def test_chile_diagram_button_commands(tmp_path: Path) -> None:
     restored_induction.parse_dgs(str(induction_path))
     assert restored_induction.elmasms[0].pfd_matrices["mdTradd"] == [[], [], []]
     assert restored_induction.elmasms[0].pCharYrMW == [None] and restored_induction.elmasms[0].pCharYrWS == [None]
-    capacitor: ElmScap = next(item for item in circuit.elmscaps if item.ID == "2586753")
+    capacitor: dgs_dev.ElmScap = next(item for item in circuit.elmscaps if item.ID == "2586753")
     assert capacitor.pfd_vectors["Im"] == [0.0] * 5 and capacitor.pfd_vectors["Vm"] == [0.0] * 5
-    current_type: TypCt = next(item for item in circuit.typcts if item.ID == "2787907")
-    voltage_type: TypVt = next(item for item in circuit.typvts if item.ID == "2993612")
+    current_type: dgs_dev.TypCt = next(item for item in circuit.typcts if item.ID == "2787907")
+    voltage_type: dgs_dev.TypVt = next(item for item in circuit.typvts if item.ID == "2993612")
     assert current_type.primtaps[:3] == [200.0, 400.0, 600.0] and current_type.sectaps == [1.0]
     assert voltage_type.primtaps[:3] == [400.0, 690.0, 1000.0]
-    matrix_characteristic: ChaMat = next(item for item in circuit.chamats if item.ID == "1529230")
+    matrix_characteristic: dgs_dev.ChaMat = next(item for item in circuit.chamats if item.ID == "1529230")
     assert matrix_characteristic.scalecol == "1529231" and matrix_characteristic.scalerow == "1529232"
     assert len(matrix_characteristic.matrix) == 2 and matrix_characteristic.matrix_SIZECOL == 19
     assert matrix_characteristic.matrix[0][0] == 0.339
     matrix_circuit: DgsCircuit = DgsCircuit()
     matrix_circuit.chamats.append(matrix_characteristic)
-    column_scale: TriDisc = next(item for item in circuit.tridiscs if item.ID == matrix_characteristic.scalecol)
-    row_scale: TriDisc = next(item for item in circuit.tridiscs if item.ID == matrix_characteristic.scalerow)
+    column_scale: dgs_dev.TriDisc = next(item for item in circuit.tridiscs if item.ID == matrix_characteristic.scalecol)
+    row_scale: dgs_dev.TriDisc = next(item for item in circuit.tridiscs if item.ID == matrix_characteristic.scalerow)
     assert len(column_scale.cases.split("\n")) == 19 and column_scale.cases.startswith("  0.0\n  2.5")
     assert row_scale.cases == "SS\nCS"
     matrix_circuit.tridiscs.extend((column_scale, row_scale))
@@ -7265,8 +7273,8 @@ def test_chile_diagram_button_commands(tmp_path: Path) -> None:
     assert restored_matrix.chamats[0].scalecol == "1529231" and restored_matrix.chamats[0].scalerow == "1529232"
     assert {item.ID: item.cases for item in restored_matrix.tridiscs} == {
         column_scale.ID: column_scale.cases, row_scale.ID: row_scale.cases}
-    characteristic: ChaVec = next(item for item in circuit.chavecs if item.ID == "2530055")
-    discrete_scale: TriDisc = next(item for item in circuit.tridiscs if item.ID == characteristic.scale)
+    characteristic: dgs_dev.ChaVec = next(item for item in circuit.chavecs if item.ID == "2530055")
+    discrete_scale: dgs_dev.TriDisc = next(item for item in circuit.tridiscs if item.ID == characteristic.scale)
     assert len(characteristic.vector) == 6 and characteristic.vector[:4] == [1.0, 1.0, 0.976744, 0.93023]
     assert discrete_scale.cases == "0\n18\n23\n30\n40\n45"
     characteristic_circuit: DgsCircuit = DgsCircuit()
@@ -7279,7 +7287,7 @@ def test_chile_diagram_button_commands(tmp_path: Path) -> None:
     assert restored_characteristic.chavecs[0].vector == characteristic.vector
     assert restored_characteristic.chavecs[0].scale == restored_characteristic.tridiscs[0].ID
     assert restored_characteristic.tridiscs[0].cases == discrete_scale.cases
-    controller: ElmStactrl = next(item for item in circuit.elmstactrls if item.ID == "3001342")
+    controller: dgs_dev.ElmStactrl = next(item for item in circuit.elmstactrls if item.ID == "3001342")
     assert controller.psym == ["1902778"]
     controller_circuit: DgsCircuit = DgsCircuit()
     controller_circuit.elmstactrls.append(controller)
@@ -7297,16 +7305,16 @@ def test_chile_diagram_button_commands(tmp_path: Path) -> None:
     assert next(item for item in circuit.elmbranches if item.ID == "1528016").p_conn0 == "1528018"
     assert next(item for item in circuit.blkslots if item.ID == "1573781").pDsl == "1573799"
     assert next(item for item in circuit.blkdefs if item.ID == "1531208").sCompany == "P/S TER PETROPOWER U1"
-    chile_dsl: ElmDsl = next(item for item in circuit.elmdsls if item.ID == "1791787")
+    chile_dsl: dgs_dev.ElmDsl = next(item for item in circuit.elmdsls if item.ID == "1791787")
     assert chile_dsl.desc and "EE-ES-2016-0802-RB_Anexo 1" in chile_dsl.desc
     assert next(item for item in circuit.elmtr2s if item.ID == "1836263").coldloadtab2[:3] == [[2.0, 300.0], [3.0, 10.0], [5.0, 1.0]]
-    geographic_line: ElmLne = next(item for item in circuit.elmlnes if item.ID == "1777124")
+    geographic_line: dgs_dev.ElmLne = next(item for item in circuit.elmlnes if item.ID == "1777124")
     assert geographic_line.GPScoords[:2] == [[-21.98404884, -68.72031403], [-21.98344994, -68.71671295]]
     assert next(item for item in circuit.elmlods if item.ID == "1776281").desc == "variable\nEndesa"
     assert next(item for item in circuit.elmlods if item.ID == "1777236").cimRdfId == "fefef"
     assert next(item for item in circuit.elmnets if item.ID == "1776269").desc == "Sistema de Transmisión Atacama"
     assert next(item for item in circuit.elmsubstats if item.ID == "1789772").desc == "PETRODOW\nOXY\nEKA NOBEL"
-    load_type: TypLod = next(item for item in circuit.typlods if item.ID == "2236154")
+    load_type: dgs_dev.TypLod = next(item for item in circuit.typlods if item.ID == "2236154")
     assert load_type.desc and "CH Pilmaiquén" in load_type.desc
     slot_filters: Counter[str | None] = Counter(slot.filtnam for slot in circuit.blkslots)
     assert slot_filters[""] == 98 and slot_filters["*"] == 25892
@@ -7333,13 +7341,13 @@ def test_chile_diagram_button_commands(tmp_path: Path) -> None:
     assert circuit.typfrls[0].ID == "2107410" and all(len(curve) == 5 for curve in circuit.typfrls[0].curves())
     for folders in (circuit.intfiltsets, circuit.intplotstyless, circuit.setscenarios):
         assert folders and all(item.raw_pfd_payload is None for item in folders)
-    source_options: list[DgsOption] = [item for item in circuit.get_all_elements_iter() if isinstance(item, DgsOption)]
+    source_options: list[dgs_dev.DgsOption] = [item for item in circuit.get_all_elements_iter() if isinstance(item, dgs_dev.DgsOption)]
     assert source_options and all(item.raw_pfd_payload is None for item in source_options)
     assert len(circuit.setvilytpages) == 5 and len(circuit.intfonts) == len(circuit.intcolpalettes) == 3
     assert all(item.raw_pfd_payload is None for item in circuit.setvilytpages)
     assert all(item.raw_pfd_payload is None for item in circuit.intfonts)
     assert all(item.raw_pfd_payload is None for item in circuit.intcolpalettes)
-    grayscale: IntColpalette = next(item for item in circuit.intcolpalettes if item.ID == "1869789")
+    grayscale: dgs_dev.IntColpalette = next(item for item in circuit.intcolpalettes if item.ID == "1869789")
     assert len(grayscale.colours) == 8 and grayscale.colours[0] == -16777216.0
     assert len(circuit.elmcompares) == 3
     assert all(item.raw_pfd_payload is None and len(item.qz) == 10 for item in circuit.elmcompares)
@@ -7367,7 +7375,7 @@ def test_chile_diagram_button_commands(tmp_path: Path) -> None:
     assert all(item.raw_pfd_payload is None for item in circuit.elmrecs)
     assert all(item.raw_pfd_payload is None for item in circuit.typrecs)
     assert all(item.raw_pfd_payload is None for item in circuit.elmdcus)
-    rectifier: ElmRec = next(item for item in circuit.elmrecs if item.ID == "2370125")
+    rectifier: dgs_dev.ElmRec = next(item for item in circuit.elmrecs if item.ID == "2370125")
     assert rectifier.typ_id == "2370126" and rectifier.pctrl == "2370127"
     assert len(circuit.elmpco__2s) == 3 and len(circuit.elmpmu__1s) == 5 and len(circuit.elmpmu__17s) == 6
     assert all(item.raw_pfd_payload is None for item in circuit.elmpco__2s)
@@ -7408,7 +7416,7 @@ def test_chile_diagram_button_commands(tmp_path: Path) -> None:
     assert all(item.bus1 is None and item.bus2 is None and item.raw_pfd_payload is None
                for item in circuit.elmmuts)
     assert len(circuit.elmcabsyss) == 29
-    cable: ElmCabsys = next(item for item in circuit.elmcabsyss if item.ID == "1528073")
+    cable: dgs_dev.ElmCabsys = next(item for item in circuit.elmcabsyss if item.ID == "1528073")
     assert cable.typ_id == "1528014" and cable.plines == ["1528037"]
     assert cable.dpolar == [0.0]
     assert all(item.raw_pfd_payload is None for item in circuit.elmcabsyss)
@@ -7422,10 +7430,10 @@ def test_chile_diagram_button_commands(tmp_path: Path) -> None:
     assert all(len(item.materialCond) == 3 and len(item.materialCond_c) == 2
                and len(item.materialIns) == 3 and len(item.materialIns_c) == 2
                and len(item.Polar_c) == 1 and len(item.Polar_c[0]) == 6 for item in circuit.typcabmults)
-    cable_type: TypCabsys = next(item for item in circuit.typcabsys if item.ID == "1528014")
+    cable_type: dgs_dev.TypCabsys = next(item for item in circuit.typcabsys if item.ID == "1528014")
     assert cable_type.pcab_c == ["1528008"] and cable_type.nphas == [3.0]
     assert len(cable_type.xy_c) == 1 and len(cable_type.xy_c[0]) == 6
-    physical_cable: TypCab = next(item for item in circuit.typcabs if item.ID == "1528008")
+    physical_cable: dgs_dev.TypCab = next(item for item in circuit.typcabs if item.ID == "1528008")
     assert physical_cable.raw_pfd_payload is None and len(physical_cable.pfd_rho) == 3
     assert physical_cable.iopt_treated == int(physical_cable.pfd_source_attributes["iopt_treated"])
     assert physical_cable.tmax == float(physical_cable.pfd_source_attributes["tmax"])
@@ -7439,7 +7447,7 @@ def test_chile_diagram_button_commands(tmp_path: Path) -> None:
     commands.update(command.ID for command in circuit.compythons)
     assert all(button.pCmd in commands for button in circuit.visbuttons)
     assert all(button.raw_pfd_payload is None and len(button.Position) == 4 for button in circuit.visbuttons)
-    button: VisButton = next(item for item in circuit.visbuttons if item.ID == "2119355")
+    button: dgs_dev.VisButton = next(item for item in circuit.visbuttons if item.ID == "2119355")
     assert button.caption == "Ajuste Jama" and button.pCmd == "1915801"
     assert math.isclose(button.Position[0], 14.655710220336914, rel_tol=1e-7)
     sample: DgsCircuit = DgsCircuit()
@@ -7490,17 +7498,17 @@ def test_title_and_axis_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    title: VisTitle = VisTitle()
+    title: dgs_dev.VisTitle = dgs_dev.VisTitle()
     title.ID = "1"
     title.SetTit = "2"
     title.Position = [1.5, None, 3.25, 4.0]
     circuit.vistitles.append(title)
-    settings: SetTitm = SetTitm()
+    settings: dgs_dev.SetTitm = dgs_dev.SetTitm()
     settings.ID = "2"
     settings.FileName = "  imágenes; título.bmp  "
     settings.tit_bmp = "  first\nsecond  "
     circuit.settitms.append(settings)
-    axis: PltAxis = PltAxis()
+    axis: dgs_dev.PltAxis = dgs_dev.PltAxis()
     axis.ID = "3"
     axis.rangeMin = -2.5
     axis.rangeMax = 8.0
@@ -7544,7 +7552,7 @@ def test_dpl_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    script: ComDpl = ComDpl()
+    script: dgs_dev.ComDpl = dgs_dev.ComDpl()
     script.ID = "1"
     script.loc_name = "Cálculo"
     script.xScript = '  printf("x;y");\n\nreturn;  '
@@ -7637,7 +7645,7 @@ def test_format_selection_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    selection: IntFormsel = IntFormsel()
+    selection: dgs_dev.IntFormsel = dgs_dev.IntFormsel()
     selection.ID = "1"
     selection.otar_ldf_s = '  target; "quoted"\n second  '
     selection.form_ldf_s = ["5", None, "7"]
@@ -7693,12 +7701,12 @@ def test_matrix_characteristic_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    scale: TriDisc = TriDisc()
+    scale: dgs_dev.TriDisc = dgs_dev.TriDisc()
     scale.ID = "1"
     scale.cases = "  0.0\n  2.5\n5.0"
     scale.desc = "Temperatura °C"
     circuit.tridiscs.append(scale)
-    characteristic: ChaMat = ChaMat()
+    characteristic: dgs_dev.ChaMat = dgs_dev.ChaMat()
     characteristic.ID = "2"
     characteristic.scalecol = "1"
     characteristic.scalerow = "1"
@@ -7708,7 +7716,7 @@ def test_matrix_characteristic_round_trip(tmp_path: Path) -> None:
     characteristic.matrix = [[0.339, None], [0.327, 0.322]]
     characteristic.desc = "  values; by temperature  "
     circuit.chamats.append(characteristic)
-    empty_matrix: ChaMat = ChaMat()
+    empty_matrix: dgs_dev.ChaMat = dgs_dev.ChaMat()
     empty_matrix.ID = "3"
     empty_matrix.matrix_SIZECOL = 3
     circuit.chamats.append(empty_matrix)
@@ -7781,30 +7789,30 @@ def test_directional_protection_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    directional: RelDir = RelDir()
+    directional: dgs_dev.RelDir = dgs_dev.RelDir()
     directional.ID = "1"
     directional.typ_id = "2"
     directional.mtau = 30.0
     circuit.reldirs.append(directional)
-    directional_type: TypDir = TypDir()
+    directional_type: dgs_dev.TypDir = dgs_dev.TypDir()
     directional_type.ID = "2"
     directional_type.rmtau = "angle setting"
     circuit.typdirs.append(directional_type)
-    distance: RelDisdir = RelDisdir()
+    distance: dgs_dev.RelDisdir = dgs_dev.RelDisdir()
     distance.ID = "3"
     distance.typ_id = "4"
     distance.phi = 45.0
     circuit.reldisdirs.append(distance)
-    distance_type: TypDisdir = TypDisdir()
+    distance_type: dgs_dev.TypDisdir = dgs_dev.TypDisdir()
     distance_type.ID = "4"
     distance_type.rphi = "distance angle"
     circuit.typdisdirs.append(distance_type)
-    polarization: RelZpol = RelZpol()
+    polarization: dgs_dev.RelZpol = dgs_dev.RelZpol()
     polarization.ID = "5"
     polarization.typ_id = "6"
     polarization.k0 = 0.5
     circuit.relzpols.append(polarization)
-    polarization_type: TypZpol = TypZpol()
+    polarization_type: dgs_dev.TypZpol = dgs_dev.TypZpol()
     polarization_type.ID = "6"
     polarization_type.rk0 = "zero sequence"
     circuit.typzpols.append(polarization_type)
@@ -7827,20 +7835,20 @@ def test_visibility_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    visibility: SetLevelvis = SetLevelvis()
+    visibility: dgs_dev.SetLevelvis = dgs_dev.SetLevelvis()
     visibility.ID = "1"
     visibility.iMapProvider = 2
     visibility.sBackFilNam = "  mapa; fondo.png  "
     visibility.rPrioCols = [118.0, None, 177.0]
     visibility.rPrioScals = [1.0, 2.0]
     circuit.setlevelvis_settings.append(visibility)
-    window: IntWdt = IntWdt()
+    window: dgs_dev.IntWdt = dgs_dev.IntWdt()
     window.ID = "2"
     window.loc_name = "NavigationPane"
     window.f_name = "  pane; window  "
     window.isplit = 0.5
     circuit.intwdts.append(window)
-    page_format: SetFormat = SetFormat()
+    page_format: dgs_dev.SetFormat = dgs_dev.SetFormat()
     page_format.ID = "3"
     page_format.iSizeX = 420
     page_format.iTop = 15
@@ -7905,13 +7913,13 @@ def test_dip_logic_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     circuit: DgsCircuit = DgsCircuit()
-    logic_type: TypLogdip = TypLogdip()
+    logic_type: dgs_dev.TypLogdip = dgs_dev.TypLogdip()
     logic_type.ID = "1"
     logic_type.sInput = "y1,y2"
     logic_type.sDefLogic = '  trip = y1; "quoted"\n  output = y2  '
     logic_type.prefblock1 = "4"
     circuit.typlogdips.append(logic_type)
-    logic: RelLogdip = RelLogdip()
+    logic: dgs_dev.RelLogdip = dgs_dev.RelLogdip()
     logic.ID = "2"
     logic.typ_id = "1"
     logic.iout = [1.0, None]
@@ -7971,7 +7979,7 @@ def test_event_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     source: DgsCircuit = DgsCircuit()
-    folder: IntEvt = IntEvt()
+    folder: dgs_dev.IntEvt = dgs_dev.IntEvt()
     folder.ID = "10"
     folder.loc_name = "Events"
     folder.fold_id = "1"
@@ -7999,7 +8007,7 @@ def test_event_round_trip(tmp_path: Path) -> None:
     restored.parse_dgs(str(destination))
     assert restored.simulation_event_folders == {"10", "11"}
     assert restored.event_folder_parents == {"10": "1", "11": "2"}
-    restored_folders: dict[str, IntEvt] = {item.ID: item for item in restored.intevts}
+    restored_folders: dict[str, dgs_dev.IntEvt] = {item.ID: item for item in restored.intevts}
     assert restored_folders["10"].desc == folder.desc
     assert len(restored.events) == 5
     restored_events: dict[str, DgsEventDeclaration] = {item.fields["ID"]: item for item in restored.events}
@@ -8046,31 +8054,31 @@ def test_distance_and_fault_protection_round_trip(tmp_path: Path) -> None:
     :return: None.
     """
     source: DgsCircuit = DgsCircuit()
-    mho: RelDismho = RelDismho()
+    mho: dgs_dev.RelDismho = dgs_dev.RelDismho()
     mho.ID = "1"
     mho.typ_id = "2"
     mho.Zm = 3.5
     source.reldismhos.append(mho)
-    mho_type: TypDismho = TypDismho()
+    mho_type: dgs_dev.TypDismho = dgs_dev.TypDismho()
     mho_type.ID = "2"
     mho_type.rZm = "mho reach"
     mho_type.prefblock = "3"
     source.typdismhos.append(mho_type)
-    polygon: RelDispoly = RelDispoly()
+    polygon: dgs_dev.RelDispoly = dgs_dev.RelDispoly()
     polygon.ID = "4"
     polygon.typ_id = "5"
     polygon.Xmax = 6.5
     source.reldispolys.append(polygon)
-    polygon_type: TypDispoly = TypDispoly()
+    polygon_type: dgs_dev.TypDispoly = dgs_dev.TypDispoly()
     polygon_type.ID = "5"
     polygon_type.rXmax = "maximum reach"
     source.typdispolys.append(polygon_type)
-    detector: RelFdetect = RelFdetect()
+    detector: dgs_dev.RelFdetect = dgs_dev.RelFdetect()
     detector.ID = "6"
     detector.typ_id = "7"
     detector.Ip2 = 1.5
     source.relfdetects.append(detector)
-    detector_type: TypFdetect = TypFdetect()
+    detector_type: dgs_dev.TypFdetect = dgs_dev.TypFdetect()
     detector_type.ID = "7"
     detector_type.rIp2 = "current threshold"
     source.typfdetects.append(detector_type)
@@ -8148,7 +8156,7 @@ def test_overcurrent_characteristic_fields() -> None:
                 columns: list[str] = line.strip().split(";")[1:]
                 header = {column.split("(", 1)[0]: index for index, column in enumerate(columns)}
             elif header and ";IEC Normal inverse;" in line:
-                native: TypChatoc = TypChatoc.parse_line(line, header)
+                native: dgs_dev.TypChatoc = dgs_dev.TypChatoc.parse_line(line, header)
                 assert native.vmat == [[0.14], [0.02], [1.0]]
                 assert native.expr == "(((Tp*14)-5)/9)*((0.0086/(pow(Ip,0.02)-1))+0.0185)"
                 break

@@ -11,7 +11,7 @@ from typing import Sequence
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.template_catalogue import (
-    _build_clipped_lookup_expression,
+    build_clipped_lookup_expression,
 )
 from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
@@ -123,7 +123,7 @@ def build_wind_cont_rotor_r_i_e_c_template(
 
     # Generator sign convention uses filtered P minus the negative-slip lookup.
     speed_difference: Expr = stator_frequency - filtered_speed
-    expected_rotor_power: Expr = _build_clipped_lookup_expression(
+    expected_rotor_power: Expr = build_clipped_lookup_expression(
         speed_difference, lookup_slip, lookup_power,
     )
     controller_error: Expr = filtered_power - expected_rotor_power

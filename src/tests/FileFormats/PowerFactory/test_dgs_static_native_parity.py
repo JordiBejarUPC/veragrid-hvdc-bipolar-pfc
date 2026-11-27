@@ -1,11 +1,15 @@
 """Physical line totals and transformer clocks must preserve native operating points."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 from pathlib import Path
 import hashlib
 import json
 import numpy as np
 import pytest
 import VeraGridEngine.api as gce
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.enumerations import DynamicSimulationMode
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W

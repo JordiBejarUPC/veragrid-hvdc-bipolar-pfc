@@ -4,6 +4,20 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import build_dynamic_connection_map
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import DgsDynamicConnectionMap, DgsDynamicRelation, DgsDynamicVariable, DgsRelationKind, DgsVariableCategory, get_reference_alias_pairs
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_shared_instance_binding import DgsSharedInstance, DgsSharedInstanceRole, build_dgs_shared_instances
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_variable_bindings import DgsVariableBinding, DgsVariableBindings
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_cartesian_rotation import simplify_dgs_cartesian_rotations
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_lookup_arrays import linear_lookup_expression
+from VeraGridEngine.IO.dgs.parser.events.dgs_discrete_event import DgsDiscreteEventCommand, get_dgs_switch_command
+from VeraGridEngine.IO.dgs.devices.dgs_events import DgsEventAdapter, DgsEventDeclaration, DgsEventSource, DgsEventTemporalTrigger, read_dgs_event, split_dgs_call_arguments
+from VeraGridEngine.IO.dgs.parser.graphical.dgs_graphical_interfaces import DgsGraphicalConnectorKind, blk_sum_signal_specs, build_sum_runtime_input_index_by_connector, collect_graphical_operator_signal_specs, get_graphical_switch_signal_specs, normalize_dgs_pointer_id, normalize_graph_signal_name
+
+
+
 import ast
 import keyword
 import math
@@ -13,50 +27,19 @@ from typing import Dict, Iterable, List, Sequence, Set, Tuple
 
 import VeraGridEngine.Utils.Symbolic.symbolic as symbolic
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_cartesian_rotation import simplify_dgs_cartesian_rotations
-from VeraGridEngine.IO.dgs.dgs_graphical_interfaces import (
-    DgsGraphicalConnectorKind, _normalize_graph_signal_name, _normalize_dgs_pointer_id,
-    _blk_sum_slot_mode, _blk_sum_signal_specs, _build_sum_runtime_input_index_by_connector,
-    _collect_graphical_operator_signal_specs, get_graphical_switch_signal_specs,
-)
-from VeraGridEngine.IO.dgs.dgs_dynamic_connections import (
-    DgsConnectionIssue, DgsDynamicConnectionMap, DgsDynamicRelation, DgsDynamicVariable, DgsRelationKind, DgsVariableCategory, get_reference_alias_pairs,
-)
-from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBinding, DgsVariableBindings
-from VeraGridEngine.IO.dgs.dgs_shared_instance_binding import (
-    DgsSharedInstance, DgsSharedInstanceRole, build_dgs_shared_instances)
-from VeraGridEngine.IO.dgs.dgs_events import (
-    DgsEventAdapter, DgsEventDeclaration, DgsEventSource, DgsEventTemporalTrigger,
-    read_dgs_event, split_dgs_call_arguments,
-)
 
-from VeraGridEngine.IO.dgs.dgs_discrete_event import (
-    DgsDiscreteEventCommand,
-    get_dgs_switch_command,
-)
-from VeraGridEngine.IO.dgs.dgs_objects import (
-    BlkDef,
-    DgsDslInterface,
-    BlkDiv,
-    BlkFrom,
-    BlkGoto,
-    BlkMul,
-    BlkRef,
-    BlkSig,
-    BlkSlot,
-    BlkSum,
-    BlkSwt,
-    DGSElement,
-    ElmComp,
-    ElmDsl,
-    IntMat,
-    StaCubic,
-    StaSwitch,
-)
-from VeraGridEngine.IO.dgs.dgs_lookup_arrays import linear_lookup_expression
+
+
+
+
+
+
+
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 from VeraGridEngine.Templates.basic_block_runtime import (
-    _build_clipped_lookup_expression,
+    build_clipped_lookup_expression,
 )
 from VeraGridEngine.Templates.template_catalogue import (
     get_basic_block_catalog_descriptors,
@@ -579,7 +562,7 @@ def _extract_rhs_text_for_support_report(kind: str, statement: str) -> str | Non
 
 
 def _ensure_support_report_lhs_symbol(lhs: str | None,
-                                      blkdef: BlkDef,
+                                      blkdef: dgs_dev.BlkDef,
                                       symbol_table: Dict[str, Var],
                                       parser: "DgsExpressionParser") -> None:
     """
@@ -665,7 +648,7 @@ def _build_nonprocedural_support_report_entry(index: int,
                                               statement: str,
                                               kind: str,
                                               lhs: str | None,
-                                              blkdef: BlkDef,
+                                              blkdef: dgs_dev.BlkDef,
                                               symbol_table: Dict[str, Var],
                                               parser: "DgsExpressionParser",
                                               init_seen: Set[str]) -> DgsStatementReportEntry:
@@ -725,7 +708,7 @@ def _build_nonprocedural_support_report_entry(index: int,
     return _build_statement_report_entry(index, statement, kind, lhs, 'supported', 'parsed successfully')
 
 
-def build_blkdef_statement_support_report(blkdef: BlkDef) -> List[DgsStatementReportEntry]:
+def build_blkdef_statement_support_report(blkdef: dgs_dev.BlkDef) -> List[DgsStatementReportEntry]:
     """
     Build a line-by-line support report for one DGS block definition.
 
@@ -1044,7 +1027,7 @@ class ElmCompInstanceEntry:
         slot_reference_is_resolved: bool = False,
         element_reference_is_resolved: bool = False,
         lookup_tables: Dict[str, DgsLookupTable] | None = None,
-        definition: BlkDef | None = None,
+        definition: dgs_dev.BlkDef | None = None,
         ignored_parameter_names: Tuple[str, ...] = tuple(),
         parameter_problems: Tuple[str, ...] = tuple(),
     ) -> None:
@@ -1081,7 +1064,7 @@ class ElmCompInstanceEntry:
         self.element_outserv: int | None = element_outserv
         self.type_id: str | None = type_id
         self.type_name: str | None = type_name
-        self.definition: BlkDef | None = definition
+        self.definition: dgs_dev.BlkDef | None = definition
         if parameter_values is None:
             self.parameter_values: Dict[
                 str,
@@ -1321,7 +1304,7 @@ def _split_top_level_dsl_operator(expr: str, token: str) -> Tuple[str, str] | No
     return None
 
 
-def _predeclare_statement_lhs_symbols(blkdef: BlkDef, symbol_table: Dict[str, Var]) -> None:
+def _predeclare_statement_lhs_symbols(blkdef: dgs_dev.BlkDef, symbol_table: Dict[str, Var]) -> None:
     for stmt in _split_equation_statements(blkdef.equations_raw):
         kind, lhs = classify_dgs_statement(stmt)
         if kind in {'inc', 'inc0', 'state', 'algebraic'} and lhs is not None and lhs not in symbol_table:
@@ -2467,7 +2450,7 @@ class ParsedDgsBlockDefinition:
     )
 
     def __init__(self,
-                 blkdef: BlkDef,
+                 blkdef: dgs_dev.BlkDef,
                  symbol_table: Dict[str, Var],
                  state_rhs: Dict[str, Expr],
                  algebraic_rhs: Dict[str, Expr],
@@ -2581,7 +2564,7 @@ class DgsRootBlockResult:
     def __init__(self,
                  root_block: Block,
                  root_blkdef: ParsedDgsBlockDefinition,
-                 root_element: ElmComp,
+                 root_element: dgs_dev.ElmComp,
                  parsed_blocks: Dict[str, ParsedDgsBlockDefinition],
                  dependency_graph: Dict[str, Set[str]],
                  producer_map: Dict[str, Set[str]],
@@ -2902,7 +2885,7 @@ class DgsDirectRootBuildResult:
         """
         self.event_sources: List[DgsEventSource] = list() if event_sources is None else list(event_sources)
         self.instance_path: Tuple[str, ...] = tuple()
-        self.nested_results: List[Tuple[ElmComp, DgsDirectRootBuildResult]] = []
+        self.nested_results: List[Tuple[dgs_dev.ElmComp, DgsDirectRootBuildResult]] = []
         self.root_block: Block = root_block
         self.child_block_by_slot_id: Dict[str, Block] = child_block_by_slot_id
         self.graphical_tree_by_slot_id: Dict[
@@ -3197,10 +3180,10 @@ def get_blkslot_signal_interface(
     :param slot_id: Exact ``BlkSlot`` identifier, or ``None`` for no slot.
     :return: Pair ``(incoming_signals, outgoing_signals)``.
     """
-    slot_key: str = _normalize_dgs_pointer_id(slot_id)
+    slot_key: str = normalize_dgs_pointer_id(slot_id)
     incoming_names: Set[str] = set()
     outgoing_names: Set[str] = set()
-    signal: BlkSig
+    signal: dgs_dev.BlkSig
 
     if slot_key == "":
         incoming_result: List[str] = list()
@@ -3209,12 +3192,12 @@ def get_blkslot_signal_interface(
         # Inspect both endpoints because PowerFactory stores slot direction on
         # the signal row rather than duplicating it on the ``BlkSlot`` object.
         for signal in circuit.blksigs:
-            signal_name: str = _normalize_graph_signal_name(signal.loc_name)
+            signal_name: str = normalize_graph_signal_name(signal.loc_name)
             if signal_name == "":
                 pass
             else:
-                source_id: str = _normalize_dgs_pointer_id(signal.pnodfrom)
-                target_id: str = _normalize_dgs_pointer_id(signal.pnodto)
+                source_id: str = normalize_dgs_pointer_id(signal.pnodfrom)
+                target_id: str = normalize_dgs_pointer_id(signal.pnodto)
                 if target_id == slot_key:
                     incoming_names.add(signal_name)
                 else:
@@ -3258,7 +3241,7 @@ def _collect_block_vars_recursive(block: Block, vars_out: Dict[int, Var], consts
         _collect_block_vars_recursive(child, vars_out, consts_out)
 
 def _build_symbol_table(
-    blkdef: BlkDef,
+    blkdef: dgs_dev.BlkDef,
     shared_signals: Dict[str, Var],
 ) -> Tuple[Dict[str, Var], List[Var], Dict[str, Var], Dict[str, Var], Dict[str, Var]]:
     symbol_table: Dict[str, Var] = dict()
@@ -3308,7 +3291,7 @@ def _build_symbol_table(
     return symbol_table, state_vars, state_var_map, diff_var_map, param_var_map
 
 
-def get_dgs_event_declarations(blkdef: BlkDef) -> List[DgsEventDeclaration]:
+def get_dgs_event_declarations(blkdef: dgs_dev.BlkDef) -> List[DgsEventDeclaration]:
     """Normalize source calls once and invalidate only when source equations change.
 
     :param blkdef: Native definition owning the event source.
@@ -3331,8 +3314,8 @@ def get_dgs_event_declarations(blkdef: BlkDef) -> List[DgsEventDeclaration]:
     return blkdef.normalized_events
 
 
-def _parse_blkdef(
-        blkdef: BlkDef,
+def parse_blkdef(
+        blkdef: dgs_dev.BlkDef,
         shared_signals: Dict[str, Var],
         simulation_domain: DynamicSimulationMode = DynamicSimulationMode.RMS,
         known_event_names: Set[str] | None = None,
@@ -3620,7 +3603,7 @@ def parse_dgs_block_definitions_from_circuit(
                 known_event_names.add(event_name)
             else:
                 pass
-    blkdef: BlkDef
+    blkdef: dgs_dev.BlkDef
 
     for blkdef in circuit.blkdefs:
         existing_block: ParsedDgsBlockDefinition | None = parsed_blocks.get(
@@ -3628,7 +3611,7 @@ def parse_dgs_block_definitions_from_circuit(
             None,
         )
         if existing_block is None:
-            parsed_blocks[blkdef.ID] = _parse_blkdef(
+            parsed_blocks[blkdef.ID] = parse_blkdef(
                 blkdef=blkdef,
                 shared_signals=shared_signals,
                 simulation_domain=simulation_domain,
@@ -3648,7 +3631,7 @@ def _select_root_element(
     root_name: str | None,
     root_typ_id: str | None,
     root_dgs_id: str | None = None,
-) -> Tuple[ElmComp, ParsedDgsBlockDefinition]:
+) -> Tuple[dgs_dev.ElmComp, ParsedDgsBlockDefinition]:
     """Select one exact composite root from an already parsed DGS circuit.
 
     :param circuit: Parsed DGS circuit.
@@ -3658,7 +3641,7 @@ def _select_root_element(
     :param root_dgs_id: Optional exact root ``ElmComp`` identifier.
     :return: Selected root element and parsed frame definition.
     """
-    candidates: List[ElmComp] = list(circuit.elmcomps)
+    candidates: List[dgs_dev.ElmComp] = list(circuit.elmcomps)
     if root_name is not None:
         candidates = [elm for elm in candidates if elm.loc_name == root_name]
     else:
@@ -3680,9 +3663,9 @@ def _select_root_element(
         pass
 
     resolved_candidates: List[
-        Tuple[ElmComp, ParsedDgsBlockDefinition]
+        Tuple[dgs_dev.ElmComp, ParsedDgsBlockDefinition]
     ] = list()
-    elm: ElmComp
+    elm: dgs_dev.ElmComp
     blk: ParsedDgsBlockDefinition | None
 
     for elm in candidates:
@@ -3703,7 +3686,7 @@ def _select_root_element(
         else:
             pass
 
-    selected_element: ElmComp
+    selected_element: dgs_dev.ElmComp
     selected_block: ParsedDgsBlockDefinition
     selected_element, selected_block = resolved_candidates[0]
     return selected_element, selected_block
@@ -3849,7 +3832,7 @@ def is_dgs_lookup_array_parameter(parameter_name: str) -> bool:
     return parameter_name.startswith("array_") or parameter_name.startswith("oarray_")
 
 
-def _build_dgs_lookup_table(rows: Sequence[Sequence[float | None]]) -> DgsLookupTable | None:
+def build_dgs_lookup_table(rows: Sequence[Sequence[float | None]]) -> DgsLookupTable | None:
     """Build one characteristic from exported two-column point rows.
 
     :param rows: Point rows ``(x, y)``.
@@ -3877,8 +3860,8 @@ def _build_dgs_lookup_table(rows: Sequence[Sequence[float | None]]) -> DgsLookup
 
 
 def bind_elmdsl_parameter_values(
-        element: ElmDsl,
-        blkdef: BlkDef | None,
+        element: dgs_dev.ElmDsl,
+        blkdef: dgs_dev.BlkDef | None,
 ) -> Tuple[Dict[str, float | int | bool | str | complex | None], Tuple[str, ...], Tuple[str, ...]]:
     """Bind a DSL Model's values by name: ``params:i`` belongs to ``parameterNames:i``.
 
@@ -3900,7 +3883,7 @@ def bind_elmdsl_parameter_values(
     elif blkdef is None:
         bound = dict(zip(names, values))
     else:
-        interface: DgsDslInterface = blkdef.get_dsl_interface()
+        interface: dgs_dev.DgsDslInterface = blkdef.get_dsl_interface()
         problems.extend(f"BlkDef {blkdef.ID} ({blkdef.loc_name}): {problem}" for problem in interface.problems)
         ignored = tuple(name for name in names if name not in interface.scalars)
         missing: List[str] = sorted(interface.scalars - set(names))
@@ -3914,9 +3897,9 @@ def bind_elmdsl_parameter_values(
 
 
 def get_elmdsl_lookup_tables(
-        element: ElmDsl,
-        blkdef: BlkDef | None,
-        intmats: Iterable[IntMat],
+        element: dgs_dev.ElmDsl,
+        blkdef: dgs_dev.BlkDef | None,
+        intmats: Iterable[dgs_dev.IntMat],
 ) -> Dict[str, DgsLookupTable]:
     """Resolve the characteristics declared by one DSL model instance.
 
@@ -3953,7 +3936,7 @@ def get_elmdsl_lookup_tables(
             ):
                 pass
             else:
-                table: DgsLookupTable | None = _build_dgs_lookup_table(list(
+                table: DgsLookupTable | None = build_dgs_lookup_table(list(
                     (element.matrix[row_index][x_column], element.matrix[row_index][x_column + 1])
                     for row_index in range(1, int(raw_count) + 1)
                 ))
@@ -3964,18 +3947,18 @@ def get_elmdsl_lookup_tables(
     # Native PowerFactory 24.0.2 exports confirm the declaration-order column
     # rule for distinct arrays: each pair states its own point count in row 0,
     # and a protection's HVRT pair precedes its LVRT pair as declared.
-    children_by_name: Dict[str, List[IntMat]] = dict()
-    intmat: IntMat
+    children_by_name: Dict[str, List[dgs_dev.IntMat]] = dict()
+    intmat: dgs_dev.IntMat
     for intmat in intmats:
-        if _normalize_dgs_pointer_id(intmat.fold_id) == element.ID:
+        if normalize_dgs_pointer_id(intmat.fold_id) == element.ID:
             children_by_name.setdefault(intmat.loc_name, list()).append(intmat)
         else:
             pass
     for array_name in blkdef.params:
         if array_name.startswith("oarray_"):
-            matches: List[IntMat] = children_by_name.get(array_name[len("oarray_"):], list())
+            matches: List[dgs_dev.IntMat] = children_by_name.get(array_name[len("oarray_"):], list())
             if len(matches) == 1:
-                external_table: DgsLookupTable | None = _build_dgs_lookup_table(matches[0].matrix)
+                external_table: DgsLookupTable | None = build_dgs_lookup_table(matches[0].matrix)
                 if external_table is None:
                     pass
                 else:
@@ -3987,7 +3970,7 @@ def get_elmdsl_lookup_tables(
     return tables
 
 
-def _expand_dgs_lookup_calls(
+def expand_dgs_lookup_calls(
         parsed: ParsedDgsBlockDefinition,
         lookup_tables: Dict[str, DgsLookupTable] | None,
         var_mapping: Dict[Var | Const | str, Expr | Const],
@@ -4034,14 +4017,14 @@ def _expand_dgs_lookup_calls(
                 lookup_call.argument.subs(var_mapping),
                 list(map(list, zip(table.x_points, table.y_points))))
         else:
-            lookup_expr = _build_clipped_lookup_expression(
+            lookup_expr = build_clipped_lookup_expression(
                 yi_var=lookup_call.argument.subs(var_mapping), x_vars=x_vars, y_vars=y_vars)
         var_mapping[lookup_call.placeholder] = lookup_expr
         var_mapping[lookup_call.placeholder.name] = lookup_expr
     return point_values
 
 
-def _reference_parameter_bindings(reference: BlkRef, parsed_child: ParsedDgsBlockDefinition) -> List[Tuple[str, str]]:
+def reference_parameter_bindings(reference: dgs_dev.BlkRef, parsed_child: ParsedDgsBlockDefinition) -> List[Tuple[str, str]]:
     """Pair a Block Reference's bindings with its type's declared parameters, by position and in equal number.
 
     PowerFactory 2025 User Manual, section 30.6.1.2, page 799: the Parameters, Upper Limitation and Lower Limitation
@@ -4052,7 +4035,7 @@ def _reference_parameter_bindings(reference: BlkRef, parsed_child: ParsedDgsBloc
     :param parsed_child: Parsed definition referenced by ``reference``.
     :return: Pairs of child parameter name and raw binding: parameters, then upper and lower limitation.
     """
-    interface: DgsDslInterface = parsed_child.blkdef.get_dsl_interface()
+    interface: dgs_dev.DgsDslInterface = parsed_child.blkdef.get_dsl_interface()
     pairs: List[Tuple[str, str]] = list()
     field: str
     names: Tuple[str, ...]
@@ -4072,8 +4055,8 @@ def _reference_parameter_bindings(reference: BlkRef, parsed_child: ParsedDgsBloc
     return pairs
 
 
-def _bind_graphical_reference_lookup_tables(
-        reference: BlkRef,
+def bind_graphical_reference_lookup_tables(
+        reference: dgs_dev.BlkRef,
         parsed_child: ParsedDgsBlockDefinition,
         root_lookup_tables: Dict[str, DgsLookupTable],
 ) -> Dict[str, DgsLookupTable]:
@@ -4090,7 +4073,7 @@ def _bind_graphical_reference_lookup_tables(
     tables: Dict[str, DgsLookupTable] = dict()
     parameter_name: str
     raw_binding: str
-    for parameter_name, raw_binding in _reference_parameter_bindings(reference, parsed_child):
+    for parameter_name, raw_binding in reference_parameter_bindings(reference, parsed_child):
         bound_table: DgsLookupTable | None = root_lookup_tables.get(raw_binding.strip(), None)
         if is_dgs_lookup_array_parameter(parameter_name) and bound_table is not None:
             tables[parameter_name] = bound_table
@@ -4099,8 +4082,8 @@ def _bind_graphical_reference_lookup_tables(
     return tables
 
 
-def _resolve_graphical_child_lookup_tables(
-        reference: BlkRef,
+def resolve_graphical_child_lookup_tables(
+        reference: dgs_dev.BlkRef,
         parsed_child: ParsedDgsBlockDefinition,
         instance_entry: ElmCompInstanceEntry | None,
         root_lookup_tables: Dict[str, DgsLookupTable],
@@ -4121,7 +4104,7 @@ def _resolve_graphical_child_lookup_tables(
         tables.update(instance_entry.lookup_tables)
     else:
         pass
-    tables.update(_bind_graphical_reference_lookup_tables(
+    tables.update(bind_graphical_reference_lookup_tables(
         reference=reference,
         parsed_child=parsed_child,
         root_lookup_tables=root_lookup_tables,
@@ -4181,7 +4164,7 @@ def _graphical_host_scope(
 
 
 def _bind_graphical_reference_parameters(
-    reference: BlkRef,
+    reference: dgs_dev.BlkRef,
     parsed_child: ParsedDgsBlockDefinition,
     child_block: Block,
     root_parameter_vars: Dict[str, Var],
@@ -4205,7 +4188,7 @@ def _bind_graphical_reference_parameters(
         parameter_var.name.rsplit("__", 1)[-1]: parameter_var
         for parameter_var in child_block.event_dict.keys()
     }
-    declared_bindings: List[Tuple[str, str]] = _reference_parameter_bindings(reference, parsed_child)
+    declared_bindings: List[Tuple[str, str]] = reference_parameter_bindings(reference, parsed_child)
 
     parameter_name: str
     raw_binding: str
@@ -4281,8 +4264,8 @@ def _has_graphical_initialization(block: Block, variable: Var,
         return False
 
 
-def _bind_graphical_reference_internals(
-    reference: BlkRef,
+def bind_graphical_reference_internals(
+    reference: dgs_dev.BlkRef,
     parsed_child: ParsedDgsBlockDefinition,
     child_block: Block,
     parsed_parent: ParsedDgsBlockDefinition,
@@ -4400,8 +4383,8 @@ def _bind_graphical_reference_internals(
                 initialization.connect(child_var, parent_var)
 
 
-def _bind_graphical_reference_states(
-    reference: BlkRef,
+def bind_graphical_reference_states(
+    reference: dgs_dev.BlkRef,
     parsed_child: ParsedDgsBlockDefinition,
     child_block: Block,
     parsed_parent: ParsedDgsBlockDefinition,
@@ -4582,7 +4565,7 @@ def _initialize_circular_state_at_equilibrium(child_block: Block, child_var: Var
 
 
 def _resolve_deferred_dgs_state_events(
-        parsed: ParsedDgsBlockDefinition, reference: BlkRef | None,
+        parsed: ParsedDgsBlockDefinition, reference: dgs_dev.BlkRef | None,
         symbol_table: Dict[str, Var], var_mapping: Dict[Var | Const | str, Expr | Const],
 ) -> List[ResetOnRisingEdgeLogic]:
     """Resolve event destinations only through this reference's ordered states.
@@ -4754,14 +4737,14 @@ class DgsGraphicalInitialization:
         # with a local equilibrium here would discard that operating point.
 
 
-def _build_block_from_parsed(
+def build_block_from_parsed(
     parsed: ParsedDgsBlockDefinition,
     shared_signals: Dict[str, Var],
     parameter_values: Dict[str, float | int | bool | str | complex | None] | None = None,
     event_targets_by_slot_name: Dict[str, DgsResolvedSwitchTarget] | None = None,
     instance_dgs_id: str | None = None,
     lookup_tables: Dict[str, DgsLookupTable] | None = None,
-    reference: BlkRef | None = None,
+    reference: dgs_dev.BlkRef | None = None,
     initialization: DgsGraphicalInitialization | None = None,
     instance_path: Tuple[str, ...] = tuple(),
     host_scope: Dict[str, Var] | None = None,
@@ -4815,7 +4798,7 @@ def _build_block_from_parsed(
             var_mapping[placeholder] = host_var
             var_mapping[placeholder.name] = host_var
 
-    lookup_point_values: Dict[Var, Const] = _expand_dgs_lookup_calls(
+    lookup_point_values: Dict[Var, Const] = expand_dgs_lookup_calls(
         parsed=parsed,
         lookup_tables=lookup_tables,
         var_mapping=var_mapping,
@@ -5118,7 +5101,7 @@ def _build_block_from_parsed(
     return runtime_block
 
 
-def _internalize_initialized_dgs_slot_inputs(
+def internalize_initialized_dgs_slot_inputs(
     block: Block,
     parsed: ParsedDgsBlockDefinition,
     entry: ElmCompInstanceEntry,
@@ -5303,7 +5286,7 @@ def build_dgs_root_block_from_circuit(
     :return: Parsed root hierarchy and dependency metadata.
     """
     shared_signals: Dict[str, Var] = dict()
-    root_element: ElmComp
+    root_element: dgs_dev.ElmComp
     root_blkdef: ParsedDgsBlockDefinition
     root_element, root_blkdef = _select_root_element(
         circuit=circuit,
@@ -5445,7 +5428,7 @@ def _slot_contract_accepts_element_kind(
     return accepts_element_kind
 
 
-def _slot_filter_names_a_registered_class(
+def slot_filter_names_a_registered_class(
         element_kind_patterns: List[str],
 ) -> bool:
     """Check whether a slot filter can be verified against the DGS registry.
@@ -5539,7 +5522,7 @@ def _resolve_switch_event_targets(
     :param direct_entries: Exact direct root slot relations.
     :return: Resolved switch targets keyed by slot name.
     """
-    element_by_id: Dict[str, object] = _build_dgs_element_index(circuit=circuit)
+    element_by_id: Dict[str, object] = build_dgs_element_index(circuit=circuit)
     targets_by_slot_name: Dict[str, DgsResolvedSwitchTarget] = dict()
     direct_entry: ElmCompInstanceEntry
 
@@ -5551,12 +5534,12 @@ def _resolve_switch_event_targets(
                 direct_entry.element_id,
                 None,
             )
-            if isinstance(switch_element, StaSwitch):
+            if isinstance(switch_element, dgs_dev.StaSwitch):
                 cubicle_element: object | None = element_by_id.get(
                     str(switch_element.fold_id),
                     None,
                 )
-                if isinstance(cubicle_element, StaCubic):
+                if isinstance(cubicle_element, dgs_dev.StaCubic):
                     targets_by_slot_name[direct_entry.slot_name] = (
                         DgsResolvedSwitchTarget(
                             switch_id=switch_element.ID,
@@ -5603,7 +5586,7 @@ def build_direct_root_elmcomp_block(
     if initialization is None:
         initialization = DgsGraphicalInitialization(
             _get_dgs_connection_map(circuit, graphical_indexes), root_path)
-    nested_results: List[Tuple[ElmComp, DgsDirectRootBuildResult]] = []
+    nested_results: List[Tuple[dgs_dev.ElmComp, DgsDirectRootBuildResult]] = []
     variable_bindings: DgsVariableBindings | None = initialization.bindings
     if variable_bindings is not None:
         root_symbols: Dict[str, Var] = dict((variable.name, variable) for collection in (
@@ -5695,13 +5678,13 @@ def build_direct_root_elmcomp_block(
             entry.slot_index is not None
             and entry.element_id is None
             and (entry.slot_index >= len(result.root_element.pelm)
-                 or _normalize_dgs_pointer_id(result.root_element.pelm[entry.slot_index]) == '')
+                 or normalize_dgs_pointer_id(result.root_element.pelm[entry.slot_index]) == '')
         )
         if slot_requires_dynamic_instance and not explicitly_empty_slot and (
                 not entry.element_reference_is_resolved
                 or (
                     not entry_is_dynamic_instance
-                    and _slot_filter_names_a_registered_class(
+                    and slot_filter_names_a_registered_class(
                         element_kind_patterns=slot_contract_element_kinds,
                     )
                 )
@@ -5714,7 +5697,7 @@ def build_direct_root_elmcomp_block(
         if (
                 entry.element_reference_is_resolved
                 and not entry_matches_slot_contract
-                and _slot_filter_names_a_registered_class(
+                and slot_filter_names_a_registered_class(
                     element_kind_patterns=slot_contract_element_kinds,
                 )
         ):
@@ -5746,7 +5729,7 @@ def build_direct_root_elmcomp_block(
                         pass
         else:
             shared: DgsSharedInstance | None = graphical_indexes.shared_instances.get(
-                (_normalize_dgs_pointer_id(result.root_element.ID), str(entry.element_id)), None)
+                (normalize_dgs_pointer_id(result.root_element.ID), str(entry.element_id)), None)
             if shared is not None and shared.role == DgsSharedInstanceRole.OwnerMismatch:
                 raise ValueError(f"Shared DSL instance owner differs from the composite wiring it: "
                                  f"{shared.describe()}")
@@ -5774,7 +5757,7 @@ def build_direct_root_elmcomp_block(
                 # The concrete graph is authoritative; formula-only blocks
                 # naturally return no graphical tree and use the fallback.
                 source_instance = graphical_indexes.element_by_id.get(entry.element_id)
-                if isinstance(source_instance, ElmComp) and not (
+                if isinstance(source_instance, dgs_dev.ElmComp) and not (
                         parsed_block.blkdef.equations_raw or parsed_block.blkdef.states):
                     nested_root = build_dgs_root_block_from_circuit(
                         circuit=circuit, parsed_blocks=result.parsed_blocks,
@@ -5785,7 +5768,7 @@ def build_direct_root_elmcomp_block(
                         ancestor_ids=ancestor_ids)
                     nested_results.append((source_instance, nested_build))
                     child_block = nested_build.root_block
-                    _internalize_initialized_dgs_slot_inputs(
+                    internalize_initialized_dgs_slot_inputs(
                         child_block, parsed_block, entry, initialization,
                         instance_path=root_path + (str(entry.element_id),))
                     child_blocks.append(child_block)
@@ -5809,7 +5792,7 @@ def build_direct_root_elmcomp_block(
                     # Seed only the explicit root interface. Each slot gets its
                     # own table: identical local port names in sibling instances
                     # do not establish a cable or a shared measurement.
-                    child_block: Block = _build_block_from_parsed(
+                    child_block: Block = build_block_from_parsed(
                         parsed_block,
                         dict(shared_signals),
                         parameter_values=entry.require_parameter_values(),
@@ -5867,7 +5850,7 @@ def build_direct_root_elmcomp_block(
                 # as inputs even though the concrete slot omits them from its
                 # public interface. Apply the same typed slot rule to formula
                 # and graphical children; adapters must not special-case names.
-                _internalize_initialized_dgs_slot_inputs(
+                internalize_initialized_dgs_slot_inputs(
                     block=child_block,
                     parsed=parsed_block,
                     entry=entry,
@@ -5956,7 +5939,7 @@ def _build_dgs_equipment_slot_port_block(
     )
 
 
-def _build_dgs_element_index(
+def build_dgs_element_index(
         circuit: DgsCircuit,
         excluded_element_ids: Set[str] | None = None,
 ) -> dict[str, object]:
@@ -5969,7 +5952,7 @@ def _build_dgs_element_index(
     :return: Dictionary from identifier to object.
     """
     element_by_id: dict[str, object] = dict()
-    element: DGSElement
+    element: dgs_dev.DGSElement
     effective_excluded_element_ids: Set[str]
     if excluded_element_ids is None:
         effective_excluded_element_ids = set()
@@ -5999,17 +5982,17 @@ def _build_dgs_element_index(
     return element_by_id
 
 
-def _build_blkdef_index(circuit: DgsCircuit) -> dict[str, BlkDef]:
+def _build_blkdef_index(circuit: DgsCircuit) -> dict[str, dgs_dev.BlkDef]:
     """
     Build a BlkDef index by identifier.
 
     :param circuit: Parsed DGS circuit.
     :return: Dictionary from BlkDef identifier to BlkDef.
     """
-    blkdef_by_id: dict[str, BlkDef] = dict()
+    blkdef_by_id: dict[str, dgs_dev.BlkDef] = dict()
 
     for blkdef in circuit.blkdefs:
-        existing_blkdef: BlkDef | None = blkdef_by_id.get(blkdef.ID, None)
+        existing_blkdef: dgs_dev.BlkDef | None = blkdef_by_id.get(blkdef.ID, None)
         if existing_blkdef is None:
             blkdef_by_id[blkdef.ID] = blkdef
         else:
@@ -6051,8 +6034,8 @@ def _build_graphic_node_index(circuit: DgsCircuit) -> dict[str, object]:
     return node_by_id
 
 
-def _build_standalone_block_occurrence(blkref: BlkRef,
-                                       blkdef_by_id: dict[str, BlkDef],
+def _build_standalone_block_occurrence(blkref: dgs_dev.BlkRef,
+                                       blkdef_by_id: dict[str, dgs_dev.BlkDef],
                                        adjacency: dict[str, set[str]]) -> DgsStandaloneBlockOccurrence | None:
     """
     Build one standalone block occurrence from one BlkRef object.
@@ -6065,7 +6048,7 @@ def _build_standalone_block_occurrence(blkref: BlkRef,
     if blkref.typ_id not in blkdef_by_id:
         return None
     else:
-        blkdef: BlkDef = blkdef_by_id[blkref.typ_id]
+        blkdef: dgs_dev.BlkDef = blkdef_by_id[blkref.typ_id]
         component: set[str] = _graphic_connected_component(adjacency, blkref.ID)
         connected: bool = len(component) > 1
         sample_display_name: str = blkref.cdisName if blkref.cdisName != '' else blkdef.loc_name
@@ -6121,9 +6104,9 @@ def list_dgs_blkref_catalog_occurrences_from_circuit(
     :return: Valid ``BlkRef`` occurrences with their connection state.
     """
     adjacency: Dict[str, Set[str]] = _build_blksig_adjacency(circuit=circuit)
-    blkdef_by_id: Dict[str, BlkDef] = _build_blkdef_index(circuit=circuit)
+    blkdef_by_id: Dict[str, dgs_dev.BlkDef] = _build_blkdef_index(circuit=circuit)
     occurrences: List[DgsStandaloneBlockOccurrence] = list()
-    blkref: BlkRef
+    blkref: dgs_dev.BlkRef
 
     for blkref in circuit.blkrefs:
         occurrence: DgsStandaloneBlockOccurrence | None = (
@@ -6176,7 +6159,7 @@ def _build_standalone_catalog_entry(typ_id: str,
     else:
         shared_signals: Dict[str, Var] = dict()
         try:
-            _build_block_from_parsed(parsed_block, shared_signals)
+            build_block_from_parsed(parsed_block, shared_signals)
         except Exception as exc:
             build_error = str(exc)
 
@@ -6344,7 +6327,7 @@ def build_standalone_blkdef_block_from_parsed_block(
     else:
         resolved_block_name = str(block_name)
 
-    runtime_block: Block = _build_block_from_parsed(
+    runtime_block: Block = build_block_from_parsed(
         parsed=parsed_block,
         shared_signals=dict(),
     )
@@ -6407,23 +6390,23 @@ def _graphic_node_label(node: object) -> str:
     :param node: DGS graphical node.
     :return: Display label.
     """
-    if isinstance(node, BlkRef):
+    if isinstance(node, dgs_dev.BlkRef):
         return node.cdisName if node.cdisName != '' else node.typ_id
-    if isinstance(node, BlkSum):
+    if isinstance(node, dgs_dev.BlkSum):
         return node.loc_name
-    if isinstance(node, BlkDiv):
+    if isinstance(node, dgs_dev.BlkDiv):
         return node.loc_name
-    if isinstance(node, BlkMul):
+    if isinstance(node, dgs_dev.BlkMul):
         return node.loc_name
-    if isinstance(node, BlkSwt):
+    if isinstance(node, dgs_dev.BlkSwt):
         return node.loc_name
-    if isinstance(node, BlkFrom):
+    if isinstance(node, dgs_dev.BlkFrom):
         return node.loc_name
-    if isinstance(node, BlkGoto):
+    if isinstance(node, dgs_dev.BlkGoto):
         return node.loc_name
-    if isinstance(node, BlkSlot):
+    if isinstance(node, dgs_dev.BlkSlot):
         return node.loc_name
-    if isinstance(node, BlkDef):
+    if isinstance(node, dgs_dev.BlkDef):
         return node.loc_name
     return str(node)
 
@@ -6435,23 +6418,23 @@ def _graphic_node_kind(node: object) -> str:
     :param node: DGS graphical node.
     :return: Kind label.
     """
-    if isinstance(node, BlkRef):
+    if isinstance(node, dgs_dev.BlkRef):
         return 'BlkRef'
-    if isinstance(node, BlkSum):
+    if isinstance(node, dgs_dev.BlkSum):
         return 'BlkSum'
-    if isinstance(node, BlkDiv):
+    if isinstance(node, dgs_dev.BlkDiv):
         return 'BlkDiv'
-    if isinstance(node, BlkMul):
+    if isinstance(node, dgs_dev.BlkMul):
         return 'BlkMul'
-    if isinstance(node, BlkSwt):
+    if isinstance(node, dgs_dev.BlkSwt):
         return 'BlkSwt'
-    if isinstance(node, BlkFrom):
+    if isinstance(node, dgs_dev.BlkFrom):
         return 'BlkFrom'
-    if isinstance(node, BlkGoto):
+    if isinstance(node, dgs_dev.BlkGoto):
         return 'BlkGoto'
-    if isinstance(node, BlkSlot):
+    if isinstance(node, dgs_dev.BlkSlot):
         return 'BlkSlot'
-    if isinstance(node, BlkDef):
+    if isinstance(node, dgs_dev.BlkDef):
         return 'BlkDef'
     return type(node).__name__
 
@@ -6466,7 +6449,7 @@ def _build_graphic_node_signal_map(circuit: DgsCircuit) -> dict[str, set[str]]:
     node_signals: dict[str, set[str]] = dict()
 
     for sig in circuit.blksigs:
-        sig_name = _normalize_graph_signal_name(sig.loc_name)
+        sig_name = normalize_graph_signal_name(sig.loc_name)
         if sig_name == '':
             pass
         else:
@@ -6482,13 +6465,13 @@ def _build_graphic_node_signal_map(circuit: DgsCircuit) -> dict[str, set[str]]:
 
     for blk_from in circuit.blkfroms:
         for sig_name in blk_from.signals:
-            clean = _normalize_graph_signal_name(sig_name)
+            clean = normalize_graph_signal_name(sig_name)
             if clean != '':
                 _append_to_string_set_map(node_signals, blk_from.ID, clean)
 
     for blk_goto in circuit.blkgotos:
         for sig_name in blk_goto.signals:
-            clean = _normalize_graph_signal_name(sig_name)
+            clean = normalize_graph_signal_name(sig_name)
             if clean != '':
                 _append_to_string_set_map(node_signals, blk_goto.ID, clean)
 
@@ -6503,7 +6486,7 @@ def _get_dgs_connection_map(circuit: DgsCircuit, indexes: DgsGraphicalIndexes) -
     :return: Lazily constructed source map.
     """
     if indexes.connection_map is None:
-        indexes.connection_map = circuit.build_dynamic_connection_map()
+        indexes.connection_map = build_dynamic_connection_map(circuit)
     else:
         pass
     return indexes.connection_map
@@ -6523,7 +6506,7 @@ def build_dgs_graphical_indexes(
         adjacency=_build_blksig_adjacency(circuit=circuit),
         node_by_id=_build_graphic_node_index(circuit=circuit),
         node_signals=_build_graphic_node_signal_map(circuit=circuit),
-        element_by_id=_build_dgs_element_index(
+        element_by_id=build_dgs_element_index(
             circuit=circuit,
             excluded_element_ids=excluded_element_ids,
         ),
@@ -6621,8 +6604,8 @@ def _mapped_graphical_connections(
     return connections, outputs
 
 
-def _build_sum_block_from_graphic_node(blk_sum: BlkSum, circuit: DgsCircuit) -> Tuple[Block, List[str], List[str]]:
-    input_terms, outputs = _blk_sum_signal_specs(blk_sum, circuit)
+def _build_sum_block_from_graphic_node(blk_sum: dgs_dev.BlkSum, circuit: DgsCircuit) -> Tuple[Block, List[str], List[str]]:
+    input_terms, outputs = blk_sum_signal_specs(blk_sum, circuit)
 
     if len(outputs) == 0:
         output_name = _safe_name(blk_sum.loc_name if blk_sum.loc_name != '' else blk_sum.ID)
@@ -6650,7 +6633,7 @@ def _build_sum_block_from_graphic_node(blk_sum: BlkSum, circuit: DgsCircuit) -> 
 
 
 def build_graphical_arithmetic_block(
-        node: BlkMul | BlkDiv,
+        node: dgs_dev.BlkMul | dgs_dev.BlkDiv,
         circuit: DgsCircuit,
 ) -> Tuple[
     Block,
@@ -6671,7 +6654,7 @@ def build_graphical_arithmetic_block(
     """
     incoming_signals: List[Tuple[int, str]]
     outgoing_signals: List[Tuple[int, str]]
-    incoming_signals, outgoing_signals = _collect_graphical_operator_signal_specs(
+    incoming_signals, outgoing_signals = collect_graphical_operator_signal_specs(
         node=node,
         circuit=circuit,
     )
@@ -6700,7 +6683,7 @@ def build_graphical_arithmetic_block(
         operator_rhs = input_vars[0]
         following_input: Var
         for following_input in input_vars[1:]:
-            if isinstance(node, BlkMul):
+            if isinstance(node, dgs_dev.BlkMul):
                 operator_rhs = operator_rhs * following_input
             else:
                 operator_rhs = operator_rhs / following_input
@@ -6737,7 +6720,7 @@ def build_graphical_arithmetic_block(
 
     if node.loc_name != '':
         operator_name: str = node.loc_name
-    elif isinstance(node, BlkMul):
+    elif isinstance(node, dgs_dev.BlkMul):
         operator_name = 'Multiplication'
     else:
         operator_name = 'Division'
@@ -6753,7 +6736,7 @@ def build_graphical_arithmetic_block(
 
 
 def build_graphical_switch_block(
-        node: BlkSwt,
+        node: dgs_dev.BlkSwt,
         circuit: DgsCircuit,
 ) -> Tuple[
     Block,
@@ -6846,7 +6829,7 @@ def build_graphical_switch_block(
 
 def extract_elmcomp_direct_instances(
     circuit: DgsCircuit,
-    root_element: ElmComp,
+    root_element: dgs_dev.ElmComp,
 ) -> list[ElmCompInstanceEntry]:
     """
     Extract direct root instances from ElmComp pblk/pelm relations.
@@ -6858,8 +6841,8 @@ def extract_elmcomp_direct_instances(
     :param root_element: Root ElmComp.
     :return: Direct instance list, including incomplete source relations.
     """
-    element_by_id: dict[str, object] = _build_dgs_element_index(circuit)
-    blkdef_by_id: dict[str, BlkDef] = _build_blkdef_index(circuit)
+    element_by_id: dict[str, object] = build_dgs_element_index(circuit)
+    blkdef_by_id: dict[str, dgs_dev.BlkDef] = _build_blkdef_index(circuit)
 
     entries: list[ElmCompInstanceEntry] = list()
 
@@ -6904,14 +6887,14 @@ def extract_elmcomp_direct_instances(
 
         if slot_id is not None:
             slot_obj: object | None = element_by_id.get(slot_id, None)
-            if isinstance(slot_obj, BlkSlot):
+            if isinstance(slot_obj, dgs_dev.BlkSlot):
                 slot_name = slot_obj.loc_name
                 slot_element = slot_obj.element
                 slot_filter = slot_obj.filtmod
                 slot_outputs = slot_obj.outputs
                 slot_inputs = slot_obj.inputs
                 slot_reference_is_resolved = True
-            elif isinstance(slot_obj, DGSElement):
+            elif isinstance(slot_obj, dgs_dev.DGSElement):
                 slot_name = slot_obj.loc_name
                 slot_element = None
                 slot_filter = None
@@ -6935,7 +6918,7 @@ def extract_elmcomp_direct_instances(
 
         if element_id is not None:
             element_obj: object | None = element_by_id.get(element_id, None)
-            if isinstance(element_obj, ElmDsl):
+            if isinstance(element_obj, dgs_dev.ElmDsl):
                 element_reference_is_resolved = True
                 element_name = element_obj.loc_name
                 element_kind = "ElmDsl"
@@ -6951,7 +6934,7 @@ def extract_elmcomp_direct_instances(
                     blkdef=blkdef_by_id.get(element_obj.typ_id, None),
                     intmats=circuit.intmats,
                 )
-            elif isinstance(element_obj, ElmComp):
+            elif isinstance(element_obj, dgs_dev.ElmComp):
                 element_reference_is_resolved = True
                 element_name = element_obj.loc_name
                 element_kind = "ElmComp"
@@ -6961,7 +6944,7 @@ def extract_elmcomp_direct_instances(
                 else:
                     type_id = None
                 parameter_values = dict()
-            elif isinstance(element_obj, DGSElement):
+            elif isinstance(element_obj, dgs_dev.DGSElement):
                 # Physical pElm targets are provenance, not dynamic BlkDefs.
                 element_reference_is_resolved = True
                 element_name = element_obj.loc_name
@@ -6984,7 +6967,7 @@ def extract_elmcomp_direct_instances(
             type_id = None
             parameter_values = dict()
 
-        blkdef_obj: BlkDef | None = None
+        blkdef_obj: dgs_dev.BlkDef | None = None
         if type_id is not None:
             blkdef_obj = blkdef_by_id.get(type_id, None)
             if blkdef_obj is not None:
@@ -7282,7 +7265,7 @@ def extract_named_block_subgraph(
 
     _node_label: str
     for _node_label, node_id in ordered_node_ids:
-        sub_children.append(_build_block_from_parsed(result.parsed_blocks[node_id], shared_signals))
+        sub_children.append(build_block_from_parsed(result.parsed_blocks[node_id], shared_signals))
 
     for node_id in node_ids:
         if mode == BlockScopeMode.DownstreamOnly:
@@ -7295,7 +7278,7 @@ def extract_named_block_subgraph(
         else:
             pass
 
-    selected_runtime_block = _build_block_from_parsed(selected_block, shared_signals)
+    selected_runtime_block = build_block_from_parsed(selected_block, shared_signals)
 
     if mode == BlockScopeMode.InternalOnly:
         view_block = selected_runtime_block
@@ -7431,7 +7414,7 @@ def _extract_graphical_instance_tree(
         result: DgsRootBlockResult,
         selection: DgsBlockInstanceSelection,
         graphical_indexes: DgsGraphicalIndexes | None,
-        reference: BlkRef | None = None,
+        reference: dgs_dev.BlkRef | None = None,
         active_definition_ids: Tuple[str, ...] = tuple(),
         initialization: DgsGraphicalInitialization | None = None,
         instance_path: Tuple[str, ...] = tuple(),
@@ -7476,8 +7459,8 @@ def _extract_graphical_instance_tree(
     root_node_id: str = str(selection.instance_entry.type_id)
     explicit_component: set[str] = _graphic_connected_component(adjacency, root_node_id)
     has_boundary_cable: bool = any(
-        _normalize_dgs_pointer_id(signal.pnodfrom) == root_node_id
-        or _normalize_dgs_pointer_id(signal.pnodto) == root_node_id
+        normalize_dgs_pointer_id(signal.pnodfrom) == root_node_id
+        or normalize_dgs_pointer_id(signal.pnodto) == root_node_id
         for signal in circuit.blksigs)
     if len(explicit_component) <= 1 and not has_boundary_cable:
         # Formula leaves can have isMacro=1 too. Their equations must be built
@@ -7527,7 +7510,7 @@ def _extract_graphical_instance_tree(
         ElmCompInstanceEntry | None,
     ] = dict()
     nested_parameter_entries_by_type_id: Dict[str, ElmCompInstanceEntry] = dict()
-    if isinstance(selected_element_obj, ElmComp):
+    if isinstance(selected_element_obj, dgs_dev.ElmComp):
         nested_entries: List[ElmCompInstanceEntry] = (
             get_unambiguous_elmcomp_direct_instances(
                 entries=extract_elmcomp_direct_instances(
@@ -7542,7 +7525,7 @@ def _extract_graphical_instance_tree(
     else:
         pass
 
-    selected_runtime_block = _build_block_from_parsed(
+    selected_runtime_block = build_block_from_parsed(
         selection.parsed_block,
         dict(),
         parameter_values=selection.instance_entry.require_parameter_values(),
@@ -7586,7 +7569,7 @@ def _extract_graphical_instance_tree(
             )
         elif node_id == root_node_id:
             pass
-        elif isinstance(node_obj, BlkRef):
+        elif isinstance(node_obj, dgs_dev.BlkRef):
             if result.parsed_blocks.get(node_obj.typ_id, None) is None:
                 raise ValueError(
                     f"Graphical BlkRef {node_obj.ID} references missing "
@@ -7596,11 +7579,11 @@ def _extract_graphical_instance_tree(
                 pass
         elif isinstance(
                 node_obj,
-                (BlkSum, BlkDiv, BlkMul, BlkSwt, BlkFrom, BlkGoto),
+                (dgs_dev.BlkSum, dgs_dev.BlkDiv, dgs_dev.BlkMul, dgs_dev.BlkSwt, dgs_dev.BlkFrom, dgs_dev.BlkGoto),
         ):
             pass
         else:
-            if isinstance(node_obj, DGSElement):
+            if isinstance(node_obj, dgs_dev.DGSElement):
                 unsupported_child_kind: str = node_obj.element_type
             else:
                 unsupported_child_kind = "non-DGS object"
@@ -7622,7 +7605,7 @@ def _extract_graphical_instance_tree(
 
             if node_id == root_node_id:
                 pass
-            elif isinstance(node_obj, BlkRef):
+            elif isinstance(node_obj, dgs_dev.BlkRef):
                 parsed = result.parsed_blocks.get(node_obj.typ_id, None)
                 if parsed is None:
                     raise ValueError(
@@ -7685,7 +7668,7 @@ def _extract_graphical_instance_tree(
                     else:
                         pass
 
-                    lookup_tables: Dict[str, DgsLookupTable] = _resolve_graphical_child_lookup_tables(
+                    lookup_tables: Dict[str, DgsLookupTable] = resolve_graphical_child_lookup_tables(
                         reference=node_obj,
                         parsed_child=parsed,
                         instance_entry=instance_entry,
@@ -7703,7 +7686,7 @@ def _extract_graphical_instance_tree(
                         resolved_graphical_indexes, reference=node_obj, active_definition_ids=occurrence_path,
                         initialization=initialization, instance_path=instance_path + (node_id,))
                     if nested_tree is None:
-                        blk = _build_block_from_parsed(parsed, dict(), parameter_values=parameter_values, reference=node_obj,
+                        blk = build_block_from_parsed(parsed, dict(), parameter_values=parameter_values, reference=node_obj,
                                                        initialization=initialization, lookup_tables=lookup_tables,
                                                        instance_path=instance_path + (node_id,), host_scope=host_scope)
                     else:
@@ -7732,18 +7715,18 @@ def _extract_graphical_instance_tree(
                         )
                     )
                     child_node_ids.append(node_id)
-            elif isinstance(node_obj, BlkSum):
+            elif isinstance(node_obj, dgs_dev.BlkSum):
                 blk, input_specs, output_specs = _build_sum_block_from_graphic_node(node_obj, circuit)
                 child_blocks.append(blk)
                 child_blocks_by_node[node_id] = blk
                 child_input_index_by_connector[node_id] = (
-                    _build_sum_runtime_input_index_by_connector(
+                    build_sum_runtime_input_index_by_connector(
                         blk_sum=node_obj,
                         circuit=circuit,
                     )
                 )
                 child_node_ids.append(node_id)
-            elif isinstance(node_obj, (BlkDiv, BlkMul)):
+            elif isinstance(node_obj, (dgs_dev.BlkDiv, dgs_dev.BlkMul)):
                 arithmetic_input_index_by_connector: Dict[
                     Tuple[DgsGraphicalConnectorKind, int],
                     int,
@@ -7763,7 +7746,7 @@ def _extract_graphical_instance_tree(
                     arithmetic_input_index_by_connector
                 )
                 child_node_ids.append(node_id)
-            elif isinstance(node_obj, BlkSwt):
+            elif isinstance(node_obj, dgs_dev.BlkSwt):
                 switch_input_index_by_connector: Dict[
                     Tuple[DgsGraphicalConnectorKind, int],
                     int,
@@ -7783,10 +7766,10 @@ def _extract_graphical_instance_tree(
                     switch_input_index_by_connector
                 )
                 child_node_ids.append(node_id)
-            elif isinstance(node_obj, (BlkFrom, BlkGoto)):
+            elif isinstance(node_obj, (dgs_dev.BlkFrom, dgs_dev.BlkGoto)):
                 pass
             else:
-                if isinstance(node_obj, DGSElement):
+                if isinstance(node_obj, dgs_dev.DGSElement):
                     unsupported_child_kind: str = node_obj.element_type
                 else:
                     unsupported_child_kind = "non-DGS object"
@@ -7800,7 +7783,7 @@ def _extract_graphical_instance_tree(
     if initialization.bindings is not None:
         operator_id: str
         for operator_id in child_node_ids:
-            if isinstance(node_by_id.get(operator_id, None), (BlkSum, BlkDiv, BlkMul, BlkSwt)):
+            if isinstance(node_by_id.get(operator_id, None), (dgs_dev.BlkSum, dgs_dev.BlkDiv, dgs_dev.BlkMul, dgs_dev.BlkSwt)):
                 operator_block: Block = child_blocks_by_node[operator_id]
                 connector: Tuple[DgsGraphicalConnectorKind, int]
                 runtime_index: int
@@ -7863,8 +7846,8 @@ def _extract_graphical_instance_tree(
     # are bound once every cable and parent inc() dependency has its final UID.
     for node_id in child_node_ids:
         internal_reference: object = node_by_id.get(node_id, None)
-        if isinstance(internal_reference, BlkRef):
-            _bind_graphical_reference_internals(
+        if isinstance(internal_reference, dgs_dev.BlkRef):
+            bind_graphical_reference_internals(
                 reference=internal_reference,
                 child_path=instance_path + (node_id,),
                 parsed_child=result.parsed_blocks[internal_reference.typ_id],
@@ -7873,7 +7856,7 @@ def _extract_graphical_instance_tree(
                 parent_block=selected_runtime_block,
                 initialization=initialization,
             )
-            _bind_graphical_reference_states(
+            bind_graphical_reference_states(
                 reference=internal_reference,
                 child_path=instance_path + (node_id,),
                 parsed_child=result.parsed_blocks[internal_reference.typ_id],

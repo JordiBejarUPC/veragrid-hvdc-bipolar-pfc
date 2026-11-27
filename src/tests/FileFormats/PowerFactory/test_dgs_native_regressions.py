@@ -3,14 +3,24 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 """Regression evidence for native equipment and composite interfaces."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import ElmCompInstanceEntry
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_block
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_model_workflow import NativeDgsEquipmentKind, NativeDgsEquipmentPlan, construct_native_dgs_equipment
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import apply_composite_child_interface_if_missing
+from VeraGridEngine.IO.dgs.parser.graphical.dgs_graphical_interfaces import blk_sum_slot_mode
+
+
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 from pathlib import Path
 import math
 import pytest
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
-    _apply_composite_child_interface_if_missing)
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_block
+
+
 
 DATA = Path(__file__).resolve().parents[2] / 'data/grids/DGS'
 
@@ -18,7 +28,7 @@ DATA = Path(__file__).resolve().parents[2] / 'data/grids/DGS'
 def test_output_only_child_exposes_composite_output():
     output = Var('signal')
     root = Block(name='root', children=[Block(name='source', out_vars=[output])])
-    _apply_composite_child_interface_if_missing(root)
+    apply_composite_child_interface_if_missing(root)
     assert root.in_vars == []
     assert [v.uid for v in root.out_vars] == [output.uid]
 
@@ -28,7 +38,7 @@ def test_internal_output_does_not_hide_unrelated_public_output():
     source = Block(name='source', in_vars=[incoming], out_vars=[internal, external])
     sink = Block(name='sink', in_vars=[internal])
     root = Block(name='root', children=[source, sink])
-    _apply_composite_child_interface_if_missing(root)
+    apply_composite_child_interface_if_missing(root)
     assert [v.uid for v in root.out_vars] == [external.uid]
 
 
@@ -59,16 +69,16 @@ def test_genstat_angle_lag_matches_analytic_step_derivative():
 
 
 def _genstat_plan(source):
-    from VeraGridEngine.IO.dgs.dgs_to_blocks import ElmCompInstanceEntry
-    from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import NativeDgsEquipmentPlan, NativeDgsEquipmentKind
+    pass
+    pass
     entry = ElmCompInstanceEntry('slot', 'generator', source.ID, source.loc_name,
                                  'ElmGenstat', 0, None, None)
     return NativeDgsEquipmentPlan(NativeDgsEquipmentKind.StaticGenerator, entry)
 
 
 def _construct_genstat(delay_flag, delay=.02, mode=1):
-    from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-    from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import construct_native_dgs_equipment
+    pass
+    pass
     from VeraGridEngine.Devices.Injections.generator import Generator
     source = DgsCircuit()
     source.parse_dgs(str(DATA / 'native_equipment_options_pf2024/genstat_base.dgs'))
@@ -98,8 +108,8 @@ def test_controlled_genstat_does_not_silently_use_wrong_source_equations(mode):
     ('genstat_delay_base.dgs', 0, .01), ('genstat_delay_on.dgs', 1, .01),
     ('genstat_delay_20ms.dgs', 0, .02)])
 def test_native_delay_exports_preserve_enable_flag_and_time(filename, flag, delay):
-    from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-    from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import construct_native_dgs_equipment
+    pass
+    pass
     from VeraGridEngine.Devices.Injections.generator import Generator
     source = DgsCircuit()
     source.parse_dgs(str(DATA / 'native_equipment_options_pf2024' / filename))
@@ -116,10 +126,9 @@ def test_voltage_source_requires_exported_series_reactor_data():
 
 
 def test_missing_active_sum_columns_preserve_native_subtraction():
-    from VeraGridEngine.IO.dgs.dgs_objects import BlkSum
-    from VeraGridEngine.IO.dgs.dgs_to_blocks import _blk_sum_slot_mode
-    block=BlkSum.parse_line('sum;0;1;2;0',{'FID':0,'iInput0':1,'iInput1':2,'iInput2':3,'iInput3':4})
+    pass
+    block=dgs_dev.BlkSum.parse_line('sum;0;1;2;0',{'FID':0,'iInput0':1,'iInput1':2,'iInput2':3,'iInput3':4})
     assert block.iInput1_act is None
-    assert [_blk_sum_slot_mode(block,i) for i in range(4)]==[0,1,2,0]
+    assert [blk_sum_slot_mode(block,i) for i in range(4)]==[0,1,2,0]
     block.iInput1_act=0
-    assert _blk_sum_slot_mode(block,1)==0
+    assert blk_sum_slot_mode(block,1)==0

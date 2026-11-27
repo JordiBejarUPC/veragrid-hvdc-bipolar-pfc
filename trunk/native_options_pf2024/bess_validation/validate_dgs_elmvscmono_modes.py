@@ -1,5 +1,9 @@
 """Check native ElmVscmono mode evidence and safe RMS model selection."""
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 import csv
 import hashlib
 import json
@@ -10,7 +14,7 @@ import pytest
 
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DynamicSimulationMode
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from trunk.power_factory_validation.dgs_contract_variants.compare_exports import read_rows_by_path
 

@@ -1199,7 +1199,7 @@ from VeraGridEngine.Templates.basic_block_runtime import (
     LookupArraySplineRuntimeTemplate,
     LookupMatrixLinearRuntimeTemplate,
     LookupMatrixSplineRuntimeTemplate,
-    _build_clipped_lookup_expression,
+    build_clipped_lookup_expression,
     _build_unclipped_lookup_expression,
     _validate_lookup_points,
     build_inverse_lookup_array_linear_runtime_template,

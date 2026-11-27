@@ -1,4 +1,8 @@
 """Exercise native exports through the production import, power-flow and RMS paths."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 import csv
 import hashlib
 import json
@@ -15,7 +19,7 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template
 from VeraGridEngine.enumerations import DynamicSimulationMode, RmsInitializationMethod
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType as Ref
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae

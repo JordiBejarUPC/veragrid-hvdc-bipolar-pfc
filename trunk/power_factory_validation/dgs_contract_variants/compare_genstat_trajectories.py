@@ -5,6 +5,10 @@ Both absolute signals and disturbance-minus-baseline responses are compared.
 Native duplicate event timestamps are reduced to their final (post-event) row.
 """
 from __future__ import annotations
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 import argparse
 import csv
 import hashlib
@@ -33,7 +37,7 @@ def run_veragrid(directory, case, mode, output, step, fault_meter_kcl=False, leg
     from VeraGridEngine.basic_structures import Logger
     from VeraGridEngine.Devices.Events.rms_event import RmsEvent
     from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
-    from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+    pass
     from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
     from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
     from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae

@@ -1,5 +1,10 @@
 """Extract experimentally identified objects and scalar attributes from PFD files."""
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.devices.dgs_events import DgsEventDeclaration, DgsEventKind, get_dgs_event_kind
+
+
+
 import argparse
 from collections import Counter
 import csv
@@ -17,14 +22,14 @@ import zlib
 
 from cryptography.hazmat.decrepit.ciphers.algorithms import TripleDES
 from cryptography.hazmat.primitives.ciphers import Cipher, modes
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit, DgsUnmappedObject
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsUnmappedObject
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.IO.dgs.dgs_events import DgsEventDeclaration, DgsEventKind, get_dgs_event_kind
-from VeraGridEngine.IO.dgs.dgs_objects import SetDataext, ComRel3, TriTime, VisBitmap, VisDefcrv, TypLodwecc, TriCont, ComBoundary, EvtTap, VisBdia, VisDraw, VisDrawpq, VisEigen, VisFft, VisGrfnet, VisHrm, VisMagndiffplt, VisModbar, VisModphasor, VisOcplot, VisPath, VisPcompdiffplt, VisPdc, VisPlottz, VisSweepplot, VisSwitch, VisText, VisVec, VisVsag, IntSwitching, VisCursor, ComArcreport, ComStatsim, ComRndest, ComSto, ComAuditreport, SetFeedertools, SetScenariosel, ComNntrain, IntDislm, SetChavec, SetVariable, IntSsfolder, ComAddlabel, ComAddon, ComCntreport, ComDiffoutage, ComSeteval, ComShctrace, ComVsag, SetTransf, TypFrl, TypFlicker, ComCk, ComCoordreport, ComFeedertool, ComFreqresp, ComProtreport, ComShcsweep
-from VeraGridEngine.IO.dgs.dgs_objects import ComDpl, ComPython, PltVectorplot, PltEigenmode, PltComplexdata, PltEigenvalues, IntVersion, ComGrp, ComHeatmap, ComInterfconf, ComLoadsnapshot, ComModres, ComSgllayout, ComCosim, ComCosimsetup, SetColours, SetColscheme, ComIdent, FunDistest, IntTrigger, VisMeas, VisValue, VisXvalue, VisPlot2, ComPfdexport, ComExppsse, DgsOption, SetVilytpage, IntFont, IntColpalette, ElmCompare, IntDvar, ElmFrl, ElmFile, ComPrjdiff, ComDsl2mod, SetPrj, IntNetworkFolder, TypAsm, ElmShntctrl, ComSh, SetTabgroup, SetDesktop, ComDocu, ComDiff, ComStepres, ComNew, ComReset, ComEd, SetTime, ComPfdimport, ComWr, ComHldf, ComMod, IntVec, ComNmink, ComDbupd, ComHist, ComFsweep, ComVstab, ComOpf, ComSimoutage, ComImport, ComCheck, ComCheckctrl, ComSet, ComExport, ComReport, ComRes, GrpPage, IntDplmap, IntDplvec, IntPlot, SetDeskpage, ComInc, ComStep, ComEcho, ComShc, ComSim, DGSElement, ElmCabsys, ElmClock, ElmFolder, TypLodind, ChaScalar, IntFaultgrp, RelFdetalst, TypFdetalst, RelFdetaegalst, TypFdetaegalst, SetTrigger, ElmRec, TypRec, ElmDcu, ElmPco__2, ElmPmu__1, ElmPmu__17, ElmPco__4, ElmPco__17, ElmPmu__6, ElmVco__1, IntPrj, IntScenario, IntAcscheme, IntEvtshc, IntScn, IntCase, ElmSecctrl, ElmMut, ElmOperator, IntViewbookmark, SetAutofilter, ElmNet, ElmPvsys, ElmRes, ElmSubstat, ElmTerm, IntPrjfolder, IntRunarrange, IntSubset, IntMat, IntQlim, IntQpcurve, IntSym, IntThrating, TriFreq, TypCab, TypCabmult, TypCabsys, TypHmccur, VisLegend, VisButton
-from VeraGridEngine.IO.dgs.dgs_objects import ComPsse, ComBalance
-from VeraGridEngine.IO.dgs.dgs_objects import PfdShuntConnection, PfdShuntNeutral, PfdCableCoreMaterial, PfdCableSheathMaterial, PfdCableInputMode, PfdCableCoreShape
-from VeraGridEngine.IO.dgs.dgs_objects import ElmTow, TypTow, TypTr2, TypTr3, TypSym, ElmSym, ElmAsm, ElmStactrl, ElmLne, ElmScap, ElmSind, ElmShnt, ElmTr2, ElmGenstat, BlkDef, ElmBoundary, ElmRelay, ElmComp, ElmMdl, TypMdl, ElmVac, ElmValve, ChaVec, ChaMat, TriDisc, TypChatoc, TypCt, TypVt, TypAsmo, TypSwitch, ComCimexp, ComFrequency, ComFmuexport
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
+
+
 
 
 def des_permute(value: int, size: int, table: tuple[int, ...]) -> int:
@@ -327,14 +332,14 @@ def pfd_cable_core_properties(material_code: float | None, shape: str | None, in
     :return: Resistivity in micro-ohm centimetres and resistance in ohm per kilometre, or None.
     """
     # shortcut: other materials and layouts remain unresolved until verified against native exports.
-    if (shape != PfdCableCoreShape.Compact or input_mode != PfdCableInputMode.ObservedCompactMode
+    if (shape != dgs_dev.DgsCableCoreShape.Compact or input_mode != dgs_dev.DgsCableInputMode.ObservedCompactMode
             or custom_resistivity != 0 or inner_diameter != 0 or diameter is None or filling_factor is None
             or not math.isfinite(diameter) or not math.isfinite(filling_factor)
             or diameter <= 0 or not 0 < filling_factor <= 100):
         return None
-    elif material_code == PfdCableCoreMaterial.Copper:
+    elif material_code == dgs_dev.DgsCableCoreMaterial.Copper:
         resistivity: float = 1.7241
-    elif material_code == PfdCableCoreMaterial.Aluminium:
+    elif material_code == dgs_dev.DgsCableCoreMaterial.Aluminium:
         resistivity = 2.8264
     else:
         return None
@@ -355,12 +360,12 @@ def pfd_cable_sheath_resistivity(material_code: float | None, stored_resistivity
     :param custom_resistivity: Stored custom resistivity selection.
     :return: Verified sheath resistivity, or None for other material settings.
     """
-    if (shape != PfdCableCoreShape.Compact or input_mode != PfdCableInputMode.ObservedCompactMode
+    if (shape != dgs_dev.DgsCableCoreShape.Compact or input_mode != dgs_dev.DgsCableInputMode.ObservedCompactMode
             or custom_resistivity != 0 or stored_resistivity is None or not math.isfinite(stored_resistivity)):
         return None
-    elif material_code == PfdCableSheathMaterial.Aluminium:
+    elif material_code == dgs_dev.DgsCableSheathMaterial.Aluminium:
         expected: float = 2.84
-    elif material_code == PfdCableSheathMaterial.Copper:
+    elif material_code == dgs_dev.DgsCableSheathMaterial.Copper:
         expected = 1.7241
     else:
         return None
@@ -385,8 +390,8 @@ def pfd_cable_outer_diameter(attributes: dict[str, Any], insulation: list[float]
     inner_diameter: float | None = attributes.get("diaTube", None)
     sheath_thickness: float | None = attributes.get("thSht", None)
     sheath_present: int | None = attributes.get("has_sht", None)
-    if (attributes.get("typCon", None) != PfdCableCoreShape.Compact
-            or attributes.get("iopt_treated", None) != PfdCableInputMode.ObservedCompactMode
+    if (attributes.get("typCon", None) != dgs_dev.DgsCableCoreShape.Compact
+            or attributes.get("iopt_treated", None) != dgs_dev.DgsCableInputMode.ObservedCompactMode
             or attributes.get("has_ins2", None) != 1 or attributes.get("has_ins3", None) != 1
             or any(attributes.get(name, None) != 0 for name in absent)
             or sheath_present not in (0, 1) or inner_diameter != 0 or len(insulation) < 2
@@ -400,7 +405,7 @@ def pfd_cable_outer_diameter(attributes: dict[str, Any], insulation: list[float]
         return diameter + 2.0 * insulation[0]
 
 
-def pfd_shunt_neutral(ignd: int | None, iintgnd: int | None) -> PfdShuntNeutral | None:
+def pfd_shunt_neutral(ignd: int | None, iintgnd: int | None) -> dgs_dev.DgsShuntNeutral | None:
     """Resolve native star-point codes for the verified grounding settings.
 
     :param ignd: Stored grounding selection.
@@ -408,14 +413,14 @@ def pfd_shunt_neutral(ignd: int | None, iintgnd: int | None) -> PfdShuntNeutral 
     :return: DGS star-point code, or None for an unsupported combination.
     """
     if iintgnd == 0 and ignd in (0, 1):
-        return PfdShuntNeutral.Grounded
+        return dgs_dev.DgsShuntNeutral.Grounded
     elif iintgnd == 0 and ignd == 2:
-        return PfdShuntNeutral.Neutral
+        return dgs_dev.DgsShuntNeutral.Neutral
     else:
         return None
 
 
-def pfd_shunt_connection(systp: int | None, nshph: int | None, capsa: str | None) -> PfdShuntConnection | None:
+def pfd_shunt_connection(systp: int | None, nshph: int | None, capsa: str | None) -> dgs_dev.DgsShuntConnection | None:
     """Identify verified three-phase AC connections from stored fields.
 
     :param systp: Stored system type.
@@ -425,11 +430,11 @@ def pfd_shunt_connection(systp: int | None, nshph: int | None, capsa: str | None
     """
     if systp == 0 and nshph == 3:
         if capsa == "D":
-            return PfdShuntConnection.ThreePhaseDelta
+            return dgs_dev.DgsShuntConnection.ThreePhaseDelta
         elif capsa == "Y":
-            return PfdShuntConnection.ThreePhaseStar
+            return dgs_dev.DgsShuntConnection.ThreePhaseStar
         elif capsa == "YN":
-            return PfdShuntConnection.ThreePhaseNeutralStar
+            return dgs_dev.DgsShuntConnection.ThreePhaseNeutralStar
         else:
             return None
     else:
@@ -1695,7 +1700,7 @@ def read_electrical_matrix_data(data: bytes, start: int, size: int, schema: Sche
     else:
         fields: list[Field] = [field for field in schema.fields if field.kind >= 300]
     if schema.name == "ElmPvsys":
-        expected: list[tuple[str, int]] = [(name, kind) for name, kind, width in ElmPvsys.pfd_field_layout if kind >= 300]
+        expected: list[tuple[str, int]] = [(name, kind) for name, kind, width in dgs_dev.ElmPvsys.pfd_field_layout if kind >= 300]
     elif schema.name == "IntMat":
         expected = [("M", 301), ("RowLabels", 302), ("ColLabels", 302),
                                            ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
@@ -1738,7 +1743,7 @@ def read_electrical_matrix_data(data: bytes, start: int, size: int, schema: Sche
     elif schema.name == "TypCabmult":
         expected = [(name, 300) for name in ("materialCond", "materialCond_c", "materialIns", "materialIns_c")]
         expected.append(("Polar_c", 301))
-        expected.extend((name, 302) for name in TypCabmult.text_names)
+        expected.extend((name, 302) for name in dgs_dev.TypCabmult.text_names)
         expected.extend((("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
                          ("FreqChar", 400), ("doc_id", 400), ("charact", 500)))
     elif schema.name == "IntAcscheme":
@@ -2173,9 +2178,9 @@ def read_electrical_matrix_data(data: bytes, start: int, size: int, schema: Sche
         expected = [("scale", 300), ("desc", 302), ("dataExtBlob", 303), ("root_id", 400),
                     ("fold_id", 400), ("charact", 500)]
     elif schema.name == "TypHmccur":
-        expected = [(name, 300) for name in TypHmccur.vector_names]
+        expected = [(name, 300) for name in dgs_dev.TypHmccur.vector_names]
         expected.append(("k012mat", 301))
-        expected.extend((name, 302) for name in TypHmccur.text_names)
+        expected.extend((name, 302) for name in dgs_dev.TypHmccur.text_names)
         expected.extend((("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
                          ("doc_id", 400), ("charact", 500)))
     else:
@@ -2523,7 +2528,7 @@ def read_typcabmult_fixed_arrays(data: bytes, start: int, size: int,
         fields: dict[str, Field] = {field.name: field for field in schema.fields if field.kind == 202}
         result: dict[str, list[float]] = dict()
     three_layer_fields: set[str] = {"thIns", "rho", "my", "epsr", "tand", "rhoT", "rhoT_c", "Cf", "ralpha"}
-    for name in TypCabmult.vector_names[:24]:
+    for name in dgs_dev.TypCabmult.vector_names[:24]:
         field: Field | None = fields.get(name, None)
         expected_width: int = 3 if name in three_layer_fields else 2
         if field is None or field.width != expected_width or field.offset < 0 or field.offset + 4 * expected_width > size:
@@ -2578,11 +2583,11 @@ def read_load_shedding_type(data: bytes, start: int, size: int, schema: Schema) 
     """
     fields: dict[str, Any] | None = read_electrical_type_data(data, start, size, schema)
     arrays: list[Field] = [field for field in schema.fields if field.kind == 202]
-    fixed: set[str] = {prop.name for prop in TypFrl.properties_list}
+    fixed: set[str] = {prop.name for prop in dgs_dev.TypFrl.properties_list}
     fixed.difference_update(("ID", "fold_id", "root_id", "doc_id"))
     actual: set[str] = {field.name for field in schema.fields if field.kind < 300 and field.kind != 202}
     if (schema.name != "TypFrl" or fields is None or fixed != actual
-            or [(field.name, field.width) for field in arrays] != [(name, 5) for name in TypFrl.vector_names]
+            or [(field.name, field.width) for field in arrays] != [(name, 5) for name in dgs_dev.TypFrl.vector_names]
             or not all(field.offset >= 0 and field.offset + 20 <= size for field in arrays)):
         return None
     else:
@@ -2619,7 +2624,7 @@ def read_electrical_type_data(data: bytes, start: int, size: int, schema: Schema
         expected.extend((("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
                          ("doc_id", 400), ("pStoch", 400), ("charact", 500)))
     elif schema.name == "TypFlicker":
-        expected = [(name, 300) for name in TypFlicker.vector_names]
+        expected = [(name, 300) for name in dgs_dev.TypFlicker.vector_names]
         expected.extend((name, 302) for name in names)
         expected.extend((("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
                          ("doc_id", 400), ("charact", 500)))
@@ -2641,7 +2646,7 @@ def read_electrical_type_data(data: bytes, start: int, size: int, schema: Schema
         end: int = start + size
         result: dict[str, Any] = dict()
     if schema.name in ("TypVtsec", "TypFlicker"):
-        vector_names: tuple[str, ...] = ("sectaps",) if schema.name == "TypVtsec" else TypFlicker.vector_names
+        vector_names: tuple[str, ...] = ("sectaps",) if schema.name == "TypVtsec" else dgs_dev.TypFlicker.vector_names
         for vector_name in vector_names:
             if cursor + 4 > end:
                 return None
@@ -3759,11 +3764,11 @@ def read_model_type(data: bytes, start: int, size: int, schema: Schema,
     """
     fields: list[Field] = [field for field in schema.fields if field.kind >= 300]
     fixed_arrays: list[Field] = [field for field in schema.fields if field.kind in (201, 202)]
-    scalar_names: set[str] = {prop.name for prop in TypMdl.properties_list}
-    expected: list[tuple[str, int]] = [(name, 300) for name in TypMdl.pfd_vector_names]
-    expected.extend((name, 302) for name in TypMdl.pfd_scalar_text_names)
-    expected.extend((name, 306) for name in TypMdl.pfd_text_vector_names)
-    expected.extend((name, 307) for name in TypMdl.pfd_path_names)
+    scalar_names: set[str] = {prop.name for prop in dgs_dev.TypMdl.properties_list}
+    expected: list[tuple[str, int]] = [(name, 300) for name in dgs_dev.TypMdl.pfd_vector_names]
+    expected.extend((name, 302) for name in dgs_dev.TypMdl.pfd_scalar_text_names)
+    expected.extend((name, 306) for name in dgs_dev.TypMdl.pfd_text_vector_names)
+    expected.extend((name, 307) for name in dgs_dev.TypMdl.pfd_path_names)
     expected.extend((("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("configScript", 400),
                      ("blockTypeRef", 401), ("charact", 500), ("contents", 500)))
     if (start < 0 or size < 0 or start > len(data) or size > len(data) - start or not fields
@@ -5062,7 +5067,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
             class_name = "ElmPhi"
         else:
             pass
-        element_class: type[DGSElement] | None = circuit.ELEMENT_CLASS_BY_KIND.get(class_name, None)
+        element_class: type[dgs_dev.DGSElement] | None = circuit.ELEMENT_CLASS_BY_KIND.get(class_name, None)
         event_kind: DgsEventKind | None = get_dgs_event_kind(class_name)
         if event_kind is not None:
             event_start: int = record["offset"]
@@ -5349,7 +5354,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
             else:
                 pass
             option_raw: bytes | None = None
-            if class_name.startswith("Opt") and issubclass(element_class, DgsOption):
+            if class_name.startswith("Opt") and issubclass(element_class, dgs_dev.DgsOption):
                 option_start: int = record["offset"]
                 option_size: int = struct.unpack_from("<I", data, option_start - 4)[0]
                 option_schema: Schema = schemas[record["class_id"]]
@@ -5457,11 +5462,11 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                             pass
                     else:
                         pass
-                if (colours_fields is not None and colours_kinds in (SetColours.pfd_field_kinds, SetColours.pfd_legacy_field_kinds)
+                if (colours_fields is not None and colours_kinds in (dgs_dev.SetColours.pfd_field_kinds, dgs_dev.SetColours.pfd_legacy_field_kinds)
                         and colours_array_fields == [("tripcol", 201, 6), ("iBBCol", 201, 6), ("triprg", 202, 5)]
                         and set(colours_arrays) == {"tripcol", "iBBCol", "triprg"}):
                     for name, value in colours_fields.items():
-                        if name in SetColours.vector_names or name == "pBoundary":
+                        if name in dgs_dev.SetColours.vector_names or name == "pBoundary":
                             attributes[f"{name}:SIZEROW"] = len(value)
                             for index, item in enumerate(value):
                                 attributes[f"{name}:{index}"] = item if item is not None else ""
@@ -5485,7 +5490,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                 graphics_fields: dict[str, Any] | None = read_electrical_matrix_data(data, graphics_start, graphics_size, graphics_schema)
                 graphics_kinds: list[tuple[str, int]] = [(field.name, field.kind) for field in graphics_schema.fields]
                 graphics_layout_valid: bool = graphics_kinds == element_class.pfd_field_kinds
-                if class_name == "ComSgllayout" and graphics_kinds == ComSgllayout.pfd_new_field_kinds:
+                if class_name == "ComSgllayout" and graphics_kinds == dgs_dev.ComSgllayout.pfd_new_field_kinds:
                     graphics_layout_valid = True
                 else:
                     pass
@@ -5586,7 +5591,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                 switching_schema: Schema = schemas[record["class_id"]]
                 switching_fields: dict[str, Any] | None = read_electrical_matrix_data(
                     data, switching_start, switching_size, switching_schema)
-                if switching_fields is not None and [(field.name, field.kind) for field in switching_schema.fields] == IntSwitching.pfd_field_kinds:
+                if switching_fields is not None and [(field.name, field.kind) for field in switching_schema.fields] == dgs_dev.IntSwitching.pfd_field_kinds:
                     matrix: list[list[float]] = switching_fields.pop("MyMatrix")
                     attributes["MyMatrix:SIZEROW"] = len(matrix)
                     for row_index, row in enumerate(matrix):
@@ -5673,7 +5678,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                 tritime_size: int = struct.unpack_from("<I", data, tritime_start - 4)[0]
                 tritime_schema: Schema = schemas[record["class_id"]]
                 tritime_fields: dict[str, Any] | None = read_electrical_matrix_data(data, tritime_start, tritime_size, tritime_schema)
-                if tritime_fields is not None and [(field.name, field.kind) for field in tritime_schema.fields] == TriTime.pfd_field_kinds:
+                if tritime_fields is not None and [(field.name, field.kind) for field in tritime_schema.fields] == dgs_dev.TriTime.pfd_field_kinds:
                     for name, value in tritime_fields.items():
                         if isinstance(value, list):
                             attributes[f"{name}:SIZEROW"] = len(value)
@@ -5695,7 +5700,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                 reliability_fields: dict[str, Any] | None = read_electrical_matrix_data(
                     data, reliability_start, reliability_size, reliability_schema)
                 arrays: list[Field] = [field for field in reliability_schema.fields if field.kind == 201]
-                if (reliability_fields is not None and [(field.name, field.kind) for field in reliability_schema.fields] == ComRel3.pfd_field_kinds
+                if (reliability_fields is not None and [(field.name, field.kind) for field in reliability_schema.fields] == dgs_dev.ComRel3.pfd_field_kinds
                         and len(arrays) == 1 and arrays[0].name == "restoration" and arrays[0].width == 3
                         and arrays[0].offset >= 0 and arrays[0].offset + 12 <= reliability_size):
                     values: tuple[int, ...] = struct.unpack_from("<3i", data, reliability_start + arrays[0].offset)
@@ -5717,7 +5722,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                 external_data_schema: Schema = schemas[record["class_id"]]
                 external_data_fields: tuple[bytes, str | None] | None = read_external_data_manager(
                     data, external_data_start, external_data_size, external_data_schema)
-                fixed: set[str] = {prop.name for prop in SetDataext.properties_list}
+                fixed: set[str] = {prop.name for prop in dgs_dev.SetDataext.properties_list}
                 fixed.difference_update(("ID", "fold_id", "root_id"))
                 actual: set[str] = {field.name for field in external_data_schema.fields if field.kind < 300}
                 if external_data_fields is not None and fixed == actual:
@@ -5746,7 +5751,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                                                          4 if field.kind in (101, 102) else 8) <= photovoltaic_variable_start
                     for field in photovoltaic_fixed)
                 if (photovoltaic_fields is not None and photovoltaic_bounds_valid
-                        and [(field.name, field.kind, field.width) for field in photovoltaic_schema.fields] == ElmPvsys.pfd_field_layout
+                        and [(field.name, field.kind, field.width) for field in photovoltaic_schema.fields] == dgs_dev.ElmPvsys.pfd_field_layout
                         and all(field.name in record["attributes"] for field in photovoltaic_fixed)):
                     for name, value in photovoltaic_fields.items():
                         if isinstance(value, list):
@@ -5867,7 +5872,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                     pass
                 if vector_command_fields is not None and vector_layout_valid:
                     for name, value in vector_command_fields.items():
-                        if name in ("V", "tabSet", "pSelGen", "pcap", "sSubstTyp", "sSiteTypes", "colours", "versionExport", "g_objects", "versionVersion", "cbFileExports", "fileNames", "tmpVals", "imode", "init", "imode_ldf", "init_ldf", "pelm", "pelm_ldf") or (class_name == "ComCosim" and name in ComCosim.numeric_names + ComCosim.reference_names) or (class_name == "ComCosimsetup" and name in ComCosimsetup.numeric_names + ComCosimsetup.reference_names):
+                        if name in ("V", "tabSet", "pSelGen", "pcap", "sSubstTyp", "sSiteTypes", "colours", "versionExport", "g_objects", "versionVersion", "cbFileExports", "fileNames", "tmpVals", "imode", "init", "imode_ldf", "init_ldf", "pelm", "pelm_ldf") or (class_name == "ComCosim" and name in dgs_dev.ComCosim.numeric_names + dgs_dev.ComCosim.reference_names) or (class_name == "ComCosimsetup" and name in dgs_dev.ComCosimsetup.numeric_names + dgs_dev.ComCosimsetup.reference_names):
                             attributes[f"{name}:SIZEROW"] = len(value)
                             for index, item in enumerate(value):
                                 attributes[f"{name}:{index}"] = item if item is not None else ""
@@ -6158,15 +6163,15 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                     data, harmonic_start, harmonic_size, harmonic_schema)
                 if harmonic_fields is not None:
                     # Clear the fallback only when the fixed fields are also represented and bounded.
-                    harmonic_fixed: set[str] = {prop.name for prop in TypHmccur.properties_list}
+                    harmonic_fixed: set[str] = {prop.name for prop in dgs_dev.TypHmccur.properties_list}
                     harmonic_fixed.difference_update(("ID", "fold_id", "root_id", "doc_id"))
                     harmonic_actual: set[str] = {field.name for field in harmonic_schema.fields if field.kind < 300}
                     harmonic_variable_start: int = next((field.offset for field in harmonic_schema.fields
                                                          if field.kind >= 300), -1)
                     harmonic_fixed_valid: bool = all(
-                        field.name in TypHmccur.properties
-                        and ((field.kind == 200 and TypHmccur.properties[field.name].dgs_type.startswith("a"))
-                             or (field.kind in (101, 104) and TypHmccur.properties[field.name].dgs_type.startswith("i")))
+                        field.name in dgs_dev.TypHmccur.properties
+                        and ((field.kind == 200 and dgs_dev.TypHmccur.properties[field.name].dgs_type.startswith("a"))
+                             or (field.kind in (101, 104) and dgs_dev.TypHmccur.properties[field.name].dgs_type.startswith("i")))
                         and field.offset >= 0
                         and field.offset + (field.width + 1 if field.kind == 200 else
                                             4 if field.kind == 101 else 8) <= harmonic_variable_start
@@ -6179,7 +6184,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                         harmonic_raw = None
                     else:
                         harmonic_type_invalid += 1
-                    for name in TypHmccur.vector_names:
+                    for name in dgs_dev.TypHmccur.vector_names:
                         harmonic_vector: list[float] = harmonic_fields[name]
                         attributes[f"{name}:SIZEROW"] = len(harmonic_vector)
                         for index, value in enumerate(harmonic_vector):
@@ -6190,7 +6195,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                     for row_index, row in enumerate(harmonic_matrix):
                         for column_index, value in enumerate(row):
                             attributes[f"k012mat:{row_index}:{column_index}"] = value
-                    for name in TypHmccur.text_names:
+                    for name in dgs_dev.TypHmccur.text_names:
                         attributes[name] = harmonic_fields[name]
                     for name in ("root_id", "doc_id"):
                         harmonic_reference: Any = harmonic_fields.get(name, None)
@@ -6209,18 +6214,18 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                 symbol_schema: Schema = schemas[record["class_id"]]
                 symbol_fields: dict[str, Any] | None = read_symbol_data(
                     data, symbol_start, symbol_size, symbol_schema, known_reference_ids)
-                symbol_fixed: set[str] = {prop.name for prop in IntSym.properties_list}
+                symbol_fixed: set[str] = {prop.name for prop in dgs_dev.IntSym.properties_list}
                 symbol_fixed.difference_update(field.name for field in symbol_schema.fields if field.kind >= 300)
                 symbol_fixed.difference_update(("ID", "fold_id", "root_id"))
                 symbol_actual: set[str] = {field.name for field in symbol_schema.fields if field.kind < 300 and field.kind != 202}
                 symbol_arrays: list[tuple[str, int, int]] = [(field.name, field.kind, field.width)
                                                                for field in symbol_schema.fields if field.kind in (201, 202)]
                 symbol_types_valid: bool = all(
-                    (field.kind == 200 and IntSym.properties[field.name].dgs_type.startswith("a"))
-                    or (field.kind in (101, 104) and IntSym.properties[field.name].dgs_type.startswith("i"))
-                    or (field.kind in (102, 103) and IntSym.properties[field.name].dgs_type.startswith("r"))
+                    (field.kind == 200 and dgs_dev.IntSym.properties[field.name].dgs_type.startswith("a"))
+                    or (field.kind in (101, 104) and dgs_dev.IntSym.properties[field.name].dgs_type.startswith("i"))
+                    or (field.kind in (102, 103) and dgs_dev.IntSym.properties[field.name].dgs_type.startswith("r"))
                     for field in symbol_schema.fields if field.kind < 300 and field.kind != 202
-                    and field.name in IntSym.properties)
+                    and field.name in dgs_dev.IntSym.properties)
                 symbol_variable_start: int = next((field.offset for field in symbol_schema.fields if field.kind >= 300), -1)
                 symbol_fixed_bounds_valid: bool = all(
                     field.offset >= 0 and field.offset + (field.width + 1 if field.kind == 200 else
@@ -6256,17 +6261,17 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                     data, multicore_start, multicore_size, multicore_schema)
                 if multicore_fields is not None and multicore_arrays is not None:
                     # Validate the complete source schema before discarding its fallback payload.
-                    multicore_fixed: set[str] = {prop.name for prop in TypCabmult.properties_list}
+                    multicore_fixed: set[str] = {prop.name for prop in dgs_dev.TypCabmult.properties_list}
                     multicore_fixed.difference_update(field.name for field in multicore_schema.fields if field.kind >= 300)
                     multicore_fixed.difference_update(("ID", "fold_id"))
                     multicore_actual: set[str] = {field.name for field in multicore_schema.fields if field.kind < 300 and field.kind != 202}
                     multicore_variable_start: int = next((field.offset for field in multicore_schema.fields
                                                           if field.kind >= 300), -1)
                     multicore_fixed_valid: bool = all(
-                        field.name in TypCabmult.properties
-                        and ((field.kind == 200 and TypCabmult.properties[field.name].dgs_type.startswith("a"))
-                             or (field.kind in (101, 104) and TypCabmult.properties[field.name].dgs_type.startswith("i"))
-                             or (field.kind in (102, 103) and TypCabmult.properties[field.name].dgs_type.startswith("r")))
+                        field.name in dgs_dev.TypCabmult.properties
+                        and ((field.kind == 200 and dgs_dev.TypCabmult.properties[field.name].dgs_type.startswith("a"))
+                             or (field.kind in (101, 104) and dgs_dev.TypCabmult.properties[field.name].dgs_type.startswith("i"))
+                             or (field.kind in (102, 103) and dgs_dev.TypCabmult.properties[field.name].dgs_type.startswith("r")))
                         and field.offset >= 0
                         and field.offset + (field.width + 1 if field.kind == 200 else
                                             4 if field.kind in (101, 102) else 8) <= multicore_variable_start
@@ -6277,14 +6282,14 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                         for name in ("root_id", "FreqChar", "doc_id"))
                     if (multicore_fixed == multicore_actual and multicore_fixed_valid and multicore_refs_valid
                             and len(multicore_actual) == sum(field.kind < 300 and field.kind != 202 for field in multicore_schema.fields)
-                            and multicore_array_names == list(TypCabmult.vector_names[:24])
+                            and multicore_array_names == list(dgs_dev.TypCabmult.vector_names[:24])
                             and all(field.offset >= 0 and field.offset + field.width * 4 <= multicore_variable_start
                                     for field in multicore_schema.fields if field.kind == 202)
                             and bool(multicore_fields["Polar_c"])):
                         cable_raw = None
                     else:
                         pass
-                    for name in TypCabmult.vector_names:
+                    for name in dgs_dev.TypCabmult.vector_names:
                         if name in multicore_arrays:
                             multicore_vector: list[float] = multicore_arrays[name]
                         else:
@@ -6298,7 +6303,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                     for row_index, row in enumerate(multicore_matrix):
                         for column_index, value in enumerate(row):
                             attributes[f"Polar_c:{row_index}:{column_index}"] = value
-                    for name in TypCabmult.text_names:
+                    for name in dgs_dev.TypCabmult.text_names:
                         attributes[name] = multicore_fields[name]
                     for name in ("root_id", "FreqChar", "doc_id"):
                         multicore_reference: Any = multicore_fields.get(name, None)
@@ -6331,10 +6336,10 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                     physical_fixed: list[Field] = [field for field in physical_cable_schema.fields
                                                    if field.kind < 300 and field.kind != 202]
                     physical_fixed_valid: bool = all(
-                        field.name in TypCab.properties and field.name in attributes
-                        and ((field.kind == 200 and TypCab.properties[field.name].dgs_type.startswith("a"))
-                             or (field.kind in (101, 104) and TypCab.properties[field.name].dgs_type.startswith("i"))
-                             or (field.kind in (102, 103) and TypCab.properties[field.name].dgs_type.startswith("r")))
+                        field.name in dgs_dev.TypCab.properties and field.name in attributes
+                        and ((field.kind == 200 and dgs_dev.TypCab.properties[field.name].dgs_type.startswith("a"))
+                             or (field.kind in (101, 104) and dgs_dev.TypCab.properties[field.name].dgs_type.startswith("i"))
+                             or (field.kind in (102, 103) and dgs_dev.TypCab.properties[field.name].dgs_type.startswith("r")))
                         and field.offset >= 0
                         and field.offset + (field.width + 1 if field.kind == 200 else
                                             4 if field.kind in (101, 102) else 8) <= physical_variable_start
@@ -6416,12 +6421,12 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                         cable_type_invalid += 1
                 else:
                     if class_name == "ElmCabsys":
-                        cable_vector_names: tuple[str, ...] = ElmCabsys.vector_names
-                        cable_matrix_names: tuple[str, ...] = ElmCabsys.matrix_names
+                        cable_vector_names: tuple[str, ...] = dgs_dev.ElmCabsys.vector_names
+                        cable_matrix_names: tuple[str, ...] = dgs_dev.ElmCabsys.matrix_names
                         cable_reference_name: str = "plines"
                     else:
-                        cable_vector_names = TypCabsys.vector_names
-                        cable_matrix_names = TypCabsys.matrix_names
+                        cable_vector_names = dgs_dev.TypCabsys.vector_names
+                        cable_matrix_names = dgs_dev.TypCabsys.matrix_names
                         cable_reference_name = "pcab_c"
                     for name in cable_vector_names:
                         cable_vector: list[float] = cable_fields[name]
@@ -6946,18 +6951,18 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                 source_shunt_system: int | None = attributes.get("systp", None)
                 source_shunt_phases: int | None = attributes.get("nshph", None)
                 source_winding: str | None = attributes.get("capsa", None)
-                shunt_connection: PfdShuntConnection | None = pfd_shunt_connection(
+                shunt_connection: dgs_dev.DgsShuntConnection | None = pfd_shunt_connection(
                     source_shunt_system, source_shunt_phases, source_winding)
                 source_ignd: int | None = attributes.get("ignd", None)
                 source_internal_ground: int | None = attributes.get("iintgnd", None)
-                shunt_neutral: PfdShuntNeutral | None = pfd_shunt_neutral(source_ignd, source_internal_ground)
+                shunt_neutral: dgs_dev.DgsShuntNeutral | None = pfd_shunt_neutral(source_ignd, source_internal_ground)
                 if (shunt_connection is None or
-                        (shunt_connection == PfdShuntConnection.ThreePhaseNeutralStar and shunt_neutral is None)):
+                        (shunt_connection == dgs_dev.DgsShuntConnection.ThreePhaseNeutralStar and shunt_neutral is None)):
                     attributes["ctech"] = ""
                     shunts_without_connection += 1
                 else:
                     attributes["ctech"] = int(shunt_connection)
-                    if shunt_connection == PfdShuntConnection.ThreePhaseNeutralStar and shunt_neutral is not None:
+                    if shunt_connection == dgs_dev.DgsShuntConnection.ThreePhaseNeutralStar and shunt_neutral is not None:
                         attributes["cgnd"] = int(shunt_neutral)
                     else:
                         pass
@@ -7024,7 +7029,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                 if model_type_fields is not None:
                     model_type_fixed: set[str] = {field.name for field in schemas[record["class_id"]].fields
                                                   if field.kind in (101, 102, 103, 104, 200)}
-                    model_type_known: set[str] = {prop.name for prop in TypMdl.properties_list}
+                    model_type_known: set[str] = {prop.name for prop in dgs_dev.TypMdl.properties_list}
                     if model_type_fixed.issubset(model_type_known) and not model_type_fields["dataExtBlob"]:
                         model_type_raw = None
                     else:
@@ -7274,7 +7279,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                 flicker_schema: Schema = schemas[record["class_id"]]
                 flicker_fields: dict[str, Any] | None = read_electrical_type_data(
                     data, flicker_start, flicker_size, flicker_schema)
-                flicker_fixed: set[str] = {prop.name for prop in TypFlicker.properties_list}
+                flicker_fixed: set[str] = {prop.name for prop in dgs_dev.TypFlicker.properties_list}
                 flicker_fixed.difference_update(("ID", "fold_id", "root_id", "doc_id"))
                 flicker_actual: set[str] = {field.name for field in flicker_schema.fields if field.kind < 300}
                 if flicker_fields is not None and flicker_fixed == flicker_actual:
@@ -7488,23 +7493,23 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                 values.append(str(value))
             row: io.StringIO = io.StringIO(newline="")
             csv.writer(row, delimiter=";", lineterminator="\n").writerow(values)
-            element: DGSElement = element_class.parse_line(row.getvalue(), header)
+            element: dgs_dev.DGSElement = element_class.parse_line(row.getvalue(), header)
             if element is not None:
-                if isinstance(element, (ComCimexp, ComFrequency, ComFmuexport)):
+                if isinstance(element, (dgs_dev.ComCimexp, dgs_dev.ComFrequency, dgs_dev.ComFmuexport)):
                     if variable_fields is None:
                         element.raw_pfd_payload = data[text_start:text_start + text_size]
-                    elif isinstance(element, ComFrequency):
+                    elif isinstance(element, dgs_dev.ComFrequency):
                         element.inputRes = variable_fields.get("inputRes", list())
                         element.inputElt = variable_fields.get("inputElt", list())
                     else:
                         pass
                 else:
                     pass
-                if isinstance(element, TypMdl):
+                if isinstance(element, dgs_dev.TypMdl):
                     element.raw_pfd_payload = model_type_raw
                     if model_type_fields is not None:
-                        element.pfd_vectors = {name: model_type_fields[name] for name in TypMdl.pfd_vector_names}
-                        element.pfd_text_vectors = {name: model_type_fields[name] for name in TypMdl.pfd_text_vector_names}
+                        element.pfd_vectors = {name: model_type_fields[name] for name in dgs_dev.TypMdl.pfd_vector_names}
+                        element.pfd_text_vectors = {name: model_type_fields[name] for name in dgs_dev.TypMdl.pfd_text_vector_names}
                         element.blockTypeRef = model_type_fields["blockTypeRef"]
                         element.dataExtBlob = model_type_fields["dataExtBlob"]
                         element.applyLocalInit = model_type_fields["applyLocalInit"]
@@ -7512,7 +7517,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                         pass
                 else:
                     pass
-                if isinstance(element, ElmMdl):
+                if isinstance(element, dgs_dev.ElmMdl):
                     element.raw_pfd_payload = model_raw
                     if model_fields is not None:
                         element.attrs = model_fields["attrs"]
@@ -7535,14 +7540,14 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                         pass
                 else:
                     pass
-                if isinstance(element, BlkDef):
+                if isinstance(element, dgs_dev.BlkDef):
                     element.pfd_equations = block_equations
                 else:
                     pass
-                if isinstance(element, (TypTr2, TypTr3, TypSym)) and variable_fields is not None:
+                if isinstance(element, (dgs_dev.TypTr2, dgs_dev.TypTr3, dgs_dev.TypSym)) and variable_fields is not None:
                     element.pfd_vectors = {field.name: variable_fields[field.name]
                                            for field in schemas[record["class_id"]].fields if field.kind == 300}
-                    if isinstance(element, TypSym):
+                    if isinstance(element, dgs_dev.TypSym):
                         element.saturation_voltage_points = element.pfd_vectors["satv"]
                         element.saturation_excitation_points = element.pfd_vectors["satse"]
                         element.saturation_q_voltage_points = element.pfd_vectors["satvq"]
@@ -7551,27 +7556,27 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                         pass
                 else:
                     pass
-                if isinstance(element, (ElmSym, ElmStactrl, ElmGenstat)) and variable_fields is not None:
+                if isinstance(element, (dgs_dev.ElmSym, dgs_dev.ElmStactrl, dgs_dev.ElmGenstat)) and variable_fields is not None:
                     element.pfd_vectors = {field.name: variable_fields[field.name]
                                            for field in schemas[record["class_id"]].fields if field.kind == 300}
-                    if isinstance(element, ElmSym):
+                    if isinstance(element, dgs_dev.ElmSym):
                         element.cap_P = element.pfd_vectors.get("cap_P", list())
                         element.cap_Qmn = element.pfd_vectors.get("cap_Qmn", list())
                         element.cap_Qmx = element.pfd_vectors.get("cap_Qmx", list())
-                    elif isinstance(element, ElmStactrl):
+                    elif isinstance(element, dgs_dev.ElmStactrl):
                         element.vqq = element.pfd_vectors["vqq"]
                         element.psym = variable_fields.get("psym", list())
                         element.pshunts = variable_fields.get("pshunts", list())
                     else:
                         pass
-                    if isinstance(element, (ElmSym, ElmGenstat)):
+                    if isinstance(element, (dgs_dev.ElmSym, dgs_dev.ElmGenstat)):
                         element.pCharYrMW = variable_fields.get("pCharYrMW", list())
                         element.pCharYrWS = variable_fields.get("pCharYrWS", list())
                     else:
                         pass
                 else:
                     pass
-                if isinstance(element, ElmLne) and variable_fields is not None:
+                if isinstance(element, dgs_dev.ElmLne) and variable_fields is not None:
                     element.pfd_vectors = {field.name: variable_fields[field.name]
                                            for field in schemas[record["class_id"]].fields if field.kind == 300}
                     element.GPScoords = variable_fields.get("GPScoords", list())
@@ -7579,17 +7584,17 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                     element.GPScoords_SIZECOL = variable_fields.get("GPScoords:SIZECOL", 0)
                     element.tmat = variable_fields.get("tmat", list())
                     element.tmat_SIZECOL = variable_fields.get("tmat:SIZECOL", 0)
-                elif isinstance(element, (ElmScap, ElmSind, TypAsmo, TypSwitch)) and variable_fields is not None:
+                elif isinstance(element, (dgs_dev.ElmScap, dgs_dev.ElmSind, dgs_dev.TypAsmo, dgs_dev.TypSwitch)) and variable_fields is not None:
                     element.pfd_vectors = {name: variable_fields[name] for name in element.pfd_vector_names if name in variable_fields}
-                elif isinstance(element, ElmAsm) and variable_fields is not None:
+                elif isinstance(element, dgs_dev.ElmAsm) and variable_fields is not None:
                     element.pfd_vectors = {name: variable_fields[name] for name in element.pfd_vector_names if name in variable_fields}
                     element.pfd_matrices = {name: variable_fields[name] for name in element.pfd_extra_matrix_names if name in variable_fields}
                     element.pfd_matrix_columns = {name: variable_fields.get(f"{name}:SIZECOL", 0) for name in element.pfd_extra_matrix_names}
                     element.pCharYrMW = variable_fields.get("pCharYrMW", list())
                     element.pCharYrWS = variable_fields.get("pCharYrWS", list())
-                elif isinstance(element, (ElmScap, TypCt, TypVt, ElmAsm, ElmSind, TypAsmo, TypSwitch, ElmValve)) and variable_fields is None:
+                elif isinstance(element, (dgs_dev.ElmScap, dgs_dev.TypCt, dgs_dev.TypVt, dgs_dev.ElmAsm, dgs_dev.ElmSind, dgs_dev.TypAsmo, dgs_dev.TypSwitch, dgs_dev.ElmValve)) and variable_fields is None:
                     element.raw_pfd_payload = data[text_start:text_start + text_size]
-                elif isinstance(element, ChaVec) and variable_fields is not None:
+                elif isinstance(element, dgs_dev.ChaVec) and variable_fields is not None:
                     element.vector = variable_fields.get("vector", list())
                     element.vector_SIZEROW = len(element.vector)
                     if element.vector:
@@ -7604,30 +7609,30 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                         element.vector_2 = element.vector[2]
                     else:
                         pass
-                elif isinstance(element, ChaVec):
+                elif isinstance(element, dgs_dev.ChaVec):
                     element.raw_pfd_payload = data[text_start:text_start + text_size]
-                elif isinstance(element, ElmVac) and variable_fields is not None:
+                elif isinstance(element, dgs_dev.ElmVac) and variable_fields is not None:
                     element.pfd_vectors = {name: variable_fields[name] for name in element.pfd_extra_vector_names if name in variable_fields}
                     element.pfd_matrices = {name: variable_fields[name] for name in element.pfd_extra_matrix_names if name in variable_fields}
                     element.pfd_matrix_columns = {name: variable_fields.get(f"{name}:SIZECOL", 0) for name in element.pfd_extra_matrix_names}
-                elif isinstance(element, ElmVac):
+                elif isinstance(element, dgs_dev.ElmVac):
                     element.raw_pfd_payload = data[text_start:text_start + text_size]
                 else:
                     pass
-                if isinstance(element, ElmBoundary) and variable_fields is not None:
+                if isinstance(element, dgs_dev.ElmBoundary) and variable_fields is not None:
                     element.iorient = variable_fields.get("iorient", list())
                     element.cubicles = variable_fields.get("cubicles", list())
-                elif isinstance(element, ElmRelay) and variable_fields is not None:
+                elif isinstance(element, dgs_dev.ElmRelay) and variable_fields is not None:
                     element.pelm = variable_fields.get("pelm", list())
-                elif isinstance(element, ElmComp) and variable_fields is not None:
+                elif isinstance(element, dgs_dev.ElmComp) and variable_fields is not None:
                     element.pblk = variable_fields.get("pblk", list())
                     element.pelm = variable_fields.get("pelm", list())
                 else:
                     pass
-                if isinstance(element, (ElmShnt, ElmTr2)) and variable_fields is not None:
+                if isinstance(element, (dgs_dev.ElmShnt, dgs_dev.ElmTr2)) and variable_fields is not None:
                     element.mTaps = variable_fields.get("mTaps", list())
                     element.pfd_matrix_columns["mTaps"] = variable_fields.get("mTaps:SIZECOL", 0)
-                    if isinstance(element, ElmTr2):
+                    if isinstance(element, dgs_dev.ElmTr2):
                         element.mTaps_SIZEROW = len(element.mTaps)
                         element.mTaps_SIZECOL = element.pfd_matrix_columns["mTaps"]
                         element.coldloadtab2 = variable_fields.get("coldloadtab2", list())
@@ -7637,62 +7642,62 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                                                for field in schemas[record["class_id"]].fields if field.kind == 300}
                 else:
                     pass
-                if isinstance(element, (IntMat, IntQlim, IntQpcurve)) and electrical_matrix_fields is None:
+                if isinstance(element, (dgs_dev.IntMat, dgs_dev.IntQlim, dgs_dev.IntQpcurve)) and electrical_matrix_fields is None:
                     raw_matrix_start: int = record["offset"]
                     raw_matrix_size: int = struct.unpack_from("<I", data, raw_matrix_start - 4)[0]
                     element.raw_pfd_payload = data[raw_matrix_start:raw_matrix_start + raw_matrix_size]
                 else:
                     pass
-                if isinstance(element, SetDataext):
+                if isinstance(element, dgs_dev.SetDataext):
                     element.currentClassManager = external_data_manager
                     element.raw_pfd_payload = external_data_raw
-                elif isinstance(element, ComRel3):
+                elif isinstance(element, dgs_dev.ComRel3):
                     element.raw_pfd_payload = reliability_raw
-                elif isinstance(element, TriTime):
+                elif isinstance(element, dgs_dev.TriTime):
                     element.raw_pfd_payload = tritime_raw
-                elif isinstance(element, (TypLodwecc, TriCont, ComBoundary, EvtTap)):
+                elif isinstance(element, (dgs_dev.TypLodwecc, dgs_dev.TriCont, dgs_dev.ComBoundary, dgs_dev.EvtTap)):
                     element.raw_pfd_payload = last_vector_raw
-                elif isinstance(element, (VisBdia, VisDraw, VisDrawpq, VisEigen, VisFft, VisGrfnet, VisHrm, VisMagndiffplt, VisModbar, VisModphasor, VisOcplot, VisPath, VisPcompdiffplt, VisPdc, VisPlottz, VisSweepplot, VisSwitch, VisText, VisVec, VisVsag, VisBitmap, VisDefcrv)):
+                elif isinstance(element, (dgs_dev.VisBdia, dgs_dev.VisDraw, dgs_dev.VisDrawpq, dgs_dev.VisEigen, dgs_dev.VisFft, dgs_dev.VisGrfnet, dgs_dev.VisHrm, dgs_dev.VisMagndiffplt, dgs_dev.VisModbar, dgs_dev.VisModphasor, dgs_dev.VisOcplot, dgs_dev.VisPath, dgs_dev.VisPcompdiffplt, dgs_dev.VisPdc, dgs_dev.VisPlottz, dgs_dev.VisSweepplot, dgs_dev.VisSwitch, dgs_dev.VisText, dgs_dev.VisVec, dgs_dev.VisVsag, dgs_dev.VisBitmap, dgs_dev.VisDefcrv)):
                     element.raw_pfd_payload = visual_vector_raw
-                elif isinstance(element, IntSwitching):
+                elif isinstance(element, dgs_dev.IntSwitching):
                     element.raw_pfd_payload = switching_raw
-                elif isinstance(element, (ComArcreport, ComStatsim, ComRndest, ComSto, ComAuditreport, SetFeedertools, SetScenariosel)):
+                elif isinstance(element, (dgs_dev.ComArcreport, dgs_dev.ComStatsim, dgs_dev.ComRndest, dgs_dev.ComSto, dgs_dev.ComAuditreport, dgs_dev.SetFeedertools, dgs_dev.SetScenariosel)):
                     element.raw_pfd_payload = vector_class_raw
-                elif isinstance(element, (PltVectorplot, PltEigenmode, PltComplexdata, PltEigenvalues, IntVersion)):
+                elif isinstance(element, (dgs_dev.PltVectorplot, dgs_dev.PltEigenmode, dgs_dev.PltComplexdata, dgs_dev.PltEigenvalues, dgs_dev.IntVersion)):
                     element.raw_pfd_payload = special_plot_raw
-                elif isinstance(element, TypFlicker):
+                elif isinstance(element, dgs_dev.TypFlicker):
                     element.raw_pfd_payload = flicker_raw
-                elif isinstance(element, TypFrl):
+                elif isinstance(element, dgs_dev.TypFrl):
                     element.raw_pfd_payload = typfrl_raw
-                elif isinstance(element, (ComAddlabel, ComAddon, ComCntreport, ComDiffoutage, ComSeteval, ComShctrace, ComVsag, SetTransf)):
+                elif isinstance(element, (dgs_dev.ComAddlabel, dgs_dev.ComAddon, dgs_dev.ComCntreport, dgs_dev.ComDiffoutage, dgs_dev.ComSeteval, dgs_dev.ComShctrace, dgs_dev.ComVsag, dgs_dev.SetTransf)):
                     element.raw_pfd_payload = extra_command_raw
-                elif isinstance(element, (ComAddlabel, ComAddon, ComCntreport, ComDiffoutage, ComSeteval, ComShctrace, ComVsag, SetTransf)):
+                elif isinstance(element, (dgs_dev.ComAddlabel, dgs_dev.ComAddon, dgs_dev.ComCntreport, dgs_dev.ComDiffoutage, dgs_dev.ComSeteval, dgs_dev.ComShctrace, dgs_dev.ComVsag, dgs_dev.SetTransf)):
                     element.raw_pfd_payload = chile_command_raw
-                elif isinstance(element, (ComCk, ComCoordreport, ComFeedertool, ComFreqresp, ComProtreport, ComShcsweep)):
+                elif isinstance(element, (dgs_dev.ComCk, dgs_dev.ComCoordreport, dgs_dev.ComFeedertool, dgs_dev.ComFreqresp, dgs_dev.ComProtreport, dgs_dev.ComShcsweep)):
                     element.raw_pfd_payload = shared_command_raw
-                elif isinstance(element, (ComGrp, ComHeatmap, ComInterfconf, ComLoadsnapshot, ComModres, ComSgllayout)):
+                elif isinstance(element, (dgs_dev.ComGrp, dgs_dev.ComHeatmap, dgs_dev.ComInterfconf, dgs_dev.ComLoadsnapshot, dgs_dev.ComModres, dgs_dev.ComSgllayout)):
                     element.raw_pfd_payload = graphics_command_raw
-                elif isinstance(element, SetColours):
+                elif isinstance(element, dgs_dev.SetColours):
                     element.raw_pfd_payload = colours_raw
-                elif isinstance(element, SetColscheme):
+                elif isinstance(element, dgs_dev.SetColscheme):
                     element.raw_pfd_payload = colscheme_raw
-                elif isinstance(element, (VisMeas, VisValue, VisXvalue, VisCursor)):
+                elif isinstance(element, (dgs_dev.VisMeas, dgs_dev.VisValue, dgs_dev.VisXvalue, dgs_dev.VisCursor)):
                     element.raw_pfd_payload = visual_marker_raw
-                elif isinstance(element, VisPlot2):
+                elif isinstance(element, dgs_dev.VisPlot2):
                     element.raw_pfd_payload = plot2_raw
-                elif isinstance(element, DgsOption):
+                elif isinstance(element, dgs_dev.DgsOption):
                     element.raw_pfd_payload = option_raw
-                elif isinstance(element, ElmCompare):
+                elif isinstance(element, dgs_dev.ElmCompare):
                     element.raw_pfd_payload = elmcompare_raw
-                elif isinstance(element, ElmFile):
+                elif isinstance(element, dgs_dev.ElmFile):
                     element.raw_pfd_payload = elmfile_raw
-                elif isinstance(element, TypAsm):
+                elif isinstance(element, dgs_dev.TypAsm):
                     element.raw_pfd_payload = typasm_raw
-                elif isinstance(element, (IntNetworkFolder, ComNew, ComReset, ComEd, SetTime, ComStepres, ComDocu, SetDesktop, ComPrjdiff, ComDsl2mod, IntDvar, ElmFrl, SetVilytpage, IntFont)):
+                elif isinstance(element, (dgs_dev.IntNetworkFolder, dgs_dev.ComNew, dgs_dev.ComReset, dgs_dev.ComEd, dgs_dev.SetTime, dgs_dev.ComStepres, dgs_dev.ComDocu, dgs_dev.SetDesktop, dgs_dev.ComPrjdiff, dgs_dev.ComDsl2mod, dgs_dev.IntDvar, dgs_dev.ElmFrl, dgs_dev.SetVilytpage, dgs_dev.IntFont)):
                     element.raw_pfd_payload = lifecycle_raw
-                elif isinstance(element, (ComPfdimport, ComWr)):
+                elif isinstance(element, (dgs_dev.ComPfdimport, dgs_dev.ComWr)):
                     element.raw_pfd_payload = pfd_file_command_raw
-                    if isinstance(element, ComPfdimport) and pfd_file_fields is not None:
+                    if isinstance(element, dgs_dev.ComPfdimport) and pfd_file_fields is not None:
                         if "cbFileImports" not in pfd_file_fields:
                             element.cbFileImports = None
                         else:
@@ -7703,53 +7708,53 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                             pass
                     else:
                         pass
-                elif isinstance(element, (ComHldf, ComMod, ComDiff)):
+                elif isinstance(element, (dgs_dev.ComHldf, dgs_dev.ComMod, dgs_dev.ComDiff)):
                     element.raw_pfd_payload = harmonic_modal_raw
-                elif isinstance(element, (IntVec, ComNmink, ComDbupd, ComHist, SetTabgroup, ComSh, ElmShntctrl, SetPrj, IntColpalette, ComPfdexport, ComExppsse, FunDistest, ComIdent, ComCosim, ComCosimsetup)):
+                elif isinstance(element, (dgs_dev.IntVec, dgs_dev.ComNmink, dgs_dev.ComDbupd, dgs_dev.ComHist, dgs_dev.SetTabgroup, dgs_dev.ComSh, dgs_dev.ElmShntctrl, dgs_dev.SetPrj, dgs_dev.IntColpalette, dgs_dev.ComPfdexport, dgs_dev.ComExppsse, dgs_dev.FunDistest, dgs_dev.ComIdent, dgs_dev.ComCosim, dgs_dev.ComCosimsetup)):
                     element.raw_pfd_payload = vector_command_raw
-                elif isinstance(element, (ComFsweep, ComVstab, ComOpf, ComSimoutage)):
+                elif isinstance(element, (dgs_dev.ComFsweep, dgs_dev.ComVstab, dgs_dev.ComOpf, dgs_dev.ComSimoutage)):
                     element.raw_pfd_payload = analysis_raw
-                elif isinstance(element, (TypLodind, ChaScalar, IntFaultgrp)):
+                elif isinstance(element, (dgs_dev.TypLodind, dgs_dev.ChaScalar, dgs_dev.IntFaultgrp)):
                     element.raw_pfd_payload = load_characteristic_raw
-                elif isinstance(element, (RelFdetaegalst, TypFdetaegalst, SetTrigger, RelFdetalst, TypFdetalst)):
+                elif isinstance(element, (dgs_dev.RelFdetaegalst, dgs_dev.TypFdetaegalst, dgs_dev.SetTrigger, dgs_dev.RelFdetalst, dgs_dev.TypFdetalst)):
                     element.raw_pfd_payload = fault_start_raw
-                elif isinstance(element, (ComImport, ComPsse, ComBalance, ComCheck, ComCheckctrl, ComSet)):
+                elif isinstance(element, (dgs_dev.ComImport, dgs_dev.ComPsse, dgs_dev.ComBalance, dgs_dev.ComCheck, dgs_dev.ComCheckctrl, dgs_dev.ComSet)):
                     element.raw_pfd_payload = import_check_raw
-                elif isinstance(element, ComExport):
+                elif isinstance(element, dgs_dev.ComExport):
                     element.raw_pfd_payload = dgs_export_raw
-                elif isinstance(element, (ElmRec, TypRec, ElmDcu)):
+                elif isinstance(element, (dgs_dev.ElmRec, dgs_dev.TypRec, dgs_dev.ElmDcu)):
                     element.raw_pfd_payload = rectifier_raw
-                elif isinstance(element, (ElmPco__4, ElmPco__17, ElmPmu__6, ElmVco__1, ElmPco__2, ElmPmu__1, ElmPmu__17)):
+                elif isinstance(element, (dgs_dev.ElmPco__4, dgs_dev.ElmPco__17, dgs_dev.ElmPmu__6, dgs_dev.ElmVco__1, dgs_dev.ElmPco__2, dgs_dev.ElmPmu__1, dgs_dev.ElmPmu__17)):
                     element.raw_pfd_payload = legacy_dynamic_raw
-                elif isinstance(element, IntPrj):
+                elif isinstance(element, dgs_dev.IntPrj):
                     element.raw_pfd_payload = project_raw
-                elif isinstance(element, ComReport):
+                elif isinstance(element, dgs_dev.ComReport):
                     element.raw_pfd_payload = report_raw
-                elif isinstance(element, ComRes):
+                elif isinstance(element, dgs_dev.ComRes):
                     element.raw_pfd_payload = result_export_raw
-                elif isinstance(element, IntCase):
+                elif isinstance(element, dgs_dev.IntCase):
                     element.raw_pfd_payload = study_case_raw
-                elif isinstance(element, ElmSecctrl):
+                elif isinstance(element, dgs_dev.ElmSecctrl):
                     element.raw_pfd_payload = secondary_raw
-                elif isinstance(element, (ComShc, ComSim, ComInc, ComStep, ComEcho)):
+                elif isinstance(element, (dgs_dev.ComShc, dgs_dev.ComSim, dgs_dev.ComInc, dgs_dev.ComStep, dgs_dev.ComEcho)):
                     element.raw_pfd_payload = calculation_raw
-                elif isinstance(element, (ElmOperator, IntViewbookmark, SetAutofilter, IntPlot, SetDeskpage, GrpPage, IntDplmap, IntDplvec, IntAcscheme, IntEvtshc, IntScn, IntScenario)):
+                elif isinstance(element, (dgs_dev.ElmOperator, dgs_dev.IntViewbookmark, dgs_dev.SetAutofilter, dgs_dev.IntPlot, dgs_dev.SetDeskpage, dgs_dev.GrpPage, dgs_dev.IntDplmap, dgs_dev.IntDplvec, dgs_dev.IntAcscheme, dgs_dev.IntEvtshc, dgs_dev.IntScn, dgs_dev.IntScenario)):
                     element.raw_pfd_payload = source_settings_raw
-                elif isinstance(element, ElmMut):
+                elif isinstance(element, dgs_dev.ElmMut):
                     element.raw_pfd_payload = mutual_raw
-                elif isinstance(element, TriFreq):
+                elif isinstance(element, dgs_dev.TriFreq):
                     element.raw_pfd_payload = frequency_scale_raw
-                elif isinstance(element, TriDisc):
+                elif isinstance(element, dgs_dev.TriDisc):
                     element.raw_pfd_payload = discrete_scale_raw
-                elif isinstance(element, ChaMat):
+                elif isinstance(element, dgs_dev.ChaMat):
                     element.raw_pfd_payload = characteristic_raw
-                elif isinstance(element, TypChatoc):
+                elif isinstance(element, dgs_dev.TypChatoc):
                     element.raw_pfd_payload = characteristic_raw
-                elif isinstance(element, ElmFolder):
+                elif isinstance(element, dgs_dev.ElmFolder):
                     element.raw_pfd_payload = equipment_folder_raw
-                elif isinstance(element, TypHmccur):
+                elif isinstance(element, dgs_dev.TypHmccur):
                     element.raw_pfd_payload = harmonic_raw
-                elif isinstance(element, TypTow):
+                elif isinstance(element, dgs_dev.TypTow):
                     element.raw_pfd_payload = tower_raw
                     if tower_fields is not None:
                         element.pfd_vectors = {field.name: tower_fields[field.name] for field in schemas[record["class_id"]].fields if field.kind == 300}
@@ -7801,7 +7806,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                         element.pcond_c_SIZEROW = len(element.pcond_c)
                     else:
                         pass
-                elif isinstance(element, ElmTow):
+                elif isinstance(element, dgs_dev.ElmTow):
                     element.raw_pfd_payload = tower_raw
                     if tower_fields is not None:
                         element.pfd_vectors = {field.name: tower_fields[field.name] for field in schemas[record["class_id"]].fields if field.kind == 300}
@@ -7817,11 +7822,11 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                         element.pCon_c = tower_fields["pCon_c"]
                     else:
                         pass
-                elif isinstance(element, IntSym):
+                elif isinstance(element, dgs_dev.IntSym):
                     element.raw_pfd_payload = symbol_raw
-                elif isinstance(element, TypCabmult):
+                elif isinstance(element, dgs_dev.TypCabmult):
                     element.raw_pfd_payload = cable_raw
-                elif isinstance(element, TypCab):
+                elif isinstance(element, dgs_dev.TypCab):
                     element.raw_pfd_payload = cable_raw
                     element.pfd_source_attributes = record["attributes"].copy()
                     if physical_cable_fields is not None and physical_cable_arrays is not None:
@@ -7837,45 +7842,45 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                         element.pfd_desc = physical_cable_fields["desc"]
                     else:
                         pass
-                elif isinstance(element, (ElmCabsys, TypCabsys)):
+                elif isinstance(element, (dgs_dev.ElmCabsys, dgs_dev.TypCabsys)):
                     element.raw_pfd_payload = cable_raw
-                elif isinstance(element, ElmClock):
+                elif isinstance(element, dgs_dev.ElmClock):
                     element.raw_pfd_payload = clock_raw
-                elif isinstance(element, IntPrjfolder):
+                elif isinstance(element, dgs_dev.IntPrjfolder):
                     element.raw_pfd_payload = project_folder_raw
-                elif isinstance(element, VisLegend):
+                elif isinstance(element, dgs_dev.VisLegend):
                     element.raw_pfd_payload = legend_raw
-                elif isinstance(element, VisButton):
+                elif isinstance(element, dgs_dev.VisButton):
                     element.raw_pfd_payload = button_raw
-                elif isinstance(element, ComDpl):
+                elif isinstance(element, dgs_dev.ComDpl):
                     if dpl_blobs is not None:
                         element.encScript, element.encScriptExt, element.dataExtBlob = dpl_blobs
                     else:
                         element.raw_pfd_payload = dpl_raw
-                elif isinstance(element, ComPython):
+                elif isinstance(element, dgs_dev.ComPython):
                     if python_blob is not None:
                         element.dataExtBlob = python_blob
                     else:
                         element.raw_pfd_payload = python_raw
-                elif isinstance(element, ElmPvsys):
+                elif isinstance(element, dgs_dev.ElmPvsys):
                     element.raw_pfd_payload = photovoltaic_raw
                     element.pfd_source_attributes = attributes.copy()
                     if photovoltaic_raw is not None:
                         photovoltaic_source_retained += 1
                     else:
                         pass
-                elif isinstance(element, ElmRes):
+                elif isinstance(element, dgs_dev.ElmRes):
                     element.pObjects_label = attributes.get("pObjects_label", "")
                     element.pXObjects_label = attributes.get("pXObjects_label", "")
-                elif isinstance(element, IntRunarrange):
+                elif isinstance(element, dgs_dev.IntRunarrange):
                     element.pOpd_on_off = attributes.get("pOpd_on_off", list())
                     element.pOpd_label = attributes.get("pOpd_label", "")
-                elif isinstance(element, IntSubset) and subset_fields is not None:
+                elif isinstance(element, dgs_dev.IntSubset) and subset_fields is not None:
                     element.pOpd = subset_fields["pOpd"]
                     element.pOpd_label = subset_fields["pOpd_label"]
                     element.pOpd_values = subset_fields["pOpd_values"]
                     element.pOpd_links = subset_fields["pOpd_links"]
-                elif isinstance(element, IntQpcurve) and electrical_matrix_fields is not None:
+                elif isinstance(element, dgs_dev.IntQpcurve) and electrical_matrix_fields is not None:
                     element.P = electrical_matrix_fields["P"]
                     element.Q = electrical_matrix_fields["Q"]
                     element.Ppu = electrical_matrix_fields["Ppu"]
@@ -7883,12 +7888,12 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                     element.pfd_desc = electrical_matrix_fields["desc"]
                     element.cimRdfId = electrical_matrix_fields["cimRdfId"]
                     element.pfd_root_id = electrical_matrix_fields.get("root_id", None)
-                elif isinstance(element, IntMat) and electrical_matrix_fields is not None:
+                elif isinstance(element, dgs_dev.IntMat) and electrical_matrix_fields is not None:
                     element.matrix = electrical_matrix_fields["M"]
                     element.pfd_row_labels = electrical_matrix_fields["RowLabels"]
                     element.pfd_column_labels = electrical_matrix_fields["ColLabels"]
                     element.pfd_root_id = electrical_matrix_fields.get("root_id", None)
-                elif isinstance(element, IntThrating):
+                elif isinstance(element, dgs_dev.IntThrating):
                     if electrical_matrix_fields is None:
                         rating_start: int = record["offset"]
                         rating_size: int = struct.unpack_from("<I", data, rating_start - 4)[0]
@@ -7906,7 +7911,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                         element.typemetadata_key = electrical_matrix_fields["typemetadata_key"]
                         element.typemetadata_changeLog = electrical_matrix_fields["typemetadata_changeLog"]
                         element.pfd_root_id = electrical_matrix_fields.get("root_id", None)
-                elif isinstance(element, IntQlim) and electrical_matrix_fields is not None:
+                elif isinstance(element, dgs_dev.IntQlim) and electrical_matrix_fields is not None:
                     element.cap_P = electrical_matrix_fields["cap_P"]
                     element.cap_Qmn = electrical_matrix_fields["cap_Qmn"]
                     element.cap_Qmx = electrical_matrix_fields["cap_Qmx"]
@@ -7960,9 +7965,9 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
     # Put grids containing terminals ahead of study-case summary grids: the
     # downstream DGS importer uses the first grid for system frequency.
     net_ids: set[int] = {int(net.ID) for net in circuit.elmnets}
-    substation_by_id: dict[int, ElmSubstat] = {int(substation.ID): substation for substation in circuit.elmsubstats}
+    substation_by_id: dict[int, dgs_dev.ElmSubstat] = {int(substation.ID): substation for substation in circuit.elmsubstats}
     site_ids: set[int] = {int(site.ID) for site in circuit.elmsites}
-    terminal_by_id: dict[int, ElmTerm] = {int(terminal.ID): terminal for terminal in circuit.elmterms}
+    terminal_by_id: dict[int, dgs_dev.ElmTerm] = {int(terminal.ID): terminal for terminal in circuit.elmterms}
     parent_by_id: dict[int, int] = {record["id"]: record["parent_id"] for record in objects}
     populated_net_ids: set[int] = set()
     terminals_without_grid: int = 0
@@ -7978,7 +7983,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
     for record in records_to_convert:
         if record["class_name"] == "ElmTerm":
             parent_id: int = record["parent_id"]
-            terminal: ElmTerm = terminal_by_id[record["id"]]
+            terminal: dgs_dev.ElmTerm = terminal_by_id[record["id"]]
             if terminal.pZone and not terminal.cpZone:
                 terminal.cpZone = terminal.pZone
             else:
@@ -8004,7 +8009,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                         terminal.cpSubstat = str(parent_id)
                     else:
                         pass
-                    parent_substation: ElmSubstat = substation_by_id[parent_id]
+                    parent_substation: dgs_dev.ElmSubstat = substation_by_id[parent_id]
                     if not terminal.cpZone and parent_substation.cpZone:
                         terminal.cpZone = parent_substation.cpZone
                     else:
@@ -8027,7 +8032,7 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                 pass
         else:
             pass
-    ordered_nets: list[ElmNet] = list()
+    ordered_nets: list[dgs_dev.ElmNet] = list()
     for net in circuit.elmnets:
         if int(net.ID) in populated_net_ids:
             ordered_nets.append(net)

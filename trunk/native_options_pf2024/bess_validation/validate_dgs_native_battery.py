@@ -1,4 +1,6 @@
 """Retain native battery source data and its physical DC network equivalent."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
 from pathlib import Path
 
 import pytest
@@ -6,8 +8,8 @@ import pytest
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmBattery
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DynamicSimulationMode
@@ -32,7 +34,7 @@ def test_native_battery_impedance_variants_preserve_source_data(
     logger: Logger = Logger()
     source: DgsCircuit = DgsCircuit()
     source.parse_dgs(str(directory / (name + '.dgs')))
-    battery: ElmBattery = next(element for element in source.elmbatteries if element.loc_name == 'Battery')
+    battery: dgs_dev.ElmBattery = next(element for element in source.elmbatteries if element.loc_name == 'Battery')
     grid: MultiCircuit = dgs_to_circuit(
         str(directory / (name + '.dgs')),
         use_dynamic_information=True,
@@ -72,13 +74,13 @@ def test_native_battery_roundtrip_and_service_state(tmp_path: Path, out_of_servi
     root: Path = Path(__file__).resolve().parents[3]
     source: DgsCircuit = DgsCircuit()
     source.parse_dgs(str(root / 'trunk/power_factory_validation/bess_vsc_support_20261113/native_complete/bess_coupled_complete.dgs'))
-    battery: ElmBattery = next(element for element in source.elmbatteries if element.loc_name == 'Battery')
+    battery: dgs_dev.ElmBattery = next(element for element in source.elmbatteries if element.loc_name == 'Battery')
     battery.outserv = int(out_of_service)
     path: Path = tmp_path / 'battery.dgs'
     source.write_dgs(str(path))
     restored: DgsCircuit = DgsCircuit()
     restored.parse_dgs(str(path))
-    repeated: ElmBattery = next(element for element in restored.elmbatteries if element.ID == battery.ID)
+    repeated: dgs_dev.ElmBattery = next(element for element in restored.elmbatteries if element.ID == battery.ID)
     assert (repeated.Unom, repeated.uset, repeated.Ri, repeated.Li) == (battery.Unom, battery.uset, battery.Ri, battery.Li)
     grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=True,
         dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=Logger())

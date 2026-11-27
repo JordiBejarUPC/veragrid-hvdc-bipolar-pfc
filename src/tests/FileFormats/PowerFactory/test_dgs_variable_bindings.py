@@ -3,26 +3,28 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 """Parser registration and UID wiring without DGS-aware template constructors."""
+
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import build_dynamic_connection_map
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import DgsVariableCategory
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_variable_bindings import DgsBindingDiagnostic, DgsBindingIssue, DgsVariableBinding, DgsVariableBindings
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import DgsDirectRootBuildResult, DgsGraphicalIndexes, DgsRootBlockResult, build_dgs_graphical_indexes, build_dgs_root_block_from_circuit, build_direct_root_elmcomp_block, parse_dgs_block_definitions_from_circuit
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import DynamicModelImport, _DgsRmsMeasurementConnection, _DgsRmsMeasurementSpec
+
+
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_dynamic_connections import DgsVariableCategory
-from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, ElmDsl
-from VeraGridEngine.IO.dgs.dgs_objects import StaVmea
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
-    DynamicModelImport, _DgsRmsMeasurementConnection, _DgsRmsMeasurementSpec,
-)
+
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DynamicSimulationMode, RmsPhysicalMeterKind, VarPowerFlowReferenceType
-from VeraGridEngine.IO.dgs.dgs_to_blocks import (
-    DgsDirectRootBuildResult, DgsGraphicalIndexes, DgsRootBlockResult,
-    build_dgs_graphical_indexes, build_dgs_root_block_from_circuit,
-    build_direct_root_elmcomp_block, parse_dgs_block_definitions_from_circuit,
-)
-from VeraGridEngine.IO.dgs.dgs_variable_bindings import (
-    DgsBindingDiagnostic, DgsBindingIssue, DgsVariableBinding, DgsVariableBindings,
-)
+
+
 from VeraGridEngine.Templates.Functions.mathematical_functions.gain.typ_179__multiply_k import (
     build_typ_179__multiply_k_template,
 )
@@ -76,7 +78,7 @@ def test_nested_instances_bind_separate_states_and_final_owners() -> None:
     :return: None.
     """
     source: DgsCircuit = nested_source()
-    definition: BlkDef = next(item for item in source.blkdefs if item.ID == 'gain')
+    definition: dgs_dev.BlkDef = next(item for item in source.blkdefs if item.ID == 'gain')
     definition.states = list(('x',))
     definition.equations_raw = list(('x.=g*v', 'z=x', 'inc(x)=0'))
     result: DgsDirectRootBuildResult = _build(source)
@@ -99,7 +101,7 @@ def test_source_map_connections_use_factory_direction_without_legacy_wiring() ->
     """
     source: DgsCircuit = source_with_empty_slots()
     factory: VarFactory = VarFactory()
-    context: DgsVariableBindings = DgsVariableBindings(source.build_dynamic_connection_map(), factory)
+    context: DgsVariableBindings = DgsVariableBindings(build_dynamic_connection_map(source), factory)
     output: Var = Var('output')
     incoming: Var = Var('incoming')
     source_owner: Block = Block(out_vars=list((output,)))
@@ -123,20 +125,20 @@ def test_prebuilt_template_registration_touches_only_its_public_ports() -> None:
     :return: None.
     """
     source: DgsCircuit = DgsCircuit()
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = 'gain'
     definition.inputs = list(('yi',))
     definition.outputs = list(('yo',))
     definition.params = list(('K',))
     source.blkdefs.append(definition)
-    instance: ElmDsl = ElmDsl()
+    instance: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
     instance.ID = 'instance'
     instance.typ_id = 'gain'
     source.elmdsls.append(instance)
     factory: VarFactory = VarFactory()
     template: EmtModelTemplate = build_typ_179__multiply_k_template(factory)
     parameter_uids: tuple[int, ...] = tuple(variable.uid for variable in template.block.event_dict)
-    context: DgsVariableBindings = DgsVariableBindings(source.build_dynamic_connection_map(), factory)
+    context: DgsVariableBindings = DgsVariableBindings(build_dynamic_connection_map(source), factory)
     context.register_interface(('instance',), template.block)
     context.apply_connections(('instance',))
     assert len(context.bindings) == 2
@@ -152,7 +154,7 @@ def test_missing_endpoints_remain_diagnostics_instead_of_fabricated_variables() 
     :return: None.
     """
     source: DgsCircuit = source_with_empty_slots()
-    context: DgsVariableBindings = DgsVariableBindings(source.build_dynamic_connection_map(), VarFactory())
+    context: DgsVariableBindings = DgsVariableBindings(build_dynamic_connection_map(source), VarFactory())
     variable: Var = Var('output')
     owner: Block = Block(out_vars=list((variable,)))
     context.register(('root', 'source_instance'), DgsVariableCategory.OUTPUT, 0, variable, owner)
@@ -171,7 +173,7 @@ def test_auxiliary_helpers_have_owner_and_no_invented_source_group() -> None:
     :return: None.
     """
     source: DgsCircuit = source_with_empty_slots()
-    context: DgsVariableBindings = DgsVariableBindings(source.build_dynamic_connection_map(), VarFactory())
+    context: DgsVariableBindings = DgsVariableBindings(build_dynamic_connection_map(source), VarFactory())
     helper: Var = Var('helper')
     owner: Block = Block(algebraic_vars=list((helper,)))
     context.register_symbols(('root', 'source_instance'), owner, dict({'helper': helper}))
@@ -212,7 +214,7 @@ def test_prebuilt_internal_factory_edges_propagate_without_registering_internals
     factory.add_connection(var_to_subs=private_alias, incoming_var=input_var)
     block: Block = Block(in_vars=list((input_var,)), algebraic_vars=list((private_alias,)))
     producer: Block = Block(out_vars=list((output,)))
-    context: DgsVariableBindings = DgsVariableBindings(source.build_dynamic_connection_map(), factory)
+    context: DgsVariableBindings = DgsVariableBindings(build_dynamic_connection_map(source), factory)
     context.register(('root', 'source_instance'), DgsVariableCategory.OUTPUT, 0, output, producer)
     context.register(('root', 'target_instance'), DgsVariableCategory.INPUT, 1, input_var, block)
     context.apply_connections(('root',))
@@ -228,7 +230,7 @@ def test_late_interface_registration_clears_resolved_missing_endpoint_diagnostic
     :return: None.
     """
     source: DgsCircuit = source_with_empty_slots()
-    context: DgsVariableBindings = DgsVariableBindings(source.build_dynamic_connection_map(), VarFactory())
+    context: DgsVariableBindings = DgsVariableBindings(build_dynamic_connection_map(source), VarFactory())
     assert context.validate(('root',))
     output: Var = Var('out')
     input_var: Var = Var('in')
@@ -248,7 +250,7 @@ def test_native_measurement_registers_its_actual_output_after_controller_assembl
     source: DgsCircuit = source_with_empty_slots()
     source.blkdefs[0].internals = list(('different_public_alias',))
     source.elmdsls[:] = list(instance for instance in source.elmdsls if instance.ID != 'source_instance')
-    meter: StaVmea = StaVmea()
+    meter: dgs_dev.StaVmea = dgs_dev.StaVmea()
     meter.ID = 'source_instance'
     source.stavmeas.append(meter)
     source.blkslots[0].filtmod = 'StaVmea'
@@ -282,7 +284,7 @@ def test_runtime_identity_shared_outside_source_groups_is_diagnosed() -> None:
     :return: None.
     """
     source: DgsCircuit = source_with_empty_slots()
-    context: DgsVariableBindings = DgsVariableBindings(source.build_dynamic_connection_map(), VarFactory())
+    context: DgsVariableBindings = DgsVariableBindings(build_dynamic_connection_map(source), VarFactory())
     variable: Var = Var('shared')
     owner: Block = Block(in_vars=list((variable,)))
     context.register(('root', 'target_instance'), DgsVariableCategory.INPUT, 0, variable, owner)
@@ -351,7 +353,7 @@ def test_cached_source_plan_is_authoritative_during_direct_construction() -> Non
     """
     source: DgsCircuit = source_with_empty_slots()
     indexes: DgsGraphicalIndexes = build_dgs_graphical_indexes(source)
-    indexes.connection_map = source.build_dynamic_connection_map()
+    indexes.connection_map = build_dynamic_connection_map(source)
     root: DgsRootBlockResult = build_dgs_root_block_from_circuit(
         source, parse_dgs_block_definitions_from_circuit(source), 'Example', root_dgs_id='root')
     # Retain the validated snapshot while removing raw evidence. Both wiring

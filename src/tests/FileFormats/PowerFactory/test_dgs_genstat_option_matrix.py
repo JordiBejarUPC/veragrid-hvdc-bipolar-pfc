@@ -1,4 +1,10 @@
 """Native PPC option provenance and internal/external angle-reference contracts."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_block
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 import hashlib
 import json
 from pathlib import Path
@@ -6,10 +12,10 @@ from typing import Any
 
 import numpy as np
 import pytest
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.enumerations import DynamicSimulationMode
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_block
+
 from tests.FileFormats.PowerFactory.dgs_genstat_trajectories import (
     compare, read_trace, run_veragrid)
 
