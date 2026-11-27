@@ -1447,6 +1447,7 @@ class SampledValueLogic(ProceduralLogicBase):
         "source_expr",
         "output_idx",
         "_source_eval",
+        "retain_until_accepted",
     ]
     logic_tpe = ProceduralLogicType.SampledValue
 
@@ -1456,6 +1457,7 @@ class SampledValueLogic(ProceduralLogicBase):
             source_expr: Expr | Comparison,
             name: str = "",
             output_var_uid: int | None = None,
+            retain_until_accepted: bool = False,
     ) -> None:
         """Create one accepted-state projection into a runtime parameter.
 
@@ -1463,6 +1465,7 @@ class SampledValueLogic(ProceduralLogicBase):
         :param source_expr: Declarative source expression.
         :param name: Optional logic name.
         :param output_var_uid: Exact canonical output UID when available.
+        :param retain_until_accepted: Read only the retained sample until the solver accepts a boundary.
         :return: None.
         """
         super().__init__(name=name)
@@ -1471,6 +1474,7 @@ class SampledValueLogic(ProceduralLogicBase):
         self.source_expr: Expr | Comparison = source_expr
         self.output_idx: int = -1
         self._source_eval: ProceduralNumericEvaluator | None = None
+        self.retain_until_accepted: bool = retain_until_accepted
 
     def bind(self, problem: ProceduralProblem,
              expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled) -> None:
@@ -1504,10 +1508,25 @@ class SampledValueLogic(ProceduralLogicBase):
         :param params: Runtime parameter vector.
         :return: None
         """
+        if self.retain_until_accepted:
+            # The explicit initializer or an accepted boundary owns this slot.
+            pass
+        else:
+            params[self.output_idx] = self.evaluate_sample(t, x, params)
+
+    def evaluate_sample(self, t: float, x: Vec, params: Vec) -> float:
+        """Read a sample from the state at the supplied boundary.
+
+        :param t: Boundary time.
+        :param x: State being sampled.
+        :param params: Runtime parameters at the supplied boundary.
+        :return: Value of the sampling expression.
+        """
         if self._source_eval is None:
             self._source_eval = self._build_numeric_evaluator(self.source_expr)
-
-        params[self.output_idx] = self._source_eval(t, x, params)
+        else:
+            pass
+        return self._source_eval(t, x, params)
 
     def remap(self, var_mapping: VarRemap) -> "SampledValueLogic":
         """
@@ -1521,6 +1540,7 @@ class SampledValueLogic(ProceduralLogicBase):
             output_var_name=name_mapping.get(self.output_var_name, self.output_var_name),
             source_expr=_subs_expr_like(self.source_expr, var_mapping),
             name=self.name,
+            retain_until_accepted=self.retain_until_accepted,
             output_var_uid=_remap_var_uid(
                 var_uid=self.output_var_uid,
                 var_mapping=var_mapping,
@@ -6096,9 +6116,12 @@ def build_compiled_procedural_boundary_plan(
         else:
             logic_error_names.append(logic.name)
         if isinstance(logic, SampledValueLogic):
-            source_lines.append(
-                f"    runtime_values[{logic.output_idx}] = float({compiler.render(_value_expr(logic.source_expr))})"
-            )
+            if logic.retain_until_accepted:
+                pass
+            else:
+                source_lines.append(
+                    f"    runtime_values[{logic.output_idx}] = float({compiler.render(_value_expr(logic.source_expr))})"
+                )
         elif isinstance(logic, GradientLimiterLogic):
             initial_memory_values.extend([0.0, np.nan, 0.0])
             memory_offset = _append_gradient_limiter_source(
@@ -6416,12 +6439,21 @@ class BlockProceduralLogicUpdater(BoundaryUpdateWrapper):
         :param params: Mutable runtime parameter vector.
         :return: None.
         """
+        # Cascaded samples all read the same accepted parameter snapshot.
+        samples: List[Tuple[int, float]] = list()
         logic: ProceduralLogicBase
+        for logic in self.logic_entries:
+            if isinstance(logic, SampledValueLogic) and logic.retain_until_accepted:
+                samples.append((logic.output_idx, logic.evaluate_sample(t, x, params)))
+            else:
+                pass
         for logic in self.logic_entries:
             if isinstance(logic, (ResetOnRisingEdgeLogic, DelayedStepControlLogic)):
                 logic.commit_boundary(t, x, params)
             else:
                 pass
+        for output_idx, sample in samples:
+            params[output_idx] = sample
         if self.runtime_session is not None:
             self.runtime_session.commit_boundary(t, x, params)
         else:
@@ -6496,6 +6528,10 @@ def procedural_logic_entry_to_dict(entry: ProceduralLogicBase) -> ProceduralLogi
             "output_var_uid": entry.output_var_uid,
             "source_expr": _expr_like_to_dict(entry.source_expr),
         })
+        if entry.retain_until_accepted:
+            data["retain_until_accepted"] = True
+        else:
+            pass
         return data
     elif isinstance(entry, PeriodicSampleLogic):
         data.update({
@@ -6795,6 +6831,7 @@ def _sampled_value_logic_from_dict(data: ProceduralLogicData) -> SampledValueLog
         source_expr=_expr_like_from_dict(_get_expr_like_field(data, "source_expr")),
         name=str(data.get("name", "")),
         output_var_uid=output_var_uid,
+        retain_until_accepted=data.get("retain_until_accepted", False) is True,
     )
 
 

@@ -1300,23 +1300,25 @@ def build_explicit_init_graph(
         mdl=mdl,
         direct_initializers=direct_initializers,
     )
-    # A declared inc(output) also seeds the private retained relay when the
-    # runtime assignment is output = picdro(...). Its generated zero fallback
-    # must not contradict the native startup value of that same signal.
-    relay_output_uids: set[int] = set()
+    # A declared inc(output) can seed the private memory behind a direct
+    # output alias. Keep this startup value consistent on both sides.
+    retained_output_uids: set[int] = set()
     startup_block: Block
     startup_logic: ProceduralLogicBase
     for startup_block in mdl.get_all_blocks():
         for startup_logic in startup_block.procedural_logic:
-            if isinstance(startup_logic, PickupDropoffLogic) and startup_logic.output_var_uid is not None:
-                relay_output_uids.add(startup_logic.output_var_uid)
+            if (
+                    isinstance(startup_logic, PickupDropoffLogic)
+                    or (isinstance(startup_logic, SampledValueLogic) and startup_logic.retain_until_accepted)
+            ) and startup_logic.output_var_uid is not None:
+                retained_output_uids.add(startup_logic.output_var_uid)
             else:
                 pass
     relay_target: Var
     relay_expression: Expr
     for relay_target, relay_expression in direct_initializers.items():
         declared_start: Expr | Const | None = init_vars.get(relay_target, None)
-        if (isinstance(relay_expression, Var) and relay_expression.uid in relay_output_uids
+        if (isinstance(relay_expression, Var) and relay_expression.uid in retained_output_uids
                 and relay_expression.uid not in preserved_uids
                 and declared_start is not None
                 and not (isinstance(declared_start, Const) and declared_start.value is None)):
