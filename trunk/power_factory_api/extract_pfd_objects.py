@@ -3,7 +3,6 @@
 import argparse
 from collections import Counter
 import csv
-from enum import Enum, IntEnum
 import hashlib
 import hmac
 import io
@@ -19,8 +18,13 @@ import zlib
 from cryptography.hazmat.decrepit.ciphers.algorithms import TripleDES
 from cryptography.hazmat.primitives.ciphers import Cipher, modes
 from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit, DgsUnmappedObject
+from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.dgs.dgs_events import DgsEventDeclaration, DgsEventKind, get_dgs_event_kind
-from VeraGridEngine.IO.dgs.dgs_objects import ComDpl, ComPython, DGSElement, ElmCabsys, ElmClock, ElmNet, ElmPvsys, ElmRes, ElmSubstat, ElmTerm, IntPrjfolder, IntRunarrange, IntSubset, IntMat, IntQlim, IntQpcurve, IntSym, IntThrating, TypCab, TypCabmult, TypCabsys, VisButton
+from VeraGridEngine.IO.dgs.dgs_objects import SetDataext, ComRel3, TriTime, VisBitmap, VisDefcrv, TypLodwecc, TriCont, ComBoundary, EvtTap, VisBdia, VisDraw, VisDrawpq, VisEigen, VisFft, VisGrfnet, VisHrm, VisMagndiffplt, VisModbar, VisModphasor, VisOcplot, VisPath, VisPcompdiffplt, VisPdc, VisPlottz, VisSweepplot, VisSwitch, VisText, VisVec, VisVsag, IntSwitching, VisCursor, ComArcreport, ComStatsim, ComRndest, ComSto, ComAuditreport, SetFeedertools, SetScenariosel, ComNntrain, IntDislm, SetChavec, SetVariable, IntSsfolder, ComAddlabel, ComAddon, ComCntreport, ComDiffoutage, ComSeteval, ComShctrace, ComVsag, SetTransf, TypFrl, TypFlicker, ComCk, ComCoordreport, ComFeedertool, ComFreqresp, ComProtreport, ComShcsweep
+from VeraGridEngine.IO.dgs.dgs_objects import ComDpl, ComPython, PltVectorplot, PltEigenmode, PltComplexdata, PltEigenvalues, IntVersion, ComGrp, ComHeatmap, ComInterfconf, ComLoadsnapshot, ComModres, ComSgllayout, ComCosim, ComCosimsetup, SetColours, SetColscheme, ComIdent, FunDistest, IntTrigger, VisMeas, VisValue, VisXvalue, VisPlot2, ComPfdexport, ComExppsse, DgsOption, SetVilytpage, IntFont, IntColpalette, ElmCompare, IntDvar, ElmFrl, ElmFile, ComPrjdiff, ComDsl2mod, SetPrj, IntNetworkFolder, TypAsm, ElmShntctrl, ComSh, SetTabgroup, SetDesktop, ComDocu, ComDiff, ComStepres, ComNew, ComReset, ComEd, SetTime, ComPfdimport, ComWr, ComHldf, ComMod, IntVec, ComNmink, ComDbupd, ComHist, ComFsweep, ComVstab, ComOpf, ComSimoutage, ComImport, ComCheck, ComCheckctrl, ComSet, ComExport, ComReport, ComRes, GrpPage, IntDplmap, IntDplvec, IntPlot, SetDeskpage, ComInc, ComStep, ComEcho, ComShc, ComSim, DGSElement, ElmCabsys, ElmClock, ElmFolder, TypLodind, ChaScalar, IntFaultgrp, RelFdetalst, TypFdetalst, RelFdetaegalst, TypFdetaegalst, SetTrigger, ElmRec, TypRec, ElmDcu, ElmPco__2, ElmPmu__1, ElmPmu__17, ElmPco__4, ElmPco__17, ElmPmu__6, ElmVco__1, IntPrj, IntScenario, IntAcscheme, IntEvtshc, IntScn, IntCase, ElmSecctrl, ElmMut, ElmOperator, IntViewbookmark, SetAutofilter, ElmNet, ElmPvsys, ElmRes, ElmSubstat, ElmTerm, IntPrjfolder, IntRunarrange, IntSubset, IntMat, IntQlim, IntQpcurve, IntSym, IntThrating, TriFreq, TypCab, TypCabmult, TypCabsys, TypHmccur, VisLegend, VisButton
+from VeraGridEngine.IO.dgs.dgs_objects import ComPsse, ComBalance
+from VeraGridEngine.IO.dgs.dgs_objects import PfdShuntConnection, PfdShuntNeutral, PfdCableCoreMaterial, PfdCableSheathMaterial, PfdCableInputMode, PfdCableCoreShape
+from VeraGridEngine.IO.dgs.dgs_objects import ElmTow, TypTow, TypTr2, TypTr3, TypSym, ElmSym, ElmAsm, ElmStactrl, ElmLne, ElmScap, ElmSind, ElmShnt, ElmTr2, ElmGenstat, BlkDef, ElmBoundary, ElmRelay, ElmComp, ElmMdl, TypMdl, ElmVac, ElmValve, ChaVec, ChaMat, TriDisc, TypChatoc, TypCt, TypVt, TypAsmo, TypSwitch, ComCimexp, ComFrequency, ComFmuexport
 
 
 def des_permute(value: int, size: int, table: tuple[int, ...]) -> int:
@@ -306,47 +310,6 @@ def decode_pfd_text(data: bytes) -> str:
     except UnicodeDecodeError:
         result = data.decode("cp1252", errors="replace")
     return result
-
-
-class PfdShuntConnection(IntEnum):
-    """Connection codes verified against native PowerFactory exports."""
-
-    ThreePhaseDelta = 0
-    ThreePhaseStar = 1
-    ThreePhaseNeutralStar = 2
-
-
-class PfdShuntNeutral(IntEnum):
-    """Native star-point connection codes."""
-
-    Grounded = 0
-    Neutral = 1
-
-
-class PfdCableCoreMaterial(IntEnum):
-    """Core material codes verified against the installed native tutorial."""
-
-    Copper = 1
-    Aluminium = 2
-
-
-class PfdCableSheathMaterial(IntEnum):
-    """Sheath material codes observed in the installed native tutorial."""
-
-    Aluminium = 5
-    Copper = 6
-
-
-class PfdCableInputMode(IntEnum):
-    """Cable input mode observed in the validated native tutorial."""
-
-    ObservedCompactMode = 1
-
-
-class PfdCableCoreShape(str, Enum):
-    """Cable core shape observed in the validated native tutorial."""
-
-    Compact = "cmp"
 
 
 def pfd_cable_core_properties(material_code: float | None, shape: str | None, input_mode: int | None,
@@ -959,6 +922,7 @@ def read_dsl_tail(data: bytes, start: int, size: int, schema: Schema,
             texts.append(decode_pfd_text(data[cursor:cursor + length]))
             cursor += length
     signals: list[str] = list()
+    fields["desc"] = texts[0]
     if actual == modern_expected:
         fields["parameterNames"] = texts[1]
         if cursor + 4 > end:
@@ -1005,6 +969,10 @@ def read_dsl_tail(data: bytes, start: int, size: int, schema: Schema,
     if ((root_id == 0 or root_id in object_ids)
             and (type_id == 0 or type_id in object_ids)
             and all(value == 0 or value in object_ids for value in references)):
+        if root_id:
+            fields["root_id"] = str(root_id)
+        else:
+            pass
         if type_id:
             fields["typ_id"] = str(type_id)
         else:
@@ -1107,7 +1075,10 @@ def read_protection_data(data: bytes, start: int, size: int, schema: Schema,
     if root_id != 0 and root_id not in object_ids:
         return None
     else:
-        pass
+        if root_id:
+            values_by_name["root_id"] = str(root_id)
+        else:
+            pass
     if schema.name in ("RelLslogic", "RelLogic"):
         if cursor + 12 > end:
             return None
@@ -1314,6 +1285,51 @@ def validate_empty_extension(data: bytes, start: int, size: int, schema: Schema,
     else:
         root_id: int = struct.unpack_from("<Q", data, cursor + 4)[0]
     return root_id == 0 or root_id in object_ids
+
+
+def read_elmfolder_data(data: bytes, start: int, size: int, schema: Schema,
+                        known_ids: set[int]) -> dict[str, Any] | None:
+    """Decode composite-folder connection settings and ordered references.
+
+    :param data: Decoded PFD payload.
+    :param start: Beginning of the record.
+    :param size: Record size in bytes.
+    :param schema: Embedded folder schema.
+    :param known_ids: Known local and external object IDs.
+    :return: Validated DGS fields, or None for an unsupported record.
+    """
+    fields: list[Field] = [field for field in schema.fields if field.kind >= 300]
+    expected: list[tuple[str, int]] = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                                       ("typ_id", 400), ("p_conn1", 400), ("p_conn2", 400),
+                                       ("p_conn3", 400), ("p_conn4", 400), ("charact", 500), ("contents", 500)]
+    setting: Field | None = next((field for field in schema.fields if field.name == "iDatCon" and field.kind == 201), None)
+    if (schema.name != "ElmFolder" or start < 0 or size < 0 or start > len(data) or size > len(data) - start
+            or [(field.name, field.kind) for field in fields] != expected or fields[0].offset < 0
+            or setting is None or setting.width != 4 or setting.offset < 0
+            or setting.offset + 16 > fields[0].offset or fields[0].offset + 52 != size):
+        return None
+    else:
+        cursor: int = start + fields[0].offset
+    if data[cursor:cursor + 4] != bytes(4):
+        return None
+    else:
+        root: int = struct.unpack_from("<Q", data, cursor + 4)[0]
+        references: tuple[int, ...] = struct.unpack_from("<5Q", data, cursor + 12)
+        settings: tuple[int, ...] = struct.unpack_from("<4i", data, start + setting.offset)
+    if (root and root not in known_ids) or any(value and value not in known_ids for value in references):
+        return None
+    else:
+        result: dict[str, Any] = {f"iDatCon:{index}": value for index, value in enumerate(settings)}
+        if root:
+            result["root_id"] = str(root)
+        else:
+            pass
+        for name, value in zip(("typ_id", "p_conn1", "p_conn2", "p_conn3", "p_conn4"), references):
+            if value:
+                result[name] = str(value)
+            else:
+                pass
+        return result
 
 
 def read_symbol_data(data: bytes, start: int, size: int, schema: Schema,
@@ -1628,6 +1644,43 @@ def read_event_folder(data: bytes, start: int, size: int, schema: Schema, object
         return description
 
 
+def read_external_data_manager(data: bytes, start: int, size: int, schema: Schema) -> tuple[bytes, str | None] | None:
+    """Retain a validated external-data manager blob and source root.
+
+    :param data: Decoded PFD bytes.
+    :param start: Beginning of the source record.
+    :param size: Size of the source record.
+    :param schema: Embedded class schema.
+    :return: Manager bytes and root reference, or None on an invalid layout.
+    """
+    if start < 0 or size < 0 or start > len(data) or size > len(data) - start or schema.name != "SetDataext":
+        return None
+    else:
+        fields: list[Field] = [field for field in schema.fields if field.kind >= 300]
+    expected: list[tuple[str, int]] = [("currentClassManager", 303), ("dataExtBlob", 303), ("root_id", 400),
+                                       ("fold_id", 400), ("charact", 500), ("contents", 500)]
+    if not fields or fields[0].offset < 0 or [(field.name, field.kind) for field in fields] != expected:
+        return None
+    else:
+        cursor: int = start + fields[0].offset
+        end: int = start + size
+    if cursor + 4 > end:
+        return None
+    else:
+        length: int = struct.unpack_from("<I", data, cursor)[0]
+        cursor += 4
+    if length > end - cursor or cursor + length + 12 != end:
+        return None
+    else:
+        manager: bytes = data[cursor:cursor + length]
+        cursor += length
+    if data[cursor:cursor + 4] != bytes(4):
+        return None
+    else:
+        root: int = struct.unpack_from("<Q", data, cursor + 4)[0]
+        return manager, str(root) if root else None
+
+
 def read_electrical_matrix_data(data: bytes, start: int, size: int, schema: Schema) -> dict[str, Any] | None:
     """Decode capability, characteristic and cable-system arrays and references.
 
@@ -1641,8 +1694,10 @@ def read_electrical_matrix_data(data: bytes, start: int, size: int, schema: Sche
         return None
     else:
         fields: list[Field] = [field for field in schema.fields if field.kind >= 300]
-    if schema.name == "IntMat":
-        expected: list[tuple[str, int]] = [("M", 301), ("RowLabels", 302), ("ColLabels", 302),
+    if schema.name == "ElmPvsys":
+        expected: list[tuple[str, int]] = [(name, kind) for name, kind, width in ElmPvsys.pfd_field_layout if kind >= 300]
+    elif schema.name == "IntMat":
+        expected = [("M", 301), ("RowLabels", 302), ("ColLabels", 302),
                                            ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
                                            ("charact", 500)]
     elif schema.name == "IntQlim":
@@ -1686,9 +1741,479 @@ def read_electrical_matrix_data(data: bytes, start: int, size: int, schema: Sche
         expected.extend((name, 302) for name in TypCabmult.text_names)
         expected.extend((("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
                          ("FreqChar", 400), ("doc_id", 400), ("charact", 500)))
+    elif schema.name == "IntAcscheme":
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                    ("charact", 500), ("contents", 500)]
+    elif schema.name in ("IntEvtshc", "IntScn"):
+        expected = [("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                    ("charact", 500), ("contents" if schema.name == "IntEvtshc" else "modules", 500)]
+    elif schema.name in ("ComCheck", "ComCheckctrl"):
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("charact", 500)]
+    elif schema.name == "ComPsse":
+        expected = [("rawname", 307), ("seqname", 307), ("dynname", 307), ("dataExtBlob", 303),
+                    ("root_id", 400), ("fold_id", 400), ("targpath", 400), ("charact", 500)]
+    elif schema.name == "ComBalance":
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                    ("startElm", 400), ("fixedElts", 400), ("charact", 500)]
+    elif schema.name == "ComSet":
+        expected = [("var", 302), ("val", 302), ("dataExtBlob", 303), ("root_id", 400),
+                    ("fold_id", 400), ("charact", 500)]
+    elif schema.name == "ComImport":
+        expected = [("datapartLabels", 302), ("generalKey", 306), ("generalValue", 306), ("fFile", 307),
+                    ("dbPasswordEnc", 303), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                    ("targpath", 400), ("prjTemplate", 400), ("pAddPrj", 400), ("pDatabase", 400),
+                    ("predeflib", 400), ("globTypeLib", 400), ("charact", 500), ("contents", 500)]
+    elif schema.name == "ComDbupd":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('sel_user', 400), ('sel_filter', 400), ('charact', 500)]
+    elif schema.name == "ComHist":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "ComNmink":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('sel_user', 400), ('sel_filter', 400), ('sel_folder', 400), ('charact', 500), ('contents', 500)]
+    elif schema.name == "ComSh":
+        expected = [('shw_elm', 302), ('shw_mod', 302), ('pSelSig', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('set', 400), ('pSelObj', 400), ('pSelVars', 400), ('p_resEig', 400), ('p_rescnt', 400), ('p_rescab', 400), ('p_resptdf', 400), ('p_resOpf', 400), ('p_resOpfNon', 400), ('p_resFlkr', 400), ('p_resOrcs', 400), ('pSelGen', 401), ('charact', 500)]
+    elif schema.name in ('IntArea', 'IntBmu', 'IntBoundary', 'IntCircuit', 'IntFeeder', 'IntOperator', 'IntOwner', 'IntPath', 'IntRoute', 'IntZone'):
+        expected = [("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("charact", 500), ("contents", 500)]
+    elif schema.name in ('IntCmpfold', 'IntFilt', 'IntVersionman', 'SetFold', 'SetFoldflex'):
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("charact", 500), ("contents", 500)]
+    elif schema.name == "OptComshc":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptElmasm":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptElmconreq":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptElmgenstat":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptElmlnesec":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptElmlod":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptElmpvsys":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptElmscap":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptElmshnt":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptElmsind":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptElmstactrl":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptElmsvs":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptElmsym":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptElmxnet":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptIntform":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptTypasmo":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptTypcab":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptTypcabmult":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptTypcon":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptTyplne":
+        expected = [('typemetadata_version', 302), ('typemetadata_key', 302), ('typemetadata_changeLog', 302), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptTyplod":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptTyplodind":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptTyprec":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptTypsym":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptTyptow":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptTyptr2":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptTyptr3":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "OptTyptr4":
+        expected = [('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "SetColours":
+        expected = [('rLLVRanges', 300), ('rLLVCols', 300), ('rLLVRangesHc', 300), ('rLLVColsHc', 300), ('rHLVRanges', 300), ('rHLVCols', 300), ('rHLVRangesHc', 300), ('rHLVColsHc', 300), ('rVDropRanges', 300), ('rVDropCols', 300), ('rVRiseRanges', 300), ('rVRiseCols', 300), ('rLodRanges', 300), ('rLodCols', 300), ('rLodStRngs', 300), ('rLodStCols', 300), ('rVolUnblRngs', 300), ('rVolUnblCols', 300), ('rHostPowRngsLd', 300), ('rHostPowColsLd', 300), ('rHostPowRngsNd', 300), ('rHostPowColsNd', 300), ('rHostPowRngsMax', 300), ('rHostPowColsMax', 300), ('rHostPowRngsMin', 300), ('rHostPowColsMin', 300), ('rHostPowRngsAvg', 300), ('rHostPowColsAvg', 300), ('rHostLodRngs', 300), ('rHostLodCols', 300), ('rLodIpRgs', 300), ('rLodIpCols', 300), ('rLodItRgs', 300), ('rLodItCols', 300), ('rVLevs', 300), ('rVLevCols', 300), ('rVRgs', 300), ('rVRgsCols', 300), ('rAngDiff', 300), ('rAngDiffCol', 300), ('rVolAnglLow', 300), ('rVolAnglColLow', 300), ('rVolAnglLowAbs', 300), ('rVolAnglColLowAbs', 300), ('rVolAnglUp', 300), ('rVolAnglColUp', 300), ('rVolAnglUpAbs', 300), ('rVolAnglColUpAbs', 300), ('rYearRanges', 300), ('rYearCols', 300), ('rCSecRanges', 300), ('rCSecCols', 300), ('rFORRanges', 300), ('rFORCols', 300), ('rFODRanges', 300), ('rFODCols', 300), ('rLPIFRanges', 300), ('rLPIFCols', 300), ('rLPITRanges', 300), ('rLPITCols', 300), ('rAIDRanges', 300), ('rAIDCols', 300), ('rLPENSRanges', 300), ('rLPENSCols', 300), ('rC_SAIFIRanges', 300), ('rC_SAIFICols', 300), ('rCpSAIFIRanges', 300), ('rCpSAIFICols', 300), ('rC_SAIDIRanges', 300), ('rC_SAIDICols', 300), ('rCpSAIDIRanges', 300), ('rCpSAIDICols', 300), ('rC_ENSRanges', 300), ('rC_ENSCols', 300), ('rCpENSRanges', 300), ('rCpENSCols', 300), ('rC_EICRanges', 300), ('rC_EICCols', 300), ('rCpEICRanges', 300), ('rCpEICCols', 300), ('rEnergyRanges', 300), ('rEnergyColours', 300), ('rArcEnergyRanges', 300), ('rArcEnergyColours', 300), ('rCategoryColours', 300), ('rStoLLVavg', 300), ('rStoLLVavgC', 300), ('rStoHLVavg', 300), ('rStoHLVavgC', 300), ('rStoLodAvg', 300), ('rStoLodAvgC', 300), ('rStoLLVmax', 300), ('rStoLLVmaxC', 300), ('rStoHLVmax', 300), ('rStoHLVmaxC', 300), ('rStoLodMax', 300), ('rStoLodMaxC', 300), ('rStoHLVstd', 300), ('rStoHLVstdC', 300), ('rStoLodStd', 300), ('rStoLodStdC', 300), ('rStoVlProb', 300), ('rStoVlProbC', 300), ('rStoVhProb', 300), ('rStoVhProbC', 300), ('rStoLdProb', 300), ('rStoLdProbC', 300), ('rDispSgl', 300), ('rDispSglC', 300), ('rDispSta', 300), ('rDispStaC', 300), ('rSumDispSgl', 300), ('rSumDispSglC', 300), ('rSumDispSta', 300), ('rSumDispStaC', 300), ('rDispSglCost', 300), ('rDispSglCostC', 300), ('rDispStaCost', 300), ('rDispStaCostC', 300), ('rSDispSglCost', 300), ('rSDispSglCostC', 300), ('rSDispStaCost', 300), ('rSDispStaCostC', 300), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('defCol', 400), ('diagramDefaultPalette', 400), ('pBoundary', 401), ('charact', 500), ('contents', 500)]
+    elif schema.name == "SetColscheme":
+        expected = [('desc', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('udefColouring', 401), ('charact', 500)]
+    elif schema.name == "ComPfdexport":
+        expected = [('versionExport', 300), ('codepage', 302), ('g_file', 307), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('g_objects', 401), ('versionVersion', 401), ('charact', 500)]
+    elif schema.name == "ComExppsse":
+        expected = [('frawFile', 307), ('fseqFile', 307), ('fdynFile', 307), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "ComGrp":
+        expected = [('sAttr', 302), ('size', 302), ('pos', 302), ('offset1_5', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "ComHeatmap":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "ComInterfconf":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "ComLoadsnapshot":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "ComModres":
+        expected = [('selIndices', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('pRes_user', 400), ('charact', 500)]
+    elif schema.name == "ComSgllayout":
+        expected = [('others', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('neighborStartElems', 400), ('interchangeStartNodes', 400), ('pGrids', 400), ('pShowCompElt', 400), ('pFeeders', 400), ('charact', 500)]
+    elif schema.name == "ComCk":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "ComCoordreport":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('p_res', 400), ('p_pathCurr', 400), ('p_pathDist', 400), ('charact', 500)]
+    elif schema.name == "ComFeedertool":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('pStartElm', 400), ('pLinkingElms', 400), ('charact', 500)]
+    elif schema.name == "ComFreqresp":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('pcomp', 400), ('pdslin', 400), ('pelm', 400), ('pinc', 400), ('pResults', 400), ('charact', 500)]
+    elif schema.name == "ComProtreport":
+        expected = [('info_select', 302), ('oc_select', 302), ('volt_select', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('p_selection', 400), ('charact', 500)]
+    elif schema.name == "ComShcsweep":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('path', 400), ('res', 400), ('rels', 400), ('charact', 500), ('cmds', 500)]
+    elif schema.name == "ComAddlabel":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "ComAddon":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500), ('contents', 500)]
+    elif schema.name == "ComCntreport":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('set', 400), ('p_rescnt', 400), ('charact', 500)]
+    elif schema.name == "ComDiffoutage":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "ComSeteval":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "ComShctrace":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('p_shc', 400), ('p_event', 400), ('charact', 500)]
+    elif schema.name == "ComVsag":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('sel_id', 400), ('p_resvar', 400), ('charact', 500), ('contents', 500)]
+    elif schema.name == "SetTransf":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "ComNntrain":
+        expected = [('newDataDir', 302), ('nnDir', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('contDataset', 400), ('contNeurNet', 400), ('trainedDataset', 400), ('charact', 500), ('contents', 500)]
+    elif schema.name == "IntDislm":
+        expected = [('xDesc', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500), ('contents', 500)]
+    elif schema.name == "SetChavec":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "SetVariable":
+        expected = [('filtclass', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "IntSsfolder":
+        expected = [('cimRdfId', 302), ('desc', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500), ('contents', 500)]
+    elif schema.name == "ComCosim":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('results', 400), ('slackLocation', 400), ('bdyExclusionUser', 400), ('tempSetting', 400), ('pBounds', 401), ('pComInc', 401), ('pBound1', 401), ('pBound2', 401), ('pCoup', 401), ('pTrSetting', 401), ('elmcosim', 401), ('cosimset', 401), ('charact', 500), ('contents', 500)]
+    elif schema.name == "ComCosimsetup":
+        expected = [('active', 300), ('boundSim', 300), ('runNetwork', 300), ('use_localip', 300), ('boundIp', 302), ('boundPort', 302), ('fmuDescription', 302), ('fmuLicense', 302), ('fmuLocation', 307), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('slackLocation', 400), ('boundary', 400), ('variation', 400), ('pBounds', 401), ('pBound1', 401), ('pBound2', 401), ('pTrSetting', 401), ('charact', 500), ('contents', 500)]
+    elif schema.name == "ComIdent":
+        expected = [('tmpVals', 300), ('imode', 300), ('init', 300), ('imode_ldf', 300), ('init_ldf', 300), ('param', 302), ('param_ldf', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('comOptimised', 400), ('comOptimised2', 400), ('resIter', 400), ('ptarget', 400), ('pelm', 401), ('pelm_ldf', 401), ('charact', 500), ('contents', 500)]
+    elif schema.name == "FunDistest":
+        expected = [('tmpVals', 300), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('data', 400), ('charact', 500)]
+    elif schema.name in ('IntColouring', 'IntFltcases', 'IntFltgroups', 'IntOpt', 'IntScales', 'IntStyle', 'IntUnit', 'SetFoldform', 'SetFoldpage', 'SetSymbols'):
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("charact", 500), ("contents", 500)]
+    elif schema.name in ("IntBbone", "IntCablay", "IntDependency", "IntEvtqds"):
+        expected = [("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("charact", 500), ("contents", 500)]
+    elif schema.name in ("IntFiltset", "IntPlotstyles", "SetScenario"):
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("charact", 500), ("contents", 500)]
+    elif schema.name in ("IntRasfolder", "IntRasgroups", "SetViewbookmark"):
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("charact", 500), ("contents", 500)]
+    elif schema.name == "IntMeteostat":
+        expected = [("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("charact", 500), ("contents", 500)]
+    elif schema.name == "IntTrigger":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500), ('contents', 500)]
+    elif schema.name == "PltVectorplot":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500), ('Internals', 500)]
+    elif schema.name == "PltEigenmode":
+        expected = [('pSelectedVariables', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('resultFile', 400), ('linkedEigenvaluePlot', 400), ('colourPalette', 400), ('pSelectedGenerators', 401), ('charact', 500)]
+    elif schema.name == "PltComplexdata":
+        expected = [('dataTableVisible', 300), ('dataTableTrafoOperator', 300), ('dataTableColour', 300), ('dataTableLineStyle', 300), ('dataTableLineWidth', 300), ('unitScalingTableScale', 300), ('complexVariable', 302), ('transformationVariable', 302), ('dataTableLabel', 302), ('unitScalingTableUnit', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('commonResultFile', 400), ('timePointCursor', 400), ('colourPalette', 400), ('dataTableResultFile', 401), ('dataTableElement', 401), ('charact', 500)]
+    elif schema.name == "PltEigenvalues":
+        expected = [('dataTableVisible', 300), ('dataTableColourStable', 300), ('dataTableColourUnstable', 300), ('dataTableMarkerSize', 300), ('dataTableLabel', 302), ('filterSelectionIndices', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('colourPalette', 400), ('dataTableResultFile', 401), ('charact', 500)]
+    elif schema.name == "IntVersion":
+        expected = [('desc', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500), ('contents', 500)]
+    elif schema.name == "ComArcreport":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('resultFile', 400), ('reports', 401), ('charact', 500)]
+    elif schema.name == "ComStatsim":
+        expected = [('vecTimes', 300), ('vecTimesIgn', 300), ('caseNum', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('results', 400), ('addObjs2Transfer', 400), ('pEvents', 400), ('nnet', 400), ('charact', 500)]
+    elif schema.name == "ComRndest":
+        expected = [('tmpVals', 300), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('inputGA', 400), ('inputRel', 400), ('inputCha', 400), ('pTimeRange', 400), ('pCorrelation', 400), ('charact', 500)]
+    elif schema.name == "ComSto":
+        expected = [('stopEstNiv', 300), ('stopEstThr', 300), ('stopStdThr', 300), ('tmpVals', 300), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('comAnalysed', 400), ('comAnalysed2', 400), ('resStats', 400), ('resSamples', 400), ('folderSampleExeRes', 400), ('est', 401), ('estSp', 401), ('mon', 401), ('stopEstMon', 401), ('stopStdMon', 401), ('stopStdEst', 401), ('charact', 500), ('contents', 500)]
+    elif schema.name == "ComAuditreport":
+        expected = [('colours', 300), ('coordSev', 300), ('trip3ph', 300), ('trip2ph', 300), ('trip1ph', 300), ('trip3phSev', 300), ('trip2phSev', 300), ('trip1phSev', 300), ('clearingTime', 300), ('fctSev', 300), ('vecCritTime', 300), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('p_res', 400), ('p_sel', 401), ('vecCritElm', 401), ('charact', 500)]
+    elif schema.name == "SetFeedertools":
+        expected = [('newvolt', 300), ('ph_tech', 300), ('status', 300), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('pTypOld', 401), ('pTypNew', 401), ('charact', 500)]
+    elif schema.name == "SetScenariosel":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('selScenarios', 401), ('charact', 500), ('contents', 500)]
+    elif schema.name == "IntSwitching":
+        expected = [("MyMatrix", 301), ("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("Switches", 401), ("Faults", 401), ("charact", 500)]
+    elif schema.name == "VisCursor":
+        expected = [("root_id", 400), ("fold_id", 400), ("charact", 500), ("Utils", 500)]
+    elif schema.name == "VisBdia":
+        expected = [('Color', 300), ('Brush', 300), ('userdesc', 302), ('sObjs', 302), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('ResFile', 401), ('pObjs', 401), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisDraw":
+        expected = [('gColor', 300), ('gStyle', 300), ('gWidth', 300), ('curveTableSampleMarker', 300), ('vColor', 300), ('vStyle', 300), ('vWidth', 300), ('scale', 300), ('cIdx', 300), ('vVarX', 302), ('vVarY', 302), ('userdesc', 302), ('unit', 302), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('pPath', 400), ('gObjs', 401), ('ResFile', 401), ('vObjs', 401), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisDrawpq":
+        expected = [('gColor', 300), ('gStyle', 300), ('gWidth', 300), ('gSplit', 300), ('scale', 300), ('cIdx', 300), ('unit', 302), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('gObjs', 401), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisEigen":
+        expected = [('sel_idx', 302), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('pRes_user', 400), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisFft":
+        expected = [('Color', 300), ('Style', 300), ('Width', 300), ('cIdx', 300), ('dIsNom', 300), ('dValNom', 300), ('Variable', 302), ('userdesc', 302), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('ResFile', 401), ('pObjs', 401), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisGrfnet":
+        expected = [('root_id', 400), ('fold_id', 400), ('sglGrf', 400), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisHrm":
+        expected = [('Color', 300), ('Style', 300), ('Width', 300), ('cIdx', 300), ('Mag', 302), ('Phi', 302), ('userdesc', 302), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('ResFile', 401), ('pObjs', 401), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisMagndiffplt":
+        expected = [('gColor', 300), ('gStyle', 300), ('gWidth', 300), ('gSplit', 300), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('gObjs', 401), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisModbar":
+        expected = [('pSelSig', 302), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('pRes_user', 400), ('pSelGen', 401), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisModphasor":
+        expected = [('pSelSig', 302), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('pRes_user', 400), ('pSelGen', 401), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisOcplot":
+        expected = [('gColor', 300), ('gStyle', 300), ('gWidth', 300), ('gSplit', 300), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('pPath', 400), ('gRes', 401), ('gObjs', 401), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisPath":
+        expected = [('gColor', 300), ('gStyle', 300), ('gWidth', 300), ('Variable', 302), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('pSelect', 400), ('pStartNode', 400), ('feeder', 401), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisPcompdiffplt":
+        expected = [('gColor', 300), ('gStyle', 300), ('gWidth', 300), ('scale', 300), ('cIdx', 300), ('unit', 302), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('gObjs', 401), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisPdc":
+        expected = [('Color', 300), ('Style', 300), ('Width', 300), ('cIdx', 300), ('userdesc', 302), ('descx', 302), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('ResFile', 401), ('pObjs', 401), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisPlottz":
+        expected = [('fColor', 300), ('fStyle', 300), ('fWidth', 300), ('fCirc', 300), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('pPath', 400), ('pRef', 400), ('pRefB', 400), ('p_res', 400), ('fObjs', 401), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisSweepplot":
+        expected = [('Color', 300), ('Style', 300), ('Width', 300), ('selectedVars', 302), ('thresholdVars', 302), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('path', 400), ('refDevice', 400), ('Objects', 401), ('thresholdElms', 401), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisSwitch":
+        expected = [('root_id', 400), ('fold_id', 400), ('pObj', 400), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisText":
+        expected = [('Text', 302), ('root_id', 400), ('fold_id', 400), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisVec":
+        expected = [('scale', 300), ('vColor', 300), ('vStyle', 300), ('vWidth', 300), ('polar', 300), ('unit', 302), ('xVar', 302), ('yVar', 302), ('userdesc', 302), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('pObj', 401), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisVsag":
+        expected = [('Color', 300), ('cIdx', 300), ('descx', 302), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('pResFile', 400), ('pObjs', 401), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "TypLodwecc":
+        expected = [('motor3phA', 300), ('motor1phA', 300), ('motor3phB', 300), ('motor1phB', 300), ('motor3phC', 300), ('motor1phC', 300), ('motor3phD', 300), ('motor1phD', 300), ('TstallvecA', 300), ('VstallvecA', 300), ('TstallvecB', 300), ('VstallvecB', 300), ('TstallvecC', 300), ('VstallvecC', 300), ('TstallvecD', 300), ('VstallvecD', 300), ('typemetadata_version', 302), ('typemetadata_key', 302), ('typemetadata_changeLog', 302), ('desc', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('doc_id', 400), ('charact', 500)]
+    elif schema.name == "TriCont":
+        expected = [('scale', 300), ('desc', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('trival', 400), ('charact', 500)]
+    elif schema.name == "ComBoundary":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('pRegions', 400), ('pBranches', 400), ('pFiBorder', 400), ('bndfoldname', 400), ('charact', 500)]
+    elif schema.name == "EvtTap":
+        expected = [('root_id', 400), ('fold_id', 400), ('p_target', 400), ('p_from', 400), ('charact', 500)]
+    elif schema.name == "ComRel3":
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("p_event", 400),
+                    ("sel_grid", 400), ("sel_user", 400), ("sel_backwRec", 400), ("addObjs2Transfer", 400),
+                    ("p_resvar", 400), ("p_resenum", 400), ("totTariff", 400), ("loadTariff", 400),
+                    ("charact", 500), ("contents", 500)]
+    elif schema.name == "TriTime":
+        expected = [("scale", 300), ("desc", 302), ("scaleUTC", 306), ("formatUTC", 307),
+                    ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("charact", 500)]
+    elif schema.name == "VisBitmap":
+        expected = [("FileName", 307), ("root_id", 400), ("fold_id", 400), ("charact", 500), ("Utils", 500)]
+    elif schema.name == "VisDefcrv":
+        expected = [("FileName", 307), ("root_id", 400), ("fold_id", 400), ("typ_id", 400),
+                    ("Curves", 401), ("charact", 500), ("Utils", 500)]
+    elif schema.name == "VisMeas":
+        expected = [('root_id', 400), ('fold_id', 400), ('pObj', 400), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisValue":
+        expected = [('top_txt', 302), ('bot_txt', 302), ('root_id', 400), ('fold_id', 400), ('refObj', 400), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "VisXvalue":
+        expected = [('lab_text', 302), ('root_id', 400), ('fold_id', 400), ('charact', 500), ('Utils', 500)]
+    elif schema.name == "SetVilytpage":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "IntFont":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "IntColpalette":
+        expected = [('colours', 300), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "ElmCompare":
+        expected = [('tmpVals', 300), ('desc', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "IntDvar":
+        expected = [('strval', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('obj_id', 400), ('ptr_to', 400), ('charact', 500)]
+    elif schema.name == "ElmFrl":
+        expected = [('desc', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('doc_id', 400), ('pOwner', 400), ('pOperator', 400), ('plocbr', 400), ('pload', 400), ('charact', 500)]
+    elif schema.name == "ElmFile":
+        expected = [('Variable', 302), ('desc', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('results', 400), ('object', 401), ('charact', 500)]
+    elif schema.name == "ComPrjdiff":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('baseprj_id', 400), ('diffprj_id', 400), ('charact', 500)]
+    elif schema.name == "ComDsl2mod":
+        expected = [('dllName', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('blkobj', 400), ('charact', 500)]
+    elif schema.name == "SetPrj":
+        expected = [('diagramSearchAttribs', 302), ('sSymbol', 302), ('sBordSym', 302), ('sDefSym', 302), ('overviewDetails', 302), ('drawingToolbarStateSchematic', 302), ('drawingToolbarStateGeographic', 302), ('drawingToolbarStateBlock', 302), ('drawingToolbarStatePlot', 302), ('drawingToolbarStateModelicaClocked', 302), ('drawingToolbarStateModelicaHybrid', 302), ('fontsStr', 302), ('sSubstTyp', 306), ('sSiteTypes', 306), ('extDataDir', 307), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('odbcSettings', 400), ('defaultPlotColourPalette', 400), ('defaultPlotStyle', 400), ('charact', 500)]
+    elif schema.name == "TypAsm":
+        expected = [('typemetadata_version', 302), ('typemetadata_key', 302), ('typemetadata_changeLog', 302), ('desc', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('fcharrstr', 400), ('fcharlss', 400), ('doc_id', 400), ('charact', 500)]
+    elif schema.name == "ElmShntctrl":
+        expected = [('sOpComment', 302), ('desc', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('rembar', 400), ('p_cub', 400), ('doc_id', 400), ('pOwner', 400), ('pOperator', 400), ('pcap', 401), ('charact', 500)]
+    elif schema.name == "SetTabgroup":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('tabSet', 401), ('charact', 500), ('contents', 500)]
+    elif schema.name == "SetDesktop":
+        expected = [('Objectx', 302), ('Variablex', 302), ('descx', 302), ('pfm_type', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('PlotTyp', 400), ('pObjx', 400), ('pRes', 400), ('charact', 500), ('Pages', 500)]
+    elif schema.name == "ComDocu":
+        expected = [('shw_elm', 302), ('shw_mod', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('set', 400), ('pSelObj', 400), ('charact', 500)]
+    elif schema.name == "ComDiff":
+        expected = [('deltaval', 300), ('deltacol', 300), ('sname', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "ComStepres":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('ptarget', 400), ('ptrgpath', 400), ('ptemplat', 400), ('charact', 500)]
+    elif schema.name == "ComEd":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "ComNew":
+        expected = [('sSymFile', 307), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('pTarget', 400), ('pTarPrj', 400), ('pTarSgl', 400), ('pTarBlk', 400), ('pTarVis', 400), ('pTarGrp', 400), ('charact', 500)]
+    elif schema.name == "ComReset":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "SetTime":
+        expected = [('desc', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "ComPfdimport":
+        expected = [('cbFileImports', 300), ('g_contents', 302), ('g_path', 302), ('g_selectedFiles', 302), ('codepage', 302), ('g_refs', 302), ('g_licinfo', 302), ('fileNames', 306), ('g_file', 307), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('g_target', 400), ('charact', 500)]
+    elif schema.name == "ComWr":
+        expected = [('f', 307), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('pExpObj', 400), ('charact', 500)]
+    elif schema.name == "ComHldf":
+        expected = [('hrm_userdef1', 300), ('alpha_userdef1', 300), ('hrm_userdef2', 300), ('alpha_userdef2', 300), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('p_resvar', 400), ('pInputCont', 400), ('charact', 500), ('contents', 500)]
+    elif schema.name == "ComMod":
+        expected = [('dirMatl', 307), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('ResultFile', 400), ('pInitCond', 400), ('resultsSimEigen', 400), ('charact', 500)]
+    elif schema.name == "IntVec":
+        expected = [('V', 300), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('charact', 500)]
+    elif schema.name == "ComFsweep":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('p_resvar', 400), ('pInputCont', 400), ('charact', 500)]
+    elif schema.name == "ComOpf":
+        expected = [('solverParameterNames', 302), ('solverParameterValues', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('setSelLoss', 400), ('pCntcies', 400), ('pResNonOpt', 400), ('pResOpt', 400), ('pBound', 400), ('pTopElms', 400), ('charact', 500)]
+    elif schema.name == "ComSimoutage":
+        expected = [('studyTime', 300), ('bIgnoreTime', 300), ('timePhases', 300), ('caseNum', 302), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('setExclude', 400), ('addObjs2Transfer', 400), ('pRegion', 400), ('pFilter', 400), ('p_rescnt', 400), ('p_rescntDC', 400), ('charact', 500), ('contents', 500)]
+    elif schema.name == "ComVstab":
+        expected = [('filename', 307), ('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('pComSimoutage', 400), ('p_bus', 400), ('p_tr', 400), ('p_hvdc', 400), ('setfilter', 400), ('pResult', 400), ('pFictitiousGrid', 400), ('charact', 500), ('contents', 500)]
+    elif schema.name == "ComExport":
+        expected = [("generalKey", 306), ("generalValue", 306), ("fFile", 307), ("dbPasswordEnc", 303),
+                    ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("pDatabase", 400),
+                    ("pRes", 400), ("pWhitelist", 400), ("pBlacklist", 400), ("pPer", 400),
+                    ("pOp", 400), ("pDpl", 400), ("globTypeLib", 400), ("charact", 500), ("contents", 500)]
+    elif schema.name == "ComReport":
+        expected = [("vecCategories", 302), ("paramsId", 302), ("paramsValue", 302), ("dependencyIds", 302),
+                    ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("fmTemplate", 400),
+                    ("hfTemplate", 400), ("selFltPtr", 400), ("styleGeneral", 400), ("styleToc", 400),
+                    ("pgeFormat", 400), ("vecReports", 401), ("fltGroupings", 401), ("custFilters", 401),
+                    ("paramsReport", 401), ("dependencyObj", 401), ("charact", 500), ("contents", 500)]
+    elif schema.name == "ComRes":
+        expected = [("tablename", 302), ("variable", 302), ("dataExtBlob", 303), ("root_id", 400),
+                    ("fold_id", 400), ("pResult", 400), ("database", 400), ("timeSclObj", 400),
+                    ("timeRefObj", 400), ("element", 401), ("resultobj", 401), ("charact", 500), ("filter", 500)]
+    elif schema.name == "IntScenario":
+        expected = [("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                    ("charact", 500), ("contents", 500)]
+    elif schema.name == "IntPrj":
+        expected = [("share_a", 300), ("desc", 302), ("archivingComments", 302), ("archivedBy", 302),
+                    ("project_mapped", 306), ("fkey_prefix", 306), ("customPrjDir", 307), ("pfm_files", 307),
+                    ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("pCase", 400),
+                    ("pfm_data_path", 400), ("pfm_plots_path", 400), ("pfm_func_path", 400),
+                    ("pfm_online", 400), ("pfm_onlineDig", 400), ("pfm_auto_path", 400), ("pMigrPrj", 400),
+                    ("share_g", 401), ("project_id", 401), ("version_id", 401), ("charact", 500), ("contents", 500)]
+    elif schema.name in ("ElmPco__4", "ElmPco__17", "ElmPmu__6", "ElmVco__1", "ElmPco__2", "ElmPmu__1", "ElmPmu__17"):
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("typ_id", 400), ("charact", 500)]
+    elif schema.name == "RelFdetalst":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('typ_id', 400), ('charact', 500)]
+    elif schema.name == "TypFdetalst":
+        expected = [('dataExtBlob', 303), ('root_id', 400), ('fold_id', 400), ('pz01refblock', 400), ('pz02refblock', 400), ('charact', 500)]
+    elif schema.name == "RelFdetaegalst":
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("typ_id", 400), ("charact", 500)]
+    elif schema.name == "TypFdetaegalst":
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("charact", 500)]
+    elif schema.name == "SetTrigger":
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("ptrigger", 400), ("charact", 500)]
+    elif schema.name == "TypLodind":
+        expected = [("typemetadata_version", 302), ("typemetadata_key", 302), ("typemetadata_changeLog", 302),
+                    ("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                    ("fcharrs", 400), ("fcharls", 400), ("fcharrd", 400), ("fcharld", 400),
+                    ("doc_id", 400), ("charact", 500)]
+    elif schema.name == "ChaScalar":
+        expected = [("desc", 302), ("root_id", 400), ("fold_id", 400), ("scale", 400), ("charact", 500)]
+    elif schema.name == "IntFaultgrp":
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("charact", 500), ("contents", 500)]
+    elif schema.name == "ElmRec":
+        expected = [("cimRdfId", 302), ("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400)]
+        expected.extend((name, 400) for name in ("typ_id", "busac", "busdp", "busdm", "doc_id", "pOwner", "pOperator",
+                                                 "pctrl", "phvdclcc", "phmc", "p_exttransf", "p_b1phiu", "p_b2phiu", "p_pmeas"))
+        expected.append(("charact", 500))
+    elif schema.name == "ElmDcu":
+        expected = [("cimRdfId", 302), ("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                    ("bus1", 400), ("doc_id", 400), ("pOwner", 400), ("pOperator", 400), ("charact", 500)]
+    elif schema.name == "TypRec":
+        expected = [("Im_iv", 300), ("Vm_iv", 300), ("typemetadata_version", 302), ("typemetadata_key", 302),
+                    ("typemetadata_changeLog", 302), ("desc", 302), ("dataExtBlob", 303), ("root_id", 400),
+                    ("fold_id", 400), ("doc_id", 400), ("charact", 500)]
+    elif schema.name == "IntCase":
+        expected = [("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                    ("DPL_sel", 400), ("pRecSstage", 400), ("toolbars", 401), ("toolboxgroups", 401),
+                    ("toolboxes", 401), ("charact", 500), ("contents", 500)]
+    elif schema.name == "ElmSecctrl":
+        expected = [("vpp", 300), ("cimRdfId", 302), ("desc", 302), ("dataExtBlob", 303),
+                    ("root_id", 400), ("fold_id", 400), ("rembar", 400), ("pPmeas", 400),
+                    ("doc_id", 400), ("pOwner", 400), ("pOperator", 400), ("psym", 401), ("charact", 500)]
+    elif schema.name in ("IntDplmap", "IntDplvec"):
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("charact", 500)]
+    elif schema.name == "GrpPage":
+        expected = [("backgroundImage", 307), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                    ("colourPalette", 400), ("resultFile", 400), ("plotStyle", 400), ("charact", 500),
+                    ("pConts", 500)]
+    elif schema.name == "IntPlot":
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("charact", 500)]
+    elif schema.name == "SetDeskpage":
+        expected = [("pageStateStr", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                    ("pGrph", 400), ("charact", 500), ("pConts", 500)]
+    elif schema.name == "ComInc":
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("p_resvar", 400),
+                    ("p_event", 400), ("p_simscn", 400), ("charact", 500)]
+    elif schema.name == "ComStep":
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("p_resvar", 400),
+                    ("charact", 500)]
+    elif schema.name == "ComEcho":
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("charact", 500)]
+    elif schema.name == "ComSim":
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("charact", 500)]
+    elif schema.name == "ComShc":
+        expected = [("caseNum", 307), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400)]
+        expected.extend((name, 400) for name in ("shcobj", "p_event", "p_vdeIecRes", "p_ansiRes", "p_fullRes",
+                                                 "pInputCont", "addObjs2Transfer", "p_simres", "pDCRes", "p_simres_emt"))
+        expected.extend((("charact", 500), ("contents", 500)))
+    elif schema.name == "ElmOperator":
+        expected = [("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                    ("charact", 500)]
+    elif schema.name == "IntViewbookmark":
+        expected = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                    ("pDiagram", 400), ("charact", 500)]
+    elif schema.name == "SetAutofilter":
+        expected = [("sValue1", 302), ("columnVariable", 302), ("dataExtBlob", 303),
+                    ("root_id", 400), ("fold_id", 400), ("colObject", 400), ("charact", 500)]
+    elif schema.name == "ElmMut":
+        expected = [("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                    ("bus1", 400), ("bus2", 400), ("doc_id", 400), ("pOwner", 400),
+                    ("pOperator", 400), ("charact", 500)]
+    elif schema.name == "TriFreq":
+        expected = [("scale", 300), ("desc", 302), ("dataExtBlob", 303), ("root_id", 400),
+                    ("fold_id", 400), ("charact", 500)]
+    elif schema.name == "TypHmccur":
+        expected = [(name, 300) for name in TypHmccur.vector_names]
+        expected.append(("k012mat", 301))
+        expected.extend((name, 302) for name in TypHmccur.text_names)
+        expected.extend((("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                         ("doc_id", 400), ("charact", 500)))
     else:
         return None
-    if not fields or fields[0].offset < 0 or [(field.name, field.kind) for field in fields] != expected:
+    actual_layout: list[tuple[str, int]] = [(field.name, field.kind) for field in fields]
+    alternate_layout: list[tuple[str, int]] = list(expected)
+    if schema.name in ("ComImport", "ComExport"):
+        alternate_layout = [(name, 302 if name in ("generalKey", "generalValue") else kind) for name, kind in expected]
+    elif schema.name == "ComShc":
+        alternate_layout = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("shcobj", 400),
+                            ("p_event", 400), ("p_simres", 400), ("pDCRes", 400), ("p_simres_emt", 400),
+                            ("charact", 500), ("contents", 500)]
+    elif schema.name == "SetPrj":
+        alternate_layout = [("diagramSearchAttribs", 302), ("sSubstTyp", 302), ("sSymbol", 302), ("sBordSym", 302),
+                            ("sDefSym", 302), ("sSiteTypes", 302), ("overviewDetails", 302),
+                            ("drawingToolbarStateSchematic", 302), ("drawingToolbarStateGeographic", 302),
+                            ("drawingToolbarStateBlock", 302), ("drawingToolbarStatePlot", 302),
+                            ("drawingToolbarStateModelica", 302), ("fontsStr", 302), ("extDataDir", 307),
+                            ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                            ("defaultPlotColourPalette", 400), ("defaultPlotStyle", 400), ("charact", 500)]
+    elif schema.name == "ComPfdimport":
+        alternate_layout = [("g_contents", 302), ("g_path", 302), ("g_refs", 302), ("codepage", 302),
+                            ("g_licinfo", 302), ("g_file", 307), ("dataExtBlob", 303), ("root_id", 400),
+                            ("fold_id", 400), ("g_target", 400), ("charact", 500)]
+    elif schema.name == "ComPfdexport":
+        alternate_layout = [("versionExport", 300), ("cbFileExports", 300), ("fileNames", 306),
+                            ("g_file", 307), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                            ("g_objects", 401), ("versionVersion", 401), ("charact", 500)]
+    elif schema.name == "IntPrj":
+        alternate_layout = [("share_a", 300), ("desc", 302), ("project_mapped", 302), ("fkey_prefix", 302),
+                            ("archivingComments", 302), ("archivedBy", 302), ("pfm_files", 307),
+                            ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("pCase", 400),
+                            ("pfm_data_path", 400), ("pfm_plots_path", 400), ("pfm_func_path", 400),
+                            ("pfm_online", 400), ("pfm_onlineDig", 400), ("pfm_auto_path", 400), ("pMigrPrj", 400),
+                            ("share_g", 401), ("project_id", 401), ("version_id", 401), ("charact", 500), ("contents", 500)]
+    else:
+        pass
+    if not fields or fields[0].offset < 0 or actual_layout not in (expected, alternate_layout):
         return None
     else:
         cursor: int = start + fields[0].offset
@@ -1720,6 +2245,12 @@ def read_electrical_matrix_data(data: bytes, start: int, size: int, schema: Sche
                 result[field.name] = list(values)
             else:
                 result[field.name] = [list(values[row * columns:(row + 1) * columns]) for row in range(rows)]
+                if schema.name == "IntSwitching":
+                    result["MyMatrix:SIZECOL"] = columns
+                elif schema.name == "TypHmccur":
+                    result["k012mat:SIZECOL"] = columns
+                else:
+                    pass
         elif field.kind == 302:
             if cursor + 4 > end:
                 return None
@@ -1729,8 +2260,52 @@ def read_electrical_matrix_data(data: bytes, start: int, size: int, schema: Sche
             if length > end - cursor:
                 return None
             else:
+                text_value: str = decode_pfd_text(data[cursor:cursor + length])
+                cursor += length
+                if ((schema.name in ("ComImport", "ComExport") and field.name in ("generalKey", "generalValue"))
+                        or (schema.name == "IntPrj" and field.name in ("project_mapped", "fkey_prefix"))
+                        or (schema.name == "SetPrj" and field.name in ("sSubstTyp", "sSiteTypes"))):
+                    result[field.name] = text_value.split("\n") if text_value else list()
+                else:
+                    result[field.name] = text_value
+        elif field.kind == 306 and schema.name in ("IntPrj", "ComExport", "ComImport", "ComPfdimport", "ComPfdexport", "SetPrj", "TriTime"):
+            if cursor + 4 > end:
+                return None
+            else:
+                count = struct.unpack_from("<I", data, cursor)[0]
+                cursor += 4
+            if count > (end - cursor) // 4:
+                return None
+            else:
+                strings: list[str] = list()
+            for index in range(count):
+                if cursor + 4 > end:
+                    return None
+                else:
+                    length = struct.unpack_from("<I", data, cursor)[0]
+                    cursor += 4
+                if length > end - cursor:
+                    return None
+                else:
+                    strings.append(decode_pfd_text(data[cursor:cursor + length]))
+                    cursor += length
+            result[field.name] = strings
+        elif field.kind == 307 and schema.name in ("IntPrj", "ComExport", "ComImport", "ComPsse", "ComVstab", "ComMod", "ComPfdimport", "ComWr", "ComNew", "SetPrj", "ComPfdexport", "ComExppsse", "ComCosimsetup", "VisBitmap", "VisDefcrv", "TriTime"):
+            if cursor + 4 > end:
+                return None
+            else:
+                length = struct.unpack_from("<I", data, cursor)[0]
+                cursor += 4
+            if length > end - cursor:
+                return None
+            else:
                 result[field.name] = decode_pfd_text(data[cursor:cursor + length])
                 cursor += length
+        elif field.kind == 307 and schema.name in ("ComShc", "GrpPage"):
+            if cursor + 4 > end or data[cursor:cursor + 4] != bytes(4):
+                return None
+            else:
+                cursor += 4
         elif field.kind == 303:
             if cursor + 4 > end or data[cursor:cursor + 4] != bytes(4):
                 return None
@@ -1746,8 +2321,119 @@ def read_electrical_matrix_data(data: bytes, start: int, size: int, schema: Sche
                     result["root_id"] = str(root_id)
                 else:
                     pass
-        elif ((schema.name == "ElmCabsys" and field.name in ("typ_id", "pRoute"))
+        elif ((schema.name == "ElmPvsys" and field.kind == 400 and field.name not in ("root_id", "fold_id"))
+              or (schema.name == "ComRel3" and field.name in ("p_event", "sel_grid", "sel_user", "sel_backwRec", "addObjs2Transfer", "p_resvar", "p_resenum", "totTariff", "loadTariff"))
+              or (schema.name == "VisDefcrv" and field.name == "typ_id")
+              or ((schema.name == "TypLodwecc" and field.name in ('doc_id',)))
+              or ((schema.name == "TriCont" and field.name in ('trival',)))
+              or ((schema.name == "ComBoundary" and field.name in ('pRegions', 'pBranches', 'pFiBorder', 'bndfoldname')))
+              or ((schema.name == "EvtTap" and field.name in ('p_target', 'p_from')))
+              or ((schema.name == "VisBdia" and field.name in ('typ_id',)))
+              or ((schema.name == "VisDraw" and field.name in ('typ_id', 'pPath')))
+              or ((schema.name == "VisDrawpq" and field.name in ('typ_id',)))
+              or ((schema.name == "VisEigen" and field.name in ('typ_id', 'pRes_user')))
+              or ((schema.name == "VisFft" and field.name in ('typ_id',)))
+              or ((schema.name == "VisGrfnet" and field.name in ('sglGrf',)))
+              or ((schema.name == "VisHrm" and field.name in ('typ_id',)))
+              or ((schema.name == "VisMagndiffplt" and field.name in ('typ_id',)))
+              or ((schema.name == "VisModbar" and field.name in ('typ_id', 'pRes_user')))
+              or ((schema.name == "VisModphasor" and field.name in ('typ_id', 'pRes_user')))
+              or ((schema.name == "VisOcplot" and field.name in ('typ_id', 'pPath')))
+              or ((schema.name == "VisPath" and field.name in ('typ_id', 'pSelect', 'pStartNode')))
+              or ((schema.name == "VisPcompdiffplt" and field.name in ('typ_id',)))
+              or ((schema.name == "VisPdc" and field.name in ('typ_id',)))
+              or ((schema.name == "VisPlottz" and field.name in ('typ_id', 'pPath', 'pRef', 'pRefB', 'p_res')))
+              or ((schema.name == "VisSweepplot" and field.name in ('typ_id', 'path', 'refDevice')))
+              or ((schema.name == "VisSwitch" and field.name in ('pObj',)))
+              or ((schema.name == "VisVec" and field.name in ('typ_id',)))
+              or ((schema.name == "VisVsag" and field.name in ('typ_id', 'pResFile')))
+              or ((schema.name == "ComArcreport" and field.name in ('resultFile',)))
+              or ((schema.name == "ComStatsim" and field.name in ('results', 'addObjs2Transfer', 'pEvents', 'nnet')))
+              or ((schema.name == "ComRndest" and field.name in ('inputGA', 'inputRel', 'inputCha', 'pTimeRange', 'pCorrelation')))
+              or ((schema.name == "ComSto" and field.name in ('comAnalysed', 'comAnalysed2', 'resStats', 'resSamples', 'folderSampleExeRes')))
+              or ((schema.name == "ComAuditreport" and field.name in ('p_res',)))
+              or ((schema.name == "ComNntrain" and field.name in ('contDataset', 'contNeurNet', 'trainedDataset')))
+              or ((schema.name == "ComCntreport" and field.name in ('set', 'p_rescnt')))
+              or ((schema.name == "ComShctrace" and field.name in ('p_shc', 'p_event')))
+              or ((schema.name == "ComVsag" and field.name in ('sel_id', 'p_resvar')))
+              or ((schema.name == "ComCoordreport" and field.name in ('p_res', 'p_pathCurr', 'p_pathDist')))
+              or ((schema.name == "ComFeedertool" and field.name in ('pStartElm', 'pLinkingElms')))
+              or ((schema.name == "ComFreqresp" and field.name in ('pcomp', 'pdslin', 'pelm', 'pinc', 'pResults')))
+              or ((schema.name == "ComProtreport" and field.name in ('p_selection',)))
+              or ((schema.name == "ComShcsweep" and field.name in ('path', 'res', 'rels')))
+              or (schema.name == "PltEigenmode" and field.name in ('resultFile', 'linkedEigenvaluePlot', 'colourPalette'))
+              or (schema.name == "PltComplexdata" and field.name in ('commonResultFile', 'timePointCursor', 'colourPalette'))
+              or (schema.name == "PltEigenvalues" and field.name in ('colourPalette',))
+              or (schema.name == "ComModres" and field.name == "pRes_user")
+              or (schema.name == "ComSgllayout" and field.name in ("neighborStartElems", "interchangeStartNodes", "pGrids", "pShowCompElt", "pFeeders"))
+              or (schema.name == "ComCosim" and field.name in ("results", "slackLocation", "bdyExclusionUser", "tempSetting"))
+              or (schema.name == "ComCosimsetup" and field.name in ("slackLocation", "boundary", "variation"))
+              or (schema.name == "SetColours" and field.name in ("defCol", "diagramDefaultPalette"))
+              or (schema.name == "ComIdent" and field.name in ("comOptimised", "comOptimised2", "resIter", "ptarget"))
+              or (schema.name == "FunDistest" and field.name == "data")
+              or (schema.name == "VisMeas" and field.name == "pObj")
+              or (schema.name == "VisValue" and field.name == "refObj")
+              or (schema.name == "IntDvar" and field.name in ("obj_id", "ptr_to"))
+              or (schema.name == "ElmFrl" and field.name in ("typ_id", "doc_id", "pOwner", "pOperator", "plocbr", "pload"))
+              or (schema.name == "ElmFile" and field.name == "results")
+              or (schema.name == "ComPrjdiff" and field.name in ("baseprj_id", "diffprj_id"))
+              or (schema.name == "ComDsl2mod" and field.name == "blkobj")
+              or (schema.name == "SetPrj" and field.name in ("odbcSettings", "defaultPlotColourPalette", "defaultPlotStyle"))
+              or (schema.name == "TypAsm" and field.name in ("fcharrstr", "fcharlss", "doc_id"))
+              or (schema.name == "ElmShntctrl" and field.name in ("rembar", "p_cub", "doc_id", "pOwner", "pOperator"))
+              or (schema.name == "ComSh" and field.name in ("set", "pSelObj", "pSelVars", "p_resEig", "p_rescnt", "p_rescab", "p_resptdf", "p_resOpf", "p_resOpfNon", "p_resFlkr", "p_resOrcs"))
+              or (schema.name == "SetDesktop" and field.name in ("PlotTyp", "pObjx", "pRes"))
+              or (schema.name == "ComDocu" and field.name in ("set", "pSelObj"))
+              or (schema.name == "ComStepres" and field.name in ("ptarget", "ptrgpath", "ptemplat"))
+              or (schema.name == "ComNew" and field.name in ("pTarget", "pTarPrj", "pTarSgl", "pTarBlk", "pTarVis", "pTarGrp"))
+              or (schema.name == "ComPfdimport" and field.name == "g_target")
+              or (schema.name == "ComWr" and field.name == "pExpObj")
+              or (schema.name == "ComDbupd" and field.name in ('sel_user', 'sel_filter'))
+              or (schema.name == "ComHldf" and field.name in ('p_resvar', 'pInputCont'))
+              or (schema.name == "ComMod" and field.name in ('ResultFile', 'pInitCond', 'resultsSimEigen'))
+              or (schema.name == "ComNmink" and field.name in ('sel_user', 'sel_filter', 'sel_folder'))
+              or (schema.name == "ComFsweep" and field.name in ('p_resvar', 'pInputCont'))
+              or (schema.name == "ComOpf" and field.name in ('setSelLoss', 'pCntcies', 'pResNonOpt', 'pResOpt', 'pBound', 'pTopElms'))
+              or (schema.name == "ComSimoutage" and field.name in ('setExclude', 'addObjs2Transfer', 'pRegion', 'pFilter', 'p_rescnt', 'p_rescntDC'))
+              or (schema.name == "ComVstab" and field.name in ('pComSimoutage', 'p_bus', 'p_tr', 'p_hvdc', 'setfilter', 'pResult', 'pFictitiousGrid'))
+              or (schema.name == "TypLodind" and field.name in ("fcharrs", "fcharls", "fcharrd", "fcharld", "doc_id"))
+              or (schema.name == "ChaScalar" and field.name == "scale")
+              or (schema.name == "RelFdetalst" and field.name == "typ_id")
+              or (schema.name == "TypFdetalst" and field.name in ("pz01refblock", "pz02refblock"))
+              or (schema.name == "RelFdetaegalst" and field.name == "typ_id")
+              or (schema.name == "SetTrigger" and field.name == "ptrigger")
+              or (schema.name == "ComImport" and field.name in ("targpath", "prjTemplate", "pAddPrj", "pDatabase",
+                                                             "predeflib", "globTypeLib"))
+              or (schema.name == "ComPsse" and field.name == "targpath")
+              or (schema.name == "ComBalance" and field.name in ("startElm", "fixedElts"))
+              or (schema.name == "ComExport" and field.name in ("pDatabase", "pRes", "pWhitelist", "pBlacklist",
+                                                             "pPer", "pOp", "pDpl", "globTypeLib"))
+              or (schema.name == "ElmRec" and field.name in ("typ_id", "busac", "busdp", "busdm", "doc_id", "pOwner",
+                                                           "pOperator", "pctrl", "phvdclcc", "phmc", "p_exttransf",
+                                                           "p_b1phiu", "p_b2phiu", "p_pmeas"))
+              or (schema.name == "ElmDcu" and field.name in ("bus1", "doc_id", "pOwner", "pOperator"))
+              or (schema.name == "TypRec" and field.name == "doc_id")
+              or (schema.name in ("ElmPco__4", "ElmPco__17", "ElmPmu__6", "ElmVco__1", "ElmPco__2", "ElmPmu__1", "ElmPmu__17") and field.name == "typ_id")
+              or (schema.name == "IntPrj" and field.name in ("pCase", "pfm_data_path", "pfm_plots_path", "pfm_func_path",
+                                                           "pfm_online", "pfm_onlineDig", "pfm_auto_path", "pMigrPrj"))
+              or (schema.name == "ComReport" and field.name in ("fmTemplate", "hfTemplate", "selFltPtr",
+                                                             "styleGeneral", "styleToc", "pgeFormat"))
+              or (schema.name == "ComRes" and field.name in ("pResult", "database", "timeSclObj", "timeRefObj"))
+              or (schema.name == "IntCase" and field.name in ("DPL_sel", "pRecSstage"))
+              or (schema.name == "ElmSecctrl" and field.name in ("rembar", "pPmeas", "doc_id", "pOwner", "pOperator"))
+              or (schema.name == "GrpPage" and field.name in ("colourPalette", "resultFile", "plotStyle"))
+              or (schema.name == "SetDeskpage" and field.name == "pGrph")
+              or (schema.name == "ComInc" and field.name in ("p_resvar", "p_event", "p_simscn"))
+              or (schema.name == "ComStep" and field.name == "p_resvar")
+              or (schema.name == "ComShc" and field.name in ("shcobj", "p_event", "p_vdeIecRes", "p_ansiRes",
+                                                           "p_fullRes", "pInputCont", "addObjs2Transfer", "p_simres",
+                                                           "pDCRes", "p_simres_emt"))
+              or (schema.name == "IntViewbookmark" and field.name == "pDiagram")
+              or (schema.name == "SetAutofilter" and field.name == "colObject")
+              or (schema.name == "ElmMut" and field.name in ("bus1", "bus2", "doc_id", "pOwner", "pOperator"))
+              or (schema.name == "ElmCabsys" and field.name in ("typ_id", "pRoute"))
               or (schema.name == "TypCabsys" and field.name == "doc_id")
+              or (schema.name == "TypHmccur" and field.name == "doc_id")
               or (schema.name in ("TypCab", "TypCabmult") and field.name in ("FreqChar", "doc_id"))) and field.kind == 400:
             if cursor + 8 > end:
                 return None
@@ -1758,7 +2444,49 @@ def read_electrical_matrix_data(data: bytes, start: int, size: int, schema: Sche
                     result[field.name] = str(reference)
                 else:
                     pass
-        elif ((schema.name == "ElmCabsys" and field.name == "plines")
+        elif ((schema.name == "VisDefcrv" and field.name == "Curves")
+              or ((schema.name == "VisBdia" and field.name in ('ResFile', 'pObjs')))
+              or ((schema.name == "VisDraw" and field.name in ('gObjs', 'ResFile', 'vObjs')))
+              or ((schema.name == "VisDrawpq" and field.name in ('gObjs',)))
+              or ((schema.name == "VisFft" and field.name in ('ResFile', 'pObjs')))
+              or ((schema.name == "VisHrm" and field.name in ('ResFile', 'pObjs')))
+              or ((schema.name == "VisMagndiffplt" and field.name in ('gObjs',)))
+              or ((schema.name == "VisModbar" and field.name in ('pSelGen',)))
+              or ((schema.name == "VisModphasor" and field.name in ('pSelGen',)))
+              or ((schema.name == "VisOcplot" and field.name in ('gRes', 'gObjs')))
+              or ((schema.name == "VisPath" and field.name in ('feeder',)))
+              or ((schema.name == "VisPcompdiffplt" and field.name in ('gObjs',)))
+              or ((schema.name == "VisPdc" and field.name in ('ResFile', 'pObjs')))
+              or ((schema.name == "VisPlottz" and field.name in ('fObjs',)))
+              or ((schema.name == "VisSweepplot" and field.name in ('Objects', 'thresholdElms')))
+              or ((schema.name == "VisVec" and field.name in ('pObj',)))
+              or ((schema.name == "VisVsag" and field.name in ('pObjs',)))
+              or (schema.name == "IntSwitching" and field.name in ("Switches", "Faults"))
+              or ((schema.name == "ComArcreport" and field.name in ('reports',)))
+              or ((schema.name == "ComSto" and field.name in ('est', 'estSp', 'mon', 'stopEstMon', 'stopStdMon', 'stopStdEst')))
+              or ((schema.name == "ComAuditreport" and field.name in ('p_sel', 'vecCritElm')))
+              or ((schema.name == "SetFeedertools" and field.name in ('pTypOld', 'pTypNew')))
+              or ((schema.name == "SetScenariosel" and field.name in ('selScenarios',)))
+              or (schema.name == "PltEigenmode" and field.name in ('pSelectedGenerators',))
+              or (schema.name == "PltComplexdata" and field.name in ('dataTableResultFile', 'dataTableElement'))
+              or (schema.name == "PltEigenvalues" and field.name in ('dataTableResultFile',))
+              or (schema.name == "ComCosim" and field.name in ('pBounds', 'pComInc', 'pBound1', 'pBound2', 'pCoup', 'pTrSetting', 'elmcosim', 'cosimset'))
+              or (schema.name == "ComCosimsetup" and field.name in ('pBounds', 'pBound1', 'pBound2', 'pTrSetting'))
+              or (schema.name == "SetColours" and field.name == "pBoundary")
+              or (schema.name == "SetColscheme" and field.name == "udefColouring")
+              or (schema.name == "ComIdent" and field.name in ("pelm", "pelm_ldf"))
+              or (schema.name == "ComPfdexport" and field.name in ("g_objects", "versionVersion"))
+              or (schema.name == "ElmFile" and field.name == "object")
+              or (schema.name == "ElmShntctrl" and field.name == "pcap")
+              or (schema.name == "ComSh" and field.name == "pSelGen")
+              or (schema.name == "SetTabgroup" and field.name == "tabSet")
+              or (schema.name == "IntPrj" and field.name in ("share_g", "project_id", "version_id"))
+              or (schema.name == "ComReport" and field.name in ("vecReports", "fltGroupings", "custFilters",
+                                                             "paramsReport", "dependencyObj"))
+              or (schema.name == "ComRes" and field.name in ("element", "resultobj"))
+              or (schema.name == "IntCase" and field.name in ("toolbars", "toolboxgroups", "toolboxes"))
+              or (schema.name == "ElmSecctrl" and field.name == "psym")
+              or (schema.name == "ElmCabsys" and field.name == "plines")
               or (schema.name == "TypCabsys" and field.name == "pcab_c")) and field.kind == 401:
             if cursor + 4 > end:
                 return None
@@ -1839,6 +2567,36 @@ def read_typcab_fixed_arrays(data: bytes, start: int, size: int, schema: Schema)
     return result
 
 
+def read_load_shedding_type(data: bytes, start: int, size: int, schema: Schema) -> dict[str, Any] | None:
+    """Decode fixed load-shedding curves and type metadata.
+
+    :param data: Decoded PFD bytes.
+    :param start: Beginning of the source record.
+    :param size: Size of the source record.
+    :param schema: Embedded class schema.
+    :return: Decoded fields, or None when the layout or data is invalid.
+    """
+    fields: dict[str, Any] | None = read_electrical_type_data(data, start, size, schema)
+    arrays: list[Field] = [field for field in schema.fields if field.kind == 202]
+    fixed: set[str] = {prop.name for prop in TypFrl.properties_list}
+    fixed.difference_update(("ID", "fold_id", "root_id", "doc_id"))
+    actual: set[str] = {field.name for field in schema.fields if field.kind < 300 and field.kind != 202}
+    if (schema.name != "TypFrl" or fields is None or fixed != actual
+            or [(field.name, field.width) for field in arrays] != [(name, 5) for name in TypFrl.vector_names]
+            or not all(field.offset >= 0 and field.offset + 20 <= size for field in arrays)):
+        return None
+    else:
+        for field in arrays:
+            values: tuple[float, ...] = struct.unpack_from("<5f", data, start + field.offset)
+            if not all(math.isfinite(value) for value in values):
+                return None
+            else:
+                fields[f"{field.name}:SIZEROW"] = 5
+                for index, value in enumerate(values):
+                    fields[f"{field.name}:{index}"] = value
+        return fields
+
+
 def read_electrical_type_data(data: bytes, start: int, size: int, schema: Schema) -> dict[str, Any] | None:
     """Decode characteristic metadata, secondary taps and electrical type references.
 
@@ -1860,6 +2618,15 @@ def read_electrical_type_data(data: bytes, start: int, size: int, schema: Schema
         expected = [(name, 302) for name in names]
         expected.extend((("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
                          ("doc_id", 400), ("pStoch", 400), ("charact", 500)))
+    elif schema.name == "TypFlicker":
+        expected = [(name, 300) for name in TypFlicker.vector_names]
+        expected.extend((name, 302) for name in names)
+        expected.extend((("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                         ("doc_id", 400), ("charact", 500)))
+    elif schema.name == "TypFrl":
+        expected = [(name, 302) for name in names]
+        expected.extend((("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                         ("doc_id", 400), ("charact", 500)))
     elif schema.name == "TypVtsec":
         expected = [("sectaps", 300)]
         expected.extend((name, 302) for name in names)
@@ -1873,23 +2640,25 @@ def read_electrical_type_data(data: bytes, start: int, size: int, schema: Schema
         cursor: int = start + fields[0].offset
         end: int = start + size
         result: dict[str, Any] = dict()
-    if schema.name == "TypVtsec":
-        if cursor + 4 > end:
-            return None
-        else:
-            count: int = struct.unpack_from("<I", data, cursor)[0]
-            cursor += 4
-        if count > (end - cursor) // 8:
-            return None
-        else:
-            taps: tuple[float, ...] = struct.unpack_from(f"<{count}d", data, cursor)
-            cursor += count * 8
-        if not all(math.isfinite(tap) for tap in taps):
-            return None
-        else:
-            result["sectaps:SIZEROW"] = count
-            for index, tap in enumerate(taps):
-                result[f"sectaps:{index}"] = tap
+    if schema.name in ("TypVtsec", "TypFlicker"):
+        vector_names: tuple[str, ...] = ("sectaps",) if schema.name == "TypVtsec" else TypFlicker.vector_names
+        for vector_name in vector_names:
+            if cursor + 4 > end:
+                return None
+            else:
+                count: int = struct.unpack_from("<I", data, cursor)[0]
+                cursor += 4
+            if count > (end - cursor) // 8:
+                return None
+            else:
+                vector: tuple[float, ...] = struct.unpack_from(f"<{count}d", data, cursor)
+                cursor += count * 8
+            if not all(math.isfinite(value) for value in vector):
+                return None
+            else:
+                result[f"{vector_name}:SIZEROW"] = count
+                for index, value in enumerate(vector):
+                    result[f"{vector_name}:{index}"] = value
     else:
         pass
     for name in names:
@@ -1907,7 +2676,7 @@ def read_electrical_type_data(data: bytes, start: int, size: int, schema: Schema
             result[f"{name}:SIZEROW"] = len(lines)
             for index, line in enumerate(lines):
                 result[f"{name}:{index}"] = line
-    if schema.name in ("TypBar", "TypVtsec"):
+    if schema.name in ("TypBar", "TypVtsec", "TypFrl", "TypFlicker"):
         if cursor + 4 > end or data[cursor:cursor + 4] != bytes(4):
             return None
         else:
@@ -1915,7 +2684,7 @@ def read_electrical_type_data(data: bytes, start: int, size: int, schema: Schema
     else:
         pass
     references: tuple[str, ...] = ("root_id", "doc_id", "pStoch") if schema.name == "TypBar" else (
-        ("root_id", "doc_id") if schema.name == "TypVtsec" else ("root_id",))
+        ("root_id", "doc_id") if schema.name in ("TypVtsec", "TypFrl", "TypFlicker") else ("root_id",))
     if cursor + len(references) * 8 != end:
         return None
     else:
@@ -2194,6 +2963,13 @@ def read_plot_data(data: bytes, start: int, size: int, schema: Schema) -> dict[s
         vector_refs: tuple[str, ...] = ("ResFile", "funObj", "Elements", "pObjs")
         text_arrays: tuple[str, ...] = tuple()
         final_field: str = "Utils"
+    elif schema.name == "VisPlot2":
+        numeric = ("Color", "Style", "Width", "dIsNom", "dValNom", "cIdx", "iPlot")
+        text_names = ("Variable", "Variablex", "userdesc", "descx")
+        scalar_refs = ("typ_id", "pObjx")
+        vector_refs = ("ResFile", "pObjs")
+        text_arrays = tuple()
+        final_field = "Utils"
     elif schema.name == "VisXyplot":
         numeric = ("x_min", "x_max", "y_min", "y_max", "vColor", "vStyle", "vWidth", "cIdx", "x_off", "y_off",
                    "dIsNom", "dValNom", "dIsNomX", "dValNomX")
@@ -2227,7 +3003,19 @@ def read_plot_data(data: bytes, start: int, size: int, schema: Schema) -> dict[s
     expected.extend((name, 401) for name in vector_refs)
     expected.extend((("charact", 500), (final_field, 500)))
     position: Field | None = next((field for field in schema.fields if field.name == "Position" and field.kind == 202), None)
-    if (not fields or fields[0].offset < 0 or [(field.name, field.kind) for field in fields] != expected
+    alternate: list[tuple[str, int]] = list(expected)
+    if schema.name == "PltDataseries":
+        alternate = [(name, 300) for name in numeric]
+        alternate.extend((name, 302) for name in text_arrays)
+        alternate.extend((name, 302) for name in text_names)
+        alternate.append(("dataExtBlob", 303))
+        alternate.extend((("root_id", 400), ("fold_id", 400)))
+        alternate.extend((name, 400) for name in scalar_refs)
+        alternate.extend((name, 401) for name in vector_refs)
+        alternate.extend((("charact", 500), (final_field, 500)))
+    else:
+        pass
+    if (not fields or fields[0].offset < 0 or [(field.name, field.kind) for field in fields] not in (expected, alternate)
             or (schema.name != "PltDataseries" and (position is None or position.width != 4 or position.offset < 0
                                                     or position.offset + 16 > size))):
         return None
@@ -2262,42 +3050,37 @@ def read_plot_data(data: bytes, start: int, size: int, schema: Schema) -> dict[s
             result[f"{name}:SIZEROW"] = count
             for index, value in enumerate(values):
                 result[f"{name}:{index}"] = value
-    for name in text_names:
+    for field in (item for item in fields if item.kind in (302, 306)):
         if cursor + 4 > end:
             return None
         else:
-            length: int = struct.unpack_from("<I", data, cursor)[0]
+            count_or_length: int = struct.unpack_from("<I", data, cursor)[0]
             cursor += 4
-        if length > end - cursor:
-            return None
-        else:
-            text_value: str = decode_pfd_text(data[cursor:cursor + length])
-            cursor += length
-            lines: list[str] = text_value.split("\n") if text_value else list()
-            result[f"{name}:SIZEROW"] = len(lines)
-            for index, line in enumerate(lines):
-                result[f"{name}:{index}"] = line
-    for name in text_arrays:
-        if cursor + 4 > end:
-            return None
-        else:
-            count = struct.unpack_from("<I", data, cursor)[0]
-            cursor += 4
-        if count > (end - cursor) // 4:
-            return None
-        else:
-            result[f"{name}:SIZEROW"] = count
-        for index in range(count):
-            if cursor + 4 > end:
+        if field.kind == 302:
+            if count_or_length > end - cursor:
                 return None
             else:
-                length = struct.unpack_from("<I", data, cursor)[0]
-                cursor += 4
-            if length > end - cursor:
-                return None
-            else:
-                result[f"{name}:{index}"] = decode_pfd_text(data[cursor:cursor + length])
-                cursor += length
+                text_value: str = decode_pfd_text(data[cursor:cursor + count_or_length])
+                cursor += count_or_length
+                lines: list[str] = text_value.split("\n") if text_value else list()
+                result[f"{field.name}:SIZEROW"] = len(lines)
+                for index, line in enumerate(lines):
+                    result[f"{field.name}:{index}"] = line
+        elif count_or_length > (end - cursor) // 4:
+            return None
+        else:
+            result[f"{field.name}:SIZEROW"] = count_or_length
+            for index in range(count_or_length):
+                if cursor + 4 > end:
+                    return None
+                else:
+                    length: int = struct.unpack_from("<I", data, cursor)[0]
+                    cursor += 4
+                if length > end - cursor:
+                    return None
+                else:
+                    result[f"{field.name}:{index}"] = decode_pfd_text(data[cursor:cursor + length])
+                    cursor += length
     if schema.name == "PltDataseries":
         if cursor + 4 > end or data[cursor:cursor + 4] != bytes(4):
             return None
@@ -2354,8 +3137,9 @@ def read_result_data(data: bytes, start: int, size: int, schema: Schema) -> dict
                                        ("dbOdbcSettings", 400), ("pXObjs", 401), ("pObjs", 401),
                                        ("pObjects", 402), ("pXObjects", 402), ("charact", 500),
                                        ("contents", 500)]
+    expected_without_odbc: list[tuple[str, int]] = [item for item in expected if item[0] != "dbOdbcSettings"]
     if (schema.name != "ElmRes" or not fields or fields[0].offset < 0
-            or [(field.name, field.kind) for field in fields] != expected):
+            or [(field.name, field.kind) for field in fields] not in (expected, expected_without_odbc)):
         return None
     else:
         cursor: int = start + fields[0].offset
@@ -2379,12 +3163,13 @@ def read_result_data(data: bytes, start: int, size: int, schema: Schema) -> dict
                 result[f"{name}:{index}"] = line
         else:
             result[name] = value
-    if cursor + 36 > end or data[cursor:cursor + 4] != bytes(4):
+    reference_names: tuple[str, ...] = tuple(field.name for field in fields if field.kind == 400 and field.name != "fold_id")
+    if cursor + 4 + 8 * len(reference_names) > end or data[cursor:cursor + 4] != bytes(4):
         return None
     else:
-        refs: tuple[int, ...] = struct.unpack_from("<QQQQ", data, cursor + 4)
-        cursor += 36
-        for name, reference in zip(("root_id", "pResElm", "pResElm2", "dbOdbcSettings"), refs):
+        refs: tuple[int, ...] = struct.unpack_from(f"<{len(reference_names)}Q", data, cursor + 4)
+        cursor += 4 + 8 * len(reference_names)
+        for name, reference in zip(reference_names, refs):
             if reference:
                 result[name] = str(reference)
             else:
@@ -2615,14 +3400,19 @@ def read_selection_data(data: bytes, start: int, size: int, schema: Schema) -> d
                     ("pGraphic", 400), ("cmpObj", 400), ("charact", 500), ("contents", 500)]
     else:
         return None
-    if not fields or [(field.name, field.kind) for field in fields] != expected or fields[0].offset < 0:
+    alternate: list[tuple[str, int]] = list(expected)
+    if schema.name == "SetFilt":
+        alternate = [item for item in expected if item[0] not in ("ptrName", "cmpObj")]
+    else:
+        pass
+    if not fields or [(field.name, field.kind) for field in fields] not in (expected, alternate) or fields[0].offset < 0:
         return None
     else:
         cursor: int = start + fields[0].offset
         end: int = start + size
         result: dict[str, Any] = dict()
     if schema.name == "SetFilt":
-        for name in ("objset", "expr", "sInFold", "ptrName"):
+        for name in (field.name for field in fields if field.kind == 302):
             if cursor + 4 > end:
                 return None
             else:
@@ -2670,11 +3460,12 @@ def read_selection_data(data: bytes, start: int, size: int, schema: Schema) -> d
             for index, reference in enumerate(references):
                 result[f"mon_ptrs:{index}"] = str(reference) if reference else ""
     elif schema.name == "SetFilt":
-        if cursor + 24 != end:
+        reference_names: tuple[str, ...] = tuple(field.name for field in fields if field.kind == 400 and field.name not in ("root_id", "fold_id"))
+        if cursor + 8 * len(reference_names) != end:
             return None
         else:
-            refs: tuple[int, ...] = struct.unpack_from("<QQQ", data, cursor)
-            for name, reference in zip(("pstart", "pGraphic", "cmpObj"), refs):
+            refs: tuple[int, ...] = struct.unpack_from(f"<{len(reference_names)}Q", data, cursor)
+            for name, reference in zip(reference_names, refs):
                 if reference:
                     result[name] = str(reference)
                 else:
@@ -2831,13 +3622,14 @@ def read_relay_type(data: bytes, start: int, size: int, schema: Schema,
         ("sCopyright", 302), ("desc", 302), ("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
         ("typ_id", 400), ("doc_id", 400), ("pblk", 401), ("ptyp", 401), ("charact", 500), ("contents", 500),
     ]
-    if [(field.name, field.kind) for field in fields] != expected:
+    expected_without_copyright: list[tuple[str, int]] = [item for item in expected if item[0] != "sCopyright"]
+    if not fields or fields[0].offset < 0 or [(field.name, field.kind) for field in fields] not in (expected, expected_without_copyright):
         return None
     else:
         cursor: int = start + fields[0].offset
         end: int = start + size
         result: dict[str, Any] = dict()
-    for field in fields[:5]:
+    for field in (item for item in fields if item.kind == 302):
         if cursor + 4 > end:
             return None
         else:
@@ -2867,7 +3659,7 @@ def read_relay_type(data: bytes, start: int, size: int, schema: Schema,
             result["doc_id"] = str(document_id)
         else:
             pass
-    for field in fields[10:12]:
+    for field in (item for item in fields if item.kind == 401):
         if cursor + 4 > end:
             return None
         else:
@@ -2954,6 +3746,403 @@ def read_scheme_data(data: bytes, start: int, size: int, schema: Schema) -> dict
     return result
 
 
+def read_model_type(data: bytes, start: int, size: int, schema: Schema,
+                    known_ids: set[int]) -> dict[str, Any] | None:
+    """Decode validated Modelica model-type arrays, text and references.
+
+    :param data: Decoded PFD bytes.
+    :param start: Source record offset.
+    :param size: Source record size.
+    :param schema: Embedded source schema.
+    :param known_ids: Local and external object identifiers.
+    :return: Decoded variable fields, or None when the layout is unsupported.
+    """
+    fields: list[Field] = [field for field in schema.fields if field.kind >= 300]
+    fixed_arrays: list[Field] = [field for field in schema.fields if field.kind in (201, 202)]
+    scalar_names: set[str] = {prop.name for prop in TypMdl.properties_list}
+    expected: list[tuple[str, int]] = [(name, 300) for name in TypMdl.pfd_vector_names]
+    expected.extend((name, 302) for name in TypMdl.pfd_scalar_text_names)
+    expected.extend((name, 306) for name in TypMdl.pfd_text_vector_names)
+    expected.extend((name, 307) for name in TypMdl.pfd_path_names)
+    expected.extend((("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("configScript", 400),
+                     ("blockTypeRef", 401), ("charact", 500), ("contents", 500)))
+    if (start < 0 or size < 0 or start > len(data) or size > len(data) - start or not fields
+            or fields[0].offset < 0 or fields[0].offset > size
+            or [(field.name, field.kind) for field in fields] != expected
+            or any(field.name not in scalar_names for field in fields if field.kind in (302, 307))
+            or [(field.name, field.kind, field.width) for field in fixed_arrays] != [("applyLocalInit", 201, 1)]
+            or fixed_arrays[0].offset < 0 or fixed_arrays[0].offset + 4 > fields[0].offset):
+        return None
+    else:
+        cursor: int = start + fields[0].offset
+        end: int = start + size
+        result: dict[str, Any] = {"applyLocalInit": [struct.unpack_from("<i", data, start + fixed_arrays[0].offset)[0]]}
+    for field in fields:
+        if field.kind in (300, 302, 303, 306, 307, 401):
+            if cursor + 4 > end:
+                return None
+            else:
+                count: int = struct.unpack_from("<I", data, cursor)[0]
+                cursor += 4
+            if field.kind in (300, 401):
+                if count > (end - cursor) // 8:
+                    return None
+                else:
+                    values: tuple[Any, ...] = struct.unpack_from(f"<{count}{'d' if field.kind == 300 else 'Q'}", data, cursor)
+                    cursor += count * 8
+                if field.kind == 300:
+                    if not all(math.isfinite(value) for value in values):
+                        return None
+                    else:
+                        result[field.name] = list(values)
+                elif any(value and value not in known_ids for value in values):
+                    return None
+                else:
+                    result[field.name] = [str(value) if value else None for value in values]
+            elif field.kind == 306:
+                if count > (end - cursor) // 4:
+                    return None
+                else:
+                    strings: list[str] = list()
+                for index in range(count):
+                    if cursor + 4 > end:
+                        return None
+                    else:
+                        length: int = struct.unpack_from("<I", data, cursor)[0]
+                        cursor += 4
+                    if length > end - cursor:
+                        return None
+                    else:
+                        strings.append(decode_pfd_text(data[cursor:cursor + length]))
+                        cursor += length
+                result[field.name] = strings
+            elif count > end - cursor:
+                return None
+            else:
+                result[field.name] = (data[cursor:cursor + count] if field.kind == 303
+                                      else decode_pfd_text(data[cursor:cursor + count]))
+                cursor += count
+        elif field.kind == 400 and field.name != "fold_id":
+            if cursor + 8 > end:
+                return None
+            else:
+                reference: int = struct.unpack_from("<Q", data, cursor)[0]
+                cursor += 8
+            if reference and field.name != "root_id" and reference not in known_ids:
+                return None
+            elif reference:
+                result[field.name] = str(reference)
+            else:
+                pass
+        elif field.kind == 500 or field.kind == 400 and field.name == "fold_id":
+            pass
+        else:
+            return None
+    if cursor != end:
+        return None
+    else:
+        return result
+
+
+def read_external_model(data: bytes, start: int, size: int, schema: Schema,
+                        known_ids: set[int]) -> dict[str, Any] | None:
+    """Read a Modelica or FMU instance, retaining its binary attributes.
+
+    :param data: Decoded PFD bytes.
+    :param start: Source record offset.
+    :param size: Source record size.
+    :param schema: Embedded object schema.
+    :param known_ids: Local and external object identifiers.
+    :return: Decoded source fields, or None if the layout is invalid.
+    """
+    fields: list[Field] = [field for field in schema.fields if field.kind >= 300]
+    expected: list[tuple[str, int]] = [("arrayName", 302), ("desc", 302), ("checksum", 302),
+                                      ("attrs", 303), ("dataExtBlob", 303), ("root_id", 400),
+                                      ("fold_id", 400), ("typ_id", 400), ("arrayObject", 401),
+                                      ("charact", 500), ("contents", 500)]
+    if (start < 0 or size < 0 or start > len(data) or size > len(data) - start or not fields
+            or fields[0].offset < 0 or fields[0].offset > size
+            or [(field.name, field.kind) for field in fields] != expected):
+        return None
+    else:
+        cursor: int = start + fields[0].offset
+        end: int = start + size
+        result: dict[str, Any] = dict()
+    for field in fields[:5]:
+        if cursor + 4 > end:
+            return None
+        else:
+            length: int = struct.unpack_from("<I", data, cursor)[0]
+            cursor += 4
+        if length > end - cursor:
+            return None
+        else:
+            value: bytes = data[cursor:cursor + length]
+            result[field.name] = decode_pfd_text(value) if field.kind == 302 else value
+            cursor += length
+    if cursor + 20 > end:
+        return None
+    else:
+        root_id: int
+        type_id: int
+        count: int
+        root_id, type_id, count = struct.unpack_from("<QQI", data, cursor)
+        cursor += 20
+    if count > (end - cursor) // 8 or cursor + count * 8 != end:
+        return None
+    else:
+        references: tuple[int, ...] = struct.unpack_from(f"<{count}Q", data, cursor)
+    if (type_id and type_id not in known_ids) or any(value and value not in known_ids for value in references):
+        return None
+    else:
+        if root_id:
+            result["root_id"] = str(root_id)
+        else:
+            pass
+        if type_id:
+            result["typ_id"] = str(type_id)
+        else:
+            pass
+        result["arrayObject"] = [str(value) if value else None for value in references]
+        return result
+
+
+def read_variable_text(data: bytes, start: int, size: int, schema: Schema,
+                       known_ids: set[int]) -> dict[str, Any] | None:
+    """Read numerical arrays and text only when the complete record validates.
+
+    :param data: Decoded PFD bytes.
+    :param start: Source record offset.
+    :param size: Source record size.
+    :param schema: Embedded class schema.
+    :param known_ids: Local and external object identifiers.
+    :return: Arrays and text fields, or None for an unsupported or malformed record.
+    """
+    fields: list[Field] = [field for field in schema.fields if field.kind >= 300]
+    if (start < 0 or size < 0 or start > len(data) or size > len(data) - start or not fields
+            or fields[0].offset < 0 or fields[0].offset > size):
+        return None
+    else:
+        cursor: int = start + fields[0].offset
+        end: int = start + size
+        result: dict[str, Any] = dict()
+    for field in fields:
+        if field.kind in (300, 301):
+            header: int = 8 if field.kind == 301 else 4
+            if cursor + header > end:
+                return None
+            else:
+                rows: int = struct.unpack_from("<I", data, cursor)[0]
+                columns: int = struct.unpack_from("<I", data, cursor + 4)[0] if field.kind == 301 else 1
+                cursor += header
+                count: int = rows * columns
+            if rows > size or columns > size or count > (end - cursor) // 8:
+                return None
+            else:
+                values: tuple[float, ...] = struct.unpack_from(f"<{count}d", data, cursor)
+                cursor += count * 8
+                if not all(math.isfinite(value) for value in values):
+                    return None
+                elif field.kind == 300:
+                    result[field.name] = list(values)
+                else:
+                    result[field.name] = [list(values[row * columns:(row + 1) * columns]) for row in range(rows)]
+                    result[f"{field.name}:SIZECOL"] = columns
+        elif field.kind in (302, 303, 307):
+            if cursor + 4 > end:
+                return None
+            else:
+                length: int = struct.unpack_from("<I", data, cursor)[0]
+                cursor += 4
+            if length > end - cursor or field.kind == 303 and length:
+                return None
+            else:
+                if field.kind in (302, 307):
+                    result[field.name] = decode_pfd_text(data[cursor:cursor + length])
+                else:
+                    pass
+                cursor += length
+        elif field.kind == 400 and field.name != "fold_id":
+            if cursor + 8 > end:
+                return None
+            else:
+                reference: int = struct.unpack_from("<Q", data, cursor)[0]
+                cursor += 8
+            if reference and field.name != "root_id" and reference not in known_ids:
+                return None
+            elif reference:
+                result[field.name] = str(reference)
+            else:
+                pass
+        elif field.kind == 401:
+            if cursor + 4 > end:
+                return None
+            else:
+                count = struct.unpack_from("<I", data, cursor)[0]
+                cursor += 4
+            if count > (end - cursor) // 8:
+                return None
+            else:
+                references: tuple[int, ...] = struct.unpack_from(f"<{count}Q", data, cursor)
+                cursor += count * 8
+            if any(reference and reference not in known_ids for reference in references):
+                return None
+            else:
+                result[field.name] = [str(reference) if reference else None for reference in references]
+        elif field.kind in (500, 400) and (field.kind == 500 or field.name == "fold_id"):
+            pass
+        else:
+            return None
+    if cursor != end:
+        return None
+    else:
+        return result
+
+
+def read_tower_references(data: bytes, start: int, size: int, schema: Schema,
+                          known_ids: set[int]) -> dict[str, Any] | None:
+    """Read tower numerical data and references from a validated record.
+
+    :param data: Decoded PFD bytes.
+    :param start: Beginning of the source record.
+    :param size: Source record size.
+    :param schema: Embedded tower schema.
+    :param known_ids: Local and external object identifiers.
+    :return: Numerical arrays and references, or None for an unsupported layout.
+    """
+    if start < 0 or size < 0 or start > len(data) or size > len(data) - start:
+        return None
+    else:
+        fields: list[Field] = [field for field in schema.fields if field.kind >= 300]
+    if schema.name == "TypTow":
+        names: tuple[str, ...] = ("ktrto", "nphas", "systpCct")
+        matrices: tuple[str, ...] = ("xy_e", "xy_c", "R_c", "X_c", "R_c0", "X_c0", "R_c1", "X_c1",
+                                     "L_c", "L_c0", "L_c1", "G_c", "B_c", "G_c0", "B_c0", "G_c1",
+                                     "B_c1", "C_c", "C_c0", "C_c1")
+        expected: list[tuple[str, int]] = [(name, 300) for name in names]
+        expected.extend((name, 301) for name in matrices)
+        expected.extend((name, 302) for name in ("typemetadata_version", "typemetadata_key", "typemetadata_changeLog", "desc"))
+        alternate: list[tuple[str, int]] = expected + [("desc_c", 306)]
+        suffix: list[tuple[str, int]] = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400),
+                                         ("doc_id", 400), ("pStoch", 400), ("pcond_e", 401),
+                                         ("pcond_c", 401), ("charact", 500)]
+    elif schema.name == "ElmTow":
+        names = ("towdist", "sag_e", "dpolar", "sag_c", "transp", "dphasing", "pos1", "pos2", "couplen",
+                 "pzs", "pys", "pa", "pTa", "grpPoles", "dtmp", "adcFR", "polesZ_Re", "polesZ_Im",
+                 "resZ_Re", "resZ_Im", "polesY_Re", "polesY_Im", "resY_Re", "resY_Im", "polesA_Re",
+                 "polesA_Im", "resA_Re", "resA_Im", "delayIdx", "summandDelayIdx", "adc")
+        matrices = ("tmat", "polesZ", "zerosZ", "polesA", "zerosA", "Rsvec", "Lsvec")
+        expected = [(name, 300) for name in names]
+        expected.extend((name, 301) for name in matrices)
+        expected.append(("desc", 302))
+        alternate = list(expected)
+        suffix = [("dataExtBlob", 303), ("root_id", 400), ("fold_id", 400), ("typ_id", 400), ("pRoute", 400),
+                  ("pGeo", 401), ("pCon_e", 401), ("plines", 401), ("pCon_c", 401), ("charact", 500)]
+    else:
+        return None
+    expected.extend(suffix)
+    alternate.extend(suffix)
+    if not fields or fields[0].offset < 0 or [(field.name, field.kind) for field in fields] not in (expected, alternate):
+        return None
+    else:
+        cursor: int = start + fields[0].offset
+        end: int = start + size
+        result: dict[str, Any] = dict()
+    for field in fields:
+        if field.kind in (300, 301):
+            header: int = 8 if field.kind == 301 else 4
+            if cursor + header > end:
+                return None
+            else:
+                rows: int = struct.unpack_from("<I", data, cursor)[0]
+                columns: int = struct.unpack_from("<I", data, cursor + 4)[0] if field.kind == 301 else 1
+                cursor += header
+            count: int = rows * columns
+            if rows > size or columns > size or count > (end - cursor) // 8:
+                return None
+            else:
+                values: tuple[float, ...] = struct.unpack_from(f"<{count}d", data, cursor)
+                cursor += count * 8
+                if not all(math.isfinite(value) for value in values):
+                    return None
+                elif field.name == "dphasing" and any(not value.is_integer() for value in values):
+                    return None
+                elif field.kind == 300:
+                    result[field.name] = list(values)
+                else:
+                    result[field.name] = [list(values[row * columns:(row + 1) * columns]) for row in range(rows)]
+                    result[f"{field.name}:SIZECOL"] = columns
+        elif field.kind in (302, 303):
+            if cursor + 4 > end:
+                return None
+            else:
+                length: int = struct.unpack_from("<I", data, cursor)[0]
+                cursor += 4
+            if length > end - cursor:
+                return None
+            else:
+                if field.kind == 302:
+                    result[field.name] = decode_pfd_text(data[cursor:cursor + length])
+                else:
+                    result[field.name] = data[cursor:cursor + length]
+                cursor += length
+        elif field.kind == 306:
+            if cursor + 4 > end:
+                return None
+            else:
+                count = struct.unpack_from("<I", data, cursor)[0]
+                cursor += 4
+            if count > (end - cursor) // 4:
+                return None
+            else:
+                strings: list[str] = list()
+                for index in range(count):
+                    if cursor + 4 > end:
+                        return None
+                    else:
+                        length = struct.unpack_from("<I", data, cursor)[0]
+                        cursor += 4
+                    if length > end - cursor:
+                        return None
+                    else:
+                        strings.append(decode_pfd_text(data[cursor:cursor + length]))
+                        cursor += length
+                result[field.name] = strings
+        elif field.kind == 400 and field.name != "fold_id":
+            if cursor + 8 > end:
+                return None
+            else:
+                reference: int = struct.unpack_from("<Q", data, cursor)[0]
+                cursor += 8
+            if reference and field.name != "root_id" and reference not in known_ids:
+                return None
+            elif reference:
+                result[field.name] = str(reference)
+            else:
+                pass
+        elif field.kind == 401:
+            if cursor + 4 > end:
+                return None
+            else:
+                count = struct.unpack_from("<I", data, cursor)[0]
+                cursor += 4
+            if count > (end - cursor) // 8:
+                return None
+            else:
+                pointers: tuple[int, ...] = struct.unpack_from(f"<{count}Q", data, cursor)
+                cursor += count * 8
+            if any(value and value not in known_ids for value in pointers):
+                return None
+            else:
+                result[field.name] = [str(value) if value else None for value in pointers]
+        else:
+            pass
+    if cursor != end:
+        return None
+    else:
+        return result
+
+
 def read_pfd_reference_tail(data: bytes, start: int, size: int, schema: Schema,
                             known_ids: set[int]) -> dict[str, str] | None:
     """Read scalar references from a validated PFD reference tail.
@@ -2970,6 +4159,9 @@ def read_pfd_reference_tail(data: bytes, start: int, size: int, schema: Schema,
     else:
         references: list[Field] = [field for field in schema.fields
                                    if field.kind == 400 and field.name not in ("root_id", "fold_id")]
+        variable_fields: list[Field] = [field for field in schema.fields if field.kind >= 300]
+        root_position: int | None = next((index for index, field in enumerate(variable_fields)
+                                          if field.name == "root_id" and field.kind == 400), None)
         optional_count: int = sum(field.kind == 401 for field in schema.fields)
         optional_start: int = start + size - 12 * optional_count
         reference_start: int = optional_start - 8 * len(references)
@@ -2982,7 +4174,24 @@ def read_pfd_reference_tail(data: bytes, start: int, size: int, schema: Schema,
     if not all(value == 0 or value in known_ids for value in values):
         return None
     else:
-        return {field.name: str(value) for field, value in zip(references, values) if value}
+        result: dict[str, str] = {field.name: str(value) for field, value in zip(references, values) if value}
+    if root_position is not None:
+        tail_fields: list[Field] = variable_fields[root_position:]
+        tail_layout: list[tuple[str, int]] = [(field.name, field.kind) for field in tail_fields]
+        expected_tail: list[tuple[str, int]] = [("root_id", 400), ("fold_id", 400)]
+        expected_tail.extend((field.name, 400) for field in references)
+        expected_tail.extend((field.name, field.kind) for field in tail_fields if field.kind in (401, 500))
+        if tail_layout != expected_tail or reference_start - 8 < start + first_variable:
+            return None
+        else:
+            source_root: int = struct.unpack_from("<Q", data, reference_start - 8)[0]
+            if source_root:
+                result["root_id"] = str(source_root)
+            else:
+                pass
+    else:
+        pass
+    return result
 
 
 def read_generator_references(data: bytes, start: int, size: int, schema: Schema) -> dict[str, str] | None:
@@ -3019,7 +4228,7 @@ def read_generator_references(data: bytes, start: int, size: int, schema: Schema
             elif cursor + 8 <= end:
                 value: int = struct.unpack_from("<Q", data, cursor)[0]
                 cursor += 8
-                if value and field.name != "root_id":
+                if value:
                     result[field.name] = str(value)
                 else:
                     pass
@@ -3153,9 +4362,14 @@ def read_dpl(data: bytes, start: int, size: int, schema: Schema,
     array_names: tuple[str, ...] = ("obj_name", "obj_desc", "IntType", "IntName", "IntExpr", "IntUnit",
                                     "IntDesc", "IntResType", "IntResName", "IntResExpr", "IntResDynModPar",
                                     "IntResUnit", "IntResDesc")
+    legacy_layout: list[tuple[str, int]] = [(name, 302) for name in text_names]
+    legacy_layout.extend((name, 306) for name in array_names)
+    modern_layout: list[tuple[str, int]] = [(name, 302) for name in text_names[:5]]
+    modern_layout.extend((name, 302) for name in array_names)
+    modern_layout.append(("xNotes", 302))
+    actual_layout: list[tuple[str, int]] = [(field.name, field.kind) for field in fields[:19]]
     if (schema.name != "ComDpl" or len(fields) != 30 or fields[0].offset < 0
-            or [(field.name, field.kind) for field in fields[:6]] != [(name, 302) for name in text_names]
-            or [(field.name, field.kind) for field in fields[6:19]] != [(name, 306) for name in array_names]
+            or actual_layout not in (legacy_layout, modern_layout)
             or [(field.name, field.kind) for field in fields[19:22]] !=
             [("encScript", 303), ("encScriptExt", 303), ("dataExtBlob", 303)]
             or [(field.name, field.kind) for field in fields[22:]] !=
@@ -3166,38 +4380,40 @@ def read_dpl(data: bytes, start: int, size: int, schema: Schema,
         cursor: int = start + fields[0].offset
         end: int = start + size
         result: dict[str, Any] = dict()
-    for field in fields[:6]:
+    for field in fields[:19]:
         if cursor + 4 > end:
             return None
         else:
             length: int = struct.unpack_from("<I", data, cursor)[0]
             cursor += 4
-        if length > end - cursor:
-            return None
-        else:
-            result[field.name] = decode_pfd_text(data[cursor:cursor + length])
-            cursor += length
-    for field in fields[6:19]:
-        if cursor + 4 > end:
-            return None
-        else:
-            count: int = struct.unpack_from("<I", data, cursor)[0]
-            cursor += 4
-        if count > (end - cursor) // 4:
-            return None
-        else:
-            result[f"{field.name}:SIZEROW"] = count
-        for index in range(count):
-            if cursor + 4 > end:
-                return None
-            else:
-                length = struct.unpack_from("<I", data, cursor)[0]
-                cursor += 4
+        if field.kind == 302:
             if length > end - cursor:
                 return None
             else:
-                result[f"{field.name}:{index}"] = decode_pfd_text(data[cursor:cursor + length])
+                value: str = decode_pfd_text(data[cursor:cursor + length])
                 cursor += length
+            if field.name in array_names:
+                lines: list[str] = value.split("\n") if value else list()
+                result[f"{field.name}:SIZEROW"] = len(lines)
+                for index, line in enumerate(lines):
+                    result[f"{field.name}:{index}"] = line
+            else:
+                result[field.name] = value
+        elif length > (end - cursor) // 4:
+            return None
+        else:
+            result[f"{field.name}:SIZEROW"] = length
+            for index in range(length):
+                if cursor + 4 > end:
+                    return None
+                else:
+                    item_length: int = struct.unpack_from("<I", data, cursor)[0]
+                    cursor += 4
+                if item_length > end - cursor:
+                    return None
+                else:
+                    result[f"{field.name}:{index}"] = decode_pfd_text(data[cursor:cursor + item_length])
+                    cursor += item_length
     blobs: list[bytes] = list()
     for field in fields[19:22]:
         if cursor + 4 > end:
@@ -3357,6 +4573,10 @@ def read_discrete_scale(data: bytes, start: int, size: int, schema: Schema,
     if root_id and root_id not in object_ids:
         return None
     else:
+        if root_id:
+            result["root_id"] = str(root_id)
+        else:
+            pass
         return result
 
 
@@ -3447,6 +4667,10 @@ def read_characteristic_matrix(data: bytes, start: int, size: int, schema: Schem
     if root_id and root_id not in object_ids:
         return None
     else:
+        if root_id:
+            result["root_id"] = str(root_id)
+        else:
+            pass
         return result
 
 
@@ -3471,7 +4695,8 @@ def read_graphic_layer(data: bytes, start: int, size: int, schema: Schema,
         ("sObjs", 303), ("root_id", 400), ("fold_id", 400), ("filterPtr", 400),
         ("mapProviderUrl", 400), ("pIntGrfnet", 400), ("charact", 500), ("contents", 500),
     ]
-    if [(field.name, field.kind) for field in fields] != expected:
+    expected_without_filter: list[tuple[str, int]] = [item for item in expected if item[0] != "filterPtr"]
+    if [(field.name, field.kind) for field in fields] not in (expected, expected_without_filter):
         return None
     else:
         cursor: int = start + fields[0].offset
@@ -3510,18 +4735,19 @@ def read_graphic_layer(data: bytes, start: int, size: int, schema: Schema,
             else:
                 pass
             cursor += length
-    if cursor + 32 != end:
+    reference_fields: list[Field] = [field for field in fields if field.kind == 400 and field.name != "fold_id"]
+    if cursor + 8 * len(reference_fields) != end:
         return None
     else:
-        root_id: int
-        filter_id: int
-        map_id: int
-        network_id: int
-        root_id, filter_id, map_id, network_id = struct.unpack_from("<QQQQ", data, cursor)
-    if root_id != 0 and root_id not in object_ids:
+        references: tuple[int, ...] = struct.unpack_from(f"<{len(reference_fields)}Q", data, cursor)
+    if references[0] != 0 and references[0] not in object_ids:
         return None
     else:
-        for field, reference in zip(fields[9:12], (filter_id, map_id, network_id)):
+        if references[0]:
+            result["root_id"] = str(references[0])
+        else:
+            pass
+        for field, reference in zip(reference_fields[1:], references[1:]):
             if reference:
                 result[field.name] = str(reference)
             else:
@@ -3629,15 +4855,17 @@ def read_relay_references(data: bytes, start: int, size: int, schema: Schema,
         return None
 
 
-def pfd_to_dgs_circuit(source: str | Path, library_source: str | Path | None = None) -> DgsCircuit:
+def pfd_to_dgs_circuit(source: str | Path, library_source: str | Path | None = None,
+                       logger: Logger | None = None) -> DgsCircuit:
     """Extract the supported PFD objects into a DGS circuit.
 
-    Scalar fields, parent IDs and verified equipment references are extracted.
-    Other variable-length fields and reference layouts are not yet decoded.
+    Extract scalar fields, parent IDs and validated variable fields and references.
+    Unsupported layouts and source data that cannot be exported are reported in the circuit logger.
 
     :param source: Path to an encrypted PowerFactory PFD file.
     :param library_source: Optional PowerFactory library PFD for verified external definitions.
-    :return: Partially populated DGS circuit, with a warning in its logger.
+    :param logger: Optional logger to receive conversion diagnostics and reference details.
+    :return: DGS circuit with conversion diagnostics in its logger.
     """
     # Validate the envelope and payload before interpreting any records.
     data: bytes = decode_pfd(Path(source))
@@ -3657,7 +4885,52 @@ def pfd_to_dgs_circuit(source: str | Path, library_source: str | Path | None = N
         resolve_pfd_library(circuit, {record["id"] for record in objects}, Path(library_source))
     else:
         pass
+    if logger is not None:
+        log_pfd_diagnostics(circuit, {str(record["id"]) for record in objects})
+        if logger is not circuit.logger:
+            logger.entries.extend(circuit.logger.entries)
+            logger.debug_entries.extend(circuit.logger.debug_entries)
+        else:
+            pass
+    else:
+        pass
     return circuit
+
+
+def log_pfd_diagnostics(circuit: DgsCircuit, source_ids: set[str]) -> None:
+    """Record unmapped counts and identify unresolved decoded references.
+
+    :param circuit: Converted circuit, including any resolved library objects.
+    :param source_ids: Identifiers of objects in the original PFD.
+    :return: None.
+    """
+    # Check decoded reference columns after optional library objects are attached.
+    object_ids: set[str] = set(source_ids)
+    object_ids.update(element.ID for element in circuit.get_all_elements_iter())
+    missing_ids: set[str] = set()
+    for reference, path in circuit.pfd_external_references.items():
+        if reference not in object_ids:
+            missing_ids.add(reference)
+            circuit.logger.add_warning("PFD external reference is unresolved", device=reference, value=path)
+        else:
+            pass
+    for element in circuit.get_all_elements_iter():
+        row: list[str] = next(csv.reader([element.to_dgs_line()], delimiter=";"))
+        for prop, value in zip(element.properties_list, row):
+            if prop.dgs_type.startswith("p") and value.isdecimal() and value != "0" and value not in object_ids:
+                missing_ids.add(value)
+                circuit.logger.add_warning("PFD object reference is unresolved", device=element.ID,
+                                           device_class=element.element_type, device_property=prop.name,
+                                           value=value, expected_value=circuit.pfd_external_references.get(value, ""))
+            else:
+                pass
+    # Report totals even when the model has no missing objects or references.
+    unmapped_counts: Counter[str] = Counter(item.class_name for item in circuit.unmapped_objects)
+    circuit.logger.add_info("PFD unmapped objects", value=len(circuit.unmapped_objects))
+    for class_name, count in sorted(unmapped_counts.items()):
+        circuit.logger.add_warning("PFD unmapped object class", device_class=class_name, value=count)
+    circuit.logger.add_info("PFD unresolved references", value=len(missing_ids))
+    return None
 
 
 def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects: list[dict[str, Any]],
@@ -3679,7 +4952,12 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
     # These reference tails have been checked against native DGS exports.
     # shortcut: other reference layouts need validation against native exports.
     reference_classes: set[str] = {"StaCubic", "ElmLne", "ElmLod", "ElmTr2", "ElmSym", "ElmPvsys", "ElmTerm", "ElmSubstat", "ElmShnt", "IntGrf", "BlkSig",
-                                   "BlkRef", "RelFrq", "RelUlim", "RelFmeas", "ElmGndswt"}
+                                   "BlkRef", "BlkSlot", "RelFrq", "RelUlim", "RelFmeas", "ElmGndswt", "StaVmea", "StaPqmea",
+                                   "StaImea", "IntGrfnet", "BlkDef", "StaVt", "ElmCoup", "ElmScap", "TypTr2",
+                                   "TypSym", "TypTr3", "TypLne", "TypFuse", "ChaRef", "ElmTr3", "ElmAsm", "ElmBranch", "ElmXnet", "StaSwitch", "ElmNet", "ComLdf", "ElmFeeder", "ElmLnesec", "ElmNec", "ElmSind",
+                                   "ElmSite", "ElmSvs", "ElmTr4", "ElmVscmono", "ElmVsc", "RelFuse", "TypAsmo",
+                                   "TypCon", "TypCt", "TypGeo", "TypLod", "TypTr4", "TypVt", "TypSwitch", "ElmZpu", "ElmVac",
+                                   "IntRef", "ElmPhi__pll", "ElmPhi__Pll", "ChaVec", "StaCt", "ElmValve"}
     source_root_classes: set[str] = {"RelFrq", "RelFmeas", "RelUlim", "BlkSig", "SetVitxt", "SetGrfpage",
                                      "StaPqmea", "StaVmea", "StaImea"}
     object_ids: set[int] = {record["id"] for record in objects}
@@ -3723,9 +5001,13 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
     physical_cable_unresolved: int = 0
     multicore_cable_invalid: int = 0
     symbol_invalid: int = 0
+    harmonic_type_invalid: int = 0
+    equipment_folder_invalid: int = 0
+    frequency_scale_invalid: int = 0
     layer_external_refs: int = 0
     characteristic_invalid: int = 0
     characteristic_external_refs: int = 0
+    characteristic_unknown_refs: int = 0
     discrete_scale_invalid: int = 0
     form_selection_invalid: int = 0
     form_selection_external_refs: int = 0
@@ -3825,16 +5107,1128 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
             python_blob: bytes | None = None
             python_raw: bytes | None = None
             button_raw: bytes | None = None
+            legend_raw: bytes | None = None
             clock_raw: bytes | None = None
             cable_raw: bytes | None = None
             symbol_raw: bytes | None = None
+            frequency_scale_raw: bytes | None = None
+            mutual_raw: bytes | None = None
+            secondary_raw: bytes | None = None
+            rectifier_raw: bytes | None = None
+            load_characteristic_raw: bytes | None = None
+            if class_name in ("TypLodind", "ChaScalar", "IntFaultgrp"):
+                load_characteristic_start: int = record["offset"]
+                load_characteristic_size: int = struct.unpack_from("<I", data, load_characteristic_start - 4)[0]
+                load_characteristic_schema: Schema = schemas[record["class_id"]]
+                load_characteristic_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, load_characteristic_start, load_characteristic_size, load_characteristic_schema)
+                load_characteristic_fixed: set[str] = {prop.name for prop in element_class.properties_list}
+                load_characteristic_fixed.difference_update(field.name for field in load_characteristic_schema.fields if field.kind >= 300)
+                load_characteristic_fixed.difference_update(("ID", "fold_id"))
+                load_characteristic_actual: set[str] = {field.name for field in load_characteristic_schema.fields if field.kind < 300}
+                if load_characteristic_fields is not None and load_characteristic_fixed == load_characteristic_actual:
+                    attributes.update(load_characteristic_fields)
+                else:
+                    load_characteristic_raw = data[load_characteristic_start:load_characteristic_start + load_characteristic_size]
+                    circuit.logger.add_warning("PFD load-type or characteristic layout could not be validated",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            fault_start_raw: bytes | None = None
+            if class_name in ("RelFdetaegalst", "TypFdetaegalst", "SetTrigger", "RelFdetalst", "TypFdetalst"):
+                fault_start_offset: int = record["offset"]
+                fault_start_size: int = struct.unpack_from("<I", data, fault_start_offset - 4)[0]
+                fault_start_schema: Schema = schemas[record["class_id"]]
+                fault_start_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, fault_start_offset, fault_start_size, fault_start_schema)
+                fault_start_fixed: set[str] = {prop.name for prop in element_class.properties_list}
+                fault_start_fixed.difference_update(field.name for field in fault_start_schema.fields if field.kind >= 300)
+                fault_start_fixed.difference_update(("ID", "fold_id"))
+                fault_start_actual: set[str] = {field.name for field in fault_start_schema.fields if field.kind < 300}
+                if (fault_start_fields is not None and fault_start_fixed == fault_start_actual
+                        and all(int(value) in known_reference_ids for value in fault_start_fields.values())):
+                    attributes.update(fault_start_fields)
+                else:
+                    fault_start_raw = data[fault_start_offset:fault_start_offset + fault_start_size]
+                    circuit.logger.add_warning("PFD fault-start or trigger layout or references could not be validated",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            if class_name in ("ElmRec", "TypRec", "ElmDcu"):
+                rectifier_start: int = record["offset"]
+                rectifier_size: int = struct.unpack_from("<I", data, rectifier_start - 4)[0]
+                rectifier_schema: Schema = schemas[record["class_id"]]
+                rectifier_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, rectifier_start, rectifier_size, rectifier_schema)
+                expected_fixed: set[str] = {prop.name for prop in element_class.properties_list}
+                expected_fixed.difference_update(field.name for field in rectifier_schema.fields if field.kind >= 300)
+                expected_fixed.difference_update(("ID", "fold_id"))
+                actual_fixed: set[str] = {field.name for field in rectifier_schema.fields if field.kind < 300}
+                if rectifier_fields is not None and actual_fixed == expected_fixed:
+                    for name, value in rectifier_fields.items():
+                        if name in ("Im_iv", "Vm_iv"):
+                            attributes[f"{name}:SIZEROW"] = len(value)
+                            for index, entry in enumerate(value):
+                                attributes[f"{name}:{index}"] = entry
+                        else:
+                            attributes[name] = value
+                else:
+                    rectifier_raw = data[rectifier_start:rectifier_start + rectifier_size]
+                    circuit.logger.add_warning("PFD rectifier or DC-unit layout could not be validated",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            legacy_dynamic_raw: bytes | None = None
+            if class_name in ("ElmPco__4", "ElmPco__17", "ElmPmu__6", "ElmVco__1", "ElmPco__2", "ElmPmu__1", "ElmPmu__17"):
+                legacy_start: int = record["offset"]
+                legacy_size: int = struct.unpack_from("<I", data, legacy_start - 4)[0]
+                legacy_schema: Schema = schemas[record["class_id"]]
+                legacy_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, legacy_start, legacy_size, legacy_schema)
+                expected_fixed: set[str] = {prop.name for prop in element_class.properties_list}
+                expected_fixed.difference_update(("ID", "fold_id", "root_id", "typ_id"))
+                actual_fixed: set[str] = {field.name for field in legacy_schema.fields if field.kind < 300}
+                if (legacy_fields is not None and actual_fixed == expected_fixed
+                        and all(int(value) in known_reference_ids for value in legacy_fields.values())):
+                    attributes.update(legacy_fields)
+                else:
+                    legacy_dynamic_raw = data[legacy_start:legacy_start + legacy_size]
+                    circuit.logger.add_warning("PFD legacy dynamic-model layout or references could not be validated",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            project_raw: bytes | None = None
+            if class_name == "IntPrj":
+                project_start: int = record["offset"]
+                project_size: int = struct.unpack_from("<I", data, project_start - 4)[0]
+                project_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, project_start, project_size, schemas[record["class_id"]])
+                if project_fields is not None:
+                    for name in ("desc", "archivingComments", "archivedBy", "customPrjDir", "pfm_files", "root_id", "pCase", "pfm_data_path",
+                                 "pfm_plots_path", "pfm_func_path", "pfm_online", "pfm_onlineDig", "pfm_auto_path", "pMigrPrj"):
+                        if name in project_fields:
+                            attributes[name] = project_fields[name]
+                        else:
+                            pass
+                    for name in ("share_a", "share_g", "project_id", "version_id", "project_mapped", "fkey_prefix"):
+                        project_vector: list[Any] = project_fields[name]
+                        attributes[f"{name}:SIZEROW"] = len(project_vector)
+                        for index, value in enumerate(project_vector):
+                            attributes[f"{name}:{index}"] = value if value is not None else ""
+                else:
+                    project_raw = data[project_start:project_start + project_size]
+                    circuit.logger.add_warning("PFD project layout could not be validated",
+                                               device=attributes["loc_name"], device_class="IntPrj")
+            else:
+                pass
+            study_case_raw: bytes | None = None
+            result_export_raw: bytes | None = None
+            dgs_export_raw: bytes | None = None
+            import_check_raw: bytes | None = None
+            analysis_raw: bytes | None = None
+            vector_command_raw: bytes | None = None
+            harmonic_modal_raw: bytes | None = None
+            typasm_raw: bytes | None = None
+            if class_name == "TypAsm":
+                typasm_start: int = record["offset"]
+                typasm_size: int = struct.unpack_from("<I", data, typasm_start - 4)[0]
+                typasm_schema: Schema = schemas[record["class_id"]]
+                typasm_fields: dict[str, Any] | None = read_electrical_matrix_data(data, typasm_start, typasm_size, typasm_schema)
+                typasm_fixed: set[str] = {prop.name for prop in element_class.properties_list}
+                typasm_fixed.difference_update(field.name for field in typasm_schema.fields if field.kind >= 300)
+                typasm_fixed.difference_update(("ID", "fold_id"))
+                typasm_actual: set[str] = {field.name for field in typasm_schema.fields if field.kind < 300 and field.kind != 202}
+                typasm_arrays: dict[str, list[float]] = dict()
+                for field in typasm_schema.fields:
+                    if field.kind == 202 and field.name in ("rrttb", "x1stb", "x2stb") and field.width == 8 and field.offset >= 0 and field.offset + 32 <= typasm_size:
+                        array: tuple[float, ...] = struct.unpack_from("<8f", data, typasm_start + field.offset)
+                        if all(math.isfinite(value) for value in array):
+                            typasm_arrays[field.name] = list(array)
+                        else:
+                            pass
+                    else:
+                        pass
+                typasm_array_fields: list[str] = [field.name for field in typasm_schema.fields if field.kind == 202]
+                if (typasm_fields is not None and typasm_fixed == typasm_actual
+                        and typasm_array_fields == ["rrttb", "x1stb", "x2stb"]
+                        and set(typasm_arrays) == {"rrttb", "x1stb", "x2stb"}):
+                    attributes.update(typasm_fields)
+                    for name, vector in typasm_arrays.items():
+                        attributes[f"{name}:SIZEROW"] = len(vector)
+                        for index, value in enumerate(vector):
+                            attributes[f"{name}:{index}"] = value
+                else:
+                    typasm_raw = data[typasm_start:typasm_start + typasm_size]
+                    circuit.logger.add_warning("PFD induction machine type layout could not be decoded",
+                                               device=attributes["loc_name"], device_class="TypAsm")
+            else:
+                pass
+            elmfile_raw: bytes | None = None
+            if class_name == "ElmFile":
+                elmfile_start: int = record["offset"]
+                elmfile_size: int = struct.unpack_from("<I", data, elmfile_start - 4)[0]
+                elmfile_schema: Schema = schemas[record["class_id"]]
+                elmfile_fields: dict[str, Any] | None = read_electrical_matrix_data(data, elmfile_start, elmfile_size, elmfile_schema)
+                elmfile_fixed: set[str] = {prop.name for prop in element_class.properties_list}
+                elmfile_fixed.difference_update(field.name for field in elmfile_schema.fields if field.kind >= 300)
+                elmfile_fixed.difference_update(("ID", "fold_id"))
+                elmfile_actual: set[str] = {field.name for field in elmfile_schema.fields if field.kind < 300 and field.kind not in (201, 202)}
+                elmfile_array_fields: list[tuple[str, int]] = [(field.name, field.kind) for field in elmfile_schema.fields if field.kind in (201, 202)]
+                elmfile_arrays: dict[str, list[int] | list[float]] = dict()
+                for field in elmfile_schema.fields:
+                    if field.name in ("icol", "afac", "bfac") and field.width == 24 and field.offset >= 0 and field.offset + 96 <= elmfile_size:
+                        if field.name == "icol" and field.kind == 201:
+                            elmfile_arrays[field.name] = list(struct.unpack_from("<24i", data, elmfile_start + field.offset))
+                        elif field.name in ("afac", "bfac") and field.kind == 202:
+                            elmfile_values: tuple[float, ...] = struct.unpack_from("<24f", data, elmfile_start + field.offset)
+                            if all(math.isfinite(value) for value in elmfile_values):
+                                elmfile_arrays[field.name] = list(elmfile_values)
+                            else:
+                                pass
+                        else:
+                            pass
+                    else:
+                        pass
+                if (elmfile_fields is not None and elmfile_fixed == elmfile_actual
+                        and elmfile_array_fields == [("icol", 201), ("afac", 202), ("bfac", 202)]
+                        and set(elmfile_arrays) == {"icol", "afac", "bfac"}):
+                    for name, value in elmfile_fields.items():
+                        if name == "object":
+                            attributes[f"{name}:SIZEROW"] = len(value)
+                            for index, item in enumerate(value):
+                                attributes[f"{name}:{index}"] = item if item is not None else ""
+                        else:
+                            attributes[name] = value
+                    for name, vector in elmfile_arrays.items():
+                        attributes[f"{name}:SIZEROW"] = len(vector)
+                        for index, value in enumerate(vector):
+                            attributes[f"{name}:{index}"] = value
+                else:
+                    elmfile_raw = data[elmfile_start:elmfile_start + elmfile_size]
+                    circuit.logger.add_warning("PFD file-backed element layout could not be decoded",
+                                               device=attributes["loc_name"], device_class="ElmFile")
+            else:
+                pass
+            elmcompare_raw: bytes | None = None
+            if class_name == "ElmCompare":
+                elmcompare_start: int = record["offset"]
+                elmcompare_size: int = struct.unpack_from("<I", data, elmcompare_start - 4)[0]
+                elmcompare_schema: Schema = schemas[record["class_id"]]
+                elmcompare_fields: dict[str, Any] | None = read_electrical_matrix_data(data, elmcompare_start, elmcompare_size, elmcompare_schema)
+                elmcompare_fixed: set[str] = {prop.name for prop in element_class.properties_list}
+                elmcompare_fixed.difference_update(field.name for field in elmcompare_schema.fields if field.kind >= 300)
+                elmcompare_fixed.difference_update(("ID", "fold_id"))
+                elmcompare_actual: set[str] = {field.name for field in elmcompare_schema.fields if field.kind < 300 and field.kind != 202}
+                elmcompare_array_fields: list[Field] = [field for field in elmcompare_schema.fields if field.kind == 202]
+                elmcompare_values: tuple[float, ...] | None = None
+                if len(elmcompare_array_fields) == 1:
+                    elmcompare_array: Field = elmcompare_array_fields[0]
+                    if (elmcompare_array.name == "qz" and elmcompare_array.width == 10
+                            and elmcompare_array.offset >= 0 and elmcompare_array.offset + 40 <= elmcompare_size):
+                        elmcompare_values = struct.unpack_from("<10f", data, elmcompare_start + elmcompare_array.offset)
+                    else:
+                        pass
+                else:
+                    pass
+                if (elmcompare_fields is not None and elmcompare_fixed == elmcompare_actual
+                        and elmcompare_values is not None and all(math.isfinite(value) for value in elmcompare_values)):
+                    attributes["qz:SIZEROW"] = len(elmcompare_values)
+                    for index, value in enumerate(elmcompare_values):
+                        attributes[f"qz:{index}"] = value
+                    for name, value in elmcompare_fields.items():
+                        if name == "tmpVals":
+                            attributes["tmpVals:SIZEROW"] = len(value)
+                            for index, item in enumerate(value):
+                                attributes[f"tmpVals:{index}"] = item
+                        else:
+                            attributes[name] = value
+                else:
+                    elmcompare_raw = data[elmcompare_start:elmcompare_start + elmcompare_size]
+                    circuit.logger.add_warning("PFD signal-comparison layout could not be decoded",
+                                               device=attributes["loc_name"], device_class="ElmCompare")
+            else:
+                pass
+            option_raw: bytes | None = None
+            if class_name.startswith("Opt") and issubclass(element_class, DgsOption):
+                option_start: int = record["offset"]
+                option_size: int = struct.unpack_from("<I", data, option_start - 4)[0]
+                option_schema: Schema = schemas[record["class_id"]]
+                option_fields: dict[str, Any] | None = read_electrical_matrix_data(data, option_start, option_size, option_schema)
+                if option_fields is not None and [(field.name, field.kind) for field in option_schema.fields] == element_class.pfd_field_kinds:
+                    attributes.update(option_fields)
+                else:
+                    option_raw = data[option_start:option_start + option_size]
+                    circuit.logger.add_warning("PFD equipment-option layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            visual_marker_raw: bytes | None = None
+            if class_name in ("VisMeas", "VisValue", "VisXvalue", "VisCursor"):
+                marker_start: int = record["offset"]
+                marker_size: int = struct.unpack_from("<I", data, marker_start - 4)[0]
+                marker_schema: Schema = schemas[record["class_id"]]
+                marker_fields: dict[str, Any] | None = read_electrical_matrix_data(data, marker_start, marker_size, marker_schema)
+                marker_positions: list[Field] = [field for field in marker_schema.fields if field.kind == 202]
+                marker_coordinates: tuple[float, ...] | None = None
+                if len(marker_positions) == 1:
+                    marker_position: Field = marker_positions[0]
+                    if (marker_position.name == "Position" and marker_position.width == 4
+                            and marker_position.offset >= 0 and marker_position.offset + 16 <= marker_size):
+                        marker_coordinates = struct.unpack_from("<4f", data, marker_start + marker_position.offset)
+                    else:
+                        pass
+                else:
+                    pass
+                marker_layout: list[tuple[str, int]] = [(field.name, field.kind) for field in marker_schema.fields]
+                marker_expected: list[tuple[str, int]] = element_class.pfd_field_kinds
+                if class_name == "VisXvalue" and marker_layout != marker_expected:
+                    # Older PowerFactory versions omit the tolerance settings.
+                    marker_expected = [field for field in marker_expected
+                                       if field[0] not in ("showTolerance", "toleranceFillStyle", "tolerance")]
+                else:
+                    pass
+                if (marker_fields is not None and marker_layout == marker_expected
+                        and marker_coordinates is not None and all(math.isfinite(value) for value in marker_coordinates)):
+                    attributes.update(marker_fields)
+                    for index, value in enumerate(marker_coordinates):
+                        attributes[f"Position:{index}"] = value
+                else:
+                    visual_marker_raw = data[marker_start:marker_start + marker_size]
+                    circuit.logger.add_warning("PFD plot display layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            colscheme_raw: bytes | None = None
+            if class_name == "SetColscheme":
+                colscheme_start: int = record["offset"]
+                colscheme_size: int = struct.unpack_from("<I", data, colscheme_start - 4)[0]
+                colscheme_schema: Schema = schemas[record["class_id"]]
+                colscheme_fields: dict[str, Any] | None = read_electrical_matrix_data(data, colscheme_start, colscheme_size, colscheme_schema)
+                colscheme_fixed: set[str] = {prop.name for prop in element_class.properties_list}
+                colscheme_fixed.difference_update(field.name for field in colscheme_schema.fields if field.kind >= 300)
+                colscheme_fixed.difference_update(("ID", "fold_id"))
+                colscheme_actual: set[str] = {field.name for field in colscheme_schema.fields if field.kind < 300 and field.kind != 201}
+                colscheme_array_fields: list[tuple[str, int]] = [(field.name, field.kind) for field in colscheme_schema.fields if field.kind == 201]
+                colscheme_arrays: dict[str, list[int]] = dict()
+                for field in colscheme_schema.fields:
+                    if (field.kind == 201 and field.name in ("energizing", "alarm", "colouring") and field.width in (42, 43)
+                            and field.offset >= 0 and field.offset + 4 * field.width <= colscheme_size):
+                        colscheme_arrays[field.name] = list(struct.unpack_from(f"<{field.width}i", data, colscheme_start + field.offset))
+                    else:
+                        pass
+                if (colscheme_fields is not None and colscheme_fixed == colscheme_actual
+                        and colscheme_array_fields == [("energizing", 201), ("alarm", 201), ("colouring", 201)]
+                        and set(colscheme_arrays) == {"energizing", "alarm", "colouring"}
+                        and len({len(vector) for vector in colscheme_arrays.values()}) == 1):
+                    for name, value in colscheme_fields.items():
+                        if name == "udefColouring":
+                            attributes["udefColouring:SIZEROW"] = len(value)
+                            for index, item in enumerate(value):
+                                attributes[f"udefColouring:{index}"] = item if item is not None else ""
+                        else:
+                            attributes[name] = value
+                    for name, vector in colscheme_arrays.items():
+                        attributes[f"{name}:SIZEROW"] = len(vector)
+                        for index, value in enumerate(vector):
+                            attributes[f"{name}:{index}"] = value
+                else:
+                    colscheme_raw = data[colscheme_start:colscheme_start + colscheme_size]
+                    circuit.logger.add_warning("PFD colouring-scheme layout could not be decoded",
+                                               device=attributes["loc_name"], device_class="SetColscheme")
+            else:
+                pass
+            colours_raw: bytes | None = None
+            if class_name == "SetColours":
+                colours_start: int = record["offset"]
+                colours_size: int = struct.unpack_from("<I", data, colours_start - 4)[0]
+                colours_schema: Schema = schemas[record["class_id"]]
+                colours_fields: dict[str, Any] | None = read_electrical_matrix_data(data, colours_start, colours_size, colours_schema)
+                colours_kinds: list[tuple[str, int]] = [(field.name, field.kind) for field in colours_schema.fields]
+                colours_array_fields: list[tuple[str, int, int]] = [(field.name, field.kind, field.width) for field in colours_schema.fields if field.kind in (201, 202)]
+                colours_arrays: dict[str, list[int] | list[float]] = dict()
+                for field in colours_schema.fields:
+                    if field.name in ("tripcol", "iBBCol") and field.kind == 201 and field.width == 6 and field.offset >= 0 and field.offset + 24 <= colours_size:
+                        colours_arrays[field.name] = list(struct.unpack_from("<6i", data, colours_start + field.offset))
+                    elif field.name == "triprg" and field.kind == 202 and field.width == 5 and field.offset >= 0 and field.offset + 20 <= colours_size:
+                        trip_ranges: tuple[float, ...] = struct.unpack_from("<5f", data, colours_start + field.offset)
+                        if all(math.isfinite(value) for value in trip_ranges):
+                            colours_arrays[field.name] = list(trip_ranges)
+                        else:
+                            pass
+                    else:
+                        pass
+                if (colours_fields is not None and colours_kinds in (SetColours.pfd_field_kinds, SetColours.pfd_legacy_field_kinds)
+                        and colours_array_fields == [("tripcol", 201, 6), ("iBBCol", 201, 6), ("triprg", 202, 5)]
+                        and set(colours_arrays) == {"tripcol", "iBBCol", "triprg"}):
+                    for name, value in colours_fields.items():
+                        if name in SetColours.vector_names or name == "pBoundary":
+                            attributes[f"{name}:SIZEROW"] = len(value)
+                            for index, item in enumerate(value):
+                                attributes[f"{name}:{index}"] = item if item is not None else ""
+                        else:
+                            attributes[name] = value
+                    for name, vector in colours_arrays.items():
+                        attributes[f"{name}:SIZEROW"] = len(vector)
+                        for index, value in enumerate(vector):
+                            attributes[f"{name}:{index}"] = value
+                else:
+                    colours_raw = data[colours_start:colours_start + colours_size]
+                    circuit.logger.add_warning("PFD diagram-colouring layout could not be decoded",
+                                               device=attributes["loc_name"], device_class="SetColours")
+            else:
+                pass
+            graphics_command_raw: bytes | None = None
+            if class_name in ("ComGrp", "ComHeatmap", "ComInterfconf", "ComLoadsnapshot", "ComModres", "ComSgllayout"):
+                graphics_start: int = record["offset"]
+                graphics_size: int = struct.unpack_from("<I", data, graphics_start - 4)[0]
+                graphics_schema: Schema = schemas[record["class_id"]]
+                graphics_fields: dict[str, Any] | None = read_electrical_matrix_data(data, graphics_start, graphics_size, graphics_schema)
+                graphics_kinds: list[tuple[str, int]] = [(field.name, field.kind) for field in graphics_schema.fields]
+                graphics_layout_valid: bool = graphics_kinds == element_class.pfd_field_kinds
+                if class_name == "ComSgllayout" and graphics_kinds == ComSgllayout.pfd_new_field_kinds:
+                    graphics_layout_valid = True
+                else:
+                    pass
+                if graphics_fields is not None and graphics_layout_valid:
+                    attributes.update(graphics_fields)
+                else:
+                    graphics_command_raw = data[graphics_start:graphics_start + graphics_size]
+                    circuit.logger.add_warning("PFD command layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            special_plot_raw: bytes | None = None
+            if class_name in ("PltVectorplot", "PltEigenmode", "PltComplexdata", "PltEigenvalues", "IntVersion"):
+                special_start: int = record["offset"]
+                special_size: int = struct.unpack_from("<I", data, special_start - 4)[0]
+                special_schema: Schema = schemas[record["class_id"]]
+                special_fields: dict[str, Any] | None = read_electrical_matrix_data(data, special_start, special_size, special_schema)
+                if special_fields is not None and [(field.name, field.kind) for field in special_schema.fields] == element_class.pfd_field_kinds:
+                    for name, value in special_fields.items():
+                        if isinstance(value, list):
+                            attributes[f"{name}:SIZEROW"] = len(value)
+                            for index, item in enumerate(value):
+                                attributes[f"{name}:{index}"] = item if item is not None else ""
+                        else:
+                            attributes[name] = value
+                else:
+                    special_plot_raw = data[special_start:special_start + special_size]
+                    circuit.logger.add_warning("PFD plot or version layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            shared_command_raw: bytes | None = None
+            if class_name in ("ComCk", "ComCoordreport", "ComFeedertool", "ComFreqresp", "ComProtreport", "ComShcsweep"):
+                shared_start: int = record["offset"]
+                shared_size: int = struct.unpack_from("<I", data, shared_start - 4)[0]
+                shared_schema: Schema = schemas[record["class_id"]]
+                shared_fields: dict[str, Any] | None = read_electrical_matrix_data(data, shared_start, shared_size, shared_schema)
+                if shared_fields is not None and [(field.name, field.kind) for field in shared_schema.fields] == element_class.pfd_field_kinds:
+                    attributes.update(shared_fields)
+                else:
+                    shared_command_raw = data[shared_start:shared_start + shared_size]
+                    circuit.logger.add_warning("PFD command layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            chile_command_raw: bytes | None = None
+            if class_name in ("ComAddlabel", "ComAddon", "ComCntreport", "ComDiffoutage", "ComSeteval", "ComShctrace", "ComVsag", "SetTransf"):
+                chile_start: int = record["offset"]
+                chile_size: int = struct.unpack_from("<I", data, chile_start - 4)[0]
+                chile_schema: Schema = schemas[record["class_id"]]
+                chile_fields: dict[str, Any] | None = read_electrical_matrix_data(data, chile_start, chile_size, chile_schema)
+                if chile_fields is not None and [(field.name, field.kind) for field in chile_schema.fields] == element_class.pfd_field_kinds:
+                    attributes.update(chile_fields)
+                else:
+                    chile_command_raw = data[chile_start:chile_start + chile_size]
+                    circuit.logger.add_warning("PFD command layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            extra_command_raw: bytes | None = None
+            if class_name in ("ComNntrain", "IntDislm", "SetChavec", "SetVariable", "IntSsfolder"):
+                extra_start: int = record["offset"]
+                extra_size: int = struct.unpack_from("<I", data, extra_start - 4)[0]
+                extra_schema: Schema = schemas[record["class_id"]]
+                extra_fields: dict[str, Any] | None = read_electrical_matrix_data(data, extra_start, extra_size, extra_schema)
+                if extra_fields is not None and [(field.name, field.kind) for field in extra_schema.fields] == element_class.pfd_field_kinds:
+                    attributes.update(extra_fields)
+                else:
+                    extra_command_raw = data[extra_start:extra_start + extra_size]
+                    circuit.logger.add_warning("PFD command layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            vector_class_raw: bytes | None = None
+            if class_name in ('ComArcreport', 'ComStatsim', 'ComRndest', 'ComSto', 'ComAuditreport', 'SetFeedertools', 'SetScenariosel'):
+                vector_class_start: int = record["offset"]
+                vector_class_size: int = struct.unpack_from("<I", data, vector_class_start - 4)[0]
+                vector_class_schema: Schema = schemas[record["class_id"]]
+                vector_class_fields: dict[str, Any] | None = read_electrical_matrix_data(data, vector_class_start, vector_class_size, vector_class_schema)
+                if vector_class_fields is not None and [(field.name, field.kind) for field in vector_class_schema.fields] == element_class.pfd_field_kinds:
+                    for name, value in vector_class_fields.items():
+                        if isinstance(value, list):
+                            attributes[f"{name}:SIZEROW"] = len(value)
+                            for index, item in enumerate(value):
+                                attributes[f"{name}:{index}"] = item if item is not None else ""
+                        else:
+                            attributes[name] = value
+                else:
+                    vector_class_raw = data[vector_class_start:vector_class_start + vector_class_size]
+                    circuit.logger.add_warning("PFD vector settings layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            switching_raw: bytes | None = None
+            if class_name == "IntSwitching":
+                switching_start: int = record["offset"]
+                switching_size: int = struct.unpack_from("<I", data, switching_start - 4)[0]
+                switching_schema: Schema = schemas[record["class_id"]]
+                switching_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, switching_start, switching_size, switching_schema)
+                if switching_fields is not None and [(field.name, field.kind) for field in switching_schema.fields] == IntSwitching.pfd_field_kinds:
+                    matrix: list[list[float]] = switching_fields.pop("MyMatrix")
+                    attributes["MyMatrix:SIZEROW"] = len(matrix)
+                    for row_index, row in enumerate(matrix):
+                        for column_index, value in enumerate(row):
+                            attributes[f"MyMatrix:{row_index}:{column_index}"] = value
+                    for name, value in switching_fields.items():
+                        if isinstance(value, list):
+                            attributes[f"{name}:SIZEROW"] = len(value)
+                            for index, item in enumerate(value):
+                                attributes[f"{name}:{index}"] = item if item is not None else ""
+                        else:
+                            attributes[name] = value
+                else:
+                    switching_raw = data[switching_start:switching_start + switching_size]
+                    circuit.logger.add_warning("PFD switching layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            visual_vector_raw: bytes | None = None
+            if class_name in ('VisBdia', 'VisDraw', 'VisDrawpq', 'VisEigen', 'VisFft', 'VisGrfnet', 'VisHrm', 'VisMagndiffplt', 'VisModbar', 'VisModphasor', 'VisOcplot', 'VisPath', 'VisPcompdiffplt', 'VisPdc', 'VisPlottz', 'VisSweepplot', 'VisSwitch', 'VisText', 'VisVec', 'VisVsag', 'VisBitmap', 'VisDefcrv'):
+                visual_vector_start: int = record["offset"]
+                visual_vector_size: int = struct.unpack_from("<I", data, visual_vector_start - 4)[0]
+                visual_vector_schema: Schema = schemas[record["class_id"]]
+                visual_vector_fields: dict[str, Any] | None = read_electrical_matrix_data(data, visual_vector_start, visual_vector_size, visual_vector_schema)
+                positions: list[Field] = [field for field in visual_vector_schema.fields if field.kind == 202]
+                expected_positions: list[tuple[str, int]] = [("Position", 4)]
+                if class_name == "VisDefcrv":
+                    expected_positions.extend((("x_end", 2), ("y_end", 2), ("xy_org", 2)))
+                else:
+                    pass
+                fixed_vectors: dict[str, tuple[float, ...]] = dict()
+                if ([(field.name, field.width) for field in positions] == expected_positions
+                        and all(field.offset >= 0 and field.offset + 4 * field.width <= visual_vector_size for field in positions)):
+                    for field in positions:
+                        fixed_vectors[field.name] = struct.unpack_from(f"<{field.width}f", data, visual_vector_start + field.offset)
+                else:
+                    pass
+                if (visual_vector_fields is not None and len(fixed_vectors) == len(expected_positions)
+                        and all(math.isfinite(value) for vector in fixed_vectors.values() for value in vector)
+                        and [(field.name, field.kind) for field in visual_vector_schema.fields] == element_class.pfd_field_kinds):
+                    for name, vector in fixed_vectors.items():
+                        if name != "Position":
+                            attributes[f"{name}:SIZEROW"] = len(vector)
+                        else:
+                            pass
+                        for index, value in enumerate(vector):
+                            attributes[f"{name}:{index}"] = value
+                    for name, value in visual_vector_fields.items():
+                        if isinstance(value, list):
+                            attributes[f"{name}:SIZEROW"] = len(value)
+                            for index, item in enumerate(value):
+                                attributes[f"{name}:{index}"] = item if item is not None else ""
+                        else:
+                            attributes[name] = value
+                else:
+                    visual_vector_raw = data[visual_vector_start:visual_vector_start + visual_vector_size]
+                    circuit.logger.add_warning("PFD vector settings layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            last_vector_raw: bytes | None = None
+            if class_name in ('TypLodwecc', 'TriCont', 'ComBoundary', 'EvtTap'):
+                last_vector_start: int = record["offset"]
+                last_vector_size: int = struct.unpack_from("<I", data, last_vector_start - 4)[0]
+                last_vector_schema: Schema = schemas[record["class_id"]]
+                last_vector_fields: dict[str, Any] | None = read_electrical_matrix_data(data, last_vector_start, last_vector_size, last_vector_schema)
+                if last_vector_fields is not None and [(field.name, field.kind) for field in last_vector_schema.fields] == element_class.pfd_field_kinds:
+                    for name, value in last_vector_fields.items():
+                        if isinstance(value, list):
+                            attributes[f"{name}:SIZEROW"] = len(value)
+                            for index, item in enumerate(value):
+                                attributes[f"{name}:{index}"] = item if item is not None else ""
+                        else:
+                            attributes[name] = value
+                else:
+                    last_vector_raw = data[last_vector_start:last_vector_start + last_vector_size]
+                    circuit.logger.add_warning("PFD vector settings layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            tritime_raw: bytes | None = None
+            if class_name == "TriTime":
+                tritime_start: int = record["offset"]
+                tritime_size: int = struct.unpack_from("<I", data, tritime_start - 4)[0]
+                tritime_schema: Schema = schemas[record["class_id"]]
+                tritime_fields: dict[str, Any] | None = read_electrical_matrix_data(data, tritime_start, tritime_size, tritime_schema)
+                if tritime_fields is not None and [(field.name, field.kind) for field in tritime_schema.fields] == TriTime.pfd_field_kinds:
+                    for name, value in tritime_fields.items():
+                        if isinstance(value, list):
+                            attributes[f"{name}:SIZEROW"] = len(value)
+                            for index, item in enumerate(value):
+                                attributes[f"{name}:{index}"] = item if item is not None else ""
+                        else:
+                            attributes[name] = value
+                else:
+                    tritime_raw = data[tritime_start:tritime_start + tritime_size]
+                    circuit.logger.add_warning("PFD time scale layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            reliability_raw: bytes | None = None
+            if class_name == "ComRel3":
+                reliability_start: int = record["offset"]
+                reliability_size: int = struct.unpack_from("<I", data, reliability_start - 4)[0]
+                reliability_schema: Schema = schemas[record["class_id"]]
+                reliability_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, reliability_start, reliability_size, reliability_schema)
+                arrays: list[Field] = [field for field in reliability_schema.fields if field.kind == 201]
+                if (reliability_fields is not None and [(field.name, field.kind) for field in reliability_schema.fields] == ComRel3.pfd_field_kinds
+                        and len(arrays) == 1 and arrays[0].name == "restoration" and arrays[0].width == 3
+                        and arrays[0].offset >= 0 and arrays[0].offset + 12 <= reliability_size):
+                    values: tuple[int, ...] = struct.unpack_from("<3i", data, reliability_start + arrays[0].offset)
+                    attributes.update(reliability_fields)
+                    attributes["restoration:SIZEROW"] = len(values)
+                    for index, value in enumerate(values):
+                        attributes[f"restoration:{index}"] = value
+                else:
+                    reliability_raw = data[reliability_start:reliability_start + reliability_size]
+                    circuit.logger.add_warning("PFD reliability command layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            external_data_raw: bytes | None = None
+            external_data_manager: bytes = bytes()
+            if class_name == "SetDataext":
+                external_data_start: int = record["offset"]
+                external_data_size: int = struct.unpack_from("<I", data, external_data_start - 4)[0]
+                external_data_schema: Schema = schemas[record["class_id"]]
+                external_data_fields: tuple[bytes, str | None] | None = read_external_data_manager(
+                    data, external_data_start, external_data_size, external_data_schema)
+                fixed: set[str] = {prop.name for prop in SetDataext.properties_list}
+                fixed.difference_update(("ID", "fold_id", "root_id"))
+                actual: set[str] = {field.name for field in external_data_schema.fields if field.kind < 300}
+                if external_data_fields is not None and fixed == actual:
+                    external_data_manager, external_data_root = external_data_fields
+                    if external_data_root is not None:
+                        attributes["root_id"] = external_data_root
+                    else:
+                        pass
+                else:
+                    external_data_raw = data[external_data_start:external_data_start + external_data_size]
+                    circuit.logger.add_warning("PFD external-data layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            photovoltaic_raw: bytes | None = None
+            if class_name == "ElmPvsys":
+                photovoltaic_start: int = record["offset"]
+                photovoltaic_size: int = struct.unpack_from("<I", data, photovoltaic_start - 4)[0]
+                photovoltaic_schema: Schema = schemas[record["class_id"]]
+                photovoltaic_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, photovoltaic_start, photovoltaic_size, photovoltaic_schema)
+                photovoltaic_fixed: list[Field] = [field for field in photovoltaic_schema.fields if field.kind < 300]
+                photovoltaic_variable_start: int = next((field.offset for field in photovoltaic_schema.fields if field.kind >= 300), -1)
+                photovoltaic_bounds_valid: bool = all(
+                    field.offset >= 0 and field.offset + (field.width + 1 if field.kind == 200 else
+                                                         4 if field.kind in (101, 102) else 8) <= photovoltaic_variable_start
+                    for field in photovoltaic_fixed)
+                if (photovoltaic_fields is not None and photovoltaic_bounds_valid
+                        and [(field.name, field.kind, field.width) for field in photovoltaic_schema.fields] == ElmPvsys.pfd_field_layout
+                        and all(field.name in record["attributes"] for field in photovoltaic_fixed)):
+                    for name, value in photovoltaic_fields.items():
+                        if isinstance(value, list):
+                            attributes[f"{name}:SIZEROW"] = len(value)
+                            for index, item in enumerate(value):
+                                attributes[f"{name}:{index}"] = item if item is not None else ""
+                        else:
+                            attributes[name] = value
+                else:
+                    photovoltaic_raw = data[photovoltaic_start:photovoltaic_start + photovoltaic_size]
+            else:
+                pass
+            lifecycle_raw: bytes | None = None
+            if class_name in ('IntCmpfold', 'IntFilt', 'IntVersionman', 'SetFold', 'SetFoldflex', 'IntArea', 'IntBmu', 'IntBoundary', 'IntCircuit', 'IntFeeder', 'IntOperator', 'IntOwner', 'IntPath', 'IntRoute', 'IntZone', 'ComNew', 'ComReset', 'ComEd', 'SetTime', 'ComStepres', 'ComDocu', 'SetDesktop', 'ComPrjdiff', 'ComDsl2mod', 'IntDvar', 'ElmFrl', 'SetVilytpage', 'IntFont', 'IntTrigger', 'IntColouring', 'IntFltcases', 'IntFltgroups', 'IntMeteostat', 'IntOpt', 'IntScales', 'IntStyle', 'IntUnit', 'SetFoldform', 'SetFoldpage', 'SetSymbols', 'IntBbone', 'IntCablay', 'IntDependency', 'IntEvtqds', 'IntRasfolder', 'IntRasgroups', 'SetViewbookmark', 'IntFiltset', 'IntPlotstyles', 'SetScenario'):
+                lifecycle_start: int = record["offset"]
+                lifecycle_size: int = struct.unpack_from("<I", data, lifecycle_start - 4)[0]
+                lifecycle_schema: Schema = schemas[record["class_id"]]
+                lifecycle_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, lifecycle_start, lifecycle_size, lifecycle_schema)
+                lifecycle_fixed: set[str] = {prop.name for prop in element_class.properties_list}
+                lifecycle_fixed.difference_update(field.name for field in lifecycle_schema.fields if field.kind >= 300)
+                lifecycle_fixed.difference_update(("ID", "fold_id"))
+                lifecycle_actual: set[str] = {field.name for field in lifecycle_schema.fields if field.kind < 300}
+                layout_valid: bool = lifecycle_fixed == lifecycle_actual
+                if class_name == "ComNew" and lifecycle_fixed - lifecycle_actual == {"mdlType"} and not lifecycle_actual - lifecycle_fixed:
+                    layout_valid = True
+                else:
+                    pass
+                if lifecycle_fields is not None and layout_valid:
+                    attributes.update(lifecycle_fields)
+                else:
+                    lifecycle_raw = data[lifecycle_start:lifecycle_start + lifecycle_size]
+                    circuit.logger.add_warning("PFD study-command layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            pfd_file_command_raw: bytes | None = None
+            if class_name in ("ComPfdimport", "ComWr"):
+                pfd_file_start: int = record["offset"]
+                pfd_file_size: int = struct.unpack_from("<I", data, pfd_file_start - 4)[0]
+                pfd_file_schema: Schema = schemas[record["class_id"]]
+                pfd_file_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, pfd_file_start, pfd_file_size, pfd_file_schema)
+                pfd_file_fixed: set[str] = {prop.name for prop in element_class.properties_list}
+                pfd_file_fixed.difference_update(field.name for field in pfd_file_schema.fields if field.kind >= 300)
+                pfd_file_fixed.difference_update(("ID", "fold_id"))
+                pfd_file_actual: set[str] = {field.name for field in pfd_file_schema.fields if field.kind < 300}
+                layout_valid: bool = pfd_file_fixed == pfd_file_actual
+                if class_name == "ComWr" and pfd_file_fixed - pfd_file_actual == {"copyToClipboard"} and not pfd_file_actual - pfd_file_fixed:
+                    layout_valid = True
+                elif class_name == "ComPfdimport" and pfd_file_fixed - pfd_file_actual == {"g_selectedFiles"} and not pfd_file_actual - pfd_file_fixed:
+                    layout_valid = True
+                else:
+                    pass
+                if pfd_file_fields is not None and layout_valid:
+                    for name, value in pfd_file_fields.items():
+                        if name in ("cbFileImports", "fileNames"):
+                            attributes[f"{name}:SIZEROW"] = len(value)
+                            for index, item in enumerate(value):
+                                attributes[f"{name}:{index}"] = item
+                        else:
+                            attributes[name] = value
+                else:
+                    pfd_file_command_raw = data[pfd_file_start:pfd_file_start + pfd_file_size]
+                    circuit.logger.add_warning("PFD file-command layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            if class_name in ("ComHldf", "ComMod", "ComDiff"):
+                harmonic_modal_start: int = record["offset"]
+                harmonic_modal_size: int = struct.unpack_from("<I", data, harmonic_modal_start - 4)[0]
+                harmonic_modal_schema: Schema = schemas[record["class_id"]]
+                harmonic_modal_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, harmonic_modal_start, harmonic_modal_size, harmonic_modal_schema)
+                harmonic_modal_fixed: set[str] = {prop.name for prop in element_class.properties_list}
+                harmonic_modal_fixed.difference_update(field.name for field in harmonic_modal_schema.fields if field.kind >= 300)
+                harmonic_modal_fixed.difference_update(("ID", "fold_id"))
+                harmonic_modal_actual: set[str] = {field.name for field in harmonic_modal_schema.fields if field.kind < 300}
+                if harmonic_modal_fields is not None and harmonic_modal_fixed == harmonic_modal_actual:
+                    for name, value in harmonic_modal_fields.items():
+                        if name in ("hrm_userdef1", "alpha_userdef1", "hrm_userdef2", "alpha_userdef2", "deltaval", "deltacol"):
+                            attributes[f"{name}:SIZEROW"] = len(value)
+                            for index, item in enumerate(value):
+                                attributes[f"{name}:{index}"] = item
+                        else:
+                            attributes[name] = value
+                else:
+                    harmonic_modal_raw = data[harmonic_modal_start:harmonic_modal_start + harmonic_modal_size]
+                    circuit.logger.add_warning("PFD harmonic or modal command layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            if class_name in ("IntVec", "ComNmink", "ComDbupd", "ComHist", "SetTabgroup", "ComSh", "ElmShntctrl", "SetPrj", "IntColpalette", "ComPfdexport", "ComExppsse", "FunDistest", "ComIdent", "ComCosim", "ComCosimsetup"):
+                vector_command_start: int = record["offset"]
+                vector_command_size: int = struct.unpack_from("<I", data, vector_command_start - 4)[0]
+                vector_command_schema: Schema = schemas[record["class_id"]]
+                vector_command_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, vector_command_start, vector_command_size, vector_command_schema)
+                vector_command_fixed: set[str] = {prop.name for prop in element_class.properties_list}
+                vector_command_fixed.difference_update(field.name for field in vector_command_schema.fields if field.kind >= 300)
+                vector_command_fixed.difference_update(("ID", "fold_id"))
+                vector_command_actual: set[str] = {field.name for field in vector_command_schema.fields if field.kind < 300}
+                vector_layout_valid: bool = vector_command_fixed == vector_command_actual
+                if class_name == "SetTabgroup" and vector_command_fixed - vector_command_actual == {"principalIndex", "orthoIndex", "orthoExtent"} and not vector_command_actual - vector_command_fixed:
+                    vector_layout_valid = True
+                elif (class_name in ("ComCosim", "ComCosimsetup")
+                      and not vector_command_actual - vector_command_fixed
+                      and vector_command_fixed - vector_command_actual <= {"keepLdfMeth", "doNotExeInc"}):
+                    vector_layout_valid = True
+                elif (class_name == "ComPfdexport" and not vector_command_actual - vector_command_fixed
+                      and vector_command_fixed - vector_command_actual <= {"cbExportPrjData", "cbAskForFiles", "codepage"}):
+                    vector_layout_valid = True
+                elif (class_name == "SetPrj" and not vector_command_actual - vector_command_fixed
+                      and vector_command_fixed - vector_command_actual <= {"useNewPlotFramework", "drawingToolbarStateModelica",
+                                                                           "drawingToolbarStateModelicaClocked", "drawingToolbarStateModelicaHybrid", "odbcSettings"}):
+                    vector_layout_valid = True
+                else:
+                    pass
+                if vector_command_fields is not None and vector_layout_valid:
+                    for name, value in vector_command_fields.items():
+                        if name in ("V", "tabSet", "pSelGen", "pcap", "sSubstTyp", "sSiteTypes", "colours", "versionExport", "g_objects", "versionVersion", "cbFileExports", "fileNames", "tmpVals", "imode", "init", "imode_ldf", "init_ldf", "pelm", "pelm_ldf") or (class_name == "ComCosim" and name in ComCosim.numeric_names + ComCosim.reference_names) or (class_name == "ComCosimsetup" and name in ComCosimsetup.numeric_names + ComCosimsetup.reference_names):
+                            attributes[f"{name}:SIZEROW"] = len(value)
+                            for index, item in enumerate(value):
+                                attributes[f"{name}:{index}"] = item if item is not None else ""
+                        else:
+                            attributes[name] = value
+                else:
+                    vector_command_raw = data[vector_command_start:vector_command_start + vector_command_size]
+                    circuit.logger.add_warning("PFD vector or contingency-command layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            if class_name in ("ComFsweep", "ComVstab", "ComOpf", "ComSimoutage"):
+                analysis_start: int = record["offset"]
+                analysis_size: int = struct.unpack_from("<I", data, analysis_start - 4)[0]
+                analysis_schema: Schema = schemas[record["class_id"]]
+                analysis_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, analysis_start, analysis_size, analysis_schema)
+                analysis_fixed: set[str] = {prop.name for prop in element_class.properties_list}
+                analysis_fixed.difference_update(field.name for field in analysis_schema.fields if field.kind >= 300)
+                analysis_fixed.difference_update(("ID", "fold_id"))
+                analysis_actual: set[str] = {field.name for field in analysis_schema.fields if field.kind < 300}
+                layout_valid: bool = analysis_fixed == analysis_actual
+                if (class_name == "ComOpf" and analysis_fixed - analysis_actual == {"showFullLdfOutput"}
+                        and not analysis_actual - analysis_fixed):
+                    layout_valid = True
+                elif (class_name == "ComSimoutage" and analysis_fixed - analysis_actual ==
+                      {"calcPeriod", "date", "endTime", "isPlannedOutagesDummy", "month", "startTime", "stepSize", "stepUnit", "year"}
+                      and not analysis_actual - analysis_fixed):
+                    layout_valid = True
+                else:
+                    pass
+                if analysis_fields is not None and layout_valid:
+                    for name, value in analysis_fields.items():
+                        if name in ("studyTime", "bIgnoreTime", "timePhases"):
+                            attributes[f"{name}:SIZEROW"] = len(value)
+                            for index, item in enumerate(value):
+                                attributes[f"{name}:{index}"] = item
+                        else:
+                            attributes[name] = value
+                else:
+                    analysis_raw = data[analysis_start:analysis_start + analysis_size]
+                    circuit.logger.add_warning("PFD analysis-command layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            if class_name in ("ComImport", "ComPsse", "ComBalance", "ComCheck", "ComCheckctrl", "ComSet"):
+                import_check_start: int = record["offset"]
+                import_check_size: int = struct.unpack_from("<I", data, import_check_start - 4)[0]
+                import_check_schema: Schema = schemas[record["class_id"]]
+                import_check_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, import_check_start, import_check_size, import_check_schema)
+                import_check_fixed: set[str] = {prop.name for prop in element_class.properties_list}
+                import_check_fixed.difference_update(field.name for field in import_check_schema.fields if field.kind >= 300)
+                import_check_fixed.difference_update(("ID", "fold_id"))
+                import_check_actual: set[str] = {field.name for field in import_check_schema.fields if field.kind < 300}
+                if import_check_fields is not None and import_check_fixed == import_check_actual:
+                    for name, value in import_check_fields.items():
+                        if name in ("generalKey", "generalValue"):
+                            attributes[f"{name}:SIZEROW"] = len(value)
+                            for index, item in enumerate(value):
+                                attributes[f"{name}:{index}"] = item
+                        else:
+                            attributes[name] = value
+                else:
+                    import_check_raw = data[import_check_start:import_check_start + import_check_size]
+                    circuit.logger.add_warning("PFD import or check command layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            if class_name == "ComExport":
+                dgs_export_start: int = record["offset"]
+                dgs_export_size: int = struct.unpack_from("<I", data, dgs_export_start - 4)[0]
+                dgs_export_schema: Schema = schemas[record["class_id"]]
+                dgs_export_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, dgs_export_start, dgs_export_size, dgs_export_schema)
+                dgs_export_fixed: set[str] = {prop.name for prop in element_class.properties_list}
+                dgs_export_fixed.difference_update(field.name for field in dgs_export_schema.fields if field.kind >= 300)
+                dgs_export_fixed.difference_update(("ID", "fold_id"))
+                dgs_export_actual: set[str] = {field.name for field in dgs_export_schema.fields if field.kind < 300}
+                if dgs_export_fields is not None and dgs_export_fixed == dgs_export_actual:
+                    for name in ("fFile", "root_id", "pDatabase", "pRes", "pWhitelist", "pBlacklist", "pPer", "pOp",
+                                 "pDpl", "globTypeLib"):
+                        if name in dgs_export_fields:
+                            attributes[name] = dgs_export_fields[name]
+                        else:
+                            pass
+                    for name in ("generalKey", "generalValue"):
+                        export_vector: list[str] = dgs_export_fields[name]
+                        attributes[f"{name}:SIZEROW"] = len(export_vector)
+                        for index, value in enumerate(export_vector):
+                            attributes[f"{name}:{index}"] = value
+                else:
+                    dgs_export_raw = data[dgs_export_start:dgs_export_start + dgs_export_size]
+                    circuit.logger.add_warning("PFD export-command layout or encrypted data could not be decoded",
+                                               device=attributes["loc_name"], device_class="ComExport")
+            else:
+                pass
+            report_raw: bytes | None = None
+            if class_name == "ComReport":
+                report_start: int = record["offset"]
+                report_size: int = struct.unpack_from("<I", data, report_start - 4)[0]
+                report_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, report_start, report_size, schemas[record["class_id"]])
+                if report_fields is not None:
+                    for name in ("vecCategories", "paramsId", "paramsValue", "dependencyIds", "root_id", "fmTemplate",
+                                 "hfTemplate", "selFltPtr", "styleGeneral", "styleToc", "pgeFormat"):
+                        if name in report_fields:
+                            attributes[name] = report_fields[name]
+                        else:
+                            pass
+                    for name in ("vecReports", "fltGroupings", "custFilters", "paramsReport", "dependencyObj"):
+                        report_vector: list[str | None] = report_fields[name]
+                        attributes[f"{name}:SIZEROW"] = len(report_vector)
+                        for index, value in enumerate(report_vector):
+                            attributes[f"{name}:{index}"] = value if value is not None else ""
+                else:
+                    report_raw = data[report_start:report_start + report_size]
+                    circuit.logger.add_warning("PFD report layout could not be validated",
+                                               device=attributes["loc_name"], device_class="ComReport")
+            else:
+                pass
+            if class_name == "ComRes":
+                result_export_start: int = record["offset"]
+                result_export_size: int = struct.unpack_from("<I", data, result_export_start - 4)[0]
+                result_export_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, result_export_start, result_export_size, schemas[record["class_id"]])
+                if result_export_fields is not None:
+                    for name in ("tablename", "variable", "root_id", "pResult", "database", "timeSclObj", "timeRefObj"):
+                        if name in result_export_fields:
+                            attributes[name] = result_export_fields[name]
+                        else:
+                            pass
+                    for name in ("element", "resultobj"):
+                        result_vector: list[str | None] = result_export_fields[name]
+                        attributes[f"{name}:SIZEROW"] = len(result_vector)
+                        for index, value in enumerate(result_vector):
+                            attributes[f"{name}:{index}"] = value if value is not None else ""
+                else:
+                    result_export_raw = data[result_export_start:result_export_start + result_export_size]
+                    circuit.logger.add_warning("PFD result-export layout could not be validated",
+                                               device=attributes["loc_name"], device_class="ComRes")
+            else:
+                pass
+            if class_name == "IntCase":
+                study_case_start: int = record["offset"]
+                study_case_size: int = struct.unpack_from("<I", data, study_case_start - 4)[0]
+                study_case_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, study_case_start, study_case_size, schemas[record["class_id"]])
+                if study_case_fields is not None:
+                    for name in ("desc", "root_id", "DPL_sel", "pRecSstage"):
+                        if name in study_case_fields:
+                            attributes[name] = study_case_fields[name]
+                        else:
+                            pass
+                    for name in ("toolbars", "toolboxgroups", "toolboxes"):
+                        reference_vector: list[str | None] = study_case_fields[name]
+                        attributes[f"{name}:SIZEROW"] = len(reference_vector)
+                        for index, value in enumerate(reference_vector):
+                            attributes[f"{name}:{index}"] = value if value is not None else ""
+                else:
+                    study_case_raw = data[study_case_start:study_case_start + study_case_size]
+                    circuit.logger.add_warning("PFD study-case layout could not be validated",
+                                               device=attributes["loc_name"], device_class="IntCase")
+            else:
+                pass
+            if class_name == "ElmSecctrl":
+                secondary_start: int = record["offset"]
+                secondary_size: int = struct.unpack_from("<I", data, secondary_start - 4)[0]
+                secondary_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, secondary_start, secondary_size, schemas[record["class_id"]])
+                if secondary_fields is not None:
+                    secondary_refs: list[str | None] = secondary_fields["psym"]
+                    secondary_scalar_refs: list[str] = [value for name, value in secondary_fields.items()
+                                                        if name in ("root_id", "rembar", "pPmeas", "doc_id", "pOwner", "pOperator")]
+                    if (all(value is None or int(value) in known_reference_ids for value in secondary_refs)
+                            and all(int(value) in known_reference_ids for value in secondary_scalar_refs)):
+                        for name in ("cimRdfId", "desc", "root_id", "rembar", "pPmeas", "doc_id", "pOwner", "pOperator"):
+                            if name in secondary_fields:
+                                attributes[name] = secondary_fields[name]
+                            else:
+                                pass
+                        for name in ("vpp", "psym"):
+                            vector: list[Any] = secondary_fields[name]
+                            attributes[f"{name}:SIZEROW"] = len(vector)
+                            for index, value in enumerate(vector):
+                                attributes[f"{name}:{index}"] = value if value is not None else ""
+                    else:
+                        secondary_raw = data[secondary_start:secondary_start + secondary_size]
+                else:
+                    secondary_raw = data[secondary_start:secondary_start + secondary_size]
+                if secondary_raw is not None:
+                    circuit.logger.add_warning("PFD secondary controller layout or references could not be validated",
+                                               device=attributes["loc_name"], device_class="ElmSecctrl")
+                else:
+                    pass
+            else:
+                pass
+            source_settings_raw: bytes | None = None
+            calculation_raw: bytes | None = None
+            if class_name in ("ComShc", "ComSim", "ComInc", "ComStep", "ComEcho"):
+                calculation_start: int = record["offset"]
+                calculation_size: int = struct.unpack_from("<I", data, calculation_start - 4)[0]
+                calculation_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, calculation_start, calculation_size, schemas[record["class_id"]])
+                if calculation_fields is not None and all(int(value) in known_reference_ids
+                                                          for value in calculation_fields.values()):
+                    attributes.update(calculation_fields)
+                else:
+                    calculation_raw = data[calculation_start:calculation_start + calculation_size]
+                    circuit.logger.add_warning("PFD calculation settings layout or references could not be validated",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            if class_name in ("ElmOperator", "IntViewbookmark", "SetAutofilter", "IntPlot", "SetDeskpage", "GrpPage", "IntDplmap", "IntDplvec", "IntAcscheme", "IntEvtshc", "IntScn", "IntScenario"):
+                settings_start: int = record["offset"]
+                settings_size: int = struct.unpack_from("<I", data, settings_start - 4)[0]
+                settings_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, settings_start, settings_size, schemas[record["class_id"]])
+                if settings_fields is not None and all(
+                        int(value) in known_reference_ids for name, value in settings_fields.items()
+                        if name in ("root_id", "pDiagram", "colObject", "pGrph", "colourPalette", "resultFile", "plotStyle")):
+                    attributes.update(settings_fields)
+                else:
+                    source_settings_raw = data[settings_start:settings_start + settings_size]
+                    circuit.logger.add_warning("PFD settings layout or references could not be validated",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            if class_name == "ElmMut":
+                mutual_start: int = record["offset"]
+                mutual_size: int = struct.unpack_from("<I", data, mutual_start - 4)[0]
+                mutual_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, mutual_start, mutual_size, schemas[record["class_id"]])
+                if mutual_fields is not None and all(
+                        int(value) in known_reference_ids for name, value in mutual_fields.items()
+                        if name in ("root_id", "bus1", "bus2", "doc_id", "pOwner", "pOperator")):
+                    attributes.update(mutual_fields)
+                else:
+                    mutual_raw = data[mutual_start:mutual_start + mutual_size]
+                    circuit.logger.add_warning("PFD mutual data layout or references could not be validated",
+                                               device=attributes["loc_name"], device_class="ElmMut")
+            else:
+                pass
+            if class_name == "TriFreq":
+                frequency_start: int = record["offset"]
+                frequency_size: int = struct.unpack_from("<I", data, frequency_start - 4)[0]
+                frequency_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, frequency_start, frequency_size, schemas[record["class_id"]])
+                if frequency_fields is not None:
+                    frequencies: list[float] = frequency_fields["scale"]
+                    attributes["scale:SIZEROW"] = len(frequencies)
+                    for index, value in enumerate(frequencies):
+                        attributes[f"scale:{index}"] = value
+                    attributes["desc"] = frequency_fields["desc"]
+                    frequency_root: str | None = frequency_fields.get("root_id", None)
+                    if frequency_root is not None and int(frequency_root) in known_reference_ids:
+                        attributes["root_id"] = frequency_root
+                    elif frequency_root is not None:
+                        frequency_scale_raw = data[frequency_start:frequency_start + frequency_size]
+                        frequency_scale_invalid += 1
+                    else:
+                        pass
+                else:
+                    frequency_scale_raw = data[frequency_start:frequency_start + frequency_size]
+                    frequency_scale_invalid += 1
+            else:
+                pass
+            equipment_folder_raw: bytes | None = None
+            if class_name == "ElmFolder":
+                equipment_folder_start: int = record["offset"]
+                equipment_folder_size: int = struct.unpack_from("<I", data, equipment_folder_start - 4)[0]
+                equipment_folder_fields: dict[str, Any] | None = read_elmfolder_data(
+                    data, equipment_folder_start, equipment_folder_size, schemas[record["class_id"]], known_reference_ids)
+                if equipment_folder_fields is not None:
+                    attributes.update(equipment_folder_fields)
+                else:
+                    equipment_folder_raw = data[equipment_folder_start:equipment_folder_start + equipment_folder_size]
+                    equipment_folder_invalid += 1
+            else:
+                pass
+            harmonic_raw: bytes | None = None
+            if class_name == "TypHmccur":
+                harmonic_start: int = record["offset"]
+                harmonic_size: int = struct.unpack_from("<I", data, harmonic_start - 4)[0]
+                harmonic_raw = data[harmonic_start:harmonic_start + harmonic_size]
+                harmonic_schema: Schema = schemas[record["class_id"]]
+                harmonic_fields: dict[str, Any] | None = read_electrical_matrix_data(
+                    data, harmonic_start, harmonic_size, harmonic_schema)
+                if harmonic_fields is not None:
+                    # Clear the fallback only when the fixed fields are also represented and bounded.
+                    harmonic_fixed: set[str] = {prop.name for prop in TypHmccur.properties_list}
+                    harmonic_fixed.difference_update(("ID", "fold_id", "root_id", "doc_id"))
+                    harmonic_actual: set[str] = {field.name for field in harmonic_schema.fields if field.kind < 300}
+                    harmonic_variable_start: int = next((field.offset for field in harmonic_schema.fields
+                                                         if field.kind >= 300), -1)
+                    harmonic_fixed_valid: bool = all(
+                        field.name in TypHmccur.properties
+                        and ((field.kind == 200 and TypHmccur.properties[field.name].dgs_type.startswith("a"))
+                             or (field.kind in (101, 104) and TypHmccur.properties[field.name].dgs_type.startswith("i")))
+                        and field.offset >= 0
+                        and field.offset + (field.width + 1 if field.kind == 200 else
+                                            4 if field.kind == 101 else 8) <= harmonic_variable_start
+                        for field in harmonic_schema.fields if field.kind < 300)
+                    harmonic_refs_valid: bool = all(
+                        harmonic_fields.get(name, None) is None or int(harmonic_fields[name]) in known_reference_ids
+                        for name in ("root_id", "doc_id"))
+                    if (harmonic_fixed == harmonic_actual and harmonic_fixed_valid and harmonic_refs_valid
+                            and len(harmonic_actual) == sum(field.kind < 300 for field in harmonic_schema.fields)):
+                        harmonic_raw = None
+                    else:
+                        harmonic_type_invalid += 1
+                    for name in TypHmccur.vector_names:
+                        harmonic_vector: list[float] = harmonic_fields[name]
+                        attributes[f"{name}:SIZEROW"] = len(harmonic_vector)
+                        for index, value in enumerate(harmonic_vector):
+                            attributes[f"{name}:{index}"] = value
+                    harmonic_matrix: list[list[float]] = harmonic_fields["k012mat"]
+                    attributes["k012mat:SIZEROW"] = len(harmonic_matrix)
+                    attributes["k012mat:SIZECOL"] = harmonic_fields["k012mat:SIZECOL"]
+                    for row_index, row in enumerate(harmonic_matrix):
+                        for column_index, value in enumerate(row):
+                            attributes[f"k012mat:{row_index}:{column_index}"] = value
+                    for name in TypHmccur.text_names:
+                        attributes[name] = harmonic_fields[name]
+                    for name in ("root_id", "doc_id"):
+                        harmonic_reference: Any = harmonic_fields.get(name, None)
+                        if harmonic_reference is not None:
+                            attributes[name] = harmonic_reference
+                        else:
+                            pass
+                else:
+                    harmonic_type_invalid += 1
+            else:
+                pass
             if class_name == "IntSym":
                 symbol_start: int = record["offset"]
                 symbol_size: int = struct.unpack_from("<I", data, symbol_start - 4)[0]
                 symbol_raw = data[symbol_start:symbol_start + symbol_size]
+                symbol_schema: Schema = schemas[record["class_id"]]
                 symbol_fields: dict[str, Any] | None = read_symbol_data(
-                    data, symbol_start, symbol_size, schemas[record["class_id"]], known_reference_ids)
-                if symbol_fields is not None:
+                    data, symbol_start, symbol_size, symbol_schema, known_reference_ids)
+                symbol_fixed: set[str] = {prop.name for prop in IntSym.properties_list}
+                symbol_fixed.difference_update(field.name for field in symbol_schema.fields if field.kind >= 300)
+                symbol_fixed.difference_update(("ID", "fold_id", "root_id"))
+                symbol_actual: set[str] = {field.name for field in symbol_schema.fields if field.kind < 300 and field.kind != 202}
+                symbol_arrays: list[tuple[str, int, int]] = [(field.name, field.kind, field.width)
+                                                               for field in symbol_schema.fields if field.kind in (201, 202)]
+                symbol_types_valid: bool = all(
+                    (field.kind == 200 and IntSym.properties[field.name].dgs_type.startswith("a"))
+                    or (field.kind in (101, 104) and IntSym.properties[field.name].dgs_type.startswith("i"))
+                    or (field.kind in (102, 103) and IntSym.properties[field.name].dgs_type.startswith("r"))
+                    for field in symbol_schema.fields if field.kind < 300 and field.kind != 202
+                    and field.name in IntSym.properties)
+                symbol_variable_start: int = next((field.offset for field in symbol_schema.fields if field.kind >= 300), -1)
+                symbol_fixed_bounds_valid: bool = all(
+                    field.offset >= 0 and field.offset + (field.width + 1 if field.kind == 200 else
+                                                         4 if field.kind in (101, 102) else 8) <= symbol_variable_start
+                    for field in symbol_schema.fields if field.kind < 300 and field.kind != 202)
+                if (symbol_fields is not None and symbol_fixed == symbol_actual and symbol_types_valid and symbol_fixed_bounds_valid
+                        and symbol_arrays == [("rX", 202, 15), ("rY", 202, 15)]):
+                    symbol_raw = None
                     for name in ("rX", "rY"):
                         coordinates: list[float] = symbol_fields[name]
                         attributes[f"{name}:SIZEROW"] = len(coordinates)
@@ -3861,6 +6255,35 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                 multicore_arrays: dict[str, list[float]] | None = read_typcabmult_fixed_arrays(
                     data, multicore_start, multicore_size, multicore_schema)
                 if multicore_fields is not None and multicore_arrays is not None:
+                    # Validate the complete source schema before discarding its fallback payload.
+                    multicore_fixed: set[str] = {prop.name for prop in TypCabmult.properties_list}
+                    multicore_fixed.difference_update(field.name for field in multicore_schema.fields if field.kind >= 300)
+                    multicore_fixed.difference_update(("ID", "fold_id"))
+                    multicore_actual: set[str] = {field.name for field in multicore_schema.fields if field.kind < 300 and field.kind != 202}
+                    multicore_variable_start: int = next((field.offset for field in multicore_schema.fields
+                                                          if field.kind >= 300), -1)
+                    multicore_fixed_valid: bool = all(
+                        field.name in TypCabmult.properties
+                        and ((field.kind == 200 and TypCabmult.properties[field.name].dgs_type.startswith("a"))
+                             or (field.kind in (101, 104) and TypCabmult.properties[field.name].dgs_type.startswith("i"))
+                             or (field.kind in (102, 103) and TypCabmult.properties[field.name].dgs_type.startswith("r")))
+                        and field.offset >= 0
+                        and field.offset + (field.width + 1 if field.kind == 200 else
+                                            4 if field.kind in (101, 102) else 8) <= multicore_variable_start
+                        for field in multicore_schema.fields if field.kind < 300 and field.kind != 202)
+                    multicore_array_names: list[str] = [field.name for field in multicore_schema.fields if field.kind == 202]
+                    multicore_refs_valid: bool = all(
+                        multicore_fields.get(name, None) is None or int(multicore_fields[name]) in known_reference_ids
+                        for name in ("root_id", "FreqChar", "doc_id"))
+                    if (multicore_fixed == multicore_actual and multicore_fixed_valid and multicore_refs_valid
+                            and len(multicore_actual) == sum(field.kind < 300 and field.kind != 202 for field in multicore_schema.fields)
+                            and multicore_array_names == list(TypCabmult.vector_names[:24])
+                            and all(field.offset >= 0 and field.offset + field.width * 4 <= multicore_variable_start
+                                    for field in multicore_schema.fields if field.kind == 202)
+                            and bool(multicore_fields["Polar_c"])):
+                        cable_raw = None
+                    else:
+                        pass
                     for name in TypCabmult.vector_names:
                         if name in multicore_arrays:
                             multicore_vector: list[float] = multicore_arrays[name]
@@ -3902,6 +6325,32 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                     attributes[name] = ""
                 physical_cable_unresolved += 1
                 if physical_cable_fields is not None and physical_cable_arrays is not None:
+                    # Keep the raw record unless all stored fields and references are accounted for.
+                    physical_variable_start: int = next((field.offset for field in physical_cable_schema.fields
+                                                         if field.kind >= 300), -1)
+                    physical_fixed: list[Field] = [field for field in physical_cable_schema.fields
+                                                   if field.kind < 300 and field.kind != 202]
+                    physical_fixed_valid: bool = all(
+                        field.name in TypCab.properties and field.name in attributes
+                        and ((field.kind == 200 and TypCab.properties[field.name].dgs_type.startswith("a"))
+                             or (field.kind in (101, 104) and TypCab.properties[field.name].dgs_type.startswith("i"))
+                             or (field.kind in (102, 103) and TypCab.properties[field.name].dgs_type.startswith("r")))
+                        and field.offset >= 0
+                        and field.offset + (field.width + 1 if field.kind == 200 else
+                                            4 if field.kind in (101, 102) else 8) <= physical_variable_start
+                        for field in physical_fixed)
+                    physical_arrays: list[Field] = [field for field in physical_cable_schema.fields if field.kind == 202]
+                    physical_refs_valid: bool = all(
+                        physical_cable_fields.get(name, None) is None or int(physical_cable_fields[name]) in known_reference_ids
+                        for name in ("root_id", "FreqChar", "doc_id"))
+                    if (physical_fixed_valid and physical_refs_valid
+                            and len({field.name for field in physical_fixed}) == len(physical_fixed)
+                            and [field.name for field in physical_arrays] == ["thIns", "rho", "my", "epsr", "tand", "rhoT", "Cf", "ralpha", "rhoSc", "mySc", "epsrSc", "thSc"]
+                            and all(field.offset >= 0 and field.offset + field.width * 4 <= physical_variable_start
+                                    for field in physical_arrays)):
+                        cable_raw = None
+                    else:
+                        pass
                     for name in ("thIns", "Cf", "my"):
                         attributes[f"{name}:SIZEROW"] = len(physical_cable_arrays[name])
                         for index, value in enumerate(physical_cable_arrays[name]):
@@ -4222,32 +6671,75 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                     form_selection_invalid += 1
             else:
                 pass
+            discrete_scale_raw: bytes | None = None
             if class_name == "TriDisc":
                 scale_start: int = record["offset"]
                 scale_size: int = struct.unpack_from("<I", data, scale_start - 4)[0]
                 scale_fields: dict[str, str] | None = read_discrete_scale(
-                    data, scale_start, scale_size, schemas[record["class_id"]], object_ids)
+                    data, scale_start, scale_size, schemas[record["class_id"]], known_reference_ids)
                 if scale_fields is not None:
                     attributes.update(scale_fields)
                 else:
                     discrete_scale_invalid += 1
+                    discrete_scale_raw = data[scale_start:scale_start + scale_size]
             else:
                 pass
+            characteristic_raw: bytes | None = None
             if class_name in ("TypChatoc", "ChaMat"):
                 characteristic_start: int = record["offset"]
                 characteristic_size: int = struct.unpack_from("<I", data, characteristic_start - 4)[0]
                 characteristic_fields: dict[str, Any] | None = read_characteristic_matrix(
-                    data, characteristic_start, characteristic_size, schemas[record["class_id"]], object_ids)
+                    data, characteristic_start, characteristic_size, schemas[record["class_id"]], known_reference_ids)
                 if characteristic_fields is not None:
                     attributes.update(characteristic_fields)
                     for scale_name in ("scalecol", "scalerow"):
                         scale_id: Any = characteristic_fields.get(scale_name, None)
                         if isinstance(scale_id, str) and scale_id and int(scale_id) not in object_ids:
                             characteristic_external_refs += 1
+                            if int(scale_id) not in known_reference_ids:
+                                characteristic_unknown_refs += 1
+                            else:
+                                pass
                         else:
                             pass
                 else:
                     characteristic_invalid += 1
+                    characteristic_raw = data[characteristic_start:characteristic_start + characteristic_size]
+            else:
+                pass
+            if class_name == "VisLegend":
+                legend_start: int = record["offset"]
+                legend_size: int = struct.unpack_from("<I", data, legend_start - 4)[0]
+                legend_schema: Schema = schemas[record["class_id"]]
+                legend_position: Field | None = next((field for field in legend_schema.fields
+                                                       if field.name == "Position" and field.kind == 202), None)
+                legend_refs: dict[str, str] | None = read_fixed_references(
+                    data, legend_start, legend_size, legend_schema, object_ids)
+                legend_fields: list[tuple[str, int]] = [(field.name, field.kind) for field in legend_schema.fields
+                                                        if field.kind >= 300]
+                if (legend_position is not None and legend_position.width == 4 and legend_position.offset >= 0
+                        and legend_position.offset + 16 <= legend_size and legend_refs is not None
+                        and legend_fields == [("root_id", 400), ("fold_id", 400), ("IntFormsel", 400),
+                                              ("FormHead", 400), ("charact", 500), ("Utils", 500)]):
+                    legend_values: tuple[float, ...] = struct.unpack_from("<4f", data, legend_start + legend_position.offset)
+                    if all(math.isfinite(value) for value in legend_values):
+                        for index, value in enumerate(legend_values):
+                            attributes[f"Position:{index}"] = value
+                        attributes.update(legend_refs)
+                        legend_root: int = struct.unpack_from("<Q", data, legend_start + next(field.offset for field in legend_schema.fields if field.name == "root_id"))[0]
+                        if legend_root:
+                            attributes["root_id"] = str(legend_root)
+                        else:
+                            pass
+                    else:
+                        legend_raw = data[legend_start:legend_start + legend_size]
+                else:
+                    legend_raw = data[legend_start:legend_start + legend_size]
+                if legend_raw is not None:
+                    circuit.logger.add_warning("PFD legend layout could not be validated",
+                                               device=attributes["loc_name"], device_class="VisLegend")
+                else:
+                    pass
             else:
                 pass
             if class_name == "VisButton":
@@ -4521,10 +7013,56 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                     circuit.logger.add_warning("PFD DSL parameter layout is unsupported", device=attributes["loc_name"])
             else:
                 pass
+            model_type_fields: dict[str, Any] | None = None
+            model_type_raw: bytes | None = None
+            if class_name == "TypMdl":
+                model_type_start: int = record["offset"]
+                model_type_size: int = struct.unpack_from("<I", data, model_type_start - 4)[0]
+                model_type_raw = data[model_type_start:model_type_start + model_type_size]
+                model_type_fields = read_model_type(data, model_type_start, model_type_size,
+                                                    schemas[record["class_id"]], known_reference_ids)
+                if model_type_fields is not None:
+                    model_type_fixed: set[str] = {field.name for field in schemas[record["class_id"]].fields
+                                                  if field.kind in (101, 102, 103, 104, 200)}
+                    model_type_known: set[str] = {prop.name for prop in TypMdl.properties_list}
+                    if model_type_fixed.issubset(model_type_known) and not model_type_fields["dataExtBlob"]:
+                        model_type_raw = None
+                    else:
+                        pass
+                    for field in schemas[record["class_id"]].fields:
+                        if field.kind in (302, 307, 400) and field.name in model_type_fields:
+                            attributes[field.name] = model_type_fields[field.name]
+                        else:
+                            pass
+                else:
+                    circuit.logger.add_warning("PFD model type layout could not be validated; source payload retained",
+                                               device=attributes["loc_name"], device_class="TypMdl")
+            else:
+                pass
+            model_fields: dict[str, Any] | None = None
+            model_raw: bytes | None = None
+            if class_name == "ElmMdl":
+                model_start: int = record["offset"]
+                model_size: int = struct.unpack_from("<I", data, model_start - 4)[0]
+                model_fields = read_external_model(data, model_start, model_size, schemas[record["class_id"]], known_reference_ids)
+                if model_fields is not None:
+                    for name in ("arrayName", "desc", "checksum", "root_id", "typ_id"):
+                        if name in model_fields:
+                            attributes[name] = model_fields[name]
+                        else:
+                            pass
+                else:
+                    model_raw = data[model_start:model_start + model_size]
+                    circuit.logger.add_warning("PFD external model layout could not be validated; source payload retained",
+                                               device=attributes["loc_name"], device_class="ElmMdl")
+            else:
+                pass
+            block_equations: str | None = None
             if class_name == "BlkDef":
                 # DGS represents the stored multiline equation text as rows.
                 equations: Any = attributes.get("sAddEquat", None)
                 if isinstance(equations, str):
+                    block_equations = equations
                     equation_lines: list[str] = equations.split("\n")
                     attributes["sAddEquat:SIZEROW"] = len(equation_lines)
                     for index, equation in enumerate(equation_lines):
@@ -4532,6 +7070,107 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                     del attributes["sAddEquat"]
                 else:
                     pass
+            else:
+                pass
+            if class_name in ("BlkFrom", "BlkGoto"):
+                signal_text: Any = attributes.get("sSig", None)
+                if isinstance(signal_text, str) and signal_text:
+                    attributes["sSig:SIZEROW"] = 1
+                    attributes["sSig:0"] = signal_text
+                else:
+                    pass
+            else:
+                pass
+            if class_name == "IntGrf":
+                graphic_attributes: Any = attributes.get("sAttr", None)
+                if isinstance(graphic_attributes, str) and graphic_attributes:
+                    graphic_rows: list[str] = graphic_attributes.split("\n")
+                    attributes["sAttr:SIZEROW"] = len(graphic_rows)
+                    for index, graphic_row in enumerate(graphic_rows):
+                        attributes[f"sAttr:{index}"] = graphic_row
+                else:
+                    pass
+            else:
+                pass
+            variable_fields: dict[str, Any] | None = None
+            if class_name in ("ElmTr2", "ElmLne", "ElmSym", "ElmGenstat", "TypTr2", "TypSym", "TypTr3",
+                              "ElmShnt", "ElmStactrl", "ElmBoundary", "ElmRelay", "ElmComp",
+                              "ComCimexp", "ComFrequency", "ComFmuexport", "ElmVac", "ChaVec", "TypCt", "TypVt", "ElmScap", "ElmSind", "TypAsmo", "ElmAsm", "TypSwitch", "ElmValve"):
+                text_start: int = record["offset"]
+                text_size: int = struct.unpack_from("<I", data, text_start - 4)[0]
+                variable_fields = read_variable_text(data, text_start, text_size,
+                                                     schemas[record["class_id"]], known_reference_ids)
+                if variable_fields is None and class_name == "ChaVec":
+                    characteristic_schema: Schema = schemas[record["class_id"]]
+                    characteristic_tail: list[tuple[str, int]] = [(field.name, field.kind)
+                        for field in characteristic_schema.fields if field.kind >= 300]
+                    if (characteristic_tail[-4:] == [("root_id", 400), ("fold_id", 400),
+                                                     ("scale", 400), ("charact", 500)] and text_size >= 8
+                            and text_start >= 0 and text_size <= len(data) - text_start):
+                        candidate_scale: int = struct.unpack_from("<Q", data, text_start + text_size - 8)[0]
+                        if candidate_scale and candidate_scale not in known_reference_ids:
+                            variable_fields = read_variable_text(data, text_start, text_size,
+                                                                 characteristic_schema, known_reference_ids | {candidate_scale})
+                            if variable_fields is not None:
+                                circuit.logger.add_warning("PFD characteristic scale reference is not identified",
+                                                           device=attributes["loc_name"], value=str(candidate_scale),
+                                                           device_class="ChaVec")
+                            else:
+                                pass
+                        else:
+                            pass
+                    else:
+                        pass
+                else:
+                    pass
+                if variable_fields is not None:
+                    if class_name in ("TypCt", "TypVt"):
+                        for tap_name in ("primtaps", "sectaps"):
+                            if tap_name in variable_fields:
+                                tap_values: list[float] = variable_fields[tap_name]
+                                attributes[f"{tap_name}:SIZEROW"] = len(tap_values)
+                                for tap_index, tap_value in enumerate(tap_values):
+                                    attributes[f"{tap_name}:{tap_index}"] = tap_value
+                            else:
+                                pass
+                    else:
+                        pass
+                    for text_field in schemas[record["class_id"]].fields:
+                        if text_field.kind in (302, 307) or (class_name in ("ElmBoundary", "ElmRelay", "ElmComp", "ComCimexp", "ComFrequency", "ComFmuexport", "ChaVec")
+                                                       and text_field.kind == 400 and text_field.name in variable_fields):
+                            attributes[text_field.name] = variable_fields[text_field.name]
+                        else:
+                            pass
+                else:
+                    circuit.logger.add_warning("PFD numerical record text could not be validated",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            tower_fields: dict[str, Any] | None = None
+            tower_raw: bytes | None = None
+            if class_name in ("ElmTow", "TypTow"):
+                tower_start: int = record["offset"]
+                tower_size: int = struct.unpack_from("<I", data, tower_start - 4)[0]
+                tower_raw = data[tower_start:tower_start + tower_size]
+                tower_fields = read_tower_references(data, tower_start, tower_size,
+                                                     schemas[record["class_id"]], known_reference_ids)
+                if tower_fields is not None:
+                    # Retain bytes only when source data has no supported DGS representation.
+                    tower_scalar_names: set[str] = {prop.py_name for prop in element_class.properties_list}
+                    if (not tower_fields["dataExtBlob"]
+                            and all(field.kind in (101, 102, 103, 104, 200) and field.name in tower_scalar_names
+                                    for field in schemas[record["class_id"]].fields if field.kind < 300)):
+                        tower_raw = None
+                    else:
+                        pass
+                    for tower_name, tower_value in tower_fields.items():
+                        if tower_name in ("root_id", "doc_id", "pStoch", "typ_id", "pRoute"):
+                            attributes[tower_name] = tower_value
+                        else:
+                            pass
+                else:
+                    circuit.logger.add_warning("PFD tower references could not be validated; source payload retained",
+                                               device=attributes["loc_name"], device_class=class_name)
             else:
                 pass
             if class_name == "IntGrfcon":
@@ -4594,7 +7233,9 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                 generator_size: int = struct.unpack_from("<I", data, generator_start - 4)[0]
                 generator_references: dict[str, str] | None = read_generator_references(
                     data, generator_start, generator_size, schemas[record["class_id"]])
-                if generator_references is not None and all(int(value) in known_reference_ids for value in generator_references.values()):
+                if (generator_references is not None
+                        and all(name == "root_id" or int(value) in known_reference_ids
+                                for name, value in generator_references.items())):
                     attributes.update(generator_references)
                     equipment_external_refs[record["class_name"]] += sum(
                         int(value) not in object_ids for value in generator_references.values())
@@ -4622,6 +7263,42 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                         attributes["cdisName"] = display
                     else:
                         pass
+                else:
+                    pass
+            else:
+                pass
+            flicker_raw: bytes | None = None
+            if class_name == "TypFlicker":
+                flicker_start: int = record["offset"]
+                flicker_size: int = struct.unpack_from("<I", data, flicker_start - 4)[0]
+                flicker_schema: Schema = schemas[record["class_id"]]
+                flicker_fields: dict[str, Any] | None = read_electrical_type_data(
+                    data, flicker_start, flicker_size, flicker_schema)
+                flicker_fixed: set[str] = {prop.name for prop in TypFlicker.properties_list}
+                flicker_fixed.difference_update(("ID", "fold_id", "root_id", "doc_id"))
+                flicker_actual: set[str] = {field.name for field in flicker_schema.fields if field.kind < 300}
+                if flicker_fields is not None and flicker_fixed == flicker_actual:
+                    attributes.update(flicker_fields)
+                else:
+                    flicker_raw = data[flicker_start:flicker_start + flicker_size]
+                    circuit.logger.add_warning("PFD flicker type layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
+            else:
+                pass
+            typfrl_raw: bytes | None = None
+            if class_name == "TypFrl":
+                shedding_start: int = record["offset"]
+                shedding_size: int = struct.unpack_from("<I", data, shedding_start - 4)[0]
+                shedding_schema: Schema = schemas[record["class_id"]]
+                shedding_fields: dict[str, Any] | None = read_load_shedding_type(
+                    data, shedding_start, shedding_size, shedding_schema)
+                if shedding_fields is not None:
+                    attributes.update(shedding_fields)
+                else:
+                    typfrl_raw = data[shedding_start:shedding_start + shedding_size]
+                if typfrl_raw is not None:
+                    circuit.logger.add_warning("PFD load-shedding type layout could not be decoded",
+                                               device=attributes["loc_name"], device_class=class_name)
                 else:
                     pass
             else:
@@ -4678,11 +7355,25 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                         pass
             else:
                 pass
-            if class_name in ("VisPlot", "VisXyplot", "PltDataseries"):
+            plot2_raw: bytes | None = None
+            if class_name in ("VisPlot2", "VisPlot", "VisXyplot", "PltDataseries"):
                 plot_start: int = record["offset"]
                 plot_size: int = struct.unpack_from("<I", data, plot_start - 4)[0]
                 plot_schema: Schema = schemas[record["class_id"]]
                 plot_fields: dict[str, Any] | None = read_plot_data(data, plot_start, plot_size, plot_schema)
+                if class_name == "VisPlot2":
+                    plot2_fixed: set[str] = {prop.name for prop in element_class.properties_list}
+                    plot2_fixed.difference_update(field.name for field in plot_schema.fields if field.kind >= 300)
+                    plot2_fixed.difference_update(("ID", "fold_id"))
+                    plot2_actual: set[str] = {field.name for field in plot_schema.fields if field.kind < 300 and field.kind != 202}
+                    plot2_positions: list[tuple[str, int]] = [(field.name, field.kind) for field in plot_schema.fields if field.kind == 202]
+                    if plot_fields is None or plot2_fixed != plot2_actual or plot2_positions != [("Position", 202)]:
+                        plot2_raw = data[plot_start:plot_start + plot_size]
+                        plot_fields = None
+                    else:
+                        pass
+                else:
+                    pass
                 if plot_fields is None:
                     plot_invalid += 1
                 else:
@@ -4799,13 +7490,334 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
             csv.writer(row, delimiter=";", lineterminator="\n").writerow(values)
             element: DGSElement = element_class.parse_line(row.getvalue(), header)
             if element is not None:
+                if isinstance(element, (ComCimexp, ComFrequency, ComFmuexport)):
+                    if variable_fields is None:
+                        element.raw_pfd_payload = data[text_start:text_start + text_size]
+                    elif isinstance(element, ComFrequency):
+                        element.inputRes = variable_fields.get("inputRes", list())
+                        element.inputElt = variable_fields.get("inputElt", list())
+                    else:
+                        pass
+                else:
+                    pass
+                if isinstance(element, TypMdl):
+                    element.raw_pfd_payload = model_type_raw
+                    if model_type_fields is not None:
+                        element.pfd_vectors = {name: model_type_fields[name] for name in TypMdl.pfd_vector_names}
+                        element.pfd_text_vectors = {name: model_type_fields[name] for name in TypMdl.pfd_text_vector_names}
+                        element.blockTypeRef = model_type_fields["blockTypeRef"]
+                        element.dataExtBlob = model_type_fields["dataExtBlob"]
+                        element.applyLocalInit = model_type_fields["applyLocalInit"]
+                    else:
+                        pass
+                else:
+                    pass
+                if isinstance(element, ElmMdl):
+                    element.raw_pfd_payload = model_raw
+                    if model_fields is not None:
+                        element.attrs = model_fields["attrs"]
+                        element.dataExtBlob = model_fields["dataExtBlob"]
+                        element.arrayObject = model_fields["arrayObject"]
+                        try:
+                            model_parameters: Any = json.loads(element.attrs)
+                        except (UnicodeDecodeError, json.JSONDecodeError):
+                            model_parameters = None
+                        if (isinstance(model_parameters, list)
+                                and all(isinstance(item, list) and len(item) == 2 and isinstance(item[0], str)
+                                        and (item[1] is None or isinstance(item[1], (str, int, float, bool)))
+                                        and (not isinstance(item[1], float) or math.isfinite(item[1]))
+                                        for item in model_parameters)):
+                            element.parameters = [(item[0], item[1]) for item in model_parameters]
+                            element.parameterNames = ",".join(item[0] for item in model_parameters)
+                        else:
+                            pass
+                    else:
+                        pass
+                else:
+                    pass
+                if isinstance(element, BlkDef):
+                    element.pfd_equations = block_equations
+                else:
+                    pass
+                if isinstance(element, (TypTr2, TypTr3, TypSym)) and variable_fields is not None:
+                    element.pfd_vectors = {field.name: variable_fields[field.name]
+                                           for field in schemas[record["class_id"]].fields if field.kind == 300}
+                    if isinstance(element, TypSym):
+                        element.saturation_voltage_points = element.pfd_vectors["satv"]
+                        element.saturation_excitation_points = element.pfd_vectors["satse"]
+                        element.saturation_q_voltage_points = element.pfd_vectors["satvq"]
+                        element.saturation_q_excitation_points = element.pfd_vectors["satseq"]
+                    else:
+                        pass
+                else:
+                    pass
+                if isinstance(element, (ElmSym, ElmStactrl, ElmGenstat)) and variable_fields is not None:
+                    element.pfd_vectors = {field.name: variable_fields[field.name]
+                                           for field in schemas[record["class_id"]].fields if field.kind == 300}
+                    if isinstance(element, ElmSym):
+                        element.cap_P = element.pfd_vectors.get("cap_P", list())
+                        element.cap_Qmn = element.pfd_vectors.get("cap_Qmn", list())
+                        element.cap_Qmx = element.pfd_vectors.get("cap_Qmx", list())
+                    elif isinstance(element, ElmStactrl):
+                        element.vqq = element.pfd_vectors["vqq"]
+                        element.psym = variable_fields.get("psym", list())
+                        element.pshunts = variable_fields.get("pshunts", list())
+                    else:
+                        pass
+                    if isinstance(element, (ElmSym, ElmGenstat)):
+                        element.pCharYrMW = variable_fields.get("pCharYrMW", list())
+                        element.pCharYrWS = variable_fields.get("pCharYrWS", list())
+                    else:
+                        pass
+                else:
+                    pass
+                if isinstance(element, ElmLne) and variable_fields is not None:
+                    element.pfd_vectors = {field.name: variable_fields[field.name]
+                                           for field in schemas[record["class_id"]].fields if field.kind == 300}
+                    element.GPScoords = variable_fields.get("GPScoords", list())
+                    element.GPScoords_SIZEROW = len(element.GPScoords)
+                    element.GPScoords_SIZECOL = variable_fields.get("GPScoords:SIZECOL", 0)
+                    element.tmat = variable_fields.get("tmat", list())
+                    element.tmat_SIZECOL = variable_fields.get("tmat:SIZECOL", 0)
+                elif isinstance(element, (ElmScap, ElmSind, TypAsmo, TypSwitch)) and variable_fields is not None:
+                    element.pfd_vectors = {name: variable_fields[name] for name in element.pfd_vector_names if name in variable_fields}
+                elif isinstance(element, ElmAsm) and variable_fields is not None:
+                    element.pfd_vectors = {name: variable_fields[name] for name in element.pfd_vector_names if name in variable_fields}
+                    element.pfd_matrices = {name: variable_fields[name] for name in element.pfd_extra_matrix_names if name in variable_fields}
+                    element.pfd_matrix_columns = {name: variable_fields.get(f"{name}:SIZECOL", 0) for name in element.pfd_extra_matrix_names}
+                    element.pCharYrMW = variable_fields.get("pCharYrMW", list())
+                    element.pCharYrWS = variable_fields.get("pCharYrWS", list())
+                elif isinstance(element, (ElmScap, TypCt, TypVt, ElmAsm, ElmSind, TypAsmo, TypSwitch, ElmValve)) and variable_fields is None:
+                    element.raw_pfd_payload = data[text_start:text_start + text_size]
+                elif isinstance(element, ChaVec) and variable_fields is not None:
+                    element.vector = variable_fields.get("vector", list())
+                    element.vector_SIZEROW = len(element.vector)
+                    if element.vector:
+                        element.vector_0 = element.vector[0]
+                    else:
+                        pass
+                    if len(element.vector) > 1:
+                        element.vector_1 = element.vector[1]
+                    else:
+                        pass
+                    if len(element.vector) > 2:
+                        element.vector_2 = element.vector[2]
+                    else:
+                        pass
+                elif isinstance(element, ChaVec):
+                    element.raw_pfd_payload = data[text_start:text_start + text_size]
+                elif isinstance(element, ElmVac) and variable_fields is not None:
+                    element.pfd_vectors = {name: variable_fields[name] for name in element.pfd_extra_vector_names if name in variable_fields}
+                    element.pfd_matrices = {name: variable_fields[name] for name in element.pfd_extra_matrix_names if name in variable_fields}
+                    element.pfd_matrix_columns = {name: variable_fields.get(f"{name}:SIZECOL", 0) for name in element.pfd_extra_matrix_names}
+                elif isinstance(element, ElmVac):
+                    element.raw_pfd_payload = data[text_start:text_start + text_size]
+                else:
+                    pass
+                if isinstance(element, ElmBoundary) and variable_fields is not None:
+                    element.iorient = variable_fields.get("iorient", list())
+                    element.cubicles = variable_fields.get("cubicles", list())
+                elif isinstance(element, ElmRelay) and variable_fields is not None:
+                    element.pelm = variable_fields.get("pelm", list())
+                elif isinstance(element, ElmComp) and variable_fields is not None:
+                    element.pblk = variable_fields.get("pblk", list())
+                    element.pelm = variable_fields.get("pelm", list())
+                else:
+                    pass
+                if isinstance(element, (ElmShnt, ElmTr2)) and variable_fields is not None:
+                    element.mTaps = variable_fields.get("mTaps", list())
+                    element.pfd_matrix_columns["mTaps"] = variable_fields.get("mTaps:SIZECOL", 0)
+                    if isinstance(element, ElmTr2):
+                        element.mTaps_SIZEROW = len(element.mTaps)
+                        element.mTaps_SIZECOL = element.pfd_matrix_columns["mTaps"]
+                        element.coldloadtab2 = variable_fields.get("coldloadtab2", list())
+                        element.pfd_matrix_columns["coldloadtab2"] = variable_fields.get("coldloadtab2:SIZECOL", 0)
+                    else:
+                        element.pfd_vectors = {field.name: variable_fields[field.name]
+                                               for field in schemas[record["class_id"]].fields if field.kind == 300}
+                else:
+                    pass
                 if isinstance(element, (IntMat, IntQlim, IntQpcurve)) and electrical_matrix_fields is None:
                     raw_matrix_start: int = record["offset"]
                     raw_matrix_size: int = struct.unpack_from("<I", data, raw_matrix_start - 4)[0]
                     element.raw_pfd_payload = data[raw_matrix_start:raw_matrix_start + raw_matrix_size]
                 else:
                     pass
-                if isinstance(element, IntSym):
+                if isinstance(element, SetDataext):
+                    element.currentClassManager = external_data_manager
+                    element.raw_pfd_payload = external_data_raw
+                elif isinstance(element, ComRel3):
+                    element.raw_pfd_payload = reliability_raw
+                elif isinstance(element, TriTime):
+                    element.raw_pfd_payload = tritime_raw
+                elif isinstance(element, (TypLodwecc, TriCont, ComBoundary, EvtTap)):
+                    element.raw_pfd_payload = last_vector_raw
+                elif isinstance(element, (VisBdia, VisDraw, VisDrawpq, VisEigen, VisFft, VisGrfnet, VisHrm, VisMagndiffplt, VisModbar, VisModphasor, VisOcplot, VisPath, VisPcompdiffplt, VisPdc, VisPlottz, VisSweepplot, VisSwitch, VisText, VisVec, VisVsag, VisBitmap, VisDefcrv)):
+                    element.raw_pfd_payload = visual_vector_raw
+                elif isinstance(element, IntSwitching):
+                    element.raw_pfd_payload = switching_raw
+                elif isinstance(element, (ComArcreport, ComStatsim, ComRndest, ComSto, ComAuditreport, SetFeedertools, SetScenariosel)):
+                    element.raw_pfd_payload = vector_class_raw
+                elif isinstance(element, (PltVectorplot, PltEigenmode, PltComplexdata, PltEigenvalues, IntVersion)):
+                    element.raw_pfd_payload = special_plot_raw
+                elif isinstance(element, TypFlicker):
+                    element.raw_pfd_payload = flicker_raw
+                elif isinstance(element, TypFrl):
+                    element.raw_pfd_payload = typfrl_raw
+                elif isinstance(element, (ComAddlabel, ComAddon, ComCntreport, ComDiffoutage, ComSeteval, ComShctrace, ComVsag, SetTransf)):
+                    element.raw_pfd_payload = extra_command_raw
+                elif isinstance(element, (ComAddlabel, ComAddon, ComCntreport, ComDiffoutage, ComSeteval, ComShctrace, ComVsag, SetTransf)):
+                    element.raw_pfd_payload = chile_command_raw
+                elif isinstance(element, (ComCk, ComCoordreport, ComFeedertool, ComFreqresp, ComProtreport, ComShcsweep)):
+                    element.raw_pfd_payload = shared_command_raw
+                elif isinstance(element, (ComGrp, ComHeatmap, ComInterfconf, ComLoadsnapshot, ComModres, ComSgllayout)):
+                    element.raw_pfd_payload = graphics_command_raw
+                elif isinstance(element, SetColours):
+                    element.raw_pfd_payload = colours_raw
+                elif isinstance(element, SetColscheme):
+                    element.raw_pfd_payload = colscheme_raw
+                elif isinstance(element, (VisMeas, VisValue, VisXvalue, VisCursor)):
+                    element.raw_pfd_payload = visual_marker_raw
+                elif isinstance(element, VisPlot2):
+                    element.raw_pfd_payload = plot2_raw
+                elif isinstance(element, DgsOption):
+                    element.raw_pfd_payload = option_raw
+                elif isinstance(element, ElmCompare):
+                    element.raw_pfd_payload = elmcompare_raw
+                elif isinstance(element, ElmFile):
+                    element.raw_pfd_payload = elmfile_raw
+                elif isinstance(element, TypAsm):
+                    element.raw_pfd_payload = typasm_raw
+                elif isinstance(element, (IntNetworkFolder, ComNew, ComReset, ComEd, SetTime, ComStepres, ComDocu, SetDesktop, ComPrjdiff, ComDsl2mod, IntDvar, ElmFrl, SetVilytpage, IntFont)):
+                    element.raw_pfd_payload = lifecycle_raw
+                elif isinstance(element, (ComPfdimport, ComWr)):
+                    element.raw_pfd_payload = pfd_file_command_raw
+                    if isinstance(element, ComPfdimport) and pfd_file_fields is not None:
+                        if "cbFileImports" not in pfd_file_fields:
+                            element.cbFileImports = None
+                        else:
+                            pass
+                        if "fileNames" not in pfd_file_fields:
+                            element.fileNames = None
+                        else:
+                            pass
+                    else:
+                        pass
+                elif isinstance(element, (ComHldf, ComMod, ComDiff)):
+                    element.raw_pfd_payload = harmonic_modal_raw
+                elif isinstance(element, (IntVec, ComNmink, ComDbupd, ComHist, SetTabgroup, ComSh, ElmShntctrl, SetPrj, IntColpalette, ComPfdexport, ComExppsse, FunDistest, ComIdent, ComCosim, ComCosimsetup)):
+                    element.raw_pfd_payload = vector_command_raw
+                elif isinstance(element, (ComFsweep, ComVstab, ComOpf, ComSimoutage)):
+                    element.raw_pfd_payload = analysis_raw
+                elif isinstance(element, (TypLodind, ChaScalar, IntFaultgrp)):
+                    element.raw_pfd_payload = load_characteristic_raw
+                elif isinstance(element, (RelFdetaegalst, TypFdetaegalst, SetTrigger, RelFdetalst, TypFdetalst)):
+                    element.raw_pfd_payload = fault_start_raw
+                elif isinstance(element, (ComImport, ComPsse, ComBalance, ComCheck, ComCheckctrl, ComSet)):
+                    element.raw_pfd_payload = import_check_raw
+                elif isinstance(element, ComExport):
+                    element.raw_pfd_payload = dgs_export_raw
+                elif isinstance(element, (ElmRec, TypRec, ElmDcu)):
+                    element.raw_pfd_payload = rectifier_raw
+                elif isinstance(element, (ElmPco__4, ElmPco__17, ElmPmu__6, ElmVco__1, ElmPco__2, ElmPmu__1, ElmPmu__17)):
+                    element.raw_pfd_payload = legacy_dynamic_raw
+                elif isinstance(element, IntPrj):
+                    element.raw_pfd_payload = project_raw
+                elif isinstance(element, ComReport):
+                    element.raw_pfd_payload = report_raw
+                elif isinstance(element, ComRes):
+                    element.raw_pfd_payload = result_export_raw
+                elif isinstance(element, IntCase):
+                    element.raw_pfd_payload = study_case_raw
+                elif isinstance(element, ElmSecctrl):
+                    element.raw_pfd_payload = secondary_raw
+                elif isinstance(element, (ComShc, ComSim, ComInc, ComStep, ComEcho)):
+                    element.raw_pfd_payload = calculation_raw
+                elif isinstance(element, (ElmOperator, IntViewbookmark, SetAutofilter, IntPlot, SetDeskpage, GrpPage, IntDplmap, IntDplvec, IntAcscheme, IntEvtshc, IntScn, IntScenario)):
+                    element.raw_pfd_payload = source_settings_raw
+                elif isinstance(element, ElmMut):
+                    element.raw_pfd_payload = mutual_raw
+                elif isinstance(element, TriFreq):
+                    element.raw_pfd_payload = frequency_scale_raw
+                elif isinstance(element, TriDisc):
+                    element.raw_pfd_payload = discrete_scale_raw
+                elif isinstance(element, ChaMat):
+                    element.raw_pfd_payload = characteristic_raw
+                elif isinstance(element, TypChatoc):
+                    element.raw_pfd_payload = characteristic_raw
+                elif isinstance(element, ElmFolder):
+                    element.raw_pfd_payload = equipment_folder_raw
+                elif isinstance(element, TypHmccur):
+                    element.raw_pfd_payload = harmonic_raw
+                elif isinstance(element, TypTow):
+                    element.raw_pfd_payload = tower_raw
+                    if tower_fields is not None:
+                        element.pfd_vectors = {field.name: tower_fields[field.name] for field in schemas[record["class_id"]].fields if field.kind == 300}
+                        element.pfd_matrices = {field.name: tower_fields[field.name] for field in schemas[record["class_id"]].fields if field.kind == 301}
+                        element.pfd_matrix_columns = {field.name: tower_fields[f"{field.name}:SIZECOL"] for field in schemas[record["class_id"]].fields if field.kind == 301}
+                        element.pfd_description = tower_fields["desc"]
+                        element.pfd_description_components = tower_fields.get("desc_c", list())
+                        element.pfd_metadata_version = tower_fields["typemetadata_version"]
+                        element.pfd_metadata_key = tower_fields["typemetadata_key"]
+                        element.pfd_metadata_change_log = tower_fields["typemetadata_changeLog"]
+                        element.pfd_data_ext_blob = tower_fields["dataExtBlob"]
+                        element.nphas = element.pfd_vectors["nphas"]
+                        element.ktrto = element.pfd_vectors["ktrto"]
+                        element.nphas_SIZEROW = len(element.nphas)
+                        element.ktrto_SIZEROW = len(element.ktrto)
+                        element.xy_e = element.pfd_matrices["xy_e"]
+                        element.xy_e_SIZEROW = len(element.xy_e)
+                        element.xy_e_SIZECOL = element.pfd_matrix_columns["xy_e"]
+                        element.xy_c = element.pfd_matrices["xy_c"]
+                        element.xy_c_SIZEROW = len(element.xy_c)
+                        element.xy_c_SIZECOL = element.pfd_matrix_columns["xy_c"]
+                        element.R_c0 = element.pfd_matrices["R_c0"]
+                        element.R_c0_SIZEROW = len(element.R_c0)
+                        element.R_c0_SIZECOL = element.pfd_matrix_columns["R_c0"]
+                        element.X_c0 = element.pfd_matrices["X_c0"]
+                        element.X_c0_SIZEROW = len(element.X_c0)
+                        element.X_c0_SIZECOL = element.pfd_matrix_columns["X_c0"]
+                        element.R_c1 = element.pfd_matrices["R_c1"]
+                        element.R_c1_SIZEROW = len(element.R_c1)
+                        element.R_c1_SIZECOL = element.pfd_matrix_columns["R_c1"]
+                        element.X_c1 = element.pfd_matrices["X_c1"]
+                        element.X_c1_SIZEROW = len(element.X_c1)
+                        element.X_c1_SIZECOL = element.pfd_matrix_columns["X_c1"]
+                        element.B_c0 = element.pfd_matrices["B_c0"]
+                        element.B_c0_SIZEROW = len(element.B_c0)
+                        element.B_c0_SIZECOL = element.pfd_matrix_columns["B_c0"]
+                        element.B_c1 = element.pfd_matrices["B_c1"]
+                        element.B_c1_SIZEROW = len(element.B_c1)
+                        element.B_c1_SIZECOL = element.pfd_matrix_columns["B_c1"]
+                        element.G_c0 = element.pfd_matrices["G_c0"]
+                        element.G_c0_SIZEROW = len(element.G_c0)
+                        element.G_c0_SIZECOL = element.pfd_matrix_columns["G_c0"]
+                        element.G_c1 = element.pfd_matrices["G_c1"]
+                        element.G_c1_SIZEROW = len(element.G_c1)
+                        element.G_c1_SIZECOL = element.pfd_matrix_columns["G_c1"]
+                        element.pcond_e = tower_fields["pcond_e"]
+                        element.pcond_c = tower_fields["pcond_c"]
+                        element.pcond_e_SIZEROW = len(element.pcond_e)
+                        element.pcond_c_SIZEROW = len(element.pcond_c)
+                    else:
+                        pass
+                elif isinstance(element, ElmTow):
+                    element.raw_pfd_payload = tower_raw
+                    if tower_fields is not None:
+                        element.pfd_vectors = {field.name: tower_fields[field.name] for field in schemas[record["class_id"]].fields if field.kind == 300}
+                        element.pfd_matrices = {field.name: tower_fields[field.name] for field in schemas[record["class_id"]].fields if field.kind == 301}
+                        element.pfd_matrix_columns = {field.name: tower_fields[f"{field.name}:SIZECOL"] for field in schemas[record["class_id"]].fields if field.kind == 301}
+                        element.pfd_description = tower_fields["desc"]
+                        element.pfd_data_ext_blob = tower_fields["dataExtBlob"]
+                        element.dpolar = element.pfd_vectors["dpolar"]
+                        element.dphasing = [int(value) for value in element.pfd_vectors["dphasing"]]
+                        element.pGeo = tower_fields["pGeo"]
+                        element.pCon_e = tower_fields["pCon_e"]
+                        element.plines = tower_fields["plines"]
+                        element.pCon_c = tower_fields["pCon_c"]
+                    else:
+                        pass
+                elif isinstance(element, IntSym):
                     element.raw_pfd_payload = symbol_raw
                 elif isinstance(element, TypCabmult):
                     element.raw_pfd_payload = cable_raw
@@ -4831,6 +7843,8 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                     element.raw_pfd_payload = clock_raw
                 elif isinstance(element, IntPrjfolder):
                     element.raw_pfd_payload = project_folder_raw
+                elif isinstance(element, VisLegend):
+                    element.raw_pfd_payload = legend_raw
                 elif isinstance(element, VisButton):
                     element.raw_pfd_payload = button_raw
                 elif isinstance(element, ComDpl):
@@ -4844,11 +7858,12 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                     else:
                         element.raw_pfd_payload = python_raw
                 elif isinstance(element, ElmPvsys):
-                    photovoltaic_start: int = record["offset"]
-                    photovoltaic_size: int = struct.unpack_from("<I", data, photovoltaic_start - 4)[0]
-                    element.raw_pfd_payload = data[photovoltaic_start:photovoltaic_start + photovoltaic_size]
+                    element.raw_pfd_payload = photovoltaic_raw
                     element.pfd_source_attributes = attributes.copy()
-                    photovoltaic_source_retained += 1
+                    if photovoltaic_raw is not None:
+                        photovoltaic_source_retained += 1
+                    else:
+                        pass
                 elif isinstance(element, ElmRes):
                     element.pObjects_label = attributes.get("pObjects_label", "")
                     element.pXObjects_label = attributes.get("pXObjects_label", "")
@@ -5153,6 +8168,11 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
                                    value=characteristic_external_refs, device_class="ChaMat")
     else:
         pass
+    if characteristic_unknown_refs:
+        circuit.logger.add_warning("PFD characteristic scale references are absent from the external reference table",
+                                   value=characteristic_unknown_refs, device_class="ChaMat")
+    else:
+        pass
     if cable_system_invalid:
         circuit.logger.add_warning("PFD cable system layouts could not be validated",
                                    value=cable_system_invalid, device_class="ElmCabsys")
@@ -5161,6 +8181,21 @@ def pfd_objects_to_dgs_circuit(data: bytes, schemas: dict[int, Schema], objects:
     if cable_type_invalid:
         circuit.logger.add_warning("PFD cable-system type layouts could not be validated; source payload retained",
                                    value=cable_type_invalid, device_class="TypCabsys")
+    else:
+        pass
+    if frequency_scale_invalid:
+        circuit.logger.add_warning("PFD frequency scale layouts could not be validated; source payload retained",
+                                   value=frequency_scale_invalid, device_class="TriFreq")
+    else:
+        pass
+    if equipment_folder_invalid:
+        circuit.logger.add_warning("PFD equipment folder layouts could not be validated; source payload retained",
+                                   value=equipment_folder_invalid, device_class="ElmFolder")
+    else:
+        pass
+    if harmonic_type_invalid:
+        circuit.logger.add_warning("PFD harmonic spectrum layouts could not be validated; source payload retained",
+                                   value=harmonic_type_invalid, device_class="TypHmccur")
     else:
         pass
     if symbol_invalid:

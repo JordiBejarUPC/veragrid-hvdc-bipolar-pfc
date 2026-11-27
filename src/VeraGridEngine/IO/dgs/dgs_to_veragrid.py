@@ -5024,7 +5024,7 @@ def convert_dgs_to_shunt(elmshnt: ElmShnt,
     phases = [phase for phase in _get_element_phases(elmshnt.ID, cubics_by_objid, phase_map) if phase != 0]
 
     # Unbalanced
-    if elmshnt.ctech == 0:  # 3PH-'D'
+    if elmshnt.ctech == PfdShuntConnection.ThreePhaseDelta:
         g_abc = [g_mw / 3] * 3
         b_abc = [b_mvar / 3] * 3
         connection = ShuntConnectionType.Delta
@@ -5045,10 +5045,10 @@ def convert_dgs_to_shunt(elmshnt: ElmShnt,
             g_abc[phase - 1] = g_mw / phase_count
             b_abc[phase - 1] = b_mvar / phase_count
 
-        if elmshnt.ctech == 1:  # 3PH-'Y'
+        if elmshnt.ctech == PfdShuntConnection.ThreePhaseStar:
             connection = ShuntConnectionType.FloatingStar
-        elif elmshnt.ctech in (2, 4):  # 3PH-'YN' or 2PH-'YN'
-            connection = (ShuntConnectionType.GroundedStar if elmshnt.cgnd == 0
+        elif elmshnt.ctech in (PfdShuntConnection.ThreePhaseNeutralStar, 4):  # 3PH-'YN' or 2PH-'YN'
+            connection = (ShuntConnectionType.GroundedStar if elmshnt.cgnd == PfdShuntNeutral.Grounded
                           else ShuntConnectionType.NeutralStar)
         elif elmshnt.ctech == 6:  # 1PH PH-N
             connection = ShuntConnectionType.NeutralStar
@@ -9377,6 +9377,69 @@ def dgs_to_circuit(path: str,
                            value=len(dgs_grid.elmclocks), device_class="ElmClock")
     else:
         pass
+    legacy_dynamic_count: int = (len(dgs_grid.elmpco__4s) + len(dgs_grid.elmpco__17s)
+                                 + len(dgs_grid.elmpmu__6s) + len(dgs_grid.elmvco__1s) + len(dgs_grid.elmpco__2s)
+                                 + len(dgs_grid.elmpmu__1s) + len(dgs_grid.elmpmu__17s))
+    if legacy_dynamic_count:
+        logger.add_warning("Legacy dynamic-model subtypes are not yet converted to VeraGrid devices",
+                           value=legacy_dynamic_count)
+    else:
+        pass
+    if dgs_grid.elmrecs or dgs_grid.elmdcus:
+        logger.add_warning("Rectifier and DC-unit objects are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmrecs) + len(dgs_grid.elmdcus))
+    else:
+        pass
+    if dgs_grid.elmshntctrls:
+        logger.add_warning("Shunt controllers are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmshntctrls), device_class="ElmShntctrl")
+    else:
+        pass
+    if dgs_grid.intdvars:
+        logger.add_warning("System-stage variable records are not yet applied to VeraGrid devices",
+                           value=len(dgs_grid.intdvars), device_class="IntDvar")
+    else:
+        pass
+    if dgs_grid.elmfrls:
+        logger.add_warning("ElmFrl elements are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmfrls), device_class="ElmFrl")
+    else:
+        pass
+    if dgs_grid.elmcompares:
+        logger.add_warning("Signal-comparison elements are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmcompares), device_class="ElmCompare")
+    else:
+        pass
+    if dgs_grid.elmfiles:
+        logger.add_warning("File-backed inputs are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmfiles), device_class="ElmFile")
+    else:
+        pass
+    if dgs_grid.typasms:
+        logger.add_warning("Induction motor types are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.typasms), device_class="TypAsm")
+    else:
+        pass
+    if dgs_grid.relfdetalsts:
+        logger.add_warning("Starting and fault-detection relays are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.relfdetalsts), device_class="RelFdetalst")
+    else:
+        pass
+    if dgs_grid.relfdetaegalsts:
+        logger.add_warning("Starting and fault-detection relays are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.relfdetaegalsts), device_class="RelFdetaegalst")
+    else:
+        pass
+    if dgs_grid.typlodinds:
+        logger.add_warning("Mixed static and motor load types are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.typlodinds), device_class="TypLodind")
+    else:
+        pass
+    if dgs_grid.elmsecctrls:
+        logger.add_warning("Secondary active-power controllers are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.elmsecctrls), device_class="ElmSecctrl")
+    else:
+        pass
     if dgs_grid.elmcabsyss:
         logger.add_warning("Cable system objects are not yet converted to VeraGrid devices",
                            value=len(dgs_grid.elmcabsyss), device_class="ElmCabsys")
@@ -9385,6 +9448,11 @@ def dgs_to_circuit(path: str,
     if dgs_grid.typcabmults:
         logger.add_warning("Multicore cable types are not yet converted to VeraGrid devices",
                            value=len(dgs_grid.typcabmults), device_class="TypCabmult")
+    else:
+        pass
+    if dgs_grid.typhmccurs:
+        logger.add_warning("Harmonic source spectra are not yet converted to VeraGrid devices",
+                           value=len(dgs_grid.typhmccurs), device_class="TypHmccur")
     else:
         pass
 
@@ -9409,6 +9477,33 @@ def dgs_to_circuit(path: str,
 
     grid = dev.MultiCircuit()
 
+    # Apply the project base before converting any per-unit equipment values.
+    if len(dgs_grid.intprjs) == 1:
+        project_base: float = dgs_grid.intprjs[0].Sbase
+        if math.isfinite(project_base) and project_base > 0.0:
+            grid.Sbase = project_base
+        else:
+            logger.add_warning("Project base power is missing or invalid; using the default",
+                               value=project_base, device_class="IntPrj")
+        # Compare only settings within this project, excluding library or nested projects.
+        project_id: str | None = _ref_id(dgs_grid.intprjs[0].ID)
+        settings_folders: set[str] = {folder.ID for folder in dgs_grid.setfolds
+                                      if project_id is not None and _ref_id(folder.fold_id) == project_id}
+        for settings in dgs_grid.setprjs:
+            if (_ref_id(settings.fold_id) in settings_folders and settings.raw_pfd_payload is None
+                    and math.isfinite(settings.Sbase) and settings.Sbase > 0.0
+                    and math.isfinite(project_base) and project_base > 0.0
+                    and not math.isclose(settings.Sbase, project_base, rel_tol=1e-9)):
+                logger.add_warning("Project and calculation settings specify different base powers",
+                                   device=settings.loc_name, device_class="SetPrj",
+                                   value=settings.Sbase, expected_value=project_base)
+            else:
+                pass
+    elif len(dgs_grid.intprjs) > 1:
+        logger.add_warning("Multiple project records make the system base ambiguous; using the default",
+                           value=len(dgs_grid.intprjs), device_class="IntPrj")
+    else:
+        pass
     baseMVA = grid.Sbase
 
     # --- frequency ---
