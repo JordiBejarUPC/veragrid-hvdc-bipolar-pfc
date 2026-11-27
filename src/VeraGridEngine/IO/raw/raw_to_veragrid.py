@@ -6,6 +6,7 @@ import numpy as np
 import math
 from typing import Dict, List, Tuple, Union
 from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.IO.raw.multi_terminal_dc_to_veragrid import map_multi_terminal_networks
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.Topology import detect_substations
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
@@ -1908,6 +1909,13 @@ def psse_to_veragrid(psse_circuit: PsseCircuit,
         # since these may be shunt or series or both, pass the circuit so that the correct device is added
         if psse_elm.is_connected():
             get_upfc_from_facts(psse_elm, psse_bus_dict, psse_circuit.SBASE, logger, circuit=circuit)
+
+    # Convert shared RAW multi-terminal records after AC and node buses exist.
+    if psse_circuit.multi_terminal_dc_networks:
+        buses_by_code: dict[str, dev.Bus] = {bus.code: bus for bus in circuit.buses}
+        map_multi_terminal_networks(psse_circuit, circuit, buses_by_code, representative_node_bus_by_number, logger)
+    else:
+        pass
 
     # detect substation from the raw file
     detect_substations(grid=circuit)

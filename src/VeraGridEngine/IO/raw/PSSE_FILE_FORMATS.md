@@ -73,6 +73,16 @@ RAW and RAWX use [raw_parser_writer.py](raw_parser_writer.py) and
 by [raw_to_veragrid.py](raw_to_veragrid.py) and
 [veragrid_to_raw.py](veragrid_to_raw.py).
 
+Multi-terminal DC network headers, converters, DC buses and links are shared
+`PsseCircuit` records. RAW uses count-delimited groups; RAWX uses the `ntermdc`,
+`ntermdcconv`, `ntermdcbus` and `ntermdclink` tables described in the PSS/E 35
+data formats manual. The SAV reader can attach saved operating-point values to
+these records; those extra values are not part of RAW or RAWX and do not survive
+export to those formats. Supported single-pole networks convert to DC buses,
+DC lines and approximate VSC equivalents. The conversion log identifies lost
+LCC behavior and assumed losses; negative-pole and incomplete networks are not
+converted.
+
 ### Version support and evidence gaps
 
 Auxiliary documents have explicit classes under `versioned/v33`, `v34`, `v35`
