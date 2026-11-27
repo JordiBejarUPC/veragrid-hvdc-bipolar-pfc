@@ -397,15 +397,15 @@ def make_acdc_ptdf(nc: NumericalCircuit,
     # Set-point devices get a small coupling that only keeps the AC-DC topology visible
     # In the NTC the free mode has to have a higher or equal NTC than the Pmode3
     for k in range(nc.nvsc):
-        f = nc.vsc_data.F[k]
-        t = nc.vsc_data.T[k]
+        f = nc.converter_data.F[k]
+        t = nc.converter_data.T[k]
 
         if (not converters_as_setpoint and
-                nc.vsc_data.control1_int[k] == ConverterControlType.Pdc_angle_droop.idx()):
+                nc.converter_data.control1_int[k] == ConverterControlType.Pdc_angle_droop.idx()):
             # P-MODE 3: The VSC behaves as a droop control
             # P = P0 + k * (theta_f - theta_t)
             # k is in MW/deg, we need it in p.u./rad
-            ys = nc.vsc_data.control1_val[k] * 57.295779513 / nc.Sbase
+            ys = nc.converter_data.control1_val[k] * 57.295779513 / nc.Sbase
         else:
             # Non-droop VSCs: small coupling to keep the AC-DC topology visible
             ys = 0.01
@@ -649,7 +649,7 @@ class LinearAnalysis:
         n_br = nc.nbr
         n_bus = nc.nbus
         n_hvdc = nc.hvdc_data.nelm
-        n_vsc = nc.vsc_data.nelm
+        n_vsc = nc.converter_data.nelm
 
         self.PTDF: Mat = np.zeros((n_br, n_bus))
         self.PTDF_by_island: List[Mat] = list()
@@ -763,8 +763,8 @@ class LinearAnalysis:
         # compute the VSC PTDF (HVDC lines, Buses)
         # A_vsc = lil_matrix((n_bus, n_vsc))
         for k in range(n_vsc):
-            f = nc.vsc_data.F[k]
-            t = nc.vsc_data.T[k]
+            f = nc.converter_data.F[k]
+            t = nc.converter_data.T[k]
             # A_vsc[f, k] = -1  # subtracts power at the "from" side
             # A_vsc[t, k] = 1  # injects power at the "to" side
             self.VscDF[:, k] = self.PTDF[:, t] - self.PTDF[:, f]

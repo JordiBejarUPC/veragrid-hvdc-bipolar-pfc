@@ -150,7 +150,7 @@ def test_vscs_are_monopolar_ac_dc_coupling():
     """All 4 VSCs: F is a DC bus, T is an AC bus, F_dcn unused (monopolar)."""
     _, nc = _nc()
     is_dc = np.asarray(nc.bus_data.is_dc)
-    vd = nc.vsc_data
+    vd = nc.converter_data
 
     assert vd.nelm == 4
     assert np.all(is_dc[np.asarray(vd.F)])          # from = DC+ bus
@@ -191,7 +191,7 @@ def test_single_island_couples_ac_and_dc_via_vsc():
     d = is_dc[isl.bus_data.original_idx]
     assert int((~d).sum()) == 12          # AC buses present
     assert int(d.sum()) == 5              # DC buses present
-    assert isl.vsc_data.nelm == 4         # VSCs live inside the island
+    assert isl.converter_data.nelm == 4         # VSCs live inside the island
 
 
 def test_dc_ybus_block_is_purely_real():

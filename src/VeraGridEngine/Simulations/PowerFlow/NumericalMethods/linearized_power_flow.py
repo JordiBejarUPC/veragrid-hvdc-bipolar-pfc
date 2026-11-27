@@ -170,9 +170,9 @@ def build_vsc_linear_model(nc: NumericalCircuit) -> VscLinearModel:
     :param nc: NumericalCircuit
     :return: VscLinearModel
     """
-    model = VscLinearModel(n_vsc=nc.vsc_data.nelm)
+    model = VscLinearModel(n_vsc=nc.converter_data.nelm)
 
-    if nc.vsc_data.nelm == 0:
+    if nc.converter_data.nelm == 0:
         return model
     else:
         pass  # there are converters to classify
@@ -194,21 +194,21 @@ def build_vsc_linear_model(nc: NumericalCircuit) -> VscLinearModel:
     pdc_code = ConverterControlType.Pdc.idx()
     pac_code = ConverterControlType.Pac.idx()
 
-    for m in range(nc.vsc_data.nelm):
+    for m in range(nc.converter_data.nelm):
 
-        model.dc_island[m] = int(dc_label[int(nc.vsc_data.F[m])])
-        c1 = nc.vsc_data.control1_int[m]
-        c2 = nc.vsc_data.control2_int[m]
+        model.dc_island[m] = int(dc_label[int(nc.converter_data.F[m])])
+        c1 = nc.converter_data.control1_int[m]
+        c2 = nc.converter_data.control2_int[m]
 
-        if not nc.vsc_data.active[m]:
+        if not nc.converter_data.active[m]:
             pass  # an inactive converter moves no power
 
         elif c1 == droop_code or c2 == droop_code:
             # P-mode 3: the droop constant is given in MW/deg and is needed in p.u./rad.
             model.is_droop[m] = True
-            model.k_droop[m] = float(nc.vsc_data.control1_val[m]) * 57.295779513 / nc.Sbase
-            model.p_set[m] = -float(nc.vsc_data.control2_val[m]) / nc.Sbase
-            model.ctrl_bus[m] = int(nc.vsc_data.control1_bus_idx[m])
+            model.k_droop[m] = float(nc.converter_data.control1_val[m]) * 57.295779513 / nc.Sbase
+            model.p_set[m] = -float(nc.converter_data.control2_val[m]) / nc.Sbase
+            model.ctrl_bus[m] = int(nc.converter_data.control1_bus_idx[m])
 
         elif c1 == vm_dc_code or c2 == vm_dc_code:
             # it fixes the DC voltage, so it closes the DC balance
@@ -218,13 +218,13 @@ def build_vsc_linear_model(nc: NumericalCircuit) -> VscLinearModel:
             # Scheduled converter. The model works with the power that leaves the DC bus
             # towards the AC bus, which is the "from" side.
             if c1 == pdc_code:
-                model.p_set[m] = float(nc.vsc_data.control1_val[m]) / nc.Sbase
+                model.p_set[m] = float(nc.converter_data.control1_val[m]) / nc.Sbase
             elif c2 == pdc_code:
-                model.p_set[m] = float(nc.vsc_data.control2_val[m]) / nc.Sbase
+                model.p_set[m] = float(nc.converter_data.control2_val[m]) / nc.Sbase
             elif c1 == pac_code:
-                model.p_set[m] = -float(nc.vsc_data.control1_val[m]) / nc.Sbase
+                model.p_set[m] = -float(nc.converter_data.control1_val[m]) / nc.Sbase
             elif c2 == pac_code:
-                model.p_set[m] = -float(nc.vsc_data.control2_val[m]) / nc.Sbase
+                model.p_set[m] = -float(nc.converter_data.control2_val[m]) / nc.Sbase
             else:
                 model.p_set[m] = 0.0  # no power control at all, it moves nothing
 
@@ -247,14 +247,14 @@ def add_vsc_linear_terms(nc: NumericalCircuit,
     """
     p_vsc: Vec = np.zeros(nc.nbus, dtype=float)
 
-    for m in range(nc.vsc_data.nelm):
+    for m in range(nc.converter_data.nelm):
 
-        if not nc.vsc_data.active[m] or model.is_dc_slack[m]:
+        if not nc.converter_data.active[m] or model.is_dc_slack[m]:
             pass  # inactive, or the DC slack that is handled by the closure below
 
         else:
-            fr = int(nc.vsc_data.F[m])
-            to = int(nc.vsc_data.T[m])
+            fr = int(nc.converter_data.F[m])
+            to = int(nc.converter_data.T[m])
             free_droop = (model.is_droop[m] and np.isnan(pinned[m]) and model.ctrl_bus[m] >= 0)
 
             if free_droop:
@@ -274,15 +274,15 @@ def add_vsc_linear_terms(nc: NumericalCircuit,
 
     # The DC voltage controlling converter of each subgrid delivers to
     # its AC bus whatever the other converters of that same subgrid inject into the DC side
-    for m_slack in range(nc.vsc_data.nelm):
+    for m_slack in range(nc.converter_data.nelm):
 
-        if model.is_dc_slack[m_slack] and nc.vsc_data.active[m_slack]:
-            fr_slack = int(nc.vsc_data.F[m_slack])
-            to_slack = int(nc.vsc_data.T[m_slack])
+        if model.is_dc_slack[m_slack] and nc.converter_data.active[m_slack]:
+            fr_slack = int(nc.converter_data.F[m_slack])
+            to_slack = int(nc.converter_data.T[m_slack])
 
-            for m_other in range(nc.vsc_data.nelm):
+            for m_other in range(nc.converter_data.nelm):
 
-                same_island = (nc.vsc_data.active[m_other]
+                same_island = (nc.converter_data.active[m_other]
                                and m_other != m_slack
                                and not model.is_dc_slack[m_other]
                                and model.dc_island[m_other] == model.dc_island[m_slack])
@@ -297,7 +297,7 @@ def add_vsc_linear_terms(nc: NumericalCircuit,
 
                     if free_droop:
                         ctrl = int(model.ctrl_bus[m_other])
-                        to_other = int(nc.vsc_data.T[m_other])
+                        to_other = int(nc.converter_data.T[m_other])
                         k_droop = float(model.k_droop[m_other])
                         A[fr_slack, ctrl] -= k_droop
                         A[fr_slack, to_other] += k_droop
@@ -328,11 +328,11 @@ def compute_vsc_powers(nc: NumericalCircuit,
     :param pinned: per converter forced power in p.u., NaN where the converter is free
     :return: converter powers in p.u.
     """
-    powers: Vec = np.zeros(nc.vsc_data.nelm, dtype=float)
+    powers: Vec = np.zeros(nc.converter_data.nelm, dtype=float)
 
-    for m in range(nc.vsc_data.nelm):
+    for m in range(nc.converter_data.nelm):
 
-        if not nc.vsc_data.active[m] or model.is_dc_slack[m]:
+        if not nc.converter_data.active[m] or model.is_dc_slack[m]:
             pass  # the DC slack is resolved by the closure below
 
         elif not np.isnan(pinned[m]):
@@ -340,18 +340,18 @@ def compute_vsc_powers(nc: NumericalCircuit,
 
         elif model.is_droop[m] and model.ctrl_bus[m] >= 0:
             ctrl = int(model.ctrl_bus[m])
-            to = int(nc.vsc_data.T[m])
+            to = int(nc.converter_data.T[m])
             powers[m] = float(model.p_set[m]) + float(model.k_droop[m]) * (va[ctrl] - va[to])
 
         else:
             powers[m] = float(model.p_set[m])
 
     # the DC slack converter carries what the rest of its DC subgrid injects
-    for m_slack in range(nc.vsc_data.nelm):
-        if model.is_dc_slack[m_slack] and nc.vsc_data.active[m_slack]:
+    for m_slack in range(nc.converter_data.nelm):
+        if model.is_dc_slack[m_slack] and nc.converter_data.active[m_slack]:
             island_total = 0.0
-            for m_other in range(nc.vsc_data.nelm):
-                if (nc.vsc_data.active[m_other] and m_other != m_slack
+            for m_other in range(nc.converter_data.nelm):
+                if (nc.converter_data.active[m_other] and m_other != m_slack
                         and not model.is_dc_slack[m_other]
                         and model.dc_island[m_other] == model.dc_island[m_slack]):
                     island_total += powers[m_other]
@@ -451,7 +451,7 @@ def acdc_lin_pf(nc: NumericalCircuit,
     # Copy because of the droop saturation loop
     A_branches = A.copy()
     vsc_model: VscLinearModel = build_vsc_linear_model(nc=nc)
-    vsc_pinned: Vec = np.full(nc.vsc_data.nelm, np.nan, dtype=float)
+    vsc_pinned: Vec = np.full(nc.converter_data.nelm, np.nan, dtype=float)
     p_vsc: Vec = add_vsc_linear_terms(nc=nc, model=vsc_model, A=A, pinned=vsc_pinned)
 
     # detect how to slice
@@ -542,7 +542,7 @@ def acdc_lin_pf(nc: NumericalCircuit,
 
     # Droop saturation: a P-mode 3 converter follows its droop law only up to its rating,
     # beyond that it holds the rating.
-    vsc_rates_pu: Vec = nc.vsc_data.rates / nc.Sbase
+    vsc_rates_pu: Vec = nc.converter_data.rates / nc.Sbase
     max_saturation_passes: int = int(np.sum(vsc_model.is_droop))
     saturation_pass: int = 0
     saturating: bool = max_saturation_passes > 0
@@ -551,7 +551,7 @@ def acdc_lin_pf(nc: NumericalCircuit,
 
         vsc_powers = compute_vsc_powers(nc=nc, model=vsc_model, va=Va, pinned=vsc_pinned)
         newly_pinned: int = 0
-        for m in range(nc.vsc_data.nelm):
+        for m in range(nc.converter_data.nelm):
             over_rate = (vsc_model.is_droop[m]
                          and np.isnan(vsc_pinned[m])
                          and abs(vsc_powers[m]) > vsc_rates_pu[m] + 1e-8)

@@ -2149,7 +2149,7 @@ def passive_neutral_reduction(nc: NumericalCircuit, ybus: csc_matrix,
     for data in (nc.generator_data, nc.battery_data, nc.shunt_data):
         remote: IntVec = data.controllable_bus_idx[data.active.astype(bool)]
         protected[remote[remote >= 0]] = True
-    for data in (nc.hvdc_data, nc.vsc_data):
+    for data in (nc.hvdc_data, nc.converter_data):
         active: BoolVec = data.active.astype(bool)
         protected[data.F[active]] = True
         protected[data.T[active]] = True

@@ -101,6 +101,7 @@ class Assets:
         '_transformers2w',
         '_hvdc_lines',
         '_vsc_devices',
+        '_lcc_devices',
         '_upfc_devices',
         '_switch_devices',
         '_transformers3w',
@@ -213,6 +214,7 @@ class Assets:
         self._hvdc_lines: List[dev.HvdcLine] = list()
 
         self._vsc_devices: List[dev.VSC] = list()
+        self._lcc_devices: List[dev.LCC] = list()
 
         self._upfc_devices: List[dev.UPFC] = list()
 
@@ -462,6 +464,7 @@ class Assets:
                 dev.SeriesReactance(),
                 dev.HvdcLine(),
                 dev.VSC(),
+                dev.LCC(),
                 dev.UPFC(),
                 dev.Switch()
             ],
@@ -1430,6 +1433,21 @@ class Assets:
             data[i] = b.active if t_idx is None else b.active_prof[t_idx, scn_idx]
         return data
 
+    def get_converter_actives(self, t_idx: int | None, scn_idx: int) -> IntVec:
+        """Return converter statuses in the order used by simulation results.
+
+        :param t_idx: Time-row index, or ``None`` for snapshots.
+        :param scn_idx: Stochastic scenario-column index.
+        :return: VSC statuses followed by LCC statuses.
+        """
+        data: IntVec = np.zeros(self.get_converter_number(), dtype=int)
+        i: int = 0
+        for devices in (self._vsc_devices, self.lcc_devices):
+            for device in devices:
+                data[i] = device.active if t_idx is None else device.active_prof[t_idx, scn_idx]
+                i += 1
+        return data
+
     def add_vsc(self, obj: dev.VSC):
         """
         Add a hvdc line object
@@ -1475,6 +1493,89 @@ class Assets:
         :return: idtag -> i
         """
         return {elm.idtag: i for i, elm in enumerate(self.vsc_devices)}
+
+    @property
+    def lcc_devices(self) -> List[dev.LCC]:
+        """Return line-commutated converter stations.
+
+        :return: LCC stations in circuit order.
+        """
+        return self._lcc_devices
+
+    @lcc_devices.setter
+    def lcc_devices(self, value: List[dev.LCC]) -> None:
+        """Replace line-commutated converter stations.
+
+        :param value: LCC stations in circuit order.
+        :return: None.
+        """
+        self._lcc_devices = value
+
+    def get_lcc(self) -> List[dev.LCC]:
+        """Return the circuit's LCC stations.
+
+        :return: LCC stations in circuit order.
+        """
+        return self._lcc_devices
+
+    def get_lcc_number(self) -> int:
+        """Count the circuit's LCC stations.
+
+        :return: Number of stations.
+        """
+        return len(self._lcc_devices)
+
+    def get_converter_number(self) -> int:
+        """Count VSC and LCC stations in their numerical ordering.
+
+        :return: Number of converter stations.
+        """
+        return len(self._vsc_devices) + len(self._lcc_devices)
+
+    def get_converter_names(self) -> StrVec:
+        """Return converter names in VSC-then-LCC numerical order.
+
+        :return: Array of station names.
+        """
+        names: List[str] = list()
+        for stations in (self._vsc_devices, self._lcc_devices):
+            for station in stations:
+                names.append(station.name)
+        return np.array(names, dtype=str)
+
+    def add_lcc(self, obj: dev.LCC) -> None:
+        """Add an LCC station and connect its profile and variable factories.
+
+        :param obj: Station to add.
+        :return: None.
+        """
+        if self.time_profile is not None:
+            obj.ensure_profiles_exist(self.time_profile)
+        else:
+            pass
+        self._lcc_devices.append(obj)
+        obj.set_var_factory(self._var_factory)
+
+    def delete_lcc_converter(self, obj: dev.LCC) -> None:
+        """Remove an LCC station and its circuit groupings.
+
+        :param obj: Station to remove.
+        :return: None.
+        """
+        if obj in self._lcc_devices:
+            self._lcc_devices.remove(obj)
+            self.delete_groupings_with_object(obj=obj)
+        else:
+            pass
+        events: List[ALL_DEV_TYPES] = list()
+        for event_list in (self._rms_events, self._emt_events):
+            for event in event_list:
+                if event.device_idtag == obj.idtag:
+                    events.append(event)
+                else:
+                    pass
+        for event in events:
+            self.delete_element(event)
 
     # ------------------------------------------------------------------------------------------------------------------
     # UPFC
@@ -2106,6 +2207,13 @@ class Assets:
                         self.delete_branch(branch_list[i])
                     else:
                         branch_list[i].bus_to = None
+                elif isinstance(branch_list[i], dev.LCC) and branch_list[i].bus_dc_n == obj:
+                    if delete_associated:
+                        self.delete_branch(branch_list[i])
+                    else:
+                        branch_list[i].bus_dc_n = None
+                else:
+                    pass
 
         # delete the associated injection devices
         for inj_list in self.get_injection_devices_lists():
@@ -2148,6 +2256,13 @@ class Assets:
                         branches_to_delete.append(branch_list[i])
                     else:
                         branch_list[i].bus_to = None
+                elif isinstance(branch_list[i], dev.LCC) and branch_list[i].bus_dc_n in buses_to_remove:
+                    if delete_associated:
+                        branches_to_delete.append(branch_list[i])
+                    else:
+                        branch_list[i].bus_dc_n = None
+                else:
+                    pass
 
         # Optimized branch removal by creating a set for faster lookups
         branches_to_delete_set = set(branches_to_delete)
@@ -7810,6 +7925,9 @@ class Assets:
         elif obj.device_type == DeviceType.VscDevice:
             self.add_vsc(obj)
 
+        elif obj.device_type == DeviceType.LccDevice:
+            self.add_lcc(obj)
+
         elif obj.device_type == DeviceType.UpfcDevice:
             self.add_upfc(obj)
 
@@ -7868,6 +7986,7 @@ class Assets:
 
         if add_vsc:
             lst.append(self._vsc_devices)
+            lst.append(self._lcc_devices)
 
         if add_hvdc:
             lst.append(self._hvdc_lines)
@@ -8461,6 +8580,9 @@ class Assets:
         elif device_type == DeviceType.VscDevice:
             return self._vsc_devices
 
+        elif device_type == DeviceType.LccDevice:
+            return self._lcc_devices
+
         elif device_type == DeviceType.BranchGroupDevice:
             return self._branch_groups
 
@@ -8786,6 +8908,11 @@ class Assets:
                 d.set_var_factory(self._var_factory)
             self._vsc_devices = devices
 
+        elif device_type == DeviceType.LccDevice:
+            for device in devices:
+                device.set_var_factory(self._var_factory)
+            self._lcc_devices = devices
+
         elif device_type == DeviceType.BranchGroupDevice:
             self._branch_groups = devices
 
@@ -9089,6 +9216,9 @@ class Assets:
         elif obj.device_type == DeviceType.VscDevice:
             self.add_vsc(obj=obj)
 
+        elif obj.device_type == DeviceType.LccDevice:
+            self.add_lcc(obj=obj)
+
         elif obj.device_type == DeviceType.BusDevice:
             self.add_bus(obj=obj)
 
@@ -9368,6 +9498,9 @@ class Assets:
 
         elif obj.device_type == DeviceType.VscDevice:
             self.delete_vsc_converter(obj)
+
+        elif obj.device_type == DeviceType.LccDevice:
+            self.delete_lcc_converter(obj)
 
         elif obj.device_type == DeviceType.BusDevice:
             self.delete_bus(obj, delete_associated=True)
@@ -9977,8 +10110,11 @@ class Assets:
                 DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
             }
 
-        elif elm_type == DeviceType.VscDevice:
-            elm = dev.VSC()
+        elif elm_type in (DeviceType.VscDevice, DeviceType.LccDevice):
+            if elm_type == DeviceType.VscDevice:
+                elm = dev.VSC()
+            else:
+                elm = dev.LCC()
             bus_or_branch_devices: List[ALL_DEV_TYPES] = list()
             for bus in self.buses:
                 bus_or_branch_devices.append(bus)
@@ -10417,6 +10553,7 @@ class Assets:
                     DeviceType.WindingDevice,
                     DeviceType.HVDCLineDevice,
                     DeviceType.VscDevice,
+                    DeviceType.LccDevice,
                     DeviceType.UpfcDevice,
                     DeviceType.SeriesReactanceDevice,
                     DeviceType.SwitchDevice,

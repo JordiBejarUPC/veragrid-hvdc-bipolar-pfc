@@ -27,7 +27,7 @@ from VeraGridEngine.DataStructures.active_branch_data import ActiveBranchData
 from VeraGridEngine.DataStructures.bus_data import BusData
 from VeraGridEngine.DataStructures.generator_data import GeneratorData
 from VeraGridEngine.DataStructures.hvdc_data import HvdcData
-from VeraGridEngine.DataStructures.vsc_data import VscData
+from VeraGridEngine.DataStructures.converter_data import ConverterData
 from VeraGridEngine.DataStructures.load_data import LoadData
 from VeraGridEngine.DataStructures.shunt_data import ShuntData
 from VeraGridEngine.DataStructures.fluid_node_data import FluidNodeData
@@ -1564,7 +1564,7 @@ def update_branch_data(
 
 
 def update_vsc_data(
-        data: VscData,
+        data: ConverterData,
         circuit: MultiCircuit,
         bus_dict: Dict[Bus, int],
         branch_dict: Dict[BRANCH_TYPES, int],
@@ -1578,7 +1578,7 @@ def update_vsc_data(
 ) -> None:
     """
     Update converter profiles for a time step.
-    :param data: VscData
+    :param data: ConverterData
     :param circuit: MultiCircuit
     :param bus_dict: Dictionary of buses to compute the indices
     :param branch_dict: Dictionary of branches to compute the indices
@@ -1589,7 +1589,7 @@ def update_vsc_data(
     :param opf_results: OptimalPowerFlowResults
     :param use_stored_guess: use the stored voltage ?
     :param logger: Logger
-    :return: VscData
+    :return: ConverterData
     """
     data.control1_bus_idx.fill(-1)
     data.control2_bus_idx.fill(-1)
@@ -2117,12 +2117,12 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
         else:
             pass
     for i, elm in enumerate(circuit.vsc_devices):
-        if (nc.vsc_data.idtag[i] != elm.idtag
-                or not (0 <= nc.vsc_data.F[i] < nc.nbus and circuit.buses[nc.vsc_data.F[i]] is elm.bus_from)
-                or not (0 <= nc.vsc_data.T[i] < nc.nbus and circuit.buses[nc.vsc_data.T[i]] is elm.bus_to)
-                or (elm.bus_dc_n is None and nc.vsc_data.F_dcn[i] != -1)
-                or (elm.bus_dc_n is not None and not (0 <= nc.vsc_data.F_dcn[i] < nc.nbus
-                    and circuit.buses[nc.vsc_data.F_dcn[i]] is elm.bus_dc_n))):
+        if (nc.converter_data.idtag[i] != elm.idtag
+                or not (0 <= nc.converter_data.F[i] < nc.nbus and circuit.buses[nc.converter_data.F[i]] is elm.bus_from)
+                or not (0 <= nc.converter_data.T[i] < nc.nbus and circuit.buses[nc.converter_data.T[i]] is elm.bus_to)
+                or (elm.bus_dc_n is None and nc.converter_data.F_dcn[i] != -1)
+                or (elm.bus_dc_n is not None and not (0 <= nc.converter_data.F_dcn[i] < nc.nbus
+                    and circuit.buses[nc.converter_data.F_dcn[i]] is elm.bus_dc_n))):
             raise ValueError("A converter or its connection changed since compilation")
         else:
             pass
@@ -2256,7 +2256,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
     )
 
     update_vsc_data(
-        data=nc.vsc_data,
+        data=nc.converter_data,
         circuit=circuit,
         t_idx=t_idx,
         scn_idx=scn_idx,
@@ -2283,7 +2283,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
 
     if not fill_three_phase and not use_stored_guess:
         _initialize_bus_angles_from_branch_shifts(
-            nc.bus_data, nc.passive_branch_data, nc.active_branch_data, nc.vsc_data)
+            nc.bus_data, nc.passive_branch_data, nc.active_branch_data, nc.converter_data)
 
     if len(circuit.fluid_nodes) > 0:
         plant_dict = update_fluid_node_data(
@@ -2332,5 +2332,5 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
     nc.t_idx = t_idx
 
     if nc.active_branch_data.any_pf_control is False:
-        if nc.vsc_data.nelm > 0:
+        if nc.converter_data.nelm > 0:
             nc.active_branch_data.any_pf_control = True

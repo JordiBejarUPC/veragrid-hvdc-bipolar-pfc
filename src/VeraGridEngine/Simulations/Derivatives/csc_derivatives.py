@@ -2672,3 +2672,349 @@ def dIdc_dIfp_csc(nbus: int, dc_rows: IntVec, u_vsc_ifp: IntVec, Fdcp: IntVec, F
                 nnz += 1
     mat.fill_from_coo(Ti, Tj, Tx, nnz)
     return mat
+
+
+@njit()
+def dLcc_dVm_csc(indices: IntVec, positive_bus: IntVec, negative_bus: IntVec, ac_bus: IntVec,
+                 voltage_base: Vec, modes: IntVec, poles: IntVec, ratios: Vec,
+                 taps: Vec, reactance: Vec, bridges: Vec, sbase: float, vm: Vec, va: Vec,
+                 current: Vec, alpha: Vec, overlap: Vec, vm_lookup: IntVec, ncols: int,
+                 control_rows: IntVec, control_source: IntVec, control_type: IntVec, voltage_code: int) -> CSC:
+    """CSC partial of the four LCC residual groups with respect to bus Vm.
+
+    Rows are bridge, overlap, reactive and control, each in station order;
+    columns are the precomputed Newton Vm columns. Fixed voltages are omitted.
+    A transferred margin row uses its selected rectifier's DC terminals.
+
+    The bridge row has derivatives at the AC, positive DC and optional return
+    buses.  The overlap and reactive rows depend on AC voltage only.  Voltage
+    and power controls add DC-terminal derivatives; current and angle controls
+    do not.  DC phases are fixed, so each DC derivative includes cos(Va).
+
+    Here d = mode * pole, U = Vm[ac] * Vbase[ac] * ratio / tap,
+    I = -d * Ifp * Sbase / Vbase[positive], and Vd is the signed DC
+    positive-to-return voltage.  The four residuals are, respectively::
+
+        (d*Vd - N*(3*sqrt(2)/pi*U*cos(alpha) - (3*X/pi + 2*R)*I)) / Vbase
+        cos(alpha) - cos(alpha + mu) - sqrt(2)*X*I/U
+        Qt - 3*N*U**2*(2*mu + sin(2*alpha) - sin(2*(alpha+mu))) / (4*pi*X*Sbase)
+        selected voltage, current, power, firing or extinction control
+
+    ``indices`` selects active stations, whereas the terminal and equipment
+    arrays are indexed by converter. ``vm_lookup`` maps a bus to its column in
+    the Vm block; -1 means the voltage is fixed and has no Newton column.
+    The return bus may be -1.  ``control_rows`` selects only voltage and
+    power equations; ``control_source`` and ``control_type`` describe the
+    local or transferred source already selected by the formulation.
+
+    :return: Four residual groups by unknown voltage magnitude, in CSC form.
+    """
+    # Each station contributes at most 3 bridge, 1 overlap, 1 reactive and
+    # 2 control voltage derivatives; allocate once for this upper bound.
+    count: int = len(indices)
+    capacity: int = 7 * count
+    rows: IntVec = np.empty(capacity, dtype=np.int32)
+    cols: IntVec = np.empty(capacity, dtype=np.int32)
+    values: Vec = np.empty(capacity, dtype=np.float64)
+    nnz: int = 0
+    # Iterate by residual group so row indices are ordered within each column.
+    for group in range(4):
+        group_count: int = len(control_rows) if group == 3 else count
+        for position in range(group_count):
+            station: int = control_rows[position] if group == 3 else position
+            # Convert the current Newton state to physical valve quantities.
+            # Modes and poles jointly determine the valve-current direction.
+            k: int = indices[station]
+            p: int = positive_bus[k]
+            n: int = negative_bus[k]
+            ac: int = ac_bus[k]
+            base: float = voltage_base[p]
+            direction: int = modes[k] * poles[k]
+            ac_factor: float = voltage_base[ac] * ratios[k] / taps[k]
+            valve_voltage: float = vm[ac] * ac_factor
+            valve_current: float = -direction * current[k] * sbase / base
+            if group == 0:
+                # Differentiate bridge voltage with respect to AC Vm and the
+                # signed DC voltage Vd = Vp*cos(Vap)*Vbp - Vn*cos(Van)*Vbn.
+                if vm_lookup[ac] >= 0:
+                    rows[nnz], cols[nnz] = station, vm_lookup[ac]
+                    values[nnz] = -bridges[k] * 3.0 * np.sqrt(2.0) / np.pi * np.cos(alpha[station]) * ac_factor / base
+                    nnz += 1
+                else:
+                    pass
+                if vm_lookup[p] >= 0:
+                    rows[nnz], cols[nnz], values[nnz] = station, vm_lookup[p], direction * np.cos(va[p])
+                    nnz += 1
+                else:
+                    pass
+                if n >= 0 and vm_lookup[n] >= 0:
+                    rows[nnz], cols[nnz] = station, vm_lookup[n]
+                    values[nnz] = -direction * voltage_base[n] * np.cos(va[n]) / base
+                    nnz += 1
+                else:
+                    pass
+            elif group == 1:
+                # Only the 1/U term in the overlap equation depends on Vm[ac].
+                if vm_lookup[ac] >= 0:
+                    rows[nnz], cols[nnz] = count + station, vm_lookup[ac]
+                    values[nnz] = np.sqrt(2.0) * reactance[k] * valve_current * ac_factor / valve_voltage ** 2
+                    nnz += 1
+                else:
+                    pass
+            elif group == 2:
+                # Reactive consumption is proportional to U**2, hence the
+                # derivative contains 2*U*dU/dVm and the same angle factor.
+                if vm_lookup[ac] >= 0:
+                    a: float = alpha[station]
+                    mu: float = overlap[station]
+                    angle_term: float = 2.0 * mu + np.sin(2.0 * a) - np.sin(2.0 * (a + mu))
+                    rows[nnz], cols[nnz] = 2 * count + station, vm_lookup[ac]
+                    values[nnz] = -3.0 * bridges[k] * valve_voltage * angle_term * ac_factor / (2.0 * np.pi * reactance[k] * sbase)
+                    nnz += 1
+                else:
+                    pass
+            else:
+                # Voltage and power controls depend on DC-terminal Vm.  For
+                # transferred margin control use the source converter's buses,
+                # base and current, rather than the controlled inverter's.
+                source: int = control_source[station]
+                control: int = control_type[station]
+                sp: int = positive_bus[source]
+                sn: int = negative_bus[source]
+                source_base: float = voltage_base[sp]
+                source_direction: int = modes[source] * poles[source]
+                source_current: float = -source_direction * current[source] * sbase / source_base
+                scale: float = 1.0 / source_base if control == voltage_code else source_direction * source_current / sbase
+                if vm_lookup[sp] >= 0:
+                    rows[nnz], cols[nnz] = 3 * count + station, vm_lookup[sp]
+                    values[nnz] = scale * source_base * np.cos(va[sp])
+                    nnz += 1
+                else:
+                    pass
+                if sn >= 0 and vm_lookup[sn] >= 0:
+                    rows[nnz], cols[nnz] = 3 * count + station, vm_lookup[sn]
+                    values[nnz] = -scale * voltage_base[sn] * np.cos(va[sn])
+                    nnz += 1
+                else:
+                    pass
+    # Rows were emitted group-by-group and station-by-station; conversion to
+    # CSC retains their row order inside each column, including shared buses.
+    result: CSC = CSC(4 * count, ncols, 0, True)
+    result.fill_from_coo(rows, cols, values, nnz)
+    return result
+
+
+@njit()
+def dLcc_dIfp_csc(indices: IntVec, positive_bus: IntVec, negative_bus: IntVec, ac_bus: IntVec,
+                  voltage_base: Vec, modes: IntVec, poles: IntVec, ratios: Vec,
+                  taps: Vec, reactance: Vec, resistance: Vec, bridges: Vec, sbase: float, vm: Vec,
+                  va: Vec, current_lookup: IntVec, ncols: int, control_rows: IntVec,
+                  control_source: IntVec, control_type: IntVec, current_code: int) -> CSC:
+    """CSC partial of the LCC residual groups with respect to converter current.
+
+    The bridge and overlap rows use their own station current.  A current or
+    power control row uses its own current, or the selected remote rectifier's
+    current when a margin constraint has been transferred to the inverter.
+    The reactive row has no direct current derivative.
+
+    Ifp is per unit on Sbase / Vbase[positive], while the valve current is
+    I = -(mode * pole) * Ifp * Sbase / Vbase[positive].  The derivative of
+    that conversion supplies both the sign and the base factors below.
+    ``current_lookup`` contains local Newton columns, with -1 for fixed
+    currents.  ``control_rows``, ``control_source`` and ``control_type``
+    identify the active local or transferred current and power equations.
+
+    :return: Four residual groups by unknown converter current, in CSC form.
+    """
+    # At most one current derivative per station for each of the bridge,
+    # overlap and control rows.  The reactive row has no direct derivative.
+    count: int = len(indices)
+    rows: IntVec = np.empty(3 * count, dtype=np.int32)
+    cols: IntVec = np.empty(3 * count, dtype=np.int32)
+    values: Vec = np.empty(3 * count, dtype=np.float64)
+    nnz: int = 0
+    # Emit whole row groups in order, so CSC column entries remain row sorted.
+    for group in range(3):
+        group_count: int = len(control_rows) if group == 2 else count
+        for position in range(group_count):
+            station: int = control_rows[position] if group == 2 else position
+            k: int = indices[station]
+            source: int = control_source[station] if group == 2 else k
+            control: int = control_type[station]
+            col: int = current_lookup[source]
+            if col >= 0:
+                p: int = positive_bus[source]
+                base: float = voltage_base[p]
+                direction: int = modes[source] * poles[source]
+                if group == 0:
+                    # Bridge voltage contains N*(3*X/pi + 2*R)*I/Vbase.
+                    rows[nnz], cols[nnz] = station, col
+                    values[nnz] = -direction * bridges[k] * (3.0 / np.pi * reactance[k] + 2.0 * resistance[k]) * sbase / base ** 2
+                    nnz += 1
+                elif group == 1:
+                    # Overlap contains -sqrt(2)*X*I/U; U is held fixed here.
+                    ac: int = ac_bus[k]
+                    valve_voltage: float = vm[ac] * voltage_base[ac] * ratios[k] / taps[k]
+                    rows[nnz], cols[nnz] = count + station, col
+                    values[nnz] = np.sqrt(2.0) * reactance[k] * direction * sbase / (base * valve_voltage)
+                    nnz += 1
+                else:
+                    # Current control is I/(Sbase/Vbase); power control is
+                    # direction*Vd*I/Sbase.  Use the source's signed Vd and
+                    # base because its return may differ from the inverter's.
+                    voltage: float = vm[p] * np.cos(va[p]) * base
+                    n: int = negative_bus[source]
+                    if n >= 0:
+                        voltage -= vm[n] * np.cos(va[n]) * voltage_base[n]
+                    else:
+                        pass
+                    rows[nnz], cols[nnz] = 3 * count + station, col
+                    values[nnz] = -direction if control == current_code else -voltage / base
+                    nnz += 1
+            else:
+                pass
+    # Compress the indexed entries directly into the requested CSC block.
+    result: CSC = CSC(4 * count, ncols, 0, True)
+    result.fill_from_coo(rows, cols, values, nnz)
+    return result
+
+
+@njit()
+def dLcc_dQt_csc(indices: IntVec, reactive_lookup: IntVec, ncols: int) -> CSC:
+    """CSC partial of LCC reactive residuals with respect to AC reactive power.
+
+    The reactive equation contains Qt with coefficient one; the other three
+    equation groups do not depend directly on Qt.
+
+    ``reactive_lookup`` maps converter indices to Qt columns; -1 omits a
+    fixed Qt.  Each active LCC has at most one entry in its own Qt column.
+
+    :return: Four residual groups by unknown converter Qt, in CSC form.
+    """
+    count: int = len(indices)
+    result: CSC = CSC(4 * count, ncols, count, False)
+    # Invert the precomputed converter-to-column lookup so the sparse matrix
+    # can be filled one complete column at a time without a triplet buffer.
+    station_by_column: IntVec = np.full(ncols, -1, dtype=np.int32)
+    for station in range(count):
+        col: int = reactive_lookup[indices[station]]
+        if col >= 0:
+            station_by_column[col] = station
+        else:
+            pass
+
+    # Reactive rows start after the bridge and overlap groups, at 2*count.
+    nnz: int = 0
+    for col in range(ncols):
+        result.indptr[col] = nnz
+        station: int = station_by_column[col]
+        if station >= 0:
+            result.indices[nnz] = 2 * count + station
+            result.data[nnz] = 1.0
+            nnz += 1
+        else:
+            pass
+    result.indptr[ncols] = nnz
+    result.resize(nnz)
+    return result
+
+
+@njit()
+def dLcc_dAlpha_csc(indices: IntVec, ac_bus: IntVec, positive_bus: IntVec, voltage_base: Vec,
+                    ratios: Vec, taps: Vec, reactance: Vec, bridges: Vec,
+                    sbase: float, vm: Vec, alpha: Vec, overlap: Vec, control_sign: Vec) -> CSC:
+    """CSC partial of the LCC residual groups with respect to firing angle.
+
+    Each column belongs to one station, so its bridge, overlap, reactive and
+    optional local angle-control entries are written directly in row order.
+    A transferred margin control depends on the remote current or power, not
+    on the local firing angle.
+
+    For each station, U is the physical RMS valve voltage, N is its number
+    of six-pulse bridges, and X is its per-bridge commutation reactance.  The
+    firing-angle unknown is in radians.  The control row contributes +1 for
+    firing control and -1 for extinction control gamma = pi - alpha - mu.
+
+    :return: Four residual groups by LCC firing angle, in CSC form.
+    """
+    # There are at most four entries per angle column.  Column j belongs to
+    # station j; rows are placed in the same order as the residual groups.
+    count: int = len(indices)
+    result: CSC = CSC(4 * count, count, 4 * count, False)
+    nnz: int = 0
+    for station in range(count):
+        result.indptr[station] = nnz
+        k: int = indices[station]
+        ac: int = ac_bus[k]
+        valve_voltage: float = vm[ac] * voltage_base[ac] * ratios[k] / taps[k]
+        a: float = alpha[station]
+        mu: float = overlap[station]
+        # Bridge row: derivative of -N*3*sqrt(2)/pi*U*cos(alpha)/Vbase.
+        result.indices[nnz] = station
+        result.data[nnz] = (bridges[k] * 3.0 * np.sqrt(2.0) / np.pi * valve_voltage * np.sin(a)
+                            / voltage_base[positive_bus[k]])
+        nnz += 1
+        # Overlap row: d[cos(alpha) - cos(alpha + mu)] / d(alpha).
+        result.indices[nnz], result.data[nnz] = count + station, -np.sin(a) + np.sin(a + mu)
+        nnz += 1
+        # Reactive row: differentiate the two sine terms in the bridge's Q.
+        result.indices[nnz] = 2 * count + station
+        result.data[nnz] = (-3.0 * bridges[k] * valve_voltage ** 2
+                            * (np.cos(2.0 * a) - np.cos(2.0 * (a + mu)))
+                            / (2.0 * np.pi * reactance[k] * sbase))
+        nnz += 1
+        # Only a local angle control depends directly on this station's alpha.
+        if control_sign[station] != 0.0:
+            result.indices[nnz] = 3 * count + station
+            result.data[nnz] = control_sign[station]
+            nnz += 1
+        else:
+            pass
+    result.indptr[count] = nnz
+    result.resize(nnz)
+    return result
+
+
+@njit()
+def dLcc_dOverlap_csc(indices: IntVec, ac_bus: IntVec, voltage_base: Vec,
+                      ratios: Vec, taps: Vec, reactance: Vec, bridges: Vec, sbase: float,
+                      vm: Vec, alpha: Vec, overlap: Vec, control_sign: Vec) -> CSC:
+    """CSC partial of the LCC residual groups with respect to overlap angle.
+
+    Each station contributes its overlap and reactive derivatives, plus -1
+    for a local extinction-angle control.  Bridge voltage does not directly
+    depend on overlap in this formulation.
+
+    ``overlap`` is mu in radians.  The extinction angle is gamma = pi -
+    alpha - mu, so its local control row has derivative -1 with respect to
+    mu.  A transferred margin row has no local overlap derivative.
+
+    :return: Four residual groups by LCC overlap angle, in CSC form.
+    """
+    # Each column belongs to one station and has at most three entries:
+    # overlap equation, reactive equation and optional extinction control.
+    count: int = len(indices)
+    result: CSC = CSC(4 * count, count, 3 * count, False)
+    nnz: int = 0
+    for station in range(count):
+        result.indptr[station] = nnz
+        k: int = indices[station]
+        ac: int = ac_bus[k]
+        valve_voltage: float = vm[ac] * voltage_base[ac] * ratios[k] / taps[k]
+        angle: float = alpha[station] + overlap[station]
+        # Overlap row: d[-cos(alpha + mu)] / d(mu) = sin(alpha + mu).
+        result.indices[nnz], result.data[nnz] = count + station, np.sin(angle)
+        nnz += 1
+        # Reactive row: d[2*mu - sin(2*(alpha+mu))]/d(mu).
+        result.indices[nnz] = 2 * count + station
+        result.data[nnz] = -3.0 * bridges[k] * valve_voltage ** 2 * (1.0 - np.cos(2.0 * angle)) / (2.0 * np.pi * reactance[k] * sbase)
+        nnz += 1
+        # Extinction control is the only local control with a mu derivative.
+        if control_sign[station] < 0.0:
+            result.indices[nnz], result.data[nnz] = 3 * count + station, -1.0
+            nnz += 1
+        else:
+            pass
+    result.indptr[count] = nnz
+    result.resize(nnz)
+    return result

@@ -223,7 +223,7 @@ class SchematicDiagram(BaseDiagram):
             for branch in branch_list:
                 if branch.bus_from is not None and branch.bus_to is not None:
                     buses: list[Bus] = [branch.bus_from, branch.bus_to]
-                    if branch.device_type == DeviceType.VscDevice and branch.bus_dc_n is not None:
+                    if branch.device_type in (DeviceType.VscDevice, DeviceType.LccDevice) and branch.bus_dc_n is not None:
                         buses.append(branch.bus_dc_n)
                     else:
                         pass
@@ -309,10 +309,10 @@ class SchematicDiagram(BaseDiagram):
                 if branch is not None and branch.device_type in (DeviceType.BranchDevice, DeviceType.LineDevice,
                                                               DeviceType.DCLineDevice, DeviceType.Transformer2WDevice,
                                                               DeviceType.WindingDevice, DeviceType.HVDCLineDevice,
-                                                              DeviceType.VscDevice, DeviceType.UpfcDevice,
+                                                              DeviceType.VscDevice, DeviceType.LccDevice, DeviceType.UpfcDevice,
                                                               DeviceType.SeriesReactanceDevice, DeviceType.SwitchDevice):
                     buses: list[Bus | None] = [branch.bus_from, branch.bus_to]
-                    if branch.device_type == DeviceType.VscDevice and branch.is_3term():
+                    if branch.device_type in (DeviceType.VscDevice, DeviceType.LccDevice) and branch.is_3term():
                         buses.append(branch.bus_dc_n)
                     else:
                         pass

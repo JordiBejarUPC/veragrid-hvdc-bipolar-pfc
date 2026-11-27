@@ -32,6 +32,7 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         ResultsProperty(name='shunt_like_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='hvdc_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='vsc_names', tpe=StrVec, old_names=list(), expandable=False),
+        ResultsProperty(name='converter_is_lcc', tpe=IntVec, old_names=list(), expandable=False),
         ResultsProperty(name='fuel_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='emission_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='technology_names', tpe=StrVec, old_names=list(), expandable=False),
@@ -101,6 +102,7 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         "shunt_like_names",
         "hvdc_names",
         "vsc_names",
+        "converter_is_lcc",
         "fuel_names",
         "emission_names",
         "technology_names",
@@ -179,7 +181,8 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
                  nt: int,
                  time_array=None,
                  bus_types=(),
-                 clustering_results: Union[None, ClusteringResults] = None):
+                 clustering_results: Union[None, ClusteringResults] = None,
+                 converter_is_lcc: IntVec | None = None):
         """
 
         :param bus_names:
@@ -240,6 +243,10 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
 
                                                     ResultTypes.HvdcResults: [ResultTypes.HvdcPowerFrom,
                                                                               ResultTypes.HvdcLoading],
+                                                    ResultTypes.VscResults: [ResultTypes.VscPowerFromPositive,
+                                                                             ResultTypes.VscLoading],
+                                                    ResultTypes.LccResults: [ResultTypes.LccPowerFromPositive,
+                                                                             ResultTypes.LccLoading],
 
                                                     ResultTypes.FluidNodeResults: [ResultTypes.FluidCurrentLevel,
                                                                                    ResultTypes.FluidValue,
@@ -275,6 +282,8 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         self.shunt_like_names = shunt_like_names
         self.hvdc_names = hvdc_names
         self.vsc_names = vsc_names
+        self.converter_is_lcc: IntVec = (np.zeros(len(vsc_names), dtype=int) if converter_is_lcc is None
+                                        else np.asarray(converter_is_lcc, dtype=int))
         self.fuel_names = fuel_names
         self.emission_names = emission_names
         self.technology_names = technology_names
@@ -562,6 +571,23 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
                                 ylabel='(%)',
                                 xlabel='',
                                 units='(%)')
+
+        elif result_type in (ResultTypes.VscPowerFromPositive, ResultTypes.LccPowerFromPositive,
+                             ResultTypes.VscLoading, ResultTypes.LccLoading):
+            is_lcc: bool = result_type in (ResultTypes.LccPowerFromPositive, ResultTypes.LccLoading)
+            selected: np.ndarray = self.converter_is_lcc.astype(bool) == is_lcc
+            if result_type in (ResultTypes.VscLoading, ResultTypes.LccLoading):
+                values: np.ndarray = self.vsc_loading * 100.0
+                unit: str = '(%)'
+            else:
+                values = self.vsc_Pf
+                unit = '(MW)'
+            return ResultsTable(data=values[:, selected],
+                                index=pd.to_datetime(self.time_array),
+                                idx_device_type=DeviceType.TimeDevice,
+                                columns=self.vsc_names[selected],
+                                cols_device_type=DeviceType.LccDevice if is_lcc else DeviceType.VscDevice,
+                                title=str(result_type.value), ylabel=unit, units=unit)
 
         elif result_type == ResultTypes.FluidCurrentLevel:
 

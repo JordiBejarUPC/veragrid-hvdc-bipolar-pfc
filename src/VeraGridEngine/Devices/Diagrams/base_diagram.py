@@ -894,7 +894,7 @@ class BaseDiagram:
                                                dev_tpe=dev_type,
                                                raw_impedance=max(branch.get_weight(), 0.01))
 
-        for dev_type in [DeviceType.VscDevice]:
+        for dev_type in (DeviceType.VscDevice, DeviceType.LccDevice):
 
             groups = self.data.get(dev_type.value, None)
 

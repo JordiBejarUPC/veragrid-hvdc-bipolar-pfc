@@ -2446,7 +2446,8 @@ class GridMapWidget(BaseDiagramWidget):
                        min_bus_width=20,
                        max_bus_width=20,
                        cmap: palettes.Colormaps = None,
-                       is_three_phase: bool = False):
+                       is_three_phase: bool = False,
+                       vsc_Pfn: Vec | None = None):
         """
         Color objects based on the results passed
         :param Sbus: Buses power (MVA)

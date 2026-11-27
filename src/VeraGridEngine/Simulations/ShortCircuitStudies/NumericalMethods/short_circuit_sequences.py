@@ -578,7 +578,7 @@ def short_circuit_ph3(nc: NumericalCircuit,
         bus_names=nc.bus_data.names,
         branch_names=nc.passive_branch_data.names,
         hvdc_names=nc.hvdc_data.names,
-        vsc_names=nc.vsc_data.names,
+        vsc_names=nc.converter_data.names,
         sc_names=np.array(["SC"]),
         bus_types=nc.bus_data.bus_types,
         area_names=None
@@ -783,7 +783,7 @@ def short_circuit_unbalanced(nc: NumericalCircuit,
         bus_names=nc.bus_data.names,
         branch_names=nc.passive_branch_data.names,
         hvdc_names=nc.hvdc_data.names,
-        vsc_names=nc.vsc_data.names,
+        vsc_names=nc.converter_data.names,
         sc_names=np.array(["SC"]),
         bus_types=nc.bus_data.bus_types,
         area_names=None
@@ -848,7 +848,7 @@ def calc_short_circuit_seq_with_vsc(nc: NumericalCircuit,
         bus_names=nc.bus_data.names,
         branch_names=nc.passive_branch_data.names,
         hvdc_names=nc.hvdc_data.names,
-        vsc_names=nc.vsc_data.names,
+        vsc_names=nc.converter_data.names,
         gen_names=nc.generator_data.names,
         batt_names=nc.battery_data.names,
         sh_names=nc.shunt_data.names,
@@ -997,9 +997,9 @@ def calc_short_circuit_seq_with_vsc(nc: NumericalCircuit,
             Egen = Ugen + Igen / Ygen[gen_bus]
             I0_linear[gen_bus] += Ygen[gen_bus] * Egen
 
-        for vsc_i in range(len(nc.vsc_data.control1_int)):
-            nc.vsc_data.control1_int[vsc_i] = ConverterControlType.Fault1.idx()
-            nc.vsc_data.control2_int[vsc_i] = ConverterControlType.Fault2.idx()
+        for vsc_i in range(len(nc.converter_data.control1_int)):
+            nc.converter_data.control1_int[vsc_i] = ConverterControlType.Fault1.idx()
+            nc.converter_data.control2_int[vsc_i] = ConverterControlType.Fault2.idx()
 
         if len(indices.vd) > 0:
 
@@ -1046,7 +1046,7 @@ def calc_short_circuit_seq_with_vsc(nc: NumericalCircuit,
                 b_idx=island.bus_data.original_idx,
                 br_idx=island.passive_branch_data.original_idx,
                 hvdc_idx=island.hvdc_data.original_idx,
-                vsc_idx=island.vsc_data.original_idx
+                vsc_idx=island.converter_data.original_idx
             )
 
         else:
@@ -1062,7 +1062,7 @@ def calc_short_circuit_seq_with_vsc(nc: NumericalCircuit,
         bus_names=nc.bus_data.names,
         branch_names=nc.passive_branch_data.names,
         hvdc_names=nc.hvdc_data.names,
-        vsc_names=nc.vsc_data.names,
+        vsc_names=nc.converter_data.names,
         sc_names=np.array(["SC"]),
         bus_types=nc.bus_data.bus_types,
         area_names=None

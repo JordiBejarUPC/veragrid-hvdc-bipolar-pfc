@@ -2263,6 +2263,108 @@ class ConverterControlType(str, Enum):
         return list(enum_item.value for enum_item in cls)
 
 
+class LccControlType(str, Enum):
+    """Steady-state control applied to an LCC station."""
+
+    DcVoltage = ("DC voltage", 1)
+    DcCurrent = ("DC current", 2)
+    DcPower = ("DC power", 3)
+    FiringAngle = ("Firing angle", 4)
+    ExtinctionAngle = ("Extinction angle", 5)
+
+    def __new__(cls: type, value: str, code: int) -> "LccControlType":
+        """Create a named control with a stable numerical compiler code.
+
+        :param value: Display and serialization name.
+        :param code: Numerical control code.
+        :return: Enum member.
+        """
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj.code = code
+        return obj
+
+    def idx(self) -> int:
+        """Return the numerical control code.
+
+        :return: Stable compiler code.
+        """
+        return self.code
+
+    def __str__(self) -> str:
+        """Return the user-facing control name.
+
+        :return: Control name.
+        """
+        return self.value
+
+
+class LccOperatingMode(str, Enum):
+    """Converter bridge orientation relative to the DC grid."""
+
+    Rectifier = ("Rectifier", 1)
+    Inverter = ("Inverter", -1)
+
+    def __new__(cls: type, value: str, code: int) -> "LccOperatingMode":
+        """Create an operation mode with its bridge-voltage orientation.
+
+        :param value: Display and serialization name.
+        :param code: Bridge orientation.
+        :return: Enum member.
+        """
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj.code = code
+        return obj
+
+    def idx(self) -> int:
+        """Return the bridge-voltage orientation.
+
+        :return: One for rectifier or minus one for inverter.
+        """
+        return self.code
+
+    def __str__(self) -> str:
+        """Return the user-facing operation name.
+
+        :return: Operation name.
+        """
+        return self.value
+
+
+class LccPole(str, Enum):
+    """DC pole connected to the active LCC bridge terminal."""
+
+    Positive = ("Positive", 1)
+    Negative = ("Negative", -1)
+
+    def __new__(cls: type, value: str, code: int) -> "LccPole":
+        """Create a named pole with its voltage sign.
+
+        :param value: Display and serialization name.
+        :param code: Pole sign.
+        :return: Enum member.
+        """
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj.code = code
+        return obj
+
+    def idx(self) -> int:
+        """Return the pole sign.
+
+        :return: One for positive or minus one for negative.
+        """
+        return self.code
+
+    def __str__(self) -> str:
+        """Return the user-facing pole name.
+
+        :return: Pole name.
+        """
+        return self.value
+
+
 class ValveEmtType(Enum):
     """
     Enumeration of EMT valve physical types.
@@ -3046,6 +3148,7 @@ class DeviceType(Enum):
     HVDCLineDevice = 'HVDC Line'
     DCLineDevice = 'DC line'
     VscDevice = 'VSC'
+    LccDevice = 'LCC'
     BatteryDevice = 'Battery'
     LoadDevice = 'Load'
     CurrentInjectionDevice = 'Current injection'
@@ -4118,6 +4221,17 @@ class ResultTypes(Enum):
     VscPdc = 'Vsc Pdc'
     VscVdc = 'Vsc Vdc'
     VscLoading = 'Vsc loading'
+    LccLosses = 'LCC losses'
+    LccPowerFromPositive = 'LCC power "from" positive pole'
+    LccPowerFromNegative = 'LCC power "from" negative pole'
+    LccPdc = 'LCC Pdc'
+    LccVdc = 'LCC Vdc'
+    LccPowerTo = 'LCC power "to"'
+    LccLoading = 'LCC loading'
+    LccFiringAngle = 'LCC firing angle'
+    LccOverlapAngle = 'LCC overlap angle'
+    LccExtinctionAngle = 'LCC extinction angle'
+    LccTransformerTap = 'LCC transformer tap'
 
     VscPowerTo = 'Vsc power "to"'
     VscPowerToA = 'Vsc power "to" A'
@@ -4500,6 +4614,7 @@ class ResultTypes(Enum):
     BranchResults = 'Branch'
     HvdcResults = 'Hvdc'
     VscResults = 'Vsc'
+    LccResults = 'LCC'
     AreaResults = 'Area'
     ZoneResults = 'Zone'
     SubstationResults = 'Substation'

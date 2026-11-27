@@ -40,6 +40,7 @@ BRANCH_TYPES = Union[
     Transformer2W,
     HvdcLine,
     VSC,
+    LCC,
     UPFC,
     Winding,
     Switch,

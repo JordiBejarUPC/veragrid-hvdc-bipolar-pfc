@@ -6,8 +6,9 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
-from VeraGridEngine.Devices.Branches.vsc import VSC
-from VeraGridEngine.enumerations import ConverterControlType
+from VeraGridEngine.Devices.Branches.lcc import LCC
+from VeraGridEngine.Devices.Injections.shunt import Shunt
+from VeraGridEngine.enumerations import LccControlType, LccOperatingMode, LccPole
 from VeraGridEngine.IO.raw.psse_circuit import PsseCircuit
 from VeraGridEngine.IO.raw.versioned.base.multi_terminal_dc import RawMultiTerminalDCConverter, RawMultiTerminalDCBus, RawMultiTerminalDCLink
 
@@ -40,7 +41,8 @@ def map_multi_terminal_networks(circuit: PsseCircuit, grid: MultiCircuit, buses:
         raw_converters: list[RawMultiTerminalDCConverter] = [item for item in circuit.multi_terminal_dc_converters if item.NAME == network.NAME]
         dc_records: list[dict[str, Any]] = [dict(record_index=item.IDC, name=item.DCNAME,
                                                  candidate_voltage_kv=item.saved_voltage_kv,
-                                                 grounding_resistance=item.RGRND) for item in raw_buses]
+                                                 grounding_resistance=item.RGRND, second_bus=item.IDC2,
+                                                 ac_bus=item.IB) for item in raw_buses]
         names: dict[int, str] = {item.IDC: item.DCNAME for item in raw_buses}
         lines: list[dict[str, Any]] = [dict(record_index=index, from_dc_bus_index=item.IDC, to_dc_bus_index=item.JDC,
                                            from_dc_bus_name=names.get(item.IDC, ""),
@@ -48,16 +50,11 @@ def map_multi_terminal_networks(circuit: PsseCircuit, grid: MultiCircuit, buses:
                                            resistance_ohm=item.RDC, inductance_mh=item.LDC)
                                        for index, item in enumerate(raw_lines, start=1)]
         converters: list[dict[str, Any]] = list()
-        unsaved_q: int = 0
         for item in raw_converters:
             linked_buses: list[int] = [bus.IDC for bus in raw_buses if bus.IB == item.IB and item.IB != 0]
             dc_index: int | None = item.saved_dc_bus_index
             if dc_index is None and len(linked_buses) == 1:
                 dc_index = linked_buses[0]
-            else:
-                pass
-            if item.saved_q_mvar is None:
-                unsaved_q += 1
             else:
                 pass
             converters.append(dict(bus=item.IB, stored_dc_bus_index=dc_index, stored_control_code=item.CNVCOD,
@@ -73,14 +70,15 @@ def map_multi_terminal_networks(circuit: PsseCircuit, grid: MultiCircuit, buses:
         if (len(dc_records) != network.NDCBS
                 or len(lines) != network.NDCLN or len(converters) != network.NCONV):
             logger.add_error("Multi-terminal DC topology is incomplete; network not converted", device=network.NAME)
-        elif network.VCONVN != 0 or any(item.IDC2 != 0 for item in raw_buses):
-            logger.add_error("Multi-terminal DC negative-pole topology is not decoded; network not converted", device=network.NAME)
         elif network.MDC not in (1, 2):
             logger.add_error("Multi-terminal DC network control mode is unsupported; network not converted",
                              device=network.NAME, value=network.MDC)
         else:
             indices: set[int] = {item["record_index"] for item in dc_records}
             voltage_controllers: list[dict[str, Any]] = [item for item in converters if item.get("setpoint_unit") == "kV"]
+            positive_controllers: list[dict[str, Any]] = [item for item in voltage_controllers if item["stored_control_code"] >= 0]
+            negative_controllers: list[dict[str, Any]] = [item for item in voltage_controllers if item["stored_control_code"] < 0]
+            negative_present: bool = any(item["stored_control_code"] < 0 for item in converters)
             ac_buses: list[Bus] = list()
             missing_terminal: bool = False
             fallback_count: int = 0
@@ -113,18 +111,35 @@ def map_multi_terminal_networks(circuit: PsseCircuit, grid: MultiCircuit, buses:
                                     and math.isfinite(item["resistance_ohm"]) and item["resistance_ohm"] > 0
                                     for item in lines)
             valid_converters: bool = all(item.get("stored_dc_bus_index") in indices
-                                         and item.get("stored_control_code", -1) >= 0
-                                         and all(math.isfinite(item[key]) for key in
-                                                 ("setpoint", "active_power_mw", "reactive_power_mvar"))
+                                         and math.isfinite(item["setpoint"])
                                          for item in converters)
+            valid_returns: bool = all(item["second_bus"] == 0 or
+                                      (item["second_bus"] in indices and item["second_bus"] != item["record_index"])
+                                      for item in dc_records if item["ac_bus"] != 0)
+            return_indices: set[int] = {item["second_bus"] for item in dc_records
+                                        if item["ac_bus"] != 0 and item["second_bus"] != 0}
+            valid_returns = (valid_returns and all(item["ac_bus"] == 0 and
+                             math.isfinite(item["grounding_resistance"]) and item["grounding_resistance"] >= 0
+                             for item in dc_records if item["record_index"] in return_indices))
+            valid_parameters: bool = all(item.N > 0 and item.XC > 0.0 and item.RC >= 0.0
+                                         and item.EBAS > 0.0 and item.TR > 0.0 and item.TAP > 0.0
+                                         and math.isfinite(item.DCPF) and item.DCPF >= 0.0
+                                         and math.isfinite(item.MARG) and 0.0 <= item.MARG <= 1.0
+                                         for item in raw_converters)
             reachable: set[int] = set()
-            if valid_lines and valid_converters and len(voltage_controllers) == 1:
+            if valid_lines and valid_converters and valid_returns and positive_controllers:
                 # Reject disconnected DC islands, which would lack a voltage reference.
                 adjacency: dict[int, list[int]] = {index: list() for index in indices}
                 for item in lines:
                     adjacency[item["from_dc_bus_index"]].append(item["to_dc_bus_index"])
                     adjacency[item["to_dc_bus_index"]].append(item["from_dc_bus_index"])
-                pending: list[int] = [voltage_controllers[0]["stored_dc_bus_index"]]
+                for item in dc_records:
+                    if item["ac_bus"] != 0 and item["second_bus"] != 0:
+                        adjacency[item["record_index"]].append(item["second_bus"])
+                        adjacency[item["second_bus"]].append(item["record_index"])
+                    else:
+                        pass
+                pending: list[int] = [positive_controllers[0]["stored_dc_bus_index"]]
                 while pending:
                     current: int = pending.pop()
                     if current not in reachable and current in adjacency:
@@ -134,27 +149,53 @@ def map_multi_terminal_networks(circuit: PsseCircuit, grid: MultiCircuit, buses:
                         pass
             else:
                 pass
-            if (len(indices) != len(dc_records) or not valid_lines or not valid_converters or missing_terminal
-                    or len(voltage_controllers) != 1 or voltage_controllers[0]["setpoint"] <= 0
+            if (len(indices) != len(dc_records) or not valid_lines or not valid_converters or not valid_parameters or not valid_returns or missing_terminal
+                    or any(not math.isfinite(bus.Vnom) or bus.Vnom <= 0 for bus in ac_buses)
+                    or len(positive_controllers) != 1 or positive_controllers[0]["setpoint"] <= 0
+                    or (negative_present and (len(negative_controllers) != 1 or negative_controllers[0]["setpoint"] >= 0))
+                    or (not negative_present and len(negative_controllers) != 0)
                     or reachable != indices
+                    or not math.isfinite(network.VCMOD) or network.VCMOD < 0.0
                     or not math.isfinite(circuit.SBASE) or circuit.SBASE <= 0):
                 logger.add_error("Multi-terminal DC topology or controls cannot be validated; network not converted",
                                  device=network.NAME)
             else:
                 # The PSS/E voltage-controlling station supplies the common DC voltage base.
-                voltage_base: float = voltage_controllers[0]["setpoint"]
+                voltage_base: float = positive_controllers[0]["setpoint"]
                 impedance_base: float = voltage_base * voltage_base / circuit.SBASE
                 dc_buses: dict[int, Bus] = dict()
+                pole_signs: dict[int, int] = {item["stored_dc_bus_index"]:
+                                               (-1 if item["stored_control_code"] < 0 else 1)
+                                               for item in converters}
+                for iteration in range(len(dc_records)):
+                    for item in lines:
+                        from_index: int = item["from_dc_bus_index"]
+                        to_index: int = item["to_dc_bus_index"]
+                        if from_index in pole_signs and to_index not in pole_signs:
+                            pole_signs[to_index] = pole_signs[from_index]
+                        elif to_index in pole_signs and from_index not in pole_signs:
+                            pole_signs[from_index] = pole_signs[to_index]
+                        else:
+                            pass
                 for item in dc_records:
                     saved_voltage: float | None = item.get("candidate_voltage_kv", None)
                     initial_voltage: float = (saved_voltage / voltage_base
                                               if saved_voltage is not None and math.isfinite(saved_voltage)
                                               and saved_voltage > 0 else 1.0)
+                    grounded: bool = item["record_index"] in return_indices and item["grounding_resistance"] == 0.0
                     dc_bus: Bus = Bus(name=f"{network.NAME} / {item['name']}",
                                       code=f"SAV-MTDC:{network.NAME}:{item['record_index']}",
-                                      Vnom=voltage_base, Vm0=initial_voltage, is_dc=True)
+                                      Vnom=voltage_base, Vm0=1e-8 if grounded else initial_voltage,
+                                      Va0=math.pi if pole_signs.get(item["record_index"], 1) < 0 else 0.0,
+                                      is_dc=True, is_grounded=grounded)
                     grid.add_bus(dc_bus)
                     dc_buses[item["record_index"]] = dc_bus
+                    if item["record_index"] in return_indices and item["grounding_resistance"] > 0:
+                        grounding: Shunt = Shunt(name=f"{network.NAME} / {item['name']} ground",
+                                                  G=voltage_base ** 2 / item["grounding_resistance"])
+                        grid.add_shunt(dc_bus, grounding)
+                    else:
+                        pass
                 for item in lines:
                     line: DcLine = DcLine(name=f"{network.NAME} / {item['from_dc_bus_name']}–{item['to_dc_bus_name']} {item['circuit_id']}",
                                           code=f"SAV-MTDC:{network.NAME}:line:{item['record_index']}",
@@ -163,45 +204,45 @@ def map_multi_terminal_networks(circuit: PsseCircuit, grid: MultiCircuit, buses:
                                           r=item["resistance_ohm"] / impedance_base)
                     line.comment = f"SAV multi-terminal DC line; inductance {item['inductance_mh']} mH"
                     grid.add_dc_line(line)
-                current_mode_count: int = 0
                 for index, item in enumerate(converters):
+                    source: RawMultiTerminalDCConverter = raw_converters[index]
+                    raw_dc: RawMultiTerminalDCBus = next(bus for bus in raw_buses if bus.IDC == item["stored_dc_bus_index"])
                     if item["setpoint_unit"] == "kV":
-                        control: ConverterControlType = ConverterControlType.Vm_dc
-                        control_value: float = item["setpoint"] / voltage_base
+                        control: LccControlType = LccControlType.DcVoltage
+                        control_value: float = item["setpoint"]
+                        operation: LccOperatingMode = LccOperatingMode.Inverter
                     elif item["setpoint_unit"] == "MW":
-                        control = ConverterControlType.Pac
+                        control = LccControlType.DcPower
                         control_value = item["setpoint"]
+                        operation = LccOperatingMode.Rectifier if control_value >= 0 else LccOperatingMode.Inverter
                     else:
-                        # VeraGrid has no equivalent DC-current control; retain the saved AC power.
-                        control = ConverterControlType.Pac
-                        control_value = item["active_power_mw"]
-                        current_mode_count += 1
-                    converter: VSC = VSC(name=f"{network.NAME} / converter {index + 1}",
+                        control = LccControlType.DcCurrent
+                        control_value = abs(item["setpoint"]) / 1000.0
+                        operation = LccOperatingMode.Rectifier if item["setpoint"] >= 0 else LccOperatingMode.Inverter
+                    converter: LCC = LCC(name=f"{network.NAME} / converter {index + 1}",
                                          code=f"SAV-MTDC:{network.NAME}:converter:{index + 1}",
                                          bus_from=dc_buses[item["stored_dc_bus_index"]], bus_to=ac_buses[index],
-                                         active=True,
-                                         # SAV LCC fields have no validated mapping to VSC loss coefficients.
-                                         alpha1=0.0, alpha2=0.0, alpha3=0.0,
-                                         control1=control, control1_val=control_value,
-                                         control2=ConverterControlType.Qac, control2_val=item["reactive_power_mvar"])
-                    converter.comment = (f"SAV LCC equivalent; control code {item['stored_control_code']}, "
-                                         f"bridges {item['bridges']}, tap {item['tap_pu']}, "
-                                         f"angle limits {item['min_angle_degrees']}–{item['max_angle_degrees']} deg")
-                    grid.add_vsc(converter)
-                logger.add_warning("Multi-terminal LCC controls approximated by VSC controls with saved reactive power",
-                                   device=network.NAME, value=len(converters))
-                if unsaved_q:
-                    logger.add_warning("Multi-terminal converter reactive power is not available; zero assumed",
-                                       device=network.NAME, value=unsaved_q)
-                else:
-                    pass
-                logger.add_warning("LCC-to-VSC loss coefficients are not established; converter losses set to zero",
-                                   device=network.NAME, value=len(converters))
+                                         bus_dc_n=dc_buses[raw_dc.IDC2] if raw_dc.IDC2 != 0 else None,
+                                         active=True, bridges=source.N,
+                                         commutation_resistance=source.RC, commutation_reactance=source.XC,
+                                         transformer_ratio=source.EBAS * source.TR / ac_buses[index].Vnom,
+                                         transformer_tap=source.TAP, tap_min=source.TPMN, tap_max=source.TPMX,
+                                         tap_step=source.TSTP, angle_min=source.ANGMN, angle_max=source.ANGMX,
+                                         operating_mode=operation, pole=LccPole.Negative if source.CNVCOD < 0 else LccPole.Positive,
+                                         lcc_control=control, control_setpoint=control_value,
+                                         dc_control_group=f"PSS/E MTDC:{network.NAME}",
+                                         dc_mode_switch_voltage=network.VCMOD if network.MDC == 1 else 0.0,
+                                         dc_scheduled_voltage=abs(negative_controllers[0]["setpoint"])
+                                         if source.CNVCOD < 0 else positive_controllers[0]["setpoint"],
+                                         dc_participation=source.DCPF, dc_margin=source.MARG)
+                    converter.comment = (f"PSS/E multi-terminal LCC; pole code {source.CNVCOD}, "
+                                         f"participation factor {source.DCPF}, rectifier margin {source.MARG}")
+                    grid.add_lcc(converter)
                 logger.add_warning("Multi-terminal DC line status is not decoded; lines assumed in service",
                                    device=network.NAME)
-                if current_mode_count:
-                    logger.add_warning("DC-current-controlled converters use saved active power instead",
-                                       device=network.NAME, value=current_mode_count)
+                if any(item.DCPF != 1.0 or item.MARG != 0.0 for item in raw_converters):
+                    logger.add_warning("PSS/E margin exchange handles one limiting rectifier per pole at a time",
+                                       device=network.NAME)
                 else:
                     pass
                 if fallback_count:
@@ -211,11 +252,6 @@ def map_multi_terminal_networks(circuit: PsseCircuit, grid: MultiCircuit, buses:
                     pass
                 if any(item.get("inductance_mh", 0.0) != 0.0 for item in lines):
                     logger.add_warning("DC line inductance is retained in comments but not applied to the static model",
-                                       device=network.NAME)
-                else:
-                    pass
-                if any(item.get("grounding_resistance", 0.0) != 0.0 for item in dc_records):
-                    logger.add_warning("Multi-terminal DC bus grounding resistance is not represented",
                                        device=network.NAME)
                 else:
                     pass

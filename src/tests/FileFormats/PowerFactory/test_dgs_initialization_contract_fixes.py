@@ -15,7 +15,7 @@ import math
 import numpy as np
 import pytest
 
-from VeraGridEngine.DataStructures.vsc_data import VscData
+from VeraGridEngine.DataStructures.converter_data import ConverterData
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Substation.bus import Bus
@@ -67,7 +67,7 @@ def test_native_equipment_initialization_replaces_connected_controller_defaults(
 
 
 def test_sliced_vsc_uses_local_converter_and_negative_pole_indices():
-    source = VscData(nelm=3, nbus=6)
+    source = ConverterData(nelm=3, nbus=6)
     source.F[:] = [1, 1, 3]
     source.T[:] = [3, 3, 5]
     source.F_dcn[:] = [-1, 3, 1]

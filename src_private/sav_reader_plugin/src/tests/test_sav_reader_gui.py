@@ -3,13 +3,15 @@
 from pathlib import Path
 from copy import deepcopy
 import sys
+import numpy as np
 import pytest
 from PySide6 import QtCore, QtWidgets
 from VeraGrid.Gui.general_dialogues import LogsDialogue
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.raw.raw_parser_writer import read_raw
-from VeraGridEngine.enumerations import ConverterControlType, GeneratorControlMode, GeneratorType
+from VeraGridEngine.enumerations import LccControlType, GeneratorControlMode, GeneratorType
 from VeraGridEngine.IO.raw.multi_terminal_dc_to_veragrid import map_multi_terminal_networks
+from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.lcc_bridge import lcc_bridge_residual
 import VeraGridEngine.api as gce
 from VeraGridEngine.basic_structures import Logger
 
@@ -17,6 +19,37 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sav_reader_plugin.extract_sav import sav_to_raw_circuit
 from sav_reader_plugin.main import SavReaderWindow
 from sav_reader_plugin.sav_mapping import SavCircuit, SavMultiTerminalDc, SavThreeWindingTransformer, sav_to_veragrid
+
+
+def test_saved_lcc_bridge_operating_points() -> None:
+    """Compare all four lossless LCC bridges with saved PSS/E operating points.
+
+    :return: None.
+    """
+    source: Path = Path.home() / "Descargas/sav_hack/PSSE35/35.5/EXAMPLE/sample.sav"
+    if not source.is_file():
+        pytest.skip("PSS/E reference example is not available")
+    else:
+        circuit: SavCircuit = sav_to_raw_circuit(source, Logger())
+    buses = {bus.I: bus for bus in circuit.buses}
+    dc_buses = {bus.IDC: bus for bus in circuit.multi_terminal_dc_buses}
+    assert len(circuit.multi_terminal_dc_converters) == 4
+    for converter in circuit.multi_terminal_dc_converters:
+        assert converter.RC == 0.0
+        assert converter.saved_dc_bus_index is not None
+        assert converter.saved_p_mw is not None and converter.saved_q_mvar is not None
+        dc_bus = dc_buses[converter.saved_dc_bus_index]
+        assert dc_bus.saved_voltage_kv is not None
+        voltage_ac: float = buses[converter.IB].VM * converter.EBAS * converter.TR / converter.TAP
+        voltage_dc: float = np.sign(converter.saved_p_mw) * dc_bus.saved_voltage_kv
+        current: float = abs(converter.saved_p_mw) / dc_bus.saved_voltage_kv
+        cosine: float = ((voltage_dc / converter.N + 3.0 / np.pi * converter.XC * current)
+                         / (3.0 * np.sqrt(2.0) / np.pi * voltage_ac))
+        firing: float = np.arccos(cosine)
+        overlap: float = np.arccos(cosine - np.sqrt(2.0) * converter.XC * current / voltage_ac) - firing
+        residual: np.ndarray = lcc_bridge_residual(voltage_ac, voltage_dc, current, firing, overlap,
+                                                   converter.saved_q_mvar, converter.XC, converter.N)
+        np.testing.assert_allclose(residual, 0.0, atol=0.002)
 
 
 class ImportHost(QtWidgets.QWidget):
@@ -225,9 +258,9 @@ def test_node_breaker_equipment() -> None:
     assert len(grid.transformers3w) == 4 and len(grid.switch_devices) >= 363
     machine = next(item for item in grid.generators if item.code == "9154_1")
     assert machine.bus.code == "9154:18"
-    converter = next(item for item in grid.vsc_devices if item.code == "SAV-MTDC:MULTERM_DC_1:converter:3")
+    converter = next(item for item in grid.lcc_devices if item.code == "SAV-MTDC:MULTERM_DC_1:converter:3")
     assert converter.bus_to.code == "212:3"
-    assert converter.control1 == ConverterControlType.Vm_dc
+    assert converter.lcc_control == LccControlType.DcVoltage
 
 
 def test_multi_terminal_dc_operating_point(tmp_path: Path) -> None:
@@ -244,16 +277,17 @@ def test_multi_terminal_dc_operating_point(tmp_path: Path) -> None:
     raw = sav_to_raw_circuit(source, logger)
     grid: MultiCircuit = MultiCircuit(Sbase=raw.SBASE)
     ac_buses: dict[str, gce.Bus] = dict()
+    raw_buses = {bus.I: bus for bus in raw.buses}
     for number in (212, 213, 401, 402):
-        bus: gce.Bus = gce.Bus(name=str(number), code=str(number), Vnom=230, is_slack=True)
+        bus: gce.Bus = gce.Bus(name=str(number), code=str(number), Vnom=raw_buses[number].BASKV,
+                               Vm0=raw_buses[number].VM, is_slack=True)
         grid.add_bus(bus)
         ac_buses[bus.code] = bus
     map_multi_terminal_networks(raw, grid, ac_buses, dict(), logger)
-    assert len(grid.dc_lines) == 4 and len(grid.vsc_devices) == 4
-    assert all(converter.alpha1 == converter.alpha2 == converter.alpha3 == 0.0 for converter in grid.vsc_devices)
-    assert any("loss coefficients are not established" in entry.msg for entry in logger.entries)
+    assert len(grid.dc_lines) == 4 and len(grid.lcc_devices) == 4
+    assert all(converter.bridges == 4 for converter in grid.lcc_devices)
     assert all(line.R == pytest.approx(29.0 / 2500.0) for line in grid.dc_lines)
-    assert [converter.control1_val for converter in grid.vsc_devices] == pytest.approx([321.0, 321.0, 1.0, -303.8])
+    assert [converter.control_setpoint for converter in grid.lcc_devices] == pytest.approx([321.0, 321.0, 500.0, -303.8])
     results = gce.power_flow(grid, options=gce.PowerFlowOptions(use_stored_guess=True, max_iter=50))
     assert results.converged
     source_buses = raw.multi_terminal_dc_networks[0].source_record["dc_buses"]
@@ -264,8 +298,8 @@ def test_multi_terminal_dc_operating_point(tmp_path: Path) -> None:
     path: Path = tmp_path / "multi_terminal_dc.veragrid"
     gce.save_file(grid, str(path))
     reopened: MultiCircuit = gce.open_file(str(path))
-    assert len(reopened.dc_lines) == 4 and len(reopened.vsc_devices) == 4
-    assert reopened.vsc_devices[2].control1 == ConverterControlType.Vm_dc
+    assert len(reopened.dc_lines) == 4 and len(reopened.lcc_devices) == 4
+    assert reopened.lcc_devices[2].lcc_control == LccControlType.DcVoltage
     assert reopened.dc_lines[0].R == pytest.approx(29.0 / 2500.0)
 
 

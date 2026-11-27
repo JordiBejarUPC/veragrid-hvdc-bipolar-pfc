@@ -54,6 +54,7 @@ DEV_ICONS_DICT: dict[DeviceType, str] = {
     DeviceType.SeriesReactanceDevice: ":/Icons/icons/reactance.png",
     DeviceType.HVDCLineDevice: ":/Icons/icons/to_hvdc.png",
     DeviceType.VscDevice: ":/Icons/icons/vsc_gray.png",
+    DeviceType.LccDevice: ":/Icons/icons/vsc_gray.png",
     DeviceType.UpfcDevice: ":/Icons/icons/upfc_gray.png",
 
     DeviceType.FluidNodeDevice: ":/Icons/icons/fluid_node.png",

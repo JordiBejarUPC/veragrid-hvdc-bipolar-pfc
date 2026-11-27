@@ -617,10 +617,10 @@ class PfGeneralizedFormulation(PfFormulationTemplate):
 
         # Unknowns -----------------------------------------------------------------------------------------------------
         # Va and Vm are set at the parent
-        self.Pfp_vsc = np.zeros(nc.vsc_data.nelm)
-        self.Pfn_vsc = np.zeros(nc.vsc_data.nelm)
-        self.Pt_vsc = np.zeros(nc.vsc_data.nelm)
-        self.Qt_vsc = np.zeros(nc.vsc_data.nelm)
+        self.Pfp_vsc = np.zeros(nc.converter_data.nelm)
+        self.Pfn_vsc = np.zeros(nc.converter_data.nelm)
+        self.Pt_vsc = np.zeros(nc.converter_data.nelm)
+        self.Qt_vsc = np.zeros(nc.converter_data.nelm)
         self.Pf_hvdc = np.zeros(nc.hvdc_data.nelm)
         self.Qf_hvdc = np.zeros(nc.hvdc_data.nelm)
         self.Pt_hvdc = np.zeros(nc.hvdc_data.nelm)
@@ -789,20 +789,20 @@ class PfGeneralizedFormulation(PfFormulationTemplate):
         vsc_qt_set = list()
 
         # VSC LOOP
-        for k in range(self.nc.vsc_data.nelm):
+        for k in range(self.nc.converter_data.nelm):
 
-            control1 = self.nc.vsc_data.control1_int[k]
-            control2 = self.nc.vsc_data.control2_int[k]
+            control1 = self.nc.converter_data.control1_int[k]
+            control2 = self.nc.converter_data.control2_int[k]
             assert control1 != control2, f"VSC control types must be different for VSC indexed at {k}"
 
-            control1_magnitude = self.nc.vsc_data.control1_val[k]
-            control2_magnitude = self.nc.vsc_data.control2_val[k]
+            control1_magnitude = self.nc.converter_data.control1_val[k]
+            control2_magnitude = self.nc.converter_data.control2_val[k]
 
-            control1_bus_device = self.nc.vsc_data.control1_bus_idx[k]
-            control2_bus_device = self.nc.vsc_data.control2_bus_idx[k]
+            control1_bus_device = self.nc.converter_data.control1_bus_idx[k]
+            control2_bus_device = self.nc.converter_data.control2_bus_idx[k]
 
-            control1_branch_device = self.nc.vsc_data.control1_branch_idx[k]
-            control2_branch_device = self.nc.vsc_data.control2_branch_idx[k]
+            control1_branch_device = self.nc.converter_data.control1_branch_idx[k]
+            control2_branch_device = self.nc.converter_data.control2_branch_idx[k]
 
             """    
 
@@ -1397,16 +1397,16 @@ class PfGeneralizedFormulation(PfFormulationTemplate):
         # VSC ----------------------------------------------------------------------------------------------------------
         tm[3] = time.time()
 
-        T_vsc = self.nc.vsc_data.T
+        T_vsc = self.nc.converter_data.T
         It = np.sqrt(Pt_vsc_ * Pt_vsc_ + Qt_vsc_ * Qt_vsc_) / Vm_[T_vsc]
         It2 = It * It
-        PLoss_IEC = (self.nc.vsc_data.alpha3 * It2
-                     + self.nc.vsc_data.alpha2 * It
-                     + self.nc.vsc_data.alpha1)
+        PLoss_IEC = (self.nc.converter_data.alpha3 * It2
+                     + self.nc.converter_data.alpha2 * It
+                     + self.nc.converter_data.alpha1)
 
         loss_vsc = PLoss_IEC - Pt_vsc_ - Pfp_vsc_
         St_vsc = make_complex(Pt_vsc_, Qt_vsc_)
-        # Scalc_vsc = Pfp_vsc_ @ self.nc.vsc_data.Cf + St_vsc @ self.nc.vsc_data.Ct
+        # Scalc_vsc = Pfp_vsc_ @ self.nc.converter_data.Cf + St_vsc @ self.nc.converter_data.Ct
 
         # HVDC ---------------------------------------------------------------------------------------------------------
         tm[4] = time.time()
@@ -1436,8 +1436,8 @@ class PfGeneralizedFormulation(PfFormulationTemplate):
             T_hvdc=self.nc.hvdc_data.T,
             Sf_hvdc=Sf_hvdc,
             St_hvdc=St_hvdc,
-            F_vsc=self.nc.vsc_data.F,
-            T_vsc=self.nc.vsc_data.T,
+            F_vsc=self.nc.converter_data.F,
+            T_vsc=self.nc.converter_data.T,
             Pfp_vsc=Pfp_vsc_,
             St_vsc=St_vsc)
         Scalc_ = Scalc_active + Scalc_passive
@@ -1781,12 +1781,12 @@ class PfGeneralizedFormulation(PfFormulationTemplate):
                         vtap_t=self.nc.passive_branch_data.virtual_tap_t).imag
 
         # VSC ----------------------------------------------------------------------------------------------------------
-        T_vsc = self.nc.vsc_data.T
+        T_vsc = self.nc.converter_data.T
         It = np.sqrt(self.Pt_vsc * self.Pt_vsc + self.Qt_vsc * self.Qt_vsc) / self.Vm[T_vsc]
         It2 = It * It
-        PLoss_IEC = (self.nc.vsc_data.alpha3 * It2
-                     + self.nc.vsc_data.alpha2 * It
-                     + self.nc.vsc_data.alpha1)
+        PLoss_IEC = (self.nc.converter_data.alpha3 * It2
+                     + self.nc.converter_data.alpha2 * It
+                     + self.nc.converter_data.alpha1)
 
         dloss_vsc = PLoss_IEC - self.Pt_vsc - self.Pfp_vsc
         St_vsc = make_complex(self.Pt_vsc, self.Qt_vsc)
@@ -1814,8 +1814,8 @@ class PfGeneralizedFormulation(PfFormulationTemplate):
             T_hvdc=self.nc.hvdc_data.T,
             Sf_hvdc=Sf_hvdc,
             St_hvdc=St_hvdc,
-            F_vsc=self.nc.vsc_data.F,
-            T_vsc=self.nc.vsc_data.T,
+            F_vsc=self.nc.converter_data.F,
+            T_vsc=self.nc.converter_data.T,
             Pfp_vsc=self.Pfp_vsc,
             St_vsc=St_vsc)
 
@@ -1869,12 +1869,12 @@ class PfGeneralizedFormulation(PfFormulationTemplate):
             J_sym = adv_jacobian(
                 nbus=self.nc.nbus,
                 nbr=self.nc.nbr,
-                nvsc=self.nc.vsc_data.nelm,
+                nvsc=self.nc.converter_data.nelm,
                 nhvdc=nhvdc,
                 F=self.nc.passive_branch_data.F,
                 T=self.nc.passive_branch_data.T,
-                F_vsc=self.nc.vsc_data.F,
-                T_vsc=self.nc.vsc_data.T,
+                F_vsc=self.nc.converter_data.F,
+                T_vsc=self.nc.converter_data.T,
                 F_hvdc=self.nc.hvdc_data.F,
                 T_hvdc=self.nc.hvdc_data.T,
                 tap_angles=tap_angles,
@@ -1899,9 +1899,9 @@ class PfGeneralizedFormulation(PfFormulationTemplate):
                 u_vsc_qt=self.u_vsc_qt,
 
                 # VSC Params
-                alpha1=self.nc.vsc_data.alpha1,
-                alpha2=self.nc.vsc_data.alpha2,
-                alpha3=self.nc.vsc_data.alpha3,
+                alpha1=self.nc.converter_data.alpha1,
+                alpha2=self.nc.converter_data.alpha2,
+                alpha3=self.nc.converter_data.alpha3,
 
                 # HVDC Params
                 hvdc_r=hvdc_r_pu,
@@ -1965,7 +1965,7 @@ class PfGeneralizedFormulation(PfFormulationTemplate):
 
         rows = [f'dP_{i}' for i in self.i_k_p]
         rows += [f'dQ_{i}' for i in self.i_k_q]
-        rows += [f'dloss_vsc_{i}' for i in range(self.nc.vsc_data.nelm)]
+        rows += [f'dloss_vsc_{i}' for i in range(self.nc.converter_data.nelm)]
         rows += [f'dloss_hvdc_{i}' for i in range(self.nc.hvdc_data.nelm)]
         rows += [f'dinj_hvdc_{i}' for i in range(self.nc.hvdc_data.nelm)]
 
@@ -2005,9 +2005,9 @@ class PfGeneralizedFormulation(PfFormulationTemplate):
         Pfp_vsc = self.Pfp_vsc * self.nc.Sbase
         Pfn_vsc = self.Pfn_vsc * self.nc.Sbase
         St_vsc = make_complex(self.Pt_vsc, self.Qt_vsc) * self.nc.Sbase
-        If_vsc = self.Pfp_vsc / self.Vm[self.nc.vsc_data.F]
-        It_vsc = St_vsc / self.Vm[self.nc.vsc_data.T]
-        loading_vsc = np.abs(St_vsc) / (self.nc.vsc_data.rates + 1e-20)
+        If_vsc = self.Pfp_vsc / self.Vm[self.nc.converter_data.F]
+        It_vsc = St_vsc / self.Vm[self.nc.converter_data.T]
+        loading_vsc = np.abs(St_vsc) / (self.nc.converter_data.rates + 1e-20)
         losses_vsc = Pfp_vsc + St_vsc.real
 
         # HVDC ---------------------------------------------------------------------------------------------------------
@@ -2029,8 +2029,8 @@ class PfGeneralizedFormulation(PfFormulationTemplate):
             T_hvdc=self.nc.hvdc_data.T,
             Sf_hvdc=Sf_hvdc,
             St_hvdc=St_hvdc,
-            F_vsc=self.nc.vsc_data.F,
-            T_vsc=self.nc.vsc_data.T,
+            F_vsc=self.nc.converter_data.F,
+            T_vsc=self.nc.converter_data.T,
             Pfp_vsc=self.Pfp_vsc,
             St_vsc=St_vsc
         )

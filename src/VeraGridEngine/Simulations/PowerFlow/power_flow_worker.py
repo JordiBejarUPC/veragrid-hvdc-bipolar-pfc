@@ -820,7 +820,8 @@ def __multi_island_pf_nc_complete_support(nc: NumericalCircuit,
         bus_names=nc.bus_data.names,
         branch_names=nc.passive_branch_data.names,
         hvdc_names=nc.hvdc_data.names,
-        vsc_names=nc.vsc_data.names,
+        vsc_names=nc.converter_data.names,
+        converter_is_lcc=(nc.converter_data.lcc_mode != 0).astype(int),
         gen_names=nc.generator_data.names,
         batt_names=nc.battery_data.names,
         sh_names=nc.shunt_data.names,
@@ -864,7 +865,7 @@ def __multi_island_pf_nc_complete_support(nc: NumericalCircuit,
                 b_idx=island.bus_data.original_idx,
                 br_idx=island.passive_branch_data.original_idx,
                 hvdc_idx=island.hvdc_data.original_idx,
-                vsc_idx=island.vsc_data.original_idx,
+                vsc_idx=island.converter_data.original_idx,
                 bus_types=island.bus_data.bus_types,
             )
             results.convergence_reports.append(report)
@@ -912,7 +913,8 @@ def __multi_island_pf_nc_limited_support(nc: NumericalCircuit,
         bus_names=nc.bus_data.names,
         branch_names=nc.passive_branch_data.names,
         hvdc_names=nc.hvdc_data.names,
-        vsc_names=nc.vsc_data.names,
+        vsc_names=nc.converter_data.names,
+        converter_is_lcc=(nc.converter_data.lcc_mode != 0).astype(int),
         gen_names=nc.generator_data.names,
         batt_names=nc.battery_data.names,
         sh_names=nc.shunt_data.names,
@@ -964,7 +966,7 @@ def __multi_island_pf_nc_limited_support(nc: NumericalCircuit,
                 b_idx=island.bus_data.original_idx,
                 br_idx=island.passive_branch_data.original_idx,
                 hvdc_idx=island.hvdc_data.original_idx,
-                vsc_idx=island.vsc_data.original_idx,
+                vsc_idx=island.converter_data.original_idx,
                 bus_types=island.bus_data.bus_types,
             )
             results.convergence_reports.append(report)
@@ -999,6 +1001,14 @@ def multi_island_pf_nc(nc: NumericalCircuit,
     """
     if logger is None:
         logger = Logger()
+
+    has_lcc: bool = bool(np.any(nc.converter_data.active & (nc.converter_data.lcc_mode != 0)))
+    if has_lcc and options.solver_type != SolverType.NR:
+        raise ValueError("LCC stations currently require the Newton-Raphson power flow")
+    elif has_lcc and options.initialize_angles:
+        raise ValueError("Linear angle initialization does not support LCC stations")
+    else:
+        pass
 
     if options.initialize_angles and options.solver_type not in [SolverType.Linear,
                                                                  SolverType.LACPF,
@@ -1042,7 +1052,7 @@ def multi_island_pf_nc(nc: NumericalCircuit,
     )
     sharing_sources, _, _ = build_remote_voltage_sharing(nc)
     has_remote_sharing: bool = len(sharing_sources) > 0
-    if has_static_droop or has_remote_sharing or requires_asynchronous_residual or (nc.active_branch_data.any_pf_control and options.solver_type != SolverType.HELM):
+    if has_lcc or has_static_droop or has_remote_sharing or requires_asynchronous_residual or (nc.active_branch_data.any_pf_control and options.solver_type != SolverType.HELM):
 
         results = __multi_island_pf_nc_complete_support(
             nc=nc,
@@ -1052,7 +1062,7 @@ def multi_island_pf_nc(nc: NumericalCircuit,
             Sbus_input=Sbus_input,
         )
 
-        if not results.converged and not has_static_droop and not has_remote_sharing:
+        if not results.converged and not has_lcc and not has_static_droop and not has_remote_sharing:
             logger.add_warning(
                 msg="Control-aware power flow did not converge; falling back to the "
                     "limited-support solver, which does NOT enforce branch/VSC/HVDC "
@@ -1443,7 +1453,8 @@ def multi_island_pf(multi_circuit: MultiCircuit,
             control_remote_voltage=options.control_remote_voltage,
             logger=logger,
             fill_three_phase=False,
-            consider_grounded_buses=len(multi_circuit.vsc_devices) > 0
+            consider_grounded_buses=len(multi_circuit.vsc_devices) + len(multi_circuit.lcc_devices) > 0,
+            allow_lcc=True
         )
     else:
         nc = numerical_circuit

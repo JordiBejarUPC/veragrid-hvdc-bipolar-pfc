@@ -20,7 +20,11 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls imp
                                                                                      get_reactive_power_control_contributions,
                                                                                      DiscreteShuntControlState,
                                                                                      QvDroopControlState,
-                                                                                     compute_slack_distribution)
+                                                                                     compute_slack_distribution,
+                                                                                     switch_lcc_power_orders,
+                                                                                     redistribute_lcc_orders,
+                                                                                     select_lcc_margin_source,
+                                                                                     select_shared_bus_lcc_margin)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import expand
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop import StaticGeneratorDroop
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop import ShuntDroop
@@ -28,6 +32,8 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import compute_fx_error
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_generalized_formulation import calc_autodiff_jacobian
+from VeraGridEngine.DataStructures.converter_data import ConverterData
+from VeraGridEngine.DataStructures.bus_data import BusData
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (compute_zip_power, compute_power,
                                                                                     compute_current,
                                                                                     polar_to_rect, voltage_q_droop,
@@ -36,8 +42,155 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
                                                                                     voltage_pdc_droop_neg,
                                                                                     compute_asynchronous_generator_q_per_bus)
 from VeraGridEngine.enumerations import (TapPhaseControl, TapModuleControl, HvdcControlType, ConverterControlType,
+                                         LccControlType,
                                          ShuntControlMode, GeneratorType)
 from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, BoolVec, Logger
+
+
+@njit()
+def calculate_lcc_residuals(indices: IntVec,
+                            positive_bus: IntVec,
+                            negative_bus: IntVec,
+                            ac_bus: IntVec,
+                            voltage_base: Vec,
+                            modes: IntVec,
+                            poles: IntVec,
+                            setpoints: Vec,
+                            ratios: Vec,
+                            taps: Vec,
+                            reactance: Vec,
+                            resistance: Vec,
+                            bridges: Vec,
+                            sbase: float,
+                            vm: Vec,
+                            va: Vec,
+                            current: Vec,
+                            reactive: Vec,
+                            alpha: Vec,
+                            overlap: Vec,
+                            original_order: Vec,
+                            margins: Vec,
+                            voltage_rows: IntVec,
+                            current_rows: IntVec,
+                            power_rows: IntVec,
+                            firing_rows: IntVec,
+                            extinction_rows: IntVec,
+                            margin_current_rows: IntVec,
+                            margin_power_rows: IntVec,
+                            control_source: IntVec,
+                            return_rows: IntVec,
+                            source_return_rows: IntVec) -> Tuple[Vec, Vec, Vec, Vec]:
+    """Evaluate the four additional equations of each active LCC station.
+
+    The existing converter equations already provide DC current balance, AC
+    power injections and converter active-power balance.  Here ``I`` is the
+    valve-direction current, ``U`` is the RMS line-to-line valve voltage,
+    ``Vd`` is the positive-to-return DC voltage, ``a`` is the firing angle,
+    ``mu`` is overlap, and ``n`` is the number of series six-pulse bridges.
+    With ``d = mode * pole``, ``I = -d * Ifp * Sbase / Vbase``; consequently
+    the same equations apply to rectifiers, inverters and either DC pole.
+
+    In row groups, the residuals before per-unit scaling are::
+
+        bridge:   d * Vd - n * (3 * sqrt(2) / pi * U * cos(a)
+                                - (3 * X / pi + 2 * R) * I)
+        overlap:  cos(a) - cos(a + mu) - sqrt(2) * X * I / U
+        reactive: Q * Sbase - 3 * n * U**2 / (4 * pi * X)
+                  * (2 * mu + sin(2 * a) - sin(2 * (a + mu)))
+        control:  DC voltage, valve current, DC power, firing angle, or
+                  extinction angle minus its selected target.
+
+    Bridge and voltage-control residuals are divided by the DC voltage base;
+    reactive and power-control residuals by Sbase; and current-control
+    residuals by Sbase / Vbase.  The overlap and angle residuals are already
+    dimensionless.  For a transferred margin control, the control row uses
+    the scheduled current or power of the selected remote rectifier.
+
+    :param indices: Active LCC station indices.
+    :param positive_bus: Active-pole bus indices.
+    :param negative_bus: Return-bus indices, or -1.
+    :param ac_bus: AC bus indices.
+    :param voltage_base: Bus voltage bases in kV.
+    :param modes: Rectifier or inverter signs.
+    :param poles: DC pole signs.
+    :param setpoints: Control targets in physical units.
+    :param ratios: Valve-to-primary transformer ratios.
+    :param taps: Transformer tap divisors.
+    :param reactance: Per-bridge commutation reactances in ohms.
+    :param resistance: Per-bridge commutation resistances in ohms.
+    :param bridges: Series six-pulse bridge counts.
+    :param sbase: System power base in MVA.
+    :param vm: Bus voltage magnitudes in per unit.
+    :param va: Bus voltage angles in radians.
+    :param current: Converter pole currents in per unit.
+    :param reactive: Converter reactive powers in per unit.
+    :param alpha: Firing angles in radians.
+    :param overlap: Overlap angles in radians.
+    :param original_order: Scheduled converter orders.
+    :param margins: Rectifier margin fractions.
+    :param voltage_rows: Local voltage-control rows, indexed within ``indices``.
+    :param current_rows: Local current-control rows.
+    :param power_rows: Local power-control rows.
+    :param firing_rows: Local firing-angle-control rows.
+    :param extinction_rows: Local extinction-angle-control rows.
+    :param margin_current_rows: Rows controlling a remote current margin.
+    :param margin_power_rows: Rows controlling a remote power margin.
+    :param control_source: Local or remote source converter for each station row.
+    :param return_rows: Station rows with an explicit return bus.
+    :param source_return_rows: Source rows with an explicit return bus.
+    :return: Voltage, overlap, reactive-power and control residual groups.
+    """
+    count: int = len(indices)
+    positive: IntVec = positive_bus[indices]
+    negative: IntVec = negative_bus[indices]
+    ac: IntVec = ac_bus[indices]
+    base: Vec = voltage_base[positive]
+    voltage_dc: Vec = vm[positive] * np.cos(va[positive]) * base
+    return_buses: IntVec = negative[return_rows]
+    voltage_dc[return_rows] -= vm[return_buses] * np.cos(va[return_buses]) * voltage_base[return_buses]
+    direction: IntVec = modes[indices] * poles[indices]
+    valve_current: Vec = -direction * current[indices] * sbase / base
+    valve_voltage: Vec = vm[ac] * voltage_base[ac] * ratios[indices] / taps[indices]
+    x: Vec = reactance[indices]
+    n: Vec = bridges[indices]
+    bridge: Vec = (direction * voltage_dc - n * (3.0 * np.sqrt(2.0) / np.pi * valve_voltage
+                                                 * np.cos(alpha) - (3.0 / np.pi * x + 2.0 * resistance[
+                indices]) * valve_current)) / base
+    overlap_residual: Vec = (np.cos(alpha) - np.cos(alpha + overlap) - np.sqrt(2.0) * x * valve_current / valve_voltage)
+    reactive_residual: Vec = (reactive[indices] - 3.0 * n * valve_voltage ** 2
+                              * (2.0 * overlap + np.sin(2.0 * alpha) - np.sin(2.0 * (alpha + overlap)))
+                              / (4.0 * np.pi * x * sbase))
+
+    # The precomputed row groups preserve the original station order while
+    # selecting only the equation active for each converter.
+    control: Vec = np.empty(count)
+    target: Vec = setpoints[indices]
+    control[voltage_rows] = (voltage_dc[voltage_rows] - target[voltage_rows]) / base[voltage_rows]
+    control[current_rows] = (valve_current[current_rows] - target[current_rows]) * base[current_rows] / sbase
+    control[power_rows] = (direction[power_rows] * voltage_dc[power_rows] * valve_current[power_rows]
+                           - target[power_rows]) / sbase
+    control[firing_rows] = alpha[firing_rows] - np.deg2rad(target[firing_rows])
+    control[extinction_rows] = (np.pi - alpha[extinction_rows] - overlap[extinction_rows]
+                                - np.deg2rad(target[extinction_rows]))
+
+    # Margin rows use the scheduled source's current or power, not the local
+    # inverter's control.  Both groups share the same source preparation.
+    source: IntVec = control_source
+    source_positive: IntVec = positive_bus[source]
+    source_negative: IntVec = negative_bus[source]
+    source_base: Vec = voltage_base[source_positive]
+    source_direction: IntVec = modes[source] * poles[source]
+    source_current: Vec = -source_direction * current[source] * sbase / source_base
+    source_voltage: Vec = vm[source_positive] * np.cos(va[source_positive]) * source_base
+    source_return: IntVec = source_negative[source_return_rows]
+    source_voltage[source_return_rows] -= (vm[source_return] * np.cos(va[source_return])
+                                           * voltage_base[source_return])
+    minimum: Vec = original_order[source] * (1.0 - margins[source])
+    control[margin_current_rows] = ((source_current[margin_current_rows] - minimum[margin_current_rows])
+                                    * source_base[margin_current_rows] / sbase)
+    control[margin_power_rows] = ((source_direction[margin_power_rows] * source_voltage[margin_power_rows]
+                                   * source_current[margin_power_rows] - minimum[margin_power_rows]) / sbase)
+    return bridge, overlap_residual, reactive_residual, control
 
 
 @njit()
@@ -216,7 +369,8 @@ def adv_jacobian(nbus: int,
                  Yi: IntVec,
                  Yp: IntVec,
                  Yx: CxVec,
-                 dQinj_dVm: CSC) -> CSC:
+                 dQinj_dVm: CSC,
+                 loss_current_voltage: Vec) -> CSC:
     """
     Analytic Jacobian of the AC/DC formulation
     Rows as in compute_f:
@@ -265,6 +419,8 @@ def adv_jacobian(nbus: int,
     :param sharing_ratios: source-to-reference reactive participation ratios
     :param Ifp_vsc: VSC positive pole currents
     :param Udc_vsc: signed pole-to-return DC voltage per VSC
+    :param loss_current_voltage: DC voltage minus the current derivative of
+        converter resistive losses, used by the shared loss/current block.
     :param k_vsc_pfp_droop: droop-controlled VSC indices
     :param droop_factor: voltage sensitivity factor per droop equation
     :param k_vsc_pdc: fixed-Pdc VSC indices
@@ -351,23 +507,34 @@ def adv_jacobian(nbus: int,
     # Express each independent controller-sharing equation directly in the Q
     # block, before assembling the full Jacobian. Other equation rows are never
     # converted or projected.
-    dQ_dVa = assemble_remote_q_block(dQ_dVa, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
-    dQ_dVm = assemble_remote_q_block(dQ_dVm, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
-    dQ_dIfpvsc = assemble_remote_q_block(dQ_dIfpvsc, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
-    dQ_dPtvsc = assemble_remote_q_block(dQ_dPtvsc, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
-    dQ_dQtvsc = assemble_remote_q_block(dQ_dQtvsc, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
-    dQ_dPfhvdc = assemble_remote_q_block(dQ_dPfhvdc, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
-    dQ_dPthvdc = assemble_remote_q_block(dQ_dPthvdc, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
-    dQ_dQfhvdc = assemble_remote_q_block(dQ_dQfhvdc, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
-    dQ_dQthvdc = assemble_remote_q_block(dQ_dQthvdc, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
-    dQ_dm = assemble_remote_q_block(dQ_dm, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
-    dQ_dtau = assemble_remote_q_block(dQ_dtau, ordinary_q_count, sharing_source_positions, sharing_reference_positions, sharing_ratios)
+    dQ_dVa = assemble_remote_q_block(dQ_dVa, ordinary_q_count, sharing_source_positions, sharing_reference_positions,
+                                     sharing_ratios)
+    dQ_dVm = assemble_remote_q_block(dQ_dVm, ordinary_q_count, sharing_source_positions, sharing_reference_positions,
+                                     sharing_ratios)
+    dQ_dIfpvsc = assemble_remote_q_block(dQ_dIfpvsc, ordinary_q_count, sharing_source_positions,
+                                         sharing_reference_positions, sharing_ratios)
+    dQ_dPtvsc = assemble_remote_q_block(dQ_dPtvsc, ordinary_q_count, sharing_source_positions,
+                                        sharing_reference_positions, sharing_ratios)
+    dQ_dQtvsc = assemble_remote_q_block(dQ_dQtvsc, ordinary_q_count, sharing_source_positions,
+                                        sharing_reference_positions, sharing_ratios)
+    dQ_dPfhvdc = assemble_remote_q_block(dQ_dPfhvdc, ordinary_q_count, sharing_source_positions,
+                                         sharing_reference_positions, sharing_ratios)
+    dQ_dPthvdc = assemble_remote_q_block(dQ_dPthvdc, ordinary_q_count, sharing_source_positions,
+                                         sharing_reference_positions, sharing_ratios)
+    dQ_dQfhvdc = assemble_remote_q_block(dQ_dQfhvdc, ordinary_q_count, sharing_source_positions,
+                                         sharing_reference_positions, sharing_ratios)
+    dQ_dQthvdc = assemble_remote_q_block(dQ_dQthvdc, ordinary_q_count, sharing_source_positions,
+                                         sharing_reference_positions, sharing_ratios)
+    dQ_dm = assemble_remote_q_block(dQ_dm, ordinary_q_count, sharing_source_positions, sharing_reference_positions,
+                                    sharing_ratios)
+    dQ_dtau = assemble_remote_q_block(dQ_dtau, ordinary_q_count, sharing_source_positions, sharing_reference_positions,
+                                      sharing_ratios)
 
     # -------- ROW 3 (Losses VSCs) --------
     dLvsc_dVa = CSC(nvsc, nva, 0, False)  # fully empty
     dLvsc_dVm = deriv.dLossvsc_dVm_curr_csc(nvsc, nbus, i_u_vm, alpha2, alpha3, Vm, Pt_vsc, Qt_vsc,
                                             T_vsc, Ifp_vsc, Va, Fdcp_vsc, Fdcn_vsc)
-    dLvsc_dIfpvsc = deriv.dLossvsc_dIfp_csc(nvsc, u_vsc_ifp, Udc_vsc)
+    dLvsc_dIfpvsc = deriv.dLossvsc_dIfp_csc(nvsc, u_vsc_ifp, loss_current_voltage)
     dLvsc_dPtvsc = deriv.dLossvsc_dPtvsc_csc(nvsc, u_vsc_pt, alpha2, alpha3, Vm, Pt_vsc, Qt_vsc, T_vsc)
     dLvsc_dQtvsc = deriv.dLossvsc_dQtvsc_csc(nvsc, u_vsc_qt, alpha2, alpha3, Vm, Pt_vsc, Qt_vsc, T_vsc)
     dLvsc_dPfhvdc = CSC(nvsc, nhvdc, 0, False)  # fully empty
@@ -768,7 +935,6 @@ def calculate_vsc_currents(nbus: int,
 
 
 class PfAcDcWithNegativePoles(PfFormulationTemplate):
-
     __slots__ = (
         "nc",
         "logger",
@@ -845,6 +1011,22 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         "sharing_q_indices",
         "sharing_source_positions",
         "sharing_reference_positions",
+        "lcc_indices",
+        "lcc_voltage_rows", "lcc_current_rows", "lcc_power_rows", "lcc_firing_rows", "lcc_extinction_rows",
+        "lcc_margin_current_rows", "lcc_margin_power_rows", "lcc_return_rows", "lcc_source_return_rows",
+        "lcc_control_source", "lcc_effective_control", "lcc_voltage_derivative_rows",
+        "lcc_current_derivative_rows", "lcc_angle_control_sign",
+        "lcc_control_snapshot", "lcc_margin_snapshot", "lcc_original_control_snapshot",
+        "lcc_group_members", "lcc_group_ptr", "lcc_control_group_ptr", "lcc_group_inverter",
+        "lcc_vm_columns", "lcc_current_columns", "lcc_reactive_columns",
+        "lcc_alpha",
+        "lcc_overlap",
+        "lcc_tap_previous",
+        "lcc_tap_direction",
+        "lcc_tap_locked",
+        "lcc_original_control",
+        "lcc_original_order",
+        "lcc_margin_source",
     )
 
     def __init__(self, V0: CxVec, S0: CxVec, I0: CxVec, Y0: CxVec,
@@ -926,6 +1108,22 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.vsc_pdc_set = np.zeros(0, dtype=float)  # Pdc setpoints in MW aligned with k_vsc_pdc
         self._set_vsc_control_indices()
 
+        # Starting guesses for Newton's method, not fixed operating angles or
+        # limits.  Use 15 degrees firing angle for rectifiers and 150 degrees
+        # for inverters, with 10 degrees overlap for both.  The inverter guess
+        # therefore starts at 20 degrees extinction angle (180 - 150 - 10).
+        # Newton updates both angles; these generic guesses are not derived
+        # from the station's setpoints, limits, or initial electrical state.
+        self.lcc_alpha: Vec = np.where(nc.converter_data.lcc_mode[self.lcc_indices] > 0,
+                                       np.deg2rad(15.0), np.deg2rad(150.0))
+        self.lcc_overlap: Vec = np.full(len(self.lcc_indices), np.deg2rad(10.0))
+        self.lcc_tap_previous: Vec = nc.converter_data.lcc_tap[self.lcc_indices].copy()
+        self.lcc_tap_direction: IntVec = np.zeros(len(self.lcc_indices), dtype=int)
+        self.lcc_tap_locked: BoolVec = np.zeros(len(self.lcc_indices), dtype=bool)
+        self.lcc_original_control: IntVec = nc.converter_data.lcc_control.copy()
+        self.lcc_original_order: Vec = nc.converter_data.lcc_setpoint.copy()
+        self.lcc_margin_source: IntVec = np.full(nc.converter_data.nelm, -1, dtype=int)
+
         # Fill HVDC Indices
         self.hvdc_droop_idx = np.zeros(0, dtype=int)
         self._set_hvdc_control_indices()
@@ -941,9 +1139,9 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         # Unknowns -----------------------------------------------------------------------------------------------------
         # Va and Vm are set at the parent. The return pole current is not an unknown:
         # it is structurally -Ifp for converters with a modelled negative pole
-        self.Ifp_vsc = np.zeros(nc.vsc_data.nelm)
-        self.Pt_vsc = np.zeros(nc.vsc_data.nelm)
-        self.Qt_vsc = np.zeros(nc.vsc_data.nelm)
+        self.Ifp_vsc = np.zeros(nc.converter_data.nelm)
+        self.Pt_vsc = np.zeros(nc.converter_data.nelm)
+        self.Qt_vsc = np.zeros(nc.converter_data.nelm)
         self.Pf_hvdc = np.zeros(nc.hvdc_data.nelm)
         self.Qf_hvdc = np.zeros(nc.hvdc_data.nelm)
         self.Pt_hvdc = np.zeros(nc.hvdc_data.nelm)
@@ -987,6 +1185,12 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         # of -1 and the grounded buses at 1 instead of 0. Init them correctly
         if not self.options.use_stored_guess:
             self._apply_bipolar_flat_start()
+        else:
+            # A stored operating point may already require current control before Newton starts.
+            self._switch_lcc_power_orders()
+
+        self.lcc_original_control = self.nc.converter_data.lcc_control.copy()
+        self.lcc_original_order = self.nc.converter_data.lcc_setpoint.copy()
 
         # A floating two-terminal DC circuit needs a coordinate reference, not
         # an invented physical connection to earth.
@@ -995,6 +1199,25 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
         # warm-start the DC pole currents once the pole voltages carry the right signs
         self._seed_pdc_pole_currents()
+
+    def _switch_lcc_power_orders(self) -> bool:
+        """Apply and report DC undervoltage mode changes.
+
+        :return: Whether a converter changed control.
+        """
+        if len(self.lcc_indices) == 0:
+            return False
+        else:
+            pass
+        data: ConverterData = self.nc.converter_data
+        changed: BoolVec = switch_lcc_power_orders(
+            self.lcc_group_members, self.lcc_control_group_ptr, data.lcc_mode, data.lcc_control, data.lcc_setpoint,
+            data.lcc_switch_voltage, data.lcc_scheduled_voltage, data.F, data.F_dcn, self.nc.bus_data.Vnom,
+            self.Vm, self.Va, LccControlType.DcPower.idx(), LccControlType.DcCurrent.idx())
+        for index in np.flatnonzero(changed):
+            self.logger.add_info("LCC power order switched to current after DC undervoltage",
+                                 device=data.names[index], value=data.lcc_setpoint[index])
+        return bool(np.any(changed))
 
     def _get_branch_taps(self, m: Vec | None = None, tau: Vec | None = None) -> tuple[Vec, Vec]:
         """Combine fixed branch data with the existing tap control variables.
@@ -1007,7 +1230,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         angles = (self.nc.active_branch_data.tap_angle
                   + np.pi / 6.0 * self.nc.passive_branch_data.vector_group_number)
         angles[self.u_cbr_tau] = ((self.tau if tau is None else tau)
-                                 + np.pi / 6.0 * self.nc.passive_branch_data.vector_group_number[self.u_cbr_tau])
+                                  + np.pi / 6.0 * self.nc.passive_branch_data.vector_group_number[self.u_cbr_tau])
         return modules, angles
 
     def _apply_bipolar_flat_start(self, v_ground: float = 1e-8) -> None:
@@ -1033,7 +1256,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         :param v_ground: small non-zero magnitude for grounded buses
         :return: nothing
         """
-        vsc = self.nc.vsc_data
+        vsc = self.nc.converter_data
         is_dc = self.nc.bus_data.is_dc
         F_pb = self.nc.passive_branch_data.F
         T_pb = self.nc.passive_branch_data.T
@@ -1085,7 +1308,9 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             if vsc.active[k]:
                 pole = comp.get(int(vsc.F[k]))
                 if pole is not None and not is_return[pole]:
-                    if vsc.control1_int[k] == vmdc:
+                    if vsc.lcc_mode[k] != 0:
+                        sign[pole] = int(vsc.lcc_pole[k])
+                    elif vsc.control1_int[k] == vmdc:
                         sign[pole] = 1 if vsc.control1_val[k] >= 0.0 else -1
                     elif vsc.control2_int[k] == vmdc:
                         sign[pole] = 1 if vsc.control2_val[k] >= 0.0 else -1
@@ -1124,18 +1349,18 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         """
         converter_idx: int
         for converter_idx in self.k_vsc_vmdc_diff:
-            positive_bus: int = int(self.nc.vsc_data.F[converter_idx])
-            negative_bus: int = int(self.nc.vsc_data.F_dcn[converter_idx])
+            positive_bus: int = int(self.nc.converter_data.F[converter_idx])
+            negative_bus: int = int(self.nc.converter_data.F_dcn[converter_idx])
             pair: IntVec = np.array([positive_bus, negative_bus], dtype=int)
             passive: np.ndarray = self.nc.passive_branch_data.active.astype(bool)
             incident: np.ndarray = (np.isin(self.nc.passive_branch_data.F, pair)
                                     | np.isin(self.nc.passive_branch_data.T, pair))
             shunt: CxVec = self.nc.get_Yshunt_bus_pu()[pair]
-            attached: np.ndarray = (self.nc.vsc_data.active.astype(bool)
-                                    & (np.isin(self.nc.vsc_data.F, pair)
-                                       | np.isin(self.nc.vsc_data.F_dcn, pair)))
-            same_pair: np.ndarray = ((self.nc.vsc_data.F == positive_bus)
-                                     & (self.nc.vsc_data.F_dcn == negative_bus))
+            attached: np.ndarray = (self.nc.converter_data.active.astype(bool)
+                                    & (np.isin(self.nc.converter_data.F, pair)
+                                       | np.isin(self.nc.converter_data.F_dcn, pair)))
+            same_pair: np.ndarray = ((self.nc.converter_data.F == positive_bus)
+                                     & (self.nc.converter_data.F_dcn == negative_bus))
             floating_pair: bool = bool(
                 positive_bus != negative_bus
                 and not np.any(self.bus_grounded[pair])
@@ -1148,9 +1373,9 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 and abs(np.sum(self.I0[pair])) < 1.0e-12)
             if floating_pair:
                 target: float = float(
-                    self.nc.vsc_data.control1_val[converter_idx]
-                    if self.nc.vsc_data.control1_int[converter_idx] == ConverterControlType.Vm_dc.idx()
-                    else self.nc.vsc_data.control2_val[converter_idx])
+                    self.nc.converter_data.control1_val[converter_idx]
+                    if self.nc.converter_data.control1_int[converter_idx] == ConverterControlType.Vm_dc.idx()
+                    else self.nc.converter_data.control2_val[converter_idx])
                 if abs(target) > 1.0e-12:
                     # This fixes only the coordinate gauge. The canonical bus
                     # remains ungrounded and all terminal currents are retained.
@@ -1182,6 +1407,20 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         """
         Analyze the bus indices from the boolean marked arrays
         """
+        # LCCs share the converter current and power variables, while their
+        # bridge equations determine reactive power instead of VSC controls.
+        if len(self.lcc_indices):
+            mode: IntVec = self.nc.converter_data.lcc_mode
+            lcc_returns: IntVec = self.lcc_indices[self.nc.converter_data.F_dcn[self.lcc_indices] > -1]
+            self.u_vsc_pfp = np.r_[self.u_vsc_pfp[mode[self.u_vsc_pfp] == 0], self.lcc_indices]
+            self.u_vsc_ifp = self.u_vsc_pfp.copy()
+            self.u_vsc_pt = np.r_[self.u_vsc_pt[mode[self.u_vsc_pt] == 0], self.lcc_indices]
+            self.u_vsc_qt = np.r_[self.u_vsc_qt[mode[self.u_vsc_qt] == 0], self.lcc_indices]
+            self.u_vsc_pfn = np.r_[self.u_vsc_pfn[mode[self.u_vsc_pfn] == 0], lcc_returns]
+            self.k_vsc_has_dc_n = np.r_[self.k_vsc_has_dc_n[mode[self.k_vsc_has_dc_n] == 0], lcc_returns]
+        else:
+            pass
+
         self.i_u_vm = np.where(self.is_vm_controlled == 0)[0]
         self.i_u_va = np.where(self.is_va_controlled == 0)[0]
         # We exclude DC buses as it is the current for which the balance is imposed
@@ -1212,6 +1451,54 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         q_position[self.sharing_q_indices] = np.arange(len(self.sharing_q_indices), dtype=np.int32)
         self.sharing_source_positions: IntVec = q_position[self.sharing_sources]
         self.sharing_reference_positions: IntVec = q_position[self.sharing_references]
+
+        # Map buses and converters to local columns of the Vm, current and Qt
+        # Jacobian blocks.  A -1 marks a fixed or absent unknown.  Refresh the
+        # maps after control changes, including reactive-power limit changes.
+        self.lcc_vm_columns: IntVec = np.full(self.nc.nbus, -1, dtype=np.int64)
+        self.lcc_current_columns: IntVec = np.full(self.nc.converter_data.nelm, -1, dtype=np.int64)
+        self.lcc_reactive_columns: IntVec = np.full(self.nc.converter_data.nelm, -1, dtype=np.int64)
+        self.lcc_vm_columns[self.i_u_vm] = np.arange(len(self.i_u_vm))
+        self.lcc_current_columns[self.u_vsc_ifp] = np.arange(len(self.u_vsc_ifp))
+        self.lcc_reactive_columns[self.u_vsc_qt] = np.arange(len(self.u_vsc_qt))
+
+        # Select control equations once per control change, in LCC row order.
+        # A transferred margin replaces the inverter's local control row.
+        data: ConverterData = self.nc.converter_data
+        controls: IntVec = data.lcc_control[self.lcc_indices]
+        sources: IntVec = self.lcc_margin_source[self.lcc_indices]
+        local: BoolVec = sources < 0
+        self.lcc_voltage_rows: IntVec = np.where(local & (controls == LccControlType.DcVoltage.idx()))[0]
+        self.lcc_current_rows: IntVec = np.where(local & (controls == LccControlType.DcCurrent.idx()))[0]
+        self.lcc_power_rows: IntVec = np.where(local & (controls == LccControlType.DcPower.idx()))[0]
+        self.lcc_firing_rows: IntVec = np.where(local & (controls == LccControlType.FiringAngle.idx()))[0]
+        self.lcc_extinction_rows: IntVec = np.where(local & (controls == LccControlType.ExtinctionAngle.idx()))[0]
+        remote_rows: IntVec = np.where(~local)[0]
+        remote_controls: IntVec = self.lcc_original_control[sources[remote_rows]]
+        self.lcc_margin_current_rows: IntVec = remote_rows[remote_controls == LccControlType.DcCurrent.idx()]
+        self.lcc_margin_power_rows: IntVec = remote_rows[remote_controls == LccControlType.DcPower.idx()]
+        self.lcc_return_rows: IntVec = np.where(data.F_dcn[self.lcc_indices] >= 0)[0]
+        self.lcc_control_source: IntVec = self.lcc_indices.copy()
+        self.lcc_control_source[remote_rows] = sources[remote_rows]
+        self.lcc_source_return_rows: IntVec = np.where(data.F_dcn[self.lcc_control_source] >= 0)[0]
+        self.lcc_effective_control: IntVec = controls.copy()
+        self.lcc_effective_control[remote_rows] = remote_controls
+        self.lcc_voltage_derivative_rows: IntVec = np.sort(np.concatenate((
+            self.lcc_voltage_rows, self.lcc_power_rows, self.lcc_margin_power_rows)))
+        self.lcc_current_derivative_rows: IntVec = np.sort(np.concatenate((
+            self.lcc_current_rows, self.lcc_power_rows, self.lcc_margin_current_rows, self.lcc_margin_power_rows)))
+        self.lcc_angle_control_sign: Vec = np.zeros(len(self.lcc_indices))
+        self.lcc_angle_control_sign[self.lcc_firing_rows] = 1.0
+        self.lcc_angle_control_sign[self.lcc_extinction_rows] = -1.0
+        self.lcc_control_snapshot: IntVec = controls.copy()
+        self.lcc_margin_snapshot: IntVec = sources.copy()
+        self.lcc_original_control_snapshot: IntVec = self.lcc_original_control.copy()
+        if (len(self.lcc_voltage_rows) + len(self.lcc_current_rows) + len(self.lcc_power_rows)
+                + len(self.lcc_firing_rows) + len(self.lcc_extinction_rows)
+                + len(self.lcc_margin_current_rows) + len(self.lcc_margin_power_rows) != len(self.lcc_indices)):
+            raise ValueError("Unknown LCC control code")
+        else:
+            pass
 
     def _set_branch_control_indices(self) -> None:
         """
@@ -1304,6 +1591,62 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.cbr_qf_set = np.array(cbr_qf_set, dtype=float)
         self.cbr_qt_set = np.array(cbr_qt_set, dtype=float)
 
+        # LCC bridge rows use active converter indices in their natural order.
+        # Control coordination groups them by group identifier and pole; the
+        # pointer arrays delimit either each pole group or the whole DC group.
+        data: ConverterData = self.nc.converter_data
+        self.lcc_indices: IntVec = np.where((data.active != 0) & (data.lcc_mode != 0))[0]
+        grouped: IntVec = self.lcc_indices[data.lcc_control_group[self.lcc_indices] >= 0]
+        order: IntVec = np.lexsort((data.lcc_pole[grouped], data.lcc_control_group[grouped]))
+        self.lcc_group_members: IntVec = grouped[order]
+        if len(grouped) > 0:
+            group_ids: IntVec = data.lcc_control_group[self.lcc_group_members]
+            group_poles: IntVec = data.lcc_pole[self.lcc_group_members]
+            boundaries: IntVec = np.where((group_ids[1:] != group_ids[:-1]) | (group_poles[1:] != group_poles[:-1]))[
+                                     0] + 1
+            self.lcc_group_ptr: IntVec = np.r_[0, boundaries, len(grouped)]
+            control_boundaries: IntVec = np.where(group_ids[1:] != group_ids[:-1])[0] + 1
+            self.lcc_control_group_ptr: IntVec = np.r_[0, control_boundaries, len(grouped)]
+
+            # A shared-bus margin exchange is valid only when all stations on
+            # the pole share both terminals, exactly one inverter controls DC
+            # voltage, and neither terminal has other converters or branches.
+            # Terminal degrees identify those isolated groups without scanning
+            # the network separately for every group.
+            starts: IntVec = self.lcc_group_ptr[:-1]
+            sizes: IntVec = np.diff(self.lcc_group_ptr)
+            group_index: IntVec = np.repeat(np.arange(len(starts)), sizes)
+            first_members: IntVec = self.lcc_group_members[starts]
+            positive: IntVec = data.F[first_members]
+            negative: IntVec = data.F_dcn[first_members]
+            matching: BoolVec = ((data.F[self.lcc_group_members] == positive[group_index])
+                                 & (data.F_dcn[self.lcc_group_members] == negative[group_index]))
+            shared: BoolVec = np.logical_and.reduceat(matching, starts)
+            inverter_mask: BoolVec = ((data.lcc_mode[self.lcc_group_members] < 0)
+                                      & (data.lcc_control[self.lcc_group_members] == LccControlType.DcVoltage.idx()))
+            inverter_count: IntVec = np.add.reduceat(inverter_mask.astype(int), starts)
+            inverter_indices: IntVec = np.maximum.reduceat(np.where(inverter_mask, self.lcc_group_members, -1), starts)
+
+            active_converters: IntVec = np.where(data.active != 0)[0]
+            active_returns: IntVec = data.F_dcn[active_converters]
+            distinct_returns: BoolVec = ((active_returns >= 0) & (active_returns != data.F[active_converters]))
+            converter_degree: IntVec = (np.bincount(data.F[active_converters], minlength=self.nc.nbus)
+                                        + np.bincount(active_returns[distinct_returns], minlength=self.nc.nbus))
+            active_branches: IntVec = np.where(self.nc.passive_branch_data.active != 0)[0]
+            branch_degree: IntVec = (np.bincount(self.nc.passive_branch_data.F[active_branches], minlength=self.nc.nbus)
+                                     + np.bincount(self.nc.passive_branch_data.T[active_branches],
+                                                   minlength=self.nc.nbus))
+            return_index: IntVec = np.maximum(negative, 0)
+            isolated: BoolVec = ((converter_degree[positive] == sizes) & (branch_degree[positive] == 0)
+                                 & ((negative < 0) | ((converter_degree[return_index] == sizes)
+                                                      & (branch_degree[return_index] == 0))))
+            self.lcc_group_inverter: IntVec = np.where((sizes > 2) & shared & isolated & (inverter_count == 1),
+                                                       inverter_indices, -1)
+        else:
+            self.lcc_group_ptr = np.array([0], dtype=int)
+            self.lcc_control_group_ptr = np.array([0], dtype=int)
+            self.lcc_group_inverter = np.zeros(0, dtype=int)
+
     def _set_vsc_control_indices(self) -> None:
         """
         Analyze the control branches and compute the indices
@@ -1328,25 +1671,25 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         k_vsc_has_dc_n = list()
 
         # VSC LOOP
-        for k in range(self.nc.vsc_data.nelm):
+        for k in range(self.nc.converter_data.nelm):
 
-            if self.nc.vsc_data.active[k]:
+            if self.nc.converter_data.active[k] and self.nc.converter_data.lcc_mode[k] == 0:
 
-                if self.nc.vsc_data.F_dcn[k] > -1:
+                if self.nc.converter_data.F_dcn[k] > -1:
                     k_vsc_has_dc_n.append(k)
 
-                control1 = self.nc.vsc_data.control1_int[k]
-                control2 = self.nc.vsc_data.control2_int[k]
+                control1 = self.nc.converter_data.control1_int[k]
+                control2 = self.nc.converter_data.control2_int[k]
                 assert control1 != control2, f"VSC control types must be different for VSC indexed at {k}"
 
-                control1_magnitude = self.nc.vsc_data.control1_val[k]
-                control2_magnitude = self.nc.vsc_data.control2_val[k]
+                control1_magnitude = self.nc.converter_data.control1_val[k]
+                control2_magnitude = self.nc.converter_data.control2_val[k]
 
-                control1_bus_device = self.nc.vsc_data.control1_bus_idx[k]
-                control2_bus_device = self.nc.vsc_data.control2_bus_idx[k]
+                control1_bus_device = self.nc.converter_data.control1_bus_idx[k]
+                control2_bus_device = self.nc.converter_data.control2_bus_idx[k]
 
-                control1_branch_device = self.nc.vsc_data.control1_branch_idx[k]
-                control2_branch_device = self.nc.vsc_data.control2_branch_idx[k]
+                control1_branch_device = self.nc.converter_data.control1_branch_idx[k]
+                control2_branch_device = self.nc.converter_data.control2_branch_idx[k]
 
                 """    
                 Vm_dc = 'Vm_dc'
@@ -1376,7 +1719,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         self.is_vm_controlled[control2_bus_device] = True
                     u_vsc_pfp.append(k)
 
-                    if self.nc.vsc_data.F_dcn[k] > -1:
+                    if self.nc.converter_data.F_dcn[k] > -1:
                         u_vsc_pfn.append(k)
                     u_vsc_pt.append(k)
                     u_vsc_qt.append(k)
@@ -1390,7 +1733,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         self.is_va_controlled[control2_bus_device] = True
                     u_vsc_pfp.append(k)
 
-                    if self.nc.vsc_data.F_dcn[k] > -1:
+                    if self.nc.converter_data.F_dcn[k] > -1:
                         u_vsc_pfn.append(k)
                     u_vsc_pt.append(k)
                     u_vsc_qt.append(k)
@@ -1408,7 +1751,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control2_branch_device > -1:
                         u_vsc_pfp.append(control2_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control2_branch_device)
                         u_vsc_pt.append(control2_branch_device)
 
@@ -1430,7 +1773,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         u_vsc_pt.append(control2_branch_device)
                         u_vsc_qt.append(control2_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control2_branch_device)
 
                         k_vsc_pfp.append(control2_branch_device)
@@ -1449,7 +1792,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control2_branch_device > -1:
                         u_vsc_pfp.append(control2_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control2_branch_device)
 
                         u_vsc_qt.append(control2_branch_device)
@@ -1470,7 +1813,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control2_branch_device > -1:
                         u_vsc_pfp.append(control2_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control2_branch_device)
 
                         u_vsc_pt.append(control2_branch_device)
@@ -1489,7 +1832,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         self.is_vm_controlled[control2_bus_device] = True
                     u_vsc_pfp.append(k)
 
-                    if self.nc.vsc_data.F_dcn[k] > -1:
+                    if self.nc.converter_data.F_dcn[k] > -1:
                         u_vsc_pfn.append(k)
                     u_vsc_pt.append(k)
                     u_vsc_qt.append(k)
@@ -1516,7 +1859,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         self.is_p_controlled[control2_bus_device] = True
                     u_vsc_pfp.append(k)
 
-                    if self.nc.vsc_data.F_dcn[k] > -1:
+                    if self.nc.converter_data.F_dcn[k] > -1:
                         u_vsc_pfn.append(k)
                     u_vsc_pt.append(k)
                     u_vsc_qt.append(k)
@@ -1533,7 +1876,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control2_branch_device > -1:
                         u_vsc_pfp.append(control2_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control2_branch_device)
                         u_vsc_pt.append(control2_branch_device)
 
@@ -1554,7 +1897,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         u_vsc_pt.append(control2_branch_device)
                         u_vsc_qt.append(control2_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control2_branch_device)
 
                         k_vsc_pfp.append(control2_branch_device)
@@ -1572,7 +1915,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control2_branch_device > -1:
                         u_vsc_pfp.append(control2_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control2_branch_device)
                         u_vsc_qt.append(control2_branch_device)
 
@@ -1591,7 +1934,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control2_branch_device > -1:
                         u_vsc_pfp.append(control2_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control2_branch_device)
                         u_vsc_pt.append(control2_branch_device)
                         u_vsc_qt.append(control2_branch_device)
@@ -1609,7 +1952,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         self.is_vm_controlled[control2_bus_device] = True
                     u_vsc_pfp.append(k)
 
-                    if self.nc.vsc_data.F_dcn[k] > -1:
+                    if self.nc.converter_data.F_dcn[k] > -1:
                         u_vsc_pfn.append(k)
                     u_vsc_pt.append(k)
                     u_vsc_qt.append(k)
@@ -1629,7 +1972,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         self.is_q_controlled[control2_bus_device] = True
                     u_vsc_pfp.append(k)
 
-                    if self.nc.vsc_data.F_dcn[k] > -1:
+                    if self.nc.converter_data.F_dcn[k] > -1:
                         u_vsc_pfn.append(k)
                     u_vsc_pt.append(k)
                     u_vsc_qt.append(k)
@@ -1654,7 +1997,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control2_branch_device > -1:
                         u_vsc_pfp.append(control2_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control2_branch_device)
                         u_vsc_pt.append(control2_branch_device)
 
@@ -1675,7 +2018,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         u_vsc_pt.append(control2_branch_device)
                         u_vsc_qt.append(control2_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control2_branch_device)
 
                         k_vsc_pfp.append(control2_branch_device)
@@ -1693,7 +2036,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control2_branch_device > -1:
                         u_vsc_pfp.append(control2_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control2_branch_device)
                         u_vsc_qt.append(control2_branch_device)
 
@@ -1712,7 +2055,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control2_branch_device > -1:
                         u_vsc_pfp.append(control2_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control2_branch_device)
                         u_vsc_pt.append(control2_branch_device)
                         u_vsc_qt.append(control2_branch_device)
@@ -1730,7 +2073,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control1_branch_device > -1:
                         u_vsc_pfp.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
                         u_vsc_pt.append(control1_branch_device)
 
@@ -1746,7 +2089,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control1_branch_device > -1:
                         u_vsc_pfp.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
                         u_vsc_pt.append(control1_branch_device)
 
@@ -1762,7 +2105,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control1_branch_device > -1:
                         u_vsc_pfp.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
 
                         u_vsc_pt.append(control1_branch_device)
@@ -1786,7 +2129,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
                     if control1_branch_device > -1:
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
                         u_vsc_pt.append(control1_branch_device)
                         k_vsc_qt.append(control1_branch_device)
@@ -1803,7 +2146,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control1_branch_device > -1:
                         u_vsc_pfp.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
                         k_vsc_qt.append(control1_branch_device)
                         vsc_qt_set.append(control1_magnitude)
@@ -1819,7 +2162,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control1_branch_device > -1:
                         u_vsc_pfp.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
                         u_vsc_pt.append(control1_branch_device)
                         k_vsc_qt.append(control1_branch_device)
@@ -1839,7 +2182,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         u_vsc_pt.append(control1_branch_device)
                         u_vsc_qt.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
 
                         k_vsc_pfp.append(control1_branch_device)
@@ -1855,7 +2198,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         u_vsc_pt.append(control1_branch_device)
                         u_vsc_qt.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
 
                         k_vsc_pfp.append(control1_branch_device)
@@ -1871,7 +2214,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         u_vsc_pt.append(control1_branch_device)
                         u_vsc_qt.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
 
                         k_vsc_pfp.append(control1_branch_device)
@@ -1885,7 +2228,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control1_branch_device > -1:
                         u_vsc_pt.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
 
                         k_vsc_pfp.append(control1_branch_device)
@@ -1912,7 +2255,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         u_vsc_pt.append(control1_branch_device)
                         u_vsc_qt.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
 
                         k_vsc_pfp.append(control1_branch_device)
@@ -1923,13 +2266,13 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
                 elif ((control1 == ConverterControlType.Pdc.idx()
                        or control1 == ConverterControlType.Pdc_droop.idx())
-                          and control2 == ConverterControlType.Imax.idx()):
+                      and control2 == ConverterControlType.Imax.idx()):
 
                     if control1_branch_device > -1:
                         u_vsc_pt.append(control1_branch_device)
                         u_vsc_qt.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
 
                         k_vsc_pfp.append(control1_branch_device)
@@ -1947,7 +2290,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control1_branch_device > -1:
                         u_vsc_pfp.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
                         u_vsc_qt.append(control1_branch_device)
 
@@ -1962,7 +2305,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         self.is_q_controlled[control2_bus_device] = True
                     if control1_branch_device > -1:
                         u_vsc_pfp.append(control1_branch_device)
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
                         u_vsc_qt.append(control1_branch_device)
 
@@ -1977,7 +2320,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control1_branch_device > -1:
                         u_vsc_pfp.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
                         u_vsc_qt.append(control1_branch_device)
 
@@ -1991,7 +2334,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control1_branch_device > -1:
                         u_vsc_pfp.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
 
                         k_vsc_pt.append(control1_branch_device)
@@ -2005,7 +2348,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
                     if control1_branch_device > -1:
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
 
                         u_vsc_qt.append(control1_branch_device)
@@ -2029,7 +2372,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control1_branch_device > -1:
                         u_vsc_pfp.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
                         u_vsc_qt.append(control1_branch_device)
 
@@ -2046,7 +2389,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control1_branch_device > -1:
                         u_vsc_pfp.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
 
                         u_vsc_pt.append(control1_branch_device)
@@ -2064,7 +2407,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control1_branch_device > -1:
                         u_vsc_pfp.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
                         u_vsc_pt.append(control1_branch_device)
                         u_vsc_qt.append(control1_branch_device)
@@ -2081,7 +2424,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control1_branch_device > -1:
                         u_vsc_pfp.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
 
                         u_vsc_pt.append(control1_branch_device)
@@ -2100,7 +2443,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control1_branch_device > -1:
                         u_vsc_pfp.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
 
                         u_vsc_pt.append(control1_branch_device)
@@ -2118,7 +2461,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
                     if control1_branch_device > -1:
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
 
                         u_vsc_pt.append(control1_branch_device)
@@ -2137,7 +2480,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     if control1_branch_device > -1:
                         u_vsc_pfp.append(control1_branch_device)
 
-                        if self.nc.vsc_data.F_dcn[k] > -1:
+                        if self.nc.converter_data.F_dcn[k] > -1:
                             u_vsc_pfn.append(control1_branch_device)
 
                         u_vsc_qt.append(control1_branch_device)
@@ -2180,7 +2523,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         q_row: int
         for q_row in range(len(self.k_vsc_qt)):
             converter_idx: int = int(self.k_vsc_qt[q_row])
-            branch_original_idx: int = int(self.nc.vsc_data.remote_q_branch_original_idx[converter_idx])
+            branch_original_idx: int = int(self.nc.converter_data.remote_q_branch_original_idx[converter_idx])
             if branch_original_idx > -1:
                 branch_matches: IntVec = np.flatnonzero(
                     self.nc.passive_branch_data.original_idx == branch_original_idx)
@@ -2190,15 +2533,15 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     remote_q_branches[q_row] = int(branch_matches[0])
                 else:
                     raise ValueError(
-                        f"{self.nc.vsc_data.names[converter_idx]}: remote Qac branch is inactive "
+                        f"{self.nc.converter_data.names[converter_idx]}: remote Qac branch is inactive "
                         "or outside its electrical island")
             else:
                 pass
         self.u_vsc_qt = np.unique(np.r_[self.u_vsc_qt, self.k_vsc_qt[remote_q_mask]]).astype(int)
         self.k_cbr_qf = np.r_[self.k_cbr_qf[:self._n_tap_qf_controls],
-                              remote_q_branches[remote_q_mask]].astype(int)
+        remote_q_branches[remote_q_mask]].astype(int)
         self.cbr_qf_set = np.r_[self.cbr_qf_set[:self._n_tap_qf_controls],
-                               self.vsc_qt_set[remote_q_mask] / self.nc.Sbase]
+        self.vsc_qt_set[remote_q_mask] / self.nc.Sbase]
         self.k_vsc_qt = self.k_vsc_qt[~remote_q_mask]
         self.vsc_qt_set = self.vsc_qt_set[~remote_q_mask]
 
@@ -2209,10 +2552,10 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         keep_set = list()
         for idx in range(len(self.k_vsc_pfp)):
             kk = int(self.k_vsc_pfp[idx])
-            if self.nc.vsc_data.control1_int[kk] == ConverterControlType.Pdc_droop.idx():
+            if self.nc.converter_data.control1_int[kk] == ConverterControlType.Pdc_droop.idx():
                 droop_k.append(kk)
                 droop_side.append(1)
-            elif self.nc.vsc_data.control2_int[kk] == ConverterControlType.Pdc_droop.idx():
+            elif self.nc.converter_data.control2_int[kk] == ConverterControlType.Pdc_droop.idx():
                 droop_k.append(kk)
                 droop_side.append(2)
             else:
@@ -2239,7 +2582,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.u_vsc_ifp = self.u_vsc_pfp.copy()
 
         # A bipolar VSC sets the voltage as the difference Vfp - Vfn, if not bipolar, only Vfp
-        vd = self.nc.vsc_data
+        vd = self.nc.converter_data
         vmdc = ConverterControlType.Vm_dc.idx()
         eligible = vd.active.astype(bool) & (vd.F_dcn > -1)
         on_side1 = eligible & (vd.control1_int == vmdc)
@@ -2265,8 +2608,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             return
         else:
             kp: IntVec = self.k_vsc_pdc
-            f_dcp: IntVec = self.nc.vsc_data.F[kp]
-            f_dcn: IntVec = self.nc.vsc_data.F_dcn[kp]
+            f_dcp: IntVec = self.nc.converter_data.F[kp]
+            f_dcn: IntVec = self.nc.converter_data.F_dcn[kp]
 
             # signed DC voltages of each pole (angle is 0 or pi on DC buses)
             vdc_p: Vec = self.Vm[f_dcp] * np.cos(self.Va[f_dcp])
@@ -2334,6 +2677,9 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.Qt_hvdc = x[h:i]
         self.m = x[i:j]
         self.tau = x[j:k]
+        l = k + len(self.lcc_indices)
+        self.lcc_alpha = x[k:l]
+        self.lcc_overlap = x[l:l + len(self.lcc_indices)]
 
     def var2x(self) -> Vec:
         """
@@ -2351,7 +2697,9 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             self.Qf_hvdc,
             self.Qt_hvdc,
             self.m,
-            self.tau
+            self.tau,
+            self.lcc_alpha,
+            self.lcc_overlap
         ]
 
     def size(self) -> int:
@@ -2369,7 +2717,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 + self.nc.hvdc_data.nelm
                 + self.nc.hvdc_data.nelm
                 + len(self.u_cbr_m)
-                + len(self.u_cbr_tau))
+                + len(self.u_cbr_tau)
+                + 2 * len(self.lcc_indices))
 
     def _pfp_droop_values(self, V: CxVec) -> Vec:
         """
@@ -2377,7 +2726,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         :param V: complex bus voltages
         :return: array aligned with self.k_vsc_pfp_droop
         """
-        vd = self.nc.vsc_data
+        vd = self.nc.converter_data
         out = np.zeros(len(self.k_vsc_pfp_droop))
         for i in range(len(self.k_vsc_pfp_droop)):
             k = int(self.k_vsc_pfp_droop[i])
@@ -2426,7 +2775,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.k_vsc_vmdc_diff. These are signed voltages in pu (no Sbase scaling).
         :return: array aligned with self.k_vsc_vmdc_diff
         """
-        vd = self.nc.vsc_data
+        vd = self.nc.converter_data
         out = np.zeros(len(self.k_vsc_vmdc_diff))
         for i in range(len(self.k_vsc_vmdc_diff)):
             k = int(self.k_vsc_vmdc_diff[i])
@@ -2439,7 +2788,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         u = s * (Vfp - Vfn) is the voltage diff and
         s = +1 on a positive pole, -1 on a negative pole
         """
-        vd = self.nc.vsc_data
+        vd = self.nc.converter_data
         out = np.zeros(len(self.k_vsc_pfp_droop))
         for i in range(len(self.k_vsc_pfp_droop)):
             k = int(self.k_vsc_pfp_droop[i])
@@ -2514,13 +2863,16 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         Qt_hvdc_ = x[h:i]
         m_ = x[i:j]
         tau_ = x[j:k]
+        lcc_count: int = len(self.lcc_indices)
+        alpha_: Vec = x[k:k + lcc_count]
+        overlap_: Vec = x[k + lcc_count:k + 2 * lcc_count]
 
         # Controllable branches ----------------------------------------------------------------------------------------
         tm[1] = time.time()
 
         m2, tau2 = self._get_branch_taps(m=m_, tau=tau_)
 
-            # adm_ = compute_admittances_fast(
+        # adm_ = compute_admittances_fast(
         #     nbus=self.nc.bus_data.nbus,
         #     R=self.nc.passive_branch_data.R,
         #     X=self.nc.passive_branch_data.X,
@@ -2543,7 +2895,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         else:
             adm_ = self.adm  # there is no admittance change, hence we can just pick the existing adm
 
-        Imax_vsc = self.nc.vsc_data.rates / self.nc.Sbase
+        Imax_vsc = self.nc.converter_data.rates / self.nc.Sbase
 
         # Passive branches ---------------------------------------------------------------------------------------------
         tm[2] = time.time()
@@ -2628,52 +2980,61 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
         for k in self.k_vsc_qt:
 
-            if self.nc.vsc_data.ysvs[k] != 0.0:
+            if self.nc.converter_data.ysvs[k] != 0.0:
 
-                if self.nc.vsc_data.control1_int[k] == ConverterControlType.Qac.idx():
-                    Qt_vsc_[k] = np.abs(V[self.nc.vsc_data.T[k]] ** 2) * self.nc.vsc_data.ysvs[k] / self.nc.Sbase
+                if self.nc.converter_data.control1_int[k] == ConverterControlType.Qac.idx():
+                    Qt_vsc_[k] = np.abs(V[self.nc.converter_data.T[k]] ** 2) * self.nc.converter_data.ysvs[
+                        k] / self.nc.Sbase
 
-                elif self.nc.vsc_data.control2_int[k] == ConverterControlType.Qac.idx():
-                    Qt_vsc_[k] = np.abs(V[self.nc.vsc_data.T[k]] ** 2) * self.nc.vsc_data.ysvs[k] / self.nc.Sbase
+                elif self.nc.converter_data.control2_int[k] == ConverterControlType.Qac.idx():
+                    Qt_vsc_[k] = np.abs(V[self.nc.converter_data.T[k]] ** 2) * self.nc.converter_data.ysvs[
+                        k] / self.nc.Sbase
 
-            if self.nc.vsc_data.control1_int[k] == ConverterControlType.Q_droop.idx():
+            if self.nc.converter_data.control1_int[k] == ConverterControlType.Q_droop.idx():
                 Qt_vsc_[k] = voltage_q_droop(
-                    ut=V[self.nc.vsc_data.T[k]],
-                    u_setpoint_min=self.nc.vsc_data.control1_droop_val_min[k],
-                    u_setpoint_max=self.nc.vsc_data.control1_droop_val_max[k],
-                    u_setpoint=self.nc.vsc_data.control1_droop_val[k],
-                    Q_setpoint=self.nc.vsc_data.control1_val[k],
-                    S_r=self.nc.vsc_data.rates[k],
-                    droop=self.nc.vsc_data.control1_val_droop[k],
-                    Q_min=self.nc.vsc_data.control1_val_min[k],
-                    Q_max=self.nc.vsc_data.control1_val_max[k],
+                    ut=V[self.nc.converter_data.T[k]],
+                    u_setpoint_min=self.nc.converter_data.control1_droop_val_min[k],
+                    u_setpoint_max=self.nc.converter_data.control1_droop_val_max[k],
+                    u_setpoint=self.nc.converter_data.control1_droop_val[k],
+                    Q_setpoint=self.nc.converter_data.control1_val[k],
+                    S_r=self.nc.converter_data.rates[k],
+                    droop=self.nc.converter_data.control1_val_droop[k],
+                    Q_min=self.nc.converter_data.control1_val_min[k],
+                    Q_max=self.nc.converter_data.control1_val_max[k],
                     S_base=self.nc.Sbase
                 )
-            elif self.nc.vsc_data.control2_int[k] == ConverterControlType.Q_droop.idx():
+            elif self.nc.converter_data.control2_int[k] == ConverterControlType.Q_droop.idx():
                 Qt_vsc_[k] = voltage_q_droop(
-                    ut=V[self.nc.vsc_data.T[k]],
-                    u_setpoint_min=self.nc.vsc_data.control2_droop_val_min[k],
-                    u_setpoint_max=self.nc.vsc_data.control2_droop_val_max[k],
-                    u_setpoint=self.nc.vsc_data.control2_droop_val[k],
-                    Q_setpoint=self.nc.vsc_data.control2_val[k],
-                    S_r=self.nc.vsc_data.rates[k],
-                    droop=self.nc.vsc_data.control2_val_droop[k],
-                    Q_min=self.nc.vsc_data.control2_val_min[k],
-                    Q_max=self.nc.vsc_data.control2_val_max[k],
+                    ut=V[self.nc.converter_data.T[k]],
+                    u_setpoint_min=self.nc.converter_data.control2_droop_val_min[k],
+                    u_setpoint_max=self.nc.converter_data.control2_droop_val_max[k],
+                    u_setpoint=self.nc.converter_data.control2_droop_val[k],
+                    Q_setpoint=self.nc.converter_data.control2_val[k],
+                    S_r=self.nc.converter_data.rates[k],
+                    droop=self.nc.converter_data.control2_val_droop[k],
+                    Q_min=self.nc.converter_data.control2_val_min[k],
+                    Q_max=self.nc.converter_data.control2_val_max[k],
                     S_base=self.nc.Sbase
                 )
 
-        T_vsc = self.nc.vsc_data.T
-        Fdcp_vsc = self.nc.vsc_data.F
-        Fdcn_vsc = self.nc.vsc_data.F_dcn
+        T_vsc = self.nc.converter_data.T
+        Fdcp_vsc = self.nc.converter_data.F
+        Fdcn_vsc = self.nc.converter_data.F_dcn
         It = np.sqrt(Pt_vsc_ * Pt_vsc_ + Qt_vsc_ * Qt_vsc_) / Vm_[T_vsc]
         It2 = It * It
-        PLoss_IEC = (self.nc.vsc_data.alpha3 * It2
-                     + self.nc.vsc_data.alpha2 * It
-                     + self.nc.vsc_data.alpha1)
+        PLoss_IEC = (self.nc.converter_data.alpha3 * It2
+                     + self.nc.converter_data.alpha2 * It
+                     + self.nc.converter_data.alpha1)
+        lcc: IntVec = self.lcc_indices
+        if len(lcc) > 0:
+            dc_bases: Vec = self.nc.bus_data.Vnom[Fdcp_vsc[lcc]]
+            PLoss_IEC[lcc] = (2.0 * self.nc.converter_data.lcc_bridges[lcc] * self.nc.converter_data.lcc_resistance[lcc]
+                              * Ifp_vsc_[lcc] ** 2 * self.nc.Sbase / dc_bases ** 2)
+        else:
+            pass
 
         Vdc_p_vsc_ = Vm_[Fdcp_vsc] * np.cos(Va_[Fdcp_vsc])
-        Vdc_n_vsc_ = np.zeros(self.nc.vsc_data.nelm)
+        Vdc_n_vsc_ = np.zeros(self.nc.converter_data.nelm)
         has_return = Fdcn_vsc > -1
         Vdc_n_vsc_[has_return] = Vm_[Fdcn_vsc[has_return]] * np.cos(Va_[Fdcn_vsc[has_return]])
         Udc_vsc_ = Vdc_p_vsc_ - Vdc_n_vsc_
@@ -2693,7 +3054,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
         # Bipolar Vm_dc pole-to-pole voltage equation: (V[F].real - V[F_dcn].real) - Udc_set = 0
         kk = self.k_vsc_vmdc_diff
-        vmdc_diff = ((V[self.nc.vsc_data.F[kk]].real - V[self.nc.vsc_data.F_dcn[kk]].real)
+        vmdc_diff = ((V[self.nc.converter_data.F[kk]].real - V[self.nc.converter_data.F_dcn[kk]].real)
                      - self._vmdc_diff_setpoints())
 
         # Add the 3rd equation per VSC
@@ -2708,8 +3069,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
         I_conv = calculate_vsc_currents(
             nbus=self.nc.bus_data.nbus,
-            Fdcp_vsc=self.nc.vsc_data.F,
-            Fdcn_vsc=self.nc.vsc_data.F_dcn,
+            Fdcp_vsc=self.nc.converter_data.F,
+            Fdcn_vsc=self.nc.converter_data.F_dcn,
             Ifp_vsc=Ifp_vsc_
         )
 
@@ -2745,9 +3106,9 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             T_hvdc=self.nc.hvdc_data.T,
             Sf_hvdc=Sf_hvdc,
             St_hvdc=St_hvdc,
-            Fdcp_vsc=self.nc.vsc_data.F,
-            Fdcn_vsc=self.nc.vsc_data.F_dcn,
-            T_vsc=self.nc.vsc_data.T,
+            Fdcp_vsc=self.nc.converter_data.F,
+            Fdcn_vsc=self.nc.converter_data.F_dcn,
+            T_vsc=self.nc.converter_data.T,
             Vm=Vm_,
             Va=Va_,
             Ifp_vsc=Ifp_vsc_,
@@ -2756,6 +3117,43 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         Scalc_ = Scalc_active + Scalc_passive
 
         dS = Scalc_ - Sbus
+
+        vd: ConverterData = self.nc.converter_data
+
+        # LCC ----------------------------------------------------------------------------------------------------------
+        lcc_bridge, lcc_overlap_residual, lcc_reactive_residual, lcc_control = calculate_lcc_residuals(
+            indices=self.lcc_indices,
+            positive_bus=vd.F,
+            negative_bus=vd.F_dcn,
+            ac_bus=vd.T,
+            voltage_base=self.nc.bus_data.Vnom,
+            modes=vd.lcc_mode,
+            poles=vd.lcc_pole,
+            setpoints=vd.lcc_setpoint,
+            ratios=vd.lcc_ratio,
+            taps=vd.lcc_tap,
+            reactance=vd.lcc_reactance,
+            resistance=vd.lcc_resistance,
+            bridges=vd.lcc_bridges,
+            sbase=self.nc.Sbase,
+            vm=Vm_,
+            va=Va_,
+            current=Ifp_vsc_,
+            reactive=Qt_vsc_,
+            alpha=alpha_,
+            overlap=overlap_,
+            original_order=self.lcc_original_order,
+            margins=vd.lcc_margin,
+            voltage_rows=self.lcc_voltage_rows,
+            current_rows=self.lcc_current_rows,
+            power_rows=self.lcc_power_rows,
+            firing_rows=self.lcc_firing_rows,
+            extinction_rows=self.lcc_extinction_rows,
+            margin_current_rows=self.lcc_margin_current_rows,
+            margin_power_rows=self.lcc_margin_power_rows,
+            control_source=self.lcc_control_source,
+            return_rows=self.lcc_return_rows,
+            source_return_rows=self.lcc_source_return_rows)
 
         # compose the residuals vector ---------------------------------------------------------------------------------
         tm[7] = time.time()
@@ -2775,7 +3173,11 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             Pt_cbr - self.cbr_pt_set,
             Qf_cbr - self.cbr_qf_set,
             Qt_cbr - self.cbr_qt_set,
-            (dS[self.sharing_sources].imag - self.sharing_ratios * dS[self.sharing_references].imag)
+            (dS[self.sharing_sources].imag - self.sharing_ratios * dS[self.sharing_references].imag),
+            lcc_bridge,
+            lcc_overlap_residual,
+            lcc_reactive_residual,
+            lcc_control
         ]
 
         tm[8] = time.time()
@@ -2792,6 +3194,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             self.Qt_hvdc = Qt_hvdc_
             self.m = m_
             self.tau = tau_
+            self.lcc_alpha = alpha_
+            self.lcc_overlap = overlap_
             self.Scalc = Scalc_
             self.adm = adm_
             self._f = f_
@@ -2820,6 +3224,22 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         :param update_controls:
         :return: error, converged?, x, fx
         """
+        # Controls may have been edited between solves. Refresh the cached row
+        # selections before evaluating either the residual or its Jacobian.
+        if len(self.lcc_indices) > 0:
+            controls: IntVec = self.nc.converter_data.lcc_control[self.lcc_indices]
+            sources: IntVec = self.lcc_margin_source[self.lcc_indices]
+            if (not np.array_equal(controls, self.lcc_control_snapshot)
+                    or not np.array_equal(sources, self.lcc_margin_snapshot)
+                    or not np.array_equal(self.lcc_original_control, self.lcc_original_control_snapshot)):
+                fixed_voltage: BoolVec = np.ones(self.nc.nbus, dtype=bool)
+                fixed_voltage[self.i_u_vm] = False
+                self._set_remote_sharing_indices(fixed_voltage)
+            else:
+                pass
+        else:
+            pass
+
         # set the problem state
         self.x2var(x)
 
@@ -2838,6 +3258,124 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             branch_ctrl_change = False
             m_fixed_idx = list()
             tau_fixed_idx = list()
+
+            # Apply coordinated DC undervoltage switching before testing valve limits.
+            any_change = self._switch_lcc_power_orders()
+            if any_change:
+                for index in self.lcc_indices:
+                    if (self.lcc_original_control[index] == LccControlType.DcPower.idx()
+                            and self.nc.converter_data.lcc_control[index] == LccControlType.DcCurrent.idx()):
+                        self.lcc_original_order[index] = (abs(self.lcc_original_order[index]) /
+                                                          self.nc.converter_data.lcc_scheduled_voltage[index])
+                        self.lcc_original_control[index] = LccControlType.DcCurrent.idx()
+                    else:
+                        pass
+            else:
+                pass
+
+            # Adjust transformer taps before releasing an LCC control at an angle limit.
+            for row, index in enumerate(self.lcc_indices):
+                data: ConverterData = self.nc.converter_data
+                angle: float = (self.lcc_alpha[row] if data.lcc_mode[index] > 0
+                                else np.pi - self.lcc_alpha[row] - self.lcc_overlap[row])
+                lower: float = data.lcc_angle_min[index]
+                upper: float = data.lcc_angle_max[index]
+                if angle < lower - 1e-7:
+                    bound: float = lower
+                    tap_direction: int = -1
+                elif angle > upper + 1e-7:
+                    bound = upper
+                    tap_direction = 1
+                else:
+                    bound = angle
+                    tap_direction = 0
+                if tap_direction != 0:
+                    angle_control: int = (LccControlType.FiringAngle.idx() if data.lcc_mode[index] > 0
+                                          else LccControlType.ExtinctionAngle.idx())
+                    current_control: int = data.lcc_control[index]
+                    tap: float = data.lcc_tap[index]
+                    next_tap: float = min(data.lcc_tap_max[index],
+                                          max(data.lcc_tap_min[index], tap + tap_direction * data.lcc_tap_step[index]))
+                    reversed_step: bool = (self.lcc_tap_direction[row] != 0
+                                           and tap_direction != self.lcc_tap_direction[row])
+                    if reversed_step and not self.lcc_tap_locked[row]:
+                        self.lcc_tap_locked[row] = True
+                        if tap_direction < 0:
+                            data.lcc_tap[index] = self.lcc_tap_previous[row]
+                            any_change = True
+                        else:
+                            pass
+                    elif (current_control != angle_control and not self.lcc_tap_locked[row]
+                          and abs(next_tap - tap) > 1e-10):
+                        self.lcc_tap_previous[row] = tap
+                        self.lcc_tap_direction[row] = tap_direction
+                        data.lcc_tap[index] = next_tap
+                        any_change = True
+                        self.logger.add_info("LCC transformer tap adjusted for angle limit",
+                                             device=data.names[index], value=next_tap)
+                    elif tap_direction > 0 and current_control != angle_control:
+                        # PSS/E ANGMX is a nominal tap-control target, not a hard valve limit.
+                        pass
+                    elif current_control != angle_control or abs(np.deg2rad(data.lcc_setpoint[index]) - bound) > 1e-7:
+                        data.lcc_control[index] = angle_control
+                        data.lcc_setpoint[index] = np.rad2deg(bound)
+                        self.lcc_margin_source[index] = -1
+                        any_change = True
+                        self.logger.add_warning("LCC control released at angle limit", device=data.names[index],
+                                                value=data.lcc_setpoint[index])
+                    else:
+                        pass
+                else:
+                    pass
+
+            if len(self.lcc_indices) > 0 and not any_change:
+                data = self.nc.converter_data
+                blocked_groups: BoolVec = np.zeros(len(self.lcc_group_ptr) - 1, dtype=bool)
+                changed_shared: BoolVec = select_shared_bus_lcc_margin(
+                    self.lcc_group_members, self.lcc_group_ptr, self.lcc_group_inverter, data.lcc_mode, data.lcc_pole,
+                    data.lcc_control,
+                    self.lcc_margin_source, data.lcc_margin, data.lcc_ratio, data.lcc_tap, data.lcc_reactance,
+                    data.lcc_resistance, data.lcc_bridges, data.lcc_angle_min, data.F, data.F_dcn, data.T,
+                    self.nc.bus_data.Vnom, self.nc.Sbase,
+                    self.Vm, self.Va, self.Ifp_vsc, self.lcc_original_control, self.lcc_original_order,
+                    self.S0, self.I0, self.Y0, self.nc.get_Yshunt_bus_pu(), blocked_groups,
+                    LccControlType.FiringAngle.idx(),
+                    LccControlType.DcCurrent.idx(), LccControlType.DcPower.idx(), LccControlType.DcVoltage.idx())
+                for index in np.flatnonzero(changed_shared):
+                    self.logger.add_info("LCC inverter regulates rectifier margin",
+                                         device=data.names[index], value=data.names[self.lcc_margin_source[index]])
+                for group_index in np.flatnonzero(blocked_groups):
+                    first_member: int = self.lcc_group_members[self.lcc_group_ptr[group_index]]
+                    self.logger.add_warning("LCC rectifier margins cannot be met simultaneously",
+                                            device=data.names[first_member])
+                any_change = bool(np.any(changed_shared))
+            else:
+                pass
+            if len(self.lcc_indices) > 0 and not any_change:
+                data = self.nc.converter_data
+                any_change = redistribute_lcc_orders(
+                    self.lcc_group_members, self.lcc_group_ptr, data.lcc_mode, data.lcc_pole, data.lcc_control,
+                    data.lcc_setpoint, data.lcc_margin, data.lcc_participation, data.F, data.F_dcn,
+                    self.nc.bus_data.Vnom, self.nc.Sbase, self.Vm, self.Va, self.Ifp_vsc,
+                    self.lcc_original_control, self.lcc_original_order, LccControlType.FiringAngle.idx(),
+                    LccControlType.DcPower.idx(), LccControlType.DcCurrent.idx())
+            else:
+                pass
+            if len(self.lcc_indices) > 0 and not any_change:
+                data = self.nc.converter_data
+                changed_remote: BoolVec = select_lcc_margin_source(
+                    self.lcc_group_members, self.lcc_group_ptr, data.lcc_mode, data.lcc_pole, data.lcc_control,
+                    self.lcc_original_control, self.lcc_original_order, data.lcc_margin, data.F, data.F_dcn,
+                    self.nc.bus_data.Vnom, self.nc.Sbase, self.Vm, self.Va, self.Ifp_vsc, self.lcc_margin_source,
+                    blocked_groups,
+                    LccControlType.FiringAngle.idx(), LccControlType.DcCurrent.idx(), LccControlType.DcPower.idx(),
+                    LccControlType.DcVoltage.idx())
+                for index in np.flatnonzero(changed_remote):
+                    self.logger.add_info("LCC inverter regulates rectifier margin",
+                                         device=data.names[index], value=data.names[self.lcc_margin_source[index]])
+                any_change = bool(np.any(changed_remote))
+            else:
+                pass
 
             # generator reactive power limits
             # condition to enter:
@@ -2976,90 +3514,90 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
                 for i in range(self.nc.nvsc):
 
-                    It_i = np.sqrt(self.Pt_vsc[i] ** 2 + self.Qt_vsc[i] ** 2) / self.Vm[self.nc.vsc_data.T[i]]
-                    Imax = self.nc.vsc_data.rates[i] / self.nc.Sbase  # Assume 1.0 p.u. base voltage
+                    It_i = np.sqrt(self.Pt_vsc[i] ** 2 + self.Qt_vsc[i] ** 2) / self.Vm[self.nc.converter_data.T[i]]
+                    Imax = self.nc.converter_data.rates[i] / self.nc.Sbase  # Assume 1.0 p.u. base voltage
 
                     # print(f"Josep current: {It_i}, Imax: {Imax}")
 
-                    if (It_i > Imax
-                            and self.nc.vsc_data.control1_int[i] != ConverterControlType.Imax.idx()
-                            and self.nc.vsc_data.control2_int[i] != ConverterControlType.Imax.idx()):
+                    if (self.nc.converter_data.lcc_mode[i] == 0 and It_i > Imax
+                            and self.nc.converter_data.control1_int[i] != ConverterControlType.Imax.idx()
+                            and self.nc.converter_data.control2_int[i] != ConverterControlType.Imax.idx()):
 
                         self.logger.add_info("VSC current limit reached",
-                                             device=self.nc.vsc_data.names[i],
+                                             device=self.nc.converter_data.names[i],
                                              value=It_i)
 
-                        if self.nc.vsc_data.control1_int[i] == ConverterControlType.Vm_ac.idx():
-                            self.nc.bus_data.is_vm_controlled[self.nc.vsc_data.T[i]] = False
-                            self.nc.vsc_data.control1_int[i] = ConverterControlType.Imax.idx()
-                            self.nc.vsc_data.control1_val[i] = Imax
-                            self.nc.vsc_data.control1_branch_idx[i] = i
+                        if self.nc.converter_data.control1_int[i] == ConverterControlType.Vm_ac.idx():
+                            self.nc.bus_data.is_vm_controlled[self.nc.converter_data.T[i]] = False
+                            self.nc.converter_data.control1_int[i] = ConverterControlType.Imax.idx()
+                            self.nc.converter_data.control1_val[i] = Imax
+                            self.nc.converter_data.control1_branch_idx[i] = i
                             branch_ctrl_change = True
-                        elif self.nc.vsc_data.control2_int[i] == ConverterControlType.Vm_ac.idx():
-                            self.nc.bus_data.is_vm_controlled[self.nc.vsc_data.T[i]] = False
-                            self.nc.vsc_data.control2_int[i] = ConverterControlType.Imax.idx()
-                            self.nc.vsc_data.control2_val[i] = Imax
-                            self.nc.vsc_data.control2_branch_idx[i] = i
+                        elif self.nc.converter_data.control2_int[i] == ConverterControlType.Vm_ac.idx():
+                            self.nc.bus_data.is_vm_controlled[self.nc.converter_data.T[i]] = False
+                            self.nc.converter_data.control2_int[i] = ConverterControlType.Imax.idx()
+                            self.nc.converter_data.control2_val[i] = Imax
+                            self.nc.converter_data.control2_branch_idx[i] = i
                             branch_ctrl_change = True
-                        elif self.nc.vsc_data.control1_int[i] in (ConverterControlType.Pdc.idx(),
-                                                                  ConverterControlType.Pdc_droop.idx()):
-                            self.nc.vsc_data.control1_int[i] = ConverterControlType.Imax.idx()
-                            self.nc.vsc_data.control1_val[i] = Imax
-                            self.nc.vsc_data.control1_branch_idx[i] = i
+                        elif self.nc.converter_data.control1_int[i] in (ConverterControlType.Pdc.idx(),
+                                                                        ConverterControlType.Pdc_droop.idx()):
+                            self.nc.converter_data.control1_int[i] = ConverterControlType.Imax.idx()
+                            self.nc.converter_data.control1_val[i] = Imax
+                            self.nc.converter_data.control1_branch_idx[i] = i
                             branch_ctrl_change = True
-                        elif self.nc.vsc_data.control2_int[i] in (ConverterControlType.Pdc.idx(),
-                                                                  ConverterControlType.Pdc_droop.idx()):
-                            self.nc.vsc_data.control2_int[i] = ConverterControlType.Imax.idx()
-                            self.nc.vsc_data.control2_val[i] = Imax
-                            self.nc.vsc_data.control2_branch_idx[i] = i
+                        elif self.nc.converter_data.control2_int[i] in (ConverterControlType.Pdc.idx(),
+                                                                        ConverterControlType.Pdc_droop.idx()):
+                            self.nc.converter_data.control2_int[i] = ConverterControlType.Imax.idx()
+                            self.nc.converter_data.control2_val[i] = Imax
+                            self.nc.converter_data.control2_branch_idx[i] = i
                             branch_ctrl_change = True
-                        elif self.nc.vsc_data.control1_int[i] == ConverterControlType.Pac.idx():
-                            self.nc.vsc_data.control1_int[i] = ConverterControlType.Imax.idx()
-                            self.nc.vsc_data.control1_val[i] = Imax
-                            self.nc.vsc_data.control1_branch_idx[i] = i
+                        elif self.nc.converter_data.control1_int[i] == ConverterControlType.Pac.idx():
+                            self.nc.converter_data.control1_int[i] = ConverterControlType.Imax.idx()
+                            self.nc.converter_data.control1_val[i] = Imax
+                            self.nc.converter_data.control1_branch_idx[i] = i
                             branch_ctrl_change = True
-                        elif self.nc.vsc_data.control2_int[i] == ConverterControlType.Pac.idx():
-                            self.nc.vsc_data.control2_int[i] = ConverterControlType.Imax.idx()
-                            self.nc.vsc_data.control2_val[i] = Imax
-                            self.nc.vsc_data.control2_branch_idx[i] = i
+                        elif self.nc.converter_data.control2_int[i] == ConverterControlType.Pac.idx():
+                            self.nc.converter_data.control2_int[i] = ConverterControlType.Imax.idx()
+                            self.nc.converter_data.control2_val[i] = Imax
+                            self.nc.converter_data.control2_branch_idx[i] = i
                             branch_ctrl_change = True
-                        elif self.nc.vsc_data.control1_int[i] == ConverterControlType.Qac.idx():
-                            self.nc.vsc_data.control1_int[i] = ConverterControlType.Imax.idx()
-                            self.nc.vsc_data.control1_val[i] = Imax
-                            self.nc.vsc_data.control1_branch_idx[i] = i
+                        elif self.nc.converter_data.control1_int[i] == ConverterControlType.Qac.idx():
+                            self.nc.converter_data.control1_int[i] = ConverterControlType.Imax.idx()
+                            self.nc.converter_data.control1_val[i] = Imax
+                            self.nc.converter_data.control1_branch_idx[i] = i
                             branch_ctrl_change = True
-                        elif self.nc.vsc_data.control2_int[i] == ConverterControlType.Qac.idx():
-                            self.nc.vsc_data.control2_int[i] = ConverterControlType.Imax.idx()
-                            self.nc.vsc_data.control2_val[i] = Imax
-                            self.nc.vsc_data.control2_branch_idx[i] = i
+                        elif self.nc.converter_data.control2_int[i] == ConverterControlType.Qac.idx():
+                            self.nc.converter_data.control2_int[i] = ConverterControlType.Imax.idx()
+                            self.nc.converter_data.control2_val[i] = Imax
+                            self.nc.converter_data.control2_branch_idx[i] = i
                             branch_ctrl_change = True
-                        elif self.nc.vsc_data.control1_int[i] == ConverterControlType.Vm_dc.idx():
-                            self.nc.bus_data.is_vm_controlled[self.nc.vsc_data.F[i]] = False
-                            self.nc.vsc_data.control1_int[i] = ConverterControlType.Imax.idx()
-                            self.nc.vsc_data.control1_val[i] = Imax
-                            self.nc.vsc_data.control1_branch_idx[i] = i
+                        elif self.nc.converter_data.control1_int[i] == ConverterControlType.Vm_dc.idx():
+                            self.nc.bus_data.is_vm_controlled[self.nc.converter_data.F[i]] = False
+                            self.nc.converter_data.control1_int[i] = ConverterControlType.Imax.idx()
+                            self.nc.converter_data.control1_val[i] = Imax
+                            self.nc.converter_data.control1_branch_idx[i] = i
                             branch_ctrl_change = True
-                        elif self.nc.vsc_data.control2_int[i] == ConverterControlType.Vm_dc.idx():
-                            self.nc.bus_data.is_vm_controlled[self.nc.vsc_data.F[i]] = False
-                            self.nc.vsc_data.control2_int[i] = ConverterControlType.Imax.idx()
-                            self.nc.vsc_data.control2_val[i] = Imax
-                            self.nc.vsc_data.control2_branch_idx[i] = i
+                        elif self.nc.converter_data.control2_int[i] == ConverterControlType.Vm_dc.idx():
+                            self.nc.bus_data.is_vm_controlled[self.nc.converter_data.F[i]] = False
+                            self.nc.converter_data.control2_int[i] = ConverterControlType.Imax.idx()
+                            self.nc.converter_data.control2_val[i] = Imax
+                            self.nc.converter_data.control2_branch_idx[i] = i
                             branch_ctrl_change = True
-                        elif self.nc.vsc_data.control1_int[i] == ConverterControlType.Va_ac.idx():
-                            self.nc.bus_data.is_va_controlled[self.nc.vsc_data.T[i]] = False
-                            self.nc.vsc_data.control1_int[i] = ConverterControlType.Imax.idx()
-                            self.nc.vsc_data.control1_val[i] = Imax
-                            self.nc.vsc_data.control1_branch_idx[i] = i
+                        elif self.nc.converter_data.control1_int[i] == ConverterControlType.Va_ac.idx():
+                            self.nc.bus_data.is_va_controlled[self.nc.converter_data.T[i]] = False
+                            self.nc.converter_data.control1_int[i] = ConverterControlType.Imax.idx()
+                            self.nc.converter_data.control1_val[i] = Imax
+                            self.nc.converter_data.control1_branch_idx[i] = i
                             branch_ctrl_change = True
-                        elif self.nc.vsc_data.control2_int[i] == ConverterControlType.Va_ac.idx():
-                            self.nc.bus_data.is_va_controlled[self.nc.vsc_data.T[i]] = False
-                            self.nc.vsc_data.control2_int[i] = ConverterControlType.Imax.idx()
-                            self.nc.vsc_data.control2_val[i] = Imax
-                            self.nc.vsc_data.control2_branch_idx[i] = i
+                        elif self.nc.converter_data.control2_int[i] == ConverterControlType.Va_ac.idx():
+                            self.nc.bus_data.is_va_controlled[self.nc.converter_data.T[i]] = False
+                            self.nc.converter_data.control2_int[i] = ConverterControlType.Imax.idx()
+                            self.nc.converter_data.control2_val[i] = Imax
+                            self.nc.converter_data.control2_branch_idx[i] = i
                             branch_ctrl_change = True
                         else:
                             raise ValueError(f"Unfound control type when switching to current limiting: "
-                                             f"{self.nc.vsc_data.control1_int[i]}")
+                                             f"{self.nc.converter_data.control1_int[i]}")
 
                         # print(It_i, Imax)
 
@@ -3068,8 +3606,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         # Control Q and then it will naturally get to a point that does not surpass Imax
 
                     elif (It_i > Imax * 1.1
-                          and self.nc.vsc_data.control1_int[i] == ConverterControlType.Imax.idx()
-                          and self.nc.vsc_data.control2_int[i] == ConverterControlType.Imax.idx()):
+                          and self.nc.converter_data.control1_int[i] == ConverterControlType.Imax.idx()
+                          and self.nc.converter_data.control2_int[i] == ConverterControlType.Imax.idx()):
                         """
                         We give some margin to the current because it may not exactly converge to Imax
                         in just one iteration. 10% buffer seems enough.
@@ -3079,44 +3617,44 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         As a last resort, set Q to zero
                         """
 
-                        if self.nc.vsc_data.control1_int[i] in (ConverterControlType.Pdc.idx(),
-                                                                ConverterControlType.Pdc_droop.idx()):
-                            self.nc.vsc_data.control1_val[i] = 0.0
-                        elif self.nc.vsc_data.control2_int[i] in (ConverterControlType.Pdc.idx(),
-                                                                  ConverterControlType.Pdc_droop.idx()):
-                            self.nc.vsc_data.control2_val[i] = 0.0
-                        elif self.nc.vsc_data.control1_int[i] == ConverterControlType.Pac.idx():
-                            self.nc.vsc_data.control1_val[i] = 0.0
-                        elif self.nc.vsc_data.control2_int[i] == ConverterControlType.Pac.idx():
-                            self.nc.vsc_data.control2_val[i] = 0.0
-                        elif self.nc.vsc_data.control1_int[i] == ConverterControlType.Qac.idx():
-                            self.nc.vsc_data.control1_val[i] = 0.0
-                        elif self.nc.vsc_data.control2_int[i] == ConverterControlType.Qac.idx():
-                            self.nc.vsc_data.control2_val[i] = 0.0
+                        if self.nc.converter_data.control1_int[i] in (ConverterControlType.Pdc.idx(),
+                                                                      ConverterControlType.Pdc_droop.idx()):
+                            self.nc.converter_data.control1_val[i] = 0.0
+                        elif self.nc.converter_data.control2_int[i] in (ConverterControlType.Pdc.idx(),
+                                                                        ConverterControlType.Pdc_droop.idx()):
+                            self.nc.converter_data.control2_val[i] = 0.0
+                        elif self.nc.converter_data.control1_int[i] == ConverterControlType.Pac.idx():
+                            self.nc.converter_data.control1_val[i] = 0.0
+                        elif self.nc.converter_data.control2_int[i] == ConverterControlType.Pac.idx():
+                            self.nc.converter_data.control2_val[i] = 0.0
+                        elif self.nc.converter_data.control1_int[i] == ConverterControlType.Qac.idx():
+                            self.nc.converter_data.control1_val[i] = 0.0
+                        elif self.nc.converter_data.control2_int[i] == ConverterControlType.Qac.idx():
+                            self.nc.converter_data.control2_val[i] = 0.0
                         else:
                             raise ValueError(f"Unfound control type when switching to current limiting: "
-                                             f"{self.nc.vsc_data.control1_int[i]}")
+                                             f"{self.nc.converter_data.control1_int[i]}")
 
-                    # print(f"VSC {i} control 1: {self.nc.vsc_data.control1[i]}")
-                    print(f"VSC {i} control 2: {self.nc.vsc_data.control2_int[i]}")
+                    # print(f"VSC {i} control 1: {self.nc.converter_data.control1[i]}")
+                    print(f"VSC {i} control 2: {self.nc.converter_data.control2_int[i]}")
 
             # Check minimum AC voltage threshold for VSC disconnection
             n_disconnected_vscs = 0
             for i in range(self.nc.nvsc):
 
-                if self.nc.vsc_data.active[i]:
+                if self.nc.converter_data.active[i] and self.nc.converter_data.lcc_mode[i] == 0:
 
-                    ac_bus_idx = self.nc.vsc_data.T[i]
+                    ac_bus_idx = self.nc.converter_data.T[i]
                     ac_voltage = self.Vm[ac_bus_idx]
-                    min_v = self.nc.vsc_data.min_ac_voltage[i]
+                    min_v = self.nc.converter_data.min_ac_voltage[i]
 
                     if ac_voltage < min_v:
                         # Switch controls to Pac=0, Qac=0 to effectively disconnect the VSC
                         # while keeping it active in the system (avoids size mismatch issues)
-                        control1 = self.nc.vsc_data.control1_int[i]
-                        control2 = self.nc.vsc_data.control2_int[i]
-                        ctrl1_bus = self.nc.vsc_data.control1_bus_idx[i]
-                        ctrl2_bus = self.nc.vsc_data.control2_bus_idx[i]
+                        control1 = self.nc.converter_data.control1_int[i]
+                        control2 = self.nc.converter_data.control2_int[i]
+                        ctrl1_bus = self.nc.converter_data.control1_bus_idx[i]
+                        ctrl2_bus = self.nc.converter_data.control2_bus_idx[i]
 
                         # Release bus voltage/angle control flags for current controls
                         if control1 in (ConverterControlType.Vm_dc.idx(), ConverterControlType.Vm_ac.idx()):
@@ -3136,21 +3674,21 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         branch_ctrl_change = True
 
                         # Switch to Pac=0, Qac=0
-                        self.nc.vsc_data.control1_int[i] = ConverterControlType.Pac.idx()
-                        self.nc.vsc_data.control1_val[i] = 0.0
-                        self.nc.vsc_data.control1_branch_idx[i] = i
-                        self.nc.vsc_data.control1_bus_idx[i] = -1
+                        self.nc.converter_data.control1_int[i] = ConverterControlType.Pac.idx()
+                        self.nc.converter_data.control1_val[i] = 0.0
+                        self.nc.converter_data.control1_branch_idx[i] = i
+                        self.nc.converter_data.control1_bus_idx[i] = -1
 
-                        self.nc.vsc_data.control2_int[i] = ConverterControlType.Qac.idx()
-                        self.nc.vsc_data.control2_val[i] = 0.0
-                        self.nc.vsc_data.control2_branch_idx[i] = i
-                        self.nc.vsc_data.control2_bus_idx[i] = -1
-                        self.nc.vsc_data.remote_q_branch_original_idx[i] = -1
+                        self.nc.converter_data.control2_int[i] = ConverterControlType.Qac.idx()
+                        self.nc.converter_data.control2_val[i] = 0.0
+                        self.nc.converter_data.control2_branch_idx[i] = i
+                        self.nc.converter_data.control2_bus_idx[i] = -1
+                        self.nc.converter_data.remote_q_branch_original_idx[i] = -1
 
                         n_disconnected_vscs += 1
 
                         self.logger.add_info("VSC disconnected due to low AC voltage (Pac=0, Qac=0)",
-                                             device=self.nc.vsc_data.names[i],
+                                             device=self.nc.converter_data.names[i],
                                              value=ac_voltage)
 
             if branch_ctrl_change:
@@ -3182,6 +3720,14 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 x = self.var2x()
 
             if any_change or branch_ctrl_change:
+                if any_change and not branch_ctrl_change:
+                    # Preserve the current Q-limit state when refreshing LCC
+                    # control rows after a switch or margin transfer.
+                    fixed_voltage: BoolVec = np.ones(self.nc.nbus, dtype=bool)
+                    fixed_voltage[self.i_u_vm] = False
+                    self._set_remote_sharing_indices(fixed_voltage)
+                else:
+                    pass
                 # recompute the error based on the new Scalc and S0
                 self._f = self.fx()
 
@@ -3208,11 +3754,11 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         # negative pole reverses its physical current and disagrees with compute_f.
         dc_buses: np.ndarray = self.nc.bus_data.is_dc.astype(bool)
         Sbus[dc_buses] = (self.S0[dc_buses]
-                         + V[dc_buses] * np.conj(self.I0[dc_buses])
-                         + np.abs(V[dc_buses]) ** 2 * np.conj(self.Y0[dc_buses]))
+                          + V[dc_buses] * np.conj(self.I0[dc_buses])
+                          + np.abs(V[dc_buses]) ** 2 * np.conj(self.Y0[dc_buses]))
         Sbus += 1j * self.static_droop.delta_q_bus(V)
         Sbus += 1j * self.shunt_droop.delta_q_bus(V)
-        Imax_vsc = self.nc.vsc_data.rates / self.nc.Sbase
+        Imax_vsc = self.nc.converter_data.rates / self.nc.Sbase
 
         # Update Ybus with the new taps
         m2, tau2 = self._get_branch_taps()
@@ -3293,17 +3839,24 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         vtap_t=self.nc.passive_branch_data.virtual_tap_t).imag
 
         # VSC ----------------------------------------------------------------------------------------------------------
-        T_vsc = self.nc.vsc_data.T
-        Fdcp_vsc = self.nc.vsc_data.F
-        Fdcn_vsc = self.nc.vsc_data.F_dcn
+        T_vsc = self.nc.converter_data.T
+        Fdcp_vsc = self.nc.converter_data.F
+        Fdcn_vsc = self.nc.converter_data.F_dcn
         It = np.sqrt(self.Pt_vsc * self.Pt_vsc + self.Qt_vsc * self.Qt_vsc) / self.Vm[T_vsc]
         It2 = It * It
-        PLoss_IEC = (self.nc.vsc_data.alpha3 * It2
-                     + self.nc.vsc_data.alpha2 * It
-                     + self.nc.vsc_data.alpha1)
+        PLoss_IEC = (self.nc.converter_data.alpha3 * It2
+                     + self.nc.converter_data.alpha2 * It
+                     + self.nc.converter_data.alpha1)
+        lcc: IntVec = self.lcc_indices
+        if len(lcc) > 0:
+            dc_bases: Vec = self.nc.bus_data.Vnom[Fdcp_vsc[lcc]]
+            PLoss_IEC[lcc] = (2.0 * self.nc.converter_data.lcc_bridges[lcc] * self.nc.converter_data.lcc_resistance[lcc]
+                              * self.Ifp_vsc[lcc] ** 2 * self.nc.Sbase / dc_bases ** 2)
+        else:
+            pass
 
         Vdc_p_vsc = self.Vm[Fdcp_vsc] * np.cos(self.Va[Fdcp_vsc])
-        Vdc_n_vsc = np.zeros(self.nc.vsc_data.nelm)
+        Vdc_n_vsc = np.zeros(self.nc.converter_data.nelm)
         has_return = Fdcn_vsc > -1
         Vdc_n_vsc[has_return] = self.Vm[Fdcn_vsc[has_return]] * np.cos(self.Va[Fdcn_vsc[has_return]])
         Udc_vsc = Vdc_p_vsc - Vdc_n_vsc
@@ -3380,6 +3933,43 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
         dS = self.Scalc - Sbus
 
+        vd: ConverterData = self.nc.converter_data
+
+        # LCC ----------------------------------------------------------------------------------------------------------
+        lcc_bridge, lcc_overlap_residual, lcc_reactive_residual, lcc_control = calculate_lcc_residuals(
+            indices=self.lcc_indices,
+            positive_bus=vd.F,
+            negative_bus=vd.F_dcn,
+            ac_bus=vd.T,
+            voltage_base=self.nc.bus_data.Vnom,
+            modes=vd.lcc_mode,
+            poles=vd.lcc_pole,
+            setpoints=vd.lcc_setpoint,
+            ratios=vd.lcc_ratio,
+            taps=vd.lcc_tap,
+            reactance=vd.lcc_reactance,
+            resistance=vd.lcc_resistance,
+            bridges=vd.lcc_bridges,
+            sbase=self.nc.Sbase,
+            vm=self.Vm,
+            va=self.Va,
+            current=self.Ifp_vsc,
+            reactive=self.Qt_vsc,
+            alpha=self.lcc_alpha,
+            overlap=self.lcc_overlap,
+            original_order=self.lcc_original_order,
+            margins=vd.lcc_margin,
+            voltage_rows=self.lcc_voltage_rows,
+            current_rows=self.lcc_current_rows,
+            power_rows=self.lcc_power_rows,
+            firing_rows=self.lcc_firing_rows,
+            extinction_rows=self.lcc_extinction_rows,
+            margin_current_rows=self.lcc_margin_current_rows,
+            margin_power_rows=self.lcc_margin_power_rows,
+            control_source=self.lcc_control_source,
+            return_rows=self.lcc_return_rows,
+            source_return_rows=self.lcc_source_return_rows)
+
         # compose the residuals vector ---------------------------------------------------------------------------------
         self._f = np.r_[
             dS[self.i_k_p].real,
@@ -3396,7 +3986,11 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             Pt_cbr - self.cbr_pt_set,
             Qf_cbr - self.cbr_qf_set,
             Qt_cbr - self.cbr_qt_set,
-            (dS[self.sharing_sources].imag - self.sharing_ratios * dS[self.sharing_references].imag)
+            (dS[self.sharing_sources].imag - self.sharing_ratios * dS[self.sharing_references].imag),
+            lcc_bridge,
+            lcc_overlap_residual,
+            lcc_reactive_residual,
+            lcc_control
         ]
 
         return self._f
@@ -3430,11 +4024,19 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             V: CxVec = polar_to_rect(self.Vm, self.Va)
 
             # signed DC voltages per bus and pole-to-return per converter
-            vd = self.nc.vsc_data
+            vd = self.nc.converter_data
             Vdc_bus: Vec = self.Vm * np.cos(self.Va)
             Udc_vsc: Vec = Vdc_bus[vd.F].copy()
             has_return = vd.F_dcn > -1
             Udc_vsc[has_return] -= Vdc_bus[vd.F_dcn[has_return]]
+
+            # Include the LCC resistance loss in the shared converter-current
+            # derivative: d(loss)/dIfp = -Udc + 4*n*R*Ifp*Sbase/Vbase^2.
+            loss_current_voltage: Vec = Udc_vsc.copy()
+            lcc: IntVec = self.lcc_indices
+            loss_current_voltage[lcc] -= (4.0 * vd.lcc_bridges[lcc] * vd.lcc_resistance[lcc]
+                                          * self.Ifp_vsc[lcc] * self.nc.Sbase
+                                          / self.nc.bus_data.Vnom[vd.F[lcc]] ** 2)
 
             # voltage sensitivity factors of the Udc * Ifp equations
             pdc_factor: Vec = self.Ifp_vsc[self.k_vsc_pdc].copy()
@@ -3512,9 +4114,48 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 Yi=self.adm.Ybus.indices,
                 Yp=self.adm.Ybus.indptr,
                 Yx=self.adm.Ybus.data,
-                dQinj_dVm=dQinj_dVm
+                dQinj_dVm=dQinj_dVm,
+                loss_current_voltage=loss_current_voltage
             )
-            return J_sym
+            if len(self.lcc_indices) > 0:
+                # The existing Jacobian supplies the network and converter
+                # equations.  LCC rows couple to its existing columns and to
+                # the new firing/overlap columns; existing rows have zero
+                # derivatives with respect to those angles.  Thus the full
+                # system is [ J_sym  0 ; dF_lcc/dx  dF_lcc/dangles ].
+                dvm: CSC = deriv.dLcc_dVm_csc(
+                    self.lcc_indices, vd.F, vd.F_dcn, vd.T, self.nc.bus_data.Vnom, vd.lcc_mode, vd.lcc_pole,
+                    vd.lcc_ratio, vd.lcc_tap, vd.lcc_reactance, vd.lcc_bridges, self.nc.Sbase,
+                    self.Vm, self.Va, self.Ifp_vsc, self.lcc_alpha, self.lcc_overlap, self.lcc_vm_columns,
+                    len(self.i_u_vm), self.lcc_voltage_derivative_rows, self.lcc_control_source,
+                    self.lcc_effective_control, LccControlType.DcVoltage.idx())
+                difp: CSC = deriv.dLcc_dIfp_csc(
+                    self.lcc_indices, vd.F, vd.F_dcn, vd.T, self.nc.bus_data.Vnom, vd.lcc_mode, vd.lcc_pole,
+                    vd.lcc_ratio, vd.lcc_tap, vd.lcc_reactance, vd.lcc_resistance,
+                    vd.lcc_bridges, self.nc.Sbase, self.Vm, self.Va, self.lcc_current_columns,
+                    len(self.u_vsc_ifp), self.lcc_current_derivative_rows, self.lcc_control_source,
+                    self.lcc_effective_control, LccControlType.DcCurrent.idx())
+                dqt: CSC = deriv.dLcc_dQt_csc(self.lcc_indices, self.lcc_reactive_columns, len(self.u_vsc_qt))
+                dalpha: CSC = deriv.dLcc_dAlpha_csc(
+                    self.lcc_indices, vd.T, vd.F, self.nc.bus_data.Vnom, vd.lcc_ratio,
+                    vd.lcc_tap, vd.lcc_reactance, vd.lcc_bridges, self.nc.Sbase, self.Vm,
+                    self.lcc_alpha, self.lcc_overlap, self.lcc_angle_control_sign)
+                doverlap: CSC = deriv.dLcc_dOverlap_csc(
+                    self.lcc_indices, vd.T, self.nc.bus_data.Vnom, vd.lcc_ratio, vd.lcc_tap,
+                    vd.lcc_reactance, vd.lcc_bridges, self.nc.Sbase, self.Vm, self.lcc_alpha,
+                    self.lcc_overlap, self.lcc_angle_control_sign)
+                nrows: int = 4 * len(self.lcc_indices)
+                remaining: int = (J_sym.n_cols - len(self.i_u_va) - len(self.i_u_vm)
+                                  - len(self.u_vsc_ifp) - len(self.u_vsc_pt) - len(self.u_vsc_qt))
+                lower_left: CSC = csc_stack_2d_ff([
+                    CSC(nrows, len(self.i_u_va), 0, True), dvm, difp,
+                    CSC(nrows, len(self.u_vsc_pt), 0, True), dqt, CSC(nrows, remaining, 0, True)
+                ], n_rows=1, n_cols=6)
+                lower_right: CSC = csc_stack_2d_ff([dalpha, doverlap], n_rows=1, n_cols=2)
+                top_right: CSC = CSC(J_sym.n_rows, 2 * len(self.lcc_indices), 0, True)
+                return csc_stack_2d_ff([J_sym, top_right, lower_left, lower_right], n_rows=2, n_cols=2)
+            else:
+                return J_sym
 
     def get_x_names(self) -> List[str]:
         """
@@ -3535,6 +4176,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
         cols += [f'dm_{i}' for i in self.u_cbr_m]
         cols += [f'dtau_{i}' for i in self.u_cbr_tau]
+        cols += [f'dalpha_lcc_{i}' for i in self.lcc_indices]
+        cols += [f'doverlap_lcc_{i}' for i in self.lcc_indices]
 
         return cols
 
@@ -3547,7 +4190,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
         rows = [f'dP_{i}' for i in self.i_k_p]
         rows += [f'dQ_{i}' for i in self.i_k_q]
-        rows += [f'dloss_vsc_{i}' for i in range(self.nc.vsc_data.nelm)]
+        rows += [f'dloss_vsc_{i}' for i in range(self.nc.converter_data.nelm)]
         rows += [f'dImax_vsc_{i}' for i in self.k_vsc_i]
         rows += [f'ddroop_vsc_{i}' for i in self.k_vsc_pfp_droop]
         rows += [f'dpdc_vsc_{i}' for i in self.k_vsc_pdc]
@@ -3562,6 +4205,10 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         rows += [f'dQt_{i}' for i in self.k_cbr_qt]
 
         rows.extend(f'Q_share_{source}' for source in self.sharing_sources)
+        rows.extend(f'voltage_lcc_{index}' for index in self.lcc_indices)
+        rows.extend(f'overlap_lcc_{index}' for index in self.lcc_indices)
+        rows.extend(f'reactive_lcc_{index}' for index in self.lcc_indices)
+        rows.extend(f'control_lcc_{index}' for index in self.lcc_indices)
         return rows
 
     def get_solution(self, elapsed: float, iterations: int) -> NumericPowerFlowResults:
@@ -3591,10 +4238,10 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
         # VSC ----------------------------------------------------------------------------------------------------------
 
-        Fdcp = self.nc.vsc_data.F
-        Fdcn = self.nc.vsc_data.F_dcn
+        Fdcp = self.nc.converter_data.F
+        Fdcn = self.nc.converter_data.F_dcn
         Vdc_p_vsc = self.Vm[Fdcp] * np.cos(self.Va[Fdcp])
-        Vdc_n_vsc = np.zeros(self.nc.vsc_data.nelm)
+        Vdc_n_vsc = np.zeros(self.nc.converter_data.nelm)
         has_return = Fdcn > -1
         Vdc_n_vsc[has_return] = self.Vm[Fdcn[has_return]] * np.cos(self.Va[Fdcn[has_return]])
         Pfp_vsc_pu = self.Ifp_vsc * Vdc_p_vsc
@@ -3604,12 +4251,34 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         Pfn_vsc = Pfn_vsc_pu * self.nc.Sbase
         Vfn = np.where(Fdcn > -1, self.V[Fdcn].real, 0.0)
         Vdc_vsc = self.V[Fdcp].real - Vfn
+        if self._converged:
+            for row, index in enumerate(self.lcc_indices):
+                data: ConverterData = self.nc.converter_data
+                direction: int = data.lcc_mode[index] * data.lcc_pole[index]
+                valve_current: float = -direction * self.Ifp_vsc[index]
+                firing: float = self.lcc_alpha[row]
+                overlap: float = self.lcc_overlap[row]
+                operating_angle: float = firing if data.lcc_mode[index] > 0 else np.pi - firing - overlap
+                if (valve_current < -1e-8 or data.lcc_pole[index] * Vdc_vsc[index] <= 0.0
+                        or firing < 0.0 or overlap < -1e-8 or firing + overlap > np.pi + 1e-8
+                        or operating_angle < data.lcc_angle_min[index] - 1e-6):
+                    self.logger.add_error("LCC solution violates valve direction, polarity or angle limits",
+                                          device=data.names[index], value=np.rad2deg(operating_angle))
+                    self._converged = False
+                else:
+                    if operating_angle > data.lcc_angle_max[index] + 1e-6:
+                        self.logger.add_warning("LCC angle exceeds its nominal tap-control maximum",
+                                                device=data.names[index], value=np.rad2deg(operating_angle))
+                    else:
+                        pass
+        else:
+            pass
         St_vsc = make_complex(self.Pt_vsc, self.Qt_vsc) * self.nc.Sbase
         If_vsc = self.Ifp_vsc  # the positive pole current is a solver unknown now
-        It_vsc = make_complex(self.Pt_vsc, self.Qt_vsc) / self.Vm[self.nc.vsc_data.T]
-        Uac_vsc = self.V[self.nc.vsc_data.T]
+        It_vsc = make_complex(self.Pt_vsc, self.Qt_vsc) / self.Vm[self.nc.converter_data.T]
+        Uac_vsc = self.V[self.nc.converter_data.T]
         loading_vsc = np.abs(make_complex(self.Pt_vsc, self.Qt_vsc) / Uac_vsc + 1e-20) / (
-                self.nc.vsc_data.rates / self.nc.Sbase + 1e-20)
+                self.nc.converter_data.rates / self.nc.Sbase + 1e-20)
         losses_vsc = (self.Pt_vsc + self.Ifp_vsc * (Vdc_p_vsc - Vdc_n_vsc)) * self.nc.Sbase
 
         # HVDC ---------------------------------------------------------------------------------------------------------
@@ -3631,9 +4300,9 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             T_hvdc=self.nc.hvdc_data.T,
             Sf_hvdc=Sf_hvdc,
             St_hvdc=St_hvdc,
-            Fdcp_vsc=self.nc.vsc_data.F,
-            Fdcn_vsc=self.nc.vsc_data.F_dcn,
-            T_vsc=self.nc.vsc_data.T,
+            Fdcp_vsc=self.nc.converter_data.F,
+            Fdcn_vsc=self.nc.converter_data.F_dcn,
+            T_vsc=self.nc.converter_data.T,
             Pfp_vsc=Pfp_vsc,
             Pfn_vsc=Pfn_vsc,
             St_vsc=St_vsc)
@@ -3642,6 +4311,15 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         tau2 = self.nc.active_branch_data.tap_angle.copy()
         m2[self.u_cbr_m] = self.m
         tau2[self.u_cbr_tau] = self.tau
+
+        lcc_firing: Vec = np.full(self.nc.converter_data.nelm, np.nan)
+        lcc_overlap: Vec = np.full(self.nc.converter_data.nelm, np.nan)
+        lcc_extinction: Vec = np.full(self.nc.converter_data.nelm, np.nan)
+        lcc_tap: Vec = np.full(self.nc.converter_data.nelm, np.nan)
+        lcc_firing[self.lcc_indices] = np.rad2deg(self.lcc_alpha)
+        lcc_overlap[self.lcc_indices] = np.rad2deg(self.lcc_overlap)
+        lcc_extinction[self.lcc_indices] = np.rad2deg(np.pi - self.lcc_alpha - self.lcc_overlap)
+        lcc_tap[self.lcc_indices] = self.nc.converter_data.lcc_tap[self.lcc_indices]
 
         return NumericPowerFlowResults(
             V=self.V,
@@ -3657,6 +4335,10 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             Pfp_vsc=Pfp_vsc,
             Pfn_vsc=Pfn_vsc,
             Vdc_vsc=Vdc_vsc,
+            lcc_firing_angle=lcc_firing,
+            lcc_overlap_angle=lcc_overlap,
+            lcc_extinction_angle=lcc_extinction,
+            lcc_transformer_tap=lcc_tap,
             St_vsc=St_vsc,
             If_vsc=If_vsc,
             It_vsc=It_vsc,

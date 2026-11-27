@@ -76,11 +76,13 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             n=n,
             m=grid.get_branch_number(add_hvdc=False, add_vsc=False, add_switch=True),
             n_hvdc=grid.get_hvdc_number(),
-            n_vsc=grid.get_vsc_number(),
+            n_vsc=grid.get_converter_number(),
             bus_names=grid.get_bus_names(),
             branch_names=grid.get_branch_names(add_hvdc=False, add_vsc=False, add_switch=True),
             hvdc_names=grid.get_hvdc_names(),
-            vsc_names=grid.get_vsc_names(),
+            vsc_names=grid.get_converter_names(),
+            converter_is_lcc=np.concatenate((np.zeros(grid.get_vsc_number(), dtype=int),
+                                             np.ones(grid.get_lcc_number(), dtype=int))),
             time_array=self.grid.get_time_array()[self.time_indices],
             bus_types=np.ones(n, dtype=int),
             n_gen=grid.get_generators_number(),
@@ -111,11 +113,13 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             n=n,
             m=m,
             n_hvdc=self.grid.get_hvdc_number(),
-            n_vsc=self.grid.get_vsc_number(),
+            n_vsc=self.grid.get_converter_number(),
             bus_names=self.grid.get_bus_names(),
             branch_names=self.grid.get_branch_names(add_vsc=False, add_hvdc=False, add_switch=True),
             hvdc_names=self.grid.get_hvdc_names(),
-            vsc_names=self.grid.get_vsc_names(),
+            vsc_names=self.grid.get_converter_names(),
+            converter_is_lcc=np.concatenate((np.zeros(self.grid.get_vsc_number(), dtype=int),
+                                             np.ones(self.grid.get_lcc_number(), dtype=int))),
             bus_types=np.ones(n, dtype=int),
             time_array=self.grid.time_profile[time_indices],
             n_gen=self.grid.get_generators_number(),
@@ -148,7 +152,7 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
 
             if self.options.use_numerical_circuit_update:
                 # A topology reduction or a change in OPF override mode requires a fresh circuit.
-                if nc is None or nc.topology_performed or previous_has_opf != (opf_results is not None):
+                if nc is None or nc.topology_performed or previous_has_opf != (opf_results is not None) or self.grid.lcc_devices:
                     nc = compile_numerical_circuit_at(
                         circuit=self.grid, t_idx=t, scn_idx=self.scn_idx,
                         apply_temperature=self.options.apply_temperature_correction,
@@ -158,7 +162,8 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                         control_taps_modules=self.options.control_taps_modules,
                         control_taps_phase=self.options.control_taps_phase,
                         control_remote_voltage=self.options.control_remote_voltage,
-                        consider_grounded_buses=len(self.grid.vsc_devices) > 0,
+                        consider_grounded_buses=self.grid.get_converter_number() > 0,
+                        allow_lcc=True,
                         logger=self.logger)
                 else:
                     update_numerical_circuit_at(

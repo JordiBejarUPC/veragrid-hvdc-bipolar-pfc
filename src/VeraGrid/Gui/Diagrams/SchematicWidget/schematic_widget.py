@@ -13,6 +13,7 @@ from sklearn.cluster import DBSCAN
 from typing import Any, List, Set, Dict, Union, Tuple, TYPE_CHECKING, Iterable, TypeVar
 from collections.abc import Callable
 from collections import defaultdict
+from itertools import chain
 from warnings import warn
 
 from PySide6.QtCore import (Qt, QPoint, QSize, QPointF, QRect, QRectF, QMimeData, QIODevice, QByteArray,
@@ -35,6 +36,7 @@ from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Devices.Branches.vsc import VSC
+from VeraGridEngine.Devices.Branches.lcc import LCC
 from VeraGridEngine.Devices.Branches.upfc import UPFC
 from VeraGridEngine.Devices.Branches.switch import Switch
 from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
@@ -125,6 +127,7 @@ SCHEMATIC_BRANCH_DEVICE_TYPES: Tuple[DeviceType, ...] = (
     DeviceType.DCLineDevice,
     DeviceType.HVDCLineDevice,
     DeviceType.VscDevice,
+    DeviceType.LccDevice,
     DeviceType.UpfcDevice,
     DeviceType.Transformer2WDevice,
     DeviceType.SeriesReactanceDevice,
@@ -184,6 +187,9 @@ class SchematicLibraryModel(QStandardItemModel):
         self.add(name=QCoreApplication.translate("SchematicLibraryModel", "VSC"),
                  device_type=DeviceType.VscDevice,
                  icon_name="to_vsc")
+        self.add(name=QCoreApplication.translate("SchematicLibraryModel", "LCC"),
+                 device_type=DeviceType.LccDevice,
+                 icon_name="to_vsc")
 
     def add(self, name: str, device_type: DeviceType, icon_name: str) -> None:
         """
@@ -232,6 +238,8 @@ class SchematicLibraryModel(QStandardItemModel):
                     name = QCoreApplication.translate("SchematicLibraryModel", "Fluid-node")
                 elif device_type == DeviceType.VscDevice:
                     name = QCoreApplication.translate("SchematicLibraryModel", "VSC")
+                elif device_type == DeviceType.LccDevice:
+                    name = QCoreApplication.translate("SchematicLibraryModel", "LCC")
                 else:
                     name = item.text()
 
@@ -303,6 +311,13 @@ class SchematicLibraryModel(QStandardItemModel):
         :return:
         """
         return self.to_bytes_array(DeviceType.VscDevice.name)
+
+    def get_lcc_mime_data(self) -> QByteArray:
+        """Return the drag payload for an LCC station.
+
+        :return: Serialized LCC device type.
+        """
+        return self.to_bytes_array(DeviceType.LccDevice.name)
 
     def mimeData(self, idxs: List[QModelIndex]) -> QMimeData:
         """
@@ -1343,7 +1358,7 @@ class SchematicWidget(BaseDiagramWidget):
             for branch in branch_list:
                 if diagram.query_point(branch) is not None:
                     branch_buses: list[Bus | None] = [branch.bus_from, branch.bus_to]
-                    if isinstance(branch, VSC) and branch.is_3term():
+                    if isinstance(branch, (VSC, LCC)) and branch.is_3term():
                         branch_buses.append(branch.bus_dc_n)
                     else:
                         pass
@@ -1589,6 +1604,11 @@ class SchematicWidget(BaseDiagramWidget):
                 graphic_object = self.create_vsc_graphics_3term(elm=obj, x=x0, y=y0)
                 self.circuit.add_vsc(obj)
 
+            elif obj_type == self.library_model.get_lcc_mime_data():
+                obj = LCC(name=f'LCC {self.circuit.get_lcc_number()}')
+                graphic_object = self.create_vsc_graphics_3term(elm=obj, x=x0, y=y0)
+                self.circuit.add_lcc(obj)
+
             else:
                 # unrecognized drop
                 return
@@ -1815,7 +1835,7 @@ class SchematicWidget(BaseDiagramWidget):
                                               draw_labels=draw_labels)
         return graphic_object
 
-    def create_vsc_graphics_3term(self, elm: VSC, x: float, y: float) -> VscGraphicItem3Term:
+    def create_vsc_graphics_3term(self, elm: VSC | LCC, x: float, y: float) -> VscGraphicItem3Term:
         """
         Add VSC to the graphics
         :param elm: VSC
@@ -2159,7 +2179,7 @@ class SchematicWidget(BaseDiagramWidget):
                                       draw_labels=location.draw_labels,
                                       logger=logger)
 
-            elif category_enum == DeviceType.VscDevice:
+            elif category_enum in (DeviceType.VscDevice, DeviceType.LccDevice):
 
                 location_items = list(points_group.locations.items())
 
@@ -2488,7 +2508,7 @@ class SchematicWidget(BaseDiagramWidget):
         nodes: set[DeviceType] = {DeviceType.BusDevice, DeviceType.BusBarDevice, DeviceType.FluidNodeDevice,
                                   DeviceType.Transformer3WDevice, DeviceType.TransformerNwDevice}
         branches: set[DeviceType] = {DeviceType.LineDevice, DeviceType.DCLineDevice, DeviceType.HVDCLineDevice,
-                                     DeviceType.VscDevice, DeviceType.UpfcDevice, DeviceType.Transformer2WDevice,
+                                     DeviceType.VscDevice, DeviceType.LccDevice, DeviceType.UpfcDevice, DeviceType.Transformer2WDevice,
                                      DeviceType.SeriesReactanceDevice, DeviceType.SwitchDevice, DeviceType.WindingDevice,
                                      DeviceType.FluidPathDevice}
         visible_diagram: SchematicDiagram = SchematicDiagram(name=self.diagram.name)
@@ -4033,7 +4053,7 @@ class SchematicWidget(BaseDiagramWidget):
                     from_group: str | None = collapsed_owner.get(branch.bus_from.idtag, None)
                     to_group: str | None = collapsed_owner.get(branch.bus_to.idtag, None)
                     if (from_group is not None and from_group == to_group
-                            and (not isinstance(branch, VSC) or not branch.is_3term()
+                            and (not isinstance(branch, (VSC, LCC)) or not branch.is_3term()
                                  or collapsed_owner.get(branch.bus_dc_n.idtag, None) == from_group)):
                         route: List[Tuple[float, float]] = self.diagram.get_branch_route_points(branch)
                         if route:
@@ -4721,7 +4741,7 @@ class SchematicWidget(BaseDiagramWidget):
                     converter_graphic = connection.get_terminal_to_parent()
                     terminal = connection.get_terminal_to()
                     if isinstance(converter_graphic, VscGraphicItem3Term) and terminal is not None:
-                        converter: VSC = converter_graphic.api_object
+                        converter: VSC | LCC = converter_graphic.api_object
                         if ((terminal.terminal_type == TerminalType.AC and converter.bus_to is bus)
                                 or (terminal.terminal_type == TerminalType.DC_P and converter.bus_from is bus)
                                 or (terminal.terminal_type == TerminalType.DC_N and converter.bus_dc_n is bus)):
@@ -4980,7 +5000,7 @@ class SchematicWidget(BaseDiagramWidget):
                                    logger=logger)
 
     def add_api_vsc(self,
-                    elm: VSC,
+                    elm: VSC | LCC,
                     x: float | None = None,
                     y: float | None = None,
                     r: float = 0.0,
@@ -5466,6 +5486,45 @@ class SchematicWidget(BaseDiagramWidget):
                                     draw_labels=graphic_object.draw_labels,
                                     graphic_object=graphic_object)
 
+    def convert_line_to_lcc(self, line: Line, line_graphic: LineGraphicItem) -> None:
+        """Replace a line with an LCC and redraw its schematic connection.
+
+        :param line: Existing AC/DC line.
+        :param line_graphic: Line's schematic item.
+        :return: None.
+        """
+        station: LCC | None = self.circuit.convert_line_to_lcc(line)
+        if station is None:
+            self.report_blocked_line_conversion(line)
+        else:
+            self.diagram.copy_layout_state(source_api_object=line, target_api_object=station)
+            self.remove_element(device=line, graphic_object=line_graphic, delete_from_db=False)
+            self.add_api_vsc(elm=station, x=station.x, y=station.y)
+
+    def convert_converter_technology(self, converter: VSC | LCC, graphic: GenericDiagramWidget) -> None:
+        """Replace a VSC with an LCC or an LCC with a VSC in the circuit and diagram.
+
+        :param converter: Existing converter station.
+        :param graphic: Existing schematic item.
+        :return: None.
+        """
+        location: GraphicLocation | None = self.diagram.query_point(converter)
+        x: float = location.x if location is not None else converter.x
+        y: float = location.y if location is not None else converter.y
+        rotation: float = location.r if location is not None else 0.0
+        if isinstance(converter, LCC):
+            replacement: VSC | LCC | None = self.circuit.convert_lcc_to_vsc(converter)
+        else:
+            replacement = self.circuit.convert_vsc_to_lcc(converter)
+        if replacement is None:
+            warning_msg(self.tr('The converter is no longer in the circuit or is referenced by other objects.'),
+                        self.tr('Cannot convert converter'))
+        else:
+            self.diagram.copy_layout_state(source_api_object=converter, target_api_object=replacement,
+                                           include_geometry=True)
+            self.remove_element(device=converter, graphic_object=graphic, delete_from_db=False)
+            self.add_api_vsc(elm=replacement, x=x, y=y, r=rotation)
+
     def convert_line_to_upfc(self, line: Line, line_graphic: LineGraphicItem):
         """
         Convert a line to UPFC
@@ -5719,7 +5778,7 @@ class SchematicWidget(BaseDiagramWidget):
             elif isinstance(elm, Switch):
                 graphic_obj = self.add_api_switch(elm)
 
-            elif isinstance(elm, VSC):
+            elif isinstance(elm, (VSC, LCC)):
                 graphic_obj = self.add_api_vsc(elm=elm,
                                                x=elm.x,
                                                y=elm.y)
@@ -5746,7 +5805,7 @@ class SchematicWidget(BaseDiagramWidget):
                                   transformers3w: List[Transformer3W],
                                   transformers_nw: List[TransformerNW],
                                   hvdc_lines: List[HvdcLine],
-                                  vsc_devices: List[VSC],
+                                  vsc_devices: List[VSC | LCC],
                                   upfc_devices: List[UPFC],
                                   switches: List[Switch],
                                   fluid_nodes: List[FluidNode],
@@ -6353,7 +6412,8 @@ class SchematicWidget(BaseDiagramWidget):
                             max_branch_width: int,
                             loading_cmap: Callable,
                             cmap: palettes.Colormaps | None,
-                            max_flow: float) -> None:
+                            max_flow: float,
+                            vsc_Pfn: Vec | None = None) -> None:
         """
 
         :param vsc_Pf:
@@ -6369,20 +6429,60 @@ class SchematicWidget(BaseDiagramWidget):
         :param loading_cmap:
         :param cmap:
         :param max_flow:
+        :param vsc_Pfn: DC negative-pole power, when available.
         :return:
         """
         if vsc_Pf is None:
             return
 
         vsc_sending_power_norm = np.abs(vsc_Pt if vsc_Qt is None else vsc_Pt + 1j * vsc_Qt) / (max_flow + 1e-20)
-        if self.circuit.get_vsc_number() != len(vsc_Pf):
-            error_msg(self.tr("VSC results length differs from the number of VSC results. \n"
+        if self.circuit.get_converter_number() != len(vsc_Pf):
+            error_msg(self.tr("Converter results length differs from the number of converters. \n"
                               "Did you change the number of devices? If so, re-run the simulation."))
             return
 
-        for i, elm in enumerate(self.circuit.vsc_devices):
-            graphic_object = self._query_vsc_graphic(elm)
-            if graphic_object is not None:
+        for i, elm in enumerate(chain(self.circuit.vsc_devices, self.circuit.lcc_devices)):
+            graphic_object = self.graphics_manager.query(elm)
+            if isinstance(graphic_object, VscGraphicItem3Term):
+                color: QColor = self._get_branch_result_color(abs(vsc_loading[i]), cmap, loading_cmap,
+                                                              elm.get_max_bus_nominal_voltage()) \
+                    if vsc_active[i] else QColor(115, 115, 115, 255)
+                style = Qt.PenStyle.SolidLine if vsc_active[i] else Qt.PenStyle.DashLine
+                width: float = (int(np.floor(min_branch_width + vsc_sending_power_norm[i] *
+                                             (max_branch_width - min_branch_width)))
+                                if use_flow_based_width else graphic_object.pen_width)
+                graphic_object.setPen(QPen(color, width, style))
+                tooltip: str = (f"{elm.name}\nPower (from): {vsc_Pf[i]:.4f} MW\n"
+                                f"Power (to): {vsc_Pt[i]:.4f} MW\n"
+                                f"{loading_label}: {abs(vsc_loading[i]) * 100:.4f} %")
+                if vsc_Qt is not None:
+                    tooltip += f"\nReactive power (to): {vsc_Qt[i]:.4f} MVAr"
+                else:
+                    pass
+                if vsc_losses is not None:
+                    tooltip += f"\nLosses: {vsc_losses[i]:.4f} MW"
+                else:
+                    pass
+                if vsc_Pfn is not None:
+                    tooltip += f"\nPower (negative pole): {vsc_Pfn[i]:.4f} MW"
+                else:
+                    pass
+                graphic_object.setToolTip(tooltip)
+                for connection in graphic_object.get_associated_widgets():
+                    connection.set_colour(color, width, style)
+                    connection.setToolTipText(tooltip)
+                    if not vsc_active[i]:
+                        connection.set_arrows_with_power(None, None)
+                    elif connection is graphic_object.conn_line_dc_p:
+                        connection.set_arrows_with_power(complex(vsc_Pf[i], 0.0), None)
+                    elif connection is graphic_object.conn_line_ac:
+                        reactive_power: float = 0.0 if vsc_Qt is None else vsc_Qt[i]
+                        connection.set_arrows_with_power(complex(vsc_Pt[i], reactive_power), None)
+                    elif connection is graphic_object.conn_line_dc_n and vsc_Pfn is not None:
+                        connection.set_arrows_with_power(complex(vsc_Pfn[i], 0.0), None)
+                    else:
+                        connection.set_arrows_with_power(None, None)
+            elif isinstance(graphic_object, VscGraphicItem):
 
                 if vsc_active[i]:
                     width = int(np.floor(min_branch_width + vsc_sending_power_norm[i] *
@@ -7472,7 +7572,8 @@ class SchematicWidget(BaseDiagramWidget):
                        max_bus_width=20,
                        cmap: palettes.Colormaps = None,
                        is_three_phase: bool = False,
-                       apply_bus_result_coloring: bool = True):
+                       apply_bus_result_coloring: bool = True,
+                       vsc_Pfn: Vec | None = None):
         """
         Color objects based on the results passed.
         """
@@ -7538,7 +7639,8 @@ class SchematicWidget(BaseDiagramWidget):
                                  max_branch_width=max_branch_width,
                                  loading_cmap=loading_cmap,
                                  cmap=cmap,
-                                 max_flow=max_flow)
+                                 max_flow=max_flow,
+                                 vsc_Pfn=vsc_Pfn)
 
         self._colour_hvdc_results(hvdc_Pf=hvdc_Pf,
                                   hvdc_Pt=hvdc_Pt,
@@ -9242,7 +9344,7 @@ def generate_grid_diagram(circuit: MultiCircuit,
                                       transformers_nw=circuit.get_transformers_nw(),
                                       windings=circuit.get_windings(),
                                       hvdc_lines=circuit.get_hvdc(),
-                                      vsc_devices=circuit.get_vsc(),
+                                      vsc_devices=list(chain(circuit.get_vsc(), circuit.get_lcc())),
                                       upfc_devices=circuit.get_upfc(),
                                       series_reactances=circuit.get_series_reactances(),
                                       switches=circuit.get_switches(),
@@ -9307,7 +9409,7 @@ List[FluidPath]]:
         else:
             pass
 
-        if isinstance(br, VSC) and br.is_3term() and br.bus_dc_n not in (br.bus_from, br.bus_to):
+        if isinstance(br, (VSC, LCC)) and br.is_3term() and br.bus_dc_n not in (br.bus_from, br.bus_to):
             # The third converter terminal is a real electrical neighbour too.
             branches_by_bus[br.bus_dc_n].append(br)
         else:
@@ -9373,7 +9475,7 @@ List[FluidPath]]:
                     selected_branches.add(br)
 
                     # A three-terminal converter can lead to two other buses.
-                    if isinstance(br, VSC) and br.is_3term():
+                    if isinstance(br, (VSC, LCC)) and br.is_3term():
                         other_buses: list[Bus | None] = [br.bus_from, br.bus_to, br.bus_dc_n]
                     elif br.bus_from == bus:
                         other_buses = [br.bus_to]
@@ -9446,7 +9548,7 @@ List[FluidPath]]:
         elif obj.device_type == DeviceType.HVDCLineDevice:
             hvdc_lines.append(obj)
 
-        elif obj.device_type == DeviceType.VscDevice:
+        elif obj.device_type in (DeviceType.VscDevice, DeviceType.LccDevice):
             vsc_converters.append(obj)
 
         elif obj.device_type == DeviceType.UpfcDevice:

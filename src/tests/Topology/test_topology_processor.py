@@ -753,17 +753,17 @@ def test_adjacency_calc():
                 hvdc_active=nc.hvdc_data.active if consider_hvdc_as_island_links else None,
                 Cf_hvdc=nc.hvdc_data.Cf.tocsc() if consider_hvdc_as_island_links else None,
                 Ct_hvdc=nc.hvdc_data.Ct.tocsc() if consider_hvdc_as_island_links else None,
-                vsc_active=nc.vsc_data.active,
-                Cf_vsc=nc.vsc_data.Cf.tocsc(),
-                Ct_vsc=nc.vsc_data.Ct.tocsc()
+                vsc_active=nc.converter_data.active,
+                Cf_vsc=nc.converter_data.Cf.tocsc(),
+                Ct_vsc=nc.converter_data.Ct.tocsc()
             )
 
             A1 = conn_matrices.get_adjacency(nc.bus_data.active)
 
             if consider_hvdc_as_island_links:
-                structs = [nc.passive_branch_data, nc.vsc_data, nc.hvdc_data]
+                structs = [nc.passive_branch_data, nc.converter_data, nc.hvdc_data]
             else:
-                structs = [nc.passive_branch_data, nc.vsc_data]
+                structs = [nc.passive_branch_data, nc.converter_data]
 
             # count the number of elements
             n_elm = sum([st.nelm for st in structs])

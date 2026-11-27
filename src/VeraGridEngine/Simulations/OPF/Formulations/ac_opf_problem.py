@@ -442,14 +442,14 @@ class NonLinearOptimalPfProblem:
         # Monopolar VSCs: bus_from (F) is the DC+ bus, bus_to (T) is the AC bus. Controls are
         # ignored; the converter is a free P/Q device bounded by its loss equation and AC
         # current limit. Per-VSC state: Pt, Qt (AC side), Pf (DC side), It (current magnitude).
-        self.nvsc = int(nc.vsc_data.nelm)
+        self.nvsc = int(nc.converter_data.nelm)
         self.vsc_idx = np.arange(self.nvsc, dtype=int)
-        self.F_vsc = np.asarray(nc.vsc_data.F, dtype=int)
-        self.T_vsc = np.asarray(nc.vsc_data.T, dtype=int)
-        self.vsc_alpha1 = np.asarray(nc.vsc_data.alpha1, dtype=float)
-        self.vsc_alpha2 = np.asarray(nc.vsc_data.alpha2, dtype=float)
-        self.vsc_alpha3 = np.asarray(nc.vsc_data.alpha3, dtype=float)
-        self.vsc_rate_pu = np.asarray(nc.vsc_data.rates, dtype=float) / self.Sbase
+        self.F_vsc = np.asarray(nc.converter_data.F, dtype=int)
+        self.T_vsc = np.asarray(nc.converter_data.T, dtype=int)
+        self.vsc_alpha1 = np.asarray(nc.converter_data.alpha1, dtype=float)
+        self.vsc_alpha2 = np.asarray(nc.converter_data.alpha2, dtype=float)
+        self.vsc_alpha3 = np.asarray(nc.converter_data.alpha3, dtype=float)
+        self.vsc_rate_pu = np.asarray(nc.converter_data.rates, dtype=float) / self.Sbase
         self.vsc_lim_idx = np.flatnonzero(self.vsc_rate_pu > 0.0)
         self.n_vsc_lim = len(self.vsc_lim_idx)
         # In ACOPFslacks mode the VSC current limit gets a soft slack

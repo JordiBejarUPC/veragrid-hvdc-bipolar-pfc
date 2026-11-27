@@ -9,10 +9,9 @@ from VeraGridEngine.DataStructures.branch_parent_data import BranchParentData
 from VeraGridEngine.basic_structures import Vec, IntVec, Logger
 
 
-class VscData(BranchParentData):
+class ConverterData(BranchParentData):
     """
-    VscData class provides a structured model for managing data related to
-    Voltage Source Converters (VSC) in power grid simulations.
+    Numerical topology and parameters shared by VSC and LCC stations.
     """
 
     __slots__ = (
@@ -44,6 +43,25 @@ class VscData(BranchParentData):
         "remote_q_branch_original_idx",
         "min_ac_voltage",
         "ysvs",
+        "lcc_mode",
+        "lcc_pole",
+        "lcc_control",
+        "lcc_setpoint",
+        "lcc_bridges",
+        "lcc_resistance",
+        "lcc_reactance",
+        "lcc_ratio",
+        "lcc_tap",
+        "lcc_tap_min",
+        "lcc_tap_max",
+        "lcc_tap_step",
+        "lcc_angle_min",
+        "lcc_angle_max",
+        "lcc_control_group",
+        "lcc_switch_voltage",
+        "lcc_scheduled_voltage",
+        "lcc_participation",
+        "lcc_margin",
     )
 
     def __init__(self, nelm: int, nbus: int):
@@ -91,7 +109,29 @@ class VscData(BranchParentData):
 
         self.ysvs: Vec = np.full(self.nelm, 0.0, dtype=float)
 
-    def slice(self, elm_idx: IntVec, bus_idx: IntVec, bus_map: IntVec, logger: Logger | None) -> "VscData":
+        # Shared terminal topology accommodates both converter technologies.
+        # Mode zero denotes a VSC; LCC orientation is +1 or -1.
+        self.lcc_mode: IntVec = np.zeros(nelm, dtype=int)
+        self.lcc_pole: IntVec = np.ones(nelm, dtype=int)
+        self.lcc_control: IntVec = np.zeros(nelm, dtype=int)
+        self.lcc_setpoint: Vec = np.zeros(nelm, dtype=float)
+        self.lcc_bridges: Vec = np.zeros(nelm, dtype=float)
+        self.lcc_resistance: Vec = np.zeros(nelm, dtype=float)
+        self.lcc_reactance: Vec = np.zeros(nelm, dtype=float)
+        self.lcc_ratio: Vec = np.zeros(nelm, dtype=float)
+        self.lcc_tap: Vec = np.ones(nelm, dtype=float)
+        self.lcc_tap_min: Vec = np.zeros(nelm, dtype=float)
+        self.lcc_tap_max: Vec = np.zeros(nelm, dtype=float)
+        self.lcc_tap_step: Vec = np.zeros(nelm, dtype=float)
+        self.lcc_angle_min: Vec = np.zeros(nelm, dtype=float)
+        self.lcc_angle_max: Vec = np.zeros(nelm, dtype=float)
+        self.lcc_control_group: IntVec = np.full(nelm, -1, dtype=int)
+        self.lcc_switch_voltage: Vec = np.zeros(nelm, dtype=float)
+        self.lcc_scheduled_voltage: Vec = np.zeros(nelm, dtype=float)
+        self.lcc_participation: Vec = np.ones(nelm, dtype=float)
+        self.lcc_margin: Vec = np.zeros(nelm, dtype=float)
+
+    def slice(self, elm_idx: IntVec, bus_idx: IntVec, bus_map: IntVec, logger: Logger | None) -> "ConverterData":
         """
         Slice branch data by given indices
         :param elm_idx: array of branch indices
@@ -102,7 +142,7 @@ class VscData(BranchParentData):
         """
 
         data, bus_map = super().slice(elm_idx, bus_idx, bus_map, logger)
-        data: VscData = data
+        data: ConverterData = data
 
         # data.F_dcp = self.F_dcp[elm_idx]
         data.F_dcn = self.F_dcn[elm_idx]
@@ -152,6 +192,25 @@ class VscData(BranchParentData):
         data.min_ac_voltage = self.min_ac_voltage[elm_idx]
 
         data.ysvs = self.ysvs[elm_idx]
+        data.lcc_mode = self.lcc_mode[elm_idx]
+        data.lcc_pole = self.lcc_pole[elm_idx]
+        data.lcc_control = self.lcc_control[elm_idx]
+        data.lcc_setpoint = self.lcc_setpoint[elm_idx]
+        data.lcc_bridges = self.lcc_bridges[elm_idx]
+        data.lcc_resistance = self.lcc_resistance[elm_idx]
+        data.lcc_reactance = self.lcc_reactance[elm_idx]
+        data.lcc_ratio = self.lcc_ratio[elm_idx]
+        data.lcc_tap = self.lcc_tap[elm_idx]
+        data.lcc_tap_min = self.lcc_tap_min[elm_idx]
+        data.lcc_tap_max = self.lcc_tap_max[elm_idx]
+        data.lcc_tap_step = self.lcc_tap_step[elm_idx]
+        data.lcc_angle_min = self.lcc_angle_min[elm_idx]
+        data.lcc_angle_max = self.lcc_angle_max[elm_idx]
+        data.lcc_control_group = self.lcc_control_group[elm_idx]
+        data.lcc_switch_voltage = self.lcc_switch_voltage[elm_idx]
+        data.lcc_scheduled_voltage = self.lcc_scheduled_voltage[elm_idx]
+        data.lcc_participation = self.lcc_participation[elm_idx]
+        data.lcc_margin = self.lcc_margin[elm_idx]
 
         for k in range(data.nelm):
             if data.control1_bus_idx[k] > -1:
@@ -172,12 +231,12 @@ class VscData(BranchParentData):
 
         return data
 
-    def copy(self) -> "VscData":
+    def copy(self) -> "ConverterData":
         """
         Get a deep copy of this object
         :return: new BranchData instance
         """
-        data: VscData = super().copy()
+        data: ConverterData = super().copy()
 
         data.F_dcn = self.F_dcn.copy()
 
@@ -214,6 +273,25 @@ class VscData(BranchParentData):
         data.min_ac_voltage = self.min_ac_voltage.copy()
 
         data.ysvs = self.ysvs.copy()
+        data.lcc_mode = self.lcc_mode.copy()
+        data.lcc_pole = self.lcc_pole.copy()
+        data.lcc_control = self.lcc_control.copy()
+        data.lcc_setpoint = self.lcc_setpoint.copy()
+        data.lcc_bridges = self.lcc_bridges.copy()
+        data.lcc_resistance = self.lcc_resistance.copy()
+        data.lcc_reactance = self.lcc_reactance.copy()
+        data.lcc_ratio = self.lcc_ratio.copy()
+        data.lcc_tap = self.lcc_tap.copy()
+        data.lcc_tap_min = self.lcc_tap_min.copy()
+        data.lcc_tap_max = self.lcc_tap_max.copy()
+        data.lcc_tap_step = self.lcc_tap_step.copy()
+        data.lcc_angle_min = self.lcc_angle_min.copy()
+        data.lcc_angle_max = self.lcc_angle_max.copy()
+        data.lcc_control_group = self.lcc_control_group.copy()
+        data.lcc_switch_voltage = self.lcc_switch_voltage.copy()
+        data.lcc_scheduled_voltage = self.lcc_scheduled_voltage.copy()
+        data.lcc_participation = self.lcc_participation.copy()
+        data.lcc_margin = self.lcc_margin.copy()
 
         return data
 

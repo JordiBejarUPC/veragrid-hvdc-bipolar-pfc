@@ -210,6 +210,11 @@ class LineGraphicItem(LineGraphicTemplateItem):
                            icon_path=":/Icons/icons/to_vsc.png")
 
             add_menu_entry(menu=menu,
+                           text=translate_context_menu_text("LCC"),
+                           function_ptr=self.to_lcc,
+                           icon_path=":/Icons/icons/to_vsc.png")
+
+            add_menu_entry(menu=menu,
                            text=translate_context_menu_text("UPFC"),
                            function_ptr=self.to_upfc,
                            icon_path=":/Icons/icons/to_upfc.png")
@@ -330,6 +335,20 @@ class LineGraphicItem(LineGraphicTemplateItem):
                 self.editor.convert_line_to_vsc(line=self.api_object, line_graphic=self)
         else:
             warning_msg(self.tr('Unable to convert to VSC. One of the buses must be DC and the other AC.'))
+
+    def to_lcc(self) -> None:
+        """Convert an AC/DC line to an LCC after confirming the new parameters.
+
+        :return: None.
+        """
+        if self.api_object.convertible_to_vsc():
+            if yes_no_question(self.tr('Convert this line to an LCC? The LCC will use default bridge parameters; '
+                                       'line impedance is not transferred.'), self.tr('Convert line')):
+                self.editor.convert_line_to_lcc(line=self.api_object, line_graphic=self)
+            else:
+                pass
+        else:
+            warning_msg(self.tr('Unable to convert to LCC. One bus must be DC and the other AC.'))
 
     def to_upfc(self):
         """

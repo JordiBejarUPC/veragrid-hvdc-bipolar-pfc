@@ -141,7 +141,7 @@ from VeraGridEngine.enumerations import (TapChangerTypes,
                                          TapPhaseControl,
                                          TapModuleControl,
                                          SwitchGraphicType,
-                                         PsseTopologyExportMode)
+                                         PsseTopologyExportMode, LccControlType, LccOperatingMode, LccPole)
 
 
 def _set_if_registered(raw_obj: RawObject, property_name: str, value) -> None:
@@ -1190,16 +1190,11 @@ def get_vsc_dc_line(hvdc_line: dev.HvdcLine,
     return psse_vsc_dc_line
 
 
-def get_psse_two_terminal_dc_line(hvdc_line: dev.HvdcLine,
-                                  bus_dict: Dict[dev.Bus, int],
-                                  version: int,
-                                  t_idx: int | None,
-                                  scn_idx: int) -> RawTwoTerminalDCLineLike:
-    """
+def new_psse_two_terminal_dc_line(version: int) -> RawTwoTerminalDCLineLike:
+    """Create the two-terminal record for the target PSS/E version.
 
-    :param hvdc_line:
-    :param bus_dict:
-    :return:
+    :param version: Target RAW version.
+    :return: Empty version-specific record.
     """
     version = _normalize_psse_version(version=version)
     if version == 29:
@@ -1218,6 +1213,24 @@ def get_psse_two_terminal_dc_line(hvdc_line: dev.HvdcLine,
         psse_two_terminal_dc_line = RawTwoTerminalDCLineV35()
     else:
         psse_two_terminal_dc_line = RawTwoTerminalDCLineV36()
+    return psse_two_terminal_dc_line
+
+
+def get_psse_two_terminal_dc_line(hvdc_line: dev.HvdcLine,
+                                  bus_dict: Dict[dev.Bus, int],
+                                  version: int,
+                                  t_idx: int | None,
+                                  scn_idx: int) -> RawTwoTerminalDCLineLike:
+    """Convert a legacy HVDC equivalent to a PSS/E record.
+
+    :param hvdc_line: Legacy HVDC line.
+    :param bus_dict: PSS/E bus numbers.
+    :param version: Target RAW version.
+    :param t_idx: Snapshot time index.
+    :param scn_idx: Scenario index.
+    :return: PSS/E two-terminal record.
+    """
+    psse_two_terminal_dc_line: RawTwoTerminalDCLineLike = new_psse_two_terminal_dc_line(version)
     psse_two_terminal_dc_line.NAME = hvdc_line.name
 
     psse_two_terminal_dc_line.IPR = bus_dict[hvdc_line.bus_from]
@@ -1230,6 +1243,171 @@ def get_psse_two_terminal_dc_line(hvdc_line: dev.HvdcLine,
     psse_two_terminal_dc_line.ANMXI = np.rad2deg(hvdc_line.max_firing_angle_t)
 
     return psse_two_terminal_dc_line
+
+
+def collect_two_terminal_lcc(grid: MultiCircuit, version: int, topology_mode: PsseTopologyExportMode,
+                             t_idx: int | None, scn_idx: int, logger: Logger
+                             ) -> tuple[list[tuple[str, dev.LCC, dev.LCC, dev.DcLine]], set[dev.Bus]]:
+    """Find imported two-terminal LCC links that can be exported without losing equipment.
+
+    :param grid: Source circuit.
+    :param version: Target RAW version.
+    :param topology_mode: Requested PSS/E topology.
+    :param t_idx: Snapshot time index.
+    :param scn_idx: Scenario index.
+    :param logger: Receives unsupported topology diagnostics.
+    :return: Exportable links and their internal DC buses.
+    """
+    groups: dict[str, list[dev.LCC]] = dict()
+    links: list[tuple[str, dev.LCC, dev.LCC, dev.DcLine]] = list()
+    internal_buses: set[dev.Bus] = set()
+    for converter in grid.lcc_devices:
+        group: str = converter.dc_control_group
+        if group not in groups:
+            groups[group] = list()
+        else:
+            pass
+        groups[group].append(converter)
+    for group, converters in groups.items():
+        rectifiers: list[dev.LCC] = [item for item in converters if item.operating_mode == LccOperatingMode.Rectifier]
+        inverters: list[dev.LCC] = [item for item in converters if item.operating_mode == LccOperatingMode.Inverter]
+        valid: bool = (group.startswith("PSS/E 2TDC:") and len(rectifiers) == 1 and len(inverters) == 1
+                       and len(converters) == 2 and version >= 33
+                       and topology_mode == PsseTopologyExportMode.BusBranch and t_idx is None
+                       and math.isfinite(grid.Sbase) and grid.Sbase > 0.0)
+        if valid:
+            rectifier: dev.LCC = rectifiers[0]
+            inverter: dev.LCC = inverters[0]
+            dc_buses: set[dev.Bus] = set((rectifier.bus_from, inverter.bus_from))
+            lines: list[dev.DcLine] = [line for line in grid.dc_lines
+                                       if line.bus_from in dc_buses and line.bus_to in dc_buses]
+            valid = (len(dc_buses) == 2 and None not in dc_buses and len(lines) == 1
+                     and rectifier.bus_to in grid.buses and inverter.bus_to in grid.buses
+                     and not rectifier.bus_to.internal and not inverter.bus_to.internal
+                     and not rectifier.bus_to.is_dc and not inverter.bus_to.is_dc
+                     and rectifier.bus_dc_n is None and inverter.bus_dc_n is None
+                     and rectifier.bus_from.is_dc and inverter.bus_from.is_dc
+                     and not rectifier.bus_from.is_grounded and not inverter.bus_from.is_grounded
+                     and rectifier.pole == LccPole.Positive and inverter.pole == LccPole.Positive
+                     and rectifier.lcc_control in (LccControlType.DcPower, LccControlType.DcCurrent)
+                     and inverter.lcc_control == LccControlType.DcVoltage
+                     and rectifier.control_setpoint > 0.0 and inverter.control_setpoint > 0.0
+                     and rectifier.dc_mode_switch_voltage == 0.0
+                     and (rectifier.lcc_control == LccControlType.DcPower or inverter.dc_mode_switch_voltage == 0.0)
+                     and rectifier.dc_scheduled_voltage == inverter.control_setpoint
+                     and inverter.dc_scheduled_voltage == inverter.control_setpoint
+                     and rectifier.bus_from.Vnom == inverter.control_setpoint
+                     and inverter.bus_from.Vnom == inverter.control_setpoint
+                     and rectifier.get_active_at(t_idx, scn_idx) and inverter.get_active_at(t_idx, scn_idx)
+                     and rectifier.bus_from.get_active_at(t_idx, scn_idx)
+                     and inverter.bus_from.get_active_at(t_idx, scn_idx)
+                     and rectifier.bus_to.get_active_at(t_idx, scn_idx)
+                     and inverter.bus_to.get_active_at(t_idx, scn_idx)
+                     and rectifier.get_rate_at(t_idx, scn_idx) == 9999.0
+                     and inverter.get_rate_at(t_idx, scn_idx) == 9999.0
+                     and rectifier.dc_participation == 1.0 and inverter.dc_participation == 1.0
+                     and inverter.dc_margin == 0.0)
+            if valid:
+                line: dev.DcLine = lines[0]
+                valid = (line.get_active_at(t_idx, scn_idx) and line.get_rate_at(t_idx, scn_idx) == 9999.0
+                         and line.R > 0.0 and math.isfinite(line.R))
+                for converter in (rectifier, inverter):
+                    parameters: tuple[float, ...] = (converter.commutation_resistance, converter.commutation_reactance,
+                        converter.transformer_ratio, converter.transformer_tap, converter.tap_min, converter.tap_max,
+                        converter.tap_step, converter.angle_min, converter.angle_max, converter.dc_margin,
+                        converter.dc_mode_switch_voltage, converter.dc_scheduled_voltage,
+                        converter.control_setpoint, converter.bus_to.Vnom)
+                    if not (all(math.isfinite(value) for value in parameters) and converter.bridges > 0
+                            and converter.commutation_resistance >= 0.0 and converter.commutation_reactance > 0.0
+                            and converter.transformer_ratio > 0.0 and converter.bus_to.Vnom > 0.0
+                            and 0.0 < converter.tap_min <= converter.transformer_tap <= converter.tap_max
+                            and converter.tap_step > 0.0 and 0.0 <= converter.angle_min < converter.angle_max
+                            and 0.0 <= converter.dc_margin <= 1.0 and converter.dc_mode_switch_voltage >= 0.0):
+                        valid = False
+                    else:
+                        pass
+                for branch in grid.get_branches_iter(add_vsc=True, add_hvdc=True, add_switch=True):
+                    if branch not in (rectifier, inverter, line):
+                        if branch.bus_from in dc_buses or branch.bus_to in dc_buses:
+                            valid = False
+                        elif isinstance(branch, (dev.LCC, dev.VSC)) and branch.bus_dc_n in dc_buses:
+                            valid = False
+                        else:
+                            pass
+                    else:
+                        pass
+                for injection in grid.get_injection_devices_iter():
+                    if injection.bus in dc_buses:
+                        valid = False
+                    else:
+                        pass
+                if valid:
+                    name: str = group[len("PSS/E 2TDC:"):].rsplit(":", 2)[0]
+                    if (0 < len(name) <= 12 and all(link.name != name for link in grid.hvdc_lines)
+                            and all(existing[0] != name for existing in links)):
+                        links.append((name, rectifier, inverter, line))
+                        internal_buses.update(dc_buses)
+                    else:
+                        valid = False
+                else:
+                    pass
+            else:
+                pass
+        else:
+            pass
+        if not valid:
+            logger.add_error("Native LCC topology cannot be exported to PSS/E without losing equipment", device=group)
+        else:
+            pass
+    if len(grid.lcc_devices) > 0:
+        represented_lines: set[dev.DcLine] = set(item[3] for item in links)
+        for line in grid.dc_lines:
+            if line not in represented_lines:
+                logger.add_error("DC line cannot be exported to PSS/E without losing equipment", device=line.name)
+            else:
+                pass
+        for bus in grid.buses:
+            if bus.is_dc and bus not in internal_buses:
+                logger.add_error("DC bus cannot be exported to PSS/E without losing equipment", device=bus.name)
+            else:
+                pass
+        if len(grid.vsc_devices) > 0:
+            logger.add_error("Native VSC converters cannot be exported to PSS/E without losing equipment")
+        else:
+            pass
+    else:
+        pass
+    return links, internal_buses
+
+
+def get_psse_two_terminal_lcc(name: str, rectifier: dev.LCC, inverter: dev.LCC, line: dev.DcLine,
+                              bus_dict: Dict[dev.Bus, int], sbase: float, version: int) -> RawTwoTerminalDCLineLike:
+    """Convert an eligible native two-terminal LCC link to a PSS/E record.
+
+    :param name: Original PSS/E line name.
+    :param rectifier: Native rectifier.
+    :param inverter: Native inverter.
+    :param line: Native DC line.
+    :param bus_dict: PSS/E AC bus numbers.
+    :param sbase: System power base in MVA.
+    :param version: Target RAW version.
+    :return: PSS/E two-terminal record.
+    """
+    raw: RawTwoTerminalDCLineLike = new_psse_two_terminal_dc_line(version)
+    raw.NAME, raw.IPR, raw.IPI = name, bus_dict[rectifier.bus_to], bus_dict[inverter.bus_to]
+    raw.MDC = 1 if rectifier.lcc_control == LccControlType.DcPower else 2
+    raw.SETVL = rectifier.control_setpoint if raw.MDC == 1 else rectifier.control_setpoint * 1000.0
+    raw.VSCHD, raw.VCMOD, raw.DELTI = inverter.control_setpoint, inverter.dc_mode_switch_voltage, rectifier.dc_margin
+    raw.RDC = line.R * raw.VSCHD ** 2 / sbase
+    raw.NBR, raw.RCR, raw.XCR = rectifier.bridges, rectifier.commutation_resistance, rectifier.commutation_reactance
+    raw.EBASR, raw.TRR, raw.TAPR = rectifier.bus_to.Vnom, rectifier.transformer_ratio, rectifier.transformer_tap
+    raw.TMNR, raw.TMXR, raw.STPR = rectifier.tap_min, rectifier.tap_max, rectifier.tap_step
+    raw.ANMNR, raw.ANMXR = rectifier.angle_min, rectifier.angle_max
+    raw.NBI, raw.RCI, raw.XCI = inverter.bridges, inverter.commutation_resistance, inverter.commutation_reactance
+    raw.EBASI, raw.TRI, raw.TAPI = inverter.bus_to.Vnom, inverter.transformer_ratio, inverter.transformer_tap
+    raw.TMNI, raw.TMXI, raw.STPI = inverter.tap_min, inverter.tap_max, inverter.tap_step
+    raw.ANMNI, raw.ANMXI = inverter.angle_min, inverter.angle_max
+    return raw
 
 
 def get_psse_facts(upfc: dev.UPFC,
@@ -1456,6 +1634,14 @@ def veragrid_to_raw(grid: MultiCircuit,
     :return: PSSE RAW circuit.
     """
     version = _normalize_psse_version(version=version)
+    if not math.isfinite(grid.Sbase) or grid.Sbase <= 0.0 or not math.isfinite(grid.fBase) or grid.fBase <= 0.0:
+        logger.add_error("PSS/E export requires a positive, finite system base and frequency")
+        return PsseCircuit()
+    else:
+        pass
+    lcc_links: list[tuple[str, dev.LCC, dev.LCC, dev.DcLine]]
+    lcc_internal_buses: set[dev.Bus]
+    lcc_links, lcc_internal_buses = collect_two_terminal_lcc(grid, version, topology_mode, t_idx, scn_idx, logger)
 
     node_breaker_requested: bool = topology_mode == PsseTopologyExportMode.NodeBreaker and version >= 34
     if topology_mode == PsseTopologyExportMode.NodeBreaker and version < 34:
@@ -1465,6 +1651,8 @@ def veragrid_to_raw(grid: MultiCircuit,
 
     psse_circuit = PsseCircuit()
     psse_circuit.REV = version
+    psse_circuit.SBASE = grid.Sbase
+    psse_circuit.BASFRQ = grid.fBase
 
     area_dict: Dict[dev.Area, int] = dict()
     zones_dict: Dict[dev.Zone, int] = dict()
@@ -1527,7 +1715,9 @@ def veragrid_to_raw(grid: MultiCircuit,
         pass
 
     for bus in grid.buses:
-        if bus.internal:
+        if bus in lcc_internal_buses:
+            pass
+        elif bus.internal:
             logger.add_info(msg="Internal bus skipped at RAW export", device=bus.name)
         elif node_breaker_requested and bus.substation is not None:
             pass
@@ -1832,6 +2022,10 @@ def veragrid_to_raw(grid: MultiCircuit,
                                      t_idx=t_idx)
             else:
                 pass
+
+    for name, rectifier, inverter, line in lcc_links:
+        psse_circuit.two_terminal_dc_lines.append(get_psse_two_terminal_lcc(
+            name, rectifier, inverter, line, counter.psse_numbers_dict, grid.Sbase, version))
 
     for upfc_device in grid.upfc_devices:
         psse_circuit.facts.append(get_psse_facts(upfc_device,

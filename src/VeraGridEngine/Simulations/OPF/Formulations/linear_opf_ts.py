@@ -30,7 +30,7 @@ from VeraGridEngine.DataStructures.load_data import LoadData
 from VeraGridEngine.DataStructures.passive_branch_data import PassiveBranchData
 from VeraGridEngine.DataStructures.active_branch_data import ActiveBranchData
 from VeraGridEngine.DataStructures.hvdc_data import HvdcData
-from VeraGridEngine.DataStructures.vsc_data import VscData
+from VeraGridEngine.DataStructures.converter_data import ConverterData
 from VeraGridEngine.DataStructures.bus_data import BusData
 from VeraGridEngine.DataStructures.fluid_node_data import FluidNodeData
 from VeraGridEngine.DataStructures.fluid_path_data import FluidPathData
@@ -41,7 +41,7 @@ from VeraGridEngine.basic_structures import Logger, Vec, IntVec, DateVec, Mat
 from VeraGridEngine.Utils.MIP.selected_interface import LpExp, LpVar, LpModel, lpDot, join, get_model_instance
 from VeraGridEngine.Utils.MIP.pulp_interface import PulpLpModel, get_model_constraint_items
 from VeraGridEngine.enumerations import (HvdcControlType, ZonalGrouping, MIPSolvers, TapPhaseControl,
-                                         ConverterControlType, MIPFramework, OpfDispatchMode, BatteryDispatchMode)
+                                         ConverterControlType, LccControlType, MIPFramework, OpfDispatchMode, BatteryDispatchMode)
 from VeraGridEngine.Simulations.LinearFactors.linear_analysis import (LinearAnalysis, LinearMultiContingency,
                                                                       LinearMultiContingencies)
 
@@ -2842,7 +2842,7 @@ def add_linear_hvdc_formulation(t: int,
 
 def add_linear_vsc_formulation(t: int,
                                Sbase: float,
-                               vsc_data_t: VscData,
+                               vsc_data_t: ConverterData,
                                vsc_vars: VscVars,
                                bus_vars: BusVars,
                                prob: LpModel,
@@ -2860,6 +2860,11 @@ def add_linear_vsc_formulation(t: int,
     """
     f_obj = 0.0
     any_dc_slack = False
+    if np.any(vsc_data_t.active & (vsc_data_t.lcc_mode != 0)):
+        logger.add_warning("Linear OPF approximates LCC active power without bridge losses or reactive constraints",
+                           device="Converter")
+    else:
+        pass
     for m in range(vsc_data_t.nelm):
 
         fr = vsc_data_t.F[m]
@@ -2869,8 +2874,16 @@ def add_linear_vsc_formulation(t: int,
         if vsc_data_t.active[m]:
 
             # declare the flow var
-            vsc_vars.flows[t, m] = prob.add_var(lb=-vsc_data_t.rates[m] / Sbase,
-                                                ub=vsc_data_t.rates[m] / Sbase,
+            lower: float = -vsc_data_t.rates[m] / Sbase
+            upper: float = vsc_data_t.rates[m] / Sbase
+            if vsc_data_t.lcc_mode[m] > 0:
+                upper = 0.0
+            elif vsc_data_t.lcc_mode[m] < 0:
+                lower = 0.0
+            else:
+                pass
+            vsc_vars.flows[t, m] = prob.add_var(lb=lower,
+                                                ub=upper,
                                                 name=join("vsc_flow_", [t, m], "_"))
 
             # add the injections matching the flow
@@ -2878,7 +2891,8 @@ def add_linear_vsc_formulation(t: int,
             bus_vars.Pbalance[t, to] += vsc_vars.flows[t, m]
 
             if (vsc_data_t.control1_int[m] == ConverterControlType.Vm_dc.idx() or
-                    vsc_data_t.control2_int[m] == ConverterControlType.Vm_dc.idx()):
+                    vsc_data_t.control2_int[m] == ConverterControlType.Vm_dc.idx() or
+                    (vsc_data_t.lcc_mode[m] != 0 and vsc_data_t.lcc_control[m] == LccControlType.DcVoltage.idx())):
                 # set the DC slack
                 bus_vars.Vm[t, fr] = 1.0
                 any_dc_slack = True
@@ -3453,7 +3467,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
     nb = grid.get_batteries_number()
     nl = grid.get_load_like_device_number()
     n_hvdc = grid.get_hvdc_number()
-    n_vsc = grid.get_vsc_number()
+    n_vsc = grid.get_converter_number()
     n_fluid_node = grid.get_fluid_nodes_number()
     n_fluid_path = grid.get_fluid_paths_number()
     n_fluid_inj = grid.get_fluid_injection_number()
@@ -3512,7 +3526,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
         # global_t_idx would go from 100..200
 
         # Reduction changes connectivity in place, so a reduced circuit cannot be reused.
-        if not use_numerical_circuit_update or nc is None or nc.topology_performed or global_t_idx is None:
+        if not use_numerical_circuit_update or nc is None or nc.topology_performed or global_t_idx is None or grid.lcc_devices:
             nc = compile_numerical_circuit_at(
                 circuit=grid,
                 t_idx=global_t_idx,
@@ -3520,6 +3534,8 @@ def run_linear_opf_ts(grid: MultiCircuit,
                 bus_dict=bus_dict,
                 areas_dict=areas_dict,
                 fill_gep=dispatch_mode == OpfDispatchMode.GenerationExpansionPlanning,
+                allow_lcc=True,
+                consider_grounded_buses=grid.get_converter_number() > 0,
                 logger=logger
             )
         else:
@@ -3833,7 +3849,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
             f_obj += add_linear_vsc_formulation(
                 t=local_t_idx,
                 Sbase=nc.Sbase,
-                vsc_data_t=nc.vsc_data,
+                vsc_data_t=nc.converter_data,
                 vsc_vars=mip_vars.vsc_vars,
                 bus_vars=mip_vars.bus_vars,
                 prob=lp_model,

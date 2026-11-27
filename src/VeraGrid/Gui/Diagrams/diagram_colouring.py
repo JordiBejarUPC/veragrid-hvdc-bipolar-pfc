@@ -62,7 +62,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
 
         return self.colour_results(
             Sbus=results.Sbus,
@@ -80,6 +80,7 @@ class DiagramColouring:
             hvdc_loading=results.loading_hvdc,
             hvdc_active=hvdc_active,
             vsc_Pf=results.Pfp_vsc,
+            vsc_Pfn=results.Pfn_vsc,
             vsc_Pt=results.St_vsc.real,
             vsc_Qt=results.St_vsc.imag,
             vsc_losses=results.losses_vsc,
@@ -124,7 +125,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
 
         return self.colour_results_3ph(
             SbusA=results.Sbus_A,
@@ -210,7 +211,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
 
         return self.colour_results(
             Sbus=results.Sbus,
@@ -273,7 +274,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
 
         return self.colour_results(Sbus=results.S[t_idx, :],
                                              bus_active=bus_active,
@@ -289,6 +290,13 @@ class DiagramColouring:
                                              hvdc_losses=results.hvdc_losses[t_idx, :],
                                              hvdc_loading=results.hvdc_loading[t_idx, :],
                                              hvdc_active=hvdc_active,
+                                             vsc_Pf=results.Pf_vsc[t_idx, :],
+                                             vsc_Pfn=results.Pfn_vsc[t_idx, :],
+                                             vsc_Pt=results.St_vsc[t_idx, :].real,
+                                             vsc_Qt=results.St_vsc[t_idx, :].imag,
+                                             vsc_losses=results.losses_vsc[t_idx, :],
+                                             vsc_loading=results.loading_vsc[t_idx, :],
+                                             vsc_active=vsc_active,
                                              use_flow_based_width=use_flow_based_width,
                                              min_branch_width=min_branch_width,
                                              max_branch_width=max_branch_width,
@@ -327,7 +335,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
 
         return self.colour_results_3ph(
             SbusA=results.Sbus_A[t_idx, :],
@@ -412,7 +420,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
 
         if results.Sbus.shape[0] > 0:
             return self.colour_results(Sbus=results.Sbus[-1, :],
@@ -455,7 +463,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
 
         return self.colour_results(Sbus=results.S_points.mean(axis=0),
                                              types=results.bus_types,
@@ -500,7 +508,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
         method = self.gui.circuit.short_circuit_event[sc_index].method
 
         if method == MethodShortCircuit.phases:
@@ -610,7 +618,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
 
         return self.colour_results(Sbus=results.Sbus,
                                              voltages=results.voltage,
@@ -678,7 +686,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
 
         return self.colour_results(voltages=results.voltage[t_idx, :],
                                              Sbus=results.Sbus[t_idx, :],
@@ -735,7 +743,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
 
         return self.colour_results(Sbus=results.Sbus,
                                              voltages=results.voltage,
@@ -787,7 +795,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
 
         return self.colour_results(voltages=results.voltage[t_idx, :],
                                              Sbus=results.Sbus[t_idx, :],
@@ -836,7 +844,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
 
         return self.colour_results(voltages=results.voltage[t_idx2, :],
                                              Sbus=results.Sbus[t_idx2, :],
@@ -907,7 +915,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
 
         voltage = np.ones(self.gui.circuit.get_bus_number(), dtype=complex)
 
@@ -951,7 +959,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
 
         return self.colour_results(Sbus=results.S[t_idx],
                                              voltages=results.voltage[t_idx],
@@ -989,7 +997,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=None, scn_idx=self.gui.get_time_series_scn_idx())
         con_idx = 0
         return self.colour_results(Sbus=results.Sbus[con_idx, :],
                                              voltages=results.voltage[con_idx, :],
@@ -1030,7 +1038,7 @@ class DiagramColouring:
         bus_active = self.gui.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
 
         return self.colour_results(voltages=np.ones(results.nbus, dtype=complex),
                                              Sbus=results.S[t_idx, :].astype(complex),
@@ -1089,12 +1097,12 @@ class DiagramColouring:
         nbus = self.gui.circuit.get_bus_number()
         nbr = self.gui.circuit.get_branch_number(add_vsc=False, add_hvdc=False, add_switch=True)
         nhvdc = self.gui.circuit.get_hvdc_number()
-        nvsc = self.gui.circuit.get_vsc_number()
+        nvsc = self.gui.circuit.get_converter_number()
 
         bus_active = self.gui.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
         br_active = self.gui.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
         hvdc_active = self.gui.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
-        vsc_active = self.gui.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
+        vsc_active = self.gui.circuit.get_converter_actives(t_idx=t_idx, scn_idx=self.gui.get_time_series_scn_idx())
 
         if isinstance(self.diagram, SchematicDiagram):
             return self.colour_results(Sbus=np.zeros(nbus, dtype=complex),

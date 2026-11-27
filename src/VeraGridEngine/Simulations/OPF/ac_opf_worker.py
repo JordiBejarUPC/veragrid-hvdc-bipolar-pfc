@@ -129,7 +129,7 @@ def run_nonlinear_opf(grid: MultiCircuit,
                     or split_islands[0].nbr != nc.nbr
                     or split_islands[0].nshunt != nc.nshunt
                     or split_islands[0].nhvdc != nc.nhvdc
-                    or split_islands[0].vsc_data.nelm != nc.vsc_data.nelm
+                    or split_islands[0].converter_data.nelm != nc.converter_data.nelm
             )
     )
 
@@ -158,7 +158,7 @@ def run_nonlinear_opf(grid: MultiCircuit,
         results.initialize(nbus=nc.nbus, nbr=nc.nbr, nsh=nc.nshunt, ng=nc.ngen,
                            nil=len(nc.passive_branch_data.get_monitor_enabled_indices()),
                            nhvdc=nc.nhvdc, ncap=len(capacity_nodes_idx) if capacity_nodes_idx is not None else 0,
-                           nvsc=nc.vsc_data.nelm)
+                           nvsc=nc.converter_data.nelm)
 
         for i, island in enumerate(compiled_islands):
 
@@ -247,7 +247,7 @@ def run_nonlinear_opf(grid: MultiCircuit,
                           contshunt_idx=
                           np.where(island.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx())[0],
                           acopf_mode=opf_options.acopf_mode,
-                          vsc_idx=island.vsc_data.original_idx)
+                          vsc_idx=island.converter_data.original_idx)
             if i > 0:
                 results.error = max(results.error, island_res.error)
                 results.iterations = max(results.iterations, island_res.iterations)
@@ -271,7 +271,7 @@ def run_nonlinear_opf(grid: MultiCircuit,
         results.Vm = nc.propagate_bus_result(results.Vm)
         results.voltage = nc.propagate_bus_result(results.voltage)
 
-    if allow_seed_retries and nc.vsc_data.nelm == 0 and nc.nbus >= 2000 and not results.converged:
+    if allow_seed_retries and nc.converter_data.nelm == 0 and nc.nbus >= 2000 and not results.converged:
         # A PF seed can land in a wrong OPF basin on some large benchmark
         # cases. Retry once from the flat interior start, but only when the
         # original seed came from a genuinely converged PF state.

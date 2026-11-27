@@ -25,7 +25,7 @@ from VeraGridEngine.enumerations import ConverterControlType as Control, HvdcCon
 from VeraGridEngine.basic_structures import BoolVec, IntVec, Mat, ObjMat, ObjVec, Vec, Logger
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.DataStructures.passive_branch_data import PassiveBranchData
-from VeraGridEngine.DataStructures.vsc_data import VscData
+from VeraGridEngine.DataStructures.converter_data import ConverterData
 from VeraGridEngine.DataStructures.hvdc_data import HvdcData
 from VeraGridEngine.Simulations.LinearFactors.linear_analysis import LinearMultiContingencies, LinearMultiContingency
 from VeraGridEngine.Utils.MIP.selected_interface import LpModel, LpExp, LpVar
@@ -331,8 +331,8 @@ class PassiveResponse:
             self.lu = None
         # Converter transactions share the same factorization for every outage.
         converter_incidence: Mat = np.zeros((n, nc.nvsc + nc.nhvdc))
-        self.converter_f: IntVec = np.r_[nc.vsc_data.F, nc.hvdc_data.F]
-        self.converter_t: IntVec = np.r_[nc.vsc_data.T, nc.hvdc_data.T]
+        self.converter_f: IntVec = np.r_[nc.converter_data.F, nc.hvdc_data.F]
+        self.converter_t: IntVec = np.r_[nc.converter_data.T, nc.hvdc_data.T]
         converter_indices: IntVec = np.arange(nc.nvsc + nc.nhvdc)
         converter_incidence[self.converter_f, converter_indices] -= 1.
         converter_incidence[self.converter_t, converter_indices] += 1.
@@ -1107,7 +1107,7 @@ class CompactContingencies:
         k: int
         nc: NumericalCircuit = self.nc
         bd: PassiveBranchData = nc.passive_branch_data
-        vd: VscData = nc.vsc_data
+        vd: ConverterData = nc.converter_data
         hd: HvdcData = nc.hvdc_data
         # A surviving converter is limited by the remaining incident DC capacity.
         active_dc: BoolVec = bd.active.astype(bool) & bd.dc.astype(bool)

@@ -30,7 +30,7 @@ from VeraGridEngine.IO.raw.raw_types import (
 )
 from VeraGridEngine.enumerations import (
     TapChangerTypes, TapPhaseControl, TapModuleControl, ShuntControlMode, SwitchGraphicType,
-    GeneratorControlMode
+    GeneratorControlMode, LccControlType, LccOperatingMode
 )
 
 
@@ -1354,6 +1354,81 @@ def get_hvdc_from_vscdc(psse_elm: RawVscDCLineLike,
         return None
 
 
+def map_two_terminal_lcc(psse_elm: RawTwoTerminalDCLineLike, rectifier_bus: dev.Bus,
+                         inverter_bus: dev.Bus, circuit: MultiCircuit) -> bool:
+    """Map a supported PSS/E two-terminal DC line to native LCC equipment.
+
+    :param psse_elm: PSS/E two-terminal DC record.
+    :param rectifier_bus: AC bus at the rectifier.
+    :param inverter_bus: AC bus at the inverter.
+    :param circuit: Destination circuit.
+    :return: Whether the record was represented by native LCC equipment.
+    """
+    values: tuple[float, ...] = (psse_elm.RDC, psse_elm.SETVL, psse_elm.VSCHD, psse_elm.VCMOD,
+                                  psse_elm.DELTI, psse_elm.RCR, psse_elm.XCR, psse_elm.EBASR,
+                                  psse_elm.TRR, psse_elm.TAPR, psse_elm.TMNR, psse_elm.TMXR, psse_elm.STPR,
+                                  psse_elm.RCI, psse_elm.XCI, psse_elm.EBASI, psse_elm.TRI, psse_elm.TAPI,
+                                  psse_elm.TMNI, psse_elm.TMXI, psse_elm.STPI, psse_elm.ANMNR, psse_elm.ANMXR,
+                                  psse_elm.ANMNI, psse_elm.ANMXI, rectifier_bus.Vnom,
+                                  inverter_bus.Vnom, circuit.Sbase)
+    supported: bool = (all(math.isfinite(value) for value in values)
+                       and psse_elm.version >= 30 and psse_elm.MDC in (1, 2) and psse_elm.SETVL > 0.0
+                       and psse_elm.RDC > 0.0 and psse_elm.VSCHD > 0.0 and psse_elm.VCMOD >= 0.0
+                       and (psse_elm.MDC == 1 or psse_elm.VCMOD == 0.0)
+                       and 0.0 <= psse_elm.DELTI <= 1.0 and psse_elm.RCOMP == 0.0
+                       and psse_elm.METER.strip().upper() == "I" and psse_elm.DCVMIN == 0.0
+                       and psse_elm.CCCITMX == 20 and psse_elm.CCCACC == 1.0
+                       and psse_elm.XCAPR == 0.0 and psse_elm.XCAPI == 0.0
+                       and psse_elm.ICR == 0 and psse_elm.ICI == 0
+                       and psse_elm.NDR == 0 and psse_elm.NDI == 0
+                       and psse_elm.IFR == 0 and psse_elm.ITR == 0 and psse_elm.IFI == 0 and psse_elm.ITI == 0
+                       and psse_elm.NBR > 0 and psse_elm.NBI > 0
+                       and psse_elm.RCR >= 0.0 and psse_elm.RCI >= 0.0
+                       and psse_elm.XCR > 0.0 and psse_elm.XCI > 0.0
+                       and psse_elm.EBASR > 0.0 and psse_elm.EBASI > 0.0
+                       and psse_elm.EBASR == rectifier_bus.Vnom and psse_elm.EBASI == inverter_bus.Vnom
+                       and psse_elm.TRR > 0.0 and psse_elm.TRI > 0.0
+                       and 0.0 < psse_elm.TMNR <= psse_elm.TAPR <= psse_elm.TMXR
+                       and 0.0 < psse_elm.TMNI <= psse_elm.TAPI <= psse_elm.TMXI
+                       and psse_elm.STPR > 0.0 and psse_elm.STPI > 0.0
+                       and 0.0 <= psse_elm.ANMNR < psse_elm.ANMXR
+                       and 0.0 <= psse_elm.ANMNI < psse_elm.ANMXI
+                       and rectifier_bus.Vnom > 0.0 and inverter_bus.Vnom > 0.0 and circuit.Sbase > 0.0
+                       and rectifier_bus.active and inverter_bus.active
+                       and not rectifier_bus.is_dc and not inverter_bus.is_dc)
+    if supported:
+        name: str = psse_elm.NAME.replace("'", "").replace('"', '').strip()
+        voltage: float = psse_elm.VSCHD
+        rectifier_dc: dev.Bus = circuit.add_bus(dev.Bus(name=f"{name} / rectifier DC", Vnom=voltage, is_dc=True))
+        inverter_dc: dev.Bus = circuit.add_bus(dev.Bus(name=f"{name} / inverter DC", Vnom=voltage, is_dc=True))
+        circuit.add_dc_line(dev.DcLine(name=f"{name} / DC line", bus_from=rectifier_dc, bus_to=inverter_dc,
+                                      r=psse_elm.RDC * circuit.Sbase / voltage ** 2))
+        group: str = f"PSS/E 2TDC:{name}:{psse_elm.IPR}:{psse_elm.IPI}"
+        rectifier: dev.LCC = dev.LCC(name=f"{name} / rectifier", bus_from=rectifier_dc, bus_to=rectifier_bus,
+                                     bridges=psse_elm.NBR, commutation_resistance=psse_elm.RCR,
+                                     commutation_reactance=psse_elm.XCR,
+                                     transformer_ratio=psse_elm.EBASR * psse_elm.TRR / rectifier_bus.Vnom,
+                                     transformer_tap=psse_elm.TAPR, tap_min=psse_elm.TMNR, tap_max=psse_elm.TMXR,
+                                     tap_step=psse_elm.STPR, angle_min=psse_elm.ANMNR, angle_max=psse_elm.ANMXR,
+                                     lcc_control=LccControlType.DcPower if psse_elm.MDC == 1 else LccControlType.DcCurrent,
+                                     control_setpoint=psse_elm.SETVL if psse_elm.MDC == 1 else psse_elm.SETVL / 1000.0,
+                                     dc_control_group=group, dc_scheduled_voltage=voltage, dc_margin=psse_elm.DELTI)
+        inverter: dev.LCC = dev.LCC(name=f"{name} / inverter", bus_from=inverter_dc, bus_to=inverter_bus,
+                                    bridges=psse_elm.NBI, commutation_resistance=psse_elm.RCI,
+                                    commutation_reactance=psse_elm.XCI,
+                                    transformer_ratio=psse_elm.EBASI * psse_elm.TRI / inverter_bus.Vnom,
+                                    transformer_tap=psse_elm.TAPI, tap_min=psse_elm.TMNI, tap_max=psse_elm.TMXI,
+                                    tap_step=psse_elm.STPI, angle_min=psse_elm.ANMNI, angle_max=psse_elm.ANMXI,
+                                    operating_mode=LccOperatingMode.Inverter, lcc_control=LccControlType.DcVoltage,
+                                    control_setpoint=voltage, dc_control_group=group, dc_scheduled_voltage=voltage,
+                                    dc_mode_switch_voltage=psse_elm.VCMOD if psse_elm.MDC == 1 else 0.0)
+        circuit.add_lcc(rectifier)
+        circuit.add_lcc(inverter)
+    else:
+        pass
+    return supported
+
+
 def get_hvdc_from_twotermdc(psse_elm: RawTwoTerminalDCLineLike,
                             psse_bus_dict: Dict[int, dev.Bus],
                             Sbase: float,
@@ -1393,7 +1468,7 @@ def get_hvdc_from_twotermdc(psse_elm: RawTwoTerminalDCLineLike,
         code = str(psse_elm.IPR) + '_' + str(psse_elm.IPI) + '_1'
 
         # set the HVDC line active
-        active = bus1.active and bus2.active
+        active = bus1.active and bus2.active and psse_elm.MDC != 0
 
         obj = dev.HvdcLine(bus_from=bus1,  # Rectifier as of PSSe
                            bus_to=bus2,  # inverter as of PSSe
@@ -1894,11 +1969,18 @@ def psse_to_veragrid(psse_circuit: PsseCircuit,
             else:
                 branch.bus_to = branch.bus_to
 
-            if branch.idtag not in branches_already_there:
+            if map_two_terminal_lcc(psse_branch, branch.bus_from, branch.bus_to, circuit):
+                pass
+            elif branch.idtag not in branches_already_there:
 
                 # Add to the circuit
                 circuit.add_hvdc(branch)
                 branches_already_there.add(branch.idtag)
+                if psse_branch.MDC != 0:
+                    logger.add_warning("Two-terminal DC record cannot be represented by native LCC; using HVDC equivalent",
+                                       device=psse_branch.NAME)
+                else:
+                    pass
 
             else:
                 logger.add_warning('The RAW file has a repeated HVDC line device and it is omitted from the model',

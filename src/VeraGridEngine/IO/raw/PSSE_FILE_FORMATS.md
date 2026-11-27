@@ -73,15 +73,31 @@ RAW and RAWX use [raw_parser_writer.py](raw_parser_writer.py) and
 by [raw_to_veragrid.py](raw_to_veragrid.py) and
 [veragrid_to_raw.py](veragrid_to_raw.py).
 
+Version 30 and newer two-terminal DC records with positive rectifier power or current orders and
+inverter-voltage control convert to two native LCC stations and a resistive DC
+line when the primary base equals the corresponding AC bus base. Compounded
+voltage, inverter-end power orders, fixed-angle operation, non-default meter or
+capacitor settings, and remote commutating or transformer controls retain the legacy HVDC equivalent;
+blocked records remain inactive. Isolated two-terminal LCC links imported from
+PSS/E can be exported to RAW or RAWX version 33 and newer when their controls and topology remain
+representable. Other native LCC topologies and batch exports are rejected until
+they can be written without losing equipment.
+
 Multi-terminal DC network headers, converters, DC buses and links are shared
 `PsseCircuit` records. RAW uses count-delimited groups; RAWX uses the `ntermdc`,
 `ntermdcconv`, `ntermdcbus` and `ntermdclink` tables described in the PSS/E 35
 data formats manual. The SAV reader can attach saved operating-point values to
 these records; those extra values are not part of RAW or RAWX and do not survive
-export to those formats. Supported single-pole networks convert to DC buses,
-DC lines and approximate VSC equivalents. The conversion log identifies lost
-LCC behavior and assumed losses; negative-pole and incomplete networks are not
-converted.
+export to those formats. Supported networks convert to DC buses, DC lines and
+native LCC stations, including negative poles and grounded returns. DC
+undervoltage mode switching changes linked power orders to current orders at
+their scheduled pole voltages. Angle-limited rectifier order reductions within
+their margins are redistributed by participation on the same pole. Margin
+exhaustion transfers the pole's voltage-control equation to the limiting
+rectifier's current or power margin, including on meshed DC networks. One
+limiting rectifier per pole is enforced at a time; multiple simultaneous
+constraints may be infeasible.
+Incomplete networks are not converted.
 
 ### Version support and evidence gaps
 

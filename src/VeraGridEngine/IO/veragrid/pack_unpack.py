@@ -122,6 +122,7 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'hvdc': dev.HvdcLine(),
 
         'vsc': dev.VSC(),
+        'lcc': dev.LCC(),
         'upfc': dev.UPFC(),
 
         'series_reactance': dev.SeriesReactance(),

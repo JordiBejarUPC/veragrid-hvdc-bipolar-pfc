@@ -1179,16 +1179,14 @@ def write_raw(file_name: str, psse_model: PsseCircuit, version=33) -> Logger:
     """
 
     version = normalize_psse_version(version)
+    logger = Logger()
+    if version < 33:
+        logger.add_error(msg="Version not supported", value=version)
+        return logger
+    else:
+        pass
 
-    if version == 29:
-        owner_t = RawOwnerV29
-    elif version == 30:
-        owner_t = RawOwnerV30
-    elif version == 31:
-        owner_t = RawOwnerV31
-    elif version == 32:
-        owner_t = RawOwnerV32
-    elif version == 33:
+    if version == 33:
         owner_t = RawOwnerV33
     elif version == 34:
         owner_t = RawOwnerV34
@@ -1203,7 +1201,6 @@ def write_raw(file_name: str, psse_model: PsseCircuit, version=33) -> Logger:
         ow.OWNAME = "default"
         psse_model.owners.append(ow)
 
-    logger = Logger()
     psse_model.warn_auxiliary_omission(logger)
     if not validate_multi_terminal_dc_group(psse_model, logger):
         return logger

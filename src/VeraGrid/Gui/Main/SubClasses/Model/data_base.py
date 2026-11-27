@@ -1397,11 +1397,13 @@ class DataBaseTableMain(DiagramsMain):
                 else:
                     self.show_warning_toast(self.tr("There are no buses to connect this device."))
 
-            elif elm_type == DeviceType.VscDevice:
+            elif elm_type in (DeviceType.VscDevice, DeviceType.LccDevice):
                 buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
                 if len(buses) > 0:
+                    converter_count: int = (len(self.circuit.vsc_devices) if elm_type == DeviceType.VscDevice
+                                            else len(self.circuit.lcc_devices))
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.vsc_devices) + 1}',
+                        name=f'{elm_type.value} {converter_count + 1}',
                         bus_count=3,
                         buses=buses,
                         parent=self,
@@ -1425,14 +1427,16 @@ class DataBaseTableMain(DiagramsMain):
                                     has_valid_dc_negative_bus = False
 
                                 if has_ac_dc_pair and has_valid_dc_negative_bus:
-                                    obj: dev.VSC = dev.VSC(name=dlg.get_name(),
-                                                           bus_from=bus_from,
-                                                           bus_to=bus_to,
-                                                           bus_dc_n=bus_dc_n)
+                                    if elm_type == DeviceType.LccDevice:
+                                        obj: dev.VSC | dev.LCC = dev.LCC(name=dlg.get_name(), bus_from=bus_from,
+                                                               bus_to=bus_to, bus_dc_n=bus_dc_n)
+                                    else:
+                                        obj = dev.VSC(name=dlg.get_name(), bus_from=bus_from,
+                                                      bus_to=bus_to, bus_dc_n=bus_dc_n)
                                     self.circuit.add_element(obj=obj)
                                 else:
                                     self.show_warning_toast(
-                                        self.tr("VSC devices need one AC bus, one DC bus, and an optional DC bus.")
+                                        self.tr("Converters need one AC bus, one DC bus, and an optional DC bus.")
                                     )
                             else:
                                 pass
@@ -2234,6 +2238,7 @@ class DataBaseTableMain(DiagramsMain):
                                              DeviceType.Transformer2WDevice,
                                              DeviceType.HVDCLineDevice,
                                              DeviceType.VscDevice,
+                                             DeviceType.LccDevice,
                                              DeviceType.DCLineDevice]:
                         buses = list()
                         for br in sel_obj:
@@ -2312,6 +2317,7 @@ class DataBaseTableMain(DiagramsMain):
                                                  DeviceType.Transformer2WDevice,
                                                  DeviceType.SwitchDevice,
                                                  DeviceType.VscDevice,
+                                                 DeviceType.LccDevice,
                                                  DeviceType.UpfcDevice]:
                             # Branches
                             buses = list()

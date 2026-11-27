@@ -27,7 +27,7 @@ from VeraGridEngine.DataStructures.load_data import LoadData
 from VeraGridEngine.DataStructures.numerical_circuit import DataStructType, NumericalCircuit
 from VeraGridEngine.DataStructures.passive_branch_data import PassiveBranchData
 from VeraGridEngine.DataStructures.shunt_data import ShuntData
-from VeraGridEngine.DataStructures.vsc_data import VscData
+from VeraGridEngine.DataStructures.converter_data import ConverterData
 from VeraGridEngine.Utils.Sparse.sparse_array import SparseObjectArray
 
 
@@ -219,7 +219,7 @@ def _copy_builders() -> dict[str, callable]:
         "NumericalCircuit": _build_numerical_circuit,
         "PassiveBranchData": lambda: _populate_data_object(PassiveBranchData(nelm=4, nbus=5)),
         "ShuntData": lambda: _populate_data_object(ShuntData(nelm=4, nbus=5)),
-        "VscData": lambda: _populate_data_object(VscData(nelm=4, nbus=5)),
+        "ConverterData": lambda: _populate_data_object(ConverterData(nelm=4, nbus=5)),
     }
 
 
@@ -234,7 +234,7 @@ def _slice_builders() -> dict[str, callable]:
         "LoadData": lambda: _populate_data_object(LoadData(nelm=4, nbus=5)),
         "PassiveBranchData": lambda: _populate_data_object(PassiveBranchData(nelm=4, nbus=5)),
         "ShuntData": lambda: _populate_data_object(ShuntData(nelm=4, nbus=5)),
-        "VscData": lambda: _populate_data_object(VscData(nelm=4, nbus=5)),
+        "ConverterData": lambda: _populate_data_object(ConverterData(nelm=4, nbus=5)),
     }
 
 
@@ -334,13 +334,13 @@ def _expected_slice_value(source, name: str, value, *, bus_only: bool):
             expected[mask] = TEST_BUS_MAP[expected[mask]]
             return expected
 
-        if isinstance(source, VscData) and name == "F_dcn":
+        if isinstance(source, ConverterData) and name == "F_dcn":
             expected = value[TEST_ELM_IDX].copy()
             mask = expected >= 0
             expected[mask] = TEST_BUS_MAP[expected[mask]]
             return expected
 
-        if isinstance(source, VscData) and name in {"control1_branch_idx", "control2_branch_idx"}:
+        if isinstance(source, ConverterData) and name in {"control1_branch_idx", "control2_branch_idx"}:
             mapping = np.full(source.nelm, -1, dtype=int)
             mapping[TEST_ELM_IDX] = np.arange(len(TEST_ELM_IDX))
             expected = value[TEST_ELM_IDX].copy()

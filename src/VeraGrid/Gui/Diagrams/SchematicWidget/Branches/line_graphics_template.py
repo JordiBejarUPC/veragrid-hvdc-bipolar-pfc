@@ -44,6 +44,7 @@ from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Devices.Branches.winding import Winding
 from VeraGridEngine.Devices.Branches.vsc import VSC
+from VeraGridEngine.Devices.Branches.lcc import LCC
 from VeraGridEngine.Devices.Branches.upfc import UPFC
 from VeraGridEngine.Devices.Branches.switch import Switch
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
@@ -1282,7 +1283,7 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
                 self.symbol = None
             else:
                 self.symbol = TransformerSymbol(parent=self, pen_width=width, h=80, w=80)
-        elif isinstance(api_object, VSC):
+        elif isinstance(api_object, (VSC, LCC)):
             self.symbol = VscSymbol(parent=self, pen_width=width, h=68, w=68, icon_route=None)
         elif isinstance(api_object, UPFC):
             self.symbol = UpfcSymbol(parent=self, pen_width=width, h=48, w=48)
