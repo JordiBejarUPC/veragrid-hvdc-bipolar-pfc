@@ -1,0 +1,13 @@
+case,first,second,quantity,units,component_count,compared_count,maximum_absolute_difference,p99_absolute_difference,p90_absolute_difference,mean_absolute_difference
+pglib_opf_case9591_goc__api,matpower,veragrid,generator_power,MW,365,0,,,,
+pglib_opf_case9591_goc__api,matpower,veragrid,served_load,MW,6659,0,,,,
+pglib_opf_case9591_goc__api,matpower,veragrid,branch_angle_difference,degrees,15915,0,,,,
+pglib_opf_case9591_goc__api,matpower,veragrid,branch_loading,percentage_points,15915,0,,,,
+pglib_opf_case9591_goc__api,matpower,pypsa,generator_power,MW,365,0,,,,
+pglib_opf_case9591_goc__api,matpower,pypsa,served_load,MW,6659,0,,,,
+pglib_opf_case9591_goc__api,matpower,pypsa,branch_angle_difference,degrees,15915,0,,,,
+pglib_opf_case9591_goc__api,matpower,pypsa,branch_loading,percentage_points,15915,0,,,,
+pglib_opf_case9591_goc__api,veragrid,pypsa,generator_power,MW,365,365,0.15318941713513823,0.0267320274084614,4.433224162881001e-06,0.0011989584926597825
+pglib_opf_case9591_goc__api,veragrid,pypsa,served_load,MW,6659,6659,0.0,0.0,0.0,0.0
+pglib_opf_case9591_goc__api,veragrid,pypsa,branch_angle_difference,degrees,15915,15915,4.076251039113147,0.1903596264964431,0.010948528518902713,0.010083264321861659
+pglib_opf_case9591_goc__api,veragrid,pypsa,branch_loading,percentage_points,15915,15915,0.34808792087758,0.0038828058696238014,0.00032270634607414197,0.0004115215633013421

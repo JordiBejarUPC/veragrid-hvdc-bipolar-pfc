@@ -18,7 +18,11 @@ success = false;
 % Keep those paths session-local rather than saving MATLAB's global path.
 if isfile(fullfile(matpower_folder, 'install_matpower.m'))
     addpath(matpower_folder);
-    install_matpower(1, 0, 0);
+    if strcmp(which('runopf'), fullfile(matpower_folder, 'lib', 'runopf.m'))
+        % The local release is already active; the installer rejects duplicates.
+    else
+        install_matpower(1, 0, 0);
+    end
     % An already configured session needs no path changes and is still usable.
     success = strcmp(which('runopf'), fullfile(matpower_folder, 'lib', 'runopf.m'));
 else

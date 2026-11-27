@@ -141,7 +141,7 @@ def make_veragrid(data: CaseData) -> MultiCircuit:
                             vmin=float(row[12]), vmax=float(row[11]))
         grid.add_bus(bus)
         if row[2] != 0.0 or row[3] != 0.0:
-            grid.add_load(bus=bus, api_obj=vg.Load(name=f"load_{index}", P=float(row[2]), Q=float(row[3])))
+            grid.add_load(bus=bus, api_obj=vg.Load(name=f"load_{index}", P=float(row[2]), Q=float(row[3]), Cost=10000.0))
         else:
             pass
         if row[4] != 0.0 or row[5] != 0.0:
@@ -162,13 +162,13 @@ def make_veragrid(data: CaseData) -> MultiCircuit:
         if tap != 1.0 or row[9] != 0 or first.Vnom != second.Vnom:
             transformer: vg.Transformer2W = vg.Transformer2W(name=f"branch_{index}",
                 bus_from=first, bus_to=second, r=float(row[2]), x=float(row[3]), b=float(row[4]),
-                rate=rate, monitor_loading=bool(row[5] > 0), tap_module=tap,
+                rate=rate, cost=100000.0, monitor_loading=bool(row[5] > 0), tap_module=tap,
                 tap_phase=float(np.deg2rad(row[9])), active=bool(row[10]))
             grid.add_transformer2w(transformer)
         else:
             line: vg.Line = vg.Line(name=f"branch_{index}", bus_from=first, bus_to=second,
                 r=float(row[2]), x=float(row[3]), b=float(row[4]), rate=rate,
-                monitor_loading=bool(row[5] > 0), active=bool(row[10]))
+                cost=100000.0, monitor_loading=bool(row[5] > 0), active=bool(row[10]))
             grid.add_line(line)
     branches: list = grid.get_branches()
     branch_lookup: dict[int, object] = dict()
@@ -220,21 +220,29 @@ def make_pypsa(data: CaseData) -> pypsa.Network:
                 pass
         else:
             pass
-    for index, row in enumerate(data.branch):
-        first: int = int(row[0]) - 1
-        second: int = int(row[1]) - 1
-        rate: float = float(row[5]) if row[5] > 0 else 1e9
-        tap: float = float(row[8]) if row[8] != 0 else 1.0
-        if tap != 1.0 or row[9] != 0 or voltage[first] != voltage[second]:
-            network.add("Transformer", f"branch_{index}", bus0=buses[first], bus1=buses[second],
-                r=float(row[2]) * rate / data.base, x=float(row[3]) * rate / data.base,
-                b=float(row[4]) * data.base / rate, s_nom=rate, tap_ratio=tap,
-                phase_shift=float(row[9]), model="pi")
+    # Batch component creation avoids repeated DataFrame growth on large grids.
+    first: np.ndarray = data.branch[:, 0].astype(int) - 1
+    second: np.ndarray = data.branch[:, 1].astype(int) - 1
+    rates: np.ndarray = np.where(data.branch[:, 5] > 0, data.branch[:, 5], 1e9)
+    taps: np.ndarray = np.where(data.branch[:, 8] != 0, data.branch[:, 8], 1.0)
+    transformers: np.ndarray = (taps != 1.0) | (data.branch[:, 9] != 0) | (voltage[first] != voltage[second])
+    for component in ("Line", "Transformer"):
+        selected: np.ndarray = np.flatnonzero(transformers if component == "Transformer" else ~transformers)
+        names: list[str] = [f"branch_{index}" for index in selected]
+        if len(selected) > 0:
+            if component == "Transformer":
+                network.add(component, names, bus0=buses[first[selected]], bus1=buses[second[selected]],
+                    r=data.branch[selected, 2] * rates[selected] / data.base,
+                    x=data.branch[selected, 3] * rates[selected] / data.base,
+                    b=data.branch[selected, 4] * data.base / rates[selected], s_nom=rates[selected],
+                    tap_ratio=taps[selected], phase_shift=data.branch[selected, 9], model="pi")
+            else:
+                network.add(component, names, bus0=buses[first[selected]], bus1=buses[second[selected]],
+                    r=data.branch[selected, 2] * voltage[first[selected]] ** 2 / data.base,
+                    x=data.branch[selected, 3] * voltage[first[selected]] ** 2 / data.base,
+                    b=data.branch[selected, 4] * data.base / voltage[first[selected]] ** 2, s_nom=rates[selected])
         else:
-            network.add("Line", f"branch_{index}", bus0=buses[first], bus1=buses[second],
-                r=float(row[2]) * voltage[first] ** 2 / data.base,
-                x=float(row[3]) * voltage[first] ** 2 / data.base,
-                b=float(row[4]) * data.base / voltage[first] ** 2, s_nom=rate)
+            pass
     model_folder: Path = Path(__file__).resolve().parent / "cases" / "PyPSA"
     model_folder.mkdir(parents=True, exist_ok=True)
     network.export_to_netcdf(model_folder / f"{data.directory.name}.nc")
@@ -552,16 +560,24 @@ def run_queue(pending: list[tuple[Path, Engine]], workers: int, wall_seconds: fl
         state.process.join()
 
 
-def summarize(root: Path) -> None:
+def summarize(root: Path, exclude_sad: bool = False, matpower_trial: bool = False,
+              max_buses: int = 0) -> None:
     """Audit physical residuals and produce pairwise differences without forcing agreement.
 
     :param root: Suite output directory.
+    :param exclude_sad: Omit SAD cases from this report.
+    :param matpower_trial: Compare against the step-control MATPOWER run.
+    :param max_buses: Exclusive bus-count limit; zero includes all sizes.
     :return: None.
     """
     rows: list[dict[str, object]] = list()
     comparisons: list[dict[str, object]] = list()
     for directory in sorted(root.iterdir()):
-        if directory.is_dir() and (directory / "input.mat").exists():
+        if (directory.is_dir() and (directory / "input.mat").exists()
+                and not (exclude_sad and directory.name.endswith('__sad'))
+                and (max_buses == 0 or json.loads((directory / "model_preparation.json").read_text(encoding="utf-8"))["buses"] < max_buses)
+                and (not (directory / "model_preparation.json").exists()
+                     or json.loads((directory / "model_preparation.json").read_text(encoding="utf-8"))["status"] == "prepared")):
             data: CaseData = CaseData(directory)
             for study in (Study.Default,):
                 available: dict[Engine, dict[str, np.ndarray]] = dict()
@@ -569,9 +585,15 @@ def summarize(root: Path) -> None:
                     metadata: dict[str, object] | None = None
                     arrays: dict[str, np.ndarray] | None = None
                     path: Path = directory / f"{engine.value}_{study.value}"
+                    if engine == Engine.Matpower and matpower_trial:
+                        path = directory / f"matpower_{study.value}_step_control_500"
+                    else:
+                        pass
                     if engine == Engine.Matpower and path.with_suffix(".mat").exists():
                         native: dict = loadmat(path.with_suffix(".mat"), simplify_cells=True)["result"]
                         metadata = dict(status=str(native["status"]), message=str(native["message"]), seconds=float(native["seconds"]))
+                        metadata["iterations"] = native.get("iterations", np.nan)
+                        metadata["termination_code"] = native.get("termination_code", np.nan)
                         if native.get("success", False):
                             arrays = dict()
                             for key in ("pg", "pf", "pt", "angles", "shed", "losses"):
@@ -588,10 +610,19 @@ def summarize(root: Path) -> None:
                             pass
                     else:
                         pass
+                    # Native optimal status is insufficient when returned arrays are non-finite.
+                    if arrays is not None and not all(np.all(np.isfinite(values)) for values in arrays.values()):
+                        metadata["message"] = "Native solver reported optimal, but result arrays contain NaN or infinity; numeric comparisons excluded. " + str(metadata["message"])
+                        metadata["status"] = "invalid_results"
+                        arrays = None
+                    else:
+                        pass
                     if metadata is not None:
                         record: dict[str, object] = dict(case=directory.name, study=study.value, engine=engine.value,
                             buses=len(data.bus), generators=len(data.gen), branches=len(data.branch),
                             status=metadata["status"], seconds=metadata["seconds"], message=metadata["message"])
+                        record["iterations"] = metadata.get("iterations", np.nan)
+                        record["termination_code"] = metadata.get("termination_code", np.nan)
                         if arrays is not None:
                             available[engine] = arrays
                             record.update(audit_result(data, arrays, study))
@@ -613,10 +644,17 @@ def summarize(root: Path) -> None:
                                 angle_difference_degrees=np.rad2deg(arrays["angles"][data.branch[:, 0].astype(int) - 1] - arrays["angles"][data.branch[:, 1].astype(int) - 1]))).to_csv(
                                     directory / f"{engine.value}_1a_branches.csv", index=False)
                         else:
-                            pass
+                            # Remove stale detail exports from an older accepted run.
+                            for detail_suffix in ("buses", "branches"):
+                                stale_export: Path = directory / f"{engine.value}_1a_{detail_suffix}.csv"
+                                if stale_export.exists():
+                                    stale_export.unlink()
+                                else:
+                                    pass
                         rows.append(record)
                     else:
                         rows.append(dict(case=directory.name, study=study.value, engine=engine.value, status="pending"))
+                write_component_comparisons(data, available)
                 for first_engine, second_engine in ((Engine.Matpower, Engine.PyPSA), (Engine.Matpower, Engine.VeraGrid), (Engine.PyPSA, Engine.VeraGrid)):
                     first: dict[str, np.ndarray] | None = available.get(first_engine, None)
                     second: dict[str, np.ndarray] | None = available.get(second_engine, None)
@@ -635,7 +673,7 @@ def summarize(root: Path) -> None:
                             branch_loading_max_difference_pp=float(np.max(np.abs(first_loading - second_loading))),
                             branch_angle_max_difference_degrees=float(np.rad2deg(np.max(np.abs(angular_first - angular_second)))),
                             shedding_difference_mw=float(np.sum(second["shed"]) - np.sum(first["shed"])),
-                            cost_flag=relative_cost > 1e-5, comparable=study not in (Study.Losses, Study.Security)))
+                            cost_flag=relative_cost > 1e-5, comparable=False))
                     else:
                         pass
         else:
@@ -644,13 +682,371 @@ def summarize(root: Path) -> None:
     pd.DataFrame(comparisons).to_csv(root / "comparisons.csv", index=False)
     report_lines: list[str] = list()
     report_lines.append("# Snapshot economic dispatch: 1a\n")
+    if max_buses > 0:
+        report_lines.append(f"Only grids with fewer than {max_buses} buses are included. Runs were stopped at the user's request; this report uses saved checkpoints.\n")
+    else:
+        pass
+    if exclude_sad:
+        report_lines.append("Scope: base and API AC cases only. SAD and AC/DC cases are excluded.\n")
+    else:
+        pass
+    if matpower_trial:
+        report_lines.append("MATPOWER uses MIPS with step-size control enabled and a 500-iteration limit. Original baseline checkpoints are preserved. Actual iterations and termination codes are recorded in summary_1a.csv.\n")
+    else:
+        pass
+    report_lines.append("Constraint caveat: PyPSA and VeraGrid model adapters do not enforce the source branch ANGMIN/ANGMAX limits equivalently to MATPOWER. Differences are diagnostic, not proof of solver error. VeraGrid permits penalized load shedding and thermal violations.\n")
     report_lines.append("Native DC formulations, with losses, quadratic costs and contingencies disabled. Failed solves have no accepted numeric results.\n")
     report_lines.append("Detailed branch loading and angle differences are in each engine's `*_1a_branches.csv`; generation, demand, served demand and generation cost per bus are in `*_1a_buses.csv`.\n")
     report_lines.append("Generation cost uses source linear/constant coefficients. VeraGrid total cost is its logged objective including native penalties, converted from the per-unit objective by baseMVA. Other tools have hard constraints and no added shedding. Equal-cost alternatives and native constraint differences must be considered before calling a difference a solver error.\n")
+    append_checkpoint_overview(root, rows, comparisons, report_lines)
+    append_three_tool_cost_comparison(root, rows, report_lines)
+    write_comparison_report(root, False)
+    write_comparison_report(root, True)
+    report_lines.append("\n[Focused branch loading and angle-difference report](BRANCH_COMPARISON_1a.md).\n")
+    report_lines.append("\n[Consolidated loading, generation, load, angle and generation-cost report](QUANTITY_COMPARISON_1a.md).\n")
     report_lines.append("| Case | Tool | Status | Generation cost | Total cost | Maximum loading (%) |\n|---|---|---|---:|---:|---:|")
     for record in rows:
         report_lines.append(f"| {record['case']} | {record['engine']} | {record['status']} | {record.get('generation_cost', 'N/A')} | {record.get('total_cost', 'N/A')} | {record.get('loading_max_percent', 'N/A')} |")
-    (root / "REPORT_1a.md").write_text("\n\n".join(report_lines), encoding="utf-8")
+    (root / "REPORT_1a.md").write_text("\n".join(report_lines), encoding="utf-8")
+
+
+def write_component_comparisons(data: CaseData, available: dict[Engine, dict[str, np.ndarray]]) -> None:
+    """Export aligned generator, load and branch values for all three tools.
+
+    :param data: Canonical input and component ordering.
+    :param available: Accepted finite output arrays for the selected solver runs.
+    :return: None.
+    """
+    # MATPOWER stores demand per bus; each nonzero P/Q bus becomes one model load.
+    load_indices: np.ndarray = np.flatnonzero((data.bus[:, 2] != 0) | (data.bus[:, 3] != 0))
+    generators: pd.DataFrame = pd.DataFrame(dict(generator=[f"gen_{index}" for index in range(len(data.gen))],
+        canonical_generator_row=np.arange(len(data.gen)) + 1, bus=data.gen[:, 0].astype(int),
+        pmin_mw=data.gen[:, 9], pmax_mw=data.gen[:, 8]))
+    loads: pd.DataFrame = pd.DataFrame(dict(load=[f"load_{index}" for index in load_indices],
+        bus=data.bus[load_indices, 0].astype(int), requested_p_mw=data.bus[load_indices, 2],
+        source_q_mvar=data.bus[load_indices, 3], source_bus_shunt_gs_mw=data.bus[load_indices, 4]))
+    branches: pd.DataFrame = pd.DataFrame(dict(branch=[f"branch_{index}" for index in range(len(data.branch))],
+        canonical_branch_row=np.arange(len(data.branch)) + 1, from_bus=data.branch[:, 0].astype(int),
+        to_bus=data.branch[:, 1].astype(int), rate_a_mw=data.branch[:, 5],
+        angle_min_degrees=data.branch[:, 11], angle_max_degrees=data.branch[:, 12]))
+    first: np.ndarray = data.branch[:, 0].astype(int) - 1
+    second: np.ndarray = data.branch[:, 1].astype(int) - 1
+    # An unrated branch has no defined percentage; do not report a false zero loading.
+    ratings: np.ndarray = np.where(data.branch[:, 5] > 0, data.branch[:, 5], np.nan)
+    for engine in (Engine.Matpower, Engine.VeraGrid, Engine.PyPSA):
+        arrays: dict[str, np.ndarray] | None = available.get(engine, None)
+        if arrays is not None:
+            generators[f"{engine.value}_generation_mw"] = arrays["pg"]
+            generators[f"{engine.value}_generation_cost"] = data.coefficients[:, 1] * arrays["pg"] + data.coefficients[:, 2]
+            loads[f"{engine.value}_served_p_mw"] = data.bus[load_indices, 2] - arrays["shed"][load_indices]
+            loads[f"{engine.value}_shed_mw"] = arrays["shed"][load_indices]
+            branches[f"{engine.value}_angle_difference_degrees"] = np.rad2deg(arrays["angles"][first] - arrays["angles"][second])
+            branches[f"{engine.value}_loading_percent"] = 100 * np.maximum(np.abs(arrays["pf"]), np.abs(arrays["pt"])) / ratings
+            branches[f"{engine.value}_from_flow_mw"] = arrays["pf"]
+        else:
+            # Missing, failed and invalid solutions remain missing in comparisons.
+            generators[f"{engine.value}_generation_mw"] = np.nan
+            generators[f"{engine.value}_generation_cost"] = np.nan
+            loads[f"{engine.value}_served_p_mw"] = np.nan
+            loads[f"{engine.value}_shed_mw"] = np.nan
+            branches[f"{engine.value}_angle_difference_degrees"] = np.nan
+            branches[f"{engine.value}_loading_percent"] = np.nan
+            branches[f"{engine.value}_from_flow_mw"] = np.nan
+    # Signed pairwise deltas retain the direction of every discrepancy.
+    for first_engine, second_engine in ((Engine.Matpower, Engine.VeraGrid), (Engine.Matpower, Engine.PyPSA), (Engine.VeraGrid, Engine.PyPSA)):
+        prefix: str = f"{second_engine.value}_minus_{first_engine.value}"
+        generators[f"{prefix}_generation_mw"] = generators[f"{second_engine.value}_generation_mw"] - generators[f"{first_engine.value}_generation_mw"]
+        loads[f"{prefix}_served_p_mw"] = loads[f"{second_engine.value}_served_p_mw"] - loads[f"{first_engine.value}_served_p_mw"]
+        branches[f"{prefix}_angle_degrees"] = branches[f"{second_engine.value}_angle_difference_degrees"] - branches[f"{first_engine.value}_angle_difference_degrees"]
+        branches[f"{prefix}_loading_pp"] = branches[f"{second_engine.value}_loading_percent"] - branches[f"{first_engine.value}_loading_percent"]
+    generators.to_csv(data.directory / "generators_comparison_1a.csv", index=False)
+    loads.to_csv(data.directory / "loads_comparison_1a.csv", index=False)
+    branches.to_csv(data.directory / "branches_comparison_1a.csv", index=False)
+    write_component_difference_statistics(data.directory, generators, loads, branches)
+
+
+def write_component_difference_statistics(directory: Path, generators: pd.DataFrame,
+                                         loads: pd.DataFrame, branches: pd.DataFrame) -> None:
+    """Calculate absolute component-difference distributions for each tool pair.
+
+    :param directory: Grid output directory.
+    :param generators: Aligned generator outputs.
+    :param loads: Aligned served-load outputs.
+    :param branches: Aligned branch outputs.
+    :return: None.
+    """
+    statistics: list[dict[str, object]] = list()
+    for first_engine, second_engine in ((Engine.Matpower, Engine.VeraGrid), (Engine.Matpower, Engine.PyPSA), (Engine.VeraGrid, Engine.PyPSA)):
+        prefix: str = f"{second_engine.value}_minus_{first_engine.value}"
+        for quantity, units, frame, suffix in (("generator_power", "MW", generators, "generation_mw"),
+            ("served_load", "MW", loads, "served_p_mw"),
+            ("branch_angle_difference", "degrees", branches, "angle_degrees"),
+            ("branch_loading", "percentage_points", branches, "loading_pp")):
+            values: np.ndarray = np.abs(frame[f"{prefix}_{suffix}"].to_numpy(dtype=float))
+            finite: np.ndarray = values[np.isfinite(values)]
+            if len(finite) > 0:
+                maximum: float = float(np.max(finite))
+                percentile_99: float = float(np.percentile(finite, 99, method="linear"))
+                percentile_90: float = float(np.percentile(finite, 90, method="linear"))
+                average: float = float(np.mean(finite))
+            else:
+                maximum = np.nan
+                percentile_99 = np.nan
+                percentile_90 = np.nan
+                average = np.nan
+            statistics.append(dict(case=directory.name, first=first_engine.value, second=second_engine.value,
+                quantity=quantity, units=units, component_count=len(values), compared_count=len(finite),
+                maximum_absolute_difference=maximum, p99_absolute_difference=percentile_99,
+                p90_absolute_difference=percentile_90, mean_absolute_difference=average))
+    pd.DataFrame(statistics).to_csv(directory / "difference_statistics_1a.csv", index=False)
+
+
+def append_three_tool_cost_comparison(root: Path, rows: list[dict[str, object]], report_lines: list[str]) -> None:
+    """Add wide cost comparisons and links to each aligned component table.
+
+    :param root: Report and checkpoint directory.
+    :param rows: Accepted results and explicit failure statuses.
+    :param report_lines: Report paragraphs to extend.
+    :return: None.
+    """
+    # One row per case puts generation and system costs next to each other.
+    costs: pd.DataFrame = pd.DataFrame(rows).pivot(index="case", columns="engine",
+        values=["status", "generation_cost", "total_cost"])
+    costs.columns = pd.Index([f"{engine}_{metric}" for metric, engine in costs.columns])
+    costs.to_csv(root / "costs_comparison_1a.csv")
+    report_lines.append("\n## Three-tool comparison\n\nEvery generator, load and branch is aligned by its canonical MATPOWER row and model name. The linked CSV tables contain MATPOWER, VeraGrid and PyPSA values side by side, plus signed pairwise differences. Blank values mean no accepted finite result; they never mean zero. Component rows refer to the canonical imported model, including parallel branches and multiple generators on the same bus.\n")
+    report_lines.append("MATPOWER source demand is aggregated per bus, so a load here means the single load constructed from that bus's PD/QD fields. Served active load is reconstructed from input demand minus saved shedding, rather than independently metered output. Bus shunt GS is shown separately and is not counted as a demand device. Reactive demand is input context only for this DC study.\n")
+    report_lines.append("Branch angles use theta_from minus theta_to in degrees. Loading uses 100 times max(abs(P_from), abs(P_to)) divided by source RATE_A; unrated branches have blank percentages. Loading differences are percentage points. Generator power and active load are MW. Generation cost is the sum of source linear and constant generator costs; system cost includes VeraGrid's native penalties. MATPOWER/PyPSA have no added shedding or overload penalties in this study, so their system and generation costs coincide. No elapsed-time energy scaling is applied.\n")
+    report_lines.append("[Download all case costs side by side](costs_comparison_1a.csv). Solver statuses and physical audit flags are in [summary_1a.csv](summary_1a.csv).\n")
+    report_lines.append("| Case | MATPOWER generation cost | VeraGrid generation cost | PyPSA generation cost | MATPOWER system cost | VeraGrid system cost | PyPSA system cost | Component comparisons |\n|---|---:|---:|---:|---:|---:|---:|---|")
+    for case_name, cost_row in costs.iterrows():
+        values: list[str] = list()
+        for metric in ("generation_cost", "total_cost"):
+            for engine in (Engine.Matpower, Engine.VeraGrid, Engine.PyPSA):
+                value: object = cost_row[f"{engine.value}_{metric}"]
+                values.append(f"{float(value):.8g}" if pd.notna(value) else "N/A")
+        links: str = f"[Generators]({case_name}/generators_comparison_1a.csv), [Loads]({case_name}/loads_comparison_1a.csv), [Branches]({case_name}/branches_comparison_1a.csv)"
+        report_lines.append(f"| {case_name} | " + " | ".join(values) + f" | {links} |")
+    # Aggregate the per-grid component distributions without pooling unlike grids.
+    statistics_frames: list[pd.DataFrame] = [pd.read_csv(root / str(case_name) / "difference_statistics_1a.csv") for case_name in costs.index]
+    statistics: pd.DataFrame = pd.concat(statistics_frames, ignore_index=True)
+    statistics.to_csv(root / "component_difference_statistics_1a.csv", index=False)
+    report_lines.append("\n## Per-grid component difference statistics\n\nFor each grid, each quantity and each tool pair, statistics use absolute differences across corresponding components: maximum, 99th percentile, 90th percentile and arithmetic mean. Percentiles use linear interpolation, not confidence intervals or relative percentages. All three tool pairs are included. Unavailable results and unrated branch loadings are excluded, with compared/total counts shown; no valid pairs gives N/A, not zero.\n\n[Download component difference statistics](component_difference_statistics_1a.csv). Each grid also has difference_statistics_1a.csv.\n")
+    report_lines.append("| Case | First | Second | Quantity | Units | Compared/total | Largest | P99 | P90 | Average |\n|---|---|---|---|---|---:|---:|---:|---:|---:|")
+    for _, statistic in statistics.iterrows():
+        formatted: list[str] = [f"{float(statistic[column]):.8g}" if pd.notna(statistic[column]) else "N/A" for column in ("maximum_absolute_difference", "p99_absolute_difference", "p90_absolute_difference", "mean_absolute_difference")]
+        report_lines.append(f"| {statistic['case']} | {statistic['first']} | {statistic['second']} | {statistic['quantity']} | {statistic['units']} | {statistic['compared_count']}/{statistic['component_count']} | " + " | ".join(formatted) + " |")
+    # Costs are scalar case totals, so report direct differences rather than percentiles.
+    cost_differences: list[dict[str, object]] = list()
+    for case_name, cost_row in costs.iterrows():
+        for first_engine, second_engine in ((Engine.Matpower, Engine.VeraGrid), (Engine.Matpower, Engine.PyPSA), (Engine.VeraGrid, Engine.PyPSA)):
+            generation_difference: float = float(cost_row[f"{second_engine.value}_generation_cost"]) - float(cost_row[f"{first_engine.value}_generation_cost"])
+            system_difference: float = float(cost_row[f"{second_engine.value}_total_cost"]) - float(cost_row[f"{first_engine.value}_total_cost"])
+            cost_differences.append(dict(case=case_name, first=first_engine.value, second=second_engine.value,
+                generation_cost_difference=generation_difference, generation_cost_absolute_difference=abs(generation_difference),
+                system_cost_difference=system_difference, system_cost_absolute_difference=abs(system_difference)))
+    pd.DataFrame(cost_differences).to_csv(root / "cost_differences_1a.csv", index=False)
+    report_lines.append("\n## Per-grid total cost differences\n\nSigned differences are second tool minus first tool, in source cost units; absolute differences are also included in [cost_differences_1a.csv](cost_differences_1a.csv). No percentiles are applied to scalar totals.\n\n| Case | First | Second | Generation cost difference | System cost difference |\n|---|---|---|---:|---:|")
+    for difference in cost_differences:
+        formatted_costs: list[str] = [f"{float(difference[column]):.8g}" if pd.notna(difference[column]) else "N/A" for column in ("generation_cost_difference", "system_cost_difference")]
+        report_lines.append(f"| {difference['case']} | {difference['first']} | {difference['second']} | " + " | ".join(formatted_costs) + " |")
+    # Pairwise availability must not depend on the third tool's success.
+    two_tool_cases: pd.Index = costs.index[(costs["pypsa_status"] == "optimal")
+        & (costs["veragrid_status"] == "optimal") & (costs["matpower_status"] != "optimal")]
+    two_tool_statistics: pd.DataFrame = statistics.loc[statistics["case"].isin(two_tool_cases)
+        & (statistics["first"] == "veragrid") & (statistics["second"] == "pypsa")]
+    two_tool_costs: pd.DataFrame = pd.DataFrame(cost_differences)
+    two_tool_costs = two_tool_costs.loc[two_tool_costs["case"].isin(two_tool_cases)
+        & (two_tool_costs["first"] == "veragrid") & (two_tool_costs["second"] == "pypsa")]
+    two_tool_statistics.to_csv(root / "pypsa_veragrid_without_matpower_statistics_1a.csv", index=False)
+    two_tool_costs.to_csv(root / "pypsa_veragrid_without_matpower_costs_1a.csv", index=False)
+    report_lines.append(f"\n## PyPSA and VeraGrid converged without a usable MATPOWER result\n\n{len(two_tool_cases)} grids have accepted PyPSA and VeraGrid solutions but no accepted MATPOWER solution. Their pairwise comparison is retained independently of MATPOWER's status. Statistics below are absolute differences; signed costs are PyPSA minus VeraGrid. The same differences also appear in the full comparison tables.\n\n[Component statistics](pypsa_veragrid_without_matpower_statistics_1a.csv) and [cost differences](pypsa_veragrid_without_matpower_costs_1a.csv).\n\n| Case | Quantity | Units | Compared/total | Largest | P99 | P90 | Average |\n|---|---|---|---:|---:|---:|---:|---:|")
+    for _, statistic in two_tool_statistics.iterrows():
+        formatted_pair: list[str] = [f"{float(statistic[column]):.8g}" if pd.notna(statistic[column]) else "N/A" for column in ("maximum_absolute_difference", "p99_absolute_difference", "p90_absolute_difference", "mean_absolute_difference")]
+        report_lines.append(f"| {statistic['case']} | {statistic['quantity']} | {statistic['units']} | {statistic['compared_count']}/{statistic['component_count']} | " + " | ".join(formatted_pair) + " |")
+    report_lines.append("\n| Case | MATPOWER status | Generation cost difference | System cost difference |\n|---|---|---:|---:|")
+    for _, difference in two_tool_costs.iterrows():
+        report_lines.append(f"| {difference['case']} | {costs.loc[difference['case'], 'matpower_status']} | {difference['generation_cost_difference']:.8g} | {difference['system_cost_difference']:.8g} |")
+
+
+def write_comparison_report(root: Path, include_dispatch: bool) -> None:
+    """Report component and optional dispatch/cost discrepancies from saved CSVs.
+
+    :param root: Directory containing the completed comparison exports.
+    :param include_dispatch: Include generator power, load and generation cost.
+    :return: None.
+    """
+    # Use the selected report scope rather than discovering unrelated saved cases.
+    statistics: pd.DataFrame = pd.read_csv(root / "component_difference_statistics_1a.csv")
+    if include_dispatch:
+        prefix: str = "quantity"
+        title: str = "Loading, generation, load, angle and generation-cost comparison"
+        report_name: str = "QUANTITY_COMPARISON_1a.md"
+    else:
+        prefix = "branch"
+        title = "Branch loading and angle-difference comparison"
+        report_name = "BRANCH_COMPARISON_1a.md"
+        statistics = statistics.loc[statistics["quantity"].isin(("branch_loading", "branch_angle_difference"))]
+    statistics.to_csv(root / f"{prefix}_difference_statistics_1a.csv", index=False)
+    lines: list[str] = list()
+    lines.append(f"# {title}\n")
+    lines.append("Scope: 114 base/API AC grids with fewer than 10,000 buses; SAD and AC/DC grids excluded. Saved results only; no simulations were run for this report. MATPOWER uses MIPS step control with 500 maximum iterations. Failed or non-finite results are excluded independently for each tool pair.\n")
+    lines.append("Loading is 100 × max(|P_from|, |P_to|) / source RATE_A. Loading differences are percentage points (pp), not relative percentages. Unrated branches are excluded from loading statistics. Branch angle is theta_from minus theta_to in degrees; comparisons use the saved angles directly, without wrapping differences modulo 360 degrees. Parallel branches retain separate canonical rows.\n")
+    if include_dispatch:
+        lines.append("Generator power is compared per canonical generator, including multiple generators at one bus. Served active load is compared per constructed load in MW; MATPOWER inputs aggregate demand per bus. Served load is reconstructed as input PD minus saved shedding. Shunt GS is separate from demand devices. Generation cost is the sum of source linear and constant generator costs, in source cost units, with no elapsed-time energy scaling. Costs are scalar totals and receive direct differences.\n")
+    else:
+        pass
+    lines.append("Each grid's statistics are the maximum, 99th percentile, 90th percentile and mean absolute difference across corresponding components. Percentiles use linear interpolation. The overview below takes the median of each per-grid statistic, giving every grid equal weight; its final column is the largest individual difference across all grids.\n")
+    lines.append("## Overview\n\n| First | Second | Quantity | Units | Grids | Median largest | Median P99 | Median P90 | Median average | Largest overall |\n|---|---|---|---|---:|---:|---:|---:|---:|---:|")
+    for (first, second, quantity), group in statistics.groupby(["first", "second", "quantity"]):
+        valid: pd.DataFrame = group.loc[group["compared_count"] > 0]
+        lines.append(f"| {first} | {second} | {quantity} | {group['units'].iloc[0]} | {len(valid)} | {valid['maximum_absolute_difference'].median():.8g} | {valid['p99_absolute_difference'].median():.8g} | {valid['p90_absolute_difference'].median():.8g} | {valid['mean_absolute_difference'].median():.8g} | {valid['maximum_absolute_difference'].max():.8g} |")
+    # Keep only candidate extremes per grid before combining the larger networks.
+    candidates: list[pd.DataFrame] = list()
+    for case_name in statistics["case"].unique():
+        branches: pd.DataFrame = pd.read_csv(root / str(case_name) / "branches_comparison_1a.csv")
+        specifications: list[tuple[str, str, str, str, pd.DataFrame, str]] = list()
+        specifications.append(("branch_loading", "loading_pp", "loading_percent", "pp", branches, "branch"))
+        specifications.append(("branch_angle_difference", "angle_degrees", "angle_difference_degrees", "degrees", branches, "branch"))
+        if include_dispatch:
+            generators: pd.DataFrame = pd.read_csv(root / str(case_name) / "generators_comparison_1a.csv")
+            loads: pd.DataFrame = pd.read_csv(root / str(case_name) / "loads_comparison_1a.csv")
+            specifications.append(("generator_power", "generation_mw", "generation_mw", "MW", generators, "generator"))
+            specifications.append(("served_load", "served_p_mw", "served_p_mw", "MW", loads, "load"))
+        else:
+            pass
+        for first_engine, second_engine in ((Engine.Matpower, Engine.VeraGrid), (Engine.Matpower, Engine.PyPSA), (Engine.VeraGrid, Engine.PyPSA)):
+            for quantity, suffix, metric, units, frame, identity in specifications:
+                column: str = f"{second_engine.value}_minus_{first_engine.value}_{suffix}"
+                differences: pd.Series = frame[column].abs()
+                selected: pd.Index = differences.nlargest(10).dropna().index
+                extreme: pd.DataFrame = frame.reindex(columns=["branch", "canonical_branch_row", "from_bus", "to_bus", "rate_a_mw", "angle_min_degrees", "angle_max_degrees"]).loc[selected].copy()
+                extreme["component"] = frame.loc[selected, identity]
+                if identity == "branch":
+                    extreme["location"] = frame.loc[selected, "from_bus"].astype(str) + " to " + frame.loc[selected, "to_bus"].astype(str)
+                else:
+                    extreme["location"] = "bus " + frame.loc[selected, "bus"].astype(str)
+                extreme["case"] = case_name
+                extreme["first"] = first_engine.value
+                extreme["second"] = second_engine.value
+                extreme["quantity"] = quantity
+                extreme["units"] = units
+                extreme["first_value"] = frame.loc[selected, f"{first_engine.value}_{metric}"]
+                extreme["second_value"] = frame.loc[selected, f"{second_engine.value}_{metric}"]
+                extreme["absolute_difference"] = differences.loc[selected]
+                candidates.append(extreme)
+    extremes: pd.DataFrame = pd.concat(candidates, ignore_index=True).sort_values("absolute_difference", ascending=False)
+    extremes = extremes.groupby(["first", "second", "quantity"], sort=False).head(10)
+    extremes.to_csv(root / f"{prefix}_difference_outliers_1a.csv", index=False)
+    lines.append(f"\n## Largest individual component discrepancies\n\nThe ten largest discrepancies for each quantity and tool pair are listed below. Names and bus numbers use the canonical imported model. Source branch ratings and angle limits are included in [the outlier CSV]({prefix}_difference_outliers_1a.csv). A difference between tools is not itself a source-limit violation.\n\n| Case | Component | Location | First | Second | Quantity | First value | Second value | Absolute difference | Units |\n|---|---|---|---|---|---|---:|---:|---:|---|")
+    for _, row in extremes.iterrows():
+        lines.append(f"| {row['case']} | {row['component']} | {row['location']} | {row['first']} | {row['second']} | {row['quantity']} | {row['first_value']:.8g} | {row['second_value']:.8g} | {row['absolute_difference']:.8g} | {row['units']} |")
+    # Physical violations remain separate from pairwise agreement or disagreement.
+    summary: pd.DataFrame = pd.read_csv(root / "summary_1a.csv")
+    lines.append("\n## Source-limit audit\n\nOnly accepted finite optimal results are audited. Angle violations use source ANGMIN/ANGMAX; overloads use source RATE_A. Numerical flag thresholds are 0.0001 degrees and 0.0001 percentage points.\n\n| Tool | Accepted grids | Grids with overload | Grids with angle violations | Largest angle violation (degrees) |\n|---|---:|---:|---:|---:|")
+    for engine, group in summary.groupby("engine"):
+        accepted: pd.DataFrame = group.loc[group["status"] == "optimal"]
+        lines.append(f"| {engine} | {len(accepted)} | {int((accepted['loading_max_percent'] > 100.0001).sum())} | {int((accepted['branch_angle_limit_max_degrees'] > 0.0001).sum())} | {accepted['branch_angle_limit_max_degrees'].max():.8g} |")
+    lines.append("\nInterpretation: the model adapters do not impose source branch angle limits equivalently across the tools. Transformer/phase-shift modeling, result mapping, and alternative optimal dispatches also require investigation before attributing an outlier to a solver. VeraGrid permits penalized thermal violations. Agreement in loading does not imply agreement in reported angle differences. This report identifies discrepancies; it does not establish their causes.\n")
+    lines.append(f"## Per-grid statistics\n\nAll three tool pairs are included, even when the third tool failed. Blank statistics mean no accepted comparison. Counts show compared / total components; excluded unrated branches reduce loading coverage.\n\n[Download all component statistics]({prefix}_difference_statistics_1a.csv). Detailed aligned values are in each grid's component comparison CSVs.\n\n| Case | First | Second | Quantity | Units | Compared/total | Largest | P99 | P90 | Average |\n|---|---|---|---|---|---:|---:|---:|---:|---:|")
+    for _, row in statistics.iterrows():
+        formatted: list[str] = [f"{float(row[column]):.8g}" if pd.notna(row[column]) else "N/A" for column in ("maximum_absolute_difference", "p99_absolute_difference", "p90_absolute_difference", "mean_absolute_difference")]
+        lines.append(f"| {row['case']} | {row['first']} | {row['second']} | {row['quantity']} | {row['units']} | {row['compared_count']}/{row['component_count']} | " + " | ".join(formatted) + " |")
+    if include_dispatch:
+        append_generation_cost_report(root, lines)
+    else:
+        pass
+    (root / report_name).write_text("\n".join(lines), encoding="utf-8")
+
+
+def append_generation_cost_report(root: Path, lines: list[str]) -> None:
+    """Add overview and per-grid generation costs and direct pairwise differences.
+
+    :param root: Directory containing saved cost comparisons.
+    :param lines: Report paragraphs to extend.
+    :return: None.
+    """
+    differences: pd.DataFrame = pd.read_csv(root / "cost_differences_1a.csv")
+    costs: pd.DataFrame = pd.read_csv(root / "costs_comparison_1a.csv").set_index("case")
+    lines.append("\n## Generation-cost comparison\n\nDifferences are second tool minus first tool. Absolute gaps are also shown. Relative gaps use the first tool's absolute cost with a minimum denominator of 1. Median and maximum relative gaps summarize case-level totals; no component percentiles are applied to cost.\n\n| First | Second | Grids | Median absolute gap | Largest absolute gap | Median relative gap (%) | Largest relative gap (%) |\n|---|---|---:|---:|---:|---:|---:|")
+    for (first, second), group in differences.groupby(["first", "second"]):
+        valid: pd.DataFrame = group.dropna(subset=["generation_cost_difference"])
+        base: np.ndarray = costs.loc[valid["case"], f"{first}_generation_cost"].to_numpy(dtype=float)
+        relative: np.ndarray = 100 * valid["generation_cost_absolute_difference"].to_numpy() / np.maximum(np.abs(base), 1.0)
+        lines.append(f"| {first} | {second} | {len(valid)} | {valid['generation_cost_absolute_difference'].median():.8g} | {valid['generation_cost_absolute_difference'].max():.8g} | {np.median(relative):.8g} | {np.max(relative):.8g} |")
+    lines.append("\n### Per-grid generation costs\n\n[Download cost differences](cost_differences_1a.csv). N/A means one or both tools have no accepted result.\n\n| Case | First | Second | First generation cost | Second generation cost | Signed difference | Absolute difference |\n|---|---|---|---:|---:|---:|---:|")
+    for _, row in differences.iterrows():
+        values: tuple[float, float, float, float] = (float(costs.loc[row['case'], f"{row['first']}_generation_cost"]),
+            float(costs.loc[row['case'], f"{row['second']}_generation_cost"]),
+            float(row["generation_cost_difference"]), float(row["generation_cost_absolute_difference"]))
+        formatted: list[str] = [f"{value:.8g}" if np.isfinite(value) else "N/A" for value in values]
+        lines.append(f"| {row['case']} | {row['first']} | {row['second']} | " + " | ".join(formatted) + " |")
+
+
+def append_checkpoint_overview(root: Path, rows: list[dict[str, object]],
+                               comparisons: list[dict[str, object]], report_lines: list[str]) -> None:
+    """Explain saved outcomes, physical discrepancies and the partial solver trial.
+
+    :param root: Checkpoint directory.
+    :param rows: Selected baseline results and audit metrics.
+    :param comparisons: Pairwise diagnostics on accepted solutions.
+    :param report_lines: Report paragraphs to extend.
+    :return: None.
+    """
+    # Summarize completed attempts separately from accepted solutions.
+    report_lines.append("## Saved outcomes\n\n| Tool | Cases | Optimal | Other completed | Pending |\n|---|---:|---:|---:|---:|")
+    for engine in Engine:
+        selected: list[dict[str, object]] = [row for row in rows if row["engine"] == engine.value]
+        optimal: int = sum(str(row["status"]).startswith("optimal") for row in selected)
+        pending: int = sum(row["status"] == "pending" for row in selected)
+        report_lines.append(f"| {engine.value} | {len(selected)} | {optimal} | {len(selected) - optimal - pending} | {pending} |")
+    report_lines.append("## Physical audit flags\n\nThresholds: nodal residual > 0.001 MW; loading > 100.0001%; source angle limit violation > 0.0001 degrees; shedding > 0.001 MW. These are diagnostic thresholds, not solver settings.\n\n| Tool | Balance flags | Overload flags | Angle flags | Shedding flags |\n|---|---:|---:|---:|---:|")
+    for engine in Engine:
+        accepted: list[dict[str, object]] = [row for row in rows if row["engine"] == engine.value and str(row["status"]).startswith("optimal")]
+        balance_flags: int = sum(float(row["nodal_balance_max_mw"]) > 0.001 for row in accepted)
+        loading_flags: int = sum(float(row["loading_max_percent"]) > 100.0001 for row in accepted)
+        angle_flags: int = sum(float(row["branch_angle_limit_max_degrees"]) > 0.0001 for row in accepted)
+        shed_flags: int = sum(float(row["shedding_mw"]) > 0.001 for row in accepted)
+        report_lines.append(f"| {engine.value} | {balance_flags} | {loading_flags} | {angle_flags} | {shed_flags} |")
+    # Preserve the original MATPOWER comparison while exposing each trial outcome.
+    trial_rows: list[dict[str, object]] = list()
+    for row in rows:
+        if row["engine"] == Engine.Matpower.value:
+            checkpoint: Path = root / str(row["case"]) / "matpower_1a_step_control_500.mat"
+            trial: dict = loadmat(checkpoint, simplify_cells=True)["result"] if checkpoint.exists() else dict(status="pending")
+            baseline: dict = loadmat(root / str(row["case"]) / "matpower_1a.mat", simplify_cells=True)["result"]
+            trial_rows.append(dict(case=row["case"], baseline_status=baseline["status"], trial_status=trial["status"],
+                                   iterations=trial.get("iterations", np.nan), max_iterations=500,
+                                   termination_code=trial.get("termination_code", np.nan),
+                                   seconds=trial.get("seconds", np.nan)))
+        else:
+            pass
+    pd.DataFrame(trial_rows).to_csv(root / "matpower_step_control_500_comparison.csv", index=False)
+    recovered: int = sum(row["baseline_status"] != "optimal" and row["trial_status"] == "optimal" for row in trial_rows)
+    regressed: int = sum(row["baseline_status"] == "optimal" and row["trial_status"] not in ("optimal", "pending") for row in trial_rows)
+    unfinished: int = sum(row["trial_status"] == "pending" for row in trial_rows)
+    trial_optimal: int = sum(row["trial_status"] == "optimal" for row in trial_rows)
+    baseline_optimal: int = sum(row["baseline_status"] == "optimal" for row in trial_rows)
+    invalid_count: int = sum(row["status"] == "invalid_results" for row in rows)
+    report_lines.append(f"\n## MATPOWER step-control experiment\n\nMIPS step control was enabled with a 500-iteration limit, keeping physical limits and tolerances unchanged. The original baseline reported {baseline_optimal} optimal cases. The trial reported {trial_optimal} optimal cases; {recovered} previously unsuccessful cases recovered; {regressed} previously successful cases regressed; {unfinished} trial cases remain unfinished. These are native statuses: the report separately rejects {invalid_count} selected result sets containing NaN or infinity, so accepted optimal counts can be smaller. No missing trial result is replaced silently with a baseline result. The main tables use the MATPOWER configuration stated above; the separate matpower_step_control_500_comparison.csv contains original baseline status, trial status and actual iterations per case.\n")
+    report_lines.append("\n## Physical residual cases\n\nLarge residuals need model/import or result-mapping investigation; a native optimal status alone does not validate the source equations.\n\n| Case | Tool | Maximum nodal residual (MW) | Maximum branch-equation residual (MW) | Angle violation (degrees) | Shedding (MW) |\n|---|---|---:|---:|---:|---:|")
+    for row in rows:
+        if str(row["status"]).startswith("optimal") and (float(row["nodal_balance_max_mw"]) > 0.001 or float(row["dc_branch_equation_max_mw"]) > 0.001 or float(row["branch_angle_limit_max_degrees"]) > 0.0001 or float(row["shedding_mw"]) > 0.001):
+            report_lines.append(f"| {row['case']} | {row['engine']} | {row['nodal_balance_max_mw']:.6g} | {row['dc_branch_equation_max_mw']:.6g} | {row['branch_angle_limit_max_degrees']:.6g} | {row['shedding_mw']:.6g} |")
+        else:
+            pass
+    # Rank discrepancies without declaring a different feasible set a solver defect.
+    ranked: pd.DataFrame = pd.DataFrame(comparisons).sort_values("relative_cost_gap", ascending=False).head(15)
+    report_lines.append("## Largest generation-cost discrepancies\n\nGaps are absolute differences divided by the first tool's absolute generation cost (minimum denominator 1). Penalty-inclusive total costs are listed separately in summary_1a.csv.\n\n| Case | First | Second | Cost gap (%) | Flow difference (MW) | Angle difference (degrees) |\n|---|---|---|---:|---:|---:|")
+    for _, comparison in ranked.iterrows():
+        report_lines.append(f"| {comparison['case']} | {comparison['first']} | {comparison['second']} | {100 * comparison['relative_cost_gap']:.6g} | {comparison['branch_flow_max_difference_mw']:.6g} | {comparison['branch_angle_max_difference_degrees']:.6g} |")
+    report_lines.append("## Unsuccessful attempts\n\n| Case | Tool | Status | Detail |\n|---|---|---|---|")
+    for row in rows:
+        if not str(row["status"]).startswith("optimal"):
+            detail: str = str(row.get("message", "No completed checkpoint")).replace("\n", " ").replace("|", "/")
+            report_lines.append(f"| {row['case']} | {row['engine']} | {row['status']} | {detail[:600]} |")
+        else:
+            pass
 
 
 def audit_result(data: CaseData, arrays: dict[str, np.ndarray], study: Study) -> dict[str, float]:
@@ -694,7 +1090,7 @@ def main() -> None:
     :return: None.
     """
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--phase", choices=("prepare", "solve", "summarize"), default="solve")
+    parser.add_argument("--phase", choices=("prepare", "models", "veragrid-models", "solve", "summarize"), default="solve")
     parser.add_argument("--case", default="all")
     parser.add_argument("--study", choices=("all", "1a", "1b", "1c", "1d"), default="all")
     parser.add_argument("--engine", choices=("all", "veragrid", "pypsa"), default="all")
@@ -702,12 +1098,24 @@ def main() -> None:
     parser.add_argument("--wall-seconds", type=float, default=600.0)
     parser.add_argument("--rerun", action="store_true")
     parser.add_argument("--retry-timeouts", action="store_true")
+    parser.add_argument("--ac-only", action="store_true")
+    parser.add_argument("--exclude-sad", action="store_true")
+    parser.add_argument("--matpower-trial", action="store_true")
+    parser.add_argument("--max-buses", type=int, default=0)
     arguments: argparse.Namespace = parser.parse_args()
     root: Path = Path(__file__).resolve().parent / "pglib_results"
     directories: list[Path] = list()
     for directory in root.iterdir():
-        if directory.is_dir() and (directory / "input.mat").exists() and arguments.case in ("all", directory.name):
-            directories.append(directory)
+        if (directory.is_dir() and (directory / "input.mat").exists() and arguments.case in ("all", directory.name)
+                and not (arguments.exclude_sad and directory.name.endswith('__sad'))):
+            if arguments.ac_only:
+                preparation: dict = json.loads((directory / "model_preparation.json").read_text(encoding="utf-8"))
+                if preparation["status"] == "prepared":
+                    directories.append(directory)
+                else:
+                    pass
+            else:
+                directories.append(directory)
         else:
             pass
     # Numeric input sizes give a deterministic small-to-large execution order.
@@ -717,8 +1125,35 @@ def main() -> None:
         for directory in directories:
             prepare_contingencies(CaseData(directory))
         print(f"Prepared {len(directories)} canonical cases", flush=True)
+    elif arguments.phase == "veragrid-models":
+        for directory in directories:
+            data: CaseData = CaseData(directory)
+            grid: MultiCircuit = make_veragrid(data)
+            assert all(load.Cost == 10000.0 for load in grid.loads)
+            assert all(branch.Cost == 100000.0 for branch in grid.get_branches())
+            print(f"Updated and validated VeraGrid costs: {directory.name}", flush=True)
+            del grid
+            gc.collect()
+    elif arguments.phase == "models":
+        for directory in directories:
+            data: CaseData = CaseData(directory)
+            grid: MultiCircuit = make_veragrid(data)
+            assert all(load.Cost == 10000.0 for load in grid.loads)
+            assert all(branch.Cost == 100000.0 for branch in grid.get_branches())
+            network: pypsa.Network = make_pypsa(data)
+            assert len(network.buses) == len(data.bus)
+            assert len(network.lines) + len(network.transformers) == len(data.branch)
+            raw: dict = loadmat(directory / "input.mat", simplify_cells=True)["mpc"]
+            dc_fields: list[str] = [key for key in ("dcbus", "dcconv", "dcbranch", "busdc", "convdc", "branchdc", "dcline") if key in raw]
+            (directory / "model_preparation.json").write_text(json.dumps(dict(
+                status="requires_dc_conversion" if len(dc_fields) > 0 else "prepared",
+                dc_fields=dc_fields, load_cost=10000, branch_cost=100000,
+                buses=len(data.bus), generators=len(data.gen), branches=len(data.branch)), indent=2), encoding="utf-8")
+            print(f"Prepared both models: {directory.name}; DC extensions: {dc_fields}", flush=True)
+            del grid, network
+            gc.collect()
     elif arguments.phase == "summarize":
-        summarize(root)
+        summarize(root, arguments.exclude_sad, arguments.matpower_trial, arguments.max_buses)
     else:
         pending: list[tuple[Path, Engine]] = list()
         for directory in directories:
@@ -748,7 +1183,7 @@ def main() -> None:
                 else:
                     pass
         run_queue(pending, arguments.workers, arguments.wall_seconds, arguments.study, arguments.rerun or arguments.retry_timeouts)
-        summarize(root)
+        summarize(root, arguments.exclude_sad, arguments.matpower_trial, arguments.max_buses)
 
 
 if __name__ == "__main__":

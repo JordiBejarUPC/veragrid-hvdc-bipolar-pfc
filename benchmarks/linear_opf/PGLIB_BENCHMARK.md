@@ -4,8 +4,9 @@ This suite is separate from the earlier IEEE time-series experiment. Results
 are checkpointed under `pglib_results`; incomplete runs must not be described
 as a completed validation.
 
-The input set comprises 72 standard uploaded MATPOWER cases. The `__api` and
-`__sad` variants are excluded from this initial suite. MATPOWER exports the
+The next input set comprises all 204 uploaded MATPOWER cases: 72 standard,
+66 `__api`, and 66 `__sad` cases. Previous results cover the earlier standard-only
+scope and predate the corrected VeraGrid penalty costs. MATPOWER exports the
 numeric input with consecutive internal bus numbering. Ordering metadata is
 removed before MATPOWER solves so returned arrays retain that same ordering.
 Original external ordering metadata remains available in `input.mat`.

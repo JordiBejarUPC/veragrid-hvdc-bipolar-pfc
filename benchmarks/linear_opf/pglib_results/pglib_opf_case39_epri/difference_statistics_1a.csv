@@ -1,0 +1,13 @@
+case,first,second,quantity,units,component_count,compared_count,maximum_absolute_difference,p99_absolute_difference,p90_absolute_difference,mean_absolute_difference
+pglib_opf_case39_epri,matpower,veragrid,generator_power,MW,10,10,0.00029341292616891224,0.0002934109103116711,0.0002933927675965009,5.8682584653624306e-05
+pglib_opf_case39_epri,matpower,veragrid,served_load,MW,21,21,0.0,0.0,0.0,0.0
+pglib_opf_case39_epri,matpower,veragrid,branch_angle_difference,degrees,46,46,0.6385041668770057,0.612875764696312,0.1319560311127821,0.044560236785172916
+pglib_opf_case39_epri,matpower,veragrid,branch_loading,percentage_points,46,46,0.0037584711425076023,0.003758471142447663,0.0005940170460760896,0.0003479796920801191
+pglib_opf_case39_epri,matpower,pypsa,generator_power,MW,10,10,2.475172777849366e-08,2.330506674752542e-08,1.0285117468811216e-08,4.950303278405954e-09
+pglib_opf_case39_epri,matpower,pypsa,served_load,MW,21,21,0.0,0.0,0.0,0.0
+pglib_opf_case39_epri,matpower,pypsa,branch_angle_difference,degrees,46,46,2.523737885340438e-10,2.3576442464978686e-10,5.53246337631208e-11,3.308251566713289e-11
+pglib_opf_case39_epri,matpower,pypsa,branch_loading,percentage_points,46,46,3.765083356199739e-09,3.308380280842013e-09,9.108180876182814e-10,5.052458463683035e-10
+pglib_opf_case39_epri,veragrid,pypsa,generator_power,MW,10,10,0.00029338817444113374,0.000293388173957041,0.00029338816960020606,5.86776343503459e-05
+pglib_opf_case39_epri,veragrid,pypsa,served_load,MW,21,21,0.0,0.0,0.0,0.0
+pglib_opf_case39_epri,veragrid,pypsa,branch_angle_difference,degrees,46,46,0.6385041668937799,0.6128757647175761,0.131956031041492,0.04456023677439874
+pglib_opf_case39_epri,veragrid,pypsa,branch_loading,percentage_points,46,46,0.0037584711067777388,0.0037584711067123787,0.0005940166944640168,0.0003479794665793115
