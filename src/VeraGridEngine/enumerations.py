@@ -2855,6 +2855,39 @@ class ShuntConnectionType(str, Enum):
         return list(enum_item.value for enum_item in cls)
 
 
+class RlcTopology(str, Enum):
+    """
+    Arrangement of the resistor, inductor and capacitor of one EMT impedance branch.
+
+    ``Parallel`` connects every selected component between the same two nodes.
+    ``Series`` connects the selected components one after the other.
+    """
+    Parallel = "Parallel"
+    Series = "Series"
+
+
+class LoadEmtEquivalent(str, Enum):
+    """
+    EMT model source of a static Load.
+
+    ``Template`` uses the EMT template assigned to the Load. The constant
+    impedance options derive the EMT model from the Load's own P/Q, PF voltage
+    and connection at every EMT problem build, like the built-in EMT load
+    model of two-interface programs such as PowerFactory ElmLod.
+    """
+    Template = "Template"
+    ConstantZParallel = "Constant Z parallel"
+    ConstantZSeries = "Constant Z series"
+
+    def __str__(self) -> str:
+        """Return the enum value as text.
+
+        Required by the native archive: enum device properties are written
+        with ``str(value)`` and read back with ``LoadEmtEquivalent(text)``.
+        """
+        return str(self.value)
+
+
 class ActionType(Enum):
     """
     ActionType

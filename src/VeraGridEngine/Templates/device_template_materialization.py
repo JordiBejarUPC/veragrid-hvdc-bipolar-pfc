@@ -12,6 +12,7 @@ from VeraGridEngine.Devices.Branches.winding import Winding
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
 from VeraGridEngine.enumerations import (
     BlockType,
+    RlcTopology,
     ConverterControlType,
     DynamicDeviceTemplateType,
     DynamicSimulationMode,
@@ -189,7 +190,7 @@ class RlcComboBlockTemplateDefinition(TemplateDefinition):
                     "Electrical shunt connection.",
                     ShuntConnectionType,
                     ShuntConnectionType.GroundedStar,
-                ), TemplateProp("direct_r_value", "ohm", "Default resistance.", float, 1.0), TemplateProp("direct_l_value", "H", "Default inductance.", float, 1.0e-3), TemplateProp("direct_c_value", "F", "Default capacitance.", float, 1.0e-6), TemplateProp("name", "", "Generated block name.", str, "RLC_combo_emt"),)),
+                ), TemplateProp("direct_r_value", "ohm", "Default resistance.", float, 1.0), TemplateProp("direct_l_value", "H", "Default inductance.", float, 1.0e-3), TemplateProp("direct_c_value", "F", "Default capacitance.", float, 1.0e-6), TemplateProp("name", "", "Generated block name.", str, "RLC_combo_emt"), TemplateProp("topology", "", "Arrangement of the selected components: parallel or series.", RlcTopology, RlcTopology.Parallel),)),
         )
 
     def eval(self) -> EmtModelTemplate:
@@ -210,6 +211,7 @@ class RlcComboBlockTemplateDefinition(TemplateDefinition):
             direct_l_value=float(self.get_value("direct_l_value")),
             direct_c_value=float(self.get_value("direct_c_value")),
             name=str(self.get_value("name")),
+            topology=self.get_value("topology"),
         )
 
 
@@ -659,6 +661,7 @@ def initialize_template_builder_from_block(builder: TemplateDefinition,
 
     if block_type in (
         BlockType.EMT_JMARTI_LINE,
+        BlockType.RLC_COMBO_EMT,
         BlockType.GFL_VSC_HVDC_RMS,
         BlockType.INTEGRATOR,
         BlockType.STARTUP_FREEZE_INTEGRATOR,

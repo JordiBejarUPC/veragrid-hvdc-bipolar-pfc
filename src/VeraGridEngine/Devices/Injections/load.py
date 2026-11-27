@@ -4,15 +4,15 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import Union, Tuple
+from typing import Any, Union, Tuple
 import numpy as np
 import pandas as pd
 
 from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
-from VeraGridEngine.enumerations import DeviceType, BuildStatus, PrpCat, ParamPowerFlowReferenceType
+from VeraGridEngine.enumerations import DeviceType, BuildStatus, PrpCat, ParamPowerFlowReferenceType, LoadEmtEquivalent
 from VeraGridEngine.Devices.Parents.load_parent import LoadParent
 from VeraGridEngine.Devices.Profiles import ProfileFloat, ProfileInt
-from VeraGridEngine.Utils.Symbolic.block import VarPowerFlowReferenceType
+from VeraGridEngine.Utils.Symbolic.block import Block, VarPowerFlowReferenceType
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Parents.editable_device import get_at, GCProp
 
@@ -57,6 +57,8 @@ class Load(LoadParent):
         '_contract_power',
         '_n_customers',
         '_n_customers_prof',
+        '_emt_equivalent',
+        '_emt_equivalent_model',
     )
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
@@ -220,6 +222,15 @@ class Load(LoadParent):
             cat=[PrpCat.REL],
             dyn_ref=ParamPowerFlowReferenceType.load_contract_power_pu,
         ),
+        GCProp(
+            prop_name='emt_equivalent',
+            units='',
+            tpe=LoadEmtEquivalent,
+            definition='EMT model source. Template uses the assigned EMT template. Constant Z parallel/series '
+                       'derive an R-L (Q>0), R-C (Q<0) or R (Q=0) impedance from this Load P/Q, '
+                       'PF voltage and connection at every EMT run.',
+            cat=[PrpCat.EMT],
+        ),
     )
 
     def __init__(self, name='Load', idtag=None, code='',
@@ -267,6 +278,11 @@ class Load(LoadParent):
         :param mttf: Mean time to failure in hours
         :param mttr: Mean time to recovery in hours
         """
+        # The EMT model selection is declared first because the EMT model
+        # accessors of this class read it.
+        self._emt_equivalent: LoadEmtEquivalent = LoadEmtEquivalent.Template
+        self._emt_equivalent_model: Block | None = None
+
         LoadParent.__init__(self,
                             name=name,
                             idtag=idtag,
@@ -821,6 +837,95 @@ class Load(LoadParent):
                 pass
         except ValueError as e:
             print(e)
+
+    @property
+    def emt_equivalent(self) -> LoadEmtEquivalent:
+        """
+        Return the EMT model source of this Load.
+
+        :return: Selected EMT equivalent.
+        """
+        return self._emt_equivalent
+
+    @emt_equivalent.setter
+    def emt_equivalent(self, val: LoadEmtEquivalent) -> None:
+        """
+        Select the EMT model source of this Load.
+
+        A constant-impedance equivalent is rebuilt from the Load data by every
+        EMT problem. Returning to ``Template`` discards that derived model; the
+        template or user EMT model, which the derived model never replaced,
+        becomes the EMT model again.
+
+        :param val: EMT equivalent selection.
+        :return: None.
+        """
+        if isinstance(val, LoadEmtEquivalent):
+            self._emt_equivalent = val
+            if val == LoadEmtEquivalent.Template:
+                self._emt_equivalent_model = None
+            else:
+                pass
+        else:
+            raise ValueError(f"EMT equivalent cannot accept {val}")
+
+    @property
+    def emt_model(self) -> Block:
+        """
+        Return the EMT model used by simulations.
+
+        While a constant-impedance equivalent is selected and an EMT problem
+        has derived it, that derived model is returned; otherwise the template
+        or user model.
+
+        :return: EMT symbolic block.
+        """
+        if self._emt_equivalent != LoadEmtEquivalent.Template and self._emt_equivalent_model is not None:
+            return self._emt_equivalent_model
+        else:
+            return self._emt_model
+
+    @emt_model.setter
+    def emt_model(self, val: Block) -> None:
+        """
+        Store the template or user EMT model.
+
+        A new model invalidates any derived equivalent, which the next EMT
+        problem rebuilds from the Load data.
+
+        :param val: EMT symbolic block.
+        :return: None.
+        """
+        if isinstance(val, Block):
+            self._emt_model = val
+            self._emt_equivalent_model = None
+        else:
+            raise ValueError(f"EMT model cannot accept {val}")
+
+    def set_emt_equivalent_model(self, model: Block) -> None:
+        """
+        Store the constant-impedance EMT model derived by an EMT problem.
+
+        :param model: Derived EMT block; an empty block represents an open circuit.
+        :return: None.
+        """
+        self._emt_equivalent_model = model
+
+    def get_snapshot_value(self, prop: GCProp) -> Any:
+        """
+        Return the stored value of one registered property.
+
+        The persisted EMT model is always the template or user model: the
+        derived constant-impedance block is rebuilt from the Load data and must
+        not be saved as a second source of truth.
+
+        :param prop: Registered property.
+        :return: Stored value.
+        """
+        if prop.name == 'emt_model':
+            return self._emt_model
+        else:
+            return LoadParent.get_snapshot_value(self, prop)
 
     @property
     def contract_power(self) -> float:
