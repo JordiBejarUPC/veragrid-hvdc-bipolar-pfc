@@ -67,7 +67,10 @@ def test_dgs_v2_first_rms_step_is_finite_and_converged() -> None:
             warning_messages.append(log_entry.msg)
         else:
             pass
-    assert warning_messages == list()
+    # The fixture's external grids are PV (no SL bus), so the importer must
+    # announce the PV-promotion fallback exactly once; any other warning is a
+    # regression of the V2 import contract.
+    assert warning_messages == ["DGS case declares no active AC reference; using PV promotion."]
     assert len(grid.buses) == 10
     assert len(grid.get_vsc()) == 2
     vsc: VSC
