@@ -79,7 +79,7 @@ def _solve_generalized_pf(grid):
     problem = PfAcDcWithNegativePoles(
         V0=island.bus_data.Vbus, S0=island.get_power_injections_pu(),
         I0=island.get_current_injections_pu(),
-        Y0=island.get_admittance_injections_pu(),
+        Y0=-island.get_admittance_injections_pu(),
         Qmin=qmin, Qmax=qmax, nc=island, options=options, logger=logger)
     solution = newton_raphson_fx(problem=problem, tol=options.tolerance,
                                  max_iter=options.max_iter,
@@ -114,7 +114,7 @@ def _problem_at_pf_point(path=OPF_GRID):
     Vm = np.abs(sol.V)
     Pt = np.asarray(pfp.Pt_vsc)
     Qt = np.asarray(pfp.Qt_vsc)
-    Pf = np.asarray(pfp.Pfp_vsc)
+    Pf = np.asarray(sol.Pfp_vsc / grid.Sbase)
     p = _build_problem(path)
     p.Vm = Vm.copy()
     p.Va = np.angle(sol.V)
@@ -396,11 +396,16 @@ def test_acdc_opf_converges_end_to_end():
     the VSC results are populated.
     """
     grid = gce.open_file(OPF_GRID_STRESSED)
-    _, sol = _solve_generalized_pf(grid)
+    pf_drv = gce.PowerFlowDriver(
+        grid,
+        gce.PowerFlowOptions(gce.SolverType.LM, control_q=False,
+                             retry_with_other_methods=False,
+                             control_taps_phase=True))
+    pf_drv.run()
     opt = gce.OptimalPowerFlowOptions(
         ips_method=gce.SolverType.NR, ips_tolerance=1e-6, ips_iterations=300,
         acopf_mode=gce.AcOpfMode.ACOPFstd, ips_init_with_pf=True,
-        acopf_v0=sol.V, acopf_S0=sol.Scalc)
+        acopf_v0=pf_drv.results.voltage, acopf_S0=pf_drv.results.Sbus)
     res = run_nonlinear_opf(grid=grid, opf_options=opt, scn_idx=0)
 
     assert bool(res.converged)

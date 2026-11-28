@@ -8,7 +8,7 @@ import numpy as np
 from numba import njit, complex128, int32
 from typing import Tuple
 from scipy.sparse import csc_matrix
-from VeraGridEngine.basic_structures import CxVec, IntVec, Vec
+from VeraGridEngine.basic_structures import BoolVec, CxVec, IntVec, Vec
 from VeraGridEngine.Utils.NumericalMethods.common import make_lookup
 from VeraGridEngine.Utils.Sparse.csc2 import CSC, CxCSC
 from VeraGridEngine.Utils.Sparse.csc_numba import ialloc
@@ -160,6 +160,76 @@ def dSbus_dV_with_I0_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec,
                 # d/dVm[-V * conj(I0)] = -E * conj(I0)
                 dS_dVa_x[k] += -1j * V[j] * np.conj(I0[j])
                 dS_dVm_x[k] += -E[j] * np.conj(I0[j])
+
+    return dS_dVm_x, dS_dVa_x
+
+
+@njit(cache=True)
+def dSbus_dV_with_I0_zip_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec,
+                                           V: CxVec, Vm: Vec, I0: CxVec,
+                                           is_dc: BoolVec) -> Tuple[CxVec, CxVec]:
+    """
+    Compute the power injection derivatives w.r.t the voltage module and angle,
+    including ZIP current injections on AC buses and Norton current injections on DC buses.
+
+    On AC buses, Sbus includes Vm * conj(I0), so d(-Sbus)/dVm = -conj(I0) and d(-Sbus)/dVa = 0.
+    On DC buses, Sbus includes V * conj(I0), so d(-Sbus)/dVm = -E * conj(I0) and d(-Sbus)/dVa = -j * V * conj(I0).
+
+    :param Yx: data of Ybus in CSC format
+    :param Yp: indptr of Ybus in CSC format
+    :param Yi: indices of Ybus in CSC format
+    :param V: Voltages vector
+    :param Vm: voltage modules vector
+    :param I0: Current injections vector
+    :param is_dc: Boolean mask indicating DC buses
+    :return: dS_dVm, dS_dVa data ordered in the CSC format to match the indices of Ybus
+    """
+    n: int = len(Yp) - 1
+    Ibus: CxVec = np.zeros(n, dtype=complex128)
+    dS_dVm_x: CxVec = Yx.copy()
+    dS_dVa_x: CxVec = Yx.copy()
+    E: CxVec = V.copy()
+
+    # Pass 1: compute bus current injections and raw voltage derivatives
+    for j in range(n):
+        if Vm[j] != 0.0:
+            E[j] /= Vm[j]
+        else:
+            E[j] = 0.0
+
+        for k in range(Yp[j], Yp[j + 1]):
+            i: int = Yi[k]
+            I: complex = Yx[k] * V[j]
+            Ibus[i] += I
+            dS_dVm_x[k] = Yx[k] * E[j]
+            dS_dVa_x[k] = -I
+
+    # Pass 2: finalize power derivatives and add bus-frame (AC) or network-frame (DC) I0 terms
+    for j in range(n):
+        buffer: complex = np.conj(Ibus[j]) * E[j]
+
+        for k in range(Yp[j], Yp[j + 1]):
+            i: int = Yi[k]
+            dS_dVm_x[k] = V[i] * np.conj(dS_dVm_x[k])
+
+            if j == i:
+                dS_dVa_x[k] += Ibus[j]
+                dS_dVm_x[k] += buffer
+            else:
+                pass
+
+            dS_dVa_x[k] = (1j * V[i]) * np.conj(dS_dVa_x[k])
+
+            if j == i:
+                if is_dc[j]:
+                    # DC buses use signed network-frame current V * conj(I0)
+                    dS_dVa_x[k] += -1j * V[j] * np.conj(I0[j])
+                    dS_dVm_x[k] += -E[j] * np.conj(I0[j])
+                else:
+                    # AC buses use bus-frame ZIP current Vm * conj(I0)
+                    dS_dVm_x[k] += -np.conj(I0[j])
+            else:
+                pass
 
     return dS_dVm_x, dS_dVa_x
 

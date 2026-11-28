@@ -72,7 +72,7 @@ def solve_generalized_pf(grid: vg.MultiCircuit):
     problem = PfAcDcWithNegativePoles(V0=island.bus_data.Vbus,
                                        S0=island.get_power_injections_pu(),
                                        I0=island.get_current_injections_pu(),
-                                       Y0=island.get_admittance_injections_pu(),
+                                       Y0=-island.get_admittance_injections_pu(),
                                        Qmin=qmin,
                                        Qmax=qmax,
                                        nc=island,

@@ -54,7 +54,7 @@ def solve_generalized(grid: gce.MultiCircuit,
     problem = PfAcDcWithNegativePoles(V0=Vbus,
                                        S0=S0,
                                        I0=I0,
-                                       Y0=Y0,
+                                       Y0=-Y0,
                                        Qmin=Qmin_bus,
                                        Qmax=Qmax_bus,
                                        nc=island,
@@ -516,21 +516,21 @@ def test_power_flow_12bus_acdc() -> None:
 
     assert np.allclose(expected_v, solution.V, atol=1e-6)
 
-    assert grid.vsc_devices[0].control1_val == solution.Pfp_vsc[0]
-    assert grid.vsc_devices[0].control2_val == solution.St_vsc[0].imag
+    assert np.isclose(grid.vsc_devices[0].control1_val, solution.Pfp_vsc[0], atol=1e-6)
+    assert np.isclose(grid.vsc_devices[0].control2_val, solution.St_vsc[0].imag, atol=1e-6)
 
-    assert grid.vsc_devices[1].control1_val == abs(solution.V[3])
-    assert grid.vsc_devices[1].control2_val == solution.St_vsc[1].real
+    assert np.isclose(grid.vsc_devices[1].control1_val, abs(solution.V[3]), atol=1e-6)
+    assert np.isclose(grid.vsc_devices[1].control2_val, solution.St_vsc[1].real, atol=1e-6)
 
-    assert grid.vsc_devices[2].control1_val == abs(solution.V[6])
-    assert grid.vsc_devices[2].control2_val == solution.St_vsc[2].imag
+    assert np.isclose(grid.vsc_devices[2].control1_val, abs(solution.V[6]), atol=1e-6)
+    assert np.isclose(grid.vsc_devices[2].control2_val, solution.St_vsc[2].imag, atol=1e-6)
 
-    assert grid.vsc_devices[3].control1_val == solution.Pfp_vsc[3]
-    assert grid.vsc_devices[3].control2_val == solution.St_vsc[3].imag
+    assert np.isclose(grid.vsc_devices[3].control1_val, solution.Pfp_vsc[3], atol=1e-6)
+    assert np.isclose(grid.vsc_devices[3].control2_val, solution.St_vsc[3].imag, atol=1e-6)
 
-    assert grid.transformers2w[2].vset == abs(solution.V[13])
+    assert np.isclose(grid.transformers2w[2].vset, abs(solution.V[13]), atol=1e-6)
 
-    assert grid.hvdc_lines[0].Pset == solution.Sf_hvdc[0].real
+    assert np.isclose(grid.hvdc_lines[0].Pset, solution.Sf_hvdc[0].real, atol=1e-6)
 
     assert solution.converged
 

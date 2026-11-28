@@ -12,7 +12,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPower
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 import VeraGridEngine.Simulations.Derivatives.csc_derivatives as deriv
-from VeraGridEngine.Simulations.Derivatives.csc_derivatives import dSbus_dV_with_I0_numba_sparse_csc
+from VeraGridEngine.Simulations.Derivatives.csc_derivatives import dSbus_dV_with_I0_zip_numba_sparse_csc
 from VeraGridEngine.Utils.NumericalMethods.common import find_closest_number, make_complex
 from VeraGridEngine.Utils.Sparse.csc2 import (CSC, CxCSC, mat_to_scipy, scipy_to_mat, sp_slice, csc_stack_2d_ff,
                                               csc_add_ff)
@@ -207,6 +207,7 @@ def adv_jacobian(nbus: int,
                  pdc_factor: Vec,
                  k_vsc_vmdc_diff: IntVec,
                  dc_rows: IntVec,
+                 is_dc: BoolVec,
                  Vdc_bus: Vec,
                  S0r: Vec,
                  Y0r: Vec,
@@ -314,8 +315,8 @@ def adv_jacobian(nbus: int,
     nimax = len(k_vsc_imax)
     hvdc_range = np.arange(nhvdc)
 
-    # -------- ROW 1 + ROW 2 (Sbus): bus-bus derivatives (including I0 Norton current) --------
-    dSy_dVm_x, dSy_dVa_x = dSbus_dV_with_I0_numba_sparse_csc(Yx, Yp, Yi, V, Vm, I0)
+    # -------- ROW 1 + ROW 2 (Sbus): bus-bus derivatives (ZIP I0 on AC, Norton I0 on DC) --------
+    dSy_dVm_x, dSy_dVa_x = dSbus_dV_with_I0_zip_numba_sparse_csc(Yx, Yp, Yi, V, Vm, I0, is_dc)
 
     dS_dVm = CxCSC(nbus, nbus, len(dSy_dVm_x), False).set(Yi, Yp, dSy_dVm_x)
     dS_dVa = CxCSC(nbus, nbus, len(dSy_dVa_x), False).set(Yi, Yp, dSy_dVa_x)
@@ -2948,9 +2949,14 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                                                        P=self.nc.generator_data.p,
                                                        Snom=self.nc.generator_data.snom)
 
-        # Use V instead of Vm (not a device-centered axis). Thus avoid compute_zip_power()
-        # We add self.Y0 despite it being zero
-        Sbus = self.S0 + 1j * Qag / self.nc.Sbase + V * np.conj(self.I0) + V * np.conj(V) * np.conj(self.Y0)
+        # AC buses use bus-frame ZIP current Vm * conj(I0), while DC buses use signed V * conj(I0)
+        # so negative-pole current sources keep their physical direction (matching fx()).
+        Sbus = compute_zip_power(self.S0, self.I0, self.Y0, Vm_) + 1j * Qag / self.nc.Sbase
+        dc_buses: BoolVec = self.nc.bus_data.is_dc.astype(bool)
+        Sbus[dc_buses] = (self.S0[dc_buses]
+                          + 1j * Qag[dc_buses] / self.nc.Sbase
+                          + V[dc_buses] * np.conj(self.I0[dc_buses])
+                          + V[dc_buses] * np.conj(V[dc_buses]) * np.conj(self.Y0[dc_buses]))
         Sbus += 1j * self.static_droop.delta_q_bus(V)
         Sbus += 1j * self.shunt_droop.delta_q_bus(V)
         Scalc_passive = compute_power(adm_.Ybus, V)
@@ -4131,6 +4137,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 pdc_factor=pdc_factor,
                 k_vsc_vmdc_diff=self.k_vsc_vmdc_diff,
                 dc_rows=dc_rows,
+                is_dc=self.nc.bus_data.is_dc.astype(bool),
                 Vdc_bus=Vdc_bus,
                 S0r=self.S0.real,
                 Y0r=self.Y0.real,

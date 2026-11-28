@@ -103,7 +103,10 @@ def run_nonlinear_opf(grid: MultiCircuit,
     else:
         nc = numerical_circuit
 
-    if opf_options.ips_init_with_pf and opf_options.acopf_S0 is not None and opf_options.acopf_v0 is not None:
+    if (opf_options.ips_init_with_pf
+            and opf_options.acopf_pf_converged
+            and opf_options.acopf_S0 is not None
+            and opf_options.acopf_v0 is not None):
         # pick the passed values
         Sbus_pf = opf_options.acopf_S0
         voltage_pf = opf_options.acopf_v0

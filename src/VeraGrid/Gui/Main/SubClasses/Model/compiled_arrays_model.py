@@ -170,7 +170,7 @@ class CompiledArraysModule:
         formulation = PfAcDcWithNegativePoles(V0=island.bus_data.Vbus,
                                             S0=Sbus,
                                             I0=island.get_current_injections_pu(),
-                                            Y0=island.get_admittance_injections_pu(),
+                                            Y0=-island.get_admittance_injections_pu(),
                                             Qmin=Qmin_bus,
                                             Qmax=Qmax_bus,
                                             nc=island,

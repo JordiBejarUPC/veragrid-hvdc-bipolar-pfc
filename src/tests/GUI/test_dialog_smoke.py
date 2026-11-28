@@ -506,6 +506,15 @@ class FakeIoApp:
         """
         del widget
 
+    def configure_diagram_controls(self, diagram: object) -> None:
+        """
+        Accept diagram control configuration requests from smoke constructors.
+
+        :param diagram: Diagram widget.
+        :return: None.
+        """
+        del diagram
+
     def save_file_as(self, *args: object, **kwargs: object) -> None:
         """
         Accept save-as requests without touching disk.
