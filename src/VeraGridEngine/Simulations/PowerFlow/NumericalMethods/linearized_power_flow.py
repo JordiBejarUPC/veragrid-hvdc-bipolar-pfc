@@ -16,7 +16,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPower
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 import VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions as cf
 from VeraGridEngine.basic_structures import CxVec, Vec, IntVec, BoolVec, CscMat, Logger
-from VeraGridEngine.enumerations import ConverterControlType
+from VeraGridEngine.enumerations import ConverterControlType, LccControlType
 
 linear_solver = get_linear_solver()
 sparse = get_sparse_type()
@@ -193,15 +193,33 @@ def build_vsc_linear_model(nc: NumericalCircuit) -> VscLinearModel:
     vm_dc_code = ConverterControlType.Vm_dc.idx()
     pdc_code = ConverterControlType.Pdc.idx()
     pac_code = ConverterControlType.Pac.idx()
+    lcc_vdc_code = LccControlType.DcVoltage.idx()
+    lcc_pdc_code = LccControlType.DcPower.idx()
+    lcc_idc_code = LccControlType.DcCurrent.idx()
 
     for m in range(nc.converter_data.nelm):
 
         model.dc_island[m] = int(dc_label[int(nc.converter_data.F[m])])
         c1 = nc.converter_data.control1_int[m]
         c2 = nc.converter_data.control2_int[m]
+        lcc_mode = int(nc.converter_data.lcc_mode[m])
 
         if not nc.converter_data.active[m]:
             pass  # an inactive converter moves no power
+
+        elif lcc_mode != 0:
+            # LCC station: DC voltage control acts as the DC subgrid slack;
+            # DC power / current orders enter as fixed scheduled injections.
+            lcc_ctrl = int(nc.converter_data.lcc_control[m])
+            if lcc_ctrl == lcc_vdc_code:
+                model.is_dc_slack[m] = True
+            elif lcc_ctrl == lcc_pdc_code:
+                model.p_set[m] = -float(nc.converter_data.lcc_setpoint[m]) / nc.Sbase
+            elif lcc_ctrl == lcc_idc_code:
+                v_dc_nom: float = float(nc.bus_data.Vnom[int(nc.converter_data.F[m])])
+                model.p_set[m] = -(float(nc.converter_data.lcc_setpoint[m]) * v_dc_nom) / nc.Sbase
+            else:
+                model.p_set[m] = 0.0
 
         elif c1 == droop_code or c2 == droop_code:
             # P-mode 3: the droop constant is given in MW/deg and is needed in p.u./rad.
@@ -454,13 +472,22 @@ def acdc_lin_pf(nc: NumericalCircuit,
     vsc_pinned: Vec = np.full(nc.converter_data.nelm, np.nan, dtype=float)
     p_vsc: Vec = add_vsc_linear_terms(nc=nc, model=vsc_model, A=A, pinned=vsc_pinned)
 
+    # Any DC bus hosting an active DC-voltage-controlling converter acts as a DC slack
+    # in the linear system so its DC subgrid remains nonsingular.
+    dc_slack_from_conv: BoolVec = np.zeros(n, dtype=bool)
+    for m in range(nc.converter_data.nelm):
+        if nc.converter_data.active[m] and vsc_model.is_dc_slack[m]:
+            dc_slack_from_conv[int(nc.converter_data.F[m])] = True
+        else:
+            pass
+
     # detect how to slice
     no_slack = list()
     dc_sl = list()
     ac_sl = list()
     for i in range(n):
         if nc.bus_data.is_dc[i]:
-            if nc.bus_data.is_vm_controlled[i]:
+            if nc.bus_data.is_vm_controlled[i] or dc_slack_from_conv[i]:
                 dc_sl.append(i)
             else:
                 no_slack.append(i)

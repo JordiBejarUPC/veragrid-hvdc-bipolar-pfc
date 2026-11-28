@@ -2744,7 +2744,7 @@ def dIdc_dIfp_csc(nbus: int, dc_rows: IntVec, u_vsc_ifp: IntVec, Fdcp: IntVec, F
     return mat
 
 
-@njit(cache=True)
+@njit()
 def dLcc_dVm_csc(indices: IntVec, positive_bus: IntVec, negative_bus: IntVec, ac_bus: IntVec,
                  voltage_base: Vec, modes: IntVec, poles: IntVec, ratios: Vec,
                  taps: Vec, reactance: Vec, bridges: Vec, sbase: float, vm: Vec, va: Vec,
@@ -2874,7 +2874,7 @@ def dLcc_dVm_csc(indices: IntVec, positive_bus: IntVec, negative_bus: IntVec, ac
     return result
 
 
-@njit(cache=True)
+@njit()
 def dLcc_dIfp_csc(indices: IntVec, positive_bus: IntVec, negative_bus: IntVec, ac_bus: IntVec,
                   voltage_base: Vec, modes: IntVec, poles: IntVec, ratios: Vec,
                   taps: Vec, reactance: Vec, resistance: Vec, bridges: Vec, sbase: float, vm: Vec,
@@ -2949,7 +2949,7 @@ def dLcc_dIfp_csc(indices: IntVec, positive_bus: IntVec, negative_bus: IntVec, a
     return result
 
 
-@njit(cache=True)
+@njit()
 def dLcc_dQt_csc(indices: IntVec, reactive_lookup: IntVec, ncols: int) -> CSC:
     """CSC partial of LCC reactive residuals with respect to AC reactive power.
 
@@ -2989,7 +2989,7 @@ def dLcc_dQt_csc(indices: IntVec, reactive_lookup: IntVec, ncols: int) -> CSC:
     return result
 
 
-@njit(cache=True)
+@njit()
 def dLcc_dAlpha_csc(indices: IntVec, ac_bus: IntVec, positive_bus: IntVec, voltage_base: Vec,
                     ratios: Vec, taps: Vec, reactance: Vec, bridges: Vec,
                     sbase: float, vm: Vec, alpha: Vec, overlap: Vec, control_sign: Vec) -> CSC:
@@ -3045,7 +3045,7 @@ def dLcc_dAlpha_csc(indices: IntVec, ac_bus: IntVec, positive_bus: IntVec, volta
     return result
 
 
-@njit(cache=True)
+@njit()
 def dLcc_dOverlap_csc(indices: IntVec, ac_bus: IntVec, voltage_base: Vec,
                       ratios: Vec, taps: Vec, reactance: Vec, bridges: Vec, sbase: float,
                       vm: Vec, alpha: Vec, overlap: Vec, control_sign: Vec) -> CSC:

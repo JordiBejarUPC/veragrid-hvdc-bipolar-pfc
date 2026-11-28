@@ -1003,9 +1003,9 @@ def multi_island_pf_nc(nc: NumericalCircuit,
         logger = Logger()
 
     has_lcc: bool = bool(np.any(nc.converter_data.active & (nc.converter_data.lcc_mode != 0)))
-    if has_lcc and options.solver_type != SolverType.NR:
-        raise ValueError("LCC stations currently require the Newton-Raphson power flow")
-    elif has_lcc and options.initialize_angles:
+    if has_lcc and options.solver_type not in (SolverType.NR, SolverType.Linear):
+        raise ValueError("LCC stations currently require the Newton-Raphson or Linear power flow")
+    elif has_lcc and options.initialize_angles and options.solver_type != SolverType.Linear:
         raise ValueError("Linear angle initialization does not support LCC stations")
     else:
         pass

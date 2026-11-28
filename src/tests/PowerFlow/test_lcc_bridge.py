@@ -698,6 +698,10 @@ def test_linear_opf_recycles_lcc_power_into_power_flow() -> None:
     """
     path: Path = Path(__file__).resolve().parents[3] / "Grids_and_profiles/grids/LCC examples/02_12_pulse.veragrid"
     grid = gce.open_file(str(path))
+    for gen in grid.generators:
+        gen.active = False
+    for load in grid.loads:
+        load.active = False
     grid.add_generator(grid.buses[0], gce.Generator(name="Cheap", Pmax=250.0, Pmin=0.0, Cost=1.0,
                                                    enabled_dispatch=True))
     grid.add_generator(grid.buses[3], gce.Generator(name="Expensive", Pmax=250.0, Pmin=0.0, Cost=100.0,
