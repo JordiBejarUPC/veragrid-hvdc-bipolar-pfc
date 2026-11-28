@@ -267,3 +267,45 @@ def test_linear_pf_two_independent_dc_subgrids_lcc_and_vsc() -> None:
     # VSC B1 = -75, VSC B2 = +75, LCC A1 = -30, LCC A2 = +30
     np.testing.assert_allclose(res.Pfp_vsc, [-75.0, 75.0, -30.0, 30.0], atol=1e-6)
     np.testing.assert_allclose(res.Sf.real, [0.0, 30.0, 75.0], atol=1e-6)
+
+
+@pytest.mark.parametrize("droop_gain,lcc_rate,expect_saturated", [
+    (20.0, 200.0, False),
+    (5000.0, 30.0, True),
+])
+def test_linear_pf_lcc_angle_droop(droop_gain: float, lcc_rate: float, expect_saturated: bool) -> None:
+    """Solve an LCC with DcPowerAngleDroop (P = P0 + k * (theta_ctrl - theta_ac)) in Linear PF.
+
+    :param droop_gain: Angle droop constant in MW/deg.
+    :param lcc_rate: LCC station rating in MVA.
+    :param expect_saturated: Whether the droop LCC is expected to saturate at its rating.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=100.0)
+    ac_slack: Bus = grid.add_bus(Bus(name="AC Slack", Vnom=200.0, is_slack=True))
+    ac_rect: Bus = grid.add_bus(Bus(name="AC Rect", Vnom=200.0))
+    ac_ctrl: Bus = grid.add_bus(Bus(name="AC Ctrl", Vnom=200.0))
+    dc1: Bus = grid.add_bus(Bus(name="DC 1", Vnom=250.0, is_dc=True))
+    dc2: Bus = grid.add_bus(Bus(name="DC 2", Vnom=250.0, is_dc=True))
+
+    grid.add_generator(ac_slack, Generator(name="Gen", P=100.0, vset=1.0))
+    grid.add_load(ac_ctrl, Load(name="Ctrl Load", P=80.0, Q=0.0))
+    grid.add_line(Line(name="AC Line 1", bus_from=ac_slack, bus_to=ac_rect, r=0.005, x=0.05, rate=500.0))
+    grid.add_line(Line(name="AC Line 2", bus_from=ac_slack, bus_to=ac_ctrl, r=0.005, x=0.05, rate=500.0))
+    grid.add_dc_line(DcLine(name="DC Line", bus_from=dc1, bus_to=dc2, r=0.016, rate=500.0))
+
+    grid.add_lcc(LCC(name="LCC Droop", bus_from=dc1, bus_to=ac_rect, bus_dc_n=None,
+                     lcc_control=LccControlType.DcPowerAngleDroop, control_setpoint=20.0,
+                     angle_droop=droop_gain, angle_droop_bus=ac_ctrl, rate=lcc_rate))
+    grid.add_lcc(LCC(name="LCC Inv", bus_from=dc2, bus_to=ac_slack, bus_dc_n=None,
+                     operating_mode=LccOperatingMode.Inverter,
+                     lcc_control=LccControlType.DcVoltage, control_setpoint=250.0, rate=500.0))
+
+    res: sim.PowerFlowResults = run_linear_pf(grid=grid)
+    assert res.converged
+    assert np.sum(res.Pfp_vsc) == pytest.approx(0.0, abs=1e-6)
+    if expect_saturated:
+        assert abs(res.Pfp_vsc[0]) == pytest.approx(lcc_rate, abs=1e-6)
+    else:
+        assert abs(res.Pfp_vsc[0]) <= lcc_rate + 1e-6
+        assert abs(res.Pfp_vsc[0]) > 20.0

@@ -2746,7 +2746,11 @@ def get_converter_data(
         data.control1_int[ii] = 0
         data.control2_int[ii] = 0
         data.fault_control_int[ii] = 0
-        data.control1_bus_idx[ii] = -1
+        data.control1_val[ii] = elm.angle_droop
+        if elm.angle_droop_bus is not None:
+            data.control1_bus_idx[ii] = bus_dict.get(elm.angle_droop_bus, -1)
+        else:
+            data.control1_bus_idx[ii] = -1
         data.control2_bus_idx[ii] = -1
         data.control1_branch_idx[ii] = -1
         data.control2_branch_idx[ii] = -1

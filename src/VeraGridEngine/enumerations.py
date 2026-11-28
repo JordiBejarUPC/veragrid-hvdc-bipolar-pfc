@@ -2271,6 +2271,7 @@ class LccControlType(str, Enum):
     DcPower = ("DC power", 3)
     FiringAngle = ("Firing angle", 4)
     ExtinctionAngle = ("Extinction angle", 5)
+    DcPowerAngleDroop = ("DC power angle droop", 6)
 
     def __new__(cls: type, value: str, code: int) -> "LccControlType":
         """Create a named control with a stable numerical compiler code.

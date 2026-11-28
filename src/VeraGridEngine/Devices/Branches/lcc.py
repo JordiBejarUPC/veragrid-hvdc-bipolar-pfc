@@ -16,9 +16,9 @@ class LCC(BranchParent):
 
     __slots__ = ("bridges", "commutation_resistance", "commutation_reactance", "transformer_ratio",
                  "transformer_tap", "tap_min", "tap_max", "tap_step", "angle_min", "angle_max",
-                 "operating_mode", "pole", "lcc_control", "control_setpoint", "dc_control_group",
-                 "dc_mode_switch_voltage", "dc_scheduled_voltage", "dc_participation", "dc_margin",
-                 "_bus_dc_n", "x", "y")
+                 "operating_mode", "pole", "lcc_control", "control_setpoint", "angle_droop",
+                 "angle_droop_bus", "dc_control_group", "dc_mode_switch_voltage",
+                 "dc_scheduled_voltage", "dc_participation", "dc_margin", "_bus_dc_n", "x", "y")
 
     LOCAL_PROPERTY_DECLARATIONS: tuple[GCProp, ...] = (
         GCProp(prop_name="bus_dc_n", units="", tpe=DeviceType.BusDevice,
@@ -50,6 +50,10 @@ class LCC(BranchParent):
                definition="DC-side or valve-angle control.", cat=[PrpCat.PF]),
         GCProp(prop_name="control_setpoint", units="", tpe=float,
                definition="Control setpoint: kV, kA, MW or degrees according to the selected control.", cat=[PrpCat.PF]),
+        GCProp(prop_name="angle_droop", units="MW/deg", tpe=float,
+               definition="Power-angle droop constant for DC power angle droop control.", cat=[PrpCat.PF]),
+        GCProp(prop_name="angle_droop_bus", units="", tpe=DeviceType.BusDevice,
+               definition="Remote AC bus whose voltage angle drives DC power angle droop control.", cat=[PrpCat.PF]),
         GCProp(prop_name="dc_control_group", units="", tpe=str,
                definition="Shared DC control group for coordinated power-to-current switching; empty disables grouping.", cat=[PrpCat.PF]),
         GCProp(prop_name="dc_mode_switch_voltage", units="kV", tpe=float,
@@ -71,6 +75,7 @@ class LCC(BranchParent):
                  operating_mode: LccOperatingMode = LccOperatingMode.Rectifier,
                  pole: LccPole = LccPole.Positive,
                  lcc_control: LccControlType = LccControlType.DcPower, control_setpoint: float = 0.0,
+                 angle_droop: float = 0.0, angle_droop_bus: Bus | None = None,
                  dc_control_group: str = "", dc_mode_switch_voltage: float = 0.0,
                  dc_scheduled_voltage: float = 0.0, dc_participation: float = 1.0,
                  dc_margin: float = 0.0) -> None:
@@ -137,6 +142,8 @@ class LCC(BranchParent):
         self.pole: LccPole = pole
         self.lcc_control: LccControlType = lcc_control
         self.control_setpoint: float = control_setpoint
+        self.angle_droop: float = angle_droop
+        self.angle_droop_bus: Bus | None = angle_droop_bus
         self.dc_control_group: str = dc_control_group
         self.dc_mode_switch_voltage: float = dc_mode_switch_voltage
         self.dc_scheduled_voltage: float = dc_scheduled_voltage

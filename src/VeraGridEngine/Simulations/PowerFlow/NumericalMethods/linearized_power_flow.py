@@ -196,6 +196,7 @@ def build_vsc_linear_model(nc: NumericalCircuit) -> VscLinearModel:
     lcc_vdc_code = LccControlType.DcVoltage.idx()
     lcc_pdc_code = LccControlType.DcPower.idx()
     lcc_idc_code = LccControlType.DcCurrent.idx()
+    lcc_droop_code = LccControlType.DcPowerAngleDroop.idx()
 
     for m in range(nc.converter_data.nelm):
 
@@ -209,10 +210,16 @@ def build_vsc_linear_model(nc: NumericalCircuit) -> VscLinearModel:
 
         elif lcc_mode != 0:
             # LCC station: DC voltage control acts as the DC subgrid slack;
-            # DC power / current orders enter as fixed scheduled injections.
+            # DC power / current orders enter as fixed scheduled injections;
+            # DC power angle droop follows P = P0 + k * (theta_ctrl - theta_ac).
             lcc_ctrl = int(nc.converter_data.lcc_control[m])
             if lcc_ctrl == lcc_vdc_code:
                 model.is_dc_slack[m] = True
+            elif lcc_ctrl == lcc_droop_code:
+                model.is_droop[m] = True
+                model.k_droop[m] = float(nc.converter_data.control1_val[m]) * 57.295779513 / nc.Sbase
+                model.p_set[m] = -float(nc.converter_data.lcc_setpoint[m]) / nc.Sbase
+                model.ctrl_bus[m] = int(nc.converter_data.control1_bus_idx[m])
             elif lcc_ctrl == lcc_pdc_code:
                 model.p_set[m] = -float(nc.converter_data.lcc_setpoint[m]) / nc.Sbase
             elif lcc_ctrl == lcc_idc_code:

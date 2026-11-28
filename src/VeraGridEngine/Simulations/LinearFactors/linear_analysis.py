@@ -24,7 +24,7 @@ from VeraGridEngine.Simulations.Derivatives.csc_derivatives import dSf_dV_csc
 from VeraGridEngine.Utils.Sparse.csc import dense_to_csc
 import VeraGridEngine.Utils.Sparse.csc2 as csc
 from VeraGridEngine.Utils.MIP.selected_interface import lpDot1D_changes
-from VeraGridEngine.enumerations import ContingencyOperationTypes, ConverterControlType, HvdcControlType
+from VeraGridEngine.enumerations import ContingencyOperationTypes, ConverterControlType, HvdcControlType, LccControlType
 from VeraGridEngine.Topology.topology import find_different_states
 
 if TYPE_CHECKING:
@@ -405,6 +405,11 @@ def make_acdc_ptdf(nc: NumericalCircuit,
             # P-MODE 3: The VSC behaves as a droop control
             # P = P0 + k * (theta_f - theta_t)
             # k is in MW/deg, we need it in p.u./rad
+            ys = nc.converter_data.control1_val[k] * 57.295779513 / nc.Sbase
+        elif (not converters_as_setpoint and
+              nc.converter_data.lcc_mode[k] != 0 and
+              nc.converter_data.lcc_control[k] == LccControlType.DcPowerAngleDroop.idx()):
+            # LCC angle droop behaves identically to VSC P-MODE 3 in linear PTDF
             ys = nc.converter_data.control1_val[k] * 57.295779513 / nc.Sbase
         else:
             # Non-droop VSCs: small coupling to keep the AC-DC topology visible
