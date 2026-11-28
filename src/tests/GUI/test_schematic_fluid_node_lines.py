@@ -1003,21 +1003,46 @@ class _GroupingDistanceDialogDriver:
         dialog.reject()
 
 
+class _ModalCloseDriver:
+    """Record the parent of a modal dialog and close it."""
+
+    __slots__ = ('parents',)
+
+    def __init__(self, parents: list[object]) -> None:
+        """
+        Store the list that receives each observed modal dialog parent.
+
+        :param parents: List to append each modal dialog's parent widget to.
+        """
+        self.parents: list[object] = parents
+
+    def close(self) -> None:
+        """Record the active modal dialog's parent and reject it."""
+        dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+        if isinstance(dialog, QtWidgets.QDialog):
+            self.parents.append(dialog.parent())
+            dialog.reject()
+        else:
+            pass
+
+
 class _GroupMenuDriver:
     """Choose a group context-menu action during a Qt scene test."""
 
-    __slots__ = ('found', 'timeout', 'action_name', 'action_names', 'action_icons')
+    __slots__ = ('found', 'timeout', 'action_name', 'action_names', 'action_icons', 'modal_parents')
 
-    def __init__(self, action_name: str) -> None:
+    def __init__(self, action_name: str, modal_parents: list[object] | None = None) -> None:
         """
         Create a timeout so a failed menu interaction cannot hang the test.
 
         :param action_name: Name of the menu item to select.
+        :param modal_parents: Optional list to record modal dialog parents triggered by the action.
         """
         self.found: bool = False
         self.action_name: str = action_name
         self.action_names: list[str] = list()
         self.action_icons: dict[str, bool] = dict()
+        self.modal_parents: list[object] | None = modal_parents
         self.timeout: QtCore.QTimer = QtCore.QTimer()
         self.timeout.setSingleShot(True)
         self.timeout.timeout.connect(self.close_menu)
@@ -2625,9 +2650,13 @@ def test_schematic_toolbar_controls_its_own_canvas(qt_app: QtWidgets.QApplicatio
     color_menu: QtWidgets.QMenu | None = first.colour_select_button.menu()
     assert color_menu is not None
     assert [action.text() for action in color_menu.actions()] == ['Color buses by...', 'Color lines by...', 'Select buses by...']
+    modal_parents: list[object] = list()
+    modal_driver: _ModalCloseDriver = _ModalCloseDriver(modal_parents)
+    QtCore.QTimer.singleShot(0, modal_driver.close)
     QtTest.QTest.mouseClick(first.colour_select_button, QtCore.Qt.MouseButton.LeftButton)
+    QtCore.QTimer.singleShot(0, modal_driver.close)
     color_menu.actions()[1].trigger()
-    driver: _GroupMenuDriver = _GroupMenuDriver(action_name='Select buses by...')
+    driver: _GroupMenuDriver = _GroupMenuDriver(action_name='Select buses by...', modal_parents=modal_parents)
     driver.timeout.start(2000)
     QtCore.QTimer.singleShot(0, driver.select_action)
     option: QtWidgets.QStyleOptionToolButton = QtWidgets.QStyleOptionToolButton()
@@ -2638,7 +2667,8 @@ def test_schematic_toolbar_controls_its_own_canvas(qt_app: QtWidgets.QApplicatio
     QtTest.QTest.mouseClick(first.colour_select_button, QtCore.Qt.MouseButton.LeftButton, pos=arrow.center())
     driver.timeout.stop()
     assert driver.found
-    assert gui.diagram_commands == [('buses', first), ('lines', first), ('select', first)]
+    assert modal_parents == [first, first]
+    assert gui.diagram_commands == [('select', first)]
     menu: QtWidgets.QMenu = QtWidgets.QMenu(first)
     first.populate_diagram_context_menu(menu)
     menu_names: set[str] = {action.text() for action in menu.actions() if not action.isSeparator()}

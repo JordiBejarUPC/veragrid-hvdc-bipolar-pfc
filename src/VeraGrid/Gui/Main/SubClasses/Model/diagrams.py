@@ -1515,8 +1515,18 @@ class DiagramsMain(ServerMain):
                 except (ValueError, Exception):
                     index = QtCore.QModelIndex()
             if index.isValid():
-                diagrams_view.setCurrentIndex(index)
+                selection_model = diagrams_view.selectionModel()
+                if selection_model is not None:
+                    selection_model.setCurrentIndex(
+                        index,
+                        QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect
+                        | QtCore.QItemSelectionModel.SelectionFlag.Rows,
+                    )
+                else:
+                    diagrams_view.setCurrentIndex(index)
                 diagrams_view.scrollTo(index)
+            else:
+                pass
 
         if isinstance(widget, (SchematicWidget, GridMapWidget)):
             self.changed_study(widget, reset_time=False)
