@@ -16,6 +16,16 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.Derivatives.matpower_derivatives import (dSbus_dV_matpower, dSbr_dV_matpower,
                                                                          dIbr_dV_matpower)
+from VeraGridEngine.Simulations.Derivatives.csc_derivatives import (dLcc_dVm_csc,
+                                                                    dLcc_dIfp_csc,
+                                                                    dLcc_dQt_csc,
+                                                                    dLcc_dAlpha_csc,
+                                                                    dLcc_dOverlap_csc)
+from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negative_poles import (
+    calculate_lcc_residuals,
+    calc_flows_active_branch_per_bus,
+)
+from VeraGridEngine.Utils.Sparse.csc2 import mat_to_scipy
 from VeraGridEngine.Simulations.StateEstimation.state_estimation_results import NumericStateEstimationResults
 from VeraGridEngine.basic_structures import CscMat, IntVec, CxVec, Vec, ObjVec, Logger
 
@@ -215,6 +225,615 @@ def get_measurements_and_deviations(t: int|None,
     return magnitudes, sigma, measurements
 
 
+def _find_return_buses(nc: NumericalCircuit, active_conv: IntVec) -> BoolVec:
+    """Identify grounded or converter metallic-return DC buses."""
+    nbus = nc.nbus
+    is_return = (nc.bus_data.is_grounded != 0).copy()
+    is_dc = nc.bus_data.is_dc != 0
+
+    adj: dict[int, list[int]] = {}
+    F_pb = nc.passive_branch_data.F
+    T_pb = nc.passive_branch_data.T
+    dc_pb = nc.passive_branch_data.dc
+    for k in np.where(dc_pb != 0)[0]:
+        f_b, t_b = int(F_pb[k]), int(T_pb[k])
+        adj.setdefault(f_b, []).append(t_b)
+        adj.setdefault(t_b, []).append(f_b)
+
+    visited = np.zeros(nbus, dtype=bool)
+    f_dcn = nc.converter_data.F_dcn[active_conv]
+    seeds = [int(b) for b in f_dcn if b >= 0] + [int(b) for b in np.where(is_return & is_dc)[0]]
+    for seed in seeds:
+        if not visited[seed] and is_dc[seed]:
+            stack = [seed]
+            visited[seed] = True
+            while stack:
+                u = stack.pop()
+                is_return[u] = True
+                for w in adj.get(u, ()):
+                    if not visited[w] and is_dc[w]:
+                        visited[w] = True
+                        stack.append(w)
+    return is_return
+
+
+def _build_acdc_se_jacobian(
+    nc: NumericalCircuit,
+    Ybus: CscMat,
+    Yf: CscMat,
+    Yt: CscMat,
+    V: CxVec,
+    Vm: Vec,
+    Va: Vec,
+    F: IntVec,
+    T: IntVec,
+    Cf: csc_matrix,
+    Ct: csc_matrix,
+    se_input: StateEstimationInput,
+    va_idx: IntVec,
+    vm_idx: IntVec,
+    load_per_bus: CxVec,
+    active_conv: IntVec,
+    lcc_indices: IntVec,
+    Ifp_act: Vec,
+    Pt_act: Vec,
+    Qt_act: Vec,
+    alpha_lcc: Vec,
+    mu_lcc: Vec,
+    Sbase: float,
+) -> Tuple[csc_matrix, Vec, CxVec]:
+    """Assemble augmented measurement Jacobian and residual vector for AC/DC + LCC/VSC grids."""
+    n = nc.nbus
+    n_va = len(va_idx)
+    n_vm = len(vm_idx)
+    n_act = len(active_conv)
+    n_lcc = len(lcc_indices)
+    n_x = n_va + n_vm + 3 * n_act + 2 * n_lcc
+
+    # Passive network Jacobian with all Vm columns, then slice to active va_idx / vm_idx
+    H_net, h_net, S_net = Jacobian_SE(Ybus, Yf, Yt, V, F, T, Cf, Ct, se_input, va_idx, load_per_bus, fixed_slack=False)
+    H_net = H_net.tocsc()
+    H_va = H_net[:, :n_va]
+    H_vm = H_net[:, n_va + vm_idx]
+
+    cd = nc.converter_data
+    Fdcp_act = cd.F[active_conv]
+    Fdcn_act = cd.F_dcn[active_conv]
+    T_act = cd.T[active_conv]
+
+    # Full converter arrays (length nc.nconv) for shared helper calls
+    Ifp_full = np.zeros(nc.nconv, dtype=float)
+    Pt_full = np.zeros(nc.nconv, dtype=float)
+    Qt_full = np.zeros(nc.nconv, dtype=float)
+    Ifp_full[active_conv] = Ifp_act
+    Pt_full[active_conv] = Pt_act
+    Qt_full[active_conv] = Qt_act
+
+    Sconv = calc_flows_active_branch_per_bus(
+        nbus=n,
+        F_hvdc=np.zeros(0, dtype=int),
+        T_hvdc=np.zeros(0, dtype=int),
+        Sf_hvdc=np.zeros(0, dtype=complex),
+        St_hvdc=np.zeros(0, dtype=complex),
+        Fdcp_vsc=Fdcp_act,
+        Fdcn_vsc=Fdcn_act,
+        T_vsc=T_act,
+        Vm=Vm,
+        Va=Va,
+        Ifp_vsc=Ifp_act,
+        St_vsc=Pt_act + 1j * Qt_act,
+    )
+    Scalc = S_net + Sconv
+
+    # Update h_net for bus injection measurements (p_inj, q_inj, pg_inj, qg_inj)
+    n_p = len(se_input.p_idx)
+    n_q = len(se_input.q_idx)
+    n_pg = len(se_input.pg_idx)
+    n_qg = len(se_input.qg_idx)
+    off_p = 0
+    off_q = n_p
+    off_pg = off_q + n_q
+    off_qg = off_pg + n_pg
+
+    if n_p > 0:
+        h_net[off_p:off_p + n_p] += Sconv[se_input.p_idx].real
+    if n_q > 0:
+        h_net[off_q:off_q + n_q] += Sconv[se_input.q_idx].imag
+    if n_pg > 0:
+        h_net[off_pg:off_pg + n_pg] += Sconv[se_input.pg_idx].real
+    if n_qg > 0:
+        h_net[off_qg:off_qg + n_qg] += Sconv[se_input.qg_idx].imag
+
+    # Build bus -> vm_col and bus -> injection measurement rows lookups
+    vm_lookup = np.full(n, -1, dtype=np.int32)
+    for col, bus in enumerate(vm_idx):
+        vm_lookup[bus] = col
+
+    p_rows_by_bus: dict[int, list[int]] = {}
+    for idx_r, b in enumerate(se_input.p_idx):
+        p_rows_by_bus.setdefault(b, []).append(off_p + idx_r)
+    for idx_r, b in enumerate(se_input.pg_idx):
+        p_rows_by_bus.setdefault(b, []).append(off_pg + idx_r)
+
+    q_rows_by_bus: dict[int, list[int]] = {}
+    for idx_r, b in enumerate(se_input.q_idx):
+        q_rows_by_bus.setdefault(b, []).append(off_q + idx_r)
+    for idx_r, b in enumerate(se_input.qg_idx):
+        q_rows_by_bus.setdefault(b, []).append(off_qg + idx_r)
+
+    # Extra entries for H_vm (from Sconv on DC buses) and H_conv (Ifp, Pt, Qt)
+    vm_rows, vm_cols, vm_vals = [], [], []
+    ifp_rows, ifp_cols, ifp_vals = [], [], []
+    pt_rows, pt_cols, pt_vals = [], [], []
+    qt_rows, qt_cols, qt_vals = [], [], []
+
+    for c_loc in range(n_act):
+        fp = int(Fdcp_act[c_loc])
+        fn = int(Fdcn_act[c_loc])
+        ac = int(T_act[c_loc])
+        cos_fp = float(np.cos(Va[fp]))
+
+        for r in p_rows_by_bus.get(fp, ()):
+            if vm_lookup[fp] >= 0:
+                vm_rows.append(r)
+                vm_cols.append(int(vm_lookup[fp]))
+                vm_vals.append(Ifp_act[c_loc] * cos_fp)
+            ifp_rows.append(r)
+            ifp_cols.append(c_loc)
+            ifp_vals.append(Vm[fp] * cos_fp)
+
+        if fn >= 0:
+            cos_fn = float(np.cos(Va[fn]))
+            for r in p_rows_by_bus.get(fn, ()):
+                if vm_lookup[fn] >= 0:
+                    vm_rows.append(r)
+                    vm_cols.append(int(vm_lookup[fn]))
+                    vm_vals.append(-Ifp_act[c_loc] * cos_fn)
+                ifp_rows.append(r)
+                ifp_cols.append(c_loc)
+                ifp_vals.append(-Vm[fn] * cos_fn)
+
+        for r in p_rows_by_bus.get(ac, ()):
+            pt_rows.append(r)
+            pt_cols.append(c_loc)
+            pt_vals.append(1.0)
+
+        for r in q_rows_by_bus.get(ac, ()):
+            qt_rows.append(r)
+            qt_cols.append(c_loc)
+            qt_vals.append(1.0)
+
+    n_meas = H_net.shape[0]
+    if vm_rows:
+        H_vm = H_vm + csc_matrix((vm_vals, (vm_rows, vm_cols)), shape=(n_meas, n_vm))
+    H_ifp_m = csc_matrix((ifp_vals, (ifp_rows, ifp_cols)), shape=(n_meas, n_act))
+    H_pt_m = csc_matrix((pt_vals, (pt_rows, pt_cols)), shape=(n_meas, n_act))
+    H_qt_m = csc_matrix((qt_vals, (qt_rows, qt_cols)), shape=(n_meas, n_act))
+    H_ang_m = csc_matrix((n_meas, 2 * n_lcc))
+    H_meas = sphs([H_va, H_vm, H_ifp_m, H_pt_m, H_qt_m, H_ang_m]).tocsc()
+
+    # Virtual equality 1: Converter active power balance (PLoss - Pt - Udc * Ifp = 0)
+    vdc_p = Vm[Fdcp_act] * np.cos(Va[Fdcp_act])
+    vdc_n = np.zeros(n_act, dtype=float)
+    has_ret = Fdcn_act >= 0
+    vdc_n[has_ret] = Vm[Fdcn_act[has_ret]] * np.cos(Va[Fdcn_act[has_ret]])
+    Udc_act = vdc_p - vdc_n
+
+    is_lcc_act = cd.lcc_mode[active_conv] != 0
+    vm_ac = np.maximum(Vm[T_act], 1e-6)
+    It_act = np.sqrt(Pt_act ** 2 + Qt_act ** 2) / vm_ac
+    PLoss = cd.alpha3[active_conv] * It_act ** 2 + cd.alpha2[active_conv] * It_act + cd.alpha1[active_conv]
+    if n_lcc > 0:
+        dc_bases = nc.bus_data.Vnom[Fdcp_act[is_lcc_act]]
+        PLoss[is_lcc_act] = (
+            2.0 * cd.lcc_bridges[lcc_indices] * cd.lcc_resistance[lcc_indices]
+            * Ifp_act[is_lcc_act] ** 2 * Sbase / dc_bases ** 2
+        )
+    res_loss = PLoss - Pt_act - Udc_act * Ifp_act
+
+    l_vm_r, l_vm_c, l_vm_v = [], [], []
+    l_ifp_r, l_ifp_c, l_ifp_v = [], [], []
+    l_pt_r, l_pt_c, l_pt_v = [], [], []
+    l_qt_r, l_qt_c, l_qt_v = [], [], []
+
+    for c_loc in range(n_act):
+        fp = int(Fdcp_act[c_loc])
+        fn = int(Fdcn_act[c_loc])
+        ac = int(T_act[c_loc])
+        k = int(active_conv[c_loc])
+
+        if vm_lookup[fp] >= 0:
+            l_vm_r.append(c_loc)
+            l_vm_c.append(int(vm_lookup[fp]))
+            l_vm_v.append(-Ifp_act[c_loc] * float(np.cos(Va[fp])))
+        if fn >= 0 and vm_lookup[fn] >= 0:
+            l_vm_r.append(c_loc)
+            l_vm_c.append(int(vm_lookup[fn]))
+            l_vm_v.append(Ifp_act[c_loc] * float(np.cos(Va[fn])))
+
+        if is_lcc_act[c_loc]:
+            dc_base = nc.bus_data.Vnom[fp]
+            dloss_difp = 4.0 * cd.lcc_bridges[k] * cd.lcc_resistance[k] * Ifp_act[c_loc] * Sbase / (dc_base ** 2)
+            l_ifp_r.append(c_loc)
+            l_ifp_c.append(c_loc)
+            l_ifp_v.append(-Udc_act[c_loc] + dloss_difp)
+            l_pt_r.append(c_loc)
+            l_pt_c.append(c_loc)
+            l_pt_v.append(-1.0)
+        else:
+            l_ifp_r.append(c_loc)
+            l_ifp_c.append(c_loc)
+            l_ifp_v.append(-Udc_act[c_loc])
+            it_val = float(It_act[c_loc])
+            if it_val > 1e-12:
+                dloss_dit = cd.alpha2[k] + 2.0 * cd.alpha3[k] * it_val
+                dloss_dpt = dloss_dit * Pt_act[c_loc] / (it_val * vm_ac[c_loc] ** 2)
+                dloss_dqt = dloss_dit * Qt_act[c_loc] / (it_val * vm_ac[c_loc] ** 2)
+                if vm_lookup[ac] >= 0:
+                    l_vm_r.append(c_loc)
+                    l_vm_c.append(int(vm_lookup[ac]))
+                    l_vm_v.append(-dloss_dit * it_val / vm_ac[c_loc])
+            else:
+                dloss_dpt = 0.0
+                dloss_dqt = 0.0
+            l_pt_r.append(c_loc)
+            l_pt_c.append(c_loc)
+            l_pt_v.append(-1.0 + dloss_dpt)
+            if dloss_dqt != 0.0:
+                l_qt_r.append(c_loc)
+                l_qt_c.append(c_loc)
+                l_qt_v.append(dloss_dqt)
+
+    H_loss = sphs([
+        csc_matrix((n_act, n_va)),
+        csc_matrix((l_vm_v, (l_vm_r, l_vm_c)), shape=(n_act, n_vm)),
+        csc_matrix((l_ifp_v, (l_ifp_r, l_ifp_c)), shape=(n_act, n_act)),
+        csc_matrix((l_pt_v, (l_pt_r, l_pt_c)), shape=(n_act, n_act)),
+        csc_matrix((l_qt_v, (l_qt_r, l_qt_c)), shape=(n_act, n_act)),
+        csc_matrix((n_act, 2 * n_lcc)),
+    ]).tocsc()
+
+    if n_lcc == 0:
+        H_aug = spvs([H_meas, H_loss]).tocsc()
+        h_aug = np.r_[h_net, res_loss]
+        return H_aug, h_aug, Scalc
+
+    # Virtual equality 2: LCC bridge, overlap, reactive equations (3 * n_lcc rows)
+    empty_i = np.zeros(0, dtype=np.int32)
+    empty_f = np.zeros(0, dtype=np.float64)
+    ret_rows = np.where(cd.F_dcn[lcc_indices] >= 0)[0].astype(np.int32)
+    ctrl_src = lcc_indices.astype(np.int32)
+    src_ret = ret_rows
+
+    bridge_r, overlap_r, reactive_r, _ = calculate_lcc_residuals(
+        indices=lcc_indices.astype(np.int32),
+        positive_bus=cd.F,
+        negative_bus=cd.F_dcn,
+        ac_bus=cd.T,
+        voltage_base=nc.bus_data.Vnom,
+        modes=cd.lcc_mode,
+        poles=cd.lcc_pole,
+        setpoints=cd.lcc_setpoint,
+        ratios=cd.lcc_ratio,
+        taps=cd.lcc_tap,
+        reactance=cd.lcc_reactance,
+        resistance=cd.lcc_resistance,
+        bridges=cd.lcc_bridges,
+        sbase=Sbase,
+        vm=Vm,
+        va=Va,
+        current=Ifp_full,
+        reactive=Qt_full,
+        alpha=alpha_lcc,
+        overlap=mu_lcc,
+        original_order=cd.lcc_setpoint,
+        margins=cd.lcc_margin,
+        voltage_rows=empty_i,
+        current_rows=empty_i,
+        power_rows=empty_i,
+        firing_rows=empty_i,
+        extinction_rows=empty_i,
+        margin_current_rows=empty_i,
+        margin_power_rows=empty_i,
+        control_source=ctrl_src,
+        return_rows=ret_rows,
+        source_return_rows=src_ret,
+    )
+    res_lcc = np.r_[bridge_r, overlap_r, reactive_r]
+
+    conv_lookup = np.full(nc.nconv, -1, dtype=np.int32)
+    for col, k in enumerate(active_conv):
+        conv_lookup[k] = col
+    ctrl_type_dummy = np.zeros(n_lcc, dtype=np.int32)
+    ctrl_sign_zero = np.zeros(n_lcc, dtype=np.float64)
+    n3 = 3 * n_lcc
+
+    J_lcc_vm = mat_to_scipy(dLcc_dVm_csc(
+        lcc_indices.astype(np.int32), cd.F, cd.F_dcn, cd.T, nc.bus_data.Vnom,
+        cd.lcc_mode, cd.lcc_pole, cd.lcc_ratio, cd.lcc_tap, cd.lcc_reactance,
+        cd.lcc_bridges, Sbase, Vm, Va, Ifp_full, alpha_lcc, mu_lcc,
+        vm_lookup, n_vm, empty_i, ctrl_src, ctrl_type_dummy, -1
+    ))[:n3, :]
+    J_lcc_ifp = mat_to_scipy(dLcc_dIfp_csc(
+        lcc_indices.astype(np.int32), cd.F, cd.F_dcn, cd.T, nc.bus_data.Vnom,
+        cd.lcc_mode, cd.lcc_pole, cd.lcc_ratio, cd.lcc_tap, cd.lcc_reactance,
+        cd.lcc_resistance, cd.lcc_bridges, Sbase, Vm, Va,
+        conv_lookup, n_act, empty_i, ctrl_src, ctrl_type_dummy, -1
+    ))[:n3, :]
+    J_lcc_qt = mat_to_scipy(dLcc_dQt_csc(
+        lcc_indices.astype(np.int32), conv_lookup, n_act
+    ))[:n3, :]
+    J_lcc_alpha = mat_to_scipy(dLcc_dAlpha_csc(
+        lcc_indices.astype(np.int32), cd.T, cd.F, nc.bus_data.Vnom,
+        cd.lcc_ratio, cd.lcc_tap, cd.lcc_reactance, cd.lcc_bridges,
+        Sbase, Vm, alpha_lcc, mu_lcc, ctrl_sign_zero
+    ))[:n3, :]
+    J_lcc_mu = mat_to_scipy(dLcc_dOverlap_csc(
+        lcc_indices.astype(np.int32), cd.T, nc.bus_data.Vnom,
+        cd.lcc_ratio, cd.lcc_tap, cd.lcc_reactance, cd.lcc_bridges,
+        Sbase, Vm, alpha_lcc, mu_lcc, ctrl_sign_zero
+    ))[:n3, :]
+
+    H_lcc = sphs([
+        csc_matrix((n3, n_va)),
+        J_lcc_vm,
+        J_lcc_ifp,
+        csc_matrix((n3, n_act)),
+        J_lcc_qt,
+        J_lcc_alpha,
+        J_lcc_mu,
+    ]).tocsc()
+
+    H_aug = spvs([H_meas, H_loss, H_lcc]).tocsc()
+    h_aug = np.r_[h_net, res_loss, res_lcc]
+    return H_aug, h_aug, Scalc
+
+
+def _solve_se_acdc(
+    nc: NumericalCircuit,
+    Ybus: CscMat,
+    Yf: CscMat,
+    Yt: CscMat,
+    Yshunt_bus: CxVec,
+    F: IntVec,
+    T: IntVec,
+    Cf: csc_matrix,
+    Ct: csc_matrix,
+    se_input: StateEstimationInput,
+    vd: IntVec,
+    pv: IntVec,
+    no_slack: IntVec,
+    tol: float,
+    max_iter: int,
+    verbose: int,
+    fixed_slack: bool,
+    logger: Logger,
+    scn_idx: int,
+    method: str = "LM",
+) -> NumericStateEstimationResults:
+    """Augmented WLS state estimator for AC/DC grids with VSC and LCC converters."""
+    start_time = time.time()
+    n = nc.nbus
+    is_dc = nc.bus_data.is_dc != 0
+    active_conv = np.where(nc.converter_data.active != 0)[0]
+    is_return = _find_return_buses(nc, active_conv)
+
+    va_idx = np.array([b for b in no_slack if not is_dc[b]], dtype=int)
+    if fixed_slack:
+        vm_idx = np.array([b for b in no_slack if not is_return[b]], dtype=int)
+    else:
+        vm_idx = np.array([b for b in range(n) if not is_return[b]], dtype=int)
+
+    n_va = len(va_idx)
+    n_vm = len(vm_idx)
+    n_act = len(active_conv)
+    cd = nc.converter_data
+    lcc_local = np.where(cd.lcc_mode[active_conv] != 0)[0]
+    lcc_indices = active_conv[lcc_local]
+    n_lcc = len(lcc_indices)
+
+    # Initialize bus voltages safely (return buses at 1e-8 so V/|V| is never NaN)
+    V = nc.bus_data.Vbus.copy()
+    Va = np.angle(V)
+    Vm = np.abs(V)
+    Vm[is_return] = 1e-8
+    Va[is_dc] = 0.0
+    for c_loc in range(n_act):
+        fp = int(cd.F[active_conv[c_loc]])
+        if cd.lcc_mode[active_conv[c_loc]] != 0 and not is_return[fp]:
+            pole = float(cd.lcc_pole[active_conv[c_loc]])
+            if abs(Vm[fp]) < 1e-4:
+                Vm[fp] = 1.0
+            Va[fp] = 0.0 if pole >= 0 else np.pi
+    V = Vm * np.exp(1j * Va)
+
+    # Initialize converter states
+    Ifp_act = np.zeros(n_act, dtype=float)
+    Pt_act = np.zeros(n_act, dtype=float)
+    Qt_act = np.zeros(n_act, dtype=float)
+    alpha_lcc = np.full(n_lcc, np.deg2rad(20.0), dtype=float)
+    mu_lcc = np.full(n_lcc, np.deg2rad(10.0), dtype=float)
+
+    for j, c_loc in enumerate(lcc_local):
+        k = int(active_conv[c_loc])
+        d = int(cd.lcc_mode[k]) * int(cd.lcc_pole[k])
+        Ifp_act[c_loc] = -0.1 * d
+        Pt_act[c_loc] = 0.1 * int(cd.lcc_mode[k])
+        Qt_act[c_loc] = 0.05
+        if cd.lcc_mode[k] < 0:
+            alpha_lcc[j] = np.deg2rad(140.0)
+
+    # Measurements + virtual equality weights
+    z_meas, sigma_meas, _ = get_measurements_and_deviations(
+        t=None, scn_idx=scn_idx, se_input=se_input, Sbase=nc.Sbase
+    )
+    n_eq = n_act + 3 * n_lcc
+    z_aug = np.r_[z_meas, np.zeros(n_eq, dtype=float)]
+    sigma2_meas = np.maximum(np.power(sigma_meas, 2.0), 1e-12)
+    w_eq = np.full(n_eq, 1e12, dtype=float)
+    W_aug = diags(np.r_[1.0 / sigma2_meas, w_eq])
+
+    load_per_bus = nc.load_data.get_injections_per_bus() / nc.Sbase
+    iter_ = 0
+    converged = False
+    norm_f = 1e20
+    mu_lm = 1e-3
+    nu_lm = 2.0
+    Scalc = V * np.conj(Ybus @ V)
+
+    H, h, Scalc = _build_acdc_se_jacobian(
+        nc, Ybus, Yf, Yt, V, Vm, Va, F, T, Cf, Ct, se_input,
+        va_idx, vm_idx, load_per_bus, active_conv, lcc_indices,
+        Ifp_act, Pt_act, Qt_act, alpha_lcc, mu_lcc, nc.Sbase
+    )
+    dz = z_aug - h
+    obj_val = 0.5 * float(dz @ (W_aug * dz))
+
+    while not converged and iter_ < max_iter:
+        HtW = H.T @ W_aug
+        Gx = HtW @ H
+        gx = HtW @ dz
+
+        if method == "LM":
+            Asys = Gx + diags(np.full(Gx.shape[0], mu_lm))
+            dx = spsolve(Asys, gx)
+        elif method == "GN":
+            dx = spsolve(Gx + diags(np.full(Gx.shape[0], 1e-8)), gx)
+        else:
+            dx = spsolve(Gx + diags(np.full(Gx.shape[0], 1e-10)), gx)
+
+        if np.any(np.isnan(dx)):
+            break
+
+        # Clip large steps for stability
+        max_step = np.max(np.abs(dx))
+        if max_step > 0.5:
+            dx = dx * (0.5 / max_step)
+
+        off = 0
+        dVa = dx[off:off + n_va]; off += n_va
+        dVm = dx[off:off + n_vm]; off += n_vm
+        dIfp = dx[off:off + n_act]; off += n_act
+        dPt = dx[off:off + n_act]; off += n_act
+        dQt = dx[off:off + n_act]; off += n_act
+        dAlpha = dx[off:off + n_lcc]; off += n_lcc
+        dMu = dx[off:off + n_lcc]
+
+        Va_new = Va.copy()
+        Vm_new = Vm.copy()
+        Va_new[va_idx] += dVa
+        Vm_new[vm_idx] += dVm
+        Vm_new = np.maximum(Vm_new, 1e-8)
+        V_new = Vm_new * np.exp(1j * Va_new)
+        Vm_new = np.abs(V_new)
+        Va_new = np.angle(V_new)
+
+        Ifp_new = Ifp_act + dIfp
+        Pt_new = Pt_act + dPt
+        Qt_new = Qt_act + dQt
+        alpha_new = np.clip(alpha_lcc + dAlpha, 1e-4, np.pi - 1e-4)
+        mu_new = np.clip(mu_lcc + dMu, 1e-4, np.pi - 1e-4)
+
+        H_new, h_new, Scalc_new = _build_acdc_se_jacobian(
+            nc, Ybus, Yf, Yt, V_new, Vm_new, Va_new, F, T, Cf, Ct, se_input,
+            va_idx, vm_idx, load_per_bus, active_conv, lcc_indices,
+            Ifp_new, Pt_new, Qt_new, alpha_new, mu_new, nc.Sbase
+        )
+        dz_new = z_aug - h_new
+        obj_new = 0.5 * float(dz_new @ (W_aug * dz_new))
+
+        accepted = True
+        if method == "LM":
+            dL = 0.5 * float(dx @ (mu_lm * dx + gx))
+            dF = obj_val - obj_new
+            if dF > 0.0 and dL > 0.0:
+                rho = dF / dL
+                mu_lm *= max(1.0 / 3.0, 1.0 - (2.0 * rho - 1.0) ** 3)
+                nu_lm = 2.0
+            else:
+                mu_lm *= nu_lm
+                nu_lm *= 2.0
+                accepted = False
+
+        if accepted:
+            V, Vm, Va = V_new, Vm_new, Va_new
+            Ifp_act, Pt_act, Qt_act = Ifp_new, Pt_new, Qt_new
+            alpha_lcc, mu_lcc = alpha_new, mu_new
+            H, h, Scalc, dz, obj_val = H_new, h_new, Scalc_new, dz_new, obj_new
+
+        norm_f = float(np.linalg.norm(dx, np.inf))
+        converged = norm_f < tol
+        iter_ += 1
+
+    Sf, St, If, It, Vbranch, loading, losses, Sbus = power_flow_post_process_nonlinear(
+        Sbus=Scalc,
+        V=V,
+        F=nc.passive_branch_data.F,
+        T=nc.passive_branch_data.T,
+        pv=pv,
+        vd=vd,
+        Ybus=Ybus,
+        Yf=Yf,
+        Yt=Yt,
+        Yshunt_bus=Yshunt_bus,
+        branch_rates=nc.passive_branch_data.rates,
+        Sbase=nc.Sbase,
+    )
+
+    Pf_vsc = np.zeros(nc.nconv, dtype=float)
+    St_vsc = np.zeros(nc.nconv, dtype=complex)
+    If_vsc = np.zeros(nc.nconv, dtype=float)
+    It_vsc = np.zeros(nc.nconv, dtype=complex)
+    losses_vsc = np.zeros(nc.nconv, dtype=float)
+    loading_vsc = np.zeros(nc.nconv, dtype=float)
+
+    Fdcp_act = cd.F[active_conv]
+    Fdcn_act = cd.F_dcn[active_conv]
+    T_act = cd.T[active_conv]
+    vdc_p = Vm[Fdcp_act] * np.cos(Va[Fdcp_act])
+    vdc_n = np.zeros(n_act, dtype=float)
+    has_ret = Fdcn_act >= 0
+    vdc_n[has_ret] = Vm[Fdcn_act[has_ret]] * np.cos(Va[Fdcn_act[has_ret]])
+    Udc_act = vdc_p - vdc_n
+
+    Pf_vsc[active_conv] = Udc_act * Ifp_act * nc.Sbase
+    St_vsc[active_conv] = (Pt_act + 1j * Qt_act) * nc.Sbase
+    If_vsc[active_conv] = Ifp_act
+    It_vsc[active_conv] = (Pt_act - 1j * Qt_act) / np.conj(V[T_act])
+    losses_vsc[active_conv] = -(Pt_act + Udc_act * Ifp_act) * nc.Sbase
+    rates_act = cd.rates[active_conv]
+    loading_vsc[active_conv] = np.where(rates_act > 0, np.abs(St_vsc[active_conv]) / rates_act, 0.0)
+
+    return NumericStateEstimationResults(
+        V=V,
+        Scalc=Scalc,
+        m=nc.active_branch_data.tap_module,
+        tau=nc.active_branch_data.tap_angle,
+        Sf=Sf,
+        St=St,
+        If=If,
+        It=It,
+        loading=loading,
+        losses=losses,
+        Pf_vsc=Pf_vsc,
+        St_vsc=St_vsc,
+        If_vsc=If_vsc,
+        It_vsc=It_vsc,
+        losses_vsc=losses_vsc,
+        loading_vsc=loading_vsc,
+        Sf_hvdc=np.zeros(nc.nhvdc, dtype=complex),
+        St_hvdc=np.zeros(nc.nhvdc, dtype=complex),
+        losses_hvdc=np.zeros(nc.nhvdc, dtype=complex),
+        loading_hvdc=np.zeros(nc.nhvdc, dtype=complex),
+        norm_f=norm_f,
+        converged=bool(converged),
+        iterations=iter_,
+        is_observable=bool(converged),
+        elapsed=time.time() - start_time,
+        bad_data_detected=False,
+    )
+
+
 def b_test(sigma2: Vec,
            H: csc_matrix,
            dz: np.ndarray,
@@ -343,6 +962,15 @@ def solve_se_lm(nc: NumericalCircuit,
     # confidence_value = 0.95
     bad_data_detected = False
     logger = logger if logger is not None else Logger()
+
+    if nc.nconv > 0 and np.any(nc.converter_data.active != 0):
+        return _solve_se_acdc(
+            nc=nc, Ybus=Ybus, Yf=Yf, Yt=Yt, Yshunt_bus=Yshunt_bus,
+            F=F, T=T, Cf=Cf, Ct=Ct, se_input=se_input,
+            vd=vd, pv=pv, no_slack=no_slack, tol=tol, max_iter=max_iter,
+            verbose=verbose, fixed_slack=fixed_slack, logger=logger,
+            scn_idx=scn_idx, method="LM",
+        )
 
     n_no_slack = len(no_slack)
     n = Ybus.shape[0]
@@ -640,6 +1268,15 @@ def solve_se_nr(nc: NumericalCircuit,
     bad_data_detected = False
     logger = logger if logger is not None else Logger()
 
+    if nc.nconv > 0 and np.any(nc.converter_data.active != 0):
+        return _solve_se_acdc(
+            nc=nc, Ybus=Ybus, Yf=Yf, Yt=Yt, Yshunt_bus=Yshunt_bus,
+            F=F, T=T, Cf=Cf, Ct=Ct, se_input=se_input,
+            vd=vd, pv=pv, no_slack=no_slack, tol=tol, max_iter=max_iter,
+            verbose=verbose, fixed_slack=fixed_slack, logger=logger,
+            scn_idx=scn_idx, method="NR",
+        )
+
     n_no_slack = len(no_slack)
 
     n = Ybus.shape[0]
@@ -856,6 +1493,15 @@ def solve_se_gauss_newton(nc: NumericalCircuit,
     start_time = time.time()
     logger = logger if logger is not None else Logger()
 
+    if nc.nconv > 0 and np.any(nc.converter_data.active != 0):
+        return _solve_se_acdc(
+            nc=nc, Ybus=Ybus, Yf=Yf, Yt=Yt, Yshunt_bus=Yshunt_bus,
+            F=F, T=T, Cf=Cf, Ct=Ct, se_input=se_input,
+            vd=vd, pv=pv, no_slack=no_slack, tol=tol, max_iter=max_iter,
+            verbose=verbose, fixed_slack=fixed_slack, logger=logger,
+            scn_idx=scn_idx, method="GN",
+        )
+
     # Initialization
     n_no_slack = len(no_slack)
     V = nc.bus_data.Vbus.copy()  # initial guess (can be flat start or power flow solution)
@@ -1038,7 +1684,16 @@ def decoupled_state_estimation(nc: NumericalCircuit,
     Reactive power -> voltage magnitudes
     """
     start_time = time.time()
-    logger if logger is not None else Logger()
+    logger = logger if logger is not None else Logger()
+    if nc.nconv > 0 and np.any(nc.converter_data.active != 0):
+        logger.add_info("Decoupled SE does not support AC/DC converters directly; using coupled LM AC/DC solver.")
+        return _solve_se_acdc(
+            nc=nc, Ybus=Ybus, Yf=Yf, Yt=Yt, Yshunt_bus=Yshunt_bus,
+            F=F, T=T, Cf=Cf, Ct=Ct, se_input=se_input,
+            vd=vd, pv=pv, no_slack=no_slack, tol=tol, max_iter=max_iter,
+            verbose=verbose, fixed_slack=fixed_slack, logger=logger,
+            scn_idx=scn_idx, method="LM",
+        )
     load_per_bus = nc.load_data.get_injections_per_bus() / nc.Sbase
 
     # --- Initialize voltages ---

@@ -22,7 +22,11 @@ whenever `circuit.lcc_devices` is non-empty and the caller has not opted in.
 - [x] **Phase 6 — Remove `allow_lcc` Flag**: `allow_lcc` parameter and `NotImplementedError` guard removed from `compile_numerical_circuit_at` (`Compilers/circuit_to_data.py`) and all callers.
 - [ ] **Phase 2 (Partial)**: `linear_analysis.py`, `ntc_opf.py`, and `ntc_compact.py` handle LCC controls, but `ntc_opf.py` unidirectional flow bounds (`lcc_mode > 0` / `< 0`) and `LccDevice` contingency outage mapping / HELM rejection still need to be completed.
 - [ ] **Phase 3 (Partial)**: `ac_opf_problem.py` compiles LCCs as generic monopolar VSCs and `Ybus_diag_pos` indexing was fixed, but isolated metallic-return (`F_dcn`) buses still cause `MatrixRankWarning: Matrix is exactly singular`, and LCC bridge/overlap/`alpha`/`mu` equations are not yet implemented.
-- [ ] **Phase 4 (Partial)**: Compiles without guard and delegating drivers inherit PF/OPF/LinearAnalysis support, but SE, CPF, and Sigma lack dedicated LCC measurement/bridge equations.
+- [x] **Phase 4 — State Estimation, Continuation PF & Delegating Drivers**:
+  - `StateEstimation/state_estimation.py`: augmented WLS AC/DC + LCC/VSC solver (`_solve_se_acdc`, `_build_acdc_se_jacobian`, `_find_return_buses`) supporting `LM`, `NR`, `GN`, and `Decoupled_LU` fallback, reusing `calculate_lcc_residuals` and `dLcc_*_csc` Jacobians and populating converter results (`Pf_vsc`, `St_vsc`, `If_vsc`, `It_vsc`, `losses_vsc`, `loading_vsc`).
+  - `ContinuationPowerFlow/continuation_power_flow_driver.py` & `SigmaAnalysis/sigma_analysis_driver.py`: explicit LCC diagnostic rejection (`logger.add_error(...)`) instead of singular matrix / empty results failures.
+  - Delegating drivers (`Stochastic`, `Reliability`, `InvestmentsEvaluation`, `AI`) inherit PF/OPF/LinearAnalysis LCC support.
+  - Verified with `src/tests/StateEstimation/test_state_estimation_lcc.py`.
 - [ ] **Phase 5 (Pending)**: 3ph PF, Harmonics 3ph (`harmonic_worker.py` only checks `vsc_devices`), RMS (`rms_problem_template.py`), Small-Signal (`island_filter.py` only filters `vsc_devices`), and EMT (`emt_problem_dae.py` only iterates `vsc_devices`) lack LCC models.
 
 ---
