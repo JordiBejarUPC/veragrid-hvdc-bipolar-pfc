@@ -13,16 +13,85 @@ from VeraGridEngine.Compilers.Gslv.conversion import to_gslv
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.DataStructures.converter_data import ConverterData
 from VeraGridEngine.DataStructures.bus_data import BusData
-from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negative_poles import (calculate_lcc_residuals,
-                                                                                               calculate_lcc_jacobian,
+from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negative_poles import (calculate_lcc_residuals as evaluate_lcc_residuals,
                                                                                                PfAcDcWithNegativePoles,
                                                                                                switch_lcc_power_orders,
                                                                                                select_lcc_margin_source,
                                                                                                select_shared_bus_lcc_margin,
                                                                                                redistribute_lcc_orders)
-from VeraGridEngine.Utils.Sparse.csc2 import mat_to_scipy
+from VeraGridEngine.Utils.Sparse.csc2 import CSC, mat_to_scipy, csc_add_ff, csc_stack_2d_ff
+import VeraGridEngine.Simulations.Derivatives.csc_derivatives as deriv
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.newton_raphson_fx import newton_raphson_fx
 from VeraGridEngine.enumerations import DeviceType, LccControlType, LccOperatingMode, LccPole, ResultTypes, SolverType
+
+
+def calculate_lcc_jacobian(indices: np.ndarray, positive_bus: np.ndarray, negative_bus: np.ndarray,
+                           ac_bus: np.ndarray, voltage_base: np.ndarray, modes: np.ndarray, poles: np.ndarray,
+                           controls: np.ndarray, ratios: np.ndarray, taps: np.ndarray, reactance: np.ndarray,
+                           resistance: np.ndarray, bridges: np.ndarray, sbase: float, vm: np.ndarray,
+                           va: np.ndarray, current: np.ndarray, alpha: np.ndarray, overlap: np.ndarray,
+                           vm_lookup: np.ndarray, current_lookup: np.ndarray, reactive_lookup: np.ndarray,
+                           base_columns: int, margin_source: np.ndarray, original_control: np.ndarray,
+                           voltage_code: int, current_code: int, power_code: int, firing_code: int,
+                           extinction_code: int) -> CSC:
+    """Assemble the local test Jacobian from the production CSC derivatives.
+
+    :return: Four LCC equation groups by base, firing and overlap columns.
+    """
+    sources: np.ndarray = margin_source[indices]
+    remote: np.ndarray = np.flatnonzero(sources >= 0)
+    source: np.ndarray = indices.copy()
+    source[remote] = sources[remote]
+    control: np.ndarray = controls[indices].copy()
+    control[remote] = original_control[source[remote]]
+    voltage_rows: np.ndarray = np.flatnonzero((control == voltage_code) | (control == power_code))
+    current_rows: np.ndarray = np.flatnonzero((control == current_code) | (control == power_code))
+    sign: np.ndarray = np.zeros(len(indices))
+    sign[(sources < 0) & (control == firing_code)] = 1.0
+    sign[(sources < 0) & (control == extinction_code)] = -1.0
+    dvm: CSC = deriv.dLcc_dVm_csc(indices, positive_bus, negative_bus, ac_bus, voltage_base, modes, poles,
+                                   ratios, taps, reactance, bridges, sbase, vm, va, current, alpha, overlap,
+                                   vm_lookup, base_columns, voltage_rows, source, control, voltage_code)
+    difp: CSC = deriv.dLcc_dIfp_csc(indices, positive_bus, negative_bus, ac_bus, voltage_base, modes, poles,
+                                     ratios, taps, reactance, resistance, bridges, sbase, vm, va,
+                                     current_lookup, base_columns, current_rows, source, control, current_code)
+    dqt: CSC = deriv.dLcc_dQt_csc(indices, reactive_lookup, base_columns)
+    dalpha: CSC = deriv.dLcc_dAlpha_csc(indices, ac_bus, positive_bus, voltage_base, ratios, taps,
+                                         reactance, bridges, sbase, vm, alpha, overlap, sign)
+    doverlap: CSC = deriv.dLcc_dOverlap_csc(indices, ac_bus, voltage_base, ratios, taps, reactance,
+                                             bridges, sbase, vm, alpha, overlap, sign)
+    return csc_stack_2d_ff([csc_add_ff(csc_add_ff(dvm, difp), dqt), dalpha, doverlap], n_rows=1, n_cols=3)
+
+
+def calculate_lcc_residuals(indices: np.ndarray, positive_bus: np.ndarray, negative_bus: np.ndarray,
+                            ac_bus: np.ndarray, voltage_base: np.ndarray, modes: np.ndarray, poles: np.ndarray,
+                            controls: np.ndarray, setpoints: np.ndarray, ratios: np.ndarray, taps: np.ndarray,
+                            reactance: np.ndarray, resistance: np.ndarray, bridges: np.ndarray, sbase: float,
+                            vm: np.ndarray, va: np.ndarray, current: np.ndarray, reactive: np.ndarray,
+                            alpha: np.ndarray, overlap: np.ndarray, margin_source: np.ndarray,
+                            original_control: np.ndarray, original_order: np.ndarray, margins: np.ndarray,
+                            voltage_code: int, current_code: int, power_code: int, firing_code: int,
+                            extinction_code: int) -> np.ndarray:
+    """Evaluate the production residual using row selections derived for this test.
+
+    :return: The four concatenated LCC residual groups.
+    """
+    sources: np.ndarray = margin_source[indices]
+    local: np.ndarray = sources < 0
+    control: np.ndarray = controls[indices]
+    remote: np.ndarray = np.flatnonzero(~local)
+    remote_control: np.ndarray = original_control[sources[remote]]
+    source: np.ndarray = indices.copy()
+    source[remote] = sources[remote]
+    residual = evaluate_lcc_residuals(
+        indices, positive_bus, negative_bus, ac_bus, voltage_base, modes, poles, setpoints, ratios, taps,
+        reactance, resistance, bridges, sbase, vm, va, current, reactive, alpha, overlap, original_order, margins,
+        np.flatnonzero(local & (control == voltage_code)), np.flatnonzero(local & (control == current_code)),
+        np.flatnonzero(local & (control == power_code)), np.flatnonzero(local & (control == firing_code)),
+        np.flatnonzero(local & (control == extinction_code)), remote[remote_control == current_code],
+        remote[remote_control == power_code], source, np.flatnonzero(negative_bus[indices] >= 0),
+        np.flatnonzero(negative_bus[source] >= 0))
+    return np.concatenate(residual)
 
 
 # Independent bridge equations used to check the formulation's CSC derivatives.

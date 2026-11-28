@@ -45,8 +45,8 @@ from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_a
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Simulations.OPF.Formulations.ac_opf_problem import NonLinearOptimalPfProblem
 from VeraGridEngine.Simulations.OPF.ac_opf_worker import run_nonlinear_opf
-from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_generalized_formulation import (
-    PfGeneralizedFormulation)
+from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negative_poles import (
+    PfAcDcWithNegativePoles)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.newton_raphson_fx import (
     newton_raphson_fx)
 
@@ -76,7 +76,7 @@ def _solve_generalized_pf(grid):
     island = nc.split_into_islands(consider_hvdc_as_island_links=True)[0]
     logger = Logger()
     qmax, qmin = island.get_reactive_power_limits()
-    problem = PfGeneralizedFormulation(
+    problem = PfAcDcWithNegativePoles(
         V0=island.bus_data.Vbus, S0=island.get_power_injections_pu(),
         I0=island.get_current_injections_pu(),
         Y0=island.get_admittance_injections_pu(),

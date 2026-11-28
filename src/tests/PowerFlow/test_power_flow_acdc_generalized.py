@@ -12,7 +12,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_worker import PowerFlowOpti
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import SolverType
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
 import VeraGridEngine.api as gce
-from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_generalized_formulation import PfGeneralizedFormulation
+from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negative_poles import PfAcDcWithNegativePoles
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.newton_raphson_fx import newton_raphson_fx
 from VeraGridEngine.enumerations import GeneratorControlMode
 
@@ -20,7 +20,7 @@ TEST_FOLDER = os.path.join("")
 
 
 def solve_generalized(grid: gce.MultiCircuit,
-                      options: PowerFlowOptions) -> Tuple[PfGeneralizedFormulation, NumericPowerFlowResults]:
+                      options: PowerFlowOptions) -> Tuple[PfAcDcWithNegativePoles, NumericPowerFlowResults]:
     """
 
     :param grid:
@@ -51,7 +51,7 @@ def solve_generalized(grid: gce.MultiCircuit,
     I0 = island.get_current_injections_pu()
     Y0 = island.get_admittance_injections_pu()
     Qmax_bus, Qmin_bus = island.get_reactive_power_limits()
-    problem = PfGeneralizedFormulation(V0=Vbus,
+    problem = PfAcDcWithNegativePoles(V0=Vbus,
                                        S0=S0,
                                        I0=I0,
                                        Y0=Y0,

@@ -6,7 +6,7 @@ import time
 from typing import Tuple, List, Dict, Callable, Union
 import numpy as np
 from numba import njit
-from scipy.sparse import csc_matrix, isspmatrix_csc
+from scipy.sparse import csc_matrix, isspmatrix_csc, lil_matrix
 from VeraGridEngine.Topology.admittance_matrices import compute_admittances_fast
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
@@ -25,15 +25,13 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls imp
                                                                                      redistribute_lcc_orders,
                                                                                      select_lcc_margin_source,
                                                                                      select_shared_bus_lcc_margin)
-from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import expand
+
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.static_generator_droop import StaticGeneratorDroop
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.shunt_droop import ShuntDroop
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import build_remote_voltage_sharing
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import compute_fx_error
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
-from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_generalized_formulation import calc_autodiff_jacobian
 from VeraGridEngine.DataStructures.converter_data import ConverterData
-from VeraGridEngine.DataStructures.bus_data import BusData
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (compute_zip_power, compute_power,
                                                                                     compute_current,
                                                                                     polar_to_rect, voltage_q_droop,
@@ -42,155 +40,10 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
                                                                                     voltage_pdc_droop_neg,
                                                                                     compute_asynchronous_generator_q_per_bus)
 from VeraGridEngine.enumerations import (TapPhaseControl, TapModuleControl, HvdcControlType, ConverterControlType,
-                                         LccControlType,
-                                         ShuntControlMode, GeneratorType)
+                                         LccControlType)
 from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, BoolVec, Logger
 
 
-@njit()
-def calculate_lcc_residuals(indices: IntVec,
-                            positive_bus: IntVec,
-                            negative_bus: IntVec,
-                            ac_bus: IntVec,
-                            voltage_base: Vec,
-                            modes: IntVec,
-                            poles: IntVec,
-                            setpoints: Vec,
-                            ratios: Vec,
-                            taps: Vec,
-                            reactance: Vec,
-                            resistance: Vec,
-                            bridges: Vec,
-                            sbase: float,
-                            vm: Vec,
-                            va: Vec,
-                            current: Vec,
-                            reactive: Vec,
-                            alpha: Vec,
-                            overlap: Vec,
-                            original_order: Vec,
-                            margins: Vec,
-                            voltage_rows: IntVec,
-                            current_rows: IntVec,
-                            power_rows: IntVec,
-                            firing_rows: IntVec,
-                            extinction_rows: IntVec,
-                            margin_current_rows: IntVec,
-                            margin_power_rows: IntVec,
-                            control_source: IntVec,
-                            return_rows: IntVec,
-                            source_return_rows: IntVec) -> Tuple[Vec, Vec, Vec, Vec]:
-    """Evaluate the four additional equations of each active LCC station.
-
-    The existing converter equations already provide DC current balance, AC
-    power injections and converter active-power balance.  Here ``I`` is the
-    valve-direction current, ``U`` is the RMS line-to-line valve voltage,
-    ``Vd`` is the positive-to-return DC voltage, ``a`` is the firing angle,
-    ``mu`` is overlap, and ``n`` is the number of series six-pulse bridges.
-    With ``d = mode * pole``, ``I = -d * Ifp * Sbase / Vbase``; consequently
-    the same equations apply to rectifiers, inverters and either DC pole.
-
-    In row groups, the residuals before per-unit scaling are::
-
-        bridge:   d * Vd - n * (3 * sqrt(2) / pi * U * cos(a)
-                                - (3 * X / pi + 2 * R) * I)
-        overlap:  cos(a) - cos(a + mu) - sqrt(2) * X * I / U
-        reactive: Q * Sbase - 3 * n * U**2 / (4 * pi * X)
-                  * (2 * mu + sin(2 * a) - sin(2 * (a + mu)))
-        control:  DC voltage, valve current, DC power, firing angle, or
-                  extinction angle minus its selected target.
-
-    Bridge and voltage-control residuals are divided by the DC voltage base;
-    reactive and power-control residuals by Sbase; and current-control
-    residuals by Sbase / Vbase.  The overlap and angle residuals are already
-    dimensionless.  For a transferred margin control, the control row uses
-    the scheduled current or power of the selected remote rectifier.
-
-    :param indices: Active LCC station indices.
-    :param positive_bus: Active-pole bus indices.
-    :param negative_bus: Return-bus indices, or -1.
-    :param ac_bus: AC bus indices.
-    :param voltage_base: Bus voltage bases in kV.
-    :param modes: Rectifier or inverter signs.
-    :param poles: DC pole signs.
-    :param setpoints: Control targets in physical units.
-    :param ratios: Valve-to-primary transformer ratios.
-    :param taps: Transformer tap divisors.
-    :param reactance: Per-bridge commutation reactances in ohms.
-    :param resistance: Per-bridge commutation resistances in ohms.
-    :param bridges: Series six-pulse bridge counts.
-    :param sbase: System power base in MVA.
-    :param vm: Bus voltage magnitudes in per unit.
-    :param va: Bus voltage angles in radians.
-    :param current: Converter pole currents in per unit.
-    :param reactive: Converter reactive powers in per unit.
-    :param alpha: Firing angles in radians.
-    :param overlap: Overlap angles in radians.
-    :param original_order: Scheduled converter orders.
-    :param margins: Rectifier margin fractions.
-    :param voltage_rows: Local voltage-control rows, indexed within ``indices``.
-    :param current_rows: Local current-control rows.
-    :param power_rows: Local power-control rows.
-    :param firing_rows: Local firing-angle-control rows.
-    :param extinction_rows: Local extinction-angle-control rows.
-    :param margin_current_rows: Rows controlling a remote current margin.
-    :param margin_power_rows: Rows controlling a remote power margin.
-    :param control_source: Local or remote source converter for each station row.
-    :param return_rows: Station rows with an explicit return bus.
-    :param source_return_rows: Source rows with an explicit return bus.
-    :return: Voltage, overlap, reactive-power and control residual groups.
-    """
-    count: int = len(indices)
-    positive: IntVec = positive_bus[indices]
-    negative: IntVec = negative_bus[indices]
-    ac: IntVec = ac_bus[indices]
-    base: Vec = voltage_base[positive]
-    voltage_dc: Vec = vm[positive] * np.cos(va[positive]) * base
-    return_buses: IntVec = negative[return_rows]
-    voltage_dc[return_rows] -= vm[return_buses] * np.cos(va[return_buses]) * voltage_base[return_buses]
-    direction: IntVec = modes[indices] * poles[indices]
-    valve_current: Vec = -direction * current[indices] * sbase / base
-    valve_voltage: Vec = vm[ac] * voltage_base[ac] * ratios[indices] / taps[indices]
-    x: Vec = reactance[indices]
-    n: Vec = bridges[indices]
-    bridge: Vec = (direction * voltage_dc - n * (3.0 * np.sqrt(2.0) / np.pi * valve_voltage
-                                                 * np.cos(alpha) - (3.0 / np.pi * x + 2.0 * resistance[
-                indices]) * valve_current)) / base
-    overlap_residual: Vec = (np.cos(alpha) - np.cos(alpha + overlap) - np.sqrt(2.0) * x * valve_current / valve_voltage)
-    reactive_residual: Vec = (reactive[indices] - 3.0 * n * valve_voltage ** 2
-                              * (2.0 * overlap + np.sin(2.0 * alpha) - np.sin(2.0 * (alpha + overlap)))
-                              / (4.0 * np.pi * x * sbase))
-
-    # The precomputed row groups preserve the original station order while
-    # selecting only the equation active for each converter.
-    control: Vec = np.empty(count)
-    target: Vec = setpoints[indices]
-    control[voltage_rows] = (voltage_dc[voltage_rows] - target[voltage_rows]) / base[voltage_rows]
-    control[current_rows] = (valve_current[current_rows] - target[current_rows]) * base[current_rows] / sbase
-    control[power_rows] = (direction[power_rows] * voltage_dc[power_rows] * valve_current[power_rows]
-                           - target[power_rows]) / sbase
-    control[firing_rows] = alpha[firing_rows] - np.deg2rad(target[firing_rows])
-    control[extinction_rows] = (np.pi - alpha[extinction_rows] - overlap[extinction_rows]
-                                - np.deg2rad(target[extinction_rows]))
-
-    # Margin rows use the scheduled source's current or power, not the local
-    # inverter's control.  Both groups share the same source preparation.
-    source: IntVec = control_source
-    source_positive: IntVec = positive_bus[source]
-    source_negative: IntVec = negative_bus[source]
-    source_base: Vec = voltage_base[source_positive]
-    source_direction: IntVec = modes[source] * poles[source]
-    source_current: Vec = -source_direction * current[source] * sbase / source_base
-    source_voltage: Vec = vm[source_positive] * np.cos(va[source_positive]) * source_base
-    source_return: IntVec = source_negative[source_return_rows]
-    source_voltage[source_return_rows] -= (vm[source_return] * np.cos(va[source_return])
-                                           * voltage_base[source_return])
-    minimum: Vec = original_order[source] * (1.0 - margins[source])
-    control[margin_current_rows] = ((source_current[margin_current_rows] - minimum[margin_current_rows])
-                                    * source_base[margin_current_rows] / sbase)
-    control[margin_power_rows] = ((source_direction[margin_power_rows] * source_voltage[margin_power_rows]
-                                   * source_current[margin_power_rows] - minimum[margin_power_rows]) / sbase)
-    return bridge, overlap_residual, reactive_residual, control
 
 
 @njit()
@@ -738,6 +591,33 @@ def adv_jacobian(nbus: int,
 
     return J
 
+def calc_autodiff_jacobian(func: Callable[[Vec], Vec], x: Vec, h=1e-8) -> CSC:
+    """
+    Compute the Jacobian matrix of `func` at `x` using finite differences.
+
+    :param func: function accepting a vector x and args, and returning either a vector or a
+                 tuple where the first argument is a vector and the second.
+    :param x: Point at which to evaluate the Jacobian (numpy array).
+    :param h: Small step for finite difference.
+    :return: Jacobian matrix as a CSC matrix.
+    """
+    nx = len(x)
+    f0 = func(x)
+
+    n_rows = len(f0)
+
+    jac = lil_matrix((n_rows, nx))
+
+    for j in range(nx):
+        x_plus_h = np.copy(x)
+        x_plus_h[j] += h
+        f_plus_h = func(x_plus_h)
+        row = (f_plus_h - f0) / h
+        for i in range(n_rows):
+            if row[i] != 0.0:
+                jac[i, j] = row[i]
+
+    return scipy_to_mat(jac.tocsc())
 
 @njit(cache=True)
 def calcSf(k: IntVec, V: CxVec, F: IntVec, T: IntVec,
@@ -932,6 +812,158 @@ def calculate_vsc_currents(nbus: int,
             Iconv[Fdcn_vsc[i]] -= Ifp_vsc[i]
 
     return Iconv
+
+
+@njit(cache=True)
+def calculate_lcc_residuals(indices: IntVec,
+                            positive_bus: IntVec,
+                            negative_bus: IntVec,
+                            ac_bus: IntVec,
+                            voltage_base: Vec,
+                            modes: IntVec,
+                            poles: IntVec,
+                            setpoints: Vec,
+                            ratios: Vec,
+                            taps: Vec,
+                            reactance: Vec,
+                            resistance: Vec,
+                            bridges: Vec,
+                            sbase: float,
+                            vm: Vec,
+                            va: Vec,
+                            current: Vec,
+                            reactive: Vec,
+                            alpha: Vec,
+                            overlap: Vec,
+                            original_order: Vec,
+                            margins: Vec,
+                            voltage_rows: IntVec,
+                            current_rows: IntVec,
+                            power_rows: IntVec,
+                            firing_rows: IntVec,
+                            extinction_rows: IntVec,
+                            margin_current_rows: IntVec,
+                            margin_power_rows: IntVec,
+                            control_source: IntVec,
+                            return_rows: IntVec,
+                            source_return_rows: IntVec) -> Tuple[Vec, Vec, Vec, Vec]:
+    """Evaluate the four additional equations of each active LCC station.
+
+    The existing converter equations already provide DC current balance, AC
+    power injections and converter active-power balance.  Here ``I`` is the
+    valve-direction current, ``U`` is the RMS line-to-line valve voltage,
+    ``Vd`` is the positive-to-return DC voltage, ``a`` is the firing angle,
+    ``mu`` is overlap, and ``n`` is the number of series six-pulse bridges.
+    With ``d = mode * pole``, ``I = -d * Ifp * Sbase / Vbase``; consequently
+    the same equations apply to rectifiers, inverters and either DC pole.
+
+    In row groups, the residuals before per-unit scaling are::
+
+        bridge:   d * Vd - n * (3 * sqrt(2) / pi * U * cos(a) - (3 * X / pi + 2 * R) * I)
+        overlap:  cos(a) - cos(a + mu) - sqrt(2) * X * I / U
+        reactive: Q * Sbase - 3 * n * U**2 / (4 * pi * X) * (2 * mu + sin(2 * a) - sin(2 * (a + mu)))
+        control:  DC voltage, valve current, DC power, firing angle, or
+                  extinction angle minus its selected target.
+
+    Bridge and voltage-control residuals are divided by the DC voltage base;
+    reactive and power-control residuals by Sbase; and current-control
+    residuals by Sbase / Vbase.  The overlap and angle residuals are already
+    dimensionless.  For a transferred margin control, the control row uses
+    the scheduled current or power of the selected remote rectifier.
+
+    :param indices: Active LCC station indices.
+    :param positive_bus: Active-pole bus indices.
+    :param negative_bus: Return-bus indices, or -1.
+    :param ac_bus: AC bus indices.
+    :param voltage_base: Bus voltage bases in kV.
+    :param modes: Rectifier or inverter signs.
+    :param poles: DC pole signs.
+    :param setpoints: Control targets in physical units.
+    :param ratios: Valve-to-primary transformer ratios.
+    :param taps: Transformer tap divisors.
+    :param reactance: Per-bridge commutation reactances in ohms.
+    :param resistance: Per-bridge commutation resistances in ohms.
+    :param bridges: Series six-pulse bridge counts.
+    :param sbase: System power base in MVA.
+    :param vm: Bus voltage magnitudes in per unit.
+    :param va: Bus voltage angles in radians.
+    :param current: Converter pole currents in per unit.
+    :param reactive: Converter reactive powers in per unit.
+    :param alpha: Firing angles in radians.
+    :param overlap: Overlap angles in radians.
+    :param original_order: Scheduled converter orders.
+    :param margins: Rectifier margin fractions.
+    :param voltage_rows: Local voltage-control rows, indexed within ``indices``.
+    :param current_rows: Local current-control rows.
+    :param power_rows: Local power-control rows.
+    :param firing_rows: Local firing-angle-control rows.
+    :param extinction_rows: Local extinction-angle-control rows.
+    :param margin_current_rows: Rows controlling a remote current margin.
+    :param margin_power_rows: Rows controlling a remote power margin.
+    :param control_source: Local or remote source converter for each station row.
+    :param return_rows: Station rows with an explicit return bus.
+    :param source_return_rows: Source rows with an explicit return bus.
+    :return: Voltage, overlap, reactive-power and control residual groups.
+    """
+    count: int = len(indices)
+    positive: IntVec = positive_bus[indices]
+    negative: IntVec = negative_bus[indices]
+    ac: IntVec = ac_bus[indices]
+    base: Vec = voltage_base[positive]
+
+    voltage_dc: Vec = vm[positive] * np.cos(va[positive]) * base
+
+    return_buses: IntVec = negative[return_rows]
+
+    voltage_dc[return_rows] -= vm[return_buses] * np.cos(va[return_buses]) * voltage_base[return_buses]
+
+    direction: IntVec = modes[indices] * poles[indices]
+
+    valve_current: Vec = -direction * current[indices] * sbase / base
+    valve_voltage: Vec = vm[ac] * voltage_base[ac] * ratios[indices] / taps[indices]
+
+    x: Vec = reactance[indices]
+    n: Vec = bridges[indices]
+    bridge: Vec = (direction * voltage_dc - n * (3.0 * np.sqrt(2.0) / np.pi * valve_voltage
+                                                 * np.cos(alpha) - (3.0 / np.pi * x + 2.0 * resistance[
+                indices]) * valve_current)) / base
+    overlap_residual: Vec = (np.cos(alpha) - np.cos(alpha + overlap) - np.sqrt(2.0) * x * valve_current / valve_voltage)
+    reactive_residual: Vec = (reactive[indices] - 3.0 * n * valve_voltage ** 2
+                              * (2.0 * overlap + np.sin(2.0 * alpha) - np.sin(2.0 * (alpha + overlap)))
+                              / (4.0 * np.pi * x * sbase))
+
+    # The precomputed row groups preserve the original station order while
+    # selecting only the equation active for each converter.
+    control: Vec = np.empty(count)
+    target: Vec = setpoints[indices]
+    control[voltage_rows] = (voltage_dc[voltage_rows] - target[voltage_rows]) / base[voltage_rows]
+    control[current_rows] = (valve_current[current_rows] - target[current_rows]) * base[current_rows] / sbase
+    control[power_rows] = (direction[power_rows] * voltage_dc[power_rows] * valve_current[power_rows] - target[
+        power_rows]) / sbase
+    control[firing_rows] = alpha[firing_rows] - np.deg2rad(target[firing_rows])
+    control[extinction_rows] = (
+                np.pi - alpha[extinction_rows] - overlap[extinction_rows] - np.deg2rad(target[extinction_rows]))
+
+    # Margin rows use the scheduled source's current or power, not the local
+    # inverter's control.  Both groups share the same source preparation.
+    source: IntVec = control_source
+    source_positive: IntVec = positive_bus[source]
+    source_negative: IntVec = negative_bus[source]
+    source_base: Vec = voltage_base[source_positive]
+    source_direction: IntVec = modes[source] * poles[source]
+    source_current: Vec = -source_direction * current[source] * sbase / source_base
+    source_voltage: Vec = vm[source_positive] * np.cos(va[source_positive]) * source_base
+    source_return: IntVec = source_negative[source_return_rows]
+    source_voltage[source_return_rows] -= (vm[source_return] * np.cos(va[source_return]) * voltage_base[source_return])
+
+    minimum: Vec = original_order[source] * (1.0 - margins[source])
+
+    control[margin_current_rows] = ((source_current[margin_current_rows] - minimum[margin_current_rows]) * source_base[
+        margin_current_rows] / sbase)
+    control[margin_power_rows] = ((source_direction[margin_power_rows] * source_voltage[margin_power_rows] *
+                                   source_current[margin_power_rows] - minimum[margin_power_rows]) / sbase)
+
+    return bridge, overlap_residual, reactive_residual, control
 
 
 class PfAcDcWithNegativePoles(PfFormulationTemplate):

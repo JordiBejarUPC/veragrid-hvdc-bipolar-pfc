@@ -20,8 +20,6 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPower
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_basic_formulation import PfBasicFormulation
-from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_advanced_formulation import PfAdvancedFormulation
-from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_generalized_formulation import PfGeneralizedFormulation
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negative_poles import PfAcDcWithNegativePoles
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negative_poles_sc import PfAcDcWithNegativePolesSc
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.newton_raphson_fx import newton_raphson_fx
@@ -89,10 +87,10 @@ def test_pv_limit_retains_local_load_across_formulations(
     problem: PfFormulationTemplate
     if formulation == LimitFormulation.Basic:
         problem = PfBasicFormulation(voltage, specified, current, admittance, lower, upper, nc, options)
-    elif formulation == LimitFormulation.Advanced:
-        problem = PfAdvancedFormulation(voltage, specified, current, admittance, lower, upper, nc, options, logger)
-    elif formulation == LimitFormulation.Generalized:
-        problem = PfGeneralizedFormulation(voltage, specified, current, admittance, lower, upper, nc, options, logger)
+    # elif formulation == LimitFormulation.Advanced:
+    #     problem = PfAdvancedFormulation(voltage, specified, current, admittance, lower, upper, nc, options, logger)
+    # elif formulation == LimitFormulation.Generalized:
+    #     problem = PfAcDcWithNegativePoles(voltage, specified, current, admittance, lower, upper, nc, options, logger)
     elif formulation == LimitFormulation.Full:
         problem = PfAcDcWithNegativePoles(voltage, specified, current, admittance, lower, upper, nc, options, logger)
     else:
