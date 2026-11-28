@@ -387,7 +387,7 @@ class JMartiPassivityReport:
         report_index: int = 0
 
         while report_index < len(self._mode_reports):
-            report = self._mode_reports[report_index]
+            report: JMartiModePassivityReport = self._mode_reports[report_index]
 
             if report.get_passes_real_part_check() and report.get_passes_gain_check():
                 pass

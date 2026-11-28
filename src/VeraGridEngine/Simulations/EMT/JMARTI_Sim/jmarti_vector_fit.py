@@ -37,13 +37,72 @@ def _build_reciprocal_pole_basis(s_values: np.ndarray, poles_s: np.ndarray) -> n
     return 1.0 / (s_values[:, None] - poles_s[None, :])
 
 
-def build_jmarti_real_pole_basis(s_values: np.ndarray, poles_s: np.ndarray
-                                 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+class JMartiRealPoleBasis:
+    """
+    Real-coordinate parameterization of a real rational function on fixed poles.
+
+    Real poles contribute one real coordinate and each conjugate pair two
+    (``Re r``, ``Im r``). The same coordinates are the output row of the real
+    state-space realization ``(A, B)`` built from the pole blocks.
+    """
+
+    __slots__ = ('_basis', '_state', '_input_vector', '_residue_map')
+
+    def __init__(self, basis: np.ndarray, state: np.ndarray, input_vector: np.ndarray,
+                 residue_map: np.ndarray) -> None:
+        """
+        Store the basis, realization and residue map.
+
+        :param basis: Response columns ``(samples, coordinates)`` at the evaluation points.
+        :param state: Real block-diagonal state matrix ``A``.
+        :param input_vector: Real input vector ``B``.
+        :param residue_map: Complex map from real coordinates to the stored residues.
+        :return: None.
+        """
+        self._basis: np.ndarray = basis
+        self._state: np.ndarray = state
+        self._input_vector: np.ndarray = input_vector
+        self._residue_map: np.ndarray = residue_map
+
+    def get_basis(self) -> np.ndarray:
+        """
+        Return the response columns at the evaluation points.
+
+        :return: Complex matrix ``(samples, coordinates)``.
+        """
+        return self._basis
+
+    def get_state(self) -> np.ndarray:
+        """
+        Return the real state matrix ``A``.
+
+        :return: Square real matrix.
+        """
+        return self._state
+
+    def get_input_vector(self) -> np.ndarray:
+        """
+        Return the real input vector ``B``.
+
+        :return: Real vector.
+        """
+        return self._input_vector
+
+    def get_residue_map(self) -> np.ndarray:
+        """
+        Return the map from real coordinates to complex residues.
+
+        :return: Complex square matrix aligned with the poles.
+        """
+        return self._residue_map
+
+
+def build_jmarti_real_pole_basis(s_values: np.ndarray, poles_s: np.ndarray) -> JMartiRealPoleBasis:
     """Parameterize a real rational function without adding pole states.
 
     :param s_values: Complex evaluation points, possibly empty for relocation.
     :param poles_s: Finite real poles and exact conjugate pairs.
-    :return: Basis, real state matrix, real input vector and complex residue map.
+    :return: Basis, real realization and complex residue map.
     :raises ValueError: If the seed is nonfinite or not closed under conjugation.
     """
     if np.all(np.isfinite(poles_s)):
@@ -100,7 +159,7 @@ def build_jmarti_real_pole_basis(s_values: np.ndarray, poles_s: np.ndarray
                 column += 2
         else:
             pass
-    return basis, state, input_vector, residue_map
+    return JMartiRealPoleBasis(basis, state, input_vector, residue_map)
 
 
 def _solve_jmarti_real_least_squares(system_matrix: np.ndarray, rhs_vector: np.ndarray) -> np.ndarray:
@@ -177,7 +236,7 @@ def _build_vector_fit_relocation_system(s_values: np.ndarray,
     :param real_model: Parameterize conjugate pairs using real unknowns.
     :return: Tuple ``(A, b)``; solve in real coordinates when requested.
     """
-    basis_matrix: np.ndarray = (build_jmarti_real_pole_basis(s_values, poles_s)[0]
+    basis_matrix: np.ndarray = (build_jmarti_real_pole_basis(s_values, poles_s).get_basis()
                                 if real_model else _build_reciprocal_pole_basis(s_values, poles_s))
     column_blocks: list[np.ndarray] = list([basis_matrix])
     row_count: int = int(s_values.size)
@@ -247,11 +306,11 @@ def _relocate_poles_from_sigma(current_poles_s: np.ndarray,
     """
     state_matrix: np.ndarray
     if real_model:
-        basis: np.ndarray
         input_vector: np.ndarray
-        residue_map: np.ndarray
-        basis, state_matrix, input_vector, residue_map = build_jmarti_real_pole_basis(
+        realization: JMartiRealPoleBasis = build_jmarti_real_pole_basis(
             np.empty(0, dtype=np.complex128), current_poles_s)
+        state_matrix = realization.get_state()
+        input_vector = realization.get_input_vector()
         state_matrix = state_matrix - np.outer(input_vector, sigma_residues.real)
     else:
         state_matrix = np.diag(current_poles_s) - np.outer(np.ones(current_poles_s.size, dtype=np.complex128), sigma_residues)
@@ -285,7 +344,7 @@ def _build_final_vector_fit_system(s_values: np.ndarray,
     :param real_model: Parameterize conjugate pairs using real unknowns.
     :return: Complex sample matrix; its unknown coefficients may be constrained real.
     """
-    basis_matrix: np.ndarray = (build_jmarti_real_pole_basis(s_values, poles_s)[0]
+    basis_matrix: np.ndarray = (build_jmarti_real_pole_basis(s_values, poles_s).get_basis()
                                 if real_model else _build_reciprocal_pole_basis(s_values, poles_s))
     column_blocks: list[np.ndarray] = list([basis_matrix])
     row_count: int = int(s_values.size)
@@ -423,7 +482,7 @@ def build_jmarti_mode_vector_fit(frequency_hz: Sequence[float],
         # Decode real pair coordinates into the unchanged declared complex
         # residue representation; direct terms already come from a real solve.
         residue_map: np.ndarray = build_jmarti_real_pole_basis(
-            np.empty(0, dtype=np.complex128), current_poles_s)[3]
+            np.empty(0, dtype=np.complex128), current_poles_s).get_residue_map()
         residues = residue_map @ final_solution_vector[:current_poles_s.size]
     else:
         residues = np.asarray(final_solution_vector[:current_poles_s.size], dtype=np.complex128)

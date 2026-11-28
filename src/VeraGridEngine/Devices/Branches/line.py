@@ -431,7 +431,11 @@ class Line(BranchParent):
 
     @property
     def jmarti_data(self) -> JMartiLineData:
-        """Return the line's always-initialized JMARTI declaration owner."""
+        """
+        Return the line's always-initialized JMARTI declaration owner.
+
+        :return: JMARTI declaration owner of this line.
+        """
         return self._jmarti_data
 
     @jmarti_data.setter
@@ -439,6 +443,7 @@ class Line(BranchParent):
         """Install an independent owner so a circuit delta cannot share mutable data with the line.
 
         :param value: Typed owner whose declarations are copied; self-assignment changes nothing.
+        :return: None.
         """
         if value is self._jmarti_data:
             pass

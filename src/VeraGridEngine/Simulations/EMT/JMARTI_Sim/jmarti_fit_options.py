@@ -131,8 +131,11 @@ class JMartiFitOptions(OptionsTemplate):
         :param vf_include_constant_term: Whether the rational fit includes one constant term.
         :param vf_include_proportional_term: Whether the rational fit includes one proportional ``s`` term.
         :param passivity_frequency_sample_count: Number of dense frequency samples used for passivity checks.
-        :param passivity_minimum_real_yc_tolerance: Maximum allowed negativity margin for ``Re(Yc(jw))``.
-        :param passivity_maximum_hres_gain_tolerance: Maximum allowed gain slack above unity for ``|Hres(jw)|``.
+        :param passivity_minimum_real_yc_tolerance: Allowed negativity slack of the sampled ``Re(Yc(jw))``
+            check; physical fitting also keeps ``Re Yc >= 2 * tolerance`` as its enforcement margin.
+        :param passivity_maximum_hres_gain_tolerance: Allowed gain slack above unity of the sampled
+            ``|Hres(jw)|`` check; physical fitting also uses it as its enforcement margin below unity
+            (checked at ``1 - tolerance``, targeted at ``1 - 2 * tolerance``).
         :return: None.
         """
         OptionsTemplate.__init__(self, name='JMartiFitOptions')

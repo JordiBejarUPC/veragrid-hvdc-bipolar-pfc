@@ -14,6 +14,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Branches.jmarti_line_data import (
     JMartiFitBundle,
     JMartiModeDelayEstimate,
+    JMartiModePassivityReport,
     JMartiPassivityReport,
     JMartiRationalModeFit,
 )
@@ -123,6 +124,7 @@ def build_jmarti_fit_bundle(modal_samples: JMartiModalSamples,
                     device_class="JMARTI fitting", device_property="decoupling", value="sample_count=0",
                 )
         fit: JMartiRationalModeFit
+        fits: Sequence[JMartiRationalModeFit]
         for fits in (yc_fits, hres_fits):
             for fit in fits:
                 channel: str = f"{fit.get_target_name()} mode {fit.get_mode_index()}"
@@ -164,6 +166,7 @@ def build_jmarti_fit_bundle(modal_samples: JMartiModalSamples,
                 value=(f"low_hz={float(check_frequency_hz[0])}; high_hz={float(check_frequency_hz[-1])}; "
                        f"sample_count={check_frequency_hz.size}"),
             )
+            mode_report: JMartiModePassivityReport
             for mode_report in passivity_report.get_mode_reports():
                 channel = f"{mode_report.get_target_name()} mode {mode_report.get_mode_index()}"
                 logger.add_info(

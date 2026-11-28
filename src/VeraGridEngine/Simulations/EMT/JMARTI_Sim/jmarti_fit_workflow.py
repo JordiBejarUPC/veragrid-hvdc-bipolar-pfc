@@ -839,7 +839,10 @@ def build_jmarti_fit_bundle_from_frequency_samples(samples: JMartiFrequencySampl
         )
         if real_model:
             # Positive-real Yc (Re Yc(jw) >= 0 at all frequencies), as EMTP and
-            # PSCAD enforce; it needs the positive feedthrough Yc(inf) = 1/Zc.
+            # PSCAD enforce; it needs a proper fit with Yc(inf) = 1/Zc > 0. Policy:
+            # Hres is strictly proper by construction, so its enforcement can only
+            # fail by non-convergence (an error); a Yc precondition depends on the
+            # user's VF options, so an improper Yc is kept and the skip is logged.
             if (yc_fits[-1].get_proportional_term() == 0.0 and
                     float(np.real(yc_fits[-1].get_constant_term())) > 0.0):
                 yc_fits[-1] = enforce_jmarti_yc_passivity(
