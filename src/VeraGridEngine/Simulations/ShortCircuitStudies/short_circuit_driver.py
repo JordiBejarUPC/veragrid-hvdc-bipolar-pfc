@@ -200,7 +200,7 @@ class ShortCircuitDriver(DriverTemplate):
             n=nc.nbus,
             m=nc.nbr,
             n_hvdc=nc.nhvdc,
-            n_vsc=nc.nvsc,
+            n_vsc=nc.nconv,
             bus_names=nc.bus_data.names,
             branch_names=nc.passive_branch_data.names,
             hvdc_names=nc.hvdc_data.names,
@@ -375,7 +375,7 @@ class ShortCircuitDriver(DriverTemplate):
             n=nc.nbus,
             m=nc.nbr,
             n_hvdc=nc.nhvdc,
-            n_vsc=nc.nvsc,
+            n_vsc=nc.nconv,
             bus_names=nc.bus_data.names,
             branch_names=nc.passive_branch_data.names,
             hvdc_names=nc.hvdc_data.names,
@@ -433,7 +433,7 @@ class ShortCircuitDriver(DriverTemplate):
             n=nc.nbus,
             m=nc.nbr,
             n_hvdc=nc.nhvdc,
-            n_vsc=nc.nvsc,
+            n_vsc=nc.nconv,
             bus_names=nc.bus_data.names,
             branch_names=nc.passive_branch_data.names,
             hvdc_names=nc.hvdc_data.names,
@@ -512,7 +512,7 @@ class ShortCircuitDriver(DriverTemplate):
             control_taps_phase=self.pf_options.control_taps_phase,
             control_remote_voltage=self.pf_options.control_remote_voltage,
             logger=self.logger,
-            fill_three_phase=True
+            fill_three_phase=True,
         )
 
         calculation_inputs = nc.split_into_islands(
@@ -524,7 +524,7 @@ class ShortCircuitDriver(DriverTemplate):
             n=nc.nbus,
             m=nc.nbr,
             n_hvdc=nc.nhvdc,
-            n_vsc=nc.nvsc,
+            n_vsc=nc.nconv,
             bus_names=nc.bus_data.names,
             branch_names=nc.passive_branch_data.names,
             hvdc_names=nc.hvdc_data.names,

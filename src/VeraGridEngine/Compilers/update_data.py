@@ -10,6 +10,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Compilers.circuit_to_data import (delta2StarAdmittance, set_bus_control_voltage,
                                                        normalize_upper_bound, set_bus_control_voltage_hvdc,
                                                        set_control_dev,
+                                                       get_converter_opf_flow,
                                                        get_valid_fluid_injection_indices,
                                                        _initialize_bus_angles_from_branch_shifts)
 import VeraGridEngine.Devices as dev
@@ -17,6 +18,7 @@ from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Fluid.fluid_injection_template import FluidInjectionTemplate
 from VeraGridEngine.enumerations import (BusMode, BranchImpedanceMode, ExternalGridMode,
                                          TapModuleControl, TapPhaseControl, ConverterControlType,
+                                         LccControlType,
                                          ShuntConnectionType, ShuntControlMode, GeneratorControlMode,
                                          StaticGeneratorControlMode)
 from VeraGridEngine.basic_structures import BoolVec
@@ -1698,6 +1700,92 @@ def update_vsc_data(
 
         ii += 1
 
+    # LCCs follow the VSCs in the shared converter arrays.
+    data.lcc_control_group.fill(-1)
+    lcc_groups: dict[str, int] = dict()
+    for i, elm in enumerate(circuit.lcc_devices):
+        ii = len(circuit.vsc_devices) + i
+        if (elm.bridges <= 0 or not np.isfinite(elm.commutation_reactance)
+                or not np.isfinite(elm.commutation_resistance) or not np.isfinite(elm.transformer_ratio)
+                or not np.isfinite(elm.transformer_tap) or elm.commutation_reactance <= 0.0
+                or elm.commutation_resistance < 0.0 or elm.transformer_ratio <= 0.0
+                or elm.transformer_tap <= 0.0):
+            raise ValueError(f"LCC {elm.name}: invalid bridge or transformer parameters")
+        elif (not np.isfinite(elm.tap_min) or not np.isfinite(elm.tap_max) or not np.isfinite(elm.tap_step)
+              or elm.tap_min <= 0.0 or elm.tap_min > elm.tap_max or elm.tap_step < 0.0
+              or not np.isfinite(elm.angle_min) or not np.isfinite(elm.angle_max)
+              or elm.angle_min < 0.0 or elm.angle_min > elm.angle_max
+              or not np.isfinite(elm.control_setpoint)):
+            raise ValueError(f"LCC {elm.name}: invalid tap, angle or control setpoint")
+        elif (not np.isfinite(elm.dc_mode_switch_voltage) or elm.dc_mode_switch_voltage < 0.0
+              or not np.isfinite(elm.dc_scheduled_voltage) or elm.dc_scheduled_voltage < 0.0
+              or not np.isfinite(elm.dc_participation) or elm.dc_participation < 0.0
+              or not np.isfinite(elm.dc_margin) or not 0.0 <= elm.dc_margin <= 1.0
+              or (elm.dc_control_group and elm.dc_scheduled_voltage <= 0.0)
+              or (elm.dc_mode_switch_voltage > 0.0 and
+                  (not elm.dc_control_group or elm.dc_scheduled_voltage <= 0.0))):
+            raise ValueError(f"LCC {elm.name}: invalid DC mode-switch settings")
+        else:
+            pass
+
+        data.active[ii] = elm.get_active_at(t_idx, scn_idx=scn_idx)
+        data.rates[ii] = elm.get_rate_at(t_idx, scn_idx=scn_idx)
+        data.contingency_rates[ii] = data.rates[ii] * elm.get_contingency_factor_at(t_idx, scn_idx=scn_idx)
+        data.protection_rates[ii] = data.rates[ii] * elm.get_protection_rating_factor_at(t_idx, scn_idx=scn_idx)
+        data.overload_cost[ii] = elm.get_Cost_at(t_idx, scn_idx=scn_idx)
+
+        data.control1_int[ii] = 0
+        data.control2_int[ii] = 0
+        data.fault_control_int[ii] = 0
+        data.control1_val[ii] = elm.angle_droop
+        if elm.angle_droop_bus is not None:
+            data.control1_bus_idx[ii] = bus_dict.get(elm.angle_droop_bus, -1)
+        else:
+            data.control1_bus_idx[ii] = -1
+        data.control2_bus_idx[ii] = -1
+        data.control1_branch_idx[ii] = -1
+        data.control2_branch_idx[ii] = -1
+        data.remote_q_branch_original_idx[ii] = -1
+
+        data.lcc_mode[ii] = elm.operating_mode.idx()
+        data.lcc_pole[ii] = elm.pole.idx()
+        data.lcc_control[ii] = elm.lcc_control.idx()
+        data.lcc_setpoint[ii] = elm.control_setpoint
+        if elm.dc_control_group:
+            group: int | None = lcc_groups.get(elm.dc_control_group, None)
+            if group is None:
+                group = len(lcc_groups)
+                lcc_groups[elm.dc_control_group] = group
+            else:
+                pass
+            data.lcc_control_group[ii] = group
+        else:
+            pass
+        data.lcc_switch_voltage[ii] = elm.dc_mode_switch_voltage
+        data.lcc_scheduled_voltage[ii] = elm.dc_scheduled_voltage
+        data.lcc_participation[ii] = elm.dc_participation
+        data.lcc_margin[ii] = elm.dc_margin
+        if opf_results is not None and elm.lcc_control != LccControlType.DcVoltage:
+            optimized_flow: float = get_converter_opf_flow(opf_results, circuit, t_idx, ii)
+            optimized_power: float = -optimized_flow
+            if elm.operating_mode.idx() * optimized_power < -1e-7:
+                raise ValueError(f"{elm.name}: OPF converter flow reverses the LCC operating direction")
+            else:
+                data.lcc_control[ii] = LccControlType.DcPower.idx()
+                data.lcc_setpoint[ii] = optimized_power
+        else:
+            pass
+        data.lcc_bridges[ii] = elm.bridges
+        data.lcc_resistance[ii] = elm.commutation_resistance
+        data.lcc_reactance[ii] = elm.commutation_reactance
+        data.lcc_ratio[ii] = elm.transformer_ratio
+        data.lcc_tap[ii] = elm.transformer_tap
+        data.lcc_tap_min[ii] = elm.tap_min
+        data.lcc_tap_max[ii] = elm.tap_max
+        data.lcc_tap_step[ii] = elm.tap_step
+        data.lcc_angle_min[ii] = np.deg2rad(elm.angle_min)
+        data.lcc_angle_max[ii] = np.deg2rad(elm.angle_max)
+
 
 def update_hvdc_data(data: HvdcData,
                   circuit: MultiCircuit,
@@ -2046,7 +2134,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
           or nc.ngen != circuit.get_generators_number()
           or nc.nbatt != circuit.get_batteries_number()
           or nc.nshunt != circuit.get_shunt_like_device_number()
-          or nc.nvsc != circuit.get_vsc_number()
+          or nc.converter_data.nelm != circuit.get_converter_number()
           or nc.nhvdc != circuit.get_hvdc_number()
           or nc.nfluidnode != circuit.get_fluid_nodes_number()
           or nc.nfluidpath != circuit.get_fluid_paths_number()):
@@ -2124,6 +2212,17 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
                 or (elm.bus_dc_n is not None and not (0 <= nc.converter_data.F_dcn[i] < nc.nbus
                     and circuit.buses[nc.converter_data.F_dcn[i]] is elm.bus_dc_n))):
             raise ValueError("A converter or its connection changed since compilation")
+        else:
+            pass
+    for i, elm in enumerate(circuit.lcc_devices):
+        ii: int = len(circuit.vsc_devices) + i
+        if (nc.converter_data.idtag[ii] != elm.idtag
+                or not (0 <= nc.converter_data.F[ii] < nc.nbus and circuit.buses[nc.converter_data.F[ii]] is elm.bus_from)
+                or not (0 <= nc.converter_data.T[ii] < nc.nbus and circuit.buses[nc.converter_data.T[ii]] is elm.bus_to)
+                or (elm.bus_dc_n is None and nc.converter_data.F_dcn[ii] != -1)
+                or (elm.bus_dc_n is not None and not (0 <= nc.converter_data.F_dcn[ii] < nc.nbus
+                    and circuit.buses[nc.converter_data.F_dcn[ii]] is elm.bus_dc_n))):
+            raise ValueError("An LCC converter or its connection changed since compilation")
         else:
             pass
     for i, elm in enumerate(circuit.hvdc_lines):

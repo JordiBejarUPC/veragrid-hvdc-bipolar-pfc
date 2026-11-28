@@ -346,7 +346,7 @@ def main():
         n=nc.nbus,
         m=total_branches,
         n_hvdc=nc.nhvdc,
-        n_vsc=nc.nvsc,
+        n_vsc=nc.nconv,
         n_gen=len(list(grid.generators)),
         n_batt=len(grid.batteries),
         n_sh=len(grid.shunts),

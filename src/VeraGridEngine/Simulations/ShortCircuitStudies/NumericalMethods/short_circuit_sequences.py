@@ -574,7 +574,7 @@ def short_circuit_ph3(nc: NumericalCircuit,
         n=nc.nbus,
         m=nc.nbr,
         n_hvdc=nc.nhvdc,
-        n_vsc=nc.nvsc,
+        n_vsc=nc.nconv,
         bus_names=nc.bus_data.names,
         branch_names=nc.passive_branch_data.names,
         hvdc_names=nc.hvdc_data.names,
@@ -779,7 +779,7 @@ def short_circuit_unbalanced(nc: NumericalCircuit,
         n=nc.nbus,
         m=nc.nbr,
         n_hvdc=nc.nhvdc,
-        n_vsc=nc.nvsc,
+        n_vsc=nc.nconv,
         bus_names=nc.bus_data.names,
         branch_names=nc.passive_branch_data.names,
         hvdc_names=nc.hvdc_data.names,
@@ -841,7 +841,7 @@ def calc_short_circuit_seq_with_vsc(nc: NumericalCircuit,
         n=nc.nbus,
         m=nc.nbr,
         n_hvdc=nc.nhvdc,
-        n_vsc=nc.nvsc,
+        n_vsc=nc.nconv,
         n_gen=nc.ngen,
         n_batt=nc.nbatt,
         n_sh=nc.nshunt,
@@ -998,8 +998,18 @@ def calc_short_circuit_seq_with_vsc(nc: NumericalCircuit,
             I0_linear[gen_bus] += Ygen[gen_bus] * Egen
 
         for vsc_i in range(len(nc.converter_data.control1_int)):
-            nc.converter_data.control1_int[vsc_i] = ConverterControlType.Fault1.idx()
-            nc.converter_data.control2_int[vsc_i] = ConverterControlType.Fault2.idx()
+            if nc.converter_data.lcc_mode[vsc_i] == 0:
+                if (nc.converter_data.control1_int[vsc_i] == ConverterControlType.Vm_dc.idx()
+                        or nc.converter_data.control2_int[vsc_i] == ConverterControlType.Vm_dc.idx()):
+                    dc_bus: int = int(nc.converter_data.F[vsc_i])
+                    nc.bus_data.is_vm_controlled[dc_bus] = False
+                    nc.bus_data.is_p_controlled[dc_bus] = True
+                else:
+                    pass
+                nc.converter_data.control1_int[vsc_i] = ConverterControlType.Fault1.idx()
+                nc.converter_data.control2_int[vsc_i] = ConverterControlType.Fault2.idx()
+            else:
+                pass
 
         if len(indices.vd) > 0:
 
@@ -1058,7 +1068,7 @@ def calc_short_circuit_seq_with_vsc(nc: NumericalCircuit,
         n=nc.nbus,
         m=nc.nbr,
         n_hvdc=nc.nhvdc,
-        n_vsc=nc.nvsc,
+        n_vsc=nc.nconv,
         bus_names=nc.bus_data.names,
         branch_names=nc.passive_branch_data.names,
         hvdc_names=nc.hvdc_data.names,

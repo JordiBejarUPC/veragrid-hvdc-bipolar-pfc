@@ -330,7 +330,7 @@ class StateEstimationDriver(DriverTemplate):
         self.results = StateEstimationResults(n=n,
                                               m=m,
                                               n_hvdc=nc.nhvdc,
-                                              n_vsc=nc.nvsc,
+                                              n_vsc=nc.nconv,
                                               n_gen=nc.ngen,
                                               n_batt=nc.nbatt,
                                               n_sh=nc.nshunt,

@@ -3526,7 +3526,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
         # global_t_idx would go from 100..200
 
         # Reduction changes connectivity in place, so a reduced circuit cannot be reused.
-        if not use_numerical_circuit_update or nc is None or nc.topology_performed or global_t_idx is None or grid.lcc_devices:
+        if not use_numerical_circuit_update or nc is None or nc.topology_performed or global_t_idx is None:
             nc = compile_numerical_circuit_at(
                 circuit=grid,
                 t_idx=global_t_idx,
@@ -3534,7 +3534,6 @@ def run_linear_opf_ts(grid: MultiCircuit,
                 bus_dict=bus_dict,
                 areas_dict=areas_dict,
                 fill_gep=dispatch_mode == OpfDispatchMode.GenerationExpansionPlanning,
-                allow_lcc=True,
                 consider_grounded_buses=grid.get_converter_number() > 0,
                 logger=logger
             )

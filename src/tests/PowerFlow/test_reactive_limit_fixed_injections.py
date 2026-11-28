@@ -89,7 +89,7 @@ def test_pv_limit_retains_local_load_across_formulations(
         problem = PfAcDcWithNegativePoles(voltage, specified, current, admittance, lower, upper, nc, options, logger)
     else:
         problem = PfAcDcWithNegativePolesSc(
-            voltage, specified, current, admittance, np.zeros(nc.nvsc, dtype=complex),
+            voltage, specified, current, admittance, np.zeros(nc.nconv, dtype=complex),
             None, None, lower, upper, nc, options, logger)
     result: NumericPowerFlowResults = newton_raphson_fx(
         problem=problem, tol=1e-10, max_iter=50, logger=logger)

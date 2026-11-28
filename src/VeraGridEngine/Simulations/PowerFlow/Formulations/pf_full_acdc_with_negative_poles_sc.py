@@ -6,7 +6,7 @@ import time
 from typing import Tuple, List, Dict, Callable
 import numpy as np
 from numba import njit
-from scipy.sparse import csc_matrix, lil_matrix, isspmatrix_csc, vstack
+from scipy.sparse import csc_matrix, lil_matrix, isspmatrix_csc, vstack, hstack, diags
 from VeraGridEngine.Topology.admittance_matrices import compute_admittances_fast
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
@@ -23,13 +23,14 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls imp
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import expand
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import compute_fx_error
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
+from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negative_poles import calculate_lcc_residuals
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (compute_zip_power, compute_power,
                                                                                     polar_to_rect, voltage_q_droop,
                                                                                     asynchronous_gen_q)
 from VeraGridEngine.enumerations import (TapPhaseControl, TapModuleControl, HvdcControlType, ConverterControlType,
-                                         ConverterFaultControlType, GeneratorType)
+                                         ConverterFaultControlType, GeneratorType, LccControlType)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.converter_fault_controls import wecc_wt_type_4b
-from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, Logger
+from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, BoolVec, Logger
 
 
 @njit()
@@ -666,6 +667,31 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         "u_vsc_pfn",
         "u_vsc_pt",
         "u_vsc_qt",
+        "u_vsc_fault_pt",
+        "u_vsc_fault_qt",
+        "lcc_indices",
+        "lcc_alpha",
+        "lcc_overlap",
+        "lcc_voltage_rows",
+        "lcc_current_rows",
+        "lcc_power_rows",
+        "lcc_firing_rows",
+        "lcc_extinction_rows",
+        "lcc_margin_current_rows",
+        "lcc_margin_power_rows",
+        "lcc_return_rows",
+        "lcc_source_return_rows",
+        "lcc_control_source",
+        "lcc_effective_control",
+        "lcc_voltage_derivative_rows",
+        "lcc_current_derivative_rows",
+        "lcc_angle_control_sign",
+        "lcc_original_control",
+        "lcc_original_order",
+        "lcc_margin_source",
+        "lcc_vm_columns",
+        "lcc_current_columns",
+        "lcc_reactive_columns",
         "k_vsc_pfp",
         "k_vsc_pfn",
         "k_vsc_i",
@@ -777,6 +803,9 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         self.u_vsc_pfn = np.zeros(0, dtype=int)
         self.u_vsc_pt = np.zeros(0, dtype=int)
         self.u_vsc_qt = np.zeros(0, dtype=int)
+        self.u_vsc_fault_pt = np.zeros(0, dtype=int)
+        self.u_vsc_fault_qt = np.zeros(0, dtype=int)
+        self.lcc_indices = np.zeros(0, dtype=int)
         self.k_vsc_pfp = np.zeros(0, dtype=int)
         self.k_vsc_pfn = np.zeros(0, dtype=int)
         self.k_vsc_pt = np.zeros(0, dtype=int)
@@ -790,6 +819,13 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         self.k_vsc_has_dc_n = np.zeros(0, dtype=int)
         self._set_vsc_control_indices()
 
+        self.lcc_alpha: Vec = np.where(nc.converter_data.lcc_mode[self.lcc_indices] > 0,
+                                       np.deg2rad(15.0), np.deg2rad(150.0))
+        self.lcc_overlap: Vec = np.full(len(self.lcc_indices), np.deg2rad(10.0))
+        self.lcc_original_control: IntVec = nc.converter_data.lcc_control.copy()
+        self.lcc_original_order: Vec = nc.converter_data.lcc_setpoint.copy()
+        self.lcc_margin_source: IntVec = np.full(nc.converter_data.nelm, -1, dtype=int)
+
         # Fill HVDC Indices
         self.hvdc_droop_idx = np.zeros(0, dtype=int)
         self._set_hvdc_control_indices()
@@ -800,6 +836,7 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         self.i_k_p = np.zeros(0, dtype=int)
         self.i_k_q = np.zeros(0, dtype=int)
         self._set_bus_control_indices()
+        self._set_lcc_control_maps()
 
         # Unknowns -----------------------------------------------------------------------------------------------------
         # Va and Vm are set at the parent
@@ -820,6 +857,16 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         self.Pt_vsc[self.k_vsc_pt] = self.vsc_pt_set / self.nc.Sbase
         self.Qt_vsc[self.k_vsc_qt] = self.vsc_qt_set / self.nc.Sbase
         self._set_fault_vsc_power_flow_guess()
+        if len(self.lcc_indices) > 0:
+            for lcc_i in self.lcc_indices:
+                pf_idx = self.nc.converter_data.original_idx[lcc_i]
+                st_pf = self.St_vsc_pf[pf_idx] / self.nc.Sbase
+                self.Pt_vsc[lcc_i] = st_pf.real
+                self.Qt_vsc[lcc_i] = st_pf.imag
+                self.Pfp_vsc[lcc_i] = self.Pfp_vsc_pf[pf_idx] / self.nc.Sbase
+                self.Pfn_vsc[lcc_i] = self.Pfn_vsc_pf[pf_idx] / self.nc.Sbase
+        else:
+            pass
 
         # Admittance ---------------------------------------------------------------------------------------------------
         self.adm = compute_admittances_fast(
@@ -921,10 +968,58 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         """
         Analyze the bus indices from the boolean marked arrays
         """
+        if len(self.lcc_indices) > 0:
+            lcc_returns: IntVec = self.lcc_indices[self.nc.converter_data.F_dcn[self.lcc_indices] > -1]
+            self.u_vsc_pfp = np.r_[self.u_vsc_pfp, self.lcc_indices].astype(int)
+            self.u_vsc_pt = np.r_[self.u_vsc_pt, self.lcc_indices].astype(int)
+            self.u_vsc_qt = np.r_[self.u_vsc_qt, self.lcc_indices].astype(int)
+            self.u_vsc_pfn = np.r_[self.u_vsc_pfn, lcc_returns].astype(int)
+            self.k_vsc_has_dc_n = np.r_[self.k_vsc_has_dc_n, lcc_returns].astype(int)
+        else:
+            pass
+        mode: IntVec = self.nc.converter_data.lcc_mode
+        self.u_vsc_fault_pt = self.u_vsc_pt[mode[self.u_vsc_pt] == 0]
+        self.u_vsc_fault_qt = self.u_vsc_qt[mode[self.u_vsc_qt] == 0]
         self.i_u_vm = np.where(self.is_vm_controlled == 0)[0]
         self.i_u_va = np.where(self.is_va_controlled == 0)[0]
         self.i_k_p = np.where(self.is_p_controlled == 1)[0]
         self.i_k_q = np.where(self.is_q_controlled == 1)[0]
+
+    def _set_lcc_control_maps(self) -> None:
+        """Precompute LCC residual row selections and Jacobian column maps."""
+        self.lcc_vm_columns = np.full(self.nc.nbus, -1, dtype=np.int64)
+        self.lcc_current_columns = np.full(self.nc.converter_data.nelm, -1, dtype=np.int64)
+        self.lcc_reactive_columns = np.full(self.nc.converter_data.nelm, -1, dtype=np.int64)
+        self.lcc_vm_columns[self.i_u_vm] = np.arange(len(self.i_u_vm))
+        self.lcc_current_columns[self.u_vsc_pfp] = np.arange(len(self.u_vsc_pfp))
+        self.lcc_reactive_columns[self.u_vsc_qt] = np.arange(len(self.u_vsc_qt))
+
+        data = self.nc.converter_data
+        controls: IntVec = data.lcc_control[self.lcc_indices]
+        sources: IntVec = self.lcc_margin_source[self.lcc_indices]
+        local: BoolVec = sources < 0
+        self.lcc_voltage_rows = np.where(local & (controls == LccControlType.DcVoltage.idx()))[0]
+        self.lcc_current_rows = np.where(local & (controls == LccControlType.DcCurrent.idx()))[0]
+        self.lcc_power_rows = np.where(local & (controls == LccControlType.DcPower.idx()))[0]
+        self.lcc_firing_rows = np.where(local & (controls == LccControlType.FiringAngle.idx()))[0]
+        self.lcc_extinction_rows = np.where(local & (controls == LccControlType.ExtinctionAngle.idx()))[0]
+        remote_rows: IntVec = np.where(~local)[0]
+        remote_controls: IntVec = self.lcc_original_control[sources[remote_rows]]
+        self.lcc_margin_current_rows = remote_rows[remote_controls == LccControlType.DcCurrent.idx()]
+        self.lcc_margin_power_rows = remote_rows[remote_controls == LccControlType.DcPower.idx()]
+        self.lcc_return_rows = np.where(data.F_dcn[self.lcc_indices] >= 0)[0]
+        self.lcc_control_source = self.lcc_indices.copy()
+        self.lcc_control_source[remote_rows] = sources[remote_rows]
+        self.lcc_source_return_rows = np.where(data.F_dcn[self.lcc_control_source] >= 0)[0]
+        self.lcc_effective_control = controls.copy()
+        self.lcc_effective_control[remote_rows] = remote_controls
+        self.lcc_voltage_derivative_rows = np.sort(np.concatenate((
+            self.lcc_voltage_rows, self.lcc_power_rows, self.lcc_margin_power_rows)))
+        self.lcc_current_derivative_rows = np.sort(np.concatenate((
+            self.lcc_current_rows, self.lcc_power_rows, self.lcc_margin_current_rows, self.lcc_margin_power_rows)))
+        self.lcc_angle_control_sign = np.zeros(len(self.lcc_indices))
+        self.lcc_angle_control_sign[self.lcc_firing_rows] = 1.0
+        self.lcc_angle_control_sign[self.lcc_extinction_rows] = -1.0
 
     def _set_branch_control_indices(self) -> None:
         """
@@ -1040,10 +1135,12 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         vsc_i_set = list()
         k_vsc_has_dc_n = list()
 
+        self.lcc_indices = np.where((self.nc.converter_data.active != 0)
+                                    & (self.nc.converter_data.lcc_mode != 0))[0]
         # VSC LOOP
         for k in range(self.nc.converter_data.nelm):
 
-            if self.nc.converter_data.active[k]:
+            if self.nc.converter_data.active[k] and self.nc.converter_data.lcc_mode[k] == 0:
 
                 if self.nc.converter_data.F_dcn[k] > -1:
                     k_vsc_has_dc_n.append(k)
@@ -1871,6 +1968,8 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         j = i + self.nc.hvdc_data.nelm
         k = j + len(self.u_cbr_m)
         l = k + len(self.u_cbr_tau)
+        m = l + len(self.lcc_indices)
+        n = m + len(self.lcc_indices)
 
         # update the vectors
         self.Va[self.i_u_va] = x[0:a]
@@ -1885,6 +1984,8 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         self.Qt_hvdc = x[i:j]
         self.m = x[j:k]
         self.tau = x[k:l]
+        self.lcc_alpha = x[l:m]
+        self.lcc_overlap = x[m:n]
 
     def var2x(self) -> Vec:
         """
@@ -1903,7 +2004,9 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
             self.Qf_hvdc,
             self.Qt_hvdc,
             self.m,
-            self.tau
+            self.tau,
+            self.lcc_alpha,
+            self.lcc_overlap
         ]
 
     def size(self) -> int:
@@ -1922,7 +2025,8 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
                 + self.nc.hvdc_data.nelm
                 + self.nc.hvdc_data.nelm
                 + len(self.u_cbr_m)
-                + len(self.u_cbr_tau))
+                + len(self.u_cbr_tau)
+                + 2 * len(self.lcc_indices))
 
     def compute_f(self, x: Vec, update_class_vars: bool = False) -> Vec:
         """
@@ -1948,6 +2052,8 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         j = i + nhvdc
         k = j + len(self.u_cbr_m)
         l = k + len(self.u_cbr_tau)
+        m = l + len(self.lcc_indices)
+        n = m + len(self.lcc_indices)
 
         # copy the sliceable vectors
         Vm_ = self.Vm.copy()
@@ -1972,6 +2078,8 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         Qt_hvdc_ = x[i:j]
         m_ = x[j:k]
         tau_ = x[k:l]
+        alpha_ = x[l:m]
+        overlap_ = x[m:n]
 
         # Controllable branches ----------------------------------------------------------------------------------------
         tm[1] = time.time()
@@ -2112,7 +2220,7 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
                     S_base=self.nc.Sbase
                 )
 
-        for vsc_i in self.u_vsc_pt:
+        for vsc_i in self.u_vsc_fault_pt:
             if (self.nc.converter_data.control1_int[vsc_i] == ConverterControlType.Fault1.idx()
                     and self.nc.converter_data.control2_int[vsc_i] == ConverterControlType.Fault2.idx()):
 
@@ -2121,11 +2229,25 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
                 Qt_ref_[vsc_i] = St_ref.imag
 
         T_vsc = self.nc.converter_data.T
+        vd = self.nc.converter_data
         It = np.sqrt(Pt_vsc_ * Pt_vsc_ + Qt_vsc_ * Qt_vsc_) / Vm_[T_vsc]
         It2 = It * It
-        PLoss_IEC = (self.nc.converter_data.alpha3 * It2
-                     + self.nc.converter_data.alpha2 * It
-                     + self.nc.converter_data.alpha1)
+        PLoss_IEC = (vd.alpha3 * It2
+                     + vd.alpha2 * It
+                     + vd.alpha1)
+        Ifp_vsc_ = np.zeros(self.nc.nconv, dtype=float)
+        if len(self.lcc_indices) > 0:
+            vdc_lcc = Vm_[vd.F[self.lcc_indices]] * np.cos(Va_[vd.F[self.lcc_indices]])
+            Ifp_vsc_[self.lcc_indices] = Pfp_vsc_[self.lcc_indices] / vdc_lcc
+            PLoss_IEC[self.lcc_indices] = (
+                2.0
+                * vd.lcc_bridges[self.lcc_indices]
+                * vd.lcc_resistance[self.lcc_indices]
+                * (Ifp_vsc_[self.lcc_indices] * self.nc.Sbase / self.nc.bus_data.Vnom[vd.F[self.lcc_indices]]) ** 2
+                / self.nc.Sbase
+            )
+        else:
+            pass
 
         loss_vsc = PLoss_IEC - Pt_vsc_ - Pfp_vsc_ - Pfn_vsc_
         St_vsc = make_complex(Pt_vsc_, Qt_vsc_)
@@ -2174,6 +2296,48 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
 
         dS = Scalc_ - Sbus
 
+        # LCC ----------------------------------------------------------------------------------------------------------
+        if len(self.lcc_indices) > 0:
+            lcc_bridge, lcc_overlap_residual, lcc_reactive_residual, lcc_control = calculate_lcc_residuals(
+                indices=self.lcc_indices,
+                positive_bus=vd.F,
+                negative_bus=vd.F_dcn,
+                ac_bus=vd.T,
+                voltage_base=self.nc.bus_data.Vnom,
+                modes=vd.lcc_mode,
+                poles=vd.lcc_pole,
+                setpoints=vd.lcc_setpoint,
+                ratios=vd.lcc_ratio,
+                taps=vd.lcc_tap,
+                reactance=vd.lcc_reactance,
+                resistance=vd.lcc_resistance,
+                bridges=vd.lcc_bridges,
+                sbase=self.nc.Sbase,
+                vm=Vm_,
+                va=Va_,
+                current=Ifp_vsc_,
+                reactive=Qt_vsc_,
+                alpha=alpha_,
+                overlap=overlap_,
+                original_order=self.lcc_original_order,
+                margins=vd.lcc_margin,
+                voltage_rows=self.lcc_voltage_rows,
+                current_rows=self.lcc_current_rows,
+                power_rows=self.lcc_power_rows,
+                firing_rows=self.lcc_firing_rows,
+                extinction_rows=self.lcc_extinction_rows,
+                margin_current_rows=self.lcc_margin_current_rows,
+                margin_power_rows=self.lcc_margin_power_rows,
+                control_source=self.lcc_control_source,
+                return_rows=self.lcc_return_rows,
+                source_return_rows=self.lcc_source_return_rows,
+            )
+        else:
+            lcc_bridge = np.zeros(0, dtype=float)
+            lcc_overlap_residual = np.zeros(0, dtype=float)
+            lcc_reactive_residual = np.zeros(0, dtype=float)
+            lcc_control = np.zeros(0, dtype=float)
+
         # compose the residuals vector ---------------------------------------------------------------------------------
         tm[6] = time.time()
 
@@ -2189,12 +2353,16 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
             Pt_cbr - self.cbr_pt_set,
             Qf_cbr - self.cbr_qf_set,
             Qt_cbr - self.cbr_qt_set,
-            Pt_ref_[self.u_vsc_pt] - Pt_vsc_[self.u_vsc_pt],
-            Qt_ref_[self.u_vsc_qt] - Qt_vsc_[self.u_vsc_qt]
+            Pt_ref_[self.u_vsc_fault_pt] - Pt_vsc_[self.u_vsc_fault_pt],
+            Qt_ref_[self.u_vsc_fault_qt] - Qt_vsc_[self.u_vsc_fault_qt],
+            lcc_bridge,
+            lcc_overlap_residual,
+            lcc_reactive_residual,
+            lcc_control,
         ]
 
         tm[7] = time.time()
-        for i in range(self.nc.nvsc):
+        for i in range(self.nc.nconv):
             It_i = np.sqrt(self.Pt_vsc[i] ** 2 + self.Qt_vsc[i] ** 2) / self.Vm[self.nc.converter_data.T[i]]
             Imax = self.nc.converter_data.rates[i] / self.nc.Sbase  # Assume 1.0 p.u. base voltage
 
@@ -2215,6 +2383,8 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
             self.Qt_hvdc = Qt_hvdc_
             self.m = m_
             self.tau = tau_
+            self.lcc_alpha = alpha_
+            self.lcc_overlap = overlap_
             self.Scalc = Scalc_
             self.adm = adm_
             self._f = f_
@@ -2391,7 +2561,7 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
                 When switching to current limiting, do not allow going back
                 """
 
-                for i in range(self.nc.nvsc):
+                for i in range(self.nc.nconv):
 
                     if self.nc.converter_data.fault_control_int[i] == ConverterFaultControlType.WECC_WT_Type_4B.idx():
 
@@ -2526,7 +2696,7 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
 
             # Check minimum AC voltage threshold for VSC disconnection
             n_disconnected_vscs = 0
-            for i in range(self.nc.nvsc):
+            for i in range(self.nc.nconv):
 
                 if self.nc.converter_data.active[i]:
 
@@ -2716,9 +2886,10 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         T_vsc = self.nc.converter_data.T
         F = self.nc.converter_data.F
         F_dcn = self.nc.converter_data.F_dcn
+        vd = self.nc.converter_data
         Pt_ref = self.Pt_vsc.copy()
         Qt_ref = self.Qt_vsc.copy()
-        for vsc_i in self.u_vsc_pt:
+        for vsc_i in self.u_vsc_fault_pt:
             if (self.nc.converter_data.control1_int[vsc_i] == ConverterControlType.Fault1.idx()
                     and self.nc.converter_data.control2_int[vsc_i] == ConverterControlType.Fault2.idx()):
 
@@ -2728,9 +2899,22 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
 
         It = np.sqrt(self.Pt_vsc * self.Pt_vsc + self.Qt_vsc * self.Qt_vsc) / self.Vm[T_vsc]
         It2 = It * It
-        PLoss_IEC = (self.nc.converter_data.alpha3 * It2
-                     + self.nc.converter_data.alpha2 * It
-                     + self.nc.converter_data.alpha1)
+        PLoss_IEC = (vd.alpha3 * It2
+                     + vd.alpha2 * It
+                     + vd.alpha1)
+        Ifp_vsc_ = np.zeros(self.nc.nconv, dtype=float)
+        if len(self.lcc_indices) > 0:
+            vdc_lcc = self.Vm[F[self.lcc_indices]] * np.cos(self.Va[F[self.lcc_indices]])
+            Ifp_vsc_[self.lcc_indices] = self.Pfp_vsc[self.lcc_indices] / vdc_lcc
+            PLoss_IEC[self.lcc_indices] = (
+                2.0
+                * vd.lcc_bridges[self.lcc_indices]
+                * vd.lcc_resistance[self.lcc_indices]
+                * (Ifp_vsc_[self.lcc_indices] * self.nc.Sbase / self.nc.bus_data.Vnom[F[self.lcc_indices]]) ** 2
+                / self.nc.Sbase
+            )
+        else:
+            pass
 
         loss_vsc = PLoss_IEC - self.Pt_vsc - self.Pfp_vsc - self.Pfn_vsc
         balance_vsc = (self.Pfp_vsc[self.k_vsc_has_dc_n] * self.Vm[F_dcn[self.k_vsc_has_dc_n]] +
@@ -2774,6 +2958,48 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
 
         dS = self.Scalc - Sbus
 
+        # LCC ----------------------------------------------------------------------------------------------------------
+        if len(self.lcc_indices) > 0:
+            lcc_bridge, lcc_overlap_residual, lcc_reactive_residual, lcc_control = calculate_lcc_residuals(
+                indices=self.lcc_indices,
+                positive_bus=vd.F,
+                negative_bus=vd.F_dcn,
+                ac_bus=vd.T,
+                voltage_base=self.nc.bus_data.Vnom,
+                modes=vd.lcc_mode,
+                poles=vd.lcc_pole,
+                setpoints=vd.lcc_setpoint,
+                ratios=vd.lcc_ratio,
+                taps=vd.lcc_tap,
+                reactance=vd.lcc_reactance,
+                resistance=vd.lcc_resistance,
+                bridges=vd.lcc_bridges,
+                sbase=self.nc.Sbase,
+                vm=self.Vm,
+                va=self.Va,
+                current=Ifp_vsc_,
+                reactive=self.Qt_vsc,
+                alpha=self.lcc_alpha,
+                overlap=self.lcc_overlap,
+                original_order=self.lcc_original_order,
+                margins=vd.lcc_margin,
+                voltage_rows=self.lcc_voltage_rows,
+                current_rows=self.lcc_current_rows,
+                power_rows=self.lcc_power_rows,
+                firing_rows=self.lcc_firing_rows,
+                extinction_rows=self.lcc_extinction_rows,
+                margin_current_rows=self.lcc_margin_current_rows,
+                margin_power_rows=self.lcc_margin_power_rows,
+                control_source=self.lcc_control_source,
+                return_rows=self.lcc_return_rows,
+                source_return_rows=self.lcc_source_return_rows,
+            )
+        else:
+            lcc_bridge = np.zeros(0, dtype=float)
+            lcc_overlap_residual = np.zeros(0, dtype=float)
+            lcc_reactive_residual = np.zeros(0, dtype=float)
+            lcc_control = np.zeros(0, dtype=float)
+
         # compose the residuals vector ---------------------------------------------------------------------------------
         self._f = np.r_[
             dS[self.i_k_p].real,
@@ -2787,8 +3013,12 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
             Pt_cbr - self.cbr_pt_set,
             Qf_cbr - self.cbr_qf_set,
             Qt_cbr - self.cbr_qt_set,
-            Pt_ref[self.u_vsc_pt] - self.Pt_vsc[self.u_vsc_pt],
-            Qt_ref[self.u_vsc_qt] - self.Qt_vsc[self.u_vsc_qt]
+            Pt_ref[self.u_vsc_fault_pt] - self.Pt_vsc[self.u_vsc_fault_pt],
+            Qt_ref[self.u_vsc_fault_qt] - self.Qt_vsc[self.u_vsc_fault_qt],
+            lcc_bridge,
+            lcc_overlap_residual,
+            lcc_reactive_residual,
+            lcc_control,
         ]
 
         return self._f
@@ -2812,18 +3042,22 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         network = mat_to_scipy(self._network_jacobian())
         n_va = len(self.i_u_va)
         n_vm = len(self.i_u_vm)
-        n_pt = len(self.u_vsc_pt)
-        n_qt = len(self.u_vsc_qt)
-        pt_offset = n_va + n_vm + len(self.u_vsc_pfp) + len(self.u_vsc_pfn)
-        qt_offset = pt_offset + n_pt
+        n_pfp = len(self.u_vsc_pfp)
+        n_pfn = len(self.u_vsc_pfn)
+        n_pt_all = len(self.u_vsc_pt)
+        n_pt = len(self.u_vsc_fault_pt)
+        n_qt = len(self.u_vsc_fault_qt)
+        pfp_offset = n_va + n_vm
+        pt_offset = pfp_offset + n_pfp + n_pfn
+        qt_offset = pt_offset + n_pt_all
         vm_lookup = np.full(self.nc.nbus, -1, dtype=int)
         vm_lookup[self.i_u_vm] = np.arange(n_vm)
         va_lookup = np.full(self.nc.nbus, -1, dtype=int)
         va_lookup[self.i_u_va] = np.arange(n_va)
-        dref_dvm = np.zeros(self.nc.nvsc, dtype=complex)
-        dref_dva = np.zeros(self.nc.nvsc, dtype=complex)
+        dref_dvm = np.zeros(self.nc.nconv, dtype=complex)
+        dref_dva = np.zeros(self.nc.nconv, dtype=complex)
         h = 1e-7
-        for vsc_i in self.u_vsc_pt:
+        for vsc_i in self.u_vsc_fault_pt:
             bus = self.nc.converter_data.T[vsc_i]
             direction = np.exp(1j * self.Va[bus])
             voltage = self.Vm[bus] * direction
@@ -2834,7 +3068,7 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
             dref_dva[vsc_i] = (ref_va - ref) / h
 
         controls = lil_matrix((n_pt + n_qt, network.shape[1]), dtype=float)
-        for row, vsc_i in enumerate(self.u_vsc_pt):
+        for row, vsc_i in enumerate(self.u_vsc_fault_pt):
             bus = self.nc.converter_data.T[vsc_i]
             col = vm_lookup[bus]
             if col >= 0:
@@ -2843,7 +3077,7 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
             if col >= 0:
                 controls[row, col] = dref_dva[vsc_i].real
             controls[row, pt_offset + row] = -1.0
-        for row, vsc_i in enumerate(self.u_vsc_qt):
+        for row, vsc_i in enumerate(self.u_vsc_fault_qt):
             bus = self.nc.converter_data.T[vsc_i]
             col = vm_lookup[bus]
             if col >= 0:
@@ -2867,7 +3101,111 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
                     correction[len(self.i_k_p) + row, n_va + col] = -dq[bus]
             network = network + correction.tocsc()
 
-        return scipy_to_mat(vstack((network, controls.tocsc()), format="csc"))
+        if len(self.lcc_indices) > 0:
+            vd = self.nc.converter_data
+            vdc_lcc = self.Vm[vd.F[self.lcc_indices]] * np.cos(self.Va[vd.F[self.lcc_indices]])
+            ifp_all = np.zeros(self.nc.nconv, dtype=float)
+            ifp_all[self.lcc_indices] = self.Pfp_vsc[self.lcc_indices] / vdc_lcc
+
+            # Add LCC copper-loss derivatives w.r.t. Pfp and Vm[F] to the loss_vsc block.
+            loss_row_offset = len(self.i_k_p) + len(self.i_k_q)
+            loss_corr = lil_matrix(network.shape, dtype=float)
+            for k_lcc, lcc_idx in enumerate(self.lcc_indices):
+                f_bus = vd.F[lcc_idx]
+                c_lcc = 2.0 * vd.lcc_bridges[lcc_idx] * vd.lcc_resistance[lcc_idx] * (
+                    self.nc.Sbase / self.nc.bus_data.Vnom[f_bus]
+                ) ** 2 / self.nc.Sbase
+                pfp_col = int(self.lcc_current_columns[lcc_idx])
+                if pfp_col >= 0:
+                    loss_corr[loss_row_offset + lcc_idx, pfp_offset + pfp_col] = (
+                        2.0 * c_lcc * ifp_all[lcc_idx] / vdc_lcc[k_lcc]
+                    )
+                else:
+                    pass
+                vm_col = vm_lookup[f_bus]
+                if vm_col >= 0:
+                    loss_corr[loss_row_offset + lcc_idx, n_va + vm_col] = (
+                        -2.0 * c_lcc * (ifp_all[lcc_idx] ** 2) / self.Vm[f_bus]
+                    )
+                else:
+                    pass
+            network = network + loss_corr.tocsc()
+
+            top_left = vstack((network, controls.tocsc()), format="csc")
+
+            dvm = mat_to_scipy(deriv.dLcc_dVm_csc(
+                self.lcc_indices, vd.F, vd.F_dcn, vd.T, self.nc.bus_data.Vnom, vd.lcc_mode, vd.lcc_pole,
+                vd.lcc_ratio, vd.lcc_tap, vd.lcc_reactance, vd.lcc_bridges, self.nc.Sbase,
+                self.Vm, self.Va, ifp_all, self.lcc_alpha, self.lcc_overlap, self.lcc_vm_columns,
+                n_vm, self.lcc_voltage_derivative_rows, self.lcc_control_source,
+                self.lcc_effective_control, LccControlType.DcVoltage.idx(),
+            )).tolil()
+            difp = mat_to_scipy(deriv.dLcc_dIfp_csc(
+                self.lcc_indices, vd.F, vd.F_dcn, vd.T, self.nc.bus_data.Vnom, vd.lcc_mode, vd.lcc_pole,
+                vd.lcc_ratio, vd.lcc_tap, vd.lcc_reactance, vd.lcc_resistance,
+                vd.lcc_bridges, self.nc.Sbase, self.Vm, self.Va, self.lcc_current_columns,
+                n_pfp, self.lcc_current_derivative_rows, self.lcc_control_source,
+                self.lcc_effective_control, LccControlType.DcCurrent.idx(),
+            )).tolil()
+
+            # Apply chain rule from Ifp_lcc = Pfp_lcc / (Vm[F] * cos(Va[F])) to Pfp and Vm[F].
+            difp_csc = difp.tocsc()
+            dvm_lil = dvm.tolil()
+            pfp_scale = np.ones(n_pfp, dtype=float)
+            for k_lcc, lcc_idx in enumerate(self.lcc_indices):
+                pfp_col = int(self.lcc_current_columns[lcc_idx])
+                if pfp_col >= 0:
+                    col_vals = difp_csc[:, pfp_col].toarray().ravel()
+                    pfp_scale[pfp_col] = 1.0 / vdc_lcc[k_lcc]
+                    f_bus = vd.F[lcc_idx]
+                    vm_col = int(vm_lookup[f_bus])
+                    if vm_col >= 0:
+                        factor = ifp_all[lcc_idx] / self.Vm[f_bus]
+                        for row_i in range(4 * len(self.lcc_indices)):
+                            if col_vals[row_i] != 0.0:
+                                dvm_lil[row_i, vm_col] = dvm_lil[row_i, vm_col] - col_vals[row_i] * factor
+                            else:
+                                pass
+                    else:
+                        pass
+                else:
+                    pass
+            difp = difp_csc.dot(diags(pfp_scale, format="csc"))
+            dvm = dvm_lil.tocsc()
+
+            dqt = mat_to_scipy(deriv.dLcc_dQt_csc(
+                self.lcc_indices, self.lcc_reactive_columns, len(self.u_vsc_qt)
+            ))
+            dalpha = mat_to_scipy(deriv.dLcc_dAlpha_csc(
+                self.lcc_indices, vd.T, vd.F, self.nc.bus_data.Vnom, vd.lcc_ratio,
+                vd.lcc_tap, vd.lcc_reactance, vd.lcc_bridges, self.nc.Sbase, self.Vm,
+                self.lcc_alpha, self.lcc_overlap, self.lcc_angle_control_sign,
+            ))
+            doverlap = mat_to_scipy(deriv.dLcc_dOverlap_csc(
+                self.lcc_indices, vd.T, self.nc.bus_data.Vnom, vd.lcc_ratio, vd.lcc_tap,
+                vd.lcc_reactance, vd.lcc_bridges, self.nc.Sbase, self.Vm, self.lcc_alpha,
+                self.lcc_overlap, self.lcc_angle_control_sign,
+            ))
+
+            n_lcc_rows = 4 * len(self.lcc_indices)
+            remaining = top_left.shape[1] - n_va - n_vm - n_pfp - n_pfn - n_pt_all - len(self.u_vsc_qt)
+            lower_left = hstack([
+                csc_matrix((n_lcc_rows, n_va), dtype=float),
+                dvm.tocsc(),
+                difp.tocsc(),
+                csc_matrix((n_lcc_rows, n_pfn + n_pt_all), dtype=float),
+                dqt,
+                csc_matrix((n_lcc_rows, remaining), dtype=float),
+            ], format="csc")
+            lower_right = hstack([dalpha, doverlap], format="csc")
+            top_right = csc_matrix((top_left.shape[0], 2 * len(self.lcc_indices)), dtype=float)
+            full_jac = vstack([
+                hstack([top_left, top_right], format="csc"),
+                hstack([lower_left, lower_right], format="csc"),
+            ], format="csc")
+            return scipy_to_mat(full_jac)
+        else:
+            return scipy_to_mat(vstack((network, controls.tocsc()), format="csc"))
 
     def _finite_difference_sparsity(self) -> CSC:
         """Build the complete structural pattern of the SC residual.
@@ -2958,6 +3296,16 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
 
         assert isspmatrix_csc(self.adm.Ybus)
 
+        alpha1_sc = self.nc.converter_data.alpha1.copy()
+        alpha2_sc = self.nc.converter_data.alpha2.copy()
+        alpha3_sc = self.nc.converter_data.alpha3.copy()
+        if len(self.lcc_indices) > 0:
+            alpha1_sc[self.lcc_indices] = 0.0
+            alpha2_sc[self.lcc_indices] = 0.0
+            alpha3_sc[self.lcc_indices] = 0.0
+        else:
+            pass
+
         J_sym = adv_jacobian(
             nbus=self.nc.nbus,
             nbr=self.nc.nbr,
@@ -2997,9 +3345,9 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
             k_vsc_imax=self.k_vsc_i,
 
             # VSC Params
-            alpha1=self.nc.converter_data.alpha1,
-            alpha2=self.nc.converter_data.alpha2,
-            alpha3=self.nc.converter_data.alpha3,
+            alpha1=alpha1_sc,
+            alpha2=alpha2_sc,
+            alpha3=alpha3_sc,
 
             # HVDC Params
             hvdc_r=hvdc_r_pu,
@@ -3054,6 +3402,8 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
 
         cols += [f'dm_{i}' for i in self.u_cbr_m]
         cols += [f'dtau_{i}' for i in self.u_cbr_tau]
+        cols += [f'dalpha_lcc_{i}' for i in self.lcc_indices]
+        cols += [f'doverlap_lcc_{i}' for i in self.lcc_indices]
 
         return cols
 
@@ -3075,8 +3425,12 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         rows += [f'dPt_{i}' for i in self.k_cbr_pt]
         rows += [f'dQf_{i}' for i in self.k_cbr_qf]
         rows += [f'dQt_{i}' for i in self.k_cbr_qt]
-        rows += [f'dPt_ref_vsc_{i}' for i in self.u_vsc_pt]
-        rows += [f'dQt_ref_vsc_{i}' for i in self.u_vsc_qt]
+        rows += [f'dPt_ref_vsc_{i}' for i in self.u_vsc_fault_pt]
+        rows += [f'dQt_ref_vsc_{i}' for i in self.u_vsc_fault_qt]
+        rows += [f'voltage_lcc_{i}' for i in self.lcc_indices]
+        rows += [f'overlap_lcc_{i}' for i in self.lcc_indices]
+        rows += [f'reactive_lcc_{i}' for i in self.lcc_indices]
+        rows += [f'control_lcc_{i}' for i in self.lcc_indices]
 
         return rows
 
@@ -3136,7 +3490,7 @@ class PfAcDcWithNegativePolesSc(PfFormulationTemplate):
         )
         dS = Scalc_passive + Scalc_active - Sbus_load
         T_vsc = self.nc.converter_data.T
-        for i in range(self.nc.nvsc):
+        for i in range(self.nc.nconv):
             self.Pt_vsc[i] -= dS[T_vsc[i]].real
             self.Qt_vsc[i] -= dS[T_vsc[i]].imag
 

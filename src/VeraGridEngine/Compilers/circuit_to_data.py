@@ -3269,7 +3269,6 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
                                  fill_gep: bool = False,
                                  fill_three_phase: bool = False,
                                  consider_grounded_buses: bool = False,
-                                 allow_lcc: bool = False,
                                  logger: Logger = Logger()) -> NumericalCircuit:
     """
     Compile a NumericalCircuit from a MultiCircuit
@@ -3288,16 +3287,9 @@ def compile_numerical_circuit_at(circuit: MultiCircuit,
     :param fill_gep: fill generation expansion planning parameters?
     :param fill_three_phase: Populate three-phase device and coupling data.
     :param consider_grounded_buses: Consider the is_grounded bus state
-    :param allow_lcc: Compile LCCs for a solver that implements their equations.
     :param logger: Logger instance
     :return: NumericalCircuit instance
     """
-
-    # An incomplete numerical model must never silently omit an active converter.
-    if circuit.lcc_devices and not allow_lcc:
-        raise NotImplementedError("LCC power-flow compilation is not implemented yet")
-    else:
-        pass
 
     # if any valid time index is specified, then the data is compiled from the time series
     time_series = t_idx is not None

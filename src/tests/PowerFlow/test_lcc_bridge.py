@@ -247,7 +247,7 @@ def test_lcc_shared_bus_topology_index(extra_branch: bool, extra_converter: bool
         grid.add_lcc(LCC(bus_from=dc, bus_to=ac))
     else:
         pass
-    nc = compile_numerical_circuit_at(grid, allow_lcc=True)
+    nc = compile_numerical_circuit_at(grid)
     maximum, minimum = nc.get_reactive_power_limits()
     problem: PfAcDcWithNegativePoles = PfAcDcWithNegativePoles(
         V0=nc.bus_data.Vbus.copy(), S0=nc.get_power_injections_pu(), I0=nc.get_current_injections_pu(),
@@ -292,7 +292,7 @@ def test_lcc_margin_exhaustion_transfers_voltage_control(pole: LccPole, control:
         assert -result.Pfp_vsc[0] == pytest.approx(160.0, abs=1e-3)
         assert result.Pfp_vsc[1] == pytest.approx(160.0, abs=1e-3)
     if pole == LccPole.Positive:
-        nc = compile_numerical_circuit_at(grid, allow_lcc=True, use_stored_guess=True)
+        nc = compile_numerical_circuit_at(grid, use_stored_guess=True)
         maximum, minimum = nc.get_reactive_power_limits()
         problem = PfAcDcWithNegativePoles(V0=nc.bus_data.Vbus.copy(), S0=nc.get_power_injections_pu(),
                                            I0=nc.get_current_injections_pu(), Y0=-nc.get_admittance_injections_pu(),
@@ -357,7 +357,7 @@ def test_lcc_shared_bus_margin_control_exchange(pole: LccPole, weak_control: Lcc
         assert -result.Pfp_vsc[1] == pytest.approx(50.0, abs=1e-3)
     assert result.Pfp_vsc[2] == pytest.approx(-result.Pfp_vsc[0] - result.Pfp_vsc[1], abs=1e-3)
     if pole == LccPole.Positive:
-        nc = compile_numerical_circuit_at(grid, allow_lcc=True, use_stored_guess=True)
+        nc = compile_numerical_circuit_at(grid, use_stored_guess=True)
         maximum, minimum = nc.get_reactive_power_limits()
         problem = PfAcDcWithNegativePoles(V0=nc.bus_data.Vbus.copy(), S0=nc.get_power_injections_pu(),
                                            I0=nc.get_current_injections_pu(), Y0=-nc.get_admittance_injections_pu(),
@@ -510,7 +510,7 @@ def test_lcc_undervoltage_switch_uses_stored_start() -> None:
     grid.add_lcc(LCC(bus_from=dc, bus_to=ac, dc_control_group="link", dc_mode_switch_voltage=450.0,
                      dc_scheduled_voltage=500.0, operating_mode=LccOperatingMode.Inverter,
                      lcc_control=LccControlType.DcVoltage, control_setpoint=500.0))
-    nc = compile_numerical_circuit_at(grid, allow_lcc=True)
+    nc = compile_numerical_circuit_at(grid)
     initial: np.ndarray = nc.bus_data.Vbus.copy()
     initial[nc.converter_data.F[1]] = 0.8 + 0.0j
     maximum, minimum = nc.get_reactive_power_limits()
@@ -558,7 +558,7 @@ def test_invalid_lcc_parameters_are_rejected(case: int) -> None:
         else:
             station = LCC(bus_from=dc, bus_to=ac, control_setpoint=float("nan"))
         circuit.add_lcc(station)
-        compile_numerical_circuit_at(circuit, allow_lcc=True)
+        compile_numerical_circuit_at(circuit)
 
 
 @pytest.mark.parametrize("batch,delete_associated", [(False, False), (False, True), (True, False), (True, True)])
@@ -625,7 +625,7 @@ def test_lcc_station_persistence(tmp_path: Path) -> None:
     assert valid and objects[loaded.idtag] is loaded
     assert restored.get_branch_number(add_vsc=True) == 1
     assert restored.get_elements_by_type(DeviceType.LccDevice) == [loaded]
-    data: ConverterData = compile_numerical_circuit_at(restored, allow_lcc=True).converter_data
+    data: ConverterData = compile_numerical_circuit_at(restored).converter_data
     assert data.lcc_mode[0] == LccOperatingMode.Inverter.idx()
     assert data.lcc_control[0] == LccControlType.DcVoltage.idx()
     assert data.lcc_bridges[0] == 4 and data.lcc_reactance[0] == 19.0
@@ -637,10 +637,8 @@ def test_lcc_station_persistence(tmp_path: Path) -> None:
     assert copied.lcc_participation[0] == sliced.lcc_participation[0] == 1.5
     assert copied.lcc_margin[0] == sliced.lcc_margin[0] == 0.2
     assert sliced.F[0] == data.F[0] and sliced.T[0] == data.T[0]
-    with pytest.raises(NotImplementedError, match="LCC power-flow"):
-        compile_numerical_circuit_at(restored)
-    compiled = compile_numerical_circuit_at(restored, allow_lcc=True)
-    assert compiled.nvsc == 1 and compiled.converter_data.lcc_mode[0] == LccOperatingMode.Inverter.idx()
+    compiled = compile_numerical_circuit_at(restored)
+    assert compiled.nconv == 1 and compiled.converter_data.lcc_mode[0] == LccOperatingMode.Inverter.idx()
     assert compiled.converter_data.lcc_bridges[0] == 4
     restored.delete_element(loaded)
     assert restored.get_lcc_number() == 0
@@ -658,7 +656,7 @@ def test_mixed_converter_compilation() -> None:
     lcc = LCC(bus_from=dc, bus_to=ac, name="LCC", commutation_reactance=12.0, bridges=2)
     circuit.add_vsc(vsc)
     circuit.add_lcc(lcc)
-    numerical = compile_numerical_circuit_at(circuit, allow_lcc=True)
+    numerical = compile_numerical_circuit_at(circuit)
     data: ConverterData = numerical.converter_data
     assert list(data.names) == ["VSC", "LCC"]
     assert list(data.lcc_mode) == [0, 1]
@@ -714,7 +712,7 @@ def test_linear_opf_recycles_lcc_power_into_power_flow() -> None:
     opf_lcc = opf.results.mdl(ResultTypes.LccPowerFromPositive)
     assert opf_lcc.idx_device_type == DeviceType.LccDevice
     np.testing.assert_allclose(opf_lcc.data_c[:, 0], [-100.0, 100.0], atol=1e-5)
-    numerical = compile_numerical_circuit_at(grid, allow_lcc=True, consider_grounded_buses=True,
+    numerical = compile_numerical_circuit_at(grid, consider_grounded_buses=True,
                                               opf_results=opf.results)
     assert numerical.converter_data.lcc_control[0] == LccControlType.DcPower.idx()
     assert numerical.converter_data.lcc_setpoint[0] == pytest.approx(100.0)
@@ -732,8 +730,8 @@ def test_linear_opf_recycles_lcc_power_into_power_flow() -> None:
     opf_lcc_ts = opf_ts.results.mdl(ResultTypes.LccPowerFromPositive)
     assert opf_lcc_ts.cols_device_type == DeviceType.LccDevice
     np.testing.assert_allclose(opf_lcc_ts.data_c, [[-120.0, 120.0], [-80.0, 80.0]])
-    later = compile_numerical_circuit_at(grid, t_idx=2, allow_lcc=True, opf_results=opf_ts.results)
-    earlier = compile_numerical_circuit_at(grid, t_idx=0, allow_lcc=True, opf_results=opf_ts.results)
+    later = compile_numerical_circuit_at(grid, t_idx=2, opf_results=opf_ts.results)
+    earlier = compile_numerical_circuit_at(grid, t_idx=0, opf_results=opf_ts.results)
     assert later.converter_data.lcc_setpoint[0] == pytest.approx(120.0)
     assert earlier.converter_data.lcc_setpoint[0] == pytest.approx(80.0)
 
@@ -761,7 +759,7 @@ def test_lcc_example_projects(filename: str, bridges: int, lcc_count: int, vsc_c
         for converter in converter_list:
             assert converter.bus_from is not None and converter.bus_to is not None and converter.bus_dc_n is not None
             assert circuit.diagrams[0].query_point(converter) is not None
-    numerical = compile_numerical_circuit_at(circuit, allow_lcc=True, consider_grounded_buses=True)
+    numerical = compile_numerical_circuit_at(circuit, consider_grounded_buses=True)
     assert len(numerical.converter_data) == lcc_count + vsc_count
     results = gce.power_flow(circuit, gce.PowerFlowOptions(solver_type=SolverType.NR, control_q=False,
                                                           retry_with_other_methods=False, max_iter=50))
@@ -915,7 +913,16 @@ def test_two_station_dc_link() -> None:
     np.testing.assert_allclose(negative_residual, 0.0, atol=1e-8)
 
 
-@pytest.mark.parametrize("control", list(LccControlType))
+@pytest.mark.parametrize(
+    "control",
+    [
+        LccControlType.DcVoltage,
+        LccControlType.DcCurrent,
+        LccControlType.DcPower,
+        LccControlType.FiringAngle,
+        LccControlType.ExtinctionAngle,
+    ],
+)
 @pytest.mark.parametrize("pole", [1, -1])
 @pytest.mark.parametrize("mode", [1, -1])
 def test_lcc_return_bus_csc_jacobian(control: LccControlType, pole: int, mode: int) -> None:
@@ -979,7 +986,7 @@ def test_unified_lcc_jacobian() -> None:
     grid.add_lcc(LCC(bus_from=dc2, bus_to=ac2, commutation_reactance=12.0,
                          commutation_resistance=1.0, operating_mode=LccOperatingMode.Inverter,
                          lcc_control=LccControlType.DcVoltage, control_setpoint=500.0))
-    nc = compile_numerical_circuit_at(grid, allow_lcc=True)
+    nc = compile_numerical_circuit_at(grid)
     nc.bus_data.is_vm_controlled[nc.bus_data.is_dc.astype(bool)] = False
     nc.bus_data.Vbus[:] = 1.0 + 0.0j
     maximum, minimum = nc.get_reactive_power_limits()
@@ -1038,7 +1045,7 @@ def test_lcc_meshed_three_terminal_network(pole: LccPole) -> None:
                      dc_control_group="mesh", dc_scheduled_voltage=500.0, operating_mode=LccOperatingMode.Inverter,
                      lcc_control=LccControlType.DcVoltage,
                      control_setpoint=-500.0 if pole == LccPole.Negative else 500.0))
-    nc = compile_numerical_circuit_at(grid, allow_lcc=True, use_stored_guess=True)
+    nc = compile_numerical_circuit_at(grid, use_stored_guess=True)
     maximum, minimum = nc.get_reactive_power_limits()
     problem: PfAcDcWithNegativePoles = PfAcDcWithNegativePoles(
         V0=nc.bus_data.Vbus.copy(), S0=nc.get_power_injections_pu(), I0=nc.get_current_injections_pu(),
@@ -1092,7 +1099,7 @@ def test_lcc_meshed_rectifier_margin_exchange(pole: LccPole, control: LccControl
                      dc_control_group="mesh", dc_scheduled_voltage=500.0, operating_mode=LccOperatingMode.Inverter,
                      lcc_control=LccControlType.DcVoltage,
                      control_setpoint=-500.0 if pole == LccPole.Negative else 500.0))
-    nc = compile_numerical_circuit_at(grid, allow_lcc=True, use_stored_guess=True)
+    nc = compile_numerical_circuit_at(grid, use_stored_guess=True)
     maximum, minimum = nc.get_reactive_power_limits()
     problem: PfAcDcWithNegativePoles = PfAcDcWithNegativePoles(
         V0=nc.bus_data.Vbus.copy(), S0=nc.get_power_injections_pu(), I0=nc.get_current_injections_pu(),

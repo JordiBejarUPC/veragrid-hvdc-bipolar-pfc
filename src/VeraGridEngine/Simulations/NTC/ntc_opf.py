@@ -27,7 +27,7 @@ from VeraGridEngine.DataStructures.converter_data import ConverterData
 from VeraGridEngine.DataStructures.bus_data import BusData
 from VeraGridEngine.basic_structures import Logger, Vec, IntVec, BoolVec, CxMat, Mat, ObjVec
 from VeraGridEngine.Utils.MIP.selected_interface import LpExp, LpVar, LpModel, join, get_model_instance, is_infeasible
-from VeraGridEngine.enumerations import TapPhaseControl, HvdcControlType, AvailableTransferMode, ConverterControlType
+from VeraGridEngine.enumerations import TapPhaseControl, HvdcControlType, AvailableTransferMode, ConverterControlType, LccControlType
 from scipy.sparse import csc_matrix, coo_matrix
 from VeraGridEngine.Simulations.LinearFactors.linear_analysis import (LinearAnalysis, LinearMultiContingencies,
                                                                       LinearMultiContingency)
@@ -2725,7 +2725,59 @@ def add_linear_vsc_formulation(t_idx: int,
 
         if vsc_data_t.active[m]:
 
-            if (vsc_data_t.control1_int[m] == ConverterControlType.Pdc_angle_droop.idx() and
+            if vsc_data_t.lcc_mode[m] != 0:
+                if vsc_data_t.lcc_control[m] == LccControlType.DcPowerAngleDroop.idx():
+                    P0 = vsc_data_t.lcc_setpoint[m] / Sbase
+                    droop = vsc_data_t.control1_val[m] * 57.295779513 / Sbase
+                    if control_bus_idx == -1:
+                        logger.add_error(
+                            msg="LCC angle droop without an angle-droop reference bus: "
+                                "set 'control1_dev' to the AC bus at the other end of the DC link. "
+                                "The converter is held at its P set-point instead.",
+                            device=str(vsc_data_t.names[m]),
+                        )
+                        vsc_vars.flows[t_idx, m] = P0
+                    elif saturate:
+                        vsc_vars.flows[t_idx, m] = pmode3_formulation(
+                            prob=prob, t_idx=t_idx, m=m, rate=sat_rates[m] / Sbase,
+                            P0=P0, droop=droop,
+                            theta_f=bus_vars.Va[t_idx, control_bus_idx], theta_t=bus_vars.Va[t_idx, to],
+                            base_name="vsc",
+                            angle_range=(bus_vars.angle_min[control_bus_idx] - bus_vars.angle_max[to],
+                                         bus_vars.angle_max[control_bus_idx] - bus_vars.angle_min[to]),
+                        )
+                    else:
+                        vsc_vars.flows[t_idx, m] = prob.add_var(
+                            lb=-sat_rates[m] / Sbase,
+                            ub=sat_rates[m] / Sbase,
+                            name=join("vsc_flow_", [t_idx, m], "_"),
+                        )
+                        prob.add_cst(
+                            cst=vsc_vars.flows[t_idx, m] == P0 + droop * (
+                                    bus_vars.Va[t_idx, control_bus_idx] - bus_vars.Va[t_idx, to]),
+                            name=join("vsc_flow_cst_", [t_idx, m], "_"),
+                        )
+                elif vsc_data_t.lcc_control[m] == LccControlType.DcVoltage.idx():
+                    val = vsc_data_t.lcc_setpoint[m]
+                    if val == 0:
+                        val = 1.0
+                    else:
+                        pass
+                    prob.set_var_bounds(var=bus_vars.Vm[t_idx, fr], lb=val, ub=val)
+                    any_dc_slack = True
+                    vsc_vars.flows[t_idx, m] = prob.add_var(
+                        lb=-vsc_data_t.rates[m] / Sbase,
+                        ub=vsc_data_t.rates[m] / Sbase,
+                        name=join("vsc_flow_", [t_idx, m], "_"),
+                    )
+                else:
+                    vsc_vars.flows[t_idx, m] = prob.add_var(
+                        lb=-vsc_data_t.rates[m] / Sbase,
+                        ub=vsc_data_t.rates[m] / Sbase,
+                        name=join("vsc_flow_", [t_idx, m], "_"),
+                    )
+
+            elif (vsc_data_t.control1_int[m] == ConverterControlType.Pdc_angle_droop.idx() and
                     vsc_data_t.control2_int[m] == ConverterControlType.Pac.idx()):  # P-MODE 3
 
                 # set the flow based on the angular difference

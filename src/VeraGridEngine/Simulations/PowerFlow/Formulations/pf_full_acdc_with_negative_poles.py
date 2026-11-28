@@ -3550,7 +3550,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 When switching to current limiting, do not allow going back
                 """
 
-                for i in range(self.nc.nvsc):
+                for i in range(self.nc.nconv):
 
                     It_i = np.sqrt(self.Pt_vsc[i] ** 2 + self.Qt_vsc[i] ** 2) / self.Vm[self.nc.converter_data.T[i]]
                     Imax = self.nc.converter_data.rates[i] / self.nc.Sbase  # Assume 1.0 p.u. base voltage
@@ -3678,7 +3678,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
             # Check minimum AC voltage threshold for VSC disconnection
             n_disconnected_vscs = 0
-            for i in range(self.nc.nvsc):
+            for i in range(self.nc.nconv):
 
                 if self.nc.converter_data.active[i] and self.nc.converter_data.lcc_mode[i] == 0:
 

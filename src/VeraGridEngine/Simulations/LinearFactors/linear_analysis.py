@@ -396,7 +396,7 @@ def make_acdc_ptdf(nc: NumericalCircuit,
     # Fake impedances for converters.
     # Set-point devices get a small coupling that only keeps the AC-DC topology visible
     # In the NTC the free mode has to have a higher or equal NTC than the Pmode3
-    for k in range(nc.nvsc):
+    for k in range(nc.nconv):
         f = nc.converter_data.F[k]
         t = nc.converter_data.T[k]
 

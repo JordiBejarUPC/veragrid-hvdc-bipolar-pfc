@@ -87,7 +87,7 @@ def compare_atlas_with_numerical_circuit(
         and np.max(np.abs(admittance_injections), initial=0.0) <= 1.0e-14
     )
     classical_network: bool = bool(
-        numerical_circuit.nvsc == 0
+        numerical_circuit.nconv == 0
         and numerical_circuit.nhvdc == 0
         and not numerical_circuit.active_branch_data.any_pf_control
     )
@@ -368,7 +368,7 @@ class VeraGridPowerFlowAtlasBuilder:
             and np.max(np.abs(admittance_injections), initial=0.0) <= 1.0e-14
         )
         classical_network: bool = bool(
-            self._numerical_circuit.nvsc == 0
+            self._numerical_circuit.nconv == 0
             and self._numerical_circuit.nhvdc == 0
             and not self._numerical_circuit.active_branch_data.any_pf_control
         )
@@ -712,7 +712,7 @@ class VeraGridPowerFlowAtlasEngine:
             and np.max(np.abs(admittance_injections), initial=0.0) <= 1.0e-14
         )
         classical_network: bool = bool(
-            self._numerical_circuit.nvsc == 0
+            self._numerical_circuit.nconv == 0
             and self._numerical_circuit.nhvdc == 0
             and not self._numerical_circuit.active_branch_data.any_pf_control
         )

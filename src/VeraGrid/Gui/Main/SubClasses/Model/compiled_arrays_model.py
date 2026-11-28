@@ -146,13 +146,12 @@ class CompiledArraysModule:
                 control_remote_voltage=control_remote_voltage,
                 fill_gep=fill_gep,
                 fill_three_phase=fill_three_phase,
-                allow_lcc=True,
             )
             self.islands = nc.split_into_islands()
 
         else:
             # fallback to VeraGrid
-            nc = compile_numerical_circuit_at(self.grid, scn_idx=scn_idx, allow_lcc=True)
+            nc = compile_numerical_circuit_at(self.grid, scn_idx=scn_idx)
             self.islands = nc.split_into_islands()
 
     def get_structure(self, idx: int, structure_type: str) -> pd.DataFrame:

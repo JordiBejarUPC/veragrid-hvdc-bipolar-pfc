@@ -428,7 +428,7 @@ class NumericalCircuit:
         "nbatt",
         "nshunt",
         "nhvdc",
-        "nvsc",
+        "nconv",
         "nfluidnode",
         "nfluidturbine",
         "nfluidpump",
@@ -494,7 +494,7 @@ class NumericalCircuit:
         self.nbatt: int = nbatt
         self.nshunt: int = nshunt
         self.nhvdc: int = nhvdc
-        self.nvsc: int = nvsc
+        self.nconv: int = nvsc
 
         self.nfluidnode: int = nfluidnode
         self.nfluidturbine: int = nfluidturbine
@@ -633,7 +633,7 @@ class NumericalCircuit:
         self.nbus = len(self.bus_data)
         self.nbr = len(self.passive_branch_data)
         self.nhvdc = len(self.hvdc_data)
-        self.nvsc = len(self.converter_data)
+        self.nconv = len(self.converter_data)
         self.nload = len(self.load_data)
         self.ngen = len(self.generator_data)
         self.nbatt = len(self.battery_data)
@@ -647,7 +647,7 @@ class NumericalCircuit:
         nc = NumericalCircuit(nbus=self.nbus,
                               nbr=self.nbr,
                               nhvdc=self.nhvdc,
-                              nvsc=self.nvsc,
+                              nvsc=self.nconv,
                               nload=self.nload,
                               ngen=self.ngen,
                               nbatt=self.nbatt,

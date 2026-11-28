@@ -152,7 +152,7 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
 
             if self.options.use_numerical_circuit_update:
                 # A topology reduction or a change in OPF override mode requires a fresh circuit.
-                if nc is None or nc.topology_performed or previous_has_opf != (opf_results is not None) or self.grid.lcc_devices:
+                if nc is None or nc.topology_performed or previous_has_opf != (opf_results is not None):
                     nc = compile_numerical_circuit_at(
                         circuit=self.grid, t_idx=t, scn_idx=self.scn_idx,
                         apply_temperature=self.options.apply_temperature_correction,
@@ -163,7 +163,6 @@ class PowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                         control_taps_phase=self.options.control_taps_phase,
                         control_remote_voltage=self.options.control_remote_voltage,
                         consider_grounded_buses=self.grid.get_converter_number() > 0,
-                        allow_lcc=True,
                         logger=self.logger)
                 else:
                     update_numerical_circuit_at(
