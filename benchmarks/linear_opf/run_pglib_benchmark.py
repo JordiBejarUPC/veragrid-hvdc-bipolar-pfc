@@ -1,6 +1,7 @@
 """Run and audit native snapshot OPF options on canonical uploaded MATPOWER cases."""
 
 import argparse
+import copy
 import gc
 import json
 import logging
@@ -10,10 +11,12 @@ import re
 import queue
 import sys
 import traceback
+import zipfile
 from enum import Enum
 from pathlib import Path
 from multiprocessing.queues import Queue
 from time import perf_counter, sleep
+from uuid import NAMESPACE_URL, uuid5
 
 # Select the checkout rather than the separately installed engine release.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
@@ -25,7 +28,9 @@ import pypsa
 from scipy.io import loadmat, savemat
 import VeraGridEngine.api as vg
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.enumerations import ContingencyOperationTypes
+from VeraGridEngine.Devices.Parents.editable_device import EditableDevice, GCProp
+from VeraGridEngine.enumerations import ContingencyOperationTypes, SubObjectType
+from VeraGridEngine.IO.veragrid.pack_unpack import get_objects_dictionary
 
 
 class Study(Enum):
@@ -43,6 +48,17 @@ class Engine(Enum):
     VeraGrid = "veragrid"
     PyPSA = "pypsa"
     Matpower = "matpower"
+
+
+class StaticRecordKind(Enum):
+    """Native static device sections used by the snapshot benchmark."""
+
+    Bus = "bus"
+    Load = "load"
+    Shunt = "shunt"
+    Generator = "generator"
+    Line = "line"
+    Transformer = "transformer2w"
 
 
 class CaseData:
@@ -79,6 +95,171 @@ class CaseData:
             self.security_size = int(contingency_data["security_size"].item())
         else:
             pass
+
+
+def static_record(data: CaseData, kind: StaticRecordKind, index: int,
+                  prototype: dict[str, object]) -> dict[str, object]:
+    """Populate one native static record without retaining a circuit object graph.
+
+    :param data: Canonical snapshot inputs.
+    :param kind: Native device section.
+    :param index: Canonical row index.
+    :param prototype: Native serialized defaults with generated symbolic fields omitted.
+    :return: Independent native record with consistent snapshot/profile defaults.
+    """
+    record: dict[str, object] = copy.deepcopy(prototype)
+    prefix: str = "gen" if kind == StaticRecordKind.Generator else kind.value
+    if kind in (StaticRecordKind.Line, StaticRecordKind.Transformer):
+        prefix = "branch"
+    else:
+        pass
+    changes: dict[str, object] = dict(idtag=uuid5(NAMESPACE_URL, f"pglib:{data.directory.name}:{prefix}:{index}").hex,
+                                      name=f"{prefix}_{index}", code="")
+    if kind == StaticRecordKind.Bus:
+        row: np.ndarray = data.bus[index]
+        changes.update(dict(code=str(int(row[0])), Vnom=float(row[9]) if row[9] > 0 else 1.0,
+            is_slack=bool(row[1] == 3), Vm0=float(row[7]), Va0=float(np.deg2rad(row[8])),
+            Vmin=float(row[12]), Vmax=float(row[11])))
+    elif kind in (StaticRecordKind.Load, StaticRecordKind.Shunt):
+        row = data.bus[index]
+        changes["bus"] = uuid5(NAMESPACE_URL, f"pglib:{data.directory.name}:bus:{index}").hex
+        if kind == StaticRecordKind.Load:
+            changes.update(dict(P=float(row[2]), Q=float(row[3]), Cost=10000.0))
+        else:
+            changes.update(dict(G=float(row[4]), B=float(row[5])))
+    elif kind == StaticRecordKind.Generator:
+        row = data.gen[index]
+        bus_index: int = int(row[0]) - 1
+        changes.update(dict(bus=uuid5(NAMESPACE_URL, f"pglib:{data.directory.name}:bus:{bus_index}").hex,
+            P=float(row[1]), Pmin=float(row[9]), Pmax=float(row[8]), Qmin=float(row[4]),
+            Qmax=float(row[3]), Vset=float(row[5]), active=bool(row[7]),
+            Cost=float(data.coefficients[index, 1]), Cost0=float(data.coefficients[index, 2]),
+            Cost2=float(data.coefficients[index, 0])))
+    else:
+        row = data.branch[index]
+        first: int = int(row[0]) - 1
+        second: int = int(row[1]) - 1
+        changes.update(dict(bus_from=uuid5(NAMESPACE_URL, f"pglib:{data.directory.name}:bus:{first}").hex,
+            bus_to=uuid5(NAMESPACE_URL, f"pglib:{data.directory.name}:bus:{second}").hex,
+            R=float(row[2]), X=float(row[3]), B=float(row[4]), active=bool(row[10]),
+            rate=float(row[5]) if row[5] > 0 else 1e9, Cost=100000.0, monitor_loading=bool(row[5] > 0)))
+        if kind == StaticRecordKind.Transformer:
+            first_voltage: float = float(data.bus[first, 9]) if data.bus[first, 9] > 0 else 1.0
+            second_voltage: float = float(data.bus[second, 9]) if data.bus[second, 9] > 0 else 1.0
+            changes.update(dict(tap_module=float(row[8]) if row[8] != 0 else 1.0,
+                tap_phase=float(np.deg2rad(row[9])), HV=max(first_voltage, second_voltage),
+                LV=min(first_voltage, second_voltage)))
+        else:
+            pass
+    # Empty snapshot profiles must carry the same defaults as their scalar values.
+    for key, value in changes.items():
+        record[key] = value
+        profile: object = record.get(f"{key}_prof", None)
+        if isinstance(profile, dict):
+            profile["default"] = value
+        else:
+            pass
+    return record
+
+
+def make_streamed_veragrid(data: CaseData, template_path: Path, output_path: Path) -> None:
+    """Stream the native static snapshot format using bounded record memory.
+
+    Generated RMS/EMT graphs are not source MATPOWER data and are left to native
+    defaults on load. Electrical parameters, costs and snapshot profiles are retained.
+
+    :param data: Canonical snapshot inputs.
+    :param template_path: Small native archive made by the regular model builder.
+    :param output_path: Destination archive, atomically replaced after completion.
+    :return: None.
+    """
+    prototypes: dict = get_objects_dictionary()
+    temporary: Path = output_path.with_suffix(".veragrid.tmp")
+    voltage: np.ndarray = np.where(data.bus[:, 9] > 0, data.bus[:, 9], 1.0)
+    first: np.ndarray = data.branch[:, 0].astype(int) - 1
+    second: np.ndarray = data.branch[:, 1].astype(int) - 1
+    taps: np.ndarray = np.where(data.branch[:, 8] != 0, data.branch[:, 8], 1.0)
+    transformers: np.ndarray = (taps != 1.0) | (data.branch[:, 9] != 0) | (voltage[first] != voltage[second])
+    record_members: set[str] = set(f"model_data/{kind.value}.model" for kind in StaticRecordKind)
+    with zipfile.ZipFile(template_path) as source:
+        with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as destination:
+            # Keep native section names, circuit metadata and empty symbolic schemas.
+            for member in source.namelist():
+                if member.startswith("model_data/"):
+                    if member == "model_data/circuit.model":
+                        metadata: dict = json.loads(source.read(member))
+                        metadata["name"] = data.directory.name
+                        metadata["Sbase"] = data.base
+                        metadata["idtag"] = uuid5(NAMESPACE_URL, f"pglib:{data.directory.name}:circuit").hex
+                        destination.writestr(member, json.dumps(metadata))
+                    elif member in ("model_data/time.model", "model_data/scenario.model"):
+                        destination.writestr(member, source.read(member))
+                    elif member in record_members:
+                        pass
+                    else:
+                        destination.writestr(member, "[]")
+                elif member.startswith("symbolic_data/"):
+                    symbolic: object = json.loads(source.read(member))
+                    destination.writestr(member, "{}" if isinstance(symbolic, dict) else "[]")
+                else:
+                    destination.writestr(member, source.read(member))
+            for kind in StaticRecordKind:
+                member = f"model_data/{kind.value}.model"
+                examples: list[dict[str, object]] = json.loads(source.read(member))
+                prototype: dict[str, object] = examples[0]
+                native_template: EditableDevice | None = prototypes.get(kind.value, None)
+                assert isinstance(native_template, EditableDevice)
+                # Source cases have no RMS/EMT data; avoid duplicating generated graphs.
+                for key in tuple(prototype):
+                    prop: GCProp | None = native_template.registered_properties.get(key, None)
+                    if prop is not None and prop.tpe in (SubObjectType.DaeBlockType, SubObjectType.VarType, SubObjectType.ConstType):
+                        prototype.pop(key)
+                    else:
+                        pass
+                if kind == StaticRecordKind.Bus:
+                    indices: np.ndarray = np.arange(len(data.bus))
+                elif kind == StaticRecordKind.Load:
+                    indices = np.flatnonzero((data.bus[:, 2] != 0) | (data.bus[:, 3] != 0))
+                elif kind == StaticRecordKind.Shunt:
+                    indices = np.flatnonzero((data.bus[:, 4] != 0) | (data.bus[:, 5] != 0))
+                elif kind == StaticRecordKind.Generator:
+                    indices = np.arange(len(data.gen))
+                elif kind == StaticRecordKind.Transformer:
+                    indices = np.flatnonzero(transformers)
+                else:
+                    indices = np.flatnonzero(~transformers)
+                with destination.open(member, "w", force_zip64=True) as stream:
+                    stream.write(b"[")
+                    for position, index in enumerate(indices):
+                        if position > 0:
+                            stream.write(b",")
+                        else:
+                            pass
+                        record: dict[str, object] = static_record(data, kind, int(index), prototype)
+                        stream.write(json.dumps(record, separators=(",", ":")).encode("utf-8"))
+                    stream.write(b"]")
+                print(f"Streamed {data.directory.name}: {kind.value} {len(indices)}", flush=True)
+    temporary.replace(output_path)
+
+
+def prepare_stream_template() -> Path:
+    """Ensure a small native archive supplies the current snapshot schema.
+
+    :return: Native template containing buses, loads, shunts and both branch types.
+    """
+    root: Path = Path(__file__).resolve().parent
+    template_path: Path = root / "cases" / "VeraGrid" / "pglib_opf_case89_pegase__api.veragrid"
+    if template_path.exists():
+        pass
+    else:
+        # Bootstrap through the standard serializer before streaming a large case.
+        data: CaseData = CaseData(root / "pglib_results" / "pglib_opf_case89_pegase__api")
+        grid: MultiCircuit = make_veragrid(data)
+        assert all(load.Cost == 10000.0 for load in grid.loads)
+        assert all(branch.Cost == 100000.0 for branch in grid.get_branches())
+        del grid
+        gc.collect()
+    return template_path
 
 
 def prepare_contingencies(data: CaseData) -> None:
@@ -1090,7 +1271,7 @@ def main() -> None:
     :return: None.
     """
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--phase", choices=("prepare", "models", "veragrid-models", "solve", "summarize"), default="solve")
+    parser.add_argument("--phase", choices=("prepare", "models", "stream-models", "veragrid-models", "solve", "summarize"), default="solve")
     parser.add_argument("--case", default="all")
     parser.add_argument("--study", choices=("all", "1a", "1b", "1c", "1d"), default="all")
     parser.add_argument("--engine", choices=("all", "veragrid", "pypsa"), default="all")
@@ -1134,12 +1315,39 @@ def main() -> None:
             print(f"Updated and validated VeraGrid costs: {directory.name}", flush=True)
             del grid
             gc.collect()
+    elif arguments.phase == "stream-models":
+        for directory in directories:
+            data: CaseData = CaseData(directory)
+            if arguments.engine in ("all", "veragrid"):
+                make_streamed_veragrid(data, prepare_stream_template(),
+                    Path(__file__).resolve().parent / "cases" / "VeraGrid" / f"{directory.name}.veragrid")
+                gc.collect()
+            else:
+                pass
+            if arguments.engine in ("all", "pypsa"):
+                network: pypsa.Network = make_pypsa(data)
+                assert len(network.buses) == len(data.bus)
+                assert len(network.generators) == len(data.gen)
+                assert len(network.lines) + len(network.transformers) == len(data.branch)
+                del network
+                gc.collect()
+            else:
+                pass
+            print(f"Recreated static model files: {directory.name}", flush=True)
     elif arguments.phase == "models":
         for directory in directories:
             data: CaseData = CaseData(directory)
-            grid: MultiCircuit = make_veragrid(data)
-            assert all(load.Cost == 10000.0 for load in grid.loads)
-            assert all(branch.Cost == 100000.0 for branch in grid.get_branches())
+            # Avoid retaining a full native graph and its symbolic serialization
+            # together on machines that cannot hold the largest synthetic cases.
+            if len(data.bus) > 30000 and len(data.outages) == 0:
+                make_streamed_veragrid(data, prepare_stream_template(),
+                    Path(__file__).resolve().parent / "cases" / "VeraGrid" / f"{directory.name}.veragrid")
+            else:
+                grid: MultiCircuit = make_veragrid(data)
+                assert all(load.Cost == 10000.0 for load in grid.loads)
+                assert all(branch.Cost == 100000.0 for branch in grid.get_branches())
+                del grid
+            gc.collect()
             network: pypsa.Network = make_pypsa(data)
             assert len(network.buses) == len(data.bus)
             assert len(network.lines) + len(network.transformers) == len(data.branch)
@@ -1150,7 +1358,7 @@ def main() -> None:
                 dc_fields=dc_fields, load_cost=10000, branch_cost=100000,
                 buses=len(data.bus), generators=len(data.gen), branches=len(data.branch)), indent=2), encoding="utf-8")
             print(f"Prepared both models: {directory.name}; DC extensions: {dc_fields}", flush=True)
-            del grid, network
+            del network
             gc.collect()
     elif arguments.phase == "summarize":
         summarize(root, arguments.exclude_sad, arguments.matpower_trial, arguments.max_buses)

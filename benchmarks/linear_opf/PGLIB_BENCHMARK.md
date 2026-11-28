@@ -82,3 +82,29 @@ initial guess and PyPSA 1.4's hard `p_set` constraint, preserved the linear
 coefficient when disabling quadratic costs, and passed explicit contingency
 groups to VeraGrid. Two zero-filled disposable Numba cache indexes were
 invalidated after they prevented contingency-factor compilation.
+
+## Recreating large static model files
+
+`--phase models` recreates both associated model folders without running OPF.
+It releases the VeraGrid object graph before constructing the PyPSA network.
+For cases above 30,000 buses without contingency data, it streams the native
+VeraGrid snapshot archive instead of materializing the full circuit and its
+generated symbolic graph together. This avoids the observed memory exhaustion
+on the 16 GB workstation during the 78,484-bus model export.
+
+The streaming path preserves native snapshot fields, profile defaults,
+electrical parameters, generator cost curves and configured load/branch costs.
+Its schema comes from a small native archive made by the normal builder.
+Generated RMS/EMT symbolic graphs are omitted; no source dynamics are present
+in these static MATPOWER cases. This path is for snapshot models, not custom
+dynamic or contingency-model conversion.
+
+It can also be selected explicitly with `--phase stream-models --case CASE`.
+Use one process per very large case so memory is released between exports.
+The path was validated by reopening a streamed case89_pegase API file with
+VeraGrid and comparing component counts, generator/load values and costs,
+reactances, transformer taps and phase shifts against the standard export.
+
+Known formulation and reporting differences are documented in
+[FORMULATION_DIFFERENCES_1a.md](FORMULATION_DIFFERENCES_1a.md); recreating model
+files does not apply those proposed formulation corrections.
