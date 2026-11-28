@@ -12,10 +12,18 @@ whenever `circuit.lcc_devices` is non-empty and the caller has not opted in.
 
 **Final Goal**: Both VSC and LCC converters (`nc.converter_data`) are supported uniformly across all simulation methods, and the temporary `allow_lcc` flag is removed from `compile_numerical_circuit_at` and all callers.
 
-### Already Implemented (`allow_lcc=True`)
-- **Snapshot & Time-Series Power Flow** (`PowerFlow/power_flow_worker.py`, `PowerFlow/power_flow_ts_driver.py`, `PowerFlow/Formulations/pf_full_acdc_with_negative_poles.py`, `Derivatives/csc_derivatives.py`): full bridge, overlap, reactive, control, margin-transfer, tap-control, and negative-pole equations.
-- **Linear OPF** (`OPF/Formulations/linear_opf_ts.py`, `OPF/opf_driver.py`, `OPF/opf_ts_driver.py`, `OPF/opf_results.py`, `OPF/opf_ts_results.py`): unidirectional active-power dispatch, DC-voltage slack recognition, and `LccPowerFromPositive` / `LccLoading` result tables.
-- **GUI Compiled Arrays Inspector** (`VeraGrid/Gui/Main/SubClasses/Model/compiled_arrays_model.py`).
+## Current Status Summary
+
+- [x] **Snapshot & Time-Series Power Flow** (`PowerFlow/power_flow_worker.py`, `PowerFlow/power_flow_ts_driver.py`, `PowerFlow/Formulations/pf_full_acdc_with_negative_poles.py`, `Derivatives/csc_derivatives.py`): full bridge, overlap, reactive, control, margin-transfer, tap-control, and negative-pole equations.
+- [x] **Linear OPF** (`OPF/Formulations/linear_opf_ts.py`, `OPF/opf_driver.py`, `OPF/opf_ts_driver.py`, `OPF/opf_results.py`, `OPF/opf_ts_results.py`): unidirectional active-power dispatch, DC-voltage slack recognition, and `LccPowerFromPositive` / `LccLoading` result tables.
+- [x] **Incremental Circuit Update** (`Compilers/update_data.py`): `update_converter_data` and `update_numerical_circuit_at` update `circuit.lcc_devices` in-place, validate `idtag` / `F` / `T` / `F_dcn`, and `linear_opf_ts.py` / `power_flow_ts_driver.py` reuse `nc` on LCC grids.
+- [x] **GUI Compiled Arrays Inspector** (`VeraGrid/Gui/Main/SubClasses/Model/compiled_arrays_model.py`).
+- [x] **Phase 1 — Short-Circuit** (`pf_full_acdc_with_negative_poles_sc.py`, `short_circuit_sequences.py`, `short_circuit_driver.py`, `tests/ShortCircuit/test_short_circuit_lcc.py`): LCC states, copper-loss derivatives, `calculate_lcc_residuals`, and `dLcc_*_csc` Jacobians implemented and verified.
+- [x] **Phase 6 — Remove `allow_lcc` Flag**: `allow_lcc` parameter and `NotImplementedError` guard removed from `compile_numerical_circuit_at` (`Compilers/circuit_to_data.py`) and all callers.
+- [ ] **Phase 2 (Partial)**: `linear_analysis.py`, `ntc_opf.py`, and `ntc_compact.py` handle LCC controls, but `ntc_opf.py` unidirectional flow bounds (`lcc_mode > 0` / `< 0`) and `LccDevice` contingency outage mapping / HELM rejection still need to be completed.
+- [ ] **Phase 3 (Partial)**: `ac_opf_problem.py` compiles LCCs as generic monopolar VSCs and `Ybus_diag_pos` indexing was fixed, but isolated metallic-return (`F_dcn`) buses still cause `MatrixRankWarning: Matrix is exactly singular`, and LCC bridge/overlap/`alpha`/`mu` equations are not yet implemented.
+- [ ] **Phase 4 (Partial)**: Compiles without guard and delegating drivers inherit PF/OPF/LinearAnalysis support, but SE, CPF, and Sigma lack dedicated LCC measurement/bridge equations.
+- [ ] **Phase 5 (Pending)**: 3ph PF, Harmonics 3ph (`harmonic_worker.py` only checks `vsc_devices`), RMS (`rms_problem_template.py`), Small-Signal (`island_filter.py` only filters `vsc_devices`), and EMT (`emt_problem_dae.py` only iterates `vsc_devices`) lack LCC models.
 
 ---
 
@@ -104,11 +112,16 @@ These modules share the linear DC/PTDF/LODF/OTDF sensitivity and MIP/screening i
    - **Work**:
      - Model balanced/unbalanced 6-pulse/12-pulse LCC AC-side positive-sequence / three-phase P/Q injection and characteristic harmonic current spectra (`h = 6k ± 1` for 6-pulse, `12k ± 1` for 12-pulse), then pass `allow_lcc=True`.
 
-2. **RMS & Small-Signal Stability**
+2. **RMS, EMT & Small-Signal Stability**
    - `Simulations/Rms/problems/rms_problem_template.py`
+   - `Simulations/EMT/problems/emt_problem_dae.py`
    - `Simulations/SmallSignalStabilityRms/island_filter.py`
    - **Work**:
-     - Define quasi-steady-state / dynamic LCC algebraic & control blocks (current/power/CEA controllers, firing angle dynamics) initialized from `PowerFlowDriver` LCC results (`lcc_firing_angle`, `lcc_overlap_angle`, `Pfp_vsc`, `St_vsc`), then pass `allow_lcc=True`.
+     - Define quasi-steady-state / dynamic LCC algebraic & control blocks (current/power/CEA controllers, firing angle dynamics) initialized from `PowerFlowDriver` LCC results (`lcc_firing_angle`, `lcc_overlap_angle`, `Pfp_vsc`, `St_vsc`).
+     - Update `island_filter.py` to filter `grid.lcc_devices` alongside `grid.vsc_devices`, and add LCC bridge/valve support in `emt_problem_dae.py`.
+
+3. **External Backends (PGM & GSLV)**
+   - `Compilers/circuit_to_pgm.py` and `Compilers/Gslv/conversion.py` currently raise `NotImplementedError` for LCC converters.
 
 ---
 
