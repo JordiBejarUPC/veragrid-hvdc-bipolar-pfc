@@ -246,22 +246,38 @@ def parse_json_data(data) -> MultiCircuit:
                 bus1 = bus_id[element["from"]]
                 bus2 = bus_id[element["to"]]
 
-                # create a load in the  bus
-                elm = dev.Branch(bus_from=bus1,
-                                 bus_to=bus2,
-                                 name=element["name"],
-                                 r=element["r"],
-                                 x=element["x"],
-                                 g=element["g"],
-                                 b=element["b"],
-                                 rate=element["rate"],
-                                 tap=element["tap_module"],
-                                 shift_angle=element["tap_angle"],
-                                 active=element["active"],
-                                 mttf=0,
-                                 mttr=0,
-                                 branch_type=element["branch_type"])
-                circuit.add_branch(elm)
+                # create a line or transformer in the bus
+                if (
+                    element.get("branch_type") == "transformer"
+                    or element.get("tap_module", 1.0) != 1.0
+                    or element.get("tap_angle", 0.0) != 0.0
+                ):
+                    elm_tr = dev.Transformer2W(
+                        bus_from=bus1,
+                        bus_to=bus2,
+                        name=element["name"],
+                        r=element["r"],
+                        x=element["x"],
+                        g=element["g"],
+                        b=element["b"],
+                        rate=element["rate"],
+                        tap_module=element["tap_module"],
+                        tap_phase=element["tap_angle"],
+                        active=element["active"],
+                    )
+                    circuit.add_transformer2w(elm_tr)
+                else:
+                    elm_ln = dev.Line(
+                        bus_from=bus1,
+                        bus_to=bus2,
+                        name=element["name"],
+                        r=element["r"],
+                        x=element["x"],
+                        b=element["b"],
+                        rate=element["rate"],
+                        active=element["active"],
+                    )
+                    circuit.add_line(elm_ln)
 
         else:
             warn('ID: ' + element["id"] + ' error: VeraGrid only takes positive sequence elements.')

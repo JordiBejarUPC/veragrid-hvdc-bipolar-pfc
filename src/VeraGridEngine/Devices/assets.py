@@ -8086,7 +8086,7 @@ class Assets:
     # ------------------------------------------------------------------------------------------------------------------
     # Branch
     # ------------------------------------------------------------------------------------------------------------------
-    def add_branch(self, obj: Union[BRANCH_TYPES, dev.Branch]) -> None:
+    def add_branch(self, obj: BRANCH_TYPES) -> None:
         """
         Add any branch object (it's type will be inferred here)
         :param obj: any class inheriting from ParentBranch
@@ -8128,12 +8128,6 @@ class Assets:
         elif obj.device_type == DeviceType.SwitchDevice:
             self.add_switch(obj)
 
-        elif obj.device_type == DeviceType.BranchDevice:
-
-            if obj.should_this_be_a_transformer():
-                self.add_transformer2w(obj.get_equivalent_transformer(index=self.time_profile))
-            else:
-                self.add_line(obj.get_equivalent_line())
         else:
             raise Exception(f'Unrecognized branch type {obj.device_type.value}')
 

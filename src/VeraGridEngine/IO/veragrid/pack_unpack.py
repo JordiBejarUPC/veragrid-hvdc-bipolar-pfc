@@ -111,7 +111,7 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
 
         'branch_group': dev.BranchGroup(),
 
-        'branch': dev.Branch(),
+        'branch': dev.Line(),
         'transformer2w': dev.Transformer2W(),
 
         'windings': dev.Winding(),
