@@ -2890,6 +2890,51 @@ class EmtImpedanceEquivalent(str, Enum):
         return str(self.value)
 
 
+class ShuntFilterLayout(str, Enum):
+    """
+    Passive network of one branch of a fixed shunt, like the layouts of PowerFactory ElmShnt.
+
+    ``NoLayout`` keeps the directly entered G/B. ``RL`` is a series R-L
+    reactor, ``C`` a capacitor, ``RLC`` a series tuned filter and ``RLCRp``
+    the series filter with ``Rp`` in parallel to its R-L part. With a layout,
+    G/B are derived from the layout at fnom. The value strings are persisted,
+    so they must not change.
+    """
+    NoLayout = "None"
+    RL = "R-L"
+    C = "C"
+    RLC = "R-L-C"
+    RLCRp = "R-L-C-Rp"
+
+    def __str__(self) -> str:
+        """
+        Return the enum value as text, as the native archive writes it.
+
+        :return: Persisted value string.
+        """
+        return str(self.value)
+
+
+class ShuntFilterInput(str, Enum):
+    """
+    Input data that sizes a shunt filter layout, like the input modes of PowerFactory ElmShnt.
+
+    ``Design`` uses the rated reactive power at Unom, the tuning order and the
+    quality factor at fnom. ``Layout`` uses the branch R, X and B at fnom.
+    The value strings are persisted, so they must not change.
+    """
+    Design = "Design"
+    Layout = "Layout"
+
+    def __str__(self) -> str:
+        """
+        Return the enum value as text, as the native archive writes it.
+
+        :return: Persisted value string.
+        """
+        return str(self.value)
+
+
 class ActionType(Enum):
     """
     ActionType

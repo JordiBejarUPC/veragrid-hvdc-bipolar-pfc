@@ -150,6 +150,69 @@ Known limits:
 * NeutralStar is not verified on a four-wire network, and the derived model is
   held by the shunt while a problem is built, as for the Load.
 
+## Shunt filter layouts (ElmShnt-like)
+
+A fixed `Shunt` can describe each branch as a filter network, like the
+layouts of PowerFactory ElmShnt. `filter_layout` selects it:
+
+| Layout | Branch network |
+| --- | --- |
+| None (default) | the entered G/B, unchanged behavior |
+| R-L | R in series with L (reactor) |
+| C | C (capacitor bank) |
+| R-L-C | R, L and C in series (tuned filter) |
+| R-L-C-Rp | C in series with (R-L in parallel with Rp); Rp = 0 is not considered |
+
+`filter_input` selects the sizing data:
+
+* Design: `filter_Q`, the rated reactive power magnitude of the three phases
+  at the bus Vnom in Mvar (R-L absorbs it, C and R-L-C supply it at fnom);
+  `filter_nres`, the tuning order fres/fnom (fres = nres fnom is derived); and
+  `filter_quality`, the reactor quality factor q = X/R at fnom.
+* Layout: `filter_R` (ohm), `filter_X` (ohm at fnom) and `filter_B` (uS at
+  fnom) of one branch. A non-positive X or B means no inductor or capacitor:
+  R-L with X = 0 is a pure R, R-L-C with X = 0 a series R-C (with Rp folded
+  into `R || Rp`), and C or R-L-C without a positive B is open.
+* `filter_Rp` (ohm) is always entered directly.
+
+Each branch takes one third of the power at its nominal voltage `Vb`, the
+phase voltage Vnom/sqrt(3) for a star and Vnom for a delta. With the
+ElmShnt r1031 relations:
+
+$$
+Q_{cap} = Q\left(1 - \frac{1}{n^2}\right), \qquad Q_{rea} = Q\,(n^2 - 1), \qquad
+X = \frac{V_b^2}{Q_{rea}/3}, \qquad B = \frac{Q_{cap}/3}{V_b^2}, \qquad R = \frac{X}{q}
+$$
+
+R-L uses `Qrea = Q` and C uses `Qcap = Q`; `q = 0` gives `R = 0`. For a
+delta this is the ElmShnt 3PH-D row `X = 3 Un^2/Qrea` and
+`B = Qcap/(3 Un^2)`, and the series L-C resonates at `n fnom`. A
+non-positive Q, a tuning order `n <= 1` for the R-L-C layouts, a zero B in an
+R-L-C or a zero series impedance leaves the filter open (zero admittance).
+
+With a layout, G/B are derived at fnom and are read-only: every phase gets
+`Ga + jBa = Y(fnom) Vb^2` (MW/MVAr, kW/kvar with `use_kw`) and the totals are
+three times that value. The balanced and three-phase power flows, short
+circuit and RMS read them through the normal shunt getters, at every time
+step; the GSLV export writes the derived values at every time step. The
+stored G/B and their profiles are kept: files and copies save the stored
+values next to the layout fields, so the stored G/B come back when the layout
+returns to None, also after reopening. G0/B0 are not derived: the
+zero-sequence admittance stays the stored value. Other exporters that read
+the G/B profiles directly (power-grid-model) still see the stored profiles.
+An investment that sets a derived G/B is rejected and logged as "Cannot cast
+value".
+
+In EMT, a Shunt with a layout and a constant-impedance `emt_equivalent`
+(series or parallel, which give the same exact network here) builds the
+layout network on the EMT base `Zbase = Vnom^2/Sbase`, with
+`L = X/(2 pi fBase)` and `C = B/(2 pi fBase)`, for GroundedStar,
+FloatingStar, NeutralStar without neutral (floating) and Delta. Its periodic
+start, source seed and floating neutral use the derived admittance, so the
+start matches the three-phase power flow. An open layout keeps the template
+model and logs a warning. The limits above apply. Only the fixed `Shunt`
+has layouts; `ControllableShunt` steps are not covered.
+
 ## Interface table
 
 | Category | Name | Meaning | Units |

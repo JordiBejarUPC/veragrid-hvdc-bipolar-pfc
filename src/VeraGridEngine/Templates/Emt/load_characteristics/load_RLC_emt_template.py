@@ -2225,6 +2225,104 @@ def _add_series_impedance_branch(
     return series_current, current_imag
 
 
+def _add_damped_series_impedance_branch(
+    vf: VarFactory,
+    block: Block,
+    branch_name: str,
+    branch_voltage: Var,
+    branch_derivative: Var,
+    resistance: Var,
+    inductance: Var,
+    capacitance: Var,
+    parallel_resistance: Var,
+    omega: Var,
+) -> Tuple[Expr, Expr]:
+    """Add one capacitor in series with an R-L arm damped by a parallel resistance.
+
+    This is the R-L-C-Rp layout of PowerFactory ElmShnt: ``Rp`` is in
+    parallel with the series R-L part, and the capacitor is in series with
+    both. The branch current ``i`` charges the capacitor, ``dvC/dt = i/C``;
+    the arm current ``iRL`` follows ``L diRL/dt = v - vC - R iRL``; and
+    ``i = iRL + (v - vC)/Rp``. The arm slope ``w`` is algebraic, so ``L w``
+    keeps the law well posed.
+
+    The initial state follows the periodic PF phasor, as for the series
+    branch: ``sqrt(2) V = dv/dt / w + j v``, ``I = V/Z`` with
+    ``Z = (R + j w L) || Rp - j/(w C)``, the capacitor phasor ``I/(j w C)``,
+    the arm voltage ``Vm = V - VC`` and ``IRL = Vm/(R + j w L)``. Each
+    instantaneous value is the imaginary part and its derivative ``w`` times
+    the real part.
+
+    :param vf: EMT variable factory.
+    :param block: Block receiving the variables and equations.
+    :param branch_name: Branch label used in the variable names.
+    :param branch_voltage: Instantaneous branch voltage in pu.
+    :param branch_derivative: Initial branch-voltage derivative in pu/s.
+    :param resistance: Series resistance of the arm in pu.
+    :param inductance: Inductance of the arm in pu/(rad/s).
+    :param capacitance: Series capacitance in pu*s.
+    :param parallel_resistance: Resistance in parallel with the arm in pu.
+    :param omega: Base angular frequency variable in rad/s.
+    :return: Branch consumption current and its initial value expression.
+    """
+    one: Expr = vf.add_const(1.0)
+    arm_reactance: Expr = omega * inductance
+    capacitor_reactance: Expr = one / (omega * capacitance)
+
+    # Impedance of the arm in parallel with Rp, then in series with the capacitor.
+    damped_sum: Expr = resistance + parallel_resistance
+    damped_denominator: Expr = damped_sum * damped_sum + arm_reactance * arm_reactance
+    total_resistance: Expr = (parallel_resistance * (resistance * damped_sum + arm_reactance * arm_reactance)
+                              / damped_denominator)
+    total_reactance: Expr = (parallel_resistance * parallel_resistance * arm_reactance / damped_denominator
+                             - capacitor_reactance)
+
+    # Phasors of the branch current, the capacitor voltage and the arm current.
+    voltage_real: Expr = branch_derivative / omega
+    denominator: Expr = total_resistance * total_resistance + total_reactance * total_reactance
+    current_real: Expr = (voltage_real * total_resistance + branch_voltage * total_reactance) / denominator
+    current_imag: Expr = (branch_voltage * total_resistance - voltage_real * total_reactance) / denominator
+    capacitor_real: Expr = capacitor_reactance * current_imag
+    capacitor_imag: Expr = -capacitor_reactance * current_real
+    arm_voltage_real: Expr = voltage_real - capacitor_real
+    arm_voltage_imag: Expr = branch_voltage - capacitor_imag
+    arm_denominator: Expr = resistance * resistance + arm_reactance * arm_reactance
+    arm_current_real: Expr = (arm_voltage_real * resistance + arm_voltage_imag * arm_reactance) / arm_denominator
+    arm_current_imag: Expr = (arm_voltage_imag * resistance - arm_voltage_real * arm_reactance) / arm_denominator
+
+    # Capacitor voltage state charged by the branch current.
+    branch_current: Var = vf.add_var(f"iSer_{branch_name}")
+    capacitor_voltage: Var = vf.add_var(f"vSerCap_{branch_name}")
+    capacitor_derivative: Var = vf.add_diff_var(name=f"d_vSerCap_{branch_name}", base_var=capacitor_voltage)
+    block.state_vars.append(capacitor_voltage)
+    block.diff_vars.append(capacitor_derivative)
+    block.state_eqs.append(branch_current / capacitance)
+    block.init_eqs[capacitor_voltage] = capacitor_imag
+    block.diff_init_eqs[capacitor_derivative] = current_imag / capacitance
+
+    # Arm current state with its algebraic slope.
+    arm_current: Var = vf.add_var(f"iArm_{branch_name}")
+    arm_derivative: Var = vf.add_diff_var(name=f"d_iArm_{branch_name}", base_var=arm_current)
+    arm_slope: Var = vf.add_var(f"wArm_{branch_name}")
+    block.state_vars.append(arm_current)
+    block.diff_vars.append(arm_derivative)
+    block.state_eqs.append(arm_slope)
+    block.algebraic_vars.append(arm_slope)
+    block.algebraic_eqs.append(inductance * arm_slope + resistance * arm_current
+                               + capacitor_voltage - branch_voltage)
+    block.init_eqs[arm_current] = arm_current_imag
+    block.init_eqs[arm_slope] = omega * arm_current_real
+    block.diff_init_eqs[arm_derivative] = omega * arm_current_real
+
+    # The branch current splits between the arm and the parallel resistance.
+    block.algebraic_vars.append(branch_current)
+    block.algebraic_eqs.append(branch_current - arm_current
+                               - (branch_voltage - capacitor_voltage) / parallel_resistance)
+    block.init_eqs[branch_current] = current_imag
+
+    return branch_current, current_imag
+
+
 def get_load_constant_impedance_emt_template(
     vf: VarFactory,
     phA: bool,
@@ -2241,6 +2339,7 @@ def get_load_constant_impedance_emt_template(
     name: str = "constant_impedance_emt",
     floating_star_pf_voltages: Tuple[complex, complex, complex, complex] | None = None,
     phase_admittances_pu: Tuple[complex, complex, complex] | None = None,
+    direct_rp_value: float | None = None,
 ) -> EmtModelTemplate:
     """Build one series or parallel R/L/C impedance equivalent for any connection.
 
@@ -2294,9 +2393,12 @@ def get_load_constant_impedance_emt_template(
     :param phase_admittances_pu: Optional shunt admittance ``G + jB`` of the
         branch of phase A, B and C on the system base, fixed by the caller at
         this build; ``None`` sizes the branches from the Load P/Q references.
+    :param direct_rp_value: Optional direct resistance in pu in parallel with
+        the R-L part of a series R-L-C branch (the ElmShnt R-L-C-Rp layout).
     :return: Wrapped EMT template.
-    :raises ValueError: For no component, mixed direct and P/Q sizing, or a
-        delta load with fewer than two phases.
+    :raises ValueError: For no component, mixed direct and P/Q sizing, a
+        parallel resistance without a direct series R-L-C, or a delta load
+        with fewer than two phases.
     """
     active_phases: List[str] = _get_active_phases(phA=phA, phB=phB, phC=phC)
     phase_order: Tuple[str, str, str] = ("A", "B", "C")
@@ -2330,6 +2432,14 @@ def get_load_constant_impedance_emt_template(
         power_sized = False
     else:
         raise ValueError("The EMT impedance equivalent needs either all or none of its direct R/L/C values")
+
+    # The damping resistance only exists across the R-L part of a series R-L-C.
+    if direct_rp_value is None:
+        pass
+    elif (not power_sized and topology == RlcTopology.Series and include_r and include_l and include_c):
+        pass
+    else:
+        raise ValueError("A parallel resistance needs a series R-L-C branch with direct values")
 
     # Branch geometry: one branch per active phase for star connections, one per
     # active phase pair for delta, labelled by its first phase as the delta
@@ -2488,9 +2598,23 @@ def get_load_constant_impedance_emt_template(
         else:
             pass
 
+        parallel_resistance_var: Var | None = None
+        if direct_rp_value is not None:
+            parallel_resistance_var = vf.add_var(f"Rp_{branch_name}")
+            block.event_dict[parallel_resistance_var] = vf.add_const(float(direct_rp_value))
+        else:
+            pass
+
         consumption: Expr
         consumption_init: Expr
-        if topology == RlcTopology.Series:
+        if (parallel_resistance_var is not None and resistance_var is not None and inductance_var is not None
+                and capacitance_var is not None):
+            consumption, consumption_init = _add_damped_series_impedance_branch(
+                vf=vf, block=block, branch_name=branch_name, branch_voltage=voltage_var,
+                branch_derivative=derivative_var, resistance=resistance_var, inductance=inductance_var,
+                capacitance=capacitance_var, parallel_resistance=parallel_resistance_var, omega=omega,
+            )
+        elif topology == RlcTopology.Series:
             consumption, consumption_init = _add_series_impedance_branch(
                 vf=vf, block=block, branch_name=branch_name, branch_voltage=voltage_var,
                 branch_derivative=derivative_var, resistance=resistance_var, inductance=inductance_var,

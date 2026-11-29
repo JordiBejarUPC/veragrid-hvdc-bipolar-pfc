@@ -29,6 +29,7 @@ from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.controllable_shunt import ControllableShunt
+from VeraGridEngine.Devices.Injections.shunt import Shunt
 from VeraGridEngine.Devices.Parents.shunt_parent import ShuntParent
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Simulations.driver_template import DummySignal
@@ -50,6 +51,7 @@ from VeraGridEngine.enumerations import (
     GeneratorControlMode,
     ShuntConnectionType,
     ShuntControlMode,
+    ShuntFilterLayout,
     TheveninSourceVoltageMode,
 )
 from VeraGridEngine.basic_structures import Logger
@@ -2611,6 +2613,12 @@ class EmtProblemDae(EmtProblemTemplate):
         fixed admittance to derive: it keeps its assigned template model, stays
         in the source ledger as before, and the choice is logged as a warning.
 
+        A fixed Shunt with an ElmShnt-like filter layout builds that exact
+        layout network (R-L, C, R-L-C or R-L-C-Rp) from its branch elements on
+        the EMT base ``Zbase = Vnom^2/Sbase`` instead; its G/B, which size the
+        source seed and the floating neutral, are the layout admittance at
+        fnom. An open layout keeps the template path with a warning.
+
         The derived block lives on a problem-local variable factory and is
         stored as the shunt's transient equivalent model, so nothing derived is
         persisted. The bus-terminal power of each active equivalent is kept for
@@ -2642,7 +2650,28 @@ class EmtProblemDae(EmtProblemTemplate):
                         value=shunt.control_mode.value,
                         object_value=shunt.conn.name,
                     )
+                elif (isinstance(shunt, Shunt) and shunt.filter_layout != ShuntFilterLayout.NoLayout
+                      and shunt.get_filter_admittance(1.0) == complex(0.0, 0.0)):
+                    # An open filter layout has no network to build: keep the template path.
+                    shunt.set_emt_equivalent_model(None)
+                    self.logger.add_warning(
+                        "Shunt filter layout has no finite admittance; EMT keeps its template model",
+                        device=shunt.name,
+                        device_class=shunt.device_type.value,
+                        device_property="filter_layout",
+                        value=shunt.filter_layout.value,
+                    )
                 else:
+                    # A fixed Shunt with a filter layout builds that exact network;
+                    # otherwise the R-C / R-L / R equivalent of its G/B is built.
+                    filter_layout: ShuntFilterLayout = ShuntFilterLayout.NoLayout
+                    # (R ohm, X ohm, B S, Rp ohm) of one branch; X or B is zero when absent.
+                    filter_elements: Tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
+                    if isinstance(shunt, Shunt):
+                        filter_layout = shunt.filter_layout
+                        filter_elements = shunt.get_filter_elements()
+                    else:
+                        pass
                     if shunt.emt_equivalent == EmtImpedanceEquivalent.ConstantZSeries:
                         topology: RlcTopology = RlcTopology.Series
                     else:
@@ -2724,16 +2753,23 @@ class EmtProblemDae(EmtProblemTemplate):
                             f"phases; found {active_count}."
                         )
                     else:
-                        # Element kinds follow the sign of each phase susceptance.
+                        # Element kinds follow the filter layout, or else the
+                        # sign of each phase susceptance.
                         inductive: List[bool] = list((False, False, False))
                         capacitive: List[bool] = list((False, False, False))
                         phase_index: int
                         for phase_index in range(3):
                             if phase_enabled[phase_index]:
                                 susceptance: float = float(admittances[phase_index].imag)
-                                if susceptance > 0.0:
+                                if filter_layout != ShuntFilterLayout.NoLayout:
+                                    # Only elements that exist: a zero L or C would
+                                    # make the branch equations singular.
+                                    inductive[phase_index] = filter_elements[1] > 0.0
+                                    capacitive[phase_index] = filter_elements[2] > 0.0
+                                    kind: str = filter_layout.value
+                                elif susceptance > 0.0:
                                     capacitive[phase_index] = True
-                                    kind: str = "R-C"
+                                    kind = "R-C"
                                 elif susceptance < 0.0:
                                     inductive[phase_index] = True
                                     kind = "R-L"
@@ -2804,21 +2840,65 @@ class EmtProblemDae(EmtProblemTemplate):
                             pass
 
                         equivalent_factory: VarFactory = VarFactory()
-                        template: EmtModelTemplate = get_load_constant_impedance_emt_template(
-                            vf=equivalent_factory,
-                            phA=phase_enabled[0],
-                            phB=phase_enabled[1],
-                            phC=phase_enabled[2],
-                            connection_type=effective_connection,
-                            topology=topology,
-                            include_r=True,
-                            inductive_phases=(inductive[0], inductive[1], inductive[2]),
-                            capacitive_phases=(capacitive[0], capacitive[1], capacitive[2]),
-                            name=f"{shunt.name}_constant_z_emt",
-                            floating_star_pf_voltages=floating_star_pf_voltages,
-                            phase_admittances_pu=(complex(admittances[0]), complex(admittances[1]),
-                                                  complex(admittances[2])),
-                        )
+                        template: EmtModelTemplate
+                        if filter_layout == ShuntFilterLayout.NoLayout:
+                            template = get_load_constant_impedance_emt_template(
+                                vf=equivalent_factory,
+                                phA=phase_enabled[0],
+                                phB=phase_enabled[1],
+                                phC=phase_enabled[2],
+                                connection_type=effective_connection,
+                                topology=topology,
+                                include_r=True,
+                                inductive_phases=(inductive[0], inductive[1], inductive[2]),
+                                capacitive_phases=(capacitive[0], capacitive[1], capacitive[2]),
+                                name=f"{shunt.name}_constant_z_emt",
+                                floating_star_pf_voltages=floating_star_pf_voltages,
+                                phase_admittances_pu=(complex(admittances[0]), complex(admittances[1]),
+                                                      complex(admittances[2])),
+                            )
+                        else:
+                            # The branch elements in ohm/S at fnom become EMT
+                            # per-unit values on Zbase = Vnom^2/Sbase (the EMT
+                            # phase base), L = X/w and C = B/w at w = 2 pi fBase.
+                            resistance_ohm: float
+                            reactance_ohm: float
+                            susceptance_s: float
+                            parallel_ohm: float
+                            resistance_ohm, reactance_ohm, susceptance_s, parallel_ohm = filter_elements
+                            impedance_base: float = float(shunt.bus.Vnom) ** 2 / self.grid.Sbase
+                            omega_base: float = 2.0 * np.pi * self.grid.fBase
+                            has_resistor: bool = filter_layout != ShuntFilterLayout.C
+                            direct_rp: float | None = None
+                            if parallel_ohm > 0.0 and reactance_ohm > 0.0:
+                                direct_rp = parallel_ohm / impedance_base
+                            elif parallel_ohm > 0.0:
+                                # Without an inductor the arm is R alone, so Rp
+                                # in parallel is exactly one resistance.
+                                resistance_ohm = resistance_ohm * parallel_ohm / (resistance_ohm + parallel_ohm)
+                            else:
+                                pass
+                            # Every layout is a series path of its elements (a
+                            # lone capacitor is the same network either way).
+                            template = get_load_constant_impedance_emt_template(
+                                vf=equivalent_factory,
+                                phA=phase_enabled[0],
+                                phB=phase_enabled[1],
+                                phC=phase_enabled[2],
+                                connection_type=effective_connection,
+                                topology=RlcTopology.Series,
+                                include_r=has_resistor,
+                                inductive_phases=(inductive[0], inductive[1], inductive[2]),
+                                capacitive_phases=(capacitive[0], capacitive[1], capacitive[2]),
+                                direct_r_value=resistance_ohm / impedance_base if has_resistor else None,
+                                direct_l_value=(reactance_ohm / (omega_base * impedance_base)
+                                                if reactance_ohm > 0.0 else None),
+                                direct_c_value=(susceptance_s * impedance_base / omega_base
+                                                if susceptance_s > 0.0 else None),
+                                name=f"{shunt.name}_filter_emt",
+                                floating_star_pf_voltages=floating_star_pf_voltages,
+                                direct_rp_value=direct_rp,
+                            )
                         shunt.set_emt_equivalent_model(template.block)
                         connect_bus_variables_emt(device=shunt, model=template.block,
                                                   var_factory=equivalent_factory,
