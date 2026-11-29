@@ -30,13 +30,14 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Utils.MIP.mip_interface_template import AbstractLpModel
 
 
-def make_highs_solver(mip: bool, show_logs: bool) -> HiGHS:
+def make_highs_solver(mip: bool, show_logs: bool, presolve: str | None = None) -> HiGHS:
     """
     Build a PuLP HiGHS solver with conservative macOS settings.
 
     The macOS highspy wheel can crash in HiGHS worker/IPM code paths under
     Python 3.14. Linux keeps the default HiGHS settings.
     """
+    extra_opts = {"presolve": presolve} if presolve is not None else {}
     if platform.system() == "Darwin":
         return HiGHS(
             mip=mip,
@@ -44,9 +45,10 @@ def make_highs_solver(mip: bool, show_logs: bool) -> HiGHS:
             threads=1,
             solver="simplex",
             parallel="off",
+            **extra_opts,
         )
     else:
-        return HiGHS(mip=mip, msg=show_logs)
+        return HiGHS(mip=mip, msg=show_logs, **extra_opts)
 
 
 def get_optimal_status():
@@ -409,6 +411,10 @@ class PulpLpModel(AbstractLpModel):
             solver = self.get_solver(show_logs=show_logs)
             self.logger.add_info(msg="PuLP solver", value=solver.__class__.__name__)
             status = normalize_solve_status(self.model.solve(solver=solver))
+            if status != self.OPTIMAL and self.solver_type == MIPSolvers.HIGHS and self.model.isMIP():
+                # Retry degenerate MIPs with presolve disabled while keeping macOS-safe settings and duals
+                solver_no_presolve = make_highs_solver(mip=True, show_logs=show_logs, presolve="off")
+                status = normalize_solve_status(self.model.solve(solver=solver_no_presolve))
         except pulp.PulpSolverError as e:
             self.logger.add_error(msg=str(e), )
             status = self.NOT_SOLVED
