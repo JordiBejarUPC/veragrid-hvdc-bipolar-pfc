@@ -1164,6 +1164,84 @@ class MultiCircuit(Assets):
 
         return upfc
 
+    def convert_line_to_tcsc(self, line: dev.Line) -> dev.TCSC | None:
+        """
+        Convert a line to a TCSC branch device.
+
+        :param line: Line instance
+        :return: TCSC or None
+        """
+        if line not in self.lines or self.get_element_deletion_blockers(line):
+            return None
+        else:
+            pass
+        tcsc = dev.TCSC(
+            bus_from=line.bus_from,
+            bus_to=line.bus_to,
+            name="TCSC",
+            active=line.active,
+            rate=line.rate,
+            r=line.R,
+            x=line.X,
+        )
+        tcsc.active_prof = line.active_prof
+        tcsc.rate_prof = line.rate_prof
+        self.add_tcsc(tcsc)
+        self.delete_line(line)
+        return tcsc
+
+    def convert_line_to_sssc(self, line: dev.Line) -> dev.SSSC | None:
+        """
+        Convert a line to an SSSC branch device.
+
+        :param line: Line instance
+        :return: SSSC or None
+        """
+        if line not in self.lines or self.get_element_deletion_blockers(line):
+            return None
+        else:
+            pass
+        sssc = dev.SSSC(
+            bus_from=line.bus_from,
+            bus_to=line.bus_to,
+            name="SSSC",
+            active=line.active,
+            rate=line.rate,
+            r=line.R,
+            x=line.X,
+        )
+        sssc.active_prof = line.active_prof
+        sssc.rate_prof = line.rate_prof
+        self.add_sssc(sssc)
+        self.delete_line(line)
+        return sssc
+
+    def convert_line_to_ipfc(self, line: dev.Line) -> dev.IPFC | None:
+        """
+        Convert a line to an IPFC branch device.
+
+        :param line: Line instance
+        :return: IPFC or None
+        """
+        if line not in self.lines or self.get_element_deletion_blockers(line):
+            return None
+        else:
+            pass
+        ipfc = dev.IPFC(
+            bus_from=line.bus_from,
+            bus_to=line.bus_to,
+            name="IPFC",
+            active=line.active,
+            rate=line.rate,
+            r=line.R,
+            x=line.X,
+        )
+        ipfc.active_prof = line.active_prof
+        ipfc.rate_prof = line.rate_prof
+        self.add_ipfc(ipfc)
+        self.delete_line(line)
+        return ipfc
+
     def convert_line_to_series_reactance(self, line: dev.Line) -> dev.SeriesReactance | None:
         """
         Convert a line to voltage source converter

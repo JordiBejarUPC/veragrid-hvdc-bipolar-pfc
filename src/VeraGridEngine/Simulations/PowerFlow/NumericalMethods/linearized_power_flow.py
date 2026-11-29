@@ -447,13 +447,19 @@ def acdc_lin_pf(nc: NumericalCircuit,
     # per branch susceptance, kept to build the phase shift term of the flows later
     ys_arr: Vec = np.zeros(nc.nbr, dtype=float)
 
+    upfc_mask: BoolVec = nc.active_branch_data.is_upfc & (nc.passive_branch_data.active != 0)
+    upfc_indices: IntVec = np.where(upfc_mask)[0]
+
     for k in range(nc.nbr):
         f = nc.passive_branch_data.F[k]
         t = nc.passive_branch_data.T[k]
 
-        if nc.bus_data.is_dc[f] and nc.bus_data.is_dc[t]:
+        if upfc_mask[k]:
+            # Active UPFC enforces scheduled power instead of passive 1/X flow.
+            ys = 0.0
+        elif nc.bus_data.is_dc[f] and nc.bus_data.is_dc[t]:
             # this is a dc branch
-            ys: float = float(nc.passive_branch_data.active[k]) / (nc.passive_branch_data.R[k] + 1e-20)
+            ys = float(nc.passive_branch_data.active[k]) / (nc.passive_branch_data.R[k] + 1e-20)
 
         elif not nc.bus_data.is_dc[f] and not nc.bus_data.is_dc[t]:
             # AC branch, where the DC susceptance includes the tap module
@@ -521,6 +527,20 @@ def acdc_lin_pf(nc: NumericalCircuit,
 
     # the part of the injections that does not depend on the converters
     P_base = Sbus.real - Pref + Pps
+    if len(upfc_indices) > 0:
+        upfc_f: IntVec = nc.passive_branch_data.F[upfc_indices]
+        upfc_t: IntVec = nc.passive_branch_data.T[upfc_indices]
+        upfc_pset: Vec = nc.active_branch_data.Pset[upfc_indices]
+        upfc_vsh: Vec = nc.active_branch_data.vset[upfc_indices]
+        np.add.at(P_base, upfc_f, -upfc_pset)
+        np.add.at(P_base, upfc_t, upfc_pset)
+        valid_vsh: BoolVec = upfc_vsh > 0.0
+        if np.any(valid_vsh):
+            Vm[upfc_f[valid_vsh]] = upfc_vsh[valid_vsh]
+        else:
+            pass
+    else:
+        pass
 
     P = P_base + p_vsc
     Pred = P[no_slack]
@@ -614,22 +634,13 @@ def acdc_lin_pf(nc: NumericalCircuit,
 
     # Compute the flows from angles instead of complex voltages
     Pf = (Af @ Va - ys_arr * phase) * nc.Sbase
+    if len(upfc_indices) > 0:
+        Pf[upfc_indices] = nc.active_branch_data.Pset[upfc_indices] * nc.Sbase
+    else:
+        pass
 
     # check for convergence
     norm_f = 0.0
-
-    # Sf, St, If, It, Vbranch, loading, losses, Sbus = cf.power_flow_post_process_linear(
-    #     Sbus=S0,
-    #     V=V,
-    #     active=nc.passive_branch_data.active,
-    #     X=nc.passive_branch_data.X,
-    #     tap_module=nc.active_branch_data.tap_module,
-    #     tap_angle=nc.active_branch_data.tap_angle,
-    #     F=nc.passive_branch_data.F,
-    #     T=nc.passive_branch_data.T,
-    #     branch_rates=nc.passive_branch_data.rates,
-    #     Sbase=nc.Sbase
-    # )
 
     loading = Pf / (nc.passive_branch_data.rates + 1e-20)
 

@@ -897,6 +897,75 @@ def update_shunt_data(
         # data.C_bus_elm[i, ii] = 1
         ii += 1
 
+    for st_elm in circuit.statcoms:
+        if data.bus_idx[ii] == -1:
+            data.active[ii] = False
+        else:
+            b_idx_st: int = int(data.bus_idx[ii])
+            st_active: bool = bool(st_elm.get_active_at(t_idx, scn_idx=scn_idx)) and st_elm.bus is not None
+            data.active[ii] = st_active
+            data.is_controlled[ii] = st_elm.get_is_controlled_at(t_idx, scn_idx=scn_idx)
+            data.vset[ii] = st_elm.get_Vset_at(t_idx, scn_idx=scn_idx)
+            data.qset[ii] = st_elm.get_Qset_at(t_idx, scn_idx=scn_idx) / circuit.Sbase
+            data.qmin[ii] = st_elm.Qmin / circuit.Sbase
+            data.qmax[ii] = st_elm.Qmax / circuit.Sbase
+            data.snom[ii] = st_elm.Snom / circuit.Sbase
+            data.cost[ii] = st_elm.get_Cost_at(t_idx, scn_idx=scn_idx)
+            if st_active and not use_stored_guess and data.is_controlled[ii] and data.vset[ii] > 0.0:
+                set_bus_control_voltage(
+                    i=b_idx_st,
+                    j=-1,
+                    remote_control=False,
+                    bus_name=st_elm.bus.name,
+                    bus_voltage_used=bus_voltage_used,
+                    bus_data=bus_data,
+                    candidate_Vm=data.vset[ii],
+                    use_stored_guess=use_stored_guess,
+                    logger=logger,
+                    set_bus_mode=False,
+                )
+            else:
+                pass
+        ii += 1
+
+    for sc_elm in circuit.synchronous_compensators:
+        if data.bus_idx[ii] == -1:
+            data.active[ii] = False
+        else:
+            b_idx_sc: int = int(data.bus_idx[ii])
+            sc_active: bool = bool(sc_elm.get_active_at(t_idx, scn_idx=scn_idx)) and sc_elm.bus is not None
+            data.active[ii] = sc_active
+            data.is_controlled[ii] = sc_elm.get_is_controlled_at(t_idx, scn_idx=scn_idx)
+            data.vset[ii] = sc_elm.get_Vset_at(t_idx, scn_idx=scn_idx)
+            data.qset[ii] = sc_elm.get_Qset_at(t_idx, scn_idx=scn_idx) / circuit.Sbase
+            data.qmin[ii] = sc_elm.Qmin / circuit.Sbase
+            data.qmax[ii] = sc_elm.Qmax / circuit.Sbase
+            data.snom[ii] = sc_elm.Snom / circuit.Sbase
+            data.r1[ii] = sc_elm.R1
+            data.x1[ii] = sc_elm.X1
+            data.r0[ii] = sc_elm.R0
+            data.x0[ii] = sc_elm.X0
+            data.r2[ii] = sc_elm.R2
+            data.x2[ii] = sc_elm.X2
+            data.h[ii] = sc_elm.H
+            data.cost[ii] = sc_elm.get_Cost_at(t_idx, scn_idx=scn_idx)
+            if sc_active and not use_stored_guess and data.is_controlled[ii] and data.vset[ii] > 0.0:
+                set_bus_control_voltage(
+                    i=b_idx_sc,
+                    j=-1,
+                    remote_control=False,
+                    bus_name=sc_elm.bus.name,
+                    bus_voltage_used=bus_voltage_used,
+                    bus_data=bus_data,
+                    candidate_Vm=data.vset[ii],
+                    use_stored_guess=use_stored_guess,
+                    logger=logger,
+                    set_bus_mode=False,
+                )
+            else:
+                pass
+        ii += 1
+
 
 def update_generator_parent(
         k: int,
@@ -1512,11 +1581,118 @@ def update_branch_data(
                                  control_taps_phase=control_taps_phase,
                                  logger=logger)
 
+        ctrl_data.is_upfc[ii] = True
+        ctrl_data.upfc_qsh_min[ii] = elm.Qsh_min / sbase
+        ctrl_data.upfc_qsh_max[ii] = elm.Qsh_max / sbase
+        ctrl_data.upfc_vcr_max[ii] = elm.Vcr_max
+        ctrl_data.upfc_control_mode[ii] = elm.control_mode.idx()
+        ctrl_data.upfc_vcr[ii] = elm.Vcr_mag * np.exp(1.0j * np.deg2rad(elm.Vcr_angle))
+        data.R[ii] = elm.R
+        data.X[ii] = elm.X
+        data.G[ii] = 0.0
+        data.B[ii] = 0.0
+        if elm.get_active_at(t_idx, scn_idx=scn_idx):
+            ctrl_data.any_pf_control = True
+            vsh_val: float = elm.get_vset_at(t_idx, scn_idx=scn_idx)
+            if not use_stored_guess and vsh_val > 0.0:
+                bus_f_idx: int = int(data.F[ii])
+                set_bus_control_voltage(
+                    i=bus_f_idx,
+                    j=-1,
+                    remote_control=False,
+                    bus_name=elm.bus_from.name,
+                    bus_voltage_used=bus_voltage_used,
+                    bus_data=bus_data,
+                    candidate_Vm=vsh_val,
+                    use_stored_guess=use_stored_guess,
+                    logger=logger,
+                    set_bus_mode=False,
+                )
+            else:
+                pass
+        else:
+            pass
+
         # store for later
         branch_dict[elm] = ii
 
-
         ii += 1
+
+    # TCSC
+    for elm in circuit.tcsc_devices:
+        update_controllable_branch(
+            ii=ii, elm=elm, data=data, ctrl_data=ctrl_data, bus_data=bus_data,
+            t_idx=t_idx, scn_idx=scn_idx, opf_results=opf_results,
+            use_stored_guess=use_stored_guess, bus_voltage_used=bus_voltage_used,
+            Sbase=sbase, control_taps_modules=control_taps_modules,
+            control_taps_phase=control_taps_phase, logger=logger,
+        )
+        ctrl_data.is_tcsc[ii] = True
+        ctrl_data.tcsc_x_min[ii] = elm.X_min
+        ctrl_data.tcsc_x_max[ii] = elm.X_max
+        ctrl_data.tcsc_mode[ii] = elm.control_mode.idx()
+        data.R[ii] = elm.R
+        data.X[ii] = elm.X
+        data.G[ii] = 0.0
+        data.B[ii] = 0.0
+        if elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.control_mode.idx() == 0:
+            ctrl_data.any_pf_control = True
+        else:
+            pass
+        branch_dict[elm] = ii
+        ii += 1
+
+    # SSSC
+    for elm in circuit.sssc_devices:
+        update_controllable_branch(
+            ii=ii, elm=elm, data=data, ctrl_data=ctrl_data, bus_data=bus_data,
+            t_idx=t_idx, scn_idx=scn_idx, opf_results=opf_results,
+            use_stored_guess=use_stored_guess, bus_voltage_used=bus_voltage_used,
+            Sbase=sbase, control_taps_modules=control_taps_modules,
+            control_taps_phase=control_taps_phase, logger=logger,
+        )
+        ctrl_data.is_sssc[ii] = True
+        ctrl_data.sssc_vcr_max[ii] = elm.Vcr_max
+        data.R[ii] = elm.R
+        data.X[ii] = elm.X
+        data.G[ii] = 0.0
+        data.B[ii] = 0.0
+        if elm.get_active_at(t_idx, scn_idx=scn_idx):
+            ctrl_data.any_pf_control = True
+        else:
+            pass
+        branch_dict[elm] = ii
+        ii += 1
+
+    # IPFC
+    for elm in circuit.ipfc_devices:
+        update_controllable_branch(
+            ii=ii, elm=elm, data=data, ctrl_data=ctrl_data, bus_data=bus_data,
+            t_idx=t_idx, scn_idx=scn_idx, opf_results=opf_results,
+            use_stored_guess=use_stored_guess, bus_voltage_used=bus_voltage_used,
+            Sbase=sbase, control_taps_modules=control_taps_modules,
+            control_taps_phase=control_taps_phase, logger=logger,
+        )
+        ctrl_data.is_ipfc[ii] = True
+        ctrl_data.ipfc_vcr_max[ii] = elm.Vcr_max
+        ctrl_data.ipfc_is_master[ii] = elm.is_master
+        ctrl_data.ipfc_master_idx[ii] = -1
+        data.R[ii] = elm.R
+        data.X[ii] = elm.X
+        data.G[ii] = 0.0
+        data.B[ii] = 0.0
+        if elm.get_active_at(t_idx, scn_idx=scn_idx):
+            ctrl_data.any_pf_control = True
+        else:
+            pass
+        branch_dict[elm] = ii
+        ii += 1
+
+    for elm in circuit.ipfc_devices:
+        if not elm.is_master and elm.master_ipfc is not None and elm.master_ipfc in branch_dict:
+            ctrl_data.ipfc_master_idx[branch_dict[elm]] = branch_dict[elm.master_ipfc]
+        else:
+            pass
 
     # Series reactance
     for i, elm in enumerate(circuit.series_reactances):
@@ -2278,6 +2454,11 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
         scn_idx=scn_idx,
         use_stored_guess=use_stored_guess,
     )
+
+    if np.any(nc.shunt_data.active & (nc.shunt_data.is_statcom | nc.shunt_data.is_synchronous_compensator)):
+        nc.active_branch_data.any_pf_control = True
+    else:
+        pass
 
     gen_dict = update_generator_data(
         data=nc.generator_data,  # filled here

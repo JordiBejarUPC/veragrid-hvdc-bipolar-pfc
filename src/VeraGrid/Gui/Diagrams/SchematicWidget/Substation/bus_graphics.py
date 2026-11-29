@@ -34,6 +34,12 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.current_injection_graphics
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.controllable_shunt_graphics import (
     ControllableShuntGraphicItem,
     ControllableShunt)
+from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.statcom_graphics import (
+    StatcomGraphicItem,
+    STATCOM)
+from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.synchronous_compensator_graphics import (
+    SynchronousCompensatorGraphicItem,
+    SynchronousCompensator)
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.slot_geometry import (SchematicAttachmentSlot,
                                                                           build_explicit_slot_key,
                                                                           clamp_attachment_alignment,
@@ -57,6 +63,8 @@ INJECTION_GRAPHICS = Union[
     ShuntGraphicItem,
     ExternalGridGraphicItem,
     ControllableShuntGraphicItem,
+    StatcomGraphicItem,
+    SynchronousCompensatorGraphicItem,
     LoadGraphicItem,
     GeneratorGraphicItem,
     StaticGeneratorGraphicItem,
@@ -793,6 +801,14 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
                 for elm in dev_list:
                     self.add_controllable_shunt(elm)
 
+            elif tpe == DeviceType.StatcomDevice:
+                for elm in dev_list:
+                    self.add_statcom(elm)
+
+            elif tpe == DeviceType.SynchronousCompensatorDevice:
+                for elm in dev_list:
+                    self.add_synchronous_compensator(elm)
+
             else:
                 raise Exception("Unknown device type:" + str(tpe))
 
@@ -913,6 +929,16 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
                        text=translate_context_menu_text("Controllable shunt"),
                        icon_path=":/Icons/icons/add_shunt.png",
                        function_ptr=self.add_controllable_shunt)
+
+        add_menu_entry(menu,
+                       text=translate_context_menu_text("STATCOM"),
+                       icon_path=":/Icons/icons/add_shunt.png",
+                       function_ptr=self.add_statcom)
+
+        add_menu_entry(menu,
+                       text=translate_context_menu_text("Synchronous compensator"),
+                       icon_path=":/Icons/icons/add_shunt.png",
+                       function_ptr=self.add_synchronous_compensator)
 
         add_menu_entry(menu, text=translate_context_menu_text("Generator"),
                        icon_path=":/Icons/icons/add_gen.png",
@@ -1666,6 +1692,44 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
                                              api_obj=api_obj,
                                              editor=self._editor,
                                              draw_labels=self.draw_labels)
+        self.add_child_graphic(elm=api_obj, graphic=_grph)
+
+        return _grph
+
+    def add_statcom(self, api_obj: Union[STATCOM, None] = None):
+        """
+        Add a STATCOM graphic item to this bus.
+
+        :param api_obj: STATCOM instance (created if None).
+        :return: StatcomGraphicItem
+        """
+        if api_obj is None or type(api_obj) is bool:
+            api_obj = self._editor.circuit.add_statcom(bus=self._api_object)
+
+        _grph = StatcomGraphicItem(parent=self,
+                                   api_obj=api_obj,
+                                   editor=self._editor,
+                                   draw_labels=self.draw_labels)
+        self.add_child_graphic(elm=api_obj, graphic=_grph)
+
+        return _grph
+
+    def add_synchronous_compensator(self, api_obj: Union[SynchronousCompensator, None] = None):
+        """
+        Add a SynchronousCompensator graphic item to this bus.
+
+        :param api_obj: SynchronousCompensator instance (created if None).
+        :return: SynchronousCompensatorGraphicItem
+        """
+        if api_obj is None or type(api_obj) is bool:
+            api_obj = self._editor.circuit.add_synchronous_compensator(bus=self._api_object)
+        else:
+            pass
+
+        _grph = SynchronousCompensatorGraphicItem(parent=self,
+                                                   api_obj=api_obj,
+                                                   editor=self._editor,
+                                                   draw_labels=self.draw_labels)
         self.add_child_graphic(elm=api_obj, graphic=_grph)
 
         return _grph

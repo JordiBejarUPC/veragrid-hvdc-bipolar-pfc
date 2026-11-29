@@ -46,6 +46,9 @@ from VeraGridEngine.Devices.Branches.winding import Winding
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Branches.lcc import LCC
 from VeraGridEngine.Devices.Branches.upfc import UPFC
+from VeraGridEngine.Devices.Branches.tcsc import TCSC
+from VeraGridEngine.Devices.Branches.sssc import SSSC
+from VeraGridEngine.Devices.Branches.ipfc import IPFC
 from VeraGridEngine.Devices.Branches.switch import Switch
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
@@ -1285,8 +1288,10 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
                 self.symbol = TransformerSymbol(parent=self, pen_width=width, h=80, w=80)
         elif isinstance(api_object, (VSC, LCC)):
             self.symbol = VscSymbol(parent=self, pen_width=width, h=68, w=68, icon_route=None)
-        elif isinstance(api_object, UPFC):
+        elif isinstance(api_object, (UPFC, IPFC)):
             self.symbol = UpfcSymbol(parent=self, pen_width=width, h=48, w=48)
+        elif isinstance(api_object, (TCSC, SSSC)):
+            self.symbol = SeriesReactanceSymbol(parent=self, pen_width=width, h=56, w=56)
         elif isinstance(api_object, HvdcLine):
             self.symbol = HvdcSymbol(parent=self, pen_width=width, h=30, w=30)
         elif isinstance(api_object, SeriesReactance):

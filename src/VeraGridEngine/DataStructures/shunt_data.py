@@ -50,6 +50,18 @@ class ShuntData:
         "step",
         "g_steps",
         "b_steps",
+        "is_statcom",
+        "is_synchronous_compensator",
+        "is_controlled",
+        "qset",
+        "snom",
+        "r1",
+        "x1",
+        "r0",
+        "x0",
+        "r2",
+        "x2",
+        "h",
     )
 
     def __init__(self, nelm: int, nbus: int):
@@ -110,6 +122,19 @@ class ShuntData:
         self.step = np.zeros(nelm, dtype=int)
         self.g_steps = SparseObjectArray(n=self.nelm)
         self.b_steps = SparseObjectArray(n=self.nelm)
+
+        self.is_statcom: BoolVec = np.zeros(nelm, dtype=bool)
+        self.is_synchronous_compensator: BoolVec = np.zeros(nelm, dtype=bool)
+        self.is_controlled: BoolVec = np.zeros(nelm, dtype=bool)
+        self.qset: Vec = np.zeros(nelm, dtype=float)
+        self.snom: Vec = np.ones(nelm, dtype=float)
+        self.r1: Vec = np.zeros(nelm, dtype=float)
+        self.x1: Vec = np.full(nelm, 0.2, dtype=float)
+        self.r0: Vec = np.zeros(nelm, dtype=float)
+        self.x0: Vec = np.full(nelm, 0.1, dtype=float)
+        self.r2: Vec = np.zeros(nelm, dtype=float)
+        self.x2: Vec = np.full(nelm, 0.2, dtype=float)
+        self.h: Vec = np.full(nelm, 1.5, dtype=float)
 
     def size(self) -> int:
         """
@@ -184,6 +209,19 @@ class ShuntData:
         data.g_steps = self.g_steps.slice(elm_idx)
         data.b_steps = self.b_steps.slice(elm_idx)
 
+        data.is_statcom = self.is_statcom[elm_idx]
+        data.is_synchronous_compensator = self.is_synchronous_compensator[elm_idx]
+        data.is_controlled = self.is_controlled[elm_idx]
+        data.qset = self.qset[elm_idx]
+        data.snom = self.snom[elm_idx]
+        data.r1 = self.r1[elm_idx]
+        data.x1 = self.x1[elm_idx]
+        data.r0 = self.r0[elm_idx]
+        data.x0 = self.x0[elm_idx]
+        data.r2 = self.r2[elm_idx]
+        data.x2 = self.x2[elm_idx]
+        data.h = self.h[elm_idx]
+
         return data
 
     def remap(self, bus_map_arr: IntVec):
@@ -246,6 +284,19 @@ class ShuntData:
         data.step = self.step.copy()
         data.g_steps = self.g_steps.copy()
         data.b_steps = self.b_steps.copy()
+
+        data.is_statcom = self.is_statcom.copy()
+        data.is_synchronous_compensator = self.is_synchronous_compensator.copy()
+        data.is_controlled = self.is_controlled.copy()
+        data.qset = self.qset.copy()
+        data.snom = self.snom.copy()
+        data.r1 = self.r1.copy()
+        data.x1 = self.x1.copy()
+        data.r0 = self.r0.copy()
+        data.x0 = self.x0.copy()
+        data.r2 = self.r2.copy()
+        data.x2 = self.x2.copy()
+        data.h = self.h.copy()
 
         return data
 

@@ -2263,6 +2263,72 @@ class ConverterControlType(str, Enum):
         return list(enum_item.value for enum_item in cls)
 
 
+class UpfcControlMode(str, Enum):
+    """Steady-state series control mode for a UPFC."""
+
+    PowerFlow = ("Power flow", 0)
+    SeriesVoltage = ("Series voltage", 1)
+
+    def __new__(cls: type, value: str, code: int) -> "UpfcControlMode":
+        """Create a named control mode with a stable numerical compiler code.
+
+        :param value: Display and serialization name.
+        :param code: Numerical control code.
+        :return: Enum member.
+        """
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj._code = code
+        return obj
+
+    def idx(self) -> int:
+        """Return the numerical compiler code for this control mode."""
+        return self._code
+
+    def __str__(self) -> str:
+        return self.value
+
+    def __repr__(self) -> str:
+        return str(self)
+
+    @classmethod
+    def list(cls) -> list[str]:
+        return [c.value for c in cls]
+
+
+class TcscControlMode(str, Enum):
+    """Steady-state control mode for a TCSC."""
+
+    ActivePower = ("Active power", 0)
+    FixedReactance = ("Fixed reactance", 1)
+
+    def __new__(cls: type, value: str, code: int) -> "TcscControlMode":
+        """Create a named control mode with a stable numerical compiler code.
+
+        :param value: Display and serialization name.
+        :param code: Numerical control code.
+        :return: Enum member.
+        """
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj._code = code
+        return obj
+
+    def idx(self) -> int:
+        """Return the numerical compiler code for this control mode."""
+        return self._code
+
+    def __str__(self) -> str:
+        return self.value
+
+    def __repr__(self) -> str:
+        return str(self)
+
+    @classmethod
+    def list(cls) -> list[str]:
+        return [c.value for c in cls]
+
+
 class LccControlType(str, Enum):
     """Steady-state control applied to an LCC station."""
 
@@ -3159,6 +3225,11 @@ class DeviceType(Enum):
     ShuntDevice = 'Shunt'
     ShuntLikeDevice = 'Shunt like devices'
     UpfcDevice = 'UPFC'  # unified power flow controller
+    StatcomDevice = 'STATCOM'  # static synchronous compensator
+    SynchronousCompensatorDevice = 'Synchronous compensator'  # rotating synchronous condenser
+    TcscDevice = 'TCSC'  # thyristor-controlled series capacitor
+    SsscDevice = 'SSSC'  # static synchronous series compensator
+    IpfcDevice = 'IPFC'  # interline power flow controller
     ExternalGridDevice = 'External grid'
     LoadLikeDevice = 'Load like'
     BranchGroupDevice = 'Branch group'

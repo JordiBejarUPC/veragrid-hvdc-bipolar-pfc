@@ -29,6 +29,7 @@ from VeraGridEngine.IO.raw.raw_types import (
     RawVscDCLineLike,
 )
 from VeraGridEngine.enumerations import (
+    UpfcControlMode,
     TapChangerTypes, TapPhaseControl, TapModuleControl, ShuntControlMode, SwitchGraphicType,
     GeneratorControlMode, LccControlType, LccOperatingMode
 )
@@ -1524,17 +1525,38 @@ def get_upfc_from_facts(psse_elm: RawFACTSLike,
         psse_elm.SET1 = 0.0
 
     if abs(psse_elm.J) == 0:  # STATCOM device
-        if mode == 0:
-            active = False
-        else:
-            active = True
-
-        # TODO add STATCOM obj
+        statcom = dev.STATCOM(
+            name=name1,
+            bus=bus1,
+            code=idtag,
+            active=(mode != 0),
+            Vset=psse_elm.VSET,
+            Qmin=-psse_elm.SHMX if psse_elm.SHMX > 0 else -9999.0,
+            Qmax=psse_elm.SHMX if psse_elm.SHMX > 0 else 9999.0,
+            Snom=psse_elm.SHMX if psse_elm.SHMX > 0 else 100.0,
+        )
+        circuit.add_statcom(bus=bus1, api_obj=statcom)
 
     elif abs(psse_elm.J) > 0:  # FACTS series device
 
         if mode == 0:
-            active = False
+            elm = dev.UPFC(name=name1,
+                           bus_from=bus1,
+                           bus_to=bus2,
+                           code=idtag,
+                           active=False,
+                           rs=psse_elm.SET1,
+                           xs=psse_elm.SET2 + psse_elm.LINX,
+                           rp=0.0,
+                           xp=1.0 / psse_elm.SHMX if psse_elm.SHMX > 0 else 0.0,
+                           vp=psse_elm.VSET,
+                           Pset=psse_elm.PDES,
+                           Qset=psse_elm.QDES,
+                           Qsh_min=-psse_elm.SHMX if psse_elm.SHMX > 0 else -9999.0,
+                           Qsh_max=psse_elm.SHMX if psse_elm.SHMX > 0 else 9999.0,
+                           Vcr_max=psse_elm.VSMX if psse_elm.VSMX > 0 else 9999.0,
+                           rate=psse_elm.IMX + 1e-20)
+            circuit.add_upfc(elm)
         elif mode == 1 and abs(psse_elm.J) > 0:
             # shunt link
             sh = dev.Shunt(name='FACTS:' + name1, B=psse_elm.SHMX)
@@ -1543,7 +1565,17 @@ def get_upfc_from_facts(psse_elm: RawFACTSLike,
 
         elif mode == 2:
             # only shunt device: STATCOM
-            logger.add_warning('FACTS mode (STATCOM) not implemented', str(mode))
+            statcom = dev.STATCOM(
+                name=name1,
+                bus=bus1,
+                code=idtag,
+                active=True,
+                Vset=psse_elm.VSET,
+                Qmin=-psse_elm.SHMX if psse_elm.SHMX > 0 else -9999.0,
+                Qmax=psse_elm.SHMX if psse_elm.SHMX > 0 else 9999.0,
+                Snom=psse_elm.SHMX if psse_elm.SHMX > 0 else 100.0,
+            )
+            circuit.add_statcom(bus=bus1, api_obj=statcom)
 
         elif mode == 3 and abs(psse_elm.J) > 0:  # const Z
             # series and shunt links operating with series link at constant series impedance
@@ -1567,41 +1599,50 @@ def get_upfc_from_facts(psse_elm: RawFACTSLike,
                            vp=psse_elm.VSET,
                            Pset=psse_elm.PDES,
                            Qset=psse_elm.QDES,
+                           Qsh_min=-psse_elm.SHMX if psse_elm.SHMX > 0 else -9999.0,
+                           Qsh_max=psse_elm.SHMX if psse_elm.SHMX > 0 else 9999.0,
+                           Vcr_max=psse_elm.VSMX if psse_elm.VSMX > 0 else 9999.0,
                            rate=psse_elm.IMX + 1e-20)
 
             circuit.add_upfc(elm)
 
         elif mode == 4 and abs(psse_elm.J) > 0:
             # series and shunt links operating with series link at constant series voltage
-            logger.add_warning('FACTS mode (series+shunt links) not implemented', str(mode))
+            elm = dev.UPFC(name=name1,
+                           bus_from=bus1,
+                           bus_to=bus2,
+                           code=idtag,
+                           rs=0.0,
+                           xs=psse_elm.LINX if psse_elm.LINX > 0 else 1e-5,
+                           rp=0.0,
+                           xp=1.0 / psse_elm.SHMX if psse_elm.SHMX > 0 else 0.0,
+                           vp=psse_elm.VSET,
+                           Pset=psse_elm.PDES,
+                           Qset=psse_elm.QDES,
+                           Qsh_min=-psse_elm.SHMX if psse_elm.SHMX > 0 else -9999.0,
+                           Qsh_max=psse_elm.SHMX if psse_elm.SHMX > 0 else 9999.0,
+                           Vcr_max=psse_elm.VSMX if psse_elm.VSMX > 0 else 9999.0,
+                           control_mode=UpfcControlMode.SeriesVoltage,
+                           Vcr_mag=psse_elm.SET1,
+                           Vcr_angle=psse_elm.SET2,
+                           rate=psse_elm.IMX + 1e-20)
+            circuit.add_upfc(elm)
 
-        elif mode == 5 and abs(psse_elm.J) > 0:
-            # master device of an IPFC with P and Q setpoints specified;
-            # another FACTS device must be designated as the slave device
-            # (i.e., its MODE is 6 or 8) of this IPFC.
-            logger.add_warning('FACTS mode (IPFC) not implemented', str(mode))
-
-        elif mode == 6 and abs(psse_elm.J) > 0:
-            # 6 slave device of an IPFC with P and Q setpoints specified;
-            #  the FACTS device specified in MNAME must be the master
-            #  device (i.e., its MODE is 5 or 7) of this IPFC. The Q setpoint is
-            #  ignored as the master device dictates the active power
-            #  exchanged between the two devices.
-            logger.add_warning('FACTS mode (IPFC) not implemented', str(mode))
-
-        elif mode == 7 and abs(psse_elm.J) > 0:
-            # master device of an IPFC with constant series voltage setpoints
-            # specified; another FACTS device must be designated as the slave
-            # device (i.e., its MODE is 6 or 8) of this IPFC
-            logger.add_warning('FACTS mode (IPFC) not implemented', str(mode))
-
-        elif mode == 8 and abs(psse_elm.J) > 0:
-            # slave device of an IPFC with constant series voltage setpoints
-            # specified; the FACTS device specified in MNAME must be the
-            # master device (i.e., its MODE is 5 or 7) of this IPFC. The complex
-            # Vd + jVq setpoint is modified during power flow solutions to reflect
-            # the active power exchange determined by the master device
-            logger.add_warning('FACTS mode (IPFC) not implemented', str(mode))
+        elif mode in (5, 6, 7, 8) and abs(psse_elm.J) > 0:
+            ipfc = dev.IPFC(
+                name=name1,
+                bus_from=bus1,
+                bus_to=bus2,
+                code=idtag,
+                r=psse_elm.SET1 if mode in (5, 6) else 0.0,
+                x=psse_elm.LINX if psse_elm.LINX > 0 else 1e-5,
+                Pfset=psse_elm.PDES,
+                Qfset=psse_elm.QDES,
+                Vcr_max=psse_elm.VSMX if psse_elm.VSMX > 0 else 9999.0,
+                is_master=(mode in (5, 7)),
+                rate=psse_elm.IMX + 1e-20,
+            )
+            circuit.add_ipfc(ipfc)
 
         else:
             return None

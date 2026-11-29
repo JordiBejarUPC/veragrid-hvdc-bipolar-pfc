@@ -1454,6 +1454,8 @@ class NumericalCircuit:
         """
         if logger is None:
             logger = Logger()
+        else:
+            pass
 
         bus_map = np.full(self.bus_data.nbus, -1, dtype=int)
         bus_map[bus_idx] = np.arange(len(bus_idx))

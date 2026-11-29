@@ -2470,43 +2470,51 @@ def add_linear_branches_formulation(t: int,
 
             else:
                 # AC branch
-
-                # compute the branch susceptance
-                if branch_data_t.X[m] == 0.0:
-                    bk = 1e-20
+                if ctrl_branch_data_t.is_upfc[m]:
+                    # Active UPFC controls its own branch flow within thermal rating.
+                    rate_pu: float = branch_data_t.rates[m] / Sbase
+                    branch_vars.flows[t, m] = prob.add_var(lb=-rate_pu,
+                                                           ub=rate_pu,
+                                                           name=join("upfc_flow_", [t, m], "_"))
+                    bk = 0.0
                 else:
-                    bk = 1.0 / branch_data_t.X[m]
+                    # compute the branch susceptance
+                    if branch_data_t.X[m] == 0.0:
+                        bk = 1e-20
+                    else:
+                        bk = 1.0 / branch_data_t.X[m]
 
-                # compute the flow
-                if (ctrl_branch_data_t.tap_phase_control_mode[m] == TapPhaseControl.Pf.idx() or
-                        ctrl_branch_data_t.tap_phase_control_mode[m] == TapPhaseControl.Pt.idx()):
+                    # compute the flow
+                    if (ctrl_branch_data_t.tap_phase_control_mode[m] == TapPhaseControl.Pf.idx() or
+                            ctrl_branch_data_t.tap_phase_control_mode[m] == TapPhaseControl.Pt.idx()):
 
-                    # Phase shifter under control, so define as a variable
-                    branch_vars.tap_angles[t, m] = prob.add_var(lb=ctrl_branch_data_t.tap_angle_min[m],
-                                                                ub=ctrl_branch_data_t.tap_angle_max[m],
-                                                                name=join("tap_ang_", [t, m], "_"))
+                        # Phase shifter under control, so define as a variable
+                        branch_vars.tap_angles[t, m] = prob.add_var(lb=ctrl_branch_data_t.tap_angle_min[m],
+                                                                    ub=ctrl_branch_data_t.tap_angle_max[m],
+                                                                    name=join("tap_ang_", [t, m], "_"))
 
-                    branch_vars.flows[t, m] = bk * (bus_vars.Va[t, fr] -
-                                                    bus_vars.Va[t, to] -
-                                                    branch_vars.tap_angles[t, m])
+                        branch_vars.flows[t, m] = bk * (bus_vars.Va[t, fr] -
+                                                        bus_vars.Va[t, to] -
+                                                        branch_vars.tap_angles[t, m])
 
-                elif ctrl_branch_data_t.tap_angle[m] != 0.0:
+                    elif ctrl_branch_data_t.tap_angle[m] != 0.0:
 
-                    # The device carries a phase shift that the user imposed
-                    branch_vars.tap_angles[t, m] = ctrl_branch_data_t.tap_angle[m]
+                        # The device carries a phase shift that the user imposed
+                        branch_vars.tap_angles[t, m] = ctrl_branch_data_t.tap_angle[m]
 
-                    branch_vars.flows[t, m] = bk * (bus_vars.Va[t, fr] -
-                                                    bus_vars.Va[t, to] -
-                                                    branch_vars.tap_angles[t, m])
+                        branch_vars.flows[t, m] = bk * (bus_vars.Va[t, fr] -
+                                                        bus_vars.Va[t, to] -
+                                                        branch_vars.tap_angles[t, m])
 
-                else:  # rest of the branches, with no phase shift
-                    branch_vars.flows[t, m] = bk * (bus_vars.Va[t, fr] - bus_vars.Va[t, to])
+                    else:  # rest of the branches, with no phase shift
+                        branch_vars.flows[t, m] = bk * (bus_vars.Va[t, fr] - bus_vars.Va[t, to])
 
             # power injected and subtracted due to the phase shift
             bus_vars.Pbalance[t, fr] += - branch_vars.flows[t, m]
             bus_vars.Pbalance[t, to] += branch_vars.flows[t, m]
 
-            if add_losses_approximation and branch_data_t.R[m] != 0.0 and branch_data_t.rates[m] > 0.0:
+            if (add_losses_approximation and not ctrl_branch_data_t.is_upfc[m]
+                    and branch_data_t.R[m] != 0.0 and branch_data_t.rates[m] > 0.0):
                 # Bound the flow from the voltage/angle and tap limits already in the model.
                 lower: float
                 upper: float

@@ -272,7 +272,12 @@ def get_layout_edge_radius_step(graph: nx.Graph | nx.MultiGraph,
         radius_factor = 0.18
     elif edge_device_tpe in (DeviceType.VscDevice, DeviceType.LccDevice):
         radius_factor = 0.22
-    elif edge_device_tpe == DeviceType.UpfcDevice:
+    elif edge_device_tpe in (
+        DeviceType.UpfcDevice,
+        DeviceType.TcscDevice,
+        DeviceType.SsscDevice,
+        DeviceType.IpfcDevice,
+    ):
         radius_factor = 0.25
     elif edge_device_tpe == DeviceType.SeriesReactanceDevice:
         radius_factor = 0.35

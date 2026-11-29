@@ -95,6 +95,8 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'shunt': dev.Shunt(),
 
         'linear_shunt': dev.ControllableShunt(),
+        'statcom': dev.STATCOM(),
+        'synchronous_compensator': dev.SynchronousCompensator(),
 
         'external_grid': dev.ExternalGrid(),
 
@@ -124,6 +126,9 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'vsc': dev.VSC(),
         'lcc': dev.LCC(),
         'upfc': dev.UPFC(),
+        'tcsc': dev.TCSC(),
+        'sssc': dev.SSSC(),
+        'ipfc': dev.IPFC(),
 
         'series_reactance': dev.SeriesReactance(),
 

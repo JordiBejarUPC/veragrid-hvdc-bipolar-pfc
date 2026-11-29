@@ -372,21 +372,28 @@ def make_acdc_ptdf(nc: NumericalCircuit,
         f = nc.passive_branch_data.F[k]
         t = nc.passive_branch_data.T[k]
 
-        if nc.bus_data.is_dc[f] and nc.bus_data.is_dc[t]:
+        if nc.active_branch_data.is_upfc[k] and nc.passive_branch_data.active[k] != 0:
+            # Active UPFC holds its scheduled power flow (zero PTDF sensitivity),
+            # while keeping a small coupling in A so bridge topologies stay nonsingular.
+            ys = 0.01
+            Af[k, f] = 0.0
+            Af[k, t] = 0.0
+        elif nc.bus_data.is_dc[f] and nc.bus_data.is_dc[t]:
             # this is a dc branch
             ys: float = float(nc.passive_branch_data.active[k]) / (nc.passive_branch_data.R[k] + 1e-20)
+            Af[k, f] = ys
+            Af[k, t] = -ys
 
         elif not nc.bus_data.is_dc[f] and not nc.bus_data.is_dc[t]:
             # AC branch: the DC susceptance includes the tap module, same as Bf
             m: float = float(nc.active_branch_data.tap_module[k])
             ys = float(nc.passive_branch_data.active[k]) / (nc.passive_branch_data.X[k] * m + 1e-20)
+            Af[k, f] = ys
+            Af[k, t] = -ys
 
         else:
             # this is an error
             raise AttributeError(f"The branch {k} is nether fully AC not fully DC :(")
-
-        Af[k, f] = ys
-        Af[k, t] = -ys
 
         A[f, f] += ys
         A[f, t] -= ys
@@ -686,7 +693,10 @@ class LinearAnalysis:
                 if len(indices.vd) == 1:
                     if len(indices.no_slack) > 0:
 
-                        if island.bus_data.is_dc.any():
+                        has_upfc: bool = bool(np.any(
+                            island.active_branch_data.is_upfc & (island.passive_branch_data.active != 0)
+                        ))
+                        if island.bus_data.is_dc.any() or has_upfc:
                             ptdf_island = make_acdc_ptdf(
                                 nc=island,
                                 logger=self.logger,

@@ -38,6 +38,9 @@ from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Branches.lcc import LCC
 from VeraGridEngine.Devices.Branches.upfc import UPFC
+from VeraGridEngine.Devices.Branches.tcsc import TCSC
+from VeraGridEngine.Devices.Branches.sssc import SSSC
+from VeraGridEngine.Devices.Branches.ipfc import IPFC
 from VeraGridEngine.Devices.Branches.switch import Switch
 from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
 from VeraGridEngine.Devices.Branches.hvdc_line import HvdcLine
@@ -79,6 +82,9 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.hvdc_graphics import HvdcGra
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.vsc_graphics_3term import VscGraphicItem3Term
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.vsc_graphics import VscGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.upfc_graphics import UpfcGraphicItem
+from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.tcsc_graphics import TcscGraphicItem
+from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.sssc_graphics import SsscGraphicItem
+from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.ipfc_graphics import IpfcGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.series_reactance_graphics import SeriesReactanceGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.switch_graphics import SwitchGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformer3w_graphics import Transformer3WGraphicItem
@@ -118,6 +124,9 @@ BRANCH_GRAPHICS = Union[
     HvdcGraphicItem,
     VscGraphicItem,
     UpfcGraphicItem,
+    TcscGraphicItem,
+    SsscGraphicItem,
+    IpfcGraphicItem,
     SeriesReactanceGraphicItem,
     SwitchGraphicItem
 ]
@@ -2197,6 +2206,27 @@ class SchematicWidget(BaseDiagramWidget):
 
                 for idtag, location in location_items:
                     self.add_api_upfc(branch=location.api_object,
+                                      draw_labels=location.draw_labels,
+                                      logger=logger)
+
+            elif category_enum == DeviceType.TcscDevice:
+                location_items = list(points_group.locations.items())
+                for idtag, location in location_items:
+                    self.add_api_tcsc(branch=location.api_object,
+                                      draw_labels=location.draw_labels,
+                                      logger=logger)
+
+            elif category_enum == DeviceType.SsscDevice:
+                location_items = list(points_group.locations.items())
+                for idtag, location in location_items:
+                    self.add_api_sssc(branch=location.api_object,
+                                      draw_labels=location.draw_labels,
+                                      logger=logger)
+
+            elif category_enum == DeviceType.IpfcDevice:
+                location_items = list(points_group.locations.items())
+                for idtag, location in location_items:
+                    self.add_api_ipfc(branch=location.api_object,
                                       draw_labels=location.draw_labels,
                                       logger=logger)
 
@@ -5153,6 +5183,54 @@ class SchematicWidget(BaseDiagramWidget):
                                    draw_labels=draw_labels,
                                    logger=logger)
 
+    def add_api_tcsc(self,
+                     branch: TCSC,
+                     from_port: OPTIONAL_PORT = None,
+                     to_port: OPTIONAL_PORT = None,
+                     draw_labels: bool = True,
+                     logger: Logger | None = None) -> Union[TcscGraphicItem, None]:
+        """Add an API TCSC branch to the scene."""
+        return self.add_api_branch(
+            branch=branch,
+            new_graphic_func=TcscGraphicItem,
+            from_port=from_port,
+            to_port=to_port,
+            draw_labels=draw_labels,
+            logger=logger,
+        )
+
+    def add_api_sssc(self,
+                     branch: SSSC,
+                     from_port: OPTIONAL_PORT = None,
+                     to_port: OPTIONAL_PORT = None,
+                     draw_labels: bool = True,
+                     logger: Logger | None = None) -> Union[SsscGraphicItem, None]:
+        """Add an API SSSC branch to the scene."""
+        return self.add_api_branch(
+            branch=branch,
+            new_graphic_func=SsscGraphicItem,
+            from_port=from_port,
+            to_port=to_port,
+            draw_labels=draw_labels,
+            logger=logger,
+        )
+
+    def add_api_ipfc(self,
+                     branch: IPFC,
+                     from_port: OPTIONAL_PORT = None,
+                     to_port: OPTIONAL_PORT = None,
+                     draw_labels: bool = True,
+                     logger: Logger | None = None) -> Union[IpfcGraphicItem, None]:
+        """Add an API IPFC branch to the scene."""
+        return self.add_api_branch(
+            branch=branch,
+            new_graphic_func=IpfcGraphicItem,
+            from_port=from_port,
+            to_port=to_port,
+            draw_labels=draw_labels,
+            logger=logger,
+        )
+
     def add_api_series_reactance(self,
                                  branch: SeriesReactance,
                                  from_port: OPTIONAL_PORT = None,
@@ -5557,6 +5635,78 @@ class SchematicWidget(BaseDiagramWidget):
                                     draw_labels=graphic_object.draw_labels,
                                     graphic_object=graphic_object)
 
+    def convert_line_to_tcsc(self, line: Line, line_graphic: LineGraphicItem) -> None:
+        """Convert a line graphic and API object into a TCSC."""
+        tcsc = self.circuit.convert_line_to_tcsc(line)
+        if tcsc is None:
+            self.report_blocked_line_conversion(line)
+            return
+        else:
+            pass
+        self.diagram.copy_layout_state(source_api_object=line, target_api_object=tcsc)
+        graphic_object = self.add_api_tcsc(
+            branch=tcsc,
+            from_port=line_graphic.get_terminal_from(),
+            to_port=line_graphic.get_terminal_to(),
+            draw_labels=line_graphic.draw_labels,
+        )
+        self.add_to_scene(graphic_object)
+        graphic_object.update_ports()
+        self._remove_from_scene(line_graphic)
+        self.update_diagram_element(
+            device=tcsc, x=0, y=0, w=0, h=0, r=0,
+            draw_labels=graphic_object.draw_labels,
+            graphic_object=graphic_object,
+        )
+
+    def convert_line_to_sssc(self, line: Line, line_graphic: LineGraphicItem) -> None:
+        """Convert a line graphic and API object into an SSSC."""
+        sssc = self.circuit.convert_line_to_sssc(line)
+        if sssc is None:
+            self.report_blocked_line_conversion(line)
+            return
+        else:
+            pass
+        self.diagram.copy_layout_state(source_api_object=line, target_api_object=sssc)
+        graphic_object = self.add_api_sssc(
+            branch=sssc,
+            from_port=line_graphic.get_terminal_from(),
+            to_port=line_graphic.get_terminal_to(),
+            draw_labels=line_graphic.draw_labels,
+        )
+        self.add_to_scene(graphic_object)
+        graphic_object.update_ports()
+        self._remove_from_scene(line_graphic)
+        self.update_diagram_element(
+            device=sssc, x=0, y=0, w=0, h=0, r=0,
+            draw_labels=graphic_object.draw_labels,
+            graphic_object=graphic_object,
+        )
+
+    def convert_line_to_ipfc(self, line: Line, line_graphic: LineGraphicItem) -> None:
+        """Convert a line graphic and API object into an IPFC."""
+        ipfc = self.circuit.convert_line_to_ipfc(line)
+        if ipfc is None:
+            self.report_blocked_line_conversion(line)
+            return
+        else:
+            pass
+        self.diagram.copy_layout_state(source_api_object=line, target_api_object=ipfc)
+        graphic_object = self.add_api_ipfc(
+            branch=ipfc,
+            from_port=line_graphic.get_terminal_from(),
+            to_port=line_graphic.get_terminal_to(),
+            draw_labels=line_graphic.draw_labels,
+        )
+        self.add_to_scene(graphic_object)
+        graphic_object.update_ports()
+        self._remove_from_scene(line_graphic)
+        self.update_diagram_element(
+            device=ipfc, x=0, y=0, w=0, h=0, r=0,
+            draw_labels=graphic_object.draw_labels,
+            graphic_object=graphic_object,
+        )
+
     def convert_line_to_series_reactance(self, line: Line, line_graphic: LineGraphicItem):
         """
         Convert a line to convert_line_to_series_reactance
@@ -5786,6 +5936,15 @@ class SchematicWidget(BaseDiagramWidget):
             elif isinstance(elm, UPFC):
                 graphic_obj = self.add_api_upfc(elm)
 
+            elif isinstance(elm, TCSC):
+                graphic_obj = self.add_api_tcsc(elm)
+
+            elif isinstance(elm, SSSC):
+                graphic_obj = self.add_api_sssc(elm)
+
+            elif isinstance(elm, IPFC):
+                graphic_obj = self.add_api_ipfc(elm)
+
             elif isinstance(elm, FluidPath):
                 graphic_obj = self.add_api_fluid_path(elm)
 
@@ -5814,7 +5973,10 @@ class SchematicWidget(BaseDiagramWidget):
                                   injections_by_fluid_node: Dict[FluidNode, Dict[DeviceType, List[FLUID_TYPES]]],
                                   explode_factor=1.0,
                                   prog_func: Union[Callable, None] = None,
-                                  text_func: Union[Callable, None] = None):
+                                  text_func: Union[Callable, None] = None,
+                                  tcsc_devices: List[TCSC] | None = None,
+                                  sssc_devices: List[SSSC] | None = None,
+                                  ipfc_devices: List[IPFC] | None = None):
         """
         Add a elements to the schematic scene
         :param buses: list of Bus objects
@@ -5974,6 +6136,54 @@ class SchematicWidget(BaseDiagramWidget):
 
             graphic_obj = self.add_api_upfc(branch)
             self.add_to_scene(graphic_obj)
+
+        # --------------------------------------------------------------------------------------------------------------
+        if tcsc_devices is not None:
+            if text_func is not None:
+                text_func('Creating schematic TCSC devices')
+
+            nn = len(tcsc_devices)
+            for i, branch in enumerate(tcsc_devices):
+                if prog_func is not None:
+                    prog_func((i + 1) / nn * 100.0)
+                else:
+                    pass
+                graphic_obj = self.add_api_tcsc(branch)
+                self.add_to_scene(graphic_obj)
+        else:
+            pass
+
+        # --------------------------------------------------------------------------------------------------------------
+        if sssc_devices is not None:
+            if text_func is not None:
+                text_func('Creating schematic SSSC devices')
+
+            nn = len(sssc_devices)
+            for i, branch in enumerate(sssc_devices):
+                if prog_func is not None:
+                    prog_func((i + 1) / nn * 100.0)
+                else:
+                    pass
+                graphic_obj = self.add_api_sssc(branch)
+                self.add_to_scene(graphic_obj)
+        else:
+            pass
+
+        # --------------------------------------------------------------------------------------------------------------
+        if ipfc_devices is not None:
+            if text_func is not None:
+                text_func('Creating schematic IPFC devices')
+
+            nn = len(ipfc_devices)
+            for i, branch in enumerate(ipfc_devices):
+                if prog_func is not None:
+                    prog_func((i + 1) / nn * 100.0)
+                else:
+                    pass
+                graphic_obj = self.add_api_ipfc(branch)
+                self.add_to_scene(graphic_obj)
+        else:
+            pass
 
         # --------------------------------------------------------------------------------------------------------------
         if text_func is not None:
@@ -8817,7 +9027,8 @@ class SchematicWidget(BaseDiagramWidget):
          transformers3w, transformers_nw, windings, hvdc_lines,
          vsc_converters, upfc_devices,
          series_reactances, switches,
-         fluid_nodes, fluid_paths) = get_devices_to_expand(circuit=self.circuit, buses_set=buses, max_level=1)
+         fluid_nodes, fluid_paths,
+         tcsc_devices, sssc_devices, ipfc_devices) = get_devices_to_expand(circuit=self.circuit, buses_set=buses, max_level=1)
 
         # Draw schematic subset
         diagram = generate_schematic_diagram(buses=list(buses),
@@ -8830,6 +9041,9 @@ class SchematicWidget(BaseDiagramWidget):
                                              hvdc_lines=hvdc_lines,
                                              vsc_devices=vsc_converters,
                                              upfc_devices=upfc_devices,
+                                             tcsc_devices=tcsc_devices,
+                                             sssc_devices=sssc_devices,
+                                             ipfc_devices=ipfc_devices,
                                              series_reactances=series_reactances,
                                              switches=switches,
                                              fluid_nodes=list(fluid_nodes),
@@ -8854,7 +9068,8 @@ class SchematicWidget(BaseDiagramWidget):
          transformers3w, transformers_nw, windings, hvdc_lines,
          vsc_converters, upfc_devices,
          series_reactances, switches,
-         fluid_nodes, fluid_paths) = get_devices_to_expand(circuit=self.circuit,
+         fluid_nodes, fluid_paths,
+         tcsc_devices, sssc_devices, ipfc_devices) = get_devices_to_expand(circuit=self.circuit,
                                                            buses_set=buses,
                                                            max_level=5,
                                                            restrict_to_voltage_levels=voltage_levels)
@@ -8870,6 +9085,9 @@ class SchematicWidget(BaseDiagramWidget):
                                              hvdc_lines=hvdc_lines,
                                              vsc_devices=vsc_converters,
                                              upfc_devices=upfc_devices,
+                                             tcsc_devices=tcsc_devices,
+                                             sssc_devices=sssc_devices,
+                                             ipfc_devices=ipfc_devices,
                                              series_reactances=series_reactances,
                                              switches=switches,
                                              fluid_nodes=list(fluid_nodes),
@@ -9164,7 +9382,10 @@ def generate_schematic_diagram(buses: List[Bus],
                                explode_factor=1.0,
                                prog_func: Union[Callable, None] = None,
                                text_func: Union[Callable, None] = None,
-                               name='Bus branch diagram') -> SchematicDiagram:
+                               name='Bus branch diagram',
+                               tcsc_devices: List[TCSC] | None = None,
+                               sssc_devices: List[SSSC] | None = None,
+                               ipfc_devices: List[IPFC] | None = None) -> SchematicDiagram:
     """
     Generate diagram with the elements
     :param buses: list of Bus objects
@@ -9206,7 +9427,10 @@ def generate_schematic_diagram(buses: List[Bus],
                              fluid_paths=fluid_paths,
                              explode_factor=explode_factor,
                              prog_func=prog_func,
-                             text_func=text_func)
+                             text_func=text_func,
+                             tcsc_devices=tcsc_devices,
+                             sssc_devices=sssc_devices,
+                             ipfc_devices=ipfc_devices)
 
     return diagram
 
@@ -9228,7 +9452,10 @@ def add_to_schematic_diagram(diagram: SchematicDiagram,
                              fluid_paths: List[FluidPath],
                              explode_factor=1.0,
                              prog_func: Union[Callable, None] = None,
-                             text_func: Union[Callable, None] = None, ) -> SchematicDiagram:
+                             text_func: Union[Callable, None] = None,
+                             tcsc_devices: List[TCSC] | None = None,
+                             sssc_devices: List[SSSC] | None = None,
+                             ipfc_devices: List[IPFC] | None = None) -> SchematicDiagram:
     """
     Add a elements to the diagram
     :param diagram: SchematicDiagram
@@ -9316,6 +9543,21 @@ def add_to_schematic_diagram(diagram: SchematicDiagram,
 
     _add_devices_to_schematic_diagram(diagram=diagram, cls="upfc_devices", dev_lst=upfc_devices,
                                       text_func=text_func, prog_func=prog_func)
+    if tcsc_devices is not None:
+        _add_devices_to_schematic_diagram(diagram=diagram, cls="tcsc_devices", dev_lst=tcsc_devices,
+                                          text_func=text_func, prog_func=prog_func)
+    else:
+        pass
+    if sssc_devices is not None:
+        _add_devices_to_schematic_diagram(diagram=diagram, cls="sssc_devices", dev_lst=sssc_devices,
+                                          text_func=text_func, prog_func=prog_func)
+    else:
+        pass
+    if ipfc_devices is not None:
+        _add_devices_to_schematic_diagram(diagram=diagram, cls="ipfc_devices", dev_lst=ipfc_devices,
+                                          text_func=text_func, prog_func=prog_func)
+    else:
+        pass
     _add_devices_to_schematic_diagram(diagram=diagram, cls="fluid_paths", dev_lst=fluid_paths,
                                       text_func=text_func, prog_func=prog_func)
 
@@ -9346,6 +9588,9 @@ def generate_grid_diagram(circuit: MultiCircuit,
                                       hvdc_lines=circuit.get_hvdc(),
                                       vsc_devices=list(chain(circuit.get_vsc(), circuit.get_lcc())),
                                       upfc_devices=circuit.get_upfc(),
+                                      tcsc_devices=circuit.get_tcsc(),
+                                      sssc_devices=circuit.get_sssc(),
+                                      ipfc_devices=circuit.get_ipfc(),
                                       series_reactances=circuit.get_series_reactances(),
                                       switches=circuit.get_switches(),
                                       fluid_nodes=circuit.get_fluid_nodes(),
@@ -9372,7 +9617,10 @@ List[UPFC],
 List[SeriesReactance],
 List[Switch],
 List[FluidNode],
-List[FluidPath]]:
+List[FluidPath],
+List[TCSC],
+List[SSSC],
+List[IPFC]]:
     """
     get lists of devices to expand given a root bus
     :param circuit: MultiCircuit
@@ -9517,6 +9765,9 @@ List[FluidPath]]:
     hvdc_lines: List[HvdcLine] = list()
     vsc_converters: List[VSC] = list()
     upfc_devices: List[UPFC] = list()
+    tcsc_devices: List[TCSC] = list()
+    sssc_devices: List[SSSC] = list()
+    ipfc_devices: List[IPFC] = list()
     series_reactances: List[SeriesReactance] = list()
     switches: List[Switch] = list()
     fluid_paths: List[FluidPath] = list()
@@ -9553,6 +9804,15 @@ List[FluidPath]]:
 
         elif obj.device_type == DeviceType.UpfcDevice:
             upfc_devices.append(obj)
+
+        elif obj.device_type == DeviceType.TcscDevice:
+            tcsc_devices.append(obj)
+
+        elif obj.device_type == DeviceType.SsscDevice:
+            sssc_devices.append(obj)
+
+        elif obj.device_type == DeviceType.IpfcDevice:
+            ipfc_devices.append(obj)
 
         elif obj.device_type == DeviceType.SeriesReactanceDevice:
             series_reactances.append(obj)
@@ -9594,7 +9854,8 @@ List[FluidPath]]:
             list(transformers3w_set),
             list(transformers_nw_set),
             windings, hvdc_lines, vsc_converters, upfc_devices, series_reactances, switches,
-            list(fluid_nodes), fluid_paths)
+            list(fluid_nodes), fluid_paths,
+            tcsc_devices, sssc_devices, ipfc_devices)
 
 
 def make_vicinity_diagram(circuit: MultiCircuit,
@@ -9619,7 +9880,8 @@ def make_vicinity_diagram(circuit: MultiCircuit,
      transformers3w, transformers_nw, windings, hvdc_lines,
      vsc_converters, upfc_devices,
      series_reactances, switches,
-     fluid_nodes, fluid_paths) = get_devices_to_expand(circuit=circuit, buses_set=[root_bus], max_level=max_level)
+     fluid_nodes, fluid_paths,
+     tcsc_devices, sssc_devices, ipfc_devices) = get_devices_to_expand(circuit=circuit, buses_set=[root_bus], max_level=max_level)
 
     # Draw schematic subset
     diagram = generate_schematic_diagram(
@@ -9633,6 +9895,9 @@ def make_vicinity_diagram(circuit: MultiCircuit,
         hvdc_lines=hvdc_lines,
         vsc_devices=vsc_converters,
         upfc_devices=upfc_devices,
+        tcsc_devices=tcsc_devices,
+        sssc_devices=sssc_devices,
+        ipfc_devices=ipfc_devices,
         series_reactances=series_reactances,
         switches=switches,
         fluid_nodes=list(fluid_nodes),
@@ -9668,7 +9933,8 @@ def make_diagram_from_buses(circuit: MultiCircuit,
      transformers3w, transformers_nw, windings, hvdc_lines,
      vsc_converters, upfc_devices,
      series_reactances, switches,
-     fluid_nodes, fluid_paths) = get_devices_to_expand(circuit=circuit, buses_set=buses, max_level=1)
+     fluid_nodes, fluid_paths,
+     tcsc_devices, sssc_devices, ipfc_devices) = get_devices_to_expand(circuit=circuit, buses_set=buses, max_level=1)
 
     # Draw schematic subset
     diagram = generate_schematic_diagram(buses=list(buses),
@@ -9681,6 +9947,9 @@ def make_diagram_from_buses(circuit: MultiCircuit,
                                          hvdc_lines=hvdc_lines,
                                          vsc_devices=vsc_converters,
                                          upfc_devices=upfc_devices,
+                                         tcsc_devices=tcsc_devices,
+                                         sssc_devices=sssc_devices,
+                                         ipfc_devices=ipfc_devices,
                                          series_reactances=series_reactances,
                                          switches=switches,
                                          fluid_nodes=list(fluid_nodes),

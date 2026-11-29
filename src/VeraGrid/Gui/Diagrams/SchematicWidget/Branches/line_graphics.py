@@ -220,6 +220,21 @@ class LineGraphicItem(LineGraphicTemplateItem):
                            icon_path=":/Icons/icons/to_upfc.png")
 
             add_menu_entry(menu=menu,
+                           text=translate_context_menu_text("TCSC"),
+                           function_ptr=self.to_tcsc,
+                           icon_path=":/Icons/icons/to_series_reactance.png")
+
+            add_menu_entry(menu=menu,
+                           text=translate_context_menu_text("SSSC"),
+                           function_ptr=self.to_sssc,
+                           icon_path=":/Icons/icons/to_series_reactance.png")
+
+            add_menu_entry(menu=menu,
+                           text=translate_context_menu_text("IPFC"),
+                           function_ptr=self.to_ipfc,
+                           icon_path=":/Icons/icons/to_upfc.png")
+
+            add_menu_entry(menu=menu,
                            text=translate_context_menu_text("Series reactance"),
                            function_ptr=self.to_series_reactance,
                            icon_path=":/Icons/icons/to_series_reactance.png")
@@ -359,6 +374,33 @@ class LineGraphicItem(LineGraphicTemplateItem):
                              self.tr('Convert line'))
         if ok:
             self.editor.convert_line_to_upfc(line=self.api_object, line_graphic=self)
+
+    def to_tcsc(self):
+        """
+        Convert this object to TCSC.
+        """
+        ok = yes_no_question(self.tr('Are you sure that you want to convert this line into a TCSC device?'),
+                             self.tr('Convert line'))
+        if ok:
+            self.editor.convert_line_to_tcsc(line=self.api_object, line_graphic=self)
+
+    def to_sssc(self):
+        """
+        Convert this object to SSSC.
+        """
+        ok = yes_no_question(self.tr('Are you sure that you want to convert this line into an SSSC device?'),
+                             self.tr('Convert line'))
+        if ok:
+            self.editor.convert_line_to_sssc(line=self.api_object, line_graphic=self)
+
+    def to_ipfc(self):
+        """
+        Convert this object to IPFC.
+        """
+        ok = yes_no_question(self.tr('Are you sure that you want to convert this line into an IPFC device?'),
+                             self.tr('Convert line'))
+        if ok:
+            self.editor.convert_line_to_ipfc(line=self.api_object, line_graphic=self)
 
     def to_series_reactance(self):
         """

@@ -103,6 +103,11 @@ class Assets:
         '_vsc_devices',
         '_lcc_devices',
         '_upfc_devices',
+        '_tcsc_devices',
+        '_sssc_devices',
+        '_ipfc_devices',
+        '_statcoms',
+        '_synchronous_compensators',
         '_switch_devices',
         '_transformers3w',
         '_transformers_nw',
@@ -217,6 +222,11 @@ class Assets:
         self._lcc_devices: List[dev.LCC] = list()
 
         self._upfc_devices: List[dev.UPFC] = list()
+        self._tcsc_devices: List[dev.TCSC] = list()
+        self._sssc_devices: List[dev.SSSC] = list()
+        self._ipfc_devices: List[dev.IPFC] = list()
+        self._statcoms: List[dev.STATCOM] = list()
+        self._synchronous_compensators: List[dev.SynchronousCompensator] = list()
 
         self._switch_devices: List[dev.Switch] = list()
 
@@ -466,6 +476,10 @@ class Assets:
                 dev.VSC(),
                 dev.LCC(),
                 dev.UPFC(),
+                dev.TCSC(),
+                dev.SSSC(),
+                dev.IPFC(),
+                dev.STATCOM(),
                 dev.Switch()
             ],
             "Fluid": [
@@ -1631,6 +1645,174 @@ class Assets:
 
         for elm in elms_to_del:
             self.delete_element(elm)
+
+    # ------------------------------------------------------------------------------------------------------------------
+    # TCSC, SSSC, IPFC, STATCOM
+    # ------------------------------------------------------------------------------------------------------------------
+
+    @property
+    def tcsc_devices(self) -> List[dev.TCSC]:
+        """Get list of TCSC devices."""
+        return self._tcsc_devices
+
+    @tcsc_devices.setter
+    def tcsc_devices(self, value: List[dev.TCSC]) -> None:
+        self._tcsc_devices = value
+
+    def get_tcsc(self) -> List[dev.TCSC]:
+        """Return list of TCSC devices."""
+        return self._tcsc_devices
+
+    def add_tcsc(self, obj: dev.TCSC) -> None:
+        """Add a TCSC device."""
+        if self.time_profile is not None:
+            obj.ensure_profiles_exist(self.time_profile)
+        obj.set_var_factory(self._var_factory)
+        self._tcsc_devices.append(obj)
+
+    def delete_tcsc(self, obj: dev.TCSC) -> None:
+        """Delete a TCSC device."""
+        try:
+            self._tcsc_devices.remove(obj)
+            self.delete_groupings_with_object(obj=obj)
+        except ValueError:
+            pass
+
+    @property
+    def sssc_devices(self) -> List[dev.SSSC]:
+        """Get list of SSSC devices."""
+        return self._sssc_devices
+
+    @sssc_devices.setter
+    def sssc_devices(self, value: List[dev.SSSC]) -> None:
+        self._sssc_devices = value
+
+    def get_sssc(self) -> List[dev.SSSC]:
+        """Return list of SSSC devices."""
+        return self._sssc_devices
+
+    def add_sssc(self, obj: dev.SSSC) -> None:
+        """Add an SSSC device."""
+        if self.time_profile is not None:
+            obj.ensure_profiles_exist(self.time_profile)
+        obj.set_var_factory(self._var_factory)
+        self._sssc_devices.append(obj)
+
+    def delete_sssc(self, obj: dev.SSSC) -> None:
+        """Delete an SSSC device."""
+        try:
+            self._sssc_devices.remove(obj)
+            self.delete_groupings_with_object(obj=obj)
+        except ValueError:
+            pass
+
+    @property
+    def ipfc_devices(self) -> List[dev.IPFC]:
+        """Get list of IPFC devices."""
+        return self._ipfc_devices
+
+    @ipfc_devices.setter
+    def ipfc_devices(self, value: List[dev.IPFC]) -> None:
+        self._ipfc_devices = value
+
+    def get_ipfc(self) -> List[dev.IPFC]:
+        """Return list of IPFC devices."""
+        return self._ipfc_devices
+
+    def add_ipfc(self, obj: dev.IPFC) -> None:
+        """Add an IPFC device."""
+        if self.time_profile is not None:
+            obj.ensure_profiles_exist(self.time_profile)
+        obj.set_var_factory(self._var_factory)
+        self._ipfc_devices.append(obj)
+
+    def delete_ipfc(self, obj: dev.IPFC) -> None:
+        """Delete an IPFC device."""
+        try:
+            self._ipfc_devices.remove(obj)
+            self.delete_groupings_with_object(obj=obj)
+        except ValueError:
+            pass
+
+    @property
+    def statcoms(self) -> List[dev.STATCOM]:
+        """Get list of STATCOM devices."""
+        return self._statcoms
+
+    @statcoms.setter
+    def statcoms(self, value: List[dev.STATCOM]) -> None:
+        self._statcoms = value
+
+    def get_statcoms(self) -> List[dev.STATCOM]:
+        """Return list of STATCOM devices."""
+        return self._statcoms
+
+    def add_statcom(self,
+                    bus: Union[None, dev.Bus] = None,
+                    api_obj: Union[None, dev.STATCOM] = None) -> dev.STATCOM:
+        """Add a STATCOM device."""
+        if api_obj is None:
+            api_obj = dev.STATCOM()
+        api_obj.bus = bus
+        if self.time_profile is not None:
+            api_obj.ensure_profiles_exist(self.time_profile)
+        if api_obj.name == "STATCOM" and bus is not None:
+            api_obj.name += "@" + bus.name
+        self._statcoms.append(api_obj)
+        api_obj.set_var_factory(self._var_factory)
+        return api_obj
+
+    def delete_statcom(self, obj: dev.STATCOM) -> None:
+        """Delete a STATCOM device."""
+        try:
+            self._statcoms.remove(obj)
+            self.delete_groupings_with_object(obj=obj)
+        except ValueError:
+            pass
+
+    @property
+    def synchronous_compensators(self) -> List[dev.SynchronousCompensator]:
+        """Get list of SynchronousCompensator devices."""
+        return self._synchronous_compensators
+
+    @synchronous_compensators.setter
+    def synchronous_compensators(self, value: List[dev.SynchronousCompensator]) -> None:
+        self._synchronous_compensators = value
+
+    def get_synchronous_compensators(self) -> List[dev.SynchronousCompensator]:
+        """Return list of SynchronousCompensator devices."""
+        return self._synchronous_compensators
+
+    def add_synchronous_compensator(
+        self,
+        bus: Union[None, dev.Bus] = None,
+        api_obj: Union[None, dev.SynchronousCompensator] = None,
+    ) -> dev.SynchronousCompensator:
+        """Add a SynchronousCompensator device."""
+        if api_obj is None:
+            api_obj = dev.SynchronousCompensator()
+        else:
+            pass
+        api_obj.bus = bus
+        if self.time_profile is not None:
+            api_obj.ensure_profiles_exist(self.time_profile)
+        else:
+            pass
+        if api_obj.name == "SyncComp" and bus is not None:
+            api_obj.name += "@" + bus.name
+        else:
+            pass
+        self._synchronous_compensators.append(api_obj)
+        api_obj.set_var_factory(self._var_factory)
+        return api_obj
+
+    def delete_synchronous_compensator(self, obj: dev.SynchronousCompensator) -> None:
+        """Delete a SynchronousCompensator device."""
+        try:
+            self._synchronous_compensators.remove(obj)
+            self.delete_groupings_with_object(obj=obj)
+        except ValueError:
+            pass
 
     # ------------------------------------------------------------------------------------------------------------------
     # Switches
@@ -7931,6 +8113,15 @@ class Assets:
         elif obj.device_type == DeviceType.UpfcDevice:
             self.add_upfc(obj)
 
+        elif obj.device_type == DeviceType.TcscDevice:
+            self.add_tcsc(obj)
+
+        elif obj.device_type == DeviceType.SsscDevice:
+            self.add_sssc(obj)
+
+        elif obj.device_type == DeviceType.IpfcDevice:
+            self.add_ipfc(obj)
+
         elif obj.device_type == DeviceType.WindingDevice:
             self.add_winding(obj)
 
@@ -7981,6 +8172,9 @@ class Assets:
             self._transformers2w,
             self._windings,
             self._upfc_devices,
+            self._tcsc_devices,
+            self._sssc_devices,
+            self._ipfc_devices,
             self._series_reactances,
         ]
 
@@ -8243,6 +8437,8 @@ class Assets:
                 DeviceType.StaticGeneratorDevice,
                 DeviceType.ShuntDevice,
                 DeviceType.ControllableShuntDevice,
+                DeviceType.StatcomDevice,
+                DeviceType.SynchronousCompensatorDevice,
                 DeviceType.CurrentInjectionDevice]
 
     def get_injection_devices_lists(self) -> List[List[INJECTION_DEVICE_TYPES]]:
@@ -8257,6 +8453,8 @@ class Assets:
                 self.get_static_generators(),
                 self.get_shunts(),
                 self.get_controllable_shunts(),
+                self.get_statcoms(),
+                self.get_synchronous_compensators(),
                 self.get_current_injections()]
 
     def get_injection_devices(self) -> List[INJECTION_DEVICE_TYPES]:
@@ -8355,7 +8553,9 @@ class Assets:
         :return: List of Lists of Shunt devices
         """
         return [self.shunts,
-                self.controllable_shunts]
+                self.controllable_shunts,
+                self.statcoms,
+                self.synchronous_compensators]
 
     def get_shunt_like_devices(self) -> List[INJECTION_DEVICE_TYPES]:
         """
@@ -8545,6 +8745,12 @@ class Assets:
         elif device_type == DeviceType.ControllableShuntDevice:
             return self._controllable_shunts
 
+        elif device_type == DeviceType.StatcomDevice:
+            return self._statcoms
+
+        elif device_type == DeviceType.SynchronousCompensatorDevice:
+            return self._synchronous_compensators
+
         elif device_type == DeviceType.LineDevice:
             return self._lines
 
@@ -8576,6 +8782,15 @@ class Assets:
 
         elif device_type == DeviceType.UpfcDevice:
             return self._upfc_devices
+
+        elif device_type == DeviceType.TcscDevice:
+            return self._tcsc_devices
+
+        elif device_type == DeviceType.SsscDevice:
+            return self._sssc_devices
+
+        elif device_type == DeviceType.IpfcDevice:
+            return self._ipfc_devices
 
         elif device_type == DeviceType.VscDevice:
             return self._vsc_devices
@@ -8857,6 +9072,16 @@ class Assets:
                 d.set_var_factory(self._var_factory)
             self._controllable_shunts = devices
 
+        elif device_type == DeviceType.StatcomDevice:
+            for d in devices:
+                d.set_var_factory(self._var_factory)
+            self._statcoms = devices
+
+        elif device_type == DeviceType.SynchronousCompensatorDevice:
+            for d in devices:
+                d.set_var_factory(self._var_factory)
+            self._synchronous_compensators = devices
+
         elif device_type == DeviceType.LineDevice:
             for d in devices:
                 # this is done to detect those lines that should be transformers
@@ -8900,6 +9125,21 @@ class Assets:
             for d in devices:
                 d.set_var_factory(self._var_factory)
             self._upfc_devices = devices
+
+        elif device_type == DeviceType.TcscDevice:
+            for d in devices:
+                d.set_var_factory(self._var_factory)
+            self._tcsc_devices = devices
+
+        elif device_type == DeviceType.SsscDevice:
+            for d in devices:
+                d.set_var_factory(self._var_factory)
+            self._sssc_devices = devices
+
+        elif device_type == DeviceType.IpfcDevice:
+            for d in devices:
+                d.set_var_factory(self._var_factory)
+            self._ipfc_devices = devices
 
         elif device_type == DeviceType.VscDevice:
             # for elm in devices:  # TODO SANPEN: Why not?
@@ -9189,6 +9429,12 @@ class Assets:
         elif obj.device_type == DeviceType.ControllableShuntDevice:
             self.add_controllable_shunt(api_obj=obj, bus=obj.bus)
 
+        elif obj.device_type == DeviceType.StatcomDevice:
+            self.add_statcom(api_obj=obj, bus=obj.bus)
+
+        elif obj.device_type == DeviceType.SynchronousCompensatorDevice:
+            self.add_synchronous_compensator(api_obj=obj, bus=obj.bus)
+
         elif obj.device_type == DeviceType.LineDevice:
             self.add_line(obj=obj)
 
@@ -9212,6 +9458,15 @@ class Assets:
 
         elif obj.device_type == DeviceType.UpfcDevice:
             self.add_upfc(obj=obj)
+
+        elif obj.device_type == DeviceType.TcscDevice:
+            self.add_tcsc(obj=obj)
+
+        elif obj.device_type == DeviceType.SsscDevice:
+            self.add_sssc(obj=obj)
+
+        elif obj.device_type == DeviceType.IpfcDevice:
+            self.add_ipfc(obj=obj)
 
         elif obj.device_type == DeviceType.VscDevice:
             self.add_vsc(obj=obj)
@@ -9469,6 +9724,12 @@ class Assets:
         elif obj.device_type == DeviceType.ControllableShuntDevice:
             self.delete_controllable_shunt(obj)
 
+        elif obj.device_type == DeviceType.StatcomDevice:
+            self.delete_statcom(obj)
+
+        elif obj.device_type == DeviceType.SynchronousCompensatorDevice:
+            self.delete_synchronous_compensator(obj)
+
         elif obj.device_type == DeviceType.LineDevice:
             self.delete_line(obj)
 
@@ -9495,6 +9756,15 @@ class Assets:
 
         elif obj.device_type == DeviceType.UpfcDevice:
             self.delete_upfc_converter(obj)
+
+        elif obj.device_type == DeviceType.TcscDevice:
+            self.delete_tcsc(obj)
+
+        elif obj.device_type == DeviceType.SsscDevice:
+            self.delete_sssc(obj)
+
+        elif obj.device_type == DeviceType.IpfcDevice:
+            self.delete_ipfc(obj)
 
         elif obj.device_type == DeviceType.VscDevice:
             self.delete_vsc_converter(obj)
@@ -9952,6 +10222,30 @@ class Assets:
                 DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
             }
 
+        elif elm_type == DeviceType.StatcomDevice:
+            elm = dev.STATCOM()
+            dictionary_of_lists = {
+                DeviceType.Technology: self.technologies,
+                DeviceType.Owner: self.owners,
+                DeviceType.ModellingAuthority: self.modelling_authorities,
+                DeviceType.FacilityDevice: self.facilities,
+                DeviceType.BusDevice: self.buses,
+                DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(elm_type),
+                DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
+            }
+
+        elif elm_type == DeviceType.SynchronousCompensatorDevice:
+            elm = dev.SynchronousCompensator()
+            dictionary_of_lists = {
+                DeviceType.Technology: self.technologies,
+                DeviceType.Owner: self.owners,
+                DeviceType.ModellingAuthority: self.modelling_authorities,
+                DeviceType.FacilityDevice: self.facilities,
+                DeviceType.BusDevice: self.buses,
+                DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(elm_type),
+                DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
+            }
+
         elif elm_type == DeviceType.ControllableShuntDevice:
             elm = dev.ControllableShunt()
             dictionary_of_lists = {
@@ -10138,6 +10432,40 @@ class Assets:
                 DeviceType.BranchGroupDevice: self.branch_groups,
                 DeviceType.ModellingAuthority: self.modelling_authorities,
                 DeviceType.BusDevice: self.buses,
+                DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(elm_type),
+                DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
+            }
+
+        elif elm_type == DeviceType.TcscDevice:
+            elm = dev.TCSC()
+            dictionary_of_lists = {
+                DeviceType.Owner: self.owners,
+                DeviceType.BranchGroupDevice: self.branch_groups,
+                DeviceType.ModellingAuthority: self.modelling_authorities,
+                DeviceType.BusDevice: self.buses,
+                DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(elm_type),
+                DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
+            }
+
+        elif elm_type == DeviceType.SsscDevice:
+            elm = dev.SSSC()
+            dictionary_of_lists = {
+                DeviceType.Owner: self.owners,
+                DeviceType.BranchGroupDevice: self.branch_groups,
+                DeviceType.ModellingAuthority: self.modelling_authorities,
+                DeviceType.BusDevice: self.buses,
+                DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(elm_type),
+                DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
+            }
+
+        elif elm_type == DeviceType.IpfcDevice:
+            elm = dev.IPFC()
+            dictionary_of_lists = {
+                DeviceType.Owner: self.owners,
+                DeviceType.BranchGroupDevice: self.branch_groups,
+                DeviceType.ModellingAuthority: self.modelling_authorities,
+                DeviceType.BusDevice: self.buses,
+                DeviceType.IpfcDevice: self.ipfc_devices,
                 DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(elm_type),
                 DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
             }
@@ -10555,6 +10883,9 @@ class Assets:
                     DeviceType.VscDevice,
                     DeviceType.LccDevice,
                     DeviceType.UpfcDevice,
+                    DeviceType.TcscDevice,
+                    DeviceType.SsscDevice,
+                    DeviceType.IpfcDevice,
                     DeviceType.SeriesReactanceDevice,
                     DeviceType.SwitchDevice,
                 ]

@@ -138,6 +138,7 @@ import VeraGridEngine.Devices as dev
 from VeraGridEngine.Devices.types import BRANCH_TYPES
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (TapChangerTypes,
+                                         UpfcControlMode,
                                          TapPhaseControl,
                                          TapModuleControl,
                                          SwitchGraphicType,
@@ -1445,11 +1446,26 @@ def get_psse_facts(upfc: dev.UPFC,
 
     psse_facts.I = bus_dict[upfc.bus_from]
     psse_facts.J = bus_dict[upfc.bus_to]
-    psse_facts.SET1 = upfc.R
-    psse_facts.SHMX = 1 / upfc.Xsh if upfc.Xsh > 0 else 0.0
-    psse_facts.VSET = upfc.Vsh
-    psse_facts.PDES = upfc.Pfset
-    psse_facts.QDES = upfc.Qfset
+    if not upfc.get_active_at(t=t_idx, scn_idx=scn_idx):
+        psse_facts.MODE = 0
+        psse_facts.SET1 = upfc.R
+        psse_facts.SET2 = upfc.X
+        psse_facts.LINX = 0.0
+    elif upfc.control_mode == UpfcControlMode.SeriesVoltage:
+        psse_facts.MODE = 4
+        psse_facts.SET1 = upfc.Vcr_mag
+        psse_facts.SET2 = upfc.Vcr_angle
+        psse_facts.LINX = upfc.X
+    else:
+        psse_facts.MODE = 3
+        psse_facts.SET1 = upfc.R
+        psse_facts.SET2 = upfc.X
+        psse_facts.LINX = 0.0
+    psse_facts.SHMX = upfc.Qsh_max if upfc.Qsh_max < 9999.0 else (1 / upfc.Xsh if upfc.Xsh > 0 else 0.0)
+    psse_facts.VSMX = upfc.Vcr_max if upfc.Vcr_max < 9999.0 else 0.0
+    psse_facts.VSET = upfc.get_vset_at(t=t_idx, scn_idx=scn_idx)
+    psse_facts.PDES = upfc.get_Pset_at(t=t_idx, scn_idx=scn_idx)
+    psse_facts.QDES = upfc.get_Qset_at(t=t_idx, scn_idx=scn_idx)
     psse_facts.IMX = upfc.get_rate_at(t=t_idx, scn_idx=scn_idx) - 1e-20
     if version <= 34:
         _set_if_registered(psse_facts, "REMOT", psse_facts.I)
@@ -1457,6 +1473,111 @@ def get_psse_facts(upfc: dev.UPFC,
         _set_if_registered(psse_facts, "FCREG", psse_facts.I)
         _set_if_registered(psse_facts, "NREG", 0)
 
+    return psse_facts
+
+
+def get_psse_statcom_facts(statcom: dev.STATCOM,
+                           bus_dict: Dict[dev.Bus, int],
+                           version: int,
+                           t_idx: int | None,
+                           scn_idx: int) -> RawFACTSLike:
+    """
+    Convert a VeraGrid STATCOM into a PSS/E FACTS record (J=0, MODE=2).
+
+    :param statcom: STATCOM device
+    :param bus_dict: Bus-to-PSS/E-number map
+    :param version: PSS/E version
+    :param t_idx: Time step index or None
+    :param scn_idx: Scenario index
+    :return: RawFACTSLike
+    """
+    version = _normalize_psse_version(version=version)
+    if version == 29:
+        psse_facts: RawFACTSLike = RawFACTSV29()
+    elif version == 30:
+        psse_facts = RawFACTSV30()
+    elif version == 31:
+        psse_facts = RawFACTSV31()
+    elif version == 32:
+        psse_facts = RawFACTSV32()
+    elif version == 33:
+        psse_facts = RawFACTSV33()
+    elif version == 34:
+        psse_facts = RawFACTSV34()
+    elif version == 35:
+        psse_facts = RawFACTSV35()
+    else:
+        psse_facts = RawFACTSV36()
+    psse_facts.NAME = statcom.name
+    psse_facts.I = bus_dict[statcom.bus]
+    psse_facts.J = 0
+    if not statcom.get_active_at(t=t_idx, scn_idx=scn_idx):
+        psse_facts.MODE = 0
+    else:
+        psse_facts.MODE = 2
+    psse_facts.VSET = statcom.get_Vset_at(t=t_idx, scn_idx=scn_idx)
+    psse_facts.SHMX = statcom.Qmax if statcom.Qmax < 9999.0 else statcom.Snom
+    if version <= 34:
+        _set_if_registered(psse_facts, "REMOT", psse_facts.I)
+    else:
+        _set_if_registered(psse_facts, "FCREG", psse_facts.I)
+        _set_if_registered(psse_facts, "NREG", 0)
+    return psse_facts
+
+
+def get_psse_ipfc_facts(ipfc: dev.IPFC,
+                        bus_dict: Dict[dev.Bus, int],
+                        version: int,
+                        t_idx: int | None,
+                        scn_idx: int) -> RawFACTSLike:
+    """
+    Convert a VeraGrid IPFC into a PSS/E FACTS record (MODE 5 master / MODE 6 slave).
+
+    :param ipfc: IPFC device
+    :param bus_dict: Bus-to-PSS/E-number map
+    :param version: PSS/E version
+    :param t_idx: Time step index or None
+    :param scn_idx: Scenario index
+    :return: RawFACTSLike
+    """
+    version = _normalize_psse_version(version=version)
+    if version == 29:
+        psse_facts: RawFACTSLike = RawFACTSV29()
+    elif version == 30:
+        psse_facts = RawFACTSV30()
+    elif version == 31:
+        psse_facts = RawFACTSV31()
+    elif version == 32:
+        psse_facts = RawFACTSV32()
+    elif version == 33:
+        psse_facts = RawFACTSV33()
+    elif version == 34:
+        psse_facts = RawFACTSV34()
+    elif version == 35:
+        psse_facts = RawFACTSV35()
+    else:
+        psse_facts = RawFACTSV36()
+    psse_facts.NAME = ipfc.name
+    psse_facts.I = bus_dict[ipfc.bus_from]
+    psse_facts.J = bus_dict[ipfc.bus_to]
+    if not ipfc.get_active_at(t=t_idx, scn_idx=scn_idx):
+        psse_facts.MODE = 0
+    elif ipfc.is_master:
+        psse_facts.MODE = 5
+    else:
+        psse_facts.MODE = 6
+    psse_facts.SET1 = ipfc.R
+    psse_facts.SET2 = ipfc.X
+    psse_facts.LINX = ipfc.X
+    psse_facts.VSMX = ipfc.Vcr_max if ipfc.Vcr_max < 9999.0 else 0.0
+    psse_facts.PDES = ipfc.get_Pset_at(t=t_idx, scn_idx=scn_idx)
+    psse_facts.QDES = ipfc.get_Qset_at(t=t_idx, scn_idx=scn_idx)
+    psse_facts.IMX = ipfc.get_rate_at(t=t_idx, scn_idx=scn_idx) - 1e-20
+    if version <= 34:
+        _set_if_registered(psse_facts, "REMOT", psse_facts.I)
+    else:
+        _set_if_registered(psse_facts, "FCREG", psse_facts.I)
+        _set_if_registered(psse_facts, "NREG", 0)
     return psse_facts
 
 
@@ -2033,6 +2154,20 @@ def veragrid_to_raw(grid: MultiCircuit,
                                                  version=version,
                                                  t_idx=t_idx,
                                                  scn_idx=scn_idx))
+
+    for statcom in grid.statcoms:
+        psse_circuit.facts.append(get_psse_statcom_facts(statcom,
+                                                         bus_dict=counter.psse_numbers_dict,
+                                                         version=version,
+                                                         t_idx=t_idx,
+                                                         scn_idx=scn_idx))
+
+    for ipfc_device in grid.ipfc_devices:
+        psse_circuit.facts.append(get_psse_ipfc_facts(ipfc_device,
+                                                      bus_dict=counter.psse_numbers_dict,
+                                                      version=version,
+                                                      t_idx=t_idx,
+                                                      scn_idx=scn_idx))
 
     if node_breaker_requested and node_breaker_data is not None:
         psse_circuit.equipment_terminals.extend(node_breaker_data.equipment_terminals)

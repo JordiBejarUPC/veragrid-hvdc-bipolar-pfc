@@ -13,7 +13,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOpt
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 import VeraGridEngine.Simulations.Derivatives.csc_derivatives as deriv
 from VeraGridEngine.Simulations.Derivatives.csc_derivatives import dSbus_dV_with_I0_zip_numba_sparse_csc
-from VeraGridEngine.Utils.NumericalMethods.common import find_closest_number, make_complex
+from VeraGridEngine.Utils.NumericalMethods.common import find_closest_number, make_complex, make_lookup
 from VeraGridEngine.Utils.Sparse.csc2 import (CSC, CxCSC, mat_to_scipy, scipy_to_mat, sp_slice, csc_stack_2d_ff,
                                               csc_add_ff)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls import (control_q_for_generalized_method,
@@ -40,7 +40,7 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
                                                                                     voltage_pdc_droop_neg,
                                                                                     compute_asynchronous_generator_q_per_bus)
 from VeraGridEngine.enumerations import (TapPhaseControl, TapModuleControl, HvdcControlType, ConverterControlType,
-                                         LccControlType)
+                                         LccControlType, UpfcControlMode)
 from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, BoolVec, Logger
 
 
@@ -89,14 +89,20 @@ def accumulate_remote_q_column(block: CSC, column: int, q_count: int,
                     touched_count += 1
                 else:
                     pass
+
+
                 if input_row == source_positions[pair]:
                     values[output_row] += derivative
                 else:
                     pass
+
+
                 if input_row == reference_positions[pair]:
                     values[output_row] -= ratios[pair] * derivative
                 else:
                     pass
+
+
             else:
                 pass
     return touched_count
@@ -136,6 +142,8 @@ def assemble_remote_q_block(block: CSC, q_count: int, source_positions: IntVec,
                     column_counts[column] += 1
                 else:
                     pass
+
+
                 seen[output_row] = False
         output_nnz: int = np.sum(column_counts)
         result: CSC = CSC(output_rows, block.n_cols, output_nnz, False)
@@ -154,6 +162,8 @@ def assemble_remote_q_block(block: CSC, q_count: int, source_positions: IntVec,
                     count += 1
                 else:
                     pass
+
+
                 seen[output_row] = False
         result.indptr[block.n_cols] = count
         return result
@@ -224,6 +234,13 @@ def adv_jacobian(nbus: int,
                  Yp: IntVec,
                  Yx: CxVec,
                  dQinj_dVm: CSC,
+                 upfc_f: IntVec,
+                 upfc_t: IntVec,
+                 upfc_r: Vec,
+                 upfc_s2: Vec,
+                 upfc_control_mode: IntVec,
+                 upfc_vcr: CxVec,
+                 upfc_ys: CxVec,
                  loss_current_voltage: Vec) -> CSC:
     """
     Analytic Jacobian of the AC/DC formulation
@@ -330,7 +347,33 @@ def adv_jacobian(nbus: int,
 
     # -------- ROW 1 (P, AC buses only) --------
     dP_dVa = sp_slice(dS_dVa.real, i_k_p, i_u_va)
-    dP_dVm = sp_slice(dS_dVm.real, i_k_p, i_u_vm)
+    if len(upfc_f) > 0:
+        dPupfc_dVm: CSC = build_dPupfc_dVm_csc(nbus, i_k_p, i_u_vm, upfc_f, upfc_t, upfc_r, upfc_s2, upfc_control_mode,
+                                               upfc_vcr, upfc_ys, V, Vm)
+        if dPupfc_dVm.nnz > 0:
+            dP_dVm = csc_add_ff(sp_slice(dS_dVm.real, i_k_p, i_u_vm), dPupfc_dVm, 1.0, 1.0)
+        else:
+            dP_dVm = sp_slice(dS_dVm.real, i_k_p, i_u_vm)
+        if np.any(upfc_control_mode == 1):
+            dP_sv_va, dP_sv_vm, dQ_sv_va, dQ_sv_vm = build_upfc_sv_jacobian_csc(
+                nbus, i_k_p, i_k_q[:ordinary_q_count], i_u_va, i_u_vm,
+                upfc_f, upfc_t, upfc_control_mode, upfc_vcr, upfc_ys, V, Vm
+            )
+            if dP_sv_va.nnz > 0:
+                dP_dVa = csc_add_ff(dP_dVa, dP_sv_va, 1.0, 1.0)
+            else:
+                pass
+            if dP_sv_vm.nnz > 0:
+                dP_dVm = csc_add_ff(dP_dVm, dP_sv_vm, 1.0, 1.0)
+            else:
+                pass
+        else:
+            dQ_sv_va = CSC(len(i_k_q[:ordinary_q_count]), len(i_u_va), 0, False)
+            dQ_sv_vm = CSC(len(i_k_q[:ordinary_q_count]), len(i_u_vm), 0, False)
+    else:
+        dP_dVm = sp_slice(dS_dVm.real, i_k_p, i_u_vm)
+        dQ_sv_va = CSC(0, 0, 0, False)
+        dQ_sv_vm = CSC(0, 0, 0, False)
     dP_dIfpvsc = CSC(nkp, nifp, 0, False)  # fully empty
     dP_dPtvsc = deriv.dPQ_dPQft_csc(nbus, nvsc, i_k_p, u_vsc_pt, T_vsc)
     dP_dQtvsc = CSC(nkp, nqt, 0, False)  # fully empty
@@ -348,6 +391,14 @@ def adv_jacobian(nbus: int,
         dQ_dVm = csc_add_ff(sp_slice(dS_dVm.imag, i_k_q, i_u_vm), sp_slice(dQinj_dVm, i_k_q, i_u_vm), 1.0, -1.0)
     else:
         dQ_dVm = sp_slice(dS_dVm.imag, i_k_q, i_u_vm)
+    if dQ_sv_va.nnz > 0:
+        dQ_dVa = csc_add_ff(dQ_dVa, dQ_sv_va, 1.0, 1.0)
+    else:
+        pass
+    if dQ_sv_vm.nnz > 0:
+        dQ_dVm = csc_add_ff(dQ_dVm, dQ_sv_vm, 1.0, 1.0)
+    else:
+        pass
     dQ_dIfpvsc = CSC(nkq, nifp, 0, False)  # fully empty
     dQ_dPtvsc = CSC(nkq, npt, 0, False)  # fully empty
     dQ_dQtvsc = deriv.dPQ_dPQft_csc(nbus, nvsc, i_k_q, u_vsc_qt, T_vsc)
@@ -619,6 +670,349 @@ def calc_autodiff_jacobian(func: Callable[[Vec], Vec], x: Vec, h=1e-8) -> CSC:
                 jac[i, j] = row[i]
 
     return scipy_to_mat(jac.tocsc())
+
+@njit(cache=True)
+def add_upfc_nodal_power(Scalc: CxVec,
+                         upfc_f: IntVec,
+                         upfc_t: IntVec,
+                         upfc_pset: Vec,
+                         upfc_s_to: CxVec,
+                         upfc_s2: Vec,
+                         upfc_r: Vec,
+                         upfc_control_mode: IntVec,
+                         upfc_vcr: CxVec,
+                         upfc_ys: CxVec,
+                         upfc_shunt_clamped: BoolVec,
+                         upfc_qsh_fixed: Vec,
+                         V: CxVec,
+                         Vm: Vec) -> None:
+    """
+    Add series-shunt UPFC nodal power contributions to Scalc in place.
+
+    :param Scalc: Complex nodal power vector (p.u.)
+    :param upfc_f: Precomputed UPFC from-bus indices
+    :param upfc_t: Precomputed UPFC to-bus indices
+    :param upfc_pset: Precomputed UPFC active power setpoints (p.u.)
+    :param upfc_s_to: Precomputed UPFC complex power setpoints (p.u.)
+    :param upfc_s2: Precomputed |S_set|^2 per UPFC (p.u.^2)
+    :param upfc_r: Precomputed UPFC series resistance (p.u.)
+    :param upfc_control_mode: UPFC control modes (0=PowerFlow, 1=SeriesVoltage)
+    :param upfc_vcr: Complex series injected voltage (p.u.) for SeriesVoltage mode
+    :param upfc_ys: Series admittance (p.u.) for SeriesVoltage mode
+    :param upfc_shunt_clamped: Flags indicating UPFCs whose shunt Q is clamped at limit
+    :param upfc_qsh_fixed: Clamped shunt reactive power injections (p.u.)
+    :param V: Complex bus voltages (p.u.)
+    :param Vm: Bus voltage magnitudes (p.u.)
+    """
+    for k in range(len(upfc_f)):
+        f: int = upfc_f[k]
+        t: int = upfc_t[k]
+        if upfc_control_mode[k] == 1:
+            v_f_eff: complex = V[f] + upfc_vcr[k]
+            i_s: complex = upfc_ys[k] * (v_f_eff - V[t])
+            p_f: float = (v_f_eff * np.conj(i_s)).real
+            q_f: float = (V[f] * np.conj(i_s)).imag - upfc_qsh_fixed[k] if upfc_shunt_clamped[k] else 0.0
+            Scalc[f] += complex(p_f, q_f)
+            Scalc[t] -= V[t] * np.conj(i_s)
+        else:
+            vm_t: float = Vm[t]
+            p_loss_se: float = upfc_s2[k] / (vm_t * vm_t + 1e-20) * upfc_r[k]
+            q_f = 0.0
+            if upfc_shunt_clamped[k]:
+                is_pu: complex = np.conj(upfc_s_to[k] / (V[t] + 1e-20))
+                q_se_f: float = (V[f] * np.conj(is_pu)).imag
+                q_f = q_se_f - upfc_qsh_fixed[k]
+            else:
+                pass
+            Scalc[f] += complex(upfc_pset[k] + p_loss_se, q_f)
+            Scalc[t] -= upfc_s_to[k]
+
+
+@njit(cache=True)
+def build_dPupfc_dVm_csc(nbus: int,
+                         i_k_p: IntVec,
+                         i_u_vm: IntVec,
+                         upfc_f: IntVec,
+                         upfc_t: IntVec,
+                         upfc_r: Vec,
+                         upfc_s2: Vec,
+                         upfc_control_mode: IntVec,
+                         upfc_vcr: CxVec,
+                         upfc_ys: CxVec,
+                         V: CxVec,
+                         Vm: Vec) -> CSC:
+    """
+    Build the CSC Jacobian block dP_upfc / dVm directly in (i_k_p, i_u_vm) coordinates.
+
+    :param nbus: Number of buses
+    :param i_k_p: Active-power equation bus indices
+    :param i_u_vm: Unknown voltage-magnitude bus indices
+    :param upfc_f: Precomputed UPFC from-bus indices
+    :param upfc_t: Precomputed UPFC to-bus indices
+    :param upfc_r: Precomputed UPFC series resistance (p.u.)
+    :param upfc_s2: Precomputed |S_set|^2 per UPFC (p.u.^2)
+    :param Vm: Bus voltage magnitudes (p.u.)
+    :return: Sparse CSC matrix of shape (len(i_k_p), len(i_u_vm))
+    """
+    n_rows: int = len(i_k_p)
+    n_cols: int = len(i_u_vm)
+    n_upfc: int = len(upfc_f)
+    if n_upfc == 0 or n_rows == 0 or n_cols == 0:
+        return CSC(n_rows, n_cols, 0, False)
+    else:
+        pass
+
+    row_lookup: IntVec = make_lookup(nbus, i_k_p)
+    col_lookup: IntVec = make_lookup(nbus, i_u_vm)
+
+    col_counts: IntVec = np.zeros(n_cols, dtype=np.int32)
+    raw_rows: IntVec = np.empty(n_upfc, dtype=np.int32)
+    raw_cols: IntVec = np.empty(n_upfc, dtype=np.int32)
+    raw_vals: Vec = np.empty(n_upfc, dtype=np.float64)
+    nnz: int = 0
+
+    for k in range(n_upfc):
+        r_idx: int = row_lookup[upfc_f[k]]
+        c_idx: int = col_lookup[upfc_t[k]]
+        if upfc_control_mode[k] == 0 and r_idx >= 0 and c_idx >= 0 and upfc_r[k] != 0.0:
+            vm_t: float = Vm[upfc_t[k]]
+            val: float = -2.0 * upfc_r[k] * upfc_s2[k] / (vm_t * vm_t * vm_t + 1e-20)
+            if val != 0.0:
+                raw_rows[nnz] = r_idx
+                raw_cols[nnz] = c_idx
+                raw_vals[nnz] = val
+                col_counts[c_idx] += 1
+                nnz += 1
+            else:
+                pass
+        else:
+            pass
+
+    if nnz == 0:
+        return CSC(n_rows, n_cols, 0, False)
+    else:
+        pass
+
+    mat: CSC = CSC(n_rows, n_cols, nnz, False)
+    pos: int = 0
+    for c in range(n_cols):
+        mat.indptr[c] = pos
+        pos += col_counts[c]
+    mat.indptr[n_cols] = pos
+
+    write_ptr: IntVec = mat.indptr[:-1].copy()
+    for k in range(nnz):
+        c = raw_cols[k]
+        dst: int = write_ptr[c]
+        mat.indices[dst] = raw_rows[k]
+        mat.data[dst] = raw_vals[k]
+        write_ptr[c] = dst + 1
+
+    return mat
+
+
+@njit(cache=True)
+def build_upfc_sv_jacobian_csc(nbus: int,
+                               i_k_p: IntVec,
+                               i_k_q: IntVec,
+                               i_u_va: IntVec,
+                               i_u_vm: IntVec,
+                               upfc_f: IntVec,
+                               upfc_t: IntVec,
+                               upfc_control_mode: IntVec,
+                               upfc_vcr: CxVec,
+                               upfc_ys: CxVec,
+                               V: CxVec,
+                               Vm: Vec) -> Tuple[CSC, CSC, CSC, CSC]:
+    """Build exact (dP_dVa, dP_dVm, dQ_dVa, dQ_dVm) CSC blocks directly for SeriesVoltage UPFCs."""
+    n_kp: int = len(i_k_p)
+    n_kq: int = len(i_k_q)
+    n_va: int = len(i_u_va)
+    n_vm: int = len(i_u_vm)
+    n_u: int = len(upfc_f)
+    p_lookup: IntVec = make_lookup(nbus, i_k_p)
+    q_lookup: IntVec = make_lookup(nbus, i_k_q)
+    va_lookup: IntVec = make_lookup(nbus, i_u_va)
+    vm_lookup: IntVec = make_lookup(nbus, i_u_vm)
+
+    pva_cnt: IntVec = np.zeros(n_va, dtype=np.int32)
+    pvm_cnt: IntVec = np.zeros(n_vm, dtype=np.int32)
+    qva_cnt: IntVec = np.zeros(n_va, dtype=np.int32)
+    qvm_cnt: IntVec = np.zeros(n_vm, dtype=np.int32)
+
+    pva_nnz: int = 0
+    pvm_nnz: int = 0
+    qva_nnz: int = 0
+    qvm_nnz: int = 0
+
+    for k in range(n_u):
+        if upfc_control_mode[k] == 1:
+            f: int = upfc_f[k]
+            t: int = upfc_t[k]
+            pf_r: int = p_lookup[f]
+            pt_r: int = p_lookup[t]
+            qt_r: int = q_lookup[t]
+            vaf_c: int = va_lookup[f]
+            vat_c: int = va_lookup[t]
+            vmf_c: int = vm_lookup[f]
+            vmt_c: int = vm_lookup[t]
+
+            p_rows: int = (1 if pf_r >= 0 else 0) + (1 if pt_r >= 0 else 0)
+            if p_rows > 0:
+                if vaf_c >= 0:
+                    pva_cnt[vaf_c] += p_rows
+                    pva_nnz += p_rows
+                if vat_c >= 0:
+                    pva_cnt[vat_c] += p_rows
+                    pva_nnz += p_rows
+                if vmf_c >= 0:
+                    pvm_cnt[vmf_c] += p_rows
+                    pvm_nnz += p_rows
+                if vmt_c >= 0:
+                    pvm_cnt[vmt_c] += p_rows
+                    pvm_nnz += p_rows
+
+            if qt_r >= 0:
+                if vaf_c >= 0:
+                    qva_cnt[vaf_c] += 1
+                    qva_nnz += 1
+                if vat_c >= 0:
+                    qva_cnt[vat_c] += 1
+                    qva_nnz += 1
+                if vmf_c >= 0:
+                    qvm_cnt[vmf_c] += 1
+                    qvm_nnz += 1
+                if vmt_c >= 0:
+                    qvm_cnt[vmt_c] += 1
+                    qvm_nnz += 1
+
+    dP_dVa: CSC = CSC(n_kp, n_va, pva_nnz, False)
+    dP_dVm: CSC = CSC(n_kp, n_vm, pvm_nnz, False)
+    dQ_dVa: CSC = CSC(n_kq, n_va, qva_nnz, False)
+    dQ_dVm: CSC = CSC(n_kq, n_vm, qvm_nnz, False)
+
+    pos: int = 0
+    for c in range(n_va):
+        dP_dVa.indptr[c] = pos
+        pos += pva_cnt[c]
+        pva_cnt[c] = dP_dVa.indptr[c]
+    dP_dVa.indptr[n_va] = pos
+
+    pos = 0
+    for c in range(n_vm):
+        dP_dVm.indptr[c] = pos
+        pos += pvm_cnt[c]
+        pvm_cnt[c] = dP_dVm.indptr[c]
+    dP_dVm.indptr[n_vm] = pos
+
+    pos = 0
+    for c in range(n_va):
+        dQ_dVa.indptr[c] = pos
+        pos += qva_cnt[c]
+        qva_cnt[c] = dQ_dVa.indptr[c]
+    dQ_dVa.indptr[n_va] = pos
+
+    pos = 0
+    for c in range(n_vm):
+        dQ_dVm.indptr[c] = pos
+        pos += qvm_cnt[c]
+        qvm_cnt[c] = dQ_dVm.indptr[c]
+    dQ_dVm.indptr[n_vm] = pos
+
+    for k in range(n_u):
+        if upfc_control_mode[k] == 1:
+            f = upfc_f[k]
+            t = upfc_t[k]
+            vf: complex = V[f]
+            vt: complex = V[t]
+            vf_eff: complex = vf + upfc_vcr[k]
+            ys: complex = upfc_ys[k]
+            ysc: complex = np.conj(ys)
+            isc: complex = np.conj(ys * (vf_eff - vt))
+            ef: complex = vf / (Vm[f] + 1e-20)
+            et: complex = vt / (Vm[t] + 1e-20)
+
+            pf_r = p_lookup[f]
+            pt_r = p_lookup[t]
+            qt_r = q_lookup[t]
+            vaf_c = va_lookup[f]
+            vat_c = va_lookup[t]
+            vmf_c = vm_lookup[f]
+            vmt_c = vm_lookup[t]
+
+            if pf_r >= 0:
+                if vaf_c >= 0:
+                    dst: int = pva_cnt[vaf_c]
+                    dP_dVa.indices[dst] = pf_r
+                    dP_dVa.data[dst] = (1.0j * vf * isc - 1.0j * vf_eff * ysc * np.conj(vf)).real
+                    pva_cnt[vaf_c] = dst + 1
+                if vat_c >= 0:
+                    dst = pva_cnt[vat_c]
+                    dP_dVa.indices[dst] = pf_r
+                    dP_dVa.data[dst] = (1.0j * vf_eff * ysc * np.conj(vt)).real
+                    pva_cnt[vat_c] = dst + 1
+                if vmf_c >= 0:
+                    dst = pvm_cnt[vmf_c]
+                    dP_dVm.indices[dst] = pf_r
+                    dP_dVm.data[dst] = (ef * isc + vf_eff * ysc * np.conj(ef)).real
+                    pvm_cnt[vmf_c] = dst + 1
+                if vmt_c >= 0:
+                    dst = pvm_cnt[vmt_c]
+                    dP_dVm.indices[dst] = pf_r
+                    dP_dVm.data[dst] = (-vf_eff * ysc * np.conj(et)).real
+                    pvm_cnt[vmt_c] = dst + 1
+
+            ds_t_vaf: complex = 1.0j * vt * ysc * np.conj(vf)
+            ds_t_vat: complex = -1.0j * vt * (isc + ysc * np.conj(vt))
+            ds_t_vmf: complex = -vt * ysc * np.conj(ef)
+            ds_t_vmt: complex = -et * isc + vt * ysc * np.conj(et)
+
+            if pt_r >= 0:
+                if vaf_c >= 0:
+                    dst = pva_cnt[vaf_c]
+                    dP_dVa.indices[dst] = pt_r
+                    dP_dVa.data[dst] = ds_t_vaf.real
+                    pva_cnt[vaf_c] = dst + 1
+                if vat_c >= 0:
+                    dst = pva_cnt[vat_c]
+                    dP_dVa.indices[dst] = pt_r
+                    dP_dVa.data[dst] = ds_t_vat.real
+                    pva_cnt[vat_c] = dst + 1
+                if vmf_c >= 0:
+                    dst = pvm_cnt[vmf_c]
+                    dP_dVm.indices[dst] = pt_r
+                    dP_dVm.data[dst] = ds_t_vmf.real
+                    pvm_cnt[vmf_c] = dst + 1
+                if vmt_c >= 0:
+                    dst = pvm_cnt[vmt_c]
+                    dP_dVm.indices[dst] = pt_r
+                    dP_dVm.data[dst] = ds_t_vmt.real
+                    pvm_cnt[vmt_c] = dst + 1
+
+            if qt_r >= 0:
+                if vaf_c >= 0:
+                    dst = qva_cnt[vaf_c]
+                    dQ_dVa.indices[dst] = qt_r
+                    dQ_dVa.data[dst] = ds_t_vaf.imag
+                    qva_cnt[vaf_c] = dst + 1
+                if vat_c >= 0:
+                    dst = qva_cnt[vat_c]
+                    dQ_dVa.indices[dst] = qt_r
+                    dQ_dVa.data[dst] = ds_t_vat.imag
+                    qva_cnt[vat_c] = dst + 1
+                if vmf_c >= 0:
+                    dst = qvm_cnt[vmf_c]
+                    dQ_dVm.indices[dst] = qt_r
+                    dQ_dVm.data[dst] = ds_t_vmf.imag
+                    qvm_cnt[vmf_c] = dst + 1
+                if vmt_c >= 0:
+                    dst = qvm_cnt[vmt_c]
+                    dQ_dVm.indices[dst] = qt_r
+                    dQ_dVm.data[dst] = ds_t_vmt.imag
+                    qvm_cnt[vmt_c] = dst + 1
+
+    return dP_dVa, dP_dVm, dQ_dVa, dQ_dVm
+
 
 @njit(cache=True)
 def calcSf(k: IntVec, V: CxVec, F: IntVec, T: IntVec,
@@ -1060,6 +1454,63 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         "lcc_original_control",
         "lcc_original_order",
         "lcc_margin_source",
+        "upfc_indices",
+        "upfc_f",
+        "upfc_t",
+        "upfc_pset",
+        "upfc_qset",
+        "upfc_r",
+        "upfc_s_to",
+        "upfc_s2",
+        "upfc_qsh_min",
+        "upfc_qsh_max",
+        "upfc_vcr_max",
+        "upfc_control_mode",
+        "upfc_vcr",
+        "upfc_ys",
+        "upfc_shunt_controlled",
+        "upfc_shunt_clamped",
+        "upfc_qsh_fixed",
+        "upfc_shunt_ctrl_idx",
+        "upfc_no_shunt_ctrl_idx",
+        "statcom_indices",
+        "statcom_bus",
+        "statcom_vset",
+        "statcom_qset",
+        "statcom_qmin",
+        "statcom_qmax",
+        "statcom_snom",
+        "statcom_controlled",
+        "statcom_clamped",
+        "statcom_q_fixed",
+        "sync_comp_indices",
+        "sync_comp_bus",
+        "sync_comp_vset",
+        "sync_comp_qset",
+        "sync_comp_qmin",
+        "sync_comp_qmax",
+        "sync_comp_controlled",
+        "sync_comp_clamped",
+        "sync_comp_q_fixed",
+        "u_ser_x",
+        "x_ser",
+        "ser_x_is_tcsc",
+        "ser_x_min",
+        "ser_x_max",
+        "ser_x_pset",
+        "ser_x_f",
+        "ser_x_t",
+        "ser_x_r",
+        "fixed_ser_x",
+        "fixed_ser_x_val",
+        "ipfc_indices",
+        "ipfc_f",
+        "ipfc_t",
+        "ipfc_pset",
+        "ipfc_qset",
+        "ipfc_r",
+        "ipfc_is_master",
+        "ipfc_master_pos",
     )
 
     def __init__(self, V0: CxVec, S0: CxVec, I0: CxVec, Y0: CxVec,
@@ -1118,6 +1569,63 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.cbr_pt_set = np.zeros(0, dtype=float)
         self.cbr_qf_set = np.zeros(0, dtype=float)
         self.cbr_qt_set = np.zeros(0, dtype=float)
+        self.upfc_indices = np.zeros(0, dtype=int)
+        self.upfc_f = np.zeros(0, dtype=int)
+        self.upfc_t = np.zeros(0, dtype=int)
+        self.upfc_pset = np.zeros(0, dtype=float)
+        self.upfc_qset = np.zeros(0, dtype=float)
+        self.upfc_r = np.zeros(0, dtype=float)
+        self.upfc_s_to = np.zeros(0, dtype=complex)
+        self.upfc_s2 = np.zeros(0, dtype=float)
+        self.upfc_qsh_min = np.zeros(0, dtype=float)
+        self.upfc_qsh_max = np.zeros(0, dtype=float)
+        self.upfc_vcr_max = np.zeros(0, dtype=float)
+        self.upfc_control_mode = np.zeros(0, dtype=int)
+        self.upfc_vcr = np.zeros(0, dtype=complex)
+        self.upfc_ys = np.zeros(0, dtype=complex)
+        self.upfc_shunt_controlled = np.zeros(0, dtype=bool)
+        self.upfc_shunt_clamped = np.zeros(0, dtype=bool)
+        self.upfc_qsh_fixed = np.zeros(0, dtype=float)
+        self.upfc_shunt_ctrl_idx = np.zeros(0, dtype=int)
+        self.upfc_no_shunt_ctrl_idx = np.zeros(0, dtype=int)
+        self.statcom_indices = np.zeros(0, dtype=int)
+        self.statcom_bus = np.zeros(0, dtype=int)
+        self.statcom_vset = np.zeros(0, dtype=float)
+        self.statcom_qset = np.zeros(0, dtype=float)
+        self.statcom_qmin = np.zeros(0, dtype=float)
+        self.statcom_qmax = np.zeros(0, dtype=float)
+        self.statcom_snom = np.zeros(0, dtype=float)
+        self.statcom_controlled = np.zeros(0, dtype=bool)
+        self.statcom_clamped = np.zeros(0, dtype=bool)
+        self.statcom_q_fixed = np.zeros(0, dtype=float)
+        self.sync_comp_indices = np.zeros(0, dtype=int)
+        self.sync_comp_bus = np.zeros(0, dtype=int)
+        self.sync_comp_vset = np.zeros(0, dtype=float)
+        self.sync_comp_qset = np.zeros(0, dtype=float)
+        self.sync_comp_qmin = np.zeros(0, dtype=float)
+        self.sync_comp_qmax = np.zeros(0, dtype=float)
+        self.sync_comp_controlled = np.zeros(0, dtype=bool)
+        self.sync_comp_clamped = np.zeros(0, dtype=bool)
+        self.sync_comp_q_fixed = np.zeros(0, dtype=float)
+        self.u_ser_x = np.zeros(0, dtype=int)
+        self.x_ser = np.zeros(0, dtype=float)
+        self.ser_x_is_tcsc = np.zeros(0, dtype=bool)
+        self.ser_x_min = np.zeros(0, dtype=float)
+        self.ser_x_max = np.zeros(0, dtype=float)
+        self.ser_x_pset = np.zeros(0, dtype=float)
+        self.ser_x_f = np.zeros(0, dtype=int)
+        self.ser_x_t = np.zeros(0, dtype=int)
+        self.ser_x_r = np.zeros(0, dtype=float)
+        self.fixed_ser_x = np.zeros(0, dtype=int)
+        self.fixed_ser_x_val = np.zeros(0, dtype=float)
+        self.ipfc_indices = np.zeros(0, dtype=int)
+        self.ipfc_f = np.zeros(0, dtype=int)
+        self.ipfc_t = np.zeros(0, dtype=int)
+        self.ipfc_pset = np.zeros(0, dtype=float)
+        self.ipfc_qset = np.zeros(0, dtype=float)
+        self.ipfc_r = np.zeros(0, dtype=float)
+        self.ipfc_is_master = np.zeros(0, dtype=bool)
+        self.ipfc_master_pos = np.zeros(0, dtype=int)
 
         self._set_branch_control_indices()
         self._n_tap_qf_controls: int = len(self.k_cbr_qf)
@@ -1188,12 +1696,29 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
         # Admittance ---------------------------------------------------------------------------------------------------
         tap_modules, tap_angles = self._get_branch_taps()
+        R_adm: Vec = self.nc.passive_branch_data.R
+        X_adm: Vec = self.nc.passive_branch_data.X
+        G_adm: Vec = self.nc.passive_branch_data.G
+        B_adm: Vec = self.nc.passive_branch_data.B
+        excl_adm: IntVec = np.r_[self.upfc_indices, self.u_ser_x, self.ipfc_indices]
+        if len(excl_adm) > 0:
+            # Active UPFC, controlled TCSC/SSSC, and IPFC branches are modeled via dedicated equations.
+            R_adm = R_adm.copy()
+            X_adm = X_adm.copy()
+            G_adm = G_adm.copy()
+            B_adm = B_adm.copy()
+            R_adm[excl_adm] = 1e30
+            X_adm[excl_adm] = 1e30
+            G_adm[excl_adm] = 0.0
+            B_adm[excl_adm] = 0.0
+        else:
+            pass
         self.adm = compute_admittances_fast(
             nbus=self.nc.bus_data.nbus,
-            R=self.nc.passive_branch_data.R,
-            X=self.nc.passive_branch_data.X,
-            G=self.nc.passive_branch_data.G,
-            B=self.nc.passive_branch_data.B,
+            R=R_adm,
+            X=X_adm,
+            G=G_adm,
+            B=B_adm,
             tap_module=tap_modules,
             vtap_f=self.nc.passive_branch_data.virtual_tap_f,
             vtap_t=self.nc.passive_branch_data.virtual_tap_t,
@@ -1421,6 +1946,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     self.V = polar_to_rect(self._Vm, self._Va)
                 else:
                     pass
+
+
             else:
                 pass
 
@@ -1623,6 +2150,137 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.cbr_pt_set = np.array(cbr_pt_set, dtype=float)
         self.cbr_qf_set = np.array(cbr_qf_set, dtype=float)
         self.cbr_qt_set = np.array(cbr_qt_set, dtype=float)
+
+        # Active UPFC devices: precompute all indices and constant setpoint arrays.
+        self.upfc_indices = np.where(
+            self.nc.active_branch_data.is_upfc & (self.nc.passive_branch_data.active != 0)
+        )[0]
+        self.upfc_f = self.nc.passive_branch_data.F[self.upfc_indices]
+        self.upfc_t = self.nc.passive_branch_data.T[self.upfc_indices]
+        self.upfc_pset = self.nc.active_branch_data.Pset[self.upfc_indices]
+        self.upfc_qset = self.nc.active_branch_data.Qset[self.upfc_indices]
+        self.upfc_r = self.nc.passive_branch_data.R[self.upfc_indices]
+        self.upfc_s_to = self.upfc_pset + 1.0j * self.upfc_qset
+        self.upfc_s2 = self.upfc_pset * self.upfc_pset + self.upfc_qset * self.upfc_qset
+        self.upfc_qsh_min = self.nc.active_branch_data.upfc_qsh_min[self.upfc_indices]
+        self.upfc_qsh_max = self.nc.active_branch_data.upfc_qsh_max[self.upfc_indices]
+        self.upfc_vcr_max = self.nc.active_branch_data.upfc_vcr_max[self.upfc_indices]
+        self.upfc_control_mode = self.nc.active_branch_data.upfc_control_mode[self.upfc_indices]
+        self.upfc_vcr = self.nc.active_branch_data.upfc_vcr[self.upfc_indices]
+        self.upfc_ys = 1.0 / (self.upfc_r + 1.0j * (self.nc.passive_branch_data.X[self.upfc_indices] + 1e-20))
+        self.upfc_shunt_controlled = np.zeros(len(self.upfc_indices), dtype=bool)
+        self.upfc_shunt_clamped = np.zeros(len(self.upfc_indices), dtype=bool)
+        self.upfc_qsh_fixed = np.zeros(len(self.upfc_indices), dtype=float)
+        for row, u in enumerate(self.upfc_indices):
+            f: int = int(self.upfc_f[row])
+            vsh: float = float(self.nc.active_branch_data.vset[u])
+            if vsh > 0.0:
+                if not self.is_vm_controlled[f]:
+                    self.is_vm_controlled[f] = True
+                    self.is_q_controlled[f] = False
+                    self.Vm[f] = vsh
+                    self.V[f] = self.Vm[f] * np.exp(1.0j * self.Va[f])
+                    self.upfc_shunt_controlled[row] = True
+                else:
+                    self.upfc_shunt_controlled[row] = False
+                    if abs(self.Vm[f] - vsh) > 1e-6:
+                        self.logger.add_warning(
+                            "UPFC shunt bus is already voltage-controlled",
+                            device=self.nc.passive_branch_data.names[u],
+                            value=vsh,
+                            expected_value=float(self.Vm[f]),
+                        )
+                    else:
+                        pass
+            else:
+                self.upfc_shunt_controlled[row] = False
+        self.upfc_shunt_ctrl_idx = np.where(self.upfc_shunt_controlled)[0]
+        self.upfc_no_shunt_ctrl_idx = np.where(~self.upfc_shunt_controlled)[0]
+
+        # STATCOM devices: shunt VSC regulating bus Vm = Vset within [max(Qmin, -Vm*Snom), min(Qmax, Vm*Snom)].
+        self.statcom_indices = np.where(self.nc.shunt_data.active & self.nc.shunt_data.is_statcom)[0]
+        self.statcom_bus = self.nc.shunt_data.bus_idx[self.statcom_indices]
+        self.statcom_vset = self.nc.shunt_data.vset[self.statcom_indices]
+        self.statcom_qset = self.nc.shunt_data.qset[self.statcom_indices]
+        self.statcom_qmin = self.nc.shunt_data.qmin[self.statcom_indices]
+        self.statcom_qmax = self.nc.shunt_data.qmax[self.statcom_indices]
+        self.statcom_snom = self.nc.shunt_data.snom[self.statcom_indices]
+        self.statcom_controlled = self.nc.shunt_data.is_controlled[self.statcom_indices].copy()
+        self.statcom_clamped = np.zeros(len(self.statcom_indices), dtype=bool)
+        self.statcom_q_fixed = np.where(~self.statcom_controlled, self.statcom_qset, 0.0)
+        for row in range(len(self.statcom_indices)):
+            if self.statcom_controlled[row] and self.statcom_vset[row] > 0.0:
+                b_st: int = int(self.statcom_bus[row])
+                if b_st >= 0 and not self.is_vm_controlled[b_st]:
+                    self.is_vm_controlled[b_st] = True
+                    self.is_q_controlled[b_st] = False
+                    self.Vm[b_st] = self.statcom_vset[row]
+                    self.V[b_st] = self.Vm[b_st] * np.exp(1.0j * self.Va[b_st])
+                else:
+                    self.statcom_controlled[row] = False
+            else:
+                self.statcom_controlled[row] = False
+
+        # Synchronous compensators (synchronous condensers): regulate bus Vm = Vset within [Qmin, Qmax].
+        self.sync_comp_indices = np.where(
+            self.nc.shunt_data.active & self.nc.shunt_data.is_synchronous_compensator
+        )[0]
+        self.sync_comp_bus = self.nc.shunt_data.bus_idx[self.sync_comp_indices]
+        self.sync_comp_vset = self.nc.shunt_data.vset[self.sync_comp_indices]
+        self.sync_comp_qset = self.nc.shunt_data.qset[self.sync_comp_indices]
+        self.sync_comp_qmin = self.nc.shunt_data.qmin[self.sync_comp_indices]
+        self.sync_comp_qmax = self.nc.shunt_data.qmax[self.sync_comp_indices]
+        self.sync_comp_controlled = self.nc.shunt_data.is_controlled[self.sync_comp_indices].copy()
+        self.sync_comp_clamped = np.zeros(len(self.sync_comp_indices), dtype=bool)
+        self.sync_comp_q_fixed = np.where(~self.sync_comp_controlled, self.sync_comp_qset, 0.0)
+        for row in range(len(self.sync_comp_indices)):
+            if self.sync_comp_controlled[row] and self.sync_comp_vset[row] > 0.0:
+                b_sc: int = int(self.sync_comp_bus[row])
+                if b_sc >= 0 and not self.is_vm_controlled[b_sc]:
+                    self.is_vm_controlled[b_sc] = True
+                    self.is_q_controlled[b_sc] = False
+                    self.Vm[b_sc] = self.sync_comp_vset[row]
+                    self.V[b_sc] = self.Vm[b_sc] * np.exp(1.0j * self.Va[b_sc])
+                else:
+                    self.sync_comp_controlled[row] = False
+            else:
+                self.sync_comp_controlled[row] = False
+
+        # TCSC (ActivePower mode) & SSSC: variable series reactance x_ser enforcing Pf = Pfset.
+        tcsc_ctrl_mask: BoolVec = (
+            self.nc.active_branch_data.is_tcsc
+            & (self.nc.passive_branch_data.active != 0)
+            & (self.nc.active_branch_data.tcsc_mode == 0)
+        )
+        sssc_ctrl_mask: BoolVec = self.nc.active_branch_data.is_sssc & (self.nc.passive_branch_data.active != 0)
+        self.u_ser_x = np.where(tcsc_ctrl_mask | sssc_ctrl_mask)[0]
+        self.x_ser = self.nc.passive_branch_data.X[self.u_ser_x].copy()
+        self.ser_x_is_tcsc = tcsc_ctrl_mask[self.u_ser_x]
+        self.ser_x_min = self.nc.active_branch_data.tcsc_x_min[self.u_ser_x]
+        self.ser_x_max = self.nc.active_branch_data.tcsc_x_max[self.u_ser_x]
+        self.ser_x_pset = self.nc.active_branch_data.Pset[self.u_ser_x]
+        self.ser_x_f = self.nc.passive_branch_data.F[self.u_ser_x]
+        self.ser_x_t = self.nc.passive_branch_data.T[self.u_ser_x]
+        self.ser_x_r = self.nc.passive_branch_data.R[self.u_ser_x]
+        self.fixed_ser_x = np.zeros(0, dtype=int)
+        self.fixed_ser_x_val = np.zeros(0, dtype=float)
+
+        # IPFC: coupled series converters sharing a DC link.
+        self.ipfc_indices = np.where(
+            self.nc.active_branch_data.is_ipfc & (self.nc.passive_branch_data.active != 0)
+        )[0]
+        self.ipfc_f = self.nc.passive_branch_data.F[self.ipfc_indices]
+        self.ipfc_t = self.nc.passive_branch_data.T[self.ipfc_indices]
+        self.ipfc_pset = self.nc.active_branch_data.Pset[self.ipfc_indices]
+        self.ipfc_qset = self.nc.active_branch_data.Qset[self.ipfc_indices]
+        self.ipfc_r = self.nc.passive_branch_data.R[self.ipfc_indices]
+        self.ipfc_is_master = self.nc.active_branch_data.ipfc_is_master[self.ipfc_indices]
+        ipfc_pos_map: dict[int, int] = {int(br_idx): pos for pos, br_idx in enumerate(self.ipfc_indices)}
+        self.ipfc_master_pos = np.array(
+            [ipfc_pos_map.get(int(self.nc.active_branch_data.ipfc_master_idx[br_idx]), -1)
+             for br_idx in self.ipfc_indices],
+            dtype=int,
+        )
 
         # LCC bridge rows use active converter indices in their natural order.
         # Control coordination groups them by group identifier and pole; the
@@ -2712,7 +3370,9 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.tau = x[j:k]
         l = k + len(self.lcc_indices)
         self.lcc_alpha = x[k:l]
-        self.lcc_overlap = x[l:l + len(self.lcc_indices)]
+        m_end: int = l + len(self.lcc_indices)
+        self.lcc_overlap = x[l:m_end]
+        self.x_ser = x[m_end:m_end + len(self.u_ser_x)]
 
     def var2x(self) -> Vec:
         """
@@ -2732,7 +3392,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             self.m,
             self.tau,
             self.lcc_alpha,
-            self.lcc_overlap
+            self.lcc_overlap,
+            self.x_ser,
         ]
 
     def size(self) -> int:
@@ -2751,7 +3412,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 + self.nc.hvdc_data.nelm
                 + len(self.u_cbr_m)
                 + len(self.u_cbr_tau)
-                + 2 * len(self.lcc_indices))
+                + 2 * len(self.lcc_indices)
+                + len(self.u_ser_x))
 
     def _pfp_droop_values(self, V: CxVec) -> Vec:
         """
@@ -2899,6 +3561,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         lcc_count: int = len(self.lcc_indices)
         alpha_: Vec = x[k:k + lcc_count]
         overlap_: Vec = x[k + lcc_count:k + 2 * lcc_count]
+        x_ser_: Vec = x[k + 2 * lcc_count:k + 2 * lcc_count + len(self.u_ser_x)]
 
         # Controllable branches ----------------------------------------------------------------------------------------
         tm[1] = time.time()
@@ -3153,6 +3816,94 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             St_vsc=St_vsc)
 
         Scalc_ = Scalc_active + Scalc_passive
+        if len(self.upfc_indices) > 0:
+            add_upfc_nodal_power(
+                Scalc=Scalc_,
+                upfc_f=self.upfc_f,
+                upfc_t=self.upfc_t,
+                upfc_pset=self.upfc_pset,
+                upfc_s_to=self.upfc_s_to,
+                upfc_s2=self.upfc_s2,
+                upfc_r=self.upfc_r,
+                upfc_control_mode=self.upfc_control_mode,
+                upfc_vcr=self.upfc_vcr,
+                upfc_ys=self.upfc_ys,
+                upfc_shunt_clamped=self.upfc_shunt_clamped,
+                upfc_qsh_fixed=self.upfc_qsh_fixed,
+                V=V,
+                Vm=Vm_,
+            )
+        else:
+            pass
+
+        if len(self.statcom_indices) > 0:
+            unctrl_st: BoolVec = ~self.statcom_controlled
+            if np.any(unctrl_st):
+                np.add.at(Scalc_, self.statcom_bus[unctrl_st], -1.0j * self.statcom_q_fixed[unctrl_st])
+            else:
+                pass
+        else:
+            pass
+
+        if len(self.sync_comp_indices) > 0:
+            unctrl_sc: BoolVec = ~self.sync_comp_controlled
+            if np.any(unctrl_sc):
+                np.add.at(Scalc_, self.sync_comp_bus[unctrl_sc], -1.0j * self.sync_comp_q_fixed[unctrl_sc])
+            else:
+                pass
+        else:
+            pass
+
+        dP_ser: Vec = np.zeros(0, dtype=float)
+        if len(self.u_ser_x) > 0:
+            ys_ser: CxVec = 1.0 / (self.ser_x_r + 1.0j * (x_ser_ + 1e-20))
+            vf_ser: CxVec = V[self.ser_x_f]
+            vt_ser: CxVec = V[self.ser_x_t]
+            sf_ser: CxVec = vf_ser * np.conj((vf_ser - vt_ser) * ys_ser)
+            st_ser: CxVec = vt_ser * np.conj((vt_ser - vf_ser) * ys_ser)
+            np.add.at(Scalc_, self.ser_x_f, sf_ser)
+            np.add.at(Scalc_, self.ser_x_t, st_ser)
+            dP_ser = sf_ser.real - self.ser_x_pset
+        else:
+            pass
+
+        if len(self.fixed_ser_x) > 0:
+            f_fix: IntVec = self.nc.passive_branch_data.F[self.fixed_ser_x]
+            t_fix: IntVec = self.nc.passive_branch_data.T[self.fixed_ser_x]
+            r_fix: Vec = self.nc.passive_branch_data.R[self.fixed_ser_x]
+            ys_fix: CxVec = 1.0 / (r_fix + 1.0j * (self.fixed_ser_x_val + 1e-20))
+            vf_fix: CxVec = V[f_fix]
+            vt_fix: CxVec = V[t_fix]
+            np.add.at(Scalc_, f_fix, vf_fix * np.conj((vf_fix - vt_fix) * ys_fix))
+            np.add.at(Scalc_, t_fix, vt_fix * np.conj((vt_fix - vf_fix) * ys_fix))
+        else:
+            pass
+
+        if len(self.ipfc_indices) > 0:
+            p_to_ipfc: Vec = self.ipfc_pset.copy()
+            s_to_m: CxVec = self.ipfc_pset + 1.0j * self.ipfc_qset
+            is_m: CxVec = np.conj(s_to_m / (V[self.ipfc_t] + 1e-20))
+            p_se_ipfc: Vec = (self.ipfc_pset + np.abs(is_m) ** 2 * self.ipfc_r
+                              - (V[self.ipfc_f] * np.conj(is_m)).real)
+            slave_mask: BoolVec = (~self.ipfc_is_master) & (self.ipfc_master_pos >= 0)
+            if np.any(slave_mask):
+                m_pos: IntVec = self.ipfc_master_pos[slave_mask]
+                # Slave balances the master's DC-link active power exchange
+                s_slave: CxVec = p_to_ipfc[slave_mask] + 1.0j * self.ipfc_qset[slave_mask]
+                is_s: CxVec = np.conj(s_slave / (V[self.ipfc_t[slave_mask]] + 1e-20))
+                p_to_ipfc[slave_mask] = (
+                    (V[self.ipfc_f[slave_mask]] * np.conj(is_s)).real
+                    - np.abs(is_s) ** 2 * self.ipfc_r[slave_mask]
+                    - p_se_ipfc[m_pos]
+                )
+            else:
+                pass
+            s_to_ipfc: CxVec = p_to_ipfc + 1.0j * self.ipfc_qset
+            is_ipfc: CxVec = np.conj(s_to_ipfc / (V[self.ipfc_t] + 1e-20))
+            np.add.at(Scalc_, self.ipfc_f, V[self.ipfc_f] * np.conj(is_ipfc))
+            np.add.at(Scalc_, self.ipfc_t, -s_to_ipfc)
+        else:
+            pass
 
         dS = Scalc_ - Sbus
 
@@ -3215,7 +3966,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             lcc_bridge,
             lcc_overlap_residual,
             lcc_reactive_residual,
-            lcc_control
+            lcc_control,
+            dP_ser,
         ]
 
         tm[8] = time.time()
@@ -3366,6 +4118,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 else:
                     pass
 
+
+
             if len(self.lcc_indices) > 0 and not any_change:
                 data = self.nc.converter_data
                 blocked_groups: BoolVec = np.zeros(len(self.lcc_group_ptr) - 1, dtype=bool)
@@ -3446,6 +4200,143 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
 
                     # the composition of x may have changed, so recompute
                     x = self.var2x()
+
+                if len(self.upfc_shunt_ctrl_idx) > 0:
+                    Sbus_nodal_upfc: CxVec = (
+                        compute_zip_power(self.S0, self.I0, self.Y0, self.Vm)
+                        + 1.0j * self.static_droop.delta_q_bus(self.V)
+                        + 1.0j * self.shunt_droop.delta_q_bus(self.V)
+                    )
+                    ctrl_rows: IntVec = self.upfc_shunt_ctrl_idx
+                    f_ctrl_u: IntVec = self.upfc_f[ctrl_rows]
+                    t_ctrl_u: IntVec = self.upfc_t[ctrl_rows]
+                    is_pu_ctrl: CxVec = np.conj(self.upfc_s_to[ctrl_rows] / (self.V[t_ctrl_u] + 1e-20))
+                    q_se_f_ctrl: Vec = (self.V[f_ctrl_u] * np.conj(is_pu_ctrl)).imag
+                    q_sh_inj: Vec = (self.Scalc[f_ctrl_u].imag - Sbus_nodal_upfc[f_ctrl_u].imag) + q_se_f_ctrl
+                    q_min_u: Vec = self.upfc_qsh_min[ctrl_rows]
+                    q_max_u: Vec = self.upfc_qsh_max[ctrl_rows]
+                    violated: BoolVec = (q_sh_inj < q_min_u - 1e-6) | (q_sh_inj > q_max_u + 1e-6)
+                    if np.any(violated):
+                        any_change = True
+                        v_rows: IntVec = ctrl_rows[violated]
+                        self.upfc_qsh_fixed[v_rows] = np.clip(
+                            q_sh_inj[violated], self.upfc_qsh_min[v_rows], self.upfc_qsh_max[v_rows]
+                        )
+                        self.upfc_shunt_clamped[v_rows] = True
+                        self.upfc_shunt_controlled[v_rows] = False
+                        f_rel: IntVec = self.upfc_f[v_rows]
+                        self.is_vm_controlled[f_rel] = False
+                        self.is_q_controlled[f_rel] = True
+                        self.upfc_shunt_ctrl_idx = np.where(self.upfc_shunt_controlled)[0]
+                        self.upfc_no_shunt_ctrl_idx = np.where(~self.upfc_shunt_controlled)[0]
+                        self._update_Qlim_indices(
+                            i_u_vm=np.where(self.is_vm_controlled == 0)[0],
+                            i_k_q=np.where(self.is_q_controlled == 1)[0],
+                        )
+                        x = self.var2x()
+                    else:
+                        pass
+                else:
+                    pass
+                statcom_ctrl_rows: IntVec = np.where(self.statcom_controlled)[0]
+                if len(statcom_ctrl_rows) > 0:
+                    Sbus_nodal_st: CxVec = (
+                        compute_zip_power(self.S0, self.I0, self.Y0, self.Vm)
+                        + 1.0j * self.static_droop.delta_q_bus(self.V)
+                        + 1.0j * self.shunt_droop.delta_q_bus(self.V)
+                    )
+                    b_st_c: IntVec = self.statcom_bus[statcom_ctrl_rows]
+                    q_st_inj: Vec = self.Scalc[b_st_c].imag - Sbus_nodal_st[b_st_c].imag
+                    q_st_max_eff: Vec = np.minimum(
+                        self.statcom_qmax[statcom_ctrl_rows],
+                        self.Vm[b_st_c] * self.statcom_snom[statcom_ctrl_rows],
+                    )
+                    q_st_min_eff: Vec = np.maximum(
+                        self.statcom_qmin[statcom_ctrl_rows],
+                        -self.Vm[b_st_c] * self.statcom_snom[statcom_ctrl_rows],
+                    )
+                    st_viol: BoolVec = (q_st_inj < q_st_min_eff - 1e-6) | (q_st_inj > q_st_max_eff + 1e-6)
+                    if np.any(st_viol):
+                        any_change = True
+                        v_st: IntVec = statcom_ctrl_rows[st_viol]
+                        self.statcom_q_fixed[v_st] = np.clip(
+                            q_st_inj[st_viol], q_st_min_eff[st_viol], q_st_max_eff[st_viol]
+                        )
+                        self.statcom_clamped[v_st] = True
+                        self.statcom_controlled[v_st] = False
+                        b_rel_st: IntVec = self.statcom_bus[v_st]
+                        self.is_vm_controlled[b_rel_st] = False
+                        self.is_q_controlled[b_rel_st] = True
+                        self._update_Qlim_indices(
+                            i_u_vm=np.where(self.is_vm_controlled == 0)[0],
+                            i_k_q=np.where(self.is_q_controlled == 1)[0],
+                        )
+                        x = self.var2x()
+                    else:
+                        pass
+                else:
+                    pass
+                sync_comp_ctrl_rows: IntVec = np.where(self.sync_comp_controlled)[0]
+                if len(sync_comp_ctrl_rows) > 0:
+                    Sbus_nodal_sc: CxVec = (
+                        compute_zip_power(self.S0, self.I0, self.Y0, self.Vm)
+                        + 1.0j * self.static_droop.delta_q_bus(self.V)
+                        + 1.0j * self.shunt_droop.delta_q_bus(self.V)
+                    )
+                    b_sc_c: IntVec = self.sync_comp_bus[sync_comp_ctrl_rows]
+                    q_sc_inj: Vec = self.Scalc[b_sc_c].imag - Sbus_nodal_sc[b_sc_c].imag
+                    q_sc_min: Vec = self.sync_comp_qmin[sync_comp_ctrl_rows]
+                    q_sc_max: Vec = self.sync_comp_qmax[sync_comp_ctrl_rows]
+                    sc_viol: BoolVec = (q_sc_inj < q_sc_min - 1e-6) | (q_sc_inj > q_sc_max + 1e-6)
+                    if np.any(sc_viol):
+                        any_change = True
+                        v_sc: IntVec = sync_comp_ctrl_rows[sc_viol]
+                        self.sync_comp_q_fixed[v_sc] = np.clip(
+                            q_sc_inj[sc_viol], q_sc_min[sc_viol], q_sc_max[sc_viol]
+                        )
+                        self.sync_comp_clamped[v_sc] = True
+                        self.sync_comp_controlled[v_sc] = False
+                        b_rel_sc: IntVec = self.sync_comp_bus[v_sc]
+                        self.is_vm_controlled[b_rel_sc] = False
+                        self.is_q_controlled[b_rel_sc] = True
+                        self._update_Qlim_indices(
+                            i_u_vm=np.where(self.is_vm_controlled == 0)[0],
+                            i_k_q=np.where(self.is_q_controlled == 1)[0],
+                        )
+                        x = self.var2x()
+                    else:
+                        pass
+                else:
+                    pass
+
+            if len(self.u_ser_x) > 0:
+                tcsc_viol: BoolVec = self.ser_x_is_tcsc & (
+                    (self.x_ser < self.ser_x_min - 1e-7) | (self.x_ser > self.ser_x_max + 1e-7)
+                )
+                if np.any(tcsc_viol):
+                    any_change = True
+                    clamped_x: Vec = np.clip(
+                        self.x_ser[tcsc_viol], self.ser_x_min[tcsc_viol], self.ser_x_max[tcsc_viol]
+                    )
+                    self.fixed_ser_x = np.r_[self.fixed_ser_x, self.u_ser_x[tcsc_viol]].astype(int)
+                    self.fixed_ser_x_val = np.r_[self.fixed_ser_x_val, clamped_x]
+                    keep_ser: BoolVec = ~tcsc_viol
+                    self.u_ser_x = self.u_ser_x[keep_ser]
+                    self.x_ser = self.x_ser[keep_ser]
+                    self.ser_x_is_tcsc = self.ser_x_is_tcsc[keep_ser]
+                    self.ser_x_min = self.ser_x_min[keep_ser]
+                    self.ser_x_max = self.ser_x_max[keep_ser]
+                    self.ser_x_pset = self.ser_x_pset[keep_ser]
+                    self.ser_x_f = self.ser_x_f[keep_ser]
+                    self.ser_x_t = self.ser_x_t[keep_ser]
+                    self.ser_x_r = self.ser_x_r[keep_ser]
+                    x = self.var2x()
+                else:
+                    pass
+            else:
+                pass
+
+
 
             # discrete shunt logic
             if self.discrete_shunt_control.apply(Vm=self.Vm, adm=self.adm):
@@ -3766,6 +4657,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     self._set_remote_sharing_indices(fixed_voltage)
                 else:
                     pass
+
+
                 # recompute the error based on the new Scalc and S0
                 self._f = self.fx()
 
@@ -3968,6 +4861,93 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             St_vsc=St_vsc)
 
         self.Scalc = Scalc_active + Scalc_passive
+        if len(self.upfc_indices) > 0:
+            add_upfc_nodal_power(
+                Scalc=self.Scalc,
+                upfc_f=self.upfc_f,
+                upfc_t=self.upfc_t,
+                upfc_pset=self.upfc_pset,
+                upfc_s_to=self.upfc_s_to,
+                upfc_s2=self.upfc_s2,
+                upfc_r=self.upfc_r,
+                upfc_control_mode=self.upfc_control_mode,
+                upfc_vcr=self.upfc_vcr,
+                upfc_ys=self.upfc_ys,
+                upfc_shunt_clamped=self.upfc_shunt_clamped,
+                upfc_qsh_fixed=self.upfc_qsh_fixed,
+                V=V,
+                Vm=self.Vm,
+            )
+        else:
+            pass
+
+        if len(self.statcom_indices) > 0:
+            unctrl_st: BoolVec = ~self.statcom_controlled
+            if np.any(unctrl_st):
+                np.add.at(self.Scalc, self.statcom_bus[unctrl_st], -1.0j * self.statcom_q_fixed[unctrl_st])
+            else:
+                pass
+        else:
+            pass
+
+        if len(self.sync_comp_indices) > 0:
+            unctrl_sc: BoolVec = ~self.sync_comp_controlled
+            if np.any(unctrl_sc):
+                np.add.at(self.Scalc, self.sync_comp_bus[unctrl_sc], -1.0j * self.sync_comp_q_fixed[unctrl_sc])
+            else:
+                pass
+        else:
+            pass
+
+        dP_ser: Vec = np.zeros(0, dtype=float)
+        if len(self.u_ser_x) > 0:
+            ys_ser: CxVec = 1.0 / (self.ser_x_r + 1.0j * (self.x_ser + 1e-20))
+            vf_ser: CxVec = V[self.ser_x_f]
+            vt_ser: CxVec = V[self.ser_x_t]
+            sf_ser: CxVec = vf_ser * np.conj((vf_ser - vt_ser) * ys_ser)
+            st_ser: CxVec = vt_ser * np.conj((vt_ser - vf_ser) * ys_ser)
+            np.add.at(self.Scalc, self.ser_x_f, sf_ser)
+            np.add.at(self.Scalc, self.ser_x_t, st_ser)
+            dP_ser = sf_ser.real - self.ser_x_pset
+        else:
+            pass
+
+        if len(self.fixed_ser_x) > 0:
+            f_fix: IntVec = self.nc.passive_branch_data.F[self.fixed_ser_x]
+            t_fix: IntVec = self.nc.passive_branch_data.T[self.fixed_ser_x]
+            r_fix: Vec = self.nc.passive_branch_data.R[self.fixed_ser_x]
+            ys_fix: CxVec = 1.0 / (r_fix + 1.0j * (self.fixed_ser_x_val + 1e-20))
+            vf_fix: CxVec = V[f_fix]
+            vt_fix: CxVec = V[t_fix]
+            np.add.at(self.Scalc, f_fix, vf_fix * np.conj((vf_fix - vt_fix) * ys_fix))
+            np.add.at(self.Scalc, t_fix, vt_fix * np.conj((vt_fix - vf_fix) * ys_fix))
+        else:
+            pass
+
+        if len(self.ipfc_indices) > 0:
+            p_to_ipfc: Vec = self.ipfc_pset.copy()
+            s_to_m: CxVec = self.ipfc_pset + 1.0j * self.ipfc_qset
+            is_m: CxVec = np.conj(s_to_m / (V[self.ipfc_t] + 1e-20))
+            p_se_ipfc: Vec = (self.ipfc_pset + np.abs(is_m) ** 2 * self.ipfc_r
+                              - (V[self.ipfc_f] * np.conj(is_m)).real)
+            slave_mask: BoolVec = (~self.ipfc_is_master) & (self.ipfc_master_pos >= 0)
+            if np.any(slave_mask):
+                m_pos: IntVec = self.ipfc_master_pos[slave_mask]
+                s_slave: CxVec = p_to_ipfc[slave_mask] + 1.0j * self.ipfc_qset[slave_mask]
+                is_s: CxVec = np.conj(s_slave / (V[self.ipfc_t[slave_mask]] + 1e-20))
+                p_to_ipfc[slave_mask] = (
+                    (V[self.ipfc_f[slave_mask]] * np.conj(is_s)).real
+                    - np.abs(is_s) ** 2 * self.ipfc_r[slave_mask]
+                    - p_se_ipfc[m_pos]
+                )
+            else:
+                pass
+            s_to_ipfc: CxVec = p_to_ipfc + 1.0j * self.ipfc_qset
+            is_ipfc: CxVec = np.conj(s_to_ipfc / (V[self.ipfc_t] + 1e-20))
+            np.add.at(self.Scalc, self.ipfc_f, V[self.ipfc_f] * np.conj(is_ipfc))
+            np.add.at(self.Scalc, self.ipfc_t, -s_to_ipfc)
+        else:
+            pass
 
         dS = self.Scalc - Sbus
 
@@ -4028,7 +5008,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             lcc_bridge,
             lcc_overlap_residual,
             lcc_reactive_residual,
-            lcc_control
+            lcc_control,
+            dP_ser,
         ]
 
         return self._f
@@ -4042,7 +5023,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         if autodiff is None:
             autodiff = self.use_autodiff_jacobian
 
-        if autodiff:
+        if autodiff or len(self.u_ser_x) > 0 or len(self.fixed_ser_x) > 0 or len(self.ipfc_indices) > 0:
             J: CSC = calc_autodiff_jacobian(func=self.compute_f,
                                             x=self.var2x(),
                                             h=1e-7)
@@ -4154,6 +5135,13 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 Yp=self.adm.Ybus.indptr,
                 Yx=self.adm.Ybus.data,
                 dQinj_dVm=dQinj_dVm,
+                upfc_f=self.upfc_f,
+                upfc_t=self.upfc_t,
+                upfc_r=self.upfc_r,
+                upfc_s2=self.upfc_s2,
+                upfc_control_mode=self.upfc_control_mode,
+                upfc_vcr=self.upfc_vcr,
+                upfc_ys=self.upfc_ys,
                 loss_current_voltage=loss_current_voltage
             )
             if len(self.lcc_indices) > 0:
@@ -4275,6 +5263,30 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         # Branch loading in p.u.
         loading = Sf / (self.nc.passive_branch_data.rates + 1e-9)
 
+        # UPFC series-shunt active and receiving-end flows (vectorized; sending-end Q is added after nodal summation)
+        is_pu_upfc: CxVec = np.zeros(0, dtype=complex)
+        if len(self.upfc_indices) > 0:
+            vt_upfc: CxVec = self.V[self.upfc_t]
+            vf_upfc: CxVec = self.V[self.upfc_f]
+            vm_t_upfc: Vec = self.Vm[self.upfc_t]
+            sv_mask: BoolVec = self.upfc_control_mode == 1
+            is_pu_upfc = np.conj(self.upfc_s_to / (vt_upfc + 1e-20))
+            p_loss_se_upfc: Vec = (self.upfc_s2 / (vm_t_upfc * vm_t_upfc + 1e-20)) * self.upfc_r
+            St[self.upfc_indices] = -self.upfc_s_to * self.nc.Sbase
+            Sf[self.upfc_indices] = (self.upfc_pset + p_loss_se_upfc) * self.nc.Sbase + 0.0j
+            if np.any(sv_mask):
+                is_sv: CxVec = self.upfc_ys[sv_mask] * (vf_upfc[sv_mask] + self.upfc_vcr[sv_mask] - vt_upfc[sv_mask])
+                is_pu_upfc[sv_mask] = is_sv
+                St[self.upfc_indices[sv_mask]] = -vt_upfc[sv_mask] * np.conj(is_sv) * self.nc.Sbase
+                Sf[self.upfc_indices[sv_mask]] = (
+                    (vf_upfc[sv_mask] + self.upfc_vcr[sv_mask]) * np.conj(is_sv)
+                ).real * self.nc.Sbase + 0.0j
+            else:
+                pass
+            It[self.upfc_indices] = -is_pu_upfc
+        else:
+            pass
+
         # VSC ----------------------------------------------------------------------------------------------------------
 
         Fdcp = self.nc.converter_data.F
@@ -4326,6 +5338,68 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         loading_hvdc = Sf_hvdc.real / (self.nc.hvdc_data.rates + 1e-20)
         losses_hvdc = Sf_hvdc + Sf_hvdc
 
+        if len(self.u_ser_x) > 0:
+            ys_ser_sol: CxVec = 1.0 / (self.ser_x_r + 1.0j * (self.x_ser + 1e-20))
+            vf_ser_sol: CxVec = self.V[self.ser_x_f]
+            vt_ser_sol: CxVec = self.V[self.ser_x_t]
+            if_ser_sol: CxVec = (vf_ser_sol - vt_ser_sol) * ys_ser_sol
+            Sf[self.u_ser_x] = vf_ser_sol * np.conj(if_ser_sol) * self.nc.Sbase
+            St[self.u_ser_x] = -vt_ser_sol * np.conj(if_ser_sol) * self.nc.Sbase
+            If[self.u_ser_x] = if_ser_sol
+            It[self.u_ser_x] = -if_ser_sol
+            losses[self.u_ser_x] = Sf[self.u_ser_x] + St[self.u_ser_x]
+            loading[self.u_ser_x] = Sf[self.u_ser_x] / (self.nc.passive_branch_data.rates[self.u_ser_x] + 1e-9)
+        else:
+            pass
+        if len(self.fixed_ser_x) > 0:
+            f_fx: IntVec = self.nc.passive_branch_data.F[self.fixed_ser_x]
+            t_fx: IntVec = self.nc.passive_branch_data.T[self.fixed_ser_x]
+            r_fx: Vec = self.nc.passive_branch_data.R[self.fixed_ser_x]
+            ys_fx: CxVec = 1.0 / (r_fx + 1.0j * (self.fixed_ser_x_val + 1e-20))
+            vf_fx: CxVec = self.V[f_fx]
+            vt_fx: CxVec = self.V[t_fx]
+            if_fx: CxVec = (vf_fx - vt_fx) * ys_fx
+            Sf[self.fixed_ser_x] = vf_fx * np.conj(if_fx) * self.nc.Sbase
+            St[self.fixed_ser_x] = -vt_fx * np.conj(if_fx) * self.nc.Sbase
+            If[self.fixed_ser_x] = if_fx
+            It[self.fixed_ser_x] = -if_fx
+            losses[self.fixed_ser_x] = Sf[self.fixed_ser_x] + St[self.fixed_ser_x]
+            loading[self.fixed_ser_x] = Sf[self.fixed_ser_x] / (
+                self.nc.passive_branch_data.rates[self.fixed_ser_x] + 1e-9
+            )
+        else:
+            pass
+        if len(self.ipfc_indices) > 0:
+            p_to_ipfc_s: Vec = self.ipfc_pset.copy()
+            s_to_m_s: CxVec = self.ipfc_pset + 1.0j * self.ipfc_qset
+            is_m_s: CxVec = np.conj(s_to_m_s / (self.V[self.ipfc_t] + 1e-20))
+            p_se_ipfc_s: Vec = (self.ipfc_pset + np.abs(is_m_s) ** 2 * self.ipfc_r
+                                - (self.V[self.ipfc_f] * np.conj(is_m_s)).real)
+            slave_mask_s: BoolVec = (~self.ipfc_is_master) & (self.ipfc_master_pos >= 0)
+            if np.any(slave_mask_s):
+                m_pos_s: IntVec = self.ipfc_master_pos[slave_mask_s]
+                s_slave_s: CxVec = p_to_ipfc_s[slave_mask_s] + 1.0j * self.ipfc_qset[slave_mask_s]
+                is_s_s: CxVec = np.conj(s_slave_s / (self.V[self.ipfc_t[slave_mask_s]] + 1e-20))
+                p_to_ipfc_s[slave_mask_s] = (
+                    (self.V[self.ipfc_f[slave_mask_s]] * np.conj(is_s_s)).real
+                    - np.abs(is_s_s) ** 2 * self.ipfc_r[slave_mask_s]
+                    - p_se_ipfc_s[m_pos_s]
+                )
+            else:
+                pass
+            s_to_ipfc_s: CxVec = p_to_ipfc_s + 1.0j * self.ipfc_qset
+            is_ipfc_s: CxVec = np.conj(s_to_ipfc_s / (self.V[self.ipfc_t] + 1e-20))
+            Sf[self.ipfc_indices] = self.V[self.ipfc_f] * np.conj(is_ipfc_s) * self.nc.Sbase
+            St[self.ipfc_indices] = -s_to_ipfc_s * self.nc.Sbase
+            If[self.ipfc_indices] = is_ipfc_s
+            It[self.ipfc_indices] = -is_ipfc_s
+            losses[self.ipfc_indices] = Sf[self.ipfc_indices] + St[self.ipfc_indices]
+            loading[self.ipfc_indices] = Sf[self.ipfc_indices] / (
+                self.nc.passive_branch_data.rates[self.ipfc_indices] + 1e-9
+            )
+        else:
+            pass
+
         # Basic bus powers
         # the trick here is that the mismatch of the branch flow summations is what we actually want;
         # that'd be the injections per bus in the end, including the voltage dependent values
@@ -4345,6 +5419,69 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             Pfp_vsc=Pfp_vsc,
             Pfn_vsc=Pfn_vsc,
             St_vsc=St_vsc)
+
+        if len(self.upfc_indices) > 0:
+            q_upfc_f_mvar: Vec = np.zeros(len(self.upfc_indices), dtype=float)
+            if len(self.upfc_shunt_ctrl_idx) > 0:
+                Qag: Vec = compute_asynchronous_generator_q_per_bus(
+                    nbus=self.nc.bus_data.nbus,
+                    V=self.V,
+                    gen_bus_idx=self.nc.generator_data.bus_idx,
+                    gen_active=self.nc.generator_data.active,
+                    gen_types=self.nc.generator_data.tpe_int,
+                    Rs=self.nc.generator_data.Rs,
+                    Xs=self.nc.generator_data.Xs,
+                    Xm=self.nc.generator_data.Xm,
+                    Rr=self.nc.generator_data.Rr,
+                    Xr=self.nc.generator_data.Xr,
+                    P=self.nc.generator_data.p,
+                    Snom=self.nc.generator_data.snom,
+                )
+                Sbus_nodal: CxVec = compute_zip_power(self.S0, self.I0, self.Y0, self.Vm) + 1j * Qag / self.nc.Sbase
+                Sbus_nodal += 1j * self.static_droop.delta_q_bus(self.V)
+                Sbus_nodal += 1j * self.shunt_droop.delta_q_bus(self.V)
+                f_ctrl: IntVec = self.upfc_f[self.upfc_shunt_ctrl_idx]
+                q_upfc_f_mvar[self.upfc_shunt_ctrl_idx] = (
+                    Sbus_nodal[f_ctrl].imag * self.nc.Sbase - Sbus[f_ctrl].imag
+                )
+            else:
+                pass
+            if len(self.upfc_no_shunt_ctrl_idx) > 0:
+                no_idx: IntVec = self.upfc_no_shunt_ctrl_idx
+                f_no: IntVec = self.upfc_f[no_idx]
+                q_upfc_f_mvar[no_idx] = (
+                    (self.V[f_no] * np.conj(is_pu_upfc[no_idx])).imag - self.upfc_qsh_fixed[no_idx]
+                ) * self.nc.Sbase
+            else:
+                pass
+            Sf[self.upfc_indices] += 1.0j * q_upfc_f_mvar
+            np.add.at(Sbus, self.upfc_f, 1.0j * q_upfc_f_mvar)
+            If[self.upfc_indices] = np.conj(Sf[self.upfc_indices] / (self.V[self.upfc_f] * self.nc.Sbase + 1e-20))
+            losses[self.upfc_indices] = Sf[self.upfc_indices] + St[self.upfc_indices]
+            loading[self.upfc_indices] = Sf[self.upfc_indices] / (
+                self.nc.passive_branch_data.rates[self.upfc_indices] + 1e-9
+            )
+            if self._converged:
+                z_se_upfc: CxVec = self.upfc_r + 1.0j * self.nc.passive_branch_data.X[self.upfc_indices]
+                v_cr_mag: Vec = np.abs(self.V[self.upfc_t] - self.V[self.upfc_f] + z_se_upfc * is_pu_upfc)
+                vcr_over: BoolVec = (self.upfc_vcr_max < 9999.0) & (v_cr_mag > self.upfc_vcr_max + 1e-6)
+                if np.any(vcr_over):
+                    for k_over in np.where(vcr_over)[0]:
+                        u_over: int = int(self.upfc_indices[k_over])
+                        self.logger.add_warning(
+                            "UPFC series injected voltage exceeds Vcr_max",
+                            device=self.nc.passive_branch_data.names[u_over],
+                            value=float(v_cr_mag[k_over]),
+                            expected_value=float(self.upfc_vcr_max[k_over]),
+                        )
+                else:
+                    pass
+
+
+            else:
+                pass
+        else:
+            pass
 
         m2 = self.nc.active_branch_data.tap_module.copy()
         tau2 = self.nc.active_branch_data.tap_angle.copy()

@@ -1052,6 +1052,16 @@ def multi_island_pf_nc(nc: NumericalCircuit,
     )
     sharing_sources, _, _ = build_remote_voltage_sharing(nc)
     has_remote_sharing: bool = len(sharing_sources) > 0
+    has_upfc: bool = bool(
+        np.any(
+            (nc.active_branch_data.is_upfc
+             | nc.active_branch_data.is_tcsc
+             | nc.active_branch_data.is_sssc
+             | nc.active_branch_data.is_ipfc)
+            & (nc.passive_branch_data.active != 0)
+        )
+        or np.any(nc.shunt_data.active & (nc.shunt_data.is_statcom | nc.shunt_data.is_synchronous_compensator))
+    )
     if has_lcc or has_static_droop or has_remote_sharing or requires_asynchronous_residual or (nc.active_branch_data.any_pf_control and options.solver_type != SolverType.HELM):
 
         results = __multi_island_pf_nc_complete_support(
@@ -1062,7 +1072,7 @@ def multi_island_pf_nc(nc: NumericalCircuit,
             Sbus_input=Sbus_input,
         )
 
-        if not results.converged and not has_lcc and not has_static_droop and not has_remote_sharing:
+        if not results.converged and not has_lcc and not has_static_droop and not has_remote_sharing and not has_upfc:
             logger.add_warning(
                 msg="Control-aware power flow did not converge; falling back to the "
                     "limited-support solver, which does NOT enforce branch/VSC/HVDC "

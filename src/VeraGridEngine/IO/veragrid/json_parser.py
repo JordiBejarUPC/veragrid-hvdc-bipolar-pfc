@@ -1520,6 +1520,29 @@ def save_json_file_v3(file_path: str, circuit: MultiCircuit, simulation_drivers:
                                                'step': profile_to_json(elm.step_prof), } for elm in
                                               circuit.get_controllable_shunts()]
 
+    # STATCOM
+    elements['STATCOM'] = [{'id': elm.idtag,
+                            'type': 'statcom',
+                            'phases': 'ps',
+                            'name': elm.name,
+                            'name_code': elm.code,
+                            'bus': get_obj_ref(elm.bus),
+                            'active': bool(elm.active),
+                            'Vset': elm.Vset,
+                            'Qset': elm.Qset,
+                            'Qmin': elm.Qmin,
+                            'Qmax': elm.Qmax,
+                            'Snom': elm.Snom,
+                            'is_controlled': bool(elm.is_controlled),
+                            'shedding_cost': elm.Cost
+                            } for elm in circuit.get_statcoms()]
+
+    element_profiles['STATCOM'] = [{'id': elm.idtag,
+                                    'active': profile_to_json(elm.active_prof),
+                                    'Vset': profile_to_json(elm.Vset_prof),
+                                    'Qset': profile_to_json(elm.Qset_prof), } for elm in
+                                   circuit.get_statcoms()]
+
     # current injection
     elements['Current injection'] = [{'id': elm.idtag,
                                       'type': 'load',
@@ -1979,6 +2002,98 @@ def save_json_file_v3(file_path: str, circuit: MultiCircuit, simulation_drivers:
                                  'contingency_factor1': profile_to_json(
                                      elm.contingency_factor_prof)} for elm in
                                 circuit.get_upfc()]
+
+    # TCSC
+    elements["TCSC"] = [{'id': elm.idtag,
+                         'type': 'tcsc',
+                         'phases': 'ps',
+                         'name': elm.name,
+                         'name_code': elm.code,
+                         'bus_from': get_obj_ref(elm.bus_from),
+                         'bus_to': get_obj_ref(elm.bus_to),
+                         'cn_from': get_obj_ref(elm.cn_from),
+                         'cn_to': get_obj_ref(elm.cn_to),
+                         'active': elm.active,
+                         'rate': elm.rate,
+                         'contingency_factor1': elm.contingency_factor,
+                         'r': elm.R,
+                         'x': elm.X,
+                         'x_min': elm.X_min,
+                         'x_max': elm.X_max,
+                         'Pfset': elm.Pfset,
+                         'control_mode': str(elm.control_mode.value),
+                         'overload_cost': elm.Cost,
+                         'capex': elm.capex,
+                         'opex': elm.opex,
+                         'build_status': str(elm.build_status.value).lower(),
+                         } for elm in circuit.get_tcsc()]
+    element_profiles["TCSC"] = [{'id': elm.idtag,
+                                 'active': profile_to_json(elm.active_prof),
+                                 'rate': profile_to_json(elm.rate_prof),
+                                 'contingency_factor1': profile_to_json(
+                                     elm.contingency_factor_prof)} for elm in
+                                circuit.get_tcsc()]
+
+    # SSSC
+    elements["SSSC"] = [{'id': elm.idtag,
+                         'type': 'sssc',
+                         'phases': 'ps',
+                         'name': elm.name,
+                         'name_code': elm.code,
+                         'bus_from': get_obj_ref(elm.bus_from),
+                         'bus_to': get_obj_ref(elm.bus_to),
+                         'cn_from': get_obj_ref(elm.cn_from),
+                         'cn_to': get_obj_ref(elm.cn_to),
+                         'active': elm.active,
+                         'rate': elm.rate,
+                         'contingency_factor1': elm.contingency_factor,
+                         'r': elm.R,
+                         'x': elm.X,
+                         'Pfset': elm.Pfset,
+                         'Vcr_max': elm.Vcr_max,
+                         'overload_cost': elm.Cost,
+                         'capex': elm.capex,
+                         'opex': elm.opex,
+                         'build_status': str(elm.build_status.value).lower(),
+                         } for elm in circuit.get_sssc()]
+    element_profiles["SSSC"] = [{'id': elm.idtag,
+                                 'active': profile_to_json(elm.active_prof),
+                                 'rate': profile_to_json(elm.rate_prof),
+                                 'contingency_factor1': profile_to_json(
+                                     elm.contingency_factor_prof)} for elm in
+                                circuit.get_sssc()]
+
+    # IPFC
+    elements["IPFC"] = [{'id': elm.idtag,
+                         'type': 'ipfc',
+                         'phases': 'ps',
+                         'name': elm.name,
+                         'name_code': elm.code,
+                         'bus_from': get_obj_ref(elm.bus_from),
+                         'bus_to': get_obj_ref(elm.bus_to),
+                         'cn_from': get_obj_ref(elm.cn_from),
+                         'cn_to': get_obj_ref(elm.cn_to),
+                         'active': elm.active,
+                         'rate': elm.rate,
+                         'contingency_factor1': elm.contingency_factor,
+                         'r': elm.R,
+                         'x': elm.X,
+                         'Pfset': elm.Pfset,
+                         'Qfset': elm.Qfset,
+                         'Vcr_max': elm.Vcr_max,
+                         'is_master': bool(elm.is_master),
+                         'master_ipfc': get_obj_ref(elm.master_ipfc) if elm.master_ipfc is not None else '',
+                         'overload_cost': elm.Cost,
+                         'capex': elm.capex,
+                         'opex': elm.opex,
+                         'build_status': str(elm.build_status.value).lower(),
+                         } for elm in circuit.get_ipfc()]
+    element_profiles["IPFC"] = [{'id': elm.idtag,
+                                 'active': profile_to_json(elm.active_prof),
+                                 'rate': profile_to_json(elm.rate_prof),
+                                 'contingency_factor1': profile_to_json(
+                                     elm.contingency_factor_prof)} for elm in
+                                circuit.get_ipfc()]
 
     # VSC
     # modes = {ConverterControlType.type_0_free: 0,

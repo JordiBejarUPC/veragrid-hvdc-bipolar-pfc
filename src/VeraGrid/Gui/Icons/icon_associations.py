@@ -43,6 +43,8 @@ DEV_ICONS_DICT: dict[DeviceType, str] = {
     DeviceType.ExternalGridDevice: ":/Icons/icons/external_grid.png",
     DeviceType.ShuntDevice: ":/Icons/icons/shunt.png",
     DeviceType.ControllableShuntDevice: ":/Icons/icons/controllable_shunt.png",
+    DeviceType.StatcomDevice: ":/Icons/icons/controllable_shunt.png",
+    DeviceType.SynchronousCompensatorDevice: ":/Icons/icons/controllable_shunt.png",
     DeviceType.CurrentInjectionDevice: ":/Icons/icons/load_dev.png",
 
     DeviceType.LineDevice: ":/Icons/icons/ac_line.png",
@@ -56,6 +58,9 @@ DEV_ICONS_DICT: dict[DeviceType, str] = {
     DeviceType.VscDevice: ":/Icons/icons/vsc_gray.png",
     DeviceType.LccDevice: ":/Icons/icons/vsc_gray.png",
     DeviceType.UpfcDevice: ":/Icons/icons/upfc_gray.png",
+    DeviceType.TcscDevice: ":/Icons/icons/reactance.png",
+    DeviceType.SsscDevice: ":/Icons/icons/reactance.png",
+    DeviceType.IpfcDevice: ":/Icons/icons/upfc_gray.png",
 
     DeviceType.FluidNodeDevice: ":/Icons/icons/fluid_node.png",
     DeviceType.FluidPathDevice: ":/Icons/icons/fluid_path.png",

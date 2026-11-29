@@ -1426,3 +1426,33 @@ Voltage angle:
     title="Phase C Voltage Angle"
     width="75%"/>
 </div>
+
+## UPFC Series-Shunt Power Flow Model
+
+A **Unified Power Flow Controller (UPFC)** connected between sending bus $f$ (`bus_from`) and receiving bus $t$ (`bus_to`) couples a **shunt converter** at bus $f$ and a **series converter** (with series impedance $Z_s = R + j X$) between $f$ and $t$ through a common DC link.
+
+### Nonlinear AC/DC Power Flow (`PfAcDcWithNegativePoles`)
+
+Active UPFC branches are excluded from the passive `Ybus` admittance matrix and modeled via a precomputed-index, vectorized Power Injection Model:
+
+1. **Shunt converter at `bus_from` ($f$)**:
+   - When `Vsh > 0` and bus $f$ is not already voltage-controlled (e.g., not a Slack or PV bus), the shunt converter regulates $|V_f| = V_{\text{sh}}$ (`is_vm_controlled[f] = True`, `is_q_controlled[f] = False`).
+   - When `control_q` is enabled and the shunt reactive injection $Q_{\text{sh}}$ violates $[Q_{\text{sh,min}}, Q_{\text{sh,max}}]$, $Q_{\text{sh}}$ is clamped to the violated limit and bus $f$ is released back to PQ control.
+
+2. **Series converter between `bus_from` ($f$) and `bus_to` ($t$)**:
+   - Enforces the receiving-end active and reactive power flow setpoints $P_{\text{fset}}, Q_{\text{fset}}$:
+     $$S_t = -(P_{\text{fset}} + j Q_{\text{fset}})$$
+   - The series branch current is $\bar{I}_s = \left(\frac{P_{\text{fset}} + j Q_{\text{fset}}}{\bar{V}_t}\right)^*$, giving series resistive losses $P_{\text{loss,se}} = |\bar{I}_s|^2 R$.
+   - By DC-link active power balance (with lossless shunt converter), the active power drawn from `bus_from` is:
+     $$P_f = P_{\text{fset}} + |\bar{I}_s|^2 R = P_{\text{fset}} + \frac{P_{\text{fset}}^2 + Q_{\text{fset}}^2}{V_{m,t}^2} R$$
+     with analytic Jacobian sensitivity $\frac{\partial P_f}{\partial V_{m,t}} = -2 R \frac{P_{\text{fset}}^2 + Q_{\text{fset}}^2}{V_{m,t}^3}$.
+   - After convergence, if `Vcr_max < 9999.0`, the required series voltage magnitude $|\bar{V}_{cr}| = |\bar{V}_t - \bar{V}_f + (R + j X)\bar{I}_s|$ is checked against `Vcr_max`.
+
+### Linear Power Flow, PTDF, Linear OPF, and PSS/E Mapping
+
+- **Linear (DC) power flow (`acdc_lin_pf`)**: Active UPFCs are excluded from the passive $1/X$ susceptances, inject $\pm P_{\text{fset}}$ at $f$ and $t$, and report $P_f = P_{\text{fset}}$.
+- **Linear Analysis (PTDF)**: Islands with active UPFCs use `make_acdc_ptdf` with zero `Af` sensitivity on UPFC branches.
+- **Linear OPF / NTC**: Active UPFCs are modeled as dispatchable branch flow variables bounded by $[-\text{rate}, +\text{rate}]$.
+- **Time-series profiles**: `Vsh_prof`, `Pfset_prof`, and `Qfset_prof` are supported via `get_vset_at`, `get_Pset_at`, and `get_Qset_at`.
+- **PSS/E `.raw` FACTS**: `VSET` maps to `Vsh`, `PDES`/`QDES` map to `Pfset`/`Qfset`, `IMX` maps to `rate`, `SHMX` maps to `Qsh_max`/`Qsh_min`, and `VSMX` maps to `Vcr_max`.
+

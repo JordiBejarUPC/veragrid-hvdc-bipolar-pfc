@@ -824,6 +824,42 @@ def csc_cumsum_i(p: IntVec, c: IntVec, n: int) -> int:
     return int(nz2)  # return sum (c [0..n-1])
 
 
+@nb.jit(cache=True)
+def triplets_to_csc(n_rows: int,
+                    n_cols: int,
+                    rows: IntVec,
+                    cols: IntVec,
+                    vals: Vec,
+                    nnz: int) -> CSC:
+    """
+    Assemble a CSC matrix from raw (row, col, val) triplets.
+
+    :param n_rows: Number of rows
+    :param n_cols: Number of columns
+    :param rows: Row indices array of length >= nnz
+    :param cols: Column indices array of length >= nnz
+    :param vals: Values array of length >= nnz
+    :param nnz: Number of active triplets
+    :return: CSC matrix
+    """
+    if nnz == 0:
+        return CSC(n_rows, n_cols, 0, False)
+    else:
+        pass
+    col_counts: IntVec = np.zeros(n_cols, dtype=np.int32)
+    for k in range(nnz):
+        col_counts[cols[k]] += 1
+    mat: CSC = CSC(n_rows, n_cols, nnz, False)
+    csc_cumsum_i(mat.indptr, col_counts, n_cols)
+    for k in range(nnz):
+        c: int = cols[k]
+        dst: int = col_counts[c]
+        mat.indices[dst] = rows[k]
+        mat.data[dst] = vals[k]
+        col_counts[c] = dst + 1
+    return mat
+
+
 @nb.jit(cache=False)
 def sp_transpose(A: CSC) -> CSC:
     """
