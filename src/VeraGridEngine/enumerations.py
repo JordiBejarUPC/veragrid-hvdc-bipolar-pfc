@@ -3226,6 +3226,7 @@ class DeviceType(Enum):
     ShuntLikeDevice = 'Shunt like devices'
     UpfcDevice = 'UPFC'  # unified power flow controller
     StatcomDevice = 'STATCOM'  # static synchronous compensator
+    SvcDevice = 'SVC'  # static var compensator
     SynchronousCompensatorDevice = 'Synchronous compensator'  # rotating synchronous condenser
     TcscDevice = 'TCSC'  # thyristor-controlled series capacitor
     SsscDevice = 'SSSC'  # static synchronous series compensator

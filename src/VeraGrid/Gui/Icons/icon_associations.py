@@ -44,6 +44,7 @@ DEV_ICONS_DICT: dict[DeviceType, str] = {
     DeviceType.ShuntDevice: ":/Icons/icons/shunt.png",
     DeviceType.ControllableShuntDevice: ":/Icons/icons/controllable_shunt.png",
     DeviceType.StatcomDevice: ":/Icons/icons/statcom.png",
+    DeviceType.SvcDevice: ":/Icons/icons/svc.png",
     DeviceType.SynchronousCompensatorDevice: ":/Icons/icons/synchronous_compensator.png",
     DeviceType.TcscDevice: ":/Icons/icons/tcsc.png",
     DeviceType.SsscDevice: ":/Icons/icons/sssc.png",

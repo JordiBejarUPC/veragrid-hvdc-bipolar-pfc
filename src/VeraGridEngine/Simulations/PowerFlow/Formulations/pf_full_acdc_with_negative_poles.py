@@ -1483,6 +1483,15 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         "statcom_controlled",
         "statcom_clamped",
         "statcom_q_fixed",
+        "svc_indices",
+        "svc_bus",
+        "svc_vset",
+        "svc_bset",
+        "svc_bmin",
+        "svc_bmax",
+        "svc_controlled",
+        "svc_clamped",
+        "svc_b_fixed",
         "sync_comp_indices",
         "sync_comp_bus",
         "sync_comp_vset",
@@ -1598,6 +1607,15 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.statcom_controlled = np.zeros(0, dtype=bool)
         self.statcom_clamped = np.zeros(0, dtype=bool)
         self.statcom_q_fixed = np.zeros(0, dtype=float)
+        self.svc_indices = np.zeros(0, dtype=int)
+        self.svc_bus = np.zeros(0, dtype=int)
+        self.svc_vset = np.zeros(0, dtype=float)
+        self.svc_bset = np.zeros(0, dtype=float)
+        self.svc_bmin = np.zeros(0, dtype=float)
+        self.svc_bmax = np.zeros(0, dtype=float)
+        self.svc_controlled = np.zeros(0, dtype=bool)
+        self.svc_clamped = np.zeros(0, dtype=bool)
+        self.svc_b_fixed = np.zeros(0, dtype=float)
         self.sync_comp_indices = np.zeros(0, dtype=int)
         self.sync_comp_bus = np.zeros(0, dtype=int)
         self.sync_comp_vset = np.zeros(0, dtype=float)
@@ -2220,6 +2238,29 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                     self.statcom_controlled[row] = False
             else:
                 self.statcom_controlled[row] = False
+
+        # SVC devices: variable susceptance regulating bus Vm = Vset within [Bmin, Bmax] (Q = B * Vm^2).
+        self.svc_indices = np.where(self.nc.shunt_data.active & self.nc.shunt_data.is_svc)[0]
+        self.svc_bus = self.nc.shunt_data.bus_idx[self.svc_indices]
+        self.svc_vset = self.nc.shunt_data.vset[self.svc_indices]
+        self.svc_bset = self.nc.shunt_data.qset[self.svc_indices]
+        self.svc_bmin = self.nc.shunt_data.qmin[self.svc_indices]
+        self.svc_bmax = self.nc.shunt_data.qmax[self.svc_indices]
+        self.svc_controlled = self.nc.shunt_data.is_controlled[self.svc_indices].copy()
+        self.svc_clamped = np.zeros(len(self.svc_indices), dtype=bool)
+        self.svc_b_fixed = np.where(~self.svc_controlled, self.svc_bset, 0.0)
+        for row in range(len(self.svc_indices)):
+            if self.svc_controlled[row] and self.svc_vset[row] > 0.0:
+                b_svc: int = int(self.svc_bus[row])
+                if b_svc >= 0 and not self.is_vm_controlled[b_svc]:
+                    self.is_vm_controlled[b_svc] = True
+                    self.is_q_controlled[b_svc] = False
+                    self.Vm[b_svc] = self.svc_vset[row]
+                    self.V[b_svc] = self.Vm[b_svc] * np.exp(1.0j * self.Va[b_svc])
+                else:
+                    self.svc_controlled[row] = False
+            else:
+                self.svc_controlled[row] = False
 
         # Synchronous compensators (synchronous condensers): regulate bus Vm = Vset within [Qmin, Qmax].
         self.sync_comp_indices = np.where(
@@ -3845,6 +3886,16 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         else:
             pass
 
+        if len(self.svc_indices) > 0:
+            unctrl_svc: BoolVec = ~self.svc_controlled
+            if np.any(unctrl_svc):
+                svc_buses_u: IntVec = self.svc_bus[unctrl_svc]
+                np.add.at(Scalc_, svc_buses_u, -1.0j * self.svc_b_fixed[unctrl_svc] * (Vm_[svc_buses_u] ** 2))
+            else:
+                pass
+        else:
+            pass
+
         if len(self.sync_comp_indices) > 0:
             unctrl_sc: BoolVec = ~self.sync_comp_controlled
             if np.any(unctrl_sc):
@@ -4267,6 +4318,42 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                         b_rel_st: IntVec = self.statcom_bus[v_st]
                         self.is_vm_controlled[b_rel_st] = False
                         self.is_q_controlled[b_rel_st] = True
+                        self._update_Qlim_indices(
+                            i_u_vm=np.where(self.is_vm_controlled == 0)[0],
+                            i_k_q=np.where(self.is_q_controlled == 1)[0],
+                        )
+                        x = self.var2x()
+                    else:
+                        pass
+                else:
+                    pass
+                svc_ctrl_rows: IntVec = np.where(self.svc_controlled)[0]
+                if len(svc_ctrl_rows) > 0:
+                    Sbus_nodal_svc: CxVec = (
+                        compute_zip_power(self.S0, self.I0, self.Y0, self.Vm)
+                        + 1.0j * self.static_droop.delta_q_bus(self.V)
+                        + 1.0j * self.shunt_droop.delta_q_bus(self.V)
+                    )
+                    b_svc_c: IntVec = self.svc_bus[svc_ctrl_rows]
+                    vm_svc: Vec = self.Vm[b_svc_c]
+                    vm_svc_sq: Vec = np.maximum(vm_svc ** 2, 1e-12)
+                    q_svc_inj: Vec = self.Scalc[b_svc_c].imag - Sbus_nodal_svc[b_svc_c].imag
+                    q_svc_min_eff: Vec = self.svc_bmin[svc_ctrl_rows] * vm_svc_sq
+                    q_svc_max_eff: Vec = self.svc_bmax[svc_ctrl_rows] * vm_svc_sq
+                    svc_viol: BoolVec = (q_svc_inj < q_svc_min_eff - 1e-6) | (q_svc_inj > q_svc_max_eff + 1e-6)
+                    if np.any(svc_viol):
+                        any_change = True
+                        v_svc: IntVec = svc_ctrl_rows[svc_viol]
+                        self.svc_b_fixed[v_svc] = np.clip(
+                            q_svc_inj[svc_viol] / vm_svc_sq[svc_viol],
+                            self.svc_bmin[v_svc],
+                            self.svc_bmax[v_svc],
+                        )
+                        self.svc_clamped[v_svc] = True
+                        self.svc_controlled[v_svc] = False
+                        b_rel_svc: IntVec = self.svc_bus[v_svc]
+                        self.is_vm_controlled[b_rel_svc] = False
+                        self.is_q_controlled[b_rel_svc] = True
                         self._update_Qlim_indices(
                             i_u_vm=np.where(self.is_vm_controlled == 0)[0],
                             i_k_q=np.where(self.is_q_controlled == 1)[0],
@@ -4890,6 +4977,16 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         else:
             pass
 
+        if len(self.svc_indices) > 0:
+            unctrl_svc: BoolVec = ~self.svc_controlled
+            if np.any(unctrl_svc):
+                svc_buses_u: IntVec = self.svc_bus[unctrl_svc]
+                np.add.at(self.Scalc, svc_buses_u, -1.0j * self.svc_b_fixed[unctrl_svc] * (self.Vm[svc_buses_u] ** 2))
+            else:
+                pass
+        else:
+            pass
+
         if len(self.sync_comp_indices) > 0:
             unctrl_sc: BoolVec = ~self.sync_comp_controlled
             if np.any(unctrl_sc):
@@ -5064,6 +5161,20 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
                 dQinj_dVm: CSC = csc_add_ff(self.static_droop.dq_dvm(V), self.shunt_droop.dq_dvm(V))
             else:
                 dQinj_dVm = CSC(self.nc.nbus, self.nc.nbus, 0, True)
+
+            if len(self.svc_indices) > 0 and np.any(~self.svc_controlled):
+                unctrl_svc: BoolVec = ~self.svc_controlled
+                svc_dq_vec: Vec = np.zeros(self.nc.nbus, dtype=float)
+                svc_buses_u: IntVec = self.svc_bus[unctrl_svc]
+                np.add.at(svc_dq_vec, svc_buses_u, 2.0 * self.svc_b_fixed[unctrl_svc] * self.Vm[svc_buses_u])
+                svc_dq_mat: CSC = CSC(self.nc.nbus, self.nc.nbus, self.nc.nbus, False).set(
+                    np.arange(self.nc.nbus, dtype=np.int32),
+                    np.arange(self.nc.nbus + 1, dtype=np.int32),
+                    svc_dq_vec,
+                )
+                dQinj_dVm = csc_add_ff(dQinj_dVm, svc_dq_mat)
+            else:
+                pass
 
             # DC current-balance rows and the injection sensitivities
             dc_rows: IntVec = self.i_k_p_dc

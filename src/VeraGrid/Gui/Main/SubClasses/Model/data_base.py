@@ -1496,6 +1496,27 @@ class DataBaseTableMain(DiagramsMain):
                 else:
                     self.show_warning_toast(self.tr("There are no buses to connect this device."))
 
+            elif elm_type == DeviceType.SvcDevice:
+                buses_svc: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                if len(buses_svc) > 0:
+                    dlg_svc: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
+                        name=f'{elm_type.value} {len(self.circuit.svcs) + 1}',
+                        bus_count=1,
+                        buses=buses_svc,
+                        parent=self,
+                    )
+                    if exec_dialog_safely(dialog=dlg_svc) == QtWidgets.QDialog.DialogCode.Accepted:
+                        sel_svc: List[ALL_DEV_TYPES | None] = dlg_svc.get_buses()
+                        if sel_svc[0] is not None:
+                            obj_svc: dev.SVC = dev.SVC(name=dlg_svc.get_name(), bus=sel_svc[0])
+                            self.circuit.add_svc(bus=sel_svc[0], api_obj=obj_svc)
+                        else:
+                            pass
+                    else:
+                        pass
+                else:
+                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+
             elif elm_type == DeviceType.SynchronousCompensatorDevice:
                 buses_sc: List[ALL_DEV_TYPES] = self.circuit.get_buses()
                 if len(buses_sc) > 0:

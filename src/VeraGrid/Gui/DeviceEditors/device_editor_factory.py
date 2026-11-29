@@ -10,6 +10,7 @@ from VeraGrid.Gui.DeviceEditors.ControllableShuntEditor.controllable_shunt_devic
     ControllableShuntDeviceEditorDialog,
 )
 from VeraGrid.Gui.DeviceEditors.StatcomEditor.statcom_device_editor import StatcomDeviceEditor
+from VeraGrid.Gui.DeviceEditors.SvcEditor.svc_device_editor import SvcDeviceEditor
 from VeraGrid.Gui.DeviceEditors.SynchronousCompensatorEditor.synchronous_compensator_device_editor import (
     SynchronousCompensatorDeviceEditor,
 )
@@ -74,6 +75,8 @@ def build_device_editor_dialog(api_object: ALL_DEV_TYPES,
         return VscDeviceEditorDialog(api_object=api_object, circuit=circuit, main_gui=main_gui)
     elif api_object.device_type == DeviceType.StatcomDevice:
         return StatcomDeviceEditor(api_object=api_object, circuit=circuit)
+    elif api_object.device_type == DeviceType.SvcDevice:
+        return SvcDeviceEditor(api_object=api_object, circuit=circuit)
     elif api_object.device_type == DeviceType.SynchronousCompensatorDevice:
         return SynchronousCompensatorDeviceEditor(api_object=api_object, circuit=circuit)
     elif api_object.device_type == DeviceType.TcscDevice:

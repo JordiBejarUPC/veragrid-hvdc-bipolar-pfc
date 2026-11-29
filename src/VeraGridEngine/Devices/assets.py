@@ -107,6 +107,7 @@ class Assets:
         '_sssc_devices',
         '_ipfc_devices',
         '_statcoms',
+        '_svcs',
         '_synchronous_compensators',
         '_switch_devices',
         '_transformers3w',
@@ -226,6 +227,7 @@ class Assets:
         self._sssc_devices: List[dev.SSSC] = list()
         self._ipfc_devices: List[dev.IPFC] = list()
         self._statcoms: List[dev.STATCOM] = list()
+        self._svcs: List[dev.SVC] = list()
         self._synchronous_compensators: List[dev.SynchronousCompensator] = list()
 
         self._switch_devices: List[dev.Switch] = list()
@@ -480,6 +482,7 @@ class Assets:
                 dev.SSSC(),
                 dev.IPFC(),
                 dev.STATCOM(),
+                dev.SVC(),
                 dev.Switch()
             ],
             "Fluid": [
@@ -1766,6 +1769,42 @@ class Assets:
         """Delete a STATCOM device."""
         try:
             self._statcoms.remove(obj)
+            self.delete_groupings_with_object(obj=obj)
+        except ValueError:
+            pass
+
+    @property
+    def svcs(self) -> List[dev.SVC]:
+        """Get list of SVC devices."""
+        return self._svcs
+
+    @svcs.setter
+    def svcs(self, value: List[dev.SVC]) -> None:
+        self._svcs = value
+
+    def get_svcs(self) -> List[dev.SVC]:
+        """Return list of SVC devices."""
+        return self._svcs
+
+    def add_svc(self,
+                bus: Union[None, dev.Bus] = None,
+                api_obj: Union[None, dev.SVC] = None) -> dev.SVC:
+        """Add an SVC device."""
+        if api_obj is None:
+            api_obj = dev.SVC()
+        api_obj.bus = bus
+        if self.time_profile is not None:
+            api_obj.ensure_profiles_exist(self.time_profile)
+        if api_obj.name == "SVC" and bus is not None:
+            api_obj.name += "@" + bus.name
+        self._svcs.append(api_obj)
+        api_obj.set_var_factory(self._var_factory)
+        return api_obj
+
+    def delete_svc(self, obj: dev.SVC) -> None:
+        """Delete an SVC device."""
+        try:
+            self._svcs.remove(obj)
             self.delete_groupings_with_object(obj=obj)
         except ValueError:
             pass
@@ -8448,6 +8487,7 @@ class Assets:
                 self.get_shunts(),
                 self.get_controllable_shunts(),
                 self.get_statcoms(),
+                self.get_svcs(),
                 self.get_synchronous_compensators(),
                 self.get_current_injections()]
 
@@ -8549,6 +8589,7 @@ class Assets:
         return [self.shunts,
                 self.controllable_shunts,
                 self.statcoms,
+                self.svcs,
                 self.synchronous_compensators]
 
     def get_shunt_like_devices(self) -> List[INJECTION_DEVICE_TYPES]:
@@ -8741,6 +8782,9 @@ class Assets:
 
         elif device_type == DeviceType.StatcomDevice:
             return self._statcoms
+
+        elif device_type == DeviceType.SvcDevice:
+            return self._svcs
 
         elif device_type == DeviceType.SynchronousCompensatorDevice:
             return self._synchronous_compensators
@@ -9070,6 +9114,11 @@ class Assets:
             for d in devices:
                 d.set_var_factory(self._var_factory)
             self._statcoms = devices
+
+        elif device_type == DeviceType.SvcDevice:
+            for d in devices:
+                d.set_var_factory(self._var_factory)
+            self._svcs = devices
 
         elif device_type == DeviceType.SynchronousCompensatorDevice:
             for d in devices:
@@ -9425,6 +9474,9 @@ class Assets:
 
         elif obj.device_type == DeviceType.StatcomDevice:
             self.add_statcom(api_obj=obj, bus=obj.bus)
+
+        elif obj.device_type == DeviceType.SvcDevice:
+            self.add_svc(api_obj=obj, bus=obj.bus)
 
         elif obj.device_type == DeviceType.SynchronousCompensatorDevice:
             self.add_synchronous_compensator(api_obj=obj, bus=obj.bus)
@@ -10218,6 +10270,18 @@ class Assets:
 
         elif elm_type == DeviceType.StatcomDevice:
             elm = dev.STATCOM()
+            dictionary_of_lists = {
+                DeviceType.Technology: self.technologies,
+                DeviceType.Owner: self.owners,
+                DeviceType.ModellingAuthority: self.modelling_authorities,
+                DeviceType.FacilityDevice: self.facilities,
+                DeviceType.BusDevice: self.buses,
+                DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(elm_type),
+                DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
+            }
+
+        elif elm_type == DeviceType.SvcDevice:
+            elm = dev.SVC()
             dictionary_of_lists = {
                 DeviceType.Technology: self.technologies,
                 DeviceType.Owner: self.owners,

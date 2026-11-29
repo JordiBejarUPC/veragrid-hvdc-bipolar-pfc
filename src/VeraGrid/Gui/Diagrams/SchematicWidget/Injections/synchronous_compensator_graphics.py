@@ -41,7 +41,7 @@ class SynchronousCompensatorGraphicItem(InjectionTemplateGraphicItem):
             api_obj=api_obj,
             editor=editor,
             device_type_name="synchronous_compensator",
-            w=28,
+            w=40,
             h=40,
             draw_labels=draw_labels,
         )

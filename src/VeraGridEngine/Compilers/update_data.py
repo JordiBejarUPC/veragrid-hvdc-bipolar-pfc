@@ -928,6 +928,36 @@ def update_shunt_data(
                 pass
         ii += 1
 
+    for svc_elm in circuit.svcs:
+        if data.bus_idx[ii] == -1:
+            data.active[ii] = False
+        else:
+            b_idx_svc: int = int(data.bus_idx[ii])
+            svc_active: bool = bool(svc_elm.get_active_at(t_idx, scn_idx=scn_idx)) and svc_elm.bus is not None
+            data.active[ii] = svc_active
+            data.is_controlled[ii] = svc_elm.get_is_controlled_at(t_idx, scn_idx=scn_idx)
+            data.vset[ii] = svc_elm.get_Vset_at(t_idx, scn_idx=scn_idx)
+            data.qset[ii] = svc_elm.get_Bset_at(t_idx, scn_idx=scn_idx) / circuit.Sbase
+            data.qmin[ii] = svc_elm.Bmin / circuit.Sbase
+            data.qmax[ii] = svc_elm.Bmax / circuit.Sbase
+            data.cost[ii] = svc_elm.get_Cost_at(t_idx, scn_idx=scn_idx)
+            if svc_active and not use_stored_guess and data.is_controlled[ii] and data.vset[ii] > 0.0:
+                set_bus_control_voltage(
+                    i=b_idx_svc,
+                    j=-1,
+                    remote_control=False,
+                    bus_name=svc_elm.bus.name,
+                    bus_voltage_used=bus_voltage_used,
+                    bus_data=bus_data,
+                    candidate_Vm=data.vset[ii],
+                    use_stored_guess=use_stored_guess,
+                    logger=logger,
+                    set_bus_mode=False,
+                )
+            else:
+                pass
+        ii += 1
+
     for sc_elm in circuit.synchronous_compensators:
         if data.bus_idx[ii] == -1:
             data.active[ii] = False
@@ -1630,12 +1660,13 @@ def update_branch_data(
         ctrl_data.is_tcsc[ii] = True
         ctrl_data.tcsc_x_min[ii] = elm.X_min
         ctrl_data.tcsc_x_max[ii] = elm.X_max
-        ctrl_data.tcsc_mode[ii] = elm.control_mode.idx()
+        tcsc_mode_val = elm.get_control_mode_at(t_idx, scn_idx=scn_idx).idx()
+        ctrl_data.tcsc_mode[ii] = tcsc_mode_val
         data.R[ii] = elm.R
-        data.X[ii] = elm.X
+        data.X[ii] = elm.get_X_at(t_idx, scn_idx=scn_idx)
         data.G[ii] = 0.0
         data.B[ii] = 0.0
-        if elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.control_mode.idx() == 0:
+        if elm.get_active_at(t_idx, scn_idx=scn_idx) and tcsc_mode_val == 0:
             ctrl_data.any_pf_control = True
         else:
             pass
@@ -2455,7 +2486,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
         use_stored_guess=use_stored_guess,
     )
 
-    if np.any(nc.shunt_data.active & (nc.shunt_data.is_statcom | nc.shunt_data.is_synchronous_compensator)):
+    if np.any(nc.shunt_data.active & (nc.shunt_data.is_statcom | nc.shunt_data.is_svc | nc.shunt_data.is_synchronous_compensator)):
         nc.active_branch_data.any_pf_control = True
     else:
         pass

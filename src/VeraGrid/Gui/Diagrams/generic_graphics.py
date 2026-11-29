@@ -854,6 +854,32 @@ class StatcomSymbol(InjectionSymbolBase):
         self._register_stroke_item(cap2)
 
 
+class SvcSymbol(InjectionSymbolBase):
+    """Vector SVC symbol: shunt box with capacitor plates, variable susceptance arrow, and ground."""
+
+    def __init__(self, parent, h: int, w: int) -> None:
+        """Build one SVC symbol."""
+        super().__init__(parent=parent, w=w, h=h)
+
+        box = QGraphicsRectItem(self.w * 0.14, self.h * 0.08, self.w * 0.72, self.h * 0.62, parent=self)
+        self._register_stroke_item(box, fill_item=True)
+
+        cap1 = QGraphicsLineItem(self.w * 0.28, self.h * 0.30, self.w * 0.72, self.h * 0.30, parent=self)
+        self._register_stroke_item(cap1)
+
+        cap2 = QGraphicsLineItem(self.w * 0.28, self.h * 0.48, self.w * 0.72, self.h * 0.48, parent=self)
+        self._register_stroke_item(cap2)
+
+        diag = QGraphicsLineItem(self.w * 0.22, self.h * 0.60, self.w * 0.78, self.h * 0.18, parent=self)
+        self._register_stroke_item(diag)
+
+        stem = QGraphicsLineItem(self.w * 0.50, self.h * 0.70, self.w * 0.50, self.h * 0.86, parent=self)
+        self._register_stroke_item(stem)
+
+        gnd = QGraphicsLineItem(self.w * 0.28, self.h * 0.86, self.w * 0.72, self.h * 0.86, parent=self)
+        self._register_stroke_item(gnd)
+
+
 class SynchronousCompensatorSymbol(InjectionSymbolBase):
     """Vector synchronous compensator symbol: circle with rotor waveform and condenser diagonal."""
 

@@ -1060,7 +1060,7 @@ def multi_island_pf_nc(nc: NumericalCircuit,
              | nc.active_branch_data.is_ipfc)
             & (nc.passive_branch_data.active != 0)
         )
-        or np.any(nc.shunt_data.active & (nc.shunt_data.is_statcom | nc.shunt_data.is_synchronous_compensator))
+        or np.any(nc.shunt_data.active & (nc.shunt_data.is_statcom | nc.shunt_data.is_svc | nc.shunt_data.is_synchronous_compensator))
     )
     if has_lcc or has_static_droop or has_remote_sharing or requires_asynchronous_residual or (nc.active_branch_data.any_pf_control and options.solver_type != SolverType.HELM):
 

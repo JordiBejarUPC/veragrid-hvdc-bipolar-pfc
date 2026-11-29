@@ -1559,6 +1559,28 @@ def save_json_file_v3(file_path: str, circuit: MultiCircuit, simulation_drivers:
                                     'Qset': profile_to_json(elm.Qset_prof), } for elm in
                                    circuit.get_statcoms()]
 
+    # SVC
+    elements['SVC'] = [{'id': elm.idtag,
+                        'type': 'svc',
+                        'phases': 'ps',
+                        'name': elm.name,
+                        'name_code': elm.code,
+                        'bus': get_obj_ref(elm.bus),
+                        'active': bool(elm.active),
+                        'Vset': elm.Vset,
+                        'Bset': elm.Bset,
+                        'Bmin': elm.Bmin,
+                        'Bmax': elm.Bmax,
+                        'is_controlled': bool(elm.is_controlled),
+                        'shedding_cost': elm.Cost
+                        } for elm in circuit.get_svcs()]
+
+    element_profiles['SVC'] = [{'id': elm.idtag,
+                                'active': profile_to_json(elm.active_prof),
+                                'Vset': profile_to_json(elm.Vset_prof),
+                                'Bset': profile_to_json(elm.Bset_prof), } for elm in
+                               circuit.get_svcs()]
+
     # current injection
     elements['Current injection'] = [{'id': elm.idtag,
                                       'type': 'load',

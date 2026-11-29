@@ -37,6 +37,9 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.controllable_shunt_graphic
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.statcom_graphics import (
     StatcomGraphicItem,
     STATCOM)
+from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.svc_graphics import (
+    SvcGraphicItem,
+    SVC)
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.synchronous_compensator_graphics import (
     SynchronousCompensatorGraphicItem,
     SynchronousCompensator)
@@ -805,6 +808,10 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
                 for elm in dev_list:
                     self.add_statcom(elm)
 
+            elif tpe == DeviceType.SvcDevice:
+                for elm in dev_list:
+                    self.add_svc(elm)
+
             elif tpe == DeviceType.SynchronousCompensatorDevice:
                 for elm in dev_list:
                     self.add_synchronous_compensator(elm)
@@ -934,6 +941,11 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
                        text=translate_context_menu_text("STATCOM"),
                        icon_path=":/Icons/icons/statcom.png",
                        function_ptr=self.add_statcom)
+
+        add_menu_entry(menu,
+                       text=translate_context_menu_text("SVC"),
+                       icon_path=":/Icons/icons/svc.png",
+                       function_ptr=self.add_svc)
 
         add_menu_entry(menu,
                        text=translate_context_menu_text("Synchronous compensator"),
@@ -1633,6 +1645,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
 
         return _grph
 
+
     def add_battery(self, api_obj: Union[Battery, None] = None):
         """
 
@@ -1646,6 +1659,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         self.add_child_graphic(elm=api_obj, graphic=_grph)
 
         return _grph
+
 
     def add_external_grid(self, api_obj: Union[ExternalGrid, None] = None):
         """
@@ -1696,6 +1710,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
 
         return _grph
 
+
     def add_statcom(self, api_obj: Union[STATCOM, None] = None):
         """
         Add a STATCOM graphic item to this bus.
@@ -1713,6 +1728,25 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         self.add_child_graphic(elm=api_obj, graphic=_grph)
 
         return _grph
+
+    def add_svc(self, api_obj: Union[SVC, None] = None):
+        """
+        Add an SVC graphic item to this bus.
+
+        :param api_obj: SVC instance (created if None).
+        :return: SvcGraphicItem
+        """
+        if api_obj is None or type(api_obj) is bool:
+            api_obj = self._editor.circuit.add_svc(bus=self._api_object)
+
+        _grph = SvcGraphicItem(parent=self,
+                               api_obj=api_obj,
+                               editor=self._editor,
+                               draw_labels=self.draw_labels)
+        self.add_child_graphic(elm=api_obj, graphic=_grph)
+
+        return _grph
+
 
     def add_synchronous_compensator(self, api_obj: Union[SynchronousCompensator, None] = None):
         """
@@ -1733,6 +1767,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         self.add_child_graphic(elm=api_obj, graphic=_grph)
 
         return _grph
+
 
     def set_values(self, i: int, Vm: float, Va: float, P: float | None, Q: float | None,
                    tpe: str, format_str="{:10.2f}", vm_fmt: str = "{:10.4f}"):

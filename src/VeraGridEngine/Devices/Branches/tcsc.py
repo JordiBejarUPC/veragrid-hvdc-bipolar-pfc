@@ -8,7 +8,7 @@ import numpy as np
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Parents.editable_device import DeviceType, GCProp
-from VeraGridEngine.Devices.Profiles import ProfileFloat
+from VeraGridEngine.Devices.Profiles import ProfileEnum, ProfileFloat
 from VeraGridEngine.enumerations import BuildStatus, PrpCat, TapModuleControl, TapPhaseControl, TcscControlMode
 
 
@@ -18,16 +18,25 @@ class TCSC(BranchParent):
     __slots__ = (
         "_R",
         "_X",
+        "_X_prof",
         "_X_min",
         "_X_max",
         "_Pfset",
         "_Pfset_prof",
         "_control_mode",
+        "_control_mode_prof",
     )
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
         GCProp(prop_name="R", units="p.u.", tpe=float, definition="Series resistance.", cat=[PrpCat.PF]),
-        GCProp(prop_name="X", units="p.u.", tpe=float, definition="Initial or fixed series reactance.", cat=[PrpCat.PF]),
+        GCProp(
+            prop_name="X",
+            units="p.u.",
+            tpe=float,
+            definition="Initial or fixed series reactance.",
+            profile_name="X_prof",
+            cat=[PrpCat.PF],
+        ),
         GCProp(prop_name="X_min", units="p.u.", tpe=float, definition="Minimum effective series reactance.", cat=[PrpCat.PF]),
         GCProp(prop_name="X_max", units="p.u.", tpe=float, definition="Maximum effective series reactance.", cat=[PrpCat.PF]),
         GCProp(
@@ -43,6 +52,7 @@ class TCSC(BranchParent):
             units="",
             tpe=TcscControlMode,
             definition="TCSC steady-state control mode (ActivePower or FixedReactance).",
+            profile_name="control_mode_prof",
             cat=[PrpCat.PF],
         ),
     )
@@ -130,11 +140,16 @@ class TCSC(BranchParent):
         )
         self._R: float = float(r)
         self._X: float = float(x)
+        self._X_prof: ProfileFloat = ProfileFloat(default_value=self._X)
         self._X_min: float = float(x_min)
         self._X_max: float = float(x_max)
         self._Pfset: float = float(Pfset)
         self._Pfset_prof: ProfileFloat = ProfileFloat(default_value=self._Pfset)
         self._control_mode: TcscControlMode = control_mode
+        self._control_mode_prof: ProfileEnum = ProfileEnum(
+            default_value=self._control_mode,
+            enum_type=TcscControlMode,
+        )
 
     @property
     def R(self) -> float:
@@ -155,6 +170,21 @@ class TCSC(BranchParent):
     def X(self, val: float) -> None:
         """Set series reactance in p.u."""
         self._X = float(val)
+
+    @property
+    def X_prof(self) -> ProfileFloat:
+        """Get X profile."""
+        return self._X_prof
+
+    @X_prof.setter
+    def X_prof(self, val: ProfileFloat | np.ndarray) -> None:
+        """Set X profile."""
+        if isinstance(val, ProfileFloat):
+            self._X_prof = val
+        elif isinstance(val, np.ndarray):
+            self._X_prof.set(arr=val)
+        else:
+            raise TypeError(f"Unsupported type for X_prof: {type(val)}")
 
     @property
     def X_min(self) -> float:
@@ -210,6 +240,29 @@ class TCSC(BranchParent):
     def control_mode(self, val: TcscControlMode) -> None:
         """Set TCSC control mode."""
         self._control_mode = val
+
+    @property
+    def control_mode_prof(self) -> ProfileEnum:
+        """Get control_mode profile."""
+        return self._control_mode_prof
+
+    @control_mode_prof.setter
+    def control_mode_prof(self, val: ProfileEnum | np.ndarray) -> None:
+        """Set control_mode profile."""
+        if isinstance(val, ProfileEnum):
+            self._control_mode_prof = val
+        elif isinstance(val, np.ndarray):
+            self._control_mode_prof.set(arr=val)
+        else:
+            raise TypeError(f"Unsupported type for control_mode_prof: {type(val)}")
+
+    def get_X_at(self, t: int | None = None, scn_idx: int = 0) -> float:
+        """Get series reactance at time t and scenario scn_idx."""
+        return self._X if t is None else float(self._X_prof.at(time_index=t, scn_idx=scn_idx))
+
+    def get_control_mode_at(self, t: int | None = None, scn_idx: int = 0) -> TcscControlMode:
+        """Get control mode at time t and scenario scn_idx."""
+        return self._control_mode if t is None else self._control_mode_prof.at(time_index=t, scn_idx=scn_idx)
 
     @property
     def regulation_bus(self) -> Bus | None:

@@ -51,6 +51,7 @@ class ShuntData:
         "g_steps",
         "b_steps",
         "is_statcom",
+        "is_svc",
         "is_synchronous_compensator",
         "is_controlled",
         "qset",
@@ -124,6 +125,7 @@ class ShuntData:
         self.b_steps = SparseObjectArray(n=self.nelm)
 
         self.is_statcom: BoolVec = np.zeros(nelm, dtype=bool)
+        self.is_svc: BoolVec = np.zeros(nelm, dtype=bool)
         self.is_synchronous_compensator: BoolVec = np.zeros(nelm, dtype=bool)
         self.is_controlled: BoolVec = np.zeros(nelm, dtype=bool)
         self.qset: Vec = np.zeros(nelm, dtype=float)
@@ -210,6 +212,7 @@ class ShuntData:
         data.b_steps = self.b_steps.slice(elm_idx)
 
         data.is_statcom = self.is_statcom[elm_idx]
+        data.is_svc = self.is_svc[elm_idx]
         data.is_synchronous_compensator = self.is_synchronous_compensator[elm_idx]
         data.is_controlled = self.is_controlled[elm_idx]
         data.qset = self.qset[elm_idx]
@@ -286,6 +289,7 @@ class ShuntData:
         data.b_steps = self.b_steps.copy()
 
         data.is_statcom = self.is_statcom.copy()
+        data.is_svc = self.is_svc.copy()
         data.is_synchronous_compensator = self.is_synchronous_compensator.copy()
         data.is_controlled = self.is_controlled.copy()
         data.qset = self.qset.copy()
