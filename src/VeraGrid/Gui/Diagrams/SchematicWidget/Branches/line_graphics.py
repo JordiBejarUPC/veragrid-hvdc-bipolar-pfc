@@ -222,17 +222,17 @@ class LineGraphicItem(LineGraphicTemplateItem):
             add_menu_entry(menu=menu,
                            text=translate_context_menu_text("TCSC"),
                            function_ptr=self.to_tcsc,
-                           icon_path=":/Icons/icons/to_series_reactance.png")
+                           icon_path=":/Icons/icons/tcsc.png")
 
             add_menu_entry(menu=menu,
                            text=translate_context_menu_text("SSSC"),
                            function_ptr=self.to_sssc,
-                           icon_path=":/Icons/icons/to_series_reactance.png")
+                           icon_path=":/Icons/icons/sssc.png")
 
             add_menu_entry(menu=menu,
                            text=translate_context_menu_text("IPFC"),
                            function_ptr=self.to_ipfc,
-                           icon_path=":/Icons/icons/to_upfc.png")
+                           icon_path=":/Icons/icons/ipfc.png")
 
             add_menu_entry(menu=menu,
                            text=translate_context_menu_text("Series reactance"),

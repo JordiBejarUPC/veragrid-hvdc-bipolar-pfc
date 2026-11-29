@@ -932,12 +932,12 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
 
         add_menu_entry(menu,
                        text=translate_context_menu_text("STATCOM"),
-                       icon_path=":/Icons/icons/add_shunt.png",
+                       icon_path=":/Icons/icons/statcom.png",
                        function_ptr=self.add_statcom)
 
         add_menu_entry(menu,
                        text=translate_context_menu_text("Synchronous compensator"),
-                       icon_path=":/Icons/icons/add_shunt.png",
+                       icon_path=":/Icons/icons/synchronous_compensator.png",
                        function_ptr=self.add_synchronous_compensator)
 
         add_menu_entry(menu, text=translate_context_menu_text("Generator"),

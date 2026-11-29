@@ -721,10 +721,7 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
                     conv = prop.tpe  # get the type converter
                     if conv is None:
                         setattr(obj_, attr, values[a])
-                    elif conv in [DeviceType.AreaDevice,
-                                  DeviceType.SubstationDevice,
-                                  DeviceType.ZoneDevice,
-                                  DeviceType.CountryDevice]:
+                    elif isinstance(conv, DeviceType):
                         pass
                     else:
                         setattr(obj_, attr, conv(values[a]))

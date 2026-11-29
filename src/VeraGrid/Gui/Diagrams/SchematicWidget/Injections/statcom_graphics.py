@@ -5,10 +5,10 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
-from VeraGrid.Gui.Diagrams.generic_graphics import ControllableShuntSymbol
+from VeraGrid.Gui.Diagrams.generic_graphics import StatcomSymbol
 from VeraGridEngine.Devices.Injections.statcom import STATCOM
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.injections_template_graphics import InjectionTemplateGraphicItem
-from VeraGrid.Gui.DeviceEditors.TemplateDeviceEditor.template_device_editor import TemplateDeviceEditor
+from VeraGrid.Gui.DeviceEditors.StatcomEditor.statcom_device_editor import StatcomDeviceEditor
 from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 
 if TYPE_CHECKING:
@@ -37,7 +37,7 @@ class StatcomGraphicItem(InjectionTemplateGraphicItem):
             h=40,
             draw_labels=draw_labels,
         )
-        self.set_glyph(glyph=ControllableShuntSymbol(self, h=self.h, w=self.w))
+        self.set_glyph(glyph=StatcomSymbol(self, h=self.h, w=self.w))
 
     @property
     def api_object(self) -> STATCOM:
@@ -46,7 +46,7 @@ class StatcomGraphicItem(InjectionTemplateGraphicItem):
 
     def open_device_editor(self) -> bool:
         """Open the generic device editor for this STATCOM."""
-        dialog = TemplateDeviceEditor(api_object=self.api_object, circuit=self.editor.circuit)
+        dialog = StatcomDeviceEditor(api_object=self.api_object, circuit=self.editor.circuit)
         exec_dialog_safely(dialog=dialog)
         return True
 

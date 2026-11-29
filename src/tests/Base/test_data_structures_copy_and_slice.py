@@ -71,6 +71,7 @@ def _fill_array(name: str, array: np.ndarray, obj) -> np.ndarray:
             "control2_bus_idx": getattr(obj, "nbus", 1),
             "control1_branch_idx": getattr(obj, "nelm", 1),
             "control2_branch_idx": getattr(obj, "nelm", 1),
+            "ipfc_master_idx": getattr(obj, "nelm", 1),
             "source_idx": max(getattr(obj, "nelm", 1), 1),
             "target_idx": max(getattr(obj, "nelm", 1), 1),
             "plant_idx": max(getattr(obj, "nelm", 1), 1),
@@ -117,6 +118,7 @@ def _customize_indices(obj) -> None:
     set_values("control2_bus_idx", [4, -1, 1, 3])
     set_values("control1_branch_idx", [-1, 2, 1, 0])
     set_values("control2_branch_idx", [3, -1, 0, 1])
+    set_values("ipfc_master_idx", [-1, 2, 0, 1])
     set_values("source_idx", [0, 1, 0, 1])
     set_values("target_idx", [1, 0, 1, 0])
     set_values("plant_idx", [0, 1, 0, 1])
@@ -346,6 +348,16 @@ def _expected_slice_value(source, name: str, value, *, bus_only: bool):
             expected = value[TEST_ELM_IDX].copy()
             mask = expected >= 0
             expected[mask] = mapping[expected[mask]]
+            return expected
+
+        if isinstance(source, ActiveBranchData) and name == "ipfc_master_idx":
+            expected = np.full(len(TEST_ELM_IDX), -1, dtype=int)
+            if np.any(source.is_ipfc[TEST_ELM_IDX] & (value[TEST_ELM_IDX] >= 0)):
+                mapping = np.full(source.nelm, -1, dtype=int)
+                mapping[TEST_ELM_IDX] = np.arange(len(TEST_ELM_IDX))
+                sliced_vals = value[TEST_ELM_IDX]
+                mask = sliced_vals >= 0
+                expected[mask] = mapping[sliced_vals[mask]]
             return expected
 
         if name == "tap_controlled_buses":

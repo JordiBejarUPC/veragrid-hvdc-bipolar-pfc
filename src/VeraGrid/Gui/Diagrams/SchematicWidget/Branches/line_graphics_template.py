@@ -497,6 +497,60 @@ class BranchVectorSymbolBase(QGraphicsRectItem):
         self.setTransform(self.parent.get_symbol_transform(self.rect()))
 
 
+class TcscSymbol(BranchVectorSymbolBase):
+    """Vector schematic symbol for TCSC: series capacitor plates with diagonal control arrow."""
+
+    def __init__(self, parent, pen_width: float | int, h: float = 52, w: float = 52) -> None:
+        super().__init__(parent=parent, pen_width=pen_width, h=h, w=w)
+
+        lead_l = QGraphicsLineItem(0.0, h * 0.50, w * 0.34, h * 0.50, parent=self)
+        lead_r = QGraphicsLineItem(w * 0.66, h * 0.50, w, h * 0.50, parent=self)
+        plate_l = QGraphicsLineItem(w * 0.34, h * 0.22, w * 0.34, h * 0.78, parent=self)
+        plate_r = QGraphicsLineItem(w * 0.66, h * 0.22, w * 0.66, h * 0.78, parent=self)
+        arrow = QGraphicsLineItem(w * 0.16, h * 0.84, w * 0.84, h * 0.16, parent=self)
+        head_a = QGraphicsLineItem(w * 0.66, h * 0.16, w * 0.84, h * 0.16, parent=self)
+        head_b = QGraphicsLineItem(w * 0.84, h * 0.16, w * 0.84, h * 0.34, parent=self)
+
+        for item in (lead_l, lead_r, plate_l, plate_r, arrow, head_a, head_b):
+            self._register(item)
+
+
+class SsscSymbol(BranchVectorSymbolBase):
+    """Vector schematic symbol for SSSC: series converter circle with DC capacitor."""
+
+    def __init__(self, parent, pen_width: float | int, h: float = 52, w: float = 52) -> None:
+        super().__init__(parent=parent, pen_width=pen_width, h=h, w=w)
+
+        lead_l = QGraphicsLineItem(0.0, h * 0.42, w * 0.24, h * 0.42, parent=self)
+        lead_r = QGraphicsLineItem(w * 0.76, h * 0.42, w, h * 0.42, parent=self)
+        circle = QGraphicsEllipseItem(w * 0.24, h * 0.16, w * 0.52, h * 0.52, parent=self)
+        slash = QGraphicsLineItem(w * 0.34, h * 0.56, w * 0.66, h * 0.28, parent=self)
+        stem = QGraphicsLineItem(w * 0.50, h * 0.68, w * 0.50, h * 0.78, parent=self)
+        cap1 = QGraphicsLineItem(w * 0.30, h * 0.78, w * 0.70, h * 0.78, parent=self)
+        cap2 = QGraphicsLineItem(w * 0.30, h * 0.90, w * 0.70, h * 0.90, parent=self)
+
+        self._register(circle, fill_item=True)
+        for item in (lead_l, lead_r, slash, stem, cap1, cap2):
+            self._register(item)
+
+
+class IpfcSymbol(BranchVectorSymbolBase):
+    """Vector schematic symbol for IPFC: series converter circle with coupled DC-link bar."""
+
+    def __init__(self, parent, pen_width: float | int, h: float = 52, w: float = 52) -> None:
+        super().__init__(parent=parent, pen_width=pen_width, h=h, w=w)
+
+        lead_l = QGraphicsLineItem(0.0, h * 0.46, w * 0.22, h * 0.46, parent=self)
+        lead_r = QGraphicsLineItem(w * 0.78, h * 0.46, w, h * 0.46, parent=self)
+        circle = QGraphicsEllipseItem(w * 0.22, h * 0.18, w * 0.56, h * 0.56, parent=self)
+        dc_stem = QGraphicsLineItem(w * 0.50, h * 0.74, w * 0.50, h * 0.90, parent=self)
+        dc_bus = QGraphicsLineItem(w * 0.22, h * 0.90, w * 0.78, h * 0.90, parent=self)
+
+        self._register(circle, fill_item=True)
+        for item in (lead_l, lead_r, dc_stem, dc_bus):
+            self._register(item)
+
+
 class SeriesReactanceSymbol(BranchVectorSymbolBase):
     """
     SeriesReactanceSymbol
@@ -1288,10 +1342,14 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
                 self.symbol = TransformerSymbol(parent=self, pen_width=width, h=80, w=80)
         elif isinstance(api_object, (VSC, LCC)):
             self.symbol = VscSymbol(parent=self, pen_width=width, h=68, w=68, icon_route=None)
-        elif isinstance(api_object, (UPFC, IPFC)):
+        elif isinstance(api_object, UPFC):
             self.symbol = UpfcSymbol(parent=self, pen_width=width, h=48, w=48)
-        elif isinstance(api_object, (TCSC, SSSC)):
-            self.symbol = SeriesReactanceSymbol(parent=self, pen_width=width, h=56, w=56)
+        elif isinstance(api_object, IPFC):
+            self.symbol = IpfcSymbol(parent=self, pen_width=width, h=52, w=52)
+        elif isinstance(api_object, TCSC):
+            self.symbol = TcscSymbol(parent=self, pen_width=width, h=52, w=52)
+        elif isinstance(api_object, SSSC):
+            self.symbol = SsscSymbol(parent=self, pen_width=width, h=52, w=52)
         elif isinstance(api_object, HvdcLine):
             self.symbol = HvdcSymbol(parent=self, pen_width=width, h=30, w=30)
         elif isinstance(api_object, SeriesReactance):

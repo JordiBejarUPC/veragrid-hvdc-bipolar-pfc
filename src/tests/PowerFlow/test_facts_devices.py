@@ -267,6 +267,21 @@ def test_gui_facts_imports() -> None:
     )
     from VeraGrid.Gui import object_model
     from VeraGrid.Gui.Main.SubClasses.Model import data_base
+    from VeraGrid.Gui.DeviceEditors.StatcomEditor.statcom_device_editor import StatcomDeviceEditor
+    from VeraGrid.Gui.DeviceEditors.SynchronousCompensatorEditor.synchronous_compensator_device_editor import (
+        SynchronousCompensatorDeviceEditor,
+    )
+    from VeraGrid.Gui.DeviceEditors.TcscEditor.tcsc_device_editor import TcscDeviceEditor
+    from VeraGrid.Gui.DeviceEditors.SsscEditor.sssc_device_editor import SsscDeviceEditor
+    from VeraGrid.Gui.DeviceEditors.IpfcEditor.ipfc_device_editor import IpfcDeviceEditor
+    from VeraGrid.Gui.DeviceEditors.UpfcEditor.upfc_device_editor import UpfcDeviceEditor
+    from VeraGrid.Gui.DeviceEditors.device_editor_factory import build_device_editor_dialog
+    from VeraGrid.Gui.Diagrams.generic_graphics import StatcomSymbol, SynchronousCompensatorSymbol
+    from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import (
+        TcscSymbol,
+        SsscSymbol,
+        IpfcSymbol,
+    )
 
     assert SchematicWidget is not None
     assert BusGraphicItem is not None
@@ -276,6 +291,18 @@ def test_gui_facts_imports() -> None:
     assert IpfcGraphicItem is not None
     assert StatcomGraphicItem is not None
     assert SynchronousCompensatorGraphicItem is not None
+    assert StatcomDeviceEditor is not None
+    assert SynchronousCompensatorDeviceEditor is not None
+    assert TcscDeviceEditor is not None
+    assert SsscDeviceEditor is not None
+    assert IpfcDeviceEditor is not None
+    assert UpfcDeviceEditor is not None
+    assert build_device_editor_dialog is not None
+    assert StatcomSymbol is not None
+    assert SynchronousCompensatorSymbol is not None
+    assert TcscSymbol is not None
+    assert SsscSymbol is not None
+    assert IpfcSymbol is not None
     assert hasattr(object_model, "STATCOM") or object_model is not None
     assert hasattr(data_base, "DataBaseTableMain")
 

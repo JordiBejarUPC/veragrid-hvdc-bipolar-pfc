@@ -5,10 +5,12 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 
-from VeraGrid.Gui.Diagrams.generic_graphics import ControllableShuntSymbol
+from VeraGrid.Gui.Diagrams.generic_graphics import SynchronousCompensatorSymbol
 from VeraGridEngine.Devices.Injections.synchronous_compensator import SynchronousCompensator
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.injections_template_graphics import InjectionTemplateGraphicItem
-from VeraGrid.Gui.DeviceEditors.TemplateDeviceEditor.template_device_editor import TemplateDeviceEditor
+from VeraGrid.Gui.DeviceEditors.SynchronousCompensatorEditor.synchronous_compensator_device_editor import (
+    SynchronousCompensatorDeviceEditor,
+)
 from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 
 if TYPE_CHECKING:
@@ -43,7 +45,7 @@ class SynchronousCompensatorGraphicItem(InjectionTemplateGraphicItem):
             h=40,
             draw_labels=draw_labels,
         )
-        self.set_glyph(glyph=ControllableShuntSymbol(self, h=self.h, w=self.w))
+        self.set_glyph(glyph=SynchronousCompensatorSymbol(self, h=self.h, w=self.w))
 
     @property
     def api_object(self) -> SynchronousCompensator:
@@ -52,7 +54,7 @@ class SynchronousCompensatorGraphicItem(InjectionTemplateGraphicItem):
 
     def open_device_editor(self) -> bool:
         """Open the generic device editor for this SynchronousCompensator."""
-        dialog = TemplateDeviceEditor(api_object=self.api_object, circuit=self.editor.circuit)
+        dialog = SynchronousCompensatorDeviceEditor(api_object=self.api_object, circuit=self.editor.circuit)
         exec_dialog_safely(dialog=dialog)
         return True
 
