@@ -465,11 +465,12 @@ def create_cgmes_regulating_control(cgmes_elm,
     :param logger:
     :return:
     """
-    if isinstance(mc_gen, gcdev.Generator) or isinstance(mc_gen, gcdev.ControllableShunt):
+    if isinstance(mc_gen, (gcdev.Generator, gcdev.ControllableShunt, gcdev.SynchronousCompensator, gcdev.SVC, gcdev.STATCOM)):
         pass
     else:
         raise TypeError(
-            "create_cgmes_regulating_control() only supports Generator or ControllableShunt; "
+            "create_cgmes_regulating_control() only supports Generator, ControllableShunt, "
+            "SynchronousCompensator, SVC, or STATCOM; "
             f"got {mc_gen.__class__.__name__}"
         )
 

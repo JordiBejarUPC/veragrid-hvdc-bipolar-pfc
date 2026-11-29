@@ -96,6 +96,7 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
 
         'linear_shunt': dev.ControllableShunt(),
         'statcom': dev.STATCOM(),
+        'svc': dev.SVC(),
         'synchronous_compensator': dev.SynchronousCompensator(),
 
         'external_grid': dev.ExternalGrid(),

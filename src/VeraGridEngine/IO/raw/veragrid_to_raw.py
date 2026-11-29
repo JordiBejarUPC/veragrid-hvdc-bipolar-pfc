@@ -779,6 +779,50 @@ def get_psse_switched_shunt(shunt: dev.ControllableShunt,
     return psse_switched_shunt
 
 
+def get_psse_svc_switched_shunt(svc: dev.SVC,
+                                bus_dict: Dict[dev.Bus, int],
+                                version: int,
+                                t_idx: int | None,
+                                scn_idx: int) -> RawSwitchedShuntLike:
+    """Convert a VeraGrid SVC into a PSS/E switched shunt (MODSW=2 continuous admittance)."""
+    version = _normalize_psse_version(version=version)
+    if version == 29:
+        psse_switched_shunt: RawSwitchedShuntLike = RawSwitchedShuntV29()
+    elif version == 30:
+        psse_switched_shunt = RawSwitchedShuntV30()
+    elif version == 31:
+        psse_switched_shunt = RawSwitchedShuntV31()
+    elif version == 32:
+        psse_switched_shunt = RawSwitchedShuntV32()
+    elif version == 33:
+        psse_switched_shunt = RawSwitchedShuntV33()
+    elif version == 34:
+        psse_switched_shunt = RawSwitchedShuntV34()
+    elif version == 35:
+        psse_switched_shunt = RawSwitchedShuntV35()
+    else:
+        psse_switched_shunt = RawSwitchedShuntV36()
+
+    psse_switched_shunt.I = bus_dict[svc.bus]
+    psse_switched_shunt.STAT = int(svc.get_active_at(t=t_idx, scn_idx=scn_idx))
+    psse_switched_shunt.MODSW = 2 if svc.get_is_controlled_at(t=t_idx, scn_idx=scn_idx) else 0
+    vset = svc.get_Vset_at(t=t_idx, scn_idx=scn_idx)
+    psse_switched_shunt.VSWHI = vset
+    psse_switched_shunt.VSWLO = vset
+    psse_switched_shunt.BINIT = svc.get_Bset_at(t=t_idx, scn_idx=scn_idx)
+    if version >= 36:
+        _set_if_registered(psse_switched_shunt, "NAME", str(svc.name))
+
+    block_idx = 1
+    if svc.Bmax != 0.0:
+        psse_switched_shunt.set_block(block_idx, 1, 1, svc.Bmax)
+        block_idx += 1
+    if svc.Bmin != 0.0:
+        psse_switched_shunt.set_block(block_idx, 1, 1, svc.Bmin)
+
+    return psse_switched_shunt
+
+
 def get_psse_generator(generator: dev.Generator,
                        bus_dict: Dict[dev.Bus, int],
                        id_number: int,
@@ -829,6 +873,51 @@ def get_psse_generator(generator: dev.Generator,
     if version >= 36:
         _set_if_registered(psse_generator, "DROOPNAME", "")
         _set_if_registered(psse_generator, "NAME", str(generator.name))
+
+    return psse_generator
+
+
+def get_psse_sync_comp_generator(sync_comp: dev.SynchronousCompensator,
+                                 bus_dict: Dict[dev.Bus, int],
+                                 id_number: int,
+                                 version: int,
+                                 t_idx: int | None,
+                                 scn_idx: int) -> RawGeneratorLike:
+    """Convert a VeraGrid SynchronousCompensator into a zero-MW PSS/E RawGenerator."""
+    version = _normalize_psse_version(version=version)
+    if version == 29:
+        psse_generator: RawGeneratorLike = RawGeneratorV29()
+    elif version == 30:
+        psse_generator = RawGeneratorV30()
+    elif version == 31:
+        psse_generator = RawGeneratorV31()
+    elif version == 32:
+        psse_generator = RawGeneratorV32()
+    elif version == 33:
+        psse_generator = RawGeneratorV33()
+    elif version == 34:
+        psse_generator = RawGeneratorV34()
+    elif version == 35:
+        psse_generator = RawGeneratorV35()
+    else:
+        psse_generator = RawGeneratorV36()
+
+    psse_generator.I = bus_dict[sync_comp.bus]
+    psse_generator.ID = id_number
+    psse_generator.PG = 0.0
+    psse_generator.PT = 0.0
+    psse_generator.PB = 0.0
+    psse_generator.VS = sync_comp.get_Vset_at(t=t_idx, scn_idx=scn_idx)
+    psse_generator.QB = sync_comp.Qmin
+    psse_generator.QT = sync_comp.Qmax
+    psse_generator.QG = sync_comp.get_Qset_at(t=t_idx, scn_idx=scn_idx)
+    psse_generator.MBASE = sync_comp.Snom
+    psse_generator.ZR = sync_comp.R1
+    psse_generator.ZX = sync_comp.X1
+    psse_generator.STAT = 1 if sync_comp.get_active_at(t=t_idx, scn_idx=scn_idx) else 0
+    if version >= 36:
+        _set_if_registered(psse_generator, "DROOPNAME", "")
+        _set_if_registered(psse_generator, "NAME", str(sync_comp.name))
 
     return psse_generator
 
@@ -1525,6 +1614,7 @@ def get_psse_statcom_facts(statcom: dev.STATCOM,
     return psse_facts
 
 
+
 def get_psse_ipfc_facts(ipfc: dev.IPFC,
                         bus_dict: Dict[dev.Bus, int],
                         version: int,
@@ -1562,12 +1652,18 @@ def get_psse_ipfc_facts(ipfc: dev.IPFC,
     psse_facts.J = bus_dict[ipfc.bus_to]
     if not ipfc.get_active_at(t=t_idx, scn_idx=scn_idx):
         psse_facts.MODE = 0
+    elif ipfc.control_mode == UpfcControlMode.SeriesVoltage:
+        psse_facts.MODE = 7 if ipfc.is_master else 8
+        psse_facts.SET1 = ipfc.Vcr_mag
+        psse_facts.SET2 = ipfc.Vcr_angle
     elif ipfc.is_master:
         psse_facts.MODE = 5
+        psse_facts.SET1 = ipfc.R
+        psse_facts.SET2 = ipfc.X
     else:
         psse_facts.MODE = 6
-    psse_facts.SET1 = ipfc.R
-    psse_facts.SET2 = ipfc.X
+        psse_facts.SET1 = ipfc.R
+        psse_facts.SET2 = ipfc.X
     psse_facts.LINX = ipfc.X
     psse_facts.VSMX = ipfc.Vcr_max if ipfc.Vcr_max < 9999.0 else 0.0
     psse_facts.PDES = ipfc.get_Pset_at(t=t_idx, scn_idx=scn_idx)
@@ -1579,6 +1675,50 @@ def get_psse_ipfc_facts(ipfc: dev.IPFC,
         _set_if_registered(psse_facts, "FCREG", psse_facts.I)
         _set_if_registered(psse_facts, "NREG", 0)
     return psse_facts
+
+
+def get_psse_sssc_facts(sssc: dev.SSSC,
+                        bus_dict: Dict[dev.Bus, int],
+                        version: int,
+                        t_idx: int | None,
+                        scn_idx: int) -> RawFACTSLike:
+    """Convert a VeraGrid SSSC into a PSS/E FACTS record (MODE=1, SHMX=0)."""
+    version = _normalize_psse_version(version=version)
+    if version == 29:
+        psse_facts: RawFACTSLike = RawFACTSV29()
+    elif version == 30:
+        psse_facts = RawFACTSV30()
+    elif version == 31:
+        psse_facts = RawFACTSV31()
+    elif version == 32:
+        psse_facts = RawFACTSV32()
+    elif version == 33:
+        psse_facts = RawFACTSV33()
+    elif version == 34:
+        psse_facts = RawFACTSV34()
+    elif version == 35:
+        psse_facts = RawFACTSV35()
+    else:
+        psse_facts = RawFACTSV36()
+    psse_facts.NAME = sssc.name
+    psse_facts.I = bus_dict[sssc.bus_from]
+    psse_facts.J = bus_dict[sssc.bus_to]
+    psse_facts.MODE = 1 if sssc.get_active_at(t=t_idx, scn_idx=scn_idx) else 0
+    psse_facts.SET1 = sssc.R
+    psse_facts.SET2 = sssc.X
+    psse_facts.LINX = sssc.X
+    psse_facts.SHMX = 0.0
+    psse_facts.VSMX = sssc.Vcr_max if sssc.Vcr_max < 9999.0 else 0.0
+    psse_facts.PDES = sssc.get_Pset_at(t=t_idx, scn_idx=scn_idx)
+    psse_facts.QDES = 0.0
+    psse_facts.IMX = sssc.get_rate_at(t=t_idx, scn_idx=scn_idx) - 1e-20
+    if version <= 34:
+        _set_if_registered(psse_facts, "REMOT", psse_facts.I)
+    else:
+        _set_if_registered(psse_facts, "FCREG", psse_facts.I)
+        _set_if_registered(psse_facts, "NREG", 0)
+    return psse_facts
+
 
 
 def get_psse_switch(switch: dev.Switch,
@@ -1924,6 +2064,25 @@ def veragrid_to_raw(grid: MultiCircuit,
         else:
             pass
 
+    for sync_comp in grid.synchronous_compensators:
+        psse_sync = get_psse_sync_comp_generator(sync_comp=sync_comp,
+                                                 bus_dict=counter.psse_numbers_dict,
+                                                 id_number=counter.get_id(sync_comp.bus),
+                                                 version=version,
+                                                 t_idx=t_idx,
+                                                 scn_idx=scn_idx)
+        psse_circuit.generators.append(psse_sync)
+        if node_breaker_requested and node_breaker_data is not None:
+            append_psse_terminal(node_breaker_data=node_breaker_data,
+                                 bus=sync_comp.bus,
+                                 type_code='M',
+                                 eqid=psse_sync.ID,
+                                 version=version,
+                                 ibus=psse_sync.I,
+                                 t_idx=t_idx)
+        else:
+            pass
+
     for shunt in grid.shunts:
         psse_shunt = get_psse_fixed_shunt(shunt=shunt,
                                           bus_dict=counter.psse_numbers_dict,
@@ -1966,6 +2125,25 @@ def veragrid_to_raw(grid: MultiCircuit,
                                  eqid=switched_shunt_eqid,
                                  version=version,
                                  ibus=psse_shunt.I,
+                                 t_idx=t_idx)
+        else:
+            pass
+
+    for svc in grid.svcs:
+        psse_svc = get_psse_svc_switched_shunt(svc=svc,
+                                               bus_dict=counter.psse_numbers_dict,
+                                               version=version,
+                                               t_idx=t_idx,
+                                               scn_idx=scn_idx)
+        psse_circuit.switched_shunts.append(psse_svc)
+        if node_breaker_requested and node_breaker_data is not None:
+            svc_eqid = psse_svc.ID if version >= 35 else "1"
+            append_psse_terminal(node_breaker_data=node_breaker_data,
+                                 bus=svc.bus,
+                                 type_code='S',
+                                 eqid=svc_eqid,
+                                 version=version,
+                                 ibus=psse_svc.I,
                                  t_idx=t_idx)
         else:
             pass
@@ -2164,6 +2342,13 @@ def veragrid_to_raw(grid: MultiCircuit,
 
     for ipfc_device in grid.ipfc_devices:
         psse_circuit.facts.append(get_psse_ipfc_facts(ipfc_device,
+                                                      bus_dict=counter.psse_numbers_dict,
+                                                      version=version,
+                                                      t_idx=t_idx,
+                                                      scn_idx=scn_idx))
+
+    for sssc_device in grid.sssc_devices:
+        psse_circuit.facts.append(get_psse_sssc_facts(sssc_device,
                                                       bus_dict=counter.psse_numbers_dict,
                                                       version=version,
                                                       t_idx=t_idx,

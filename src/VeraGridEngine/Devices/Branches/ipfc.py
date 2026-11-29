@@ -10,7 +10,7 @@ from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Parents.editable_device import DeviceType, GCProp
 from VeraGridEngine.Devices.Profiles import ProfileFloat
-from VeraGridEngine.enumerations import BuildStatus, PrpCat, TapModuleControl, TapPhaseControl
+from VeraGridEngine.enumerations import BuildStatus, PrpCat, TapModuleControl, TapPhaseControl, UpfcControlMode
 
 
 class IPFC(BranchParent):
@@ -24,6 +24,9 @@ class IPFC(BranchParent):
         "_Pfset_prof",
         "_Qfset_prof",
         "_Vcr_max",
+        "_control_mode",
+        "_Vcr_mag",
+        "_Vcr_angle",
         "_master_ipfc",
         "_is_master",
     )
@@ -55,6 +58,27 @@ class IPFC(BranchParent):
             cat=[PrpCat.PF],
         ),
         GCProp(
+            prop_name="control_mode",
+            units="",
+            tpe=UpfcControlMode,
+            definition="IPFC control mode (PowerFlow or SeriesVoltage).",
+            cat=[PrpCat.PF],
+        ),
+        GCProp(
+            prop_name="Vcr_mag",
+            units="p.u.",
+            tpe=float,
+            definition="Fixed series injected voltage magnitude (SeriesVoltage mode).",
+            cat=[PrpCat.PF],
+        ),
+        GCProp(
+            prop_name="Vcr_angle",
+            units="rad",
+            tpe=float,
+            definition="Fixed series injected voltage angle (SeriesVoltage mode).",
+            cat=[PrpCat.PF],
+        ),
+        GCProp(
             prop_name="is_master",
             units="",
             tpe=bool,
@@ -83,6 +107,9 @@ class IPFC(BranchParent):
         Pfset: float = 0.0,
         Qfset: float = 0.0,
         Vcr_max: float = 9999.0,
+        control_mode: UpfcControlMode = UpfcControlMode.PowerFlow,
+        Vcr_mag: float = 0.0,
+        Vcr_angle: float = 0.0,
         is_master: bool = True,
         master_ipfc: Optional["IPFC"] = None,
         design_rate: float = 9999.0,
@@ -160,6 +187,9 @@ class IPFC(BranchParent):
         self._Pfset_prof: ProfileFloat = ProfileFloat(default_value=self._Pfset)
         self._Qfset_prof: ProfileFloat = ProfileFloat(default_value=self._Qfset)
         self._Vcr_max: float = float(Vcr_max)
+        self._control_mode: UpfcControlMode = control_mode
+        self._Vcr_mag: float = float(Vcr_mag)
+        self._Vcr_angle: float = float(Vcr_angle)
         self._is_master: bool = bool(is_master)
         self._master_ipfc: Optional["IPFC"] = master_ipfc
 
@@ -242,6 +272,36 @@ class IPFC(BranchParent):
     def Vcr_max(self, val: float) -> None:
         """Set maximum series injected voltage in p.u."""
         self._Vcr_max = float(val)
+
+    @property
+    def control_mode(self) -> UpfcControlMode:
+        """Get IPFC control mode."""
+        return self._control_mode
+
+    @control_mode.setter
+    def control_mode(self, val: UpfcControlMode) -> None:
+        """Set IPFC control mode."""
+        self._control_mode = val
+
+    @property
+    def Vcr_mag(self) -> float:
+        """Get fixed series voltage magnitude in p.u."""
+        return self._Vcr_mag
+
+    @Vcr_mag.setter
+    def Vcr_mag(self, val: float) -> None:
+        """Set fixed series voltage magnitude in p.u."""
+        self._Vcr_mag = float(val)
+
+    @property
+    def Vcr_angle(self) -> float:
+        """Get fixed series voltage angle in rad."""
+        return self._Vcr_angle
+
+    @Vcr_angle.setter
+    def Vcr_angle(self, val: float) -> None:
+        """Set fixed series voltage angle in rad."""
+        self._Vcr_angle = float(val)
 
     @property
     def is_master(self) -> bool:

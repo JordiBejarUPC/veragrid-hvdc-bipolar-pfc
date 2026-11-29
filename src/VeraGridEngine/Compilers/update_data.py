@@ -940,8 +940,9 @@ def update_shunt_data(
             data.qset[ii] = svc_elm.get_Bset_at(t_idx, scn_idx=scn_idx) / circuit.Sbase
             data.qmin[ii] = svc_elm.Bmin / circuit.Sbase
             data.qmax[ii] = svc_elm.Bmax / circuit.Sbase
+            data.q_droop[ii] = svc_elm.droop
             data.cost[ii] = svc_elm.get_Cost_at(t_idx, scn_idx=scn_idx)
-            if svc_active and not use_stored_guess and data.is_controlled[ii] and data.vset[ii] > 0.0:
+            if svc_active and not use_stored_guess and data.is_controlled[ii] and data.vset[ii] > 0.0 and svc_elm.droop <= 0.0:
                 set_bus_control_voltage(
                     i=b_idx_svc,
                     j=-1,
@@ -1706,6 +1707,8 @@ def update_branch_data(
         )
         ctrl_data.is_ipfc[ii] = True
         ctrl_data.ipfc_vcr_max[ii] = elm.Vcr_max
+        ctrl_data.ipfc_control_mode[ii] = elm.control_mode.idx()
+        ctrl_data.ipfc_vcr[ii] = elm.Vcr_mag * np.exp(1.0j * elm.Vcr_angle)
         ctrl_data.ipfc_is_master[ii] = elm.is_master
         ctrl_data.ipfc_master_idx[ii] = -1
         data.R[ii] = elm.R

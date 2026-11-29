@@ -48,6 +48,8 @@ class ActiveBranchData:
         "sssc_vcr_max",
         "is_ipfc",
         "ipfc_vcr_max",
+        "ipfc_control_mode",
+        "ipfc_vcr",
         "ipfc_is_master",
         "ipfc_master_idx",
         "_any_pf_control",
@@ -89,6 +91,8 @@ class ActiveBranchData:
         self.sssc_vcr_max: Vec = np.full(nelm, 9999.0, dtype=float)
         self.is_ipfc: BoolVec = np.zeros(nelm, dtype=bool)
         self.ipfc_vcr_max: Vec = np.full(nelm, 9999.0, dtype=float)
+        self.ipfc_control_mode: IntVec = np.zeros(nelm, dtype=int)
+        self.ipfc_vcr: CxVec = np.zeros(nelm, dtype=complex)
         self.ipfc_is_master: BoolVec = np.ones(nelm, dtype=bool)
         self.ipfc_master_idx: IntVec = np.full(nelm, -1, dtype=int)
 
@@ -159,6 +163,8 @@ class ActiveBranchData:
         data.sssc_vcr_max = self.sssc_vcr_max[elm_idx]
         data.is_ipfc = self.is_ipfc[elm_idx]
         data.ipfc_vcr_max = self.ipfc_vcr_max[elm_idx]
+        data.ipfc_control_mode = self.ipfc_control_mode[elm_idx]
+        data.ipfc_vcr = self.ipfc_vcr[elm_idx]
         data.ipfc_is_master = self.ipfc_is_master[elm_idx]
         data.ipfc_master_idx = np.full(len(elm_idx), -1, dtype=int)
         if np.any(data.is_ipfc & (self.ipfc_master_idx[elm_idx] >= 0)):
@@ -218,6 +224,8 @@ class ActiveBranchData:
         data.sssc_vcr_max = self.sssc_vcr_max.copy()
         data.is_ipfc = self.is_ipfc.copy()
         data.ipfc_vcr_max = self.ipfc_vcr_max.copy()
+        data.ipfc_control_mode = self.ipfc_control_mode.copy()
+        data.ipfc_vcr = self.ipfc_vcr.copy()
         data.ipfc_is_master = self.ipfc_is_master.copy()
         data.ipfc_master_idx = self.ipfc_master_idx.copy()
 

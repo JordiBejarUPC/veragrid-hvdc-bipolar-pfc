@@ -22,6 +22,7 @@ class SVC(InjectionParent):
         "_Bmax",
         "_Bset",
         "_Bset_prof",
+        "_droop",
         "_is_controlled",
         "_is_controlled_prof",
     )
@@ -65,6 +66,13 @@ class SVC(InjectionParent):
             definition="Maximum shunt susceptance at 1.0 p.u. voltage (capacitive limit).",
             cat=[PrpCat.PF, PrpCat.OPF],
         ),
+        GCProp(
+            prop_name="droop",
+            units="p.u.",
+            tpe=float,
+            definition="Voltage-reactive droop slope Xs (0.0 for zero-slope constant Vset).",
+            cat=[PrpCat.PF],
+        ),
     )
 
     def __init__(
@@ -78,6 +86,7 @@ class SVC(InjectionParent):
         Bset: float = 0.0,
         Bmin: float = -100.0,
         Bmax: float = 100.0,
+        droop: float = 0.0,
         is_controlled: bool = True,
         mttf: float = 0.0,
         mttr: float = 0.0,
@@ -127,6 +136,7 @@ class SVC(InjectionParent):
         self._Bset_prof: ProfileFloat = ProfileFloat(default_value=self._Bset)
         self._Bmin: float = float(Bmin)
         self._Bmax: float = float(Bmax)
+        self._droop: float = float(droop)
         self._is_controlled: bool = bool(is_controlled)
         self._is_controlled_prof: ProfileBool = ProfileBool(default_value=self._is_controlled)
 
@@ -199,6 +209,16 @@ class SVC(InjectionParent):
     def Bmax(self, val: float) -> None:
         """Set maximum susceptance in MVAr at 1.0 p.u."""
         self._Bmax = float(val)
+
+    @property
+    def droop(self) -> float:
+        """Get voltage-reactive droop slope in p.u."""
+        return self._droop
+
+    @droop.setter
+    def droop(self, val: float) -> None:
+        """Set voltage-reactive droop slope in p.u."""
+        self._droop = float(val)
 
     @property
     def is_controlled(self) -> bool:

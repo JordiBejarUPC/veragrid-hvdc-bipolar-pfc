@@ -524,7 +524,13 @@ def get_veragrid_shunt_switched(
         b_init = psse_elm.BINIT * psse_elm.RMPCT / 100.0
         vset = (psse_elm.VSWHI + psse_elm.VSWLO) / 2.0
 
-    elif psse_elm.MODSW in [3, 4, 5, 6]:
+    elif psse_elm.MODSW == 6:
+        # 6 - discrete adjustment, reactive power control for FACTS (RMIDNT)
+        control_mode = ShuntControlMode.Discrete
+        b_init = psse_elm.BINIT * psse_elm.RMPCT / 100.0
+        vset = (psse_elm.VSWHI + psse_elm.VSWLO) / 2.0
+
+    elif psse_elm.MODSW in [3, 4, 5]:
         control_mode = ShuntControlMode.Continuous
         b_init = psse_elm.BINIT
         logger.add_warning(
@@ -1558,10 +1564,22 @@ def get_upfc_from_facts(psse_elm: RawFACTSLike,
                            rate=psse_elm.IMX + 1e-20)
             circuit.add_upfc(elm)
         elif mode == 1 and abs(psse_elm.J) > 0:
-            # shunt link
-            sh = dev.Shunt(name='FACTS:' + name1, B=psse_elm.SHMX)
-            circuit.add_shunt(bus1, sh)
-            logger.add_warning('FACTS mode (shunt link) added as shunt', str(mode))
+            # shunt + series bypass link at constant impedance
+            sr = dev.SeriesReactance(
+                name='FACTS:' + name1,
+                bus_from=bus1,
+                bus_to=bus2,
+                code=idtag,
+                r=psse_elm.SET1,
+                x=psse_elm.SET2 + psse_elm.LINX,
+                rate=psse_elm.IMX + 1e-20,
+            )
+            circuit.add_series_reactance(sr)
+            if psse_elm.SHMX != 0.0:
+                sh = dev.Shunt(name='FACTS:' + name1 + '_sh', B=psse_elm.SHMX)
+                circuit.add_shunt(bus1, sh)
+            else:
+                pass
 
         elif mode == 2:
             # only shunt device: STATCOM
@@ -1629,16 +1647,20 @@ def get_upfc_from_facts(psse_elm: RawFACTSLike,
             circuit.add_upfc(elm)
 
         elif mode in (5, 6, 7, 8) and abs(psse_elm.J) > 0:
+            is_sv = mode in (7, 8)
             ipfc = dev.IPFC(
                 name=name1,
                 bus_from=bus1,
                 bus_to=bus2,
                 code=idtag,
-                r=psse_elm.SET1 if mode in (5, 6) else 0.0,
+                r=psse_elm.SET1 if not is_sv else 0.0,
                 x=psse_elm.LINX if psse_elm.LINX > 0 else 1e-5,
                 Pfset=psse_elm.PDES,
                 Qfset=psse_elm.QDES,
                 Vcr_max=psse_elm.VSMX if psse_elm.VSMX > 0 else 9999.0,
+                control_mode=UpfcControlMode.SeriesVoltage if is_sv else UpfcControlMode.PowerFlow,
+                Vcr_mag=psse_elm.SET1 if is_sv else 0.0,
+                Vcr_angle=psse_elm.SET2 if is_sv else 0.0,
                 is_master=(mode in (5, 7)),
                 rate=psse_elm.IMX + 1e-20,
             )
@@ -1799,6 +1821,14 @@ def psse_to_veragrid(psse_circuit: PsseCircuit,
                     api_obj.control_bus = api_obj.control_bus
             else:
                 api_obj.control_bus = api_obj.control_bus
+            if psse_shunt.MODSW == 6 and getattr(psse_shunt, "RMIDNT", ""):
+                rmidnt_name = str(psse_shunt.RMIDNT).strip().strip("'\"")
+                for facts_elm in psse_circuit.facts:
+                    if str(facts_elm.NAME).strip().strip("'\"") == rmidnt_name and facts_elm.I in psse_bus_dict:
+                        target_bus = psse_bus_dict[facts_elm.I]
+                        if target_bus != bus:
+                            api_obj.control_bus = target_bus
+                        break
             circuit.add_controllable_shunt(bus, api_obj)
         else:
             logger.add_error("Switched shunt bus missing", psse_shunt.I, psse_shunt.I)

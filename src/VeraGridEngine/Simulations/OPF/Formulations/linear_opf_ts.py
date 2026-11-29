@@ -2458,6 +2458,7 @@ def add_linear_branches_formulation(t: int,
 
         if branch_data_t.active[m]:
 
+            is_flow_ctrl_facts: bool = False
             if branch_data_t.dc[m]:
 
                 # DC Branch
@@ -2470,8 +2471,14 @@ def add_linear_branches_formulation(t: int,
 
             else:
                 # AC branch
-                if ctrl_branch_data_t.is_upfc[m]:
-                    # Active UPFC controls its own branch flow within thermal rating.
+                is_flow_ctrl_facts = bool(
+                    ctrl_branch_data_t.is_upfc[m]
+                    or ctrl_branch_data_t.is_sssc[m]
+                    or ctrl_branch_data_t.is_ipfc[m]
+                    or (ctrl_branch_data_t.is_tcsc[m] and ctrl_branch_data_t.tcsc_mode[m] == 0)
+                )
+                if is_flow_ctrl_facts:
+                    # Active FACTS branch controls its own flow within thermal rating.
                     rate_pu: float = branch_data_t.rates[m] / Sbase
                     branch_vars.flows[t, m] = prob.add_var(lb=-rate_pu,
                                                            ub=rate_pu,
@@ -2513,7 +2520,7 @@ def add_linear_branches_formulation(t: int,
             bus_vars.Pbalance[t, fr] += - branch_vars.flows[t, m]
             bus_vars.Pbalance[t, to] += branch_vars.flows[t, m]
 
-            if (add_losses_approximation and not ctrl_branch_data_t.is_upfc[m]
+            if (add_losses_approximation and not is_flow_ctrl_facts
                     and branch_data_t.R[m] != 0.0 and branch_data_t.rates[m] > 0.0):
                 # Bound the flow from the voltage/angle and tap limits already in the model.
                 lower: float

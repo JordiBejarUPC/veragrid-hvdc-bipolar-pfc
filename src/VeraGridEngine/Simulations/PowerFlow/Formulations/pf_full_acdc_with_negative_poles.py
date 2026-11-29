@@ -1489,6 +1489,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         "svc_bset",
         "svc_bmin",
         "svc_bmax",
+        "svc_droop",
+        "svc_droop_active",
         "svc_controlled",
         "svc_clamped",
         "svc_b_fixed",
@@ -1518,6 +1520,9 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         "ipfc_pset",
         "ipfc_qset",
         "ipfc_r",
+        "ipfc_x",
+        "ipfc_control_mode",
+        "ipfc_vcr",
         "ipfc_is_master",
         "ipfc_master_pos",
     )
@@ -1613,6 +1618,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.svc_bset = np.zeros(0, dtype=float)
         self.svc_bmin = np.zeros(0, dtype=float)
         self.svc_bmax = np.zeros(0, dtype=float)
+        self.svc_droop = np.zeros(0, dtype=float)
+        self.svc_droop_active = np.zeros(0, dtype=bool)
         self.svc_controlled = np.zeros(0, dtype=bool)
         self.svc_clamped = np.zeros(0, dtype=bool)
         self.svc_b_fixed = np.zeros(0, dtype=float)
@@ -1642,6 +1649,9 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.ipfc_pset = np.zeros(0, dtype=float)
         self.ipfc_qset = np.zeros(0, dtype=float)
         self.ipfc_r = np.zeros(0, dtype=float)
+        self.ipfc_x = np.zeros(0, dtype=float)
+        self.ipfc_control_mode = np.zeros(0, dtype=int)
+        self.ipfc_vcr = np.zeros(0, dtype=complex)
         self.ipfc_is_master = np.zeros(0, dtype=bool)
         self.ipfc_master_pos = np.zeros(0, dtype=int)
 
@@ -2246,11 +2256,15 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.svc_bset = self.nc.shunt_data.qset[self.svc_indices]
         self.svc_bmin = self.nc.shunt_data.qmin[self.svc_indices]
         self.svc_bmax = self.nc.shunt_data.qmax[self.svc_indices]
+        self.svc_droop = self.nc.shunt_data.q_droop[self.svc_indices]
         self.svc_controlled = self.nc.shunt_data.is_controlled[self.svc_indices].copy()
+        self.svc_droop_active = self.svc_controlled & (self.svc_droop > 0.0) & (self.svc_vset > 0.0)
         self.svc_clamped = np.zeros(len(self.svc_indices), dtype=bool)
         self.svc_b_fixed = np.where(~self.svc_controlled, self.svc_bset, 0.0)
         for row in range(len(self.svc_indices)):
-            if self.svc_controlled[row] and self.svc_vset[row] > 0.0:
+            if self.svc_droop_active[row]:
+                self.svc_controlled[row] = False
+            elif self.svc_controlled[row] and self.svc_vset[row] > 0.0:
                 b_svc: int = int(self.svc_bus[row])
                 if b_svc >= 0 and not self.is_vm_controlled[b_svc]:
                     self.is_vm_controlled[b_svc] = True
@@ -2315,6 +2329,9 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         self.ipfc_pset = self.nc.active_branch_data.Pset[self.ipfc_indices]
         self.ipfc_qset = self.nc.active_branch_data.Qset[self.ipfc_indices]
         self.ipfc_r = self.nc.passive_branch_data.R[self.ipfc_indices]
+        self.ipfc_x = self.nc.passive_branch_data.X[self.ipfc_indices]
+        self.ipfc_control_mode = self.nc.active_branch_data.ipfc_control_mode[self.ipfc_indices]
+        self.ipfc_vcr = self.nc.active_branch_data.ipfc_vcr[self.ipfc_indices]
         self.ipfc_is_master = self.nc.active_branch_data.ipfc_is_master[self.ipfc_indices]
         ipfc_pos_map: dict[int, int] = {int(br_idx): pos for pos, br_idx in enumerate(self.ipfc_indices)}
         self.ipfc_master_pos = np.array(
@@ -3889,8 +3906,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         if len(self.svc_indices) > 0:
             unctrl_svc: BoolVec = ~self.svc_controlled
             if np.any(unctrl_svc):
-                svc_buses_u: IntVec = self.svc_bus[unctrl_svc]
-                np.add.at(Scalc_, svc_buses_u, -1.0j * self.svc_b_fixed[unctrl_svc] * (Vm_[svc_buses_u] ** 2))
+                svc_buses_u, q_svc_u, _ = self._compute_svc_q_and_dq(Vm_, unctrl_svc)
+                np.add.at(Scalc_, svc_buses_u, -1.0j * q_svc_u)
             else:
                 pass
         else:
@@ -3931,26 +3948,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             pass
 
         if len(self.ipfc_indices) > 0:
-            p_to_ipfc: Vec = self.ipfc_pset.copy()
-            s_to_m: CxVec = self.ipfc_pset + 1.0j * self.ipfc_qset
-            is_m: CxVec = np.conj(s_to_m / (V[self.ipfc_t] + 1e-20))
-            p_se_ipfc: Vec = (self.ipfc_pset + np.abs(is_m) ** 2 * self.ipfc_r
-                              - (V[self.ipfc_f] * np.conj(is_m)).real)
-            slave_mask: BoolVec = (~self.ipfc_is_master) & (self.ipfc_master_pos >= 0)
-            if np.any(slave_mask):
-                m_pos: IntVec = self.ipfc_master_pos[slave_mask]
-                # Slave balances the master's DC-link active power exchange
-                s_slave: CxVec = p_to_ipfc[slave_mask] + 1.0j * self.ipfc_qset[slave_mask]
-                is_s: CxVec = np.conj(s_slave / (V[self.ipfc_t[slave_mask]] + 1e-20))
-                p_to_ipfc[slave_mask] = (
-                    (V[self.ipfc_f[slave_mask]] * np.conj(is_s)).real
-                    - np.abs(is_s) ** 2 * self.ipfc_r[slave_mask]
-                    - p_se_ipfc[m_pos]
-                )
-            else:
-                pass
-            s_to_ipfc: CxVec = p_to_ipfc + 1.0j * self.ipfc_qset
-            is_ipfc: CxVec = np.conj(s_to_ipfc / (V[self.ipfc_t] + 1e-20))
+            is_ipfc, s_to_ipfc = self._compute_ipfc_flows(V)
             np.add.at(Scalc_, self.ipfc_f, V[self.ipfc_f] * np.conj(is_ipfc))
             np.add.at(Scalc_, self.ipfc_t, -s_to_ipfc)
         else:
@@ -4980,8 +4978,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         if len(self.svc_indices) > 0:
             unctrl_svc: BoolVec = ~self.svc_controlled
             if np.any(unctrl_svc):
-                svc_buses_u: IntVec = self.svc_bus[unctrl_svc]
-                np.add.at(self.Scalc, svc_buses_u, -1.0j * self.svc_b_fixed[unctrl_svc] * (self.Vm[svc_buses_u] ** 2))
+                svc_buses_u, q_svc_u, _ = self._compute_svc_q_and_dq(self.Vm, unctrl_svc)
+                np.add.at(self.Scalc, svc_buses_u, -1.0j * q_svc_u)
             else:
                 pass
         else:
@@ -5022,25 +5020,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             pass
 
         if len(self.ipfc_indices) > 0:
-            p_to_ipfc: Vec = self.ipfc_pset.copy()
-            s_to_m: CxVec = self.ipfc_pset + 1.0j * self.ipfc_qset
-            is_m: CxVec = np.conj(s_to_m / (V[self.ipfc_t] + 1e-20))
-            p_se_ipfc: Vec = (self.ipfc_pset + np.abs(is_m) ** 2 * self.ipfc_r
-                              - (V[self.ipfc_f] * np.conj(is_m)).real)
-            slave_mask: BoolVec = (~self.ipfc_is_master) & (self.ipfc_master_pos >= 0)
-            if np.any(slave_mask):
-                m_pos: IntVec = self.ipfc_master_pos[slave_mask]
-                s_slave: CxVec = p_to_ipfc[slave_mask] + 1.0j * self.ipfc_qset[slave_mask]
-                is_s: CxVec = np.conj(s_slave / (V[self.ipfc_t[slave_mask]] + 1e-20))
-                p_to_ipfc[slave_mask] = (
-                    (V[self.ipfc_f[slave_mask]] * np.conj(is_s)).real
-                    - np.abs(is_s) ** 2 * self.ipfc_r[slave_mask]
-                    - p_se_ipfc[m_pos]
-                )
-            else:
-                pass
-            s_to_ipfc: CxVec = p_to_ipfc + 1.0j * self.ipfc_qset
-            is_ipfc: CxVec = np.conj(s_to_ipfc / (V[self.ipfc_t] + 1e-20))
+            is_ipfc, s_to_ipfc = self._compute_ipfc_flows(V)
             np.add.at(self.Scalc, self.ipfc_f, V[self.ipfc_f] * np.conj(is_ipfc))
             np.add.at(self.Scalc, self.ipfc_t, -s_to_ipfc)
         else:
@@ -5165,8 +5145,8 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             if len(self.svc_indices) > 0 and np.any(~self.svc_controlled):
                 unctrl_svc: BoolVec = ~self.svc_controlled
                 svc_dq_vec: Vec = np.zeros(self.nc.nbus, dtype=float)
-                svc_buses_u: IntVec = self.svc_bus[unctrl_svc]
-                np.add.at(svc_dq_vec, svc_buses_u, 2.0 * self.svc_b_fixed[unctrl_svc] * self.Vm[svc_buses_u])
+                svc_buses_u, _, dq_svc_u = self._compute_svc_q_and_dq(self.Vm, unctrl_svc)
+                np.add.at(svc_dq_vec, svc_buses_u, dq_svc_u)
                 svc_dq_mat: CSC = CSC(self.nc.nbus, self.nc.nbus, self.nc.nbus, False).set(
                     np.arange(self.nc.nbus, dtype=np.int32),
                     np.arange(self.nc.nbus + 1, dtype=np.int32),
@@ -5481,25 +5461,7 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
         else:
             pass
         if len(self.ipfc_indices) > 0:
-            p_to_ipfc_s: Vec = self.ipfc_pset.copy()
-            s_to_m_s: CxVec = self.ipfc_pset + 1.0j * self.ipfc_qset
-            is_m_s: CxVec = np.conj(s_to_m_s / (self.V[self.ipfc_t] + 1e-20))
-            p_se_ipfc_s: Vec = (self.ipfc_pset + np.abs(is_m_s) ** 2 * self.ipfc_r
-                                - (self.V[self.ipfc_f] * np.conj(is_m_s)).real)
-            slave_mask_s: BoolVec = (~self.ipfc_is_master) & (self.ipfc_master_pos >= 0)
-            if np.any(slave_mask_s):
-                m_pos_s: IntVec = self.ipfc_master_pos[slave_mask_s]
-                s_slave_s: CxVec = p_to_ipfc_s[slave_mask_s] + 1.0j * self.ipfc_qset[slave_mask_s]
-                is_s_s: CxVec = np.conj(s_slave_s / (self.V[self.ipfc_t[slave_mask_s]] + 1e-20))
-                p_to_ipfc_s[slave_mask_s] = (
-                    (self.V[self.ipfc_f[slave_mask_s]] * np.conj(is_s_s)).real
-                    - np.abs(is_s_s) ** 2 * self.ipfc_r[slave_mask_s]
-                    - p_se_ipfc_s[m_pos_s]
-                )
-            else:
-                pass
-            s_to_ipfc_s: CxVec = p_to_ipfc_s + 1.0j * self.ipfc_qset
-            is_ipfc_s: CxVec = np.conj(s_to_ipfc_s / (self.V[self.ipfc_t] + 1e-20))
+            is_ipfc_s, s_to_ipfc_s = self._compute_ipfc_flows(self.V)
             Sf[self.ipfc_indices] = self.V[self.ipfc_f] * np.conj(is_ipfc_s) * self.nc.Sbase
             St[self.ipfc_indices] = -s_to_ipfc_s * self.nc.Sbase
             If[self.ipfc_indices] = is_ipfc_s
@@ -5640,3 +5602,68 @@ class PfAcDcWithNegativePoles(PfFormulationTemplate):
             iterations=iterations,
             elapsed=elapsed
         )
+
+    def _compute_ipfc_flows(self, V: CxVec) -> tuple[CxVec, CxVec]:
+        """Compute IPFC series current and receiving-end power for PowerFlow and SeriesVoltage modes."""
+        p_to_ipfc: Vec = self.ipfc_pset.copy()
+        s_to_m: CxVec = self.ipfc_pset + 1.0j * self.ipfc_qset
+        is_m: CxVec = np.conj(s_to_m / (V[self.ipfc_t] + 1e-20))
+        p_se_ipfc: Vec = (
+            self.ipfc_pset + np.abs(is_m) ** 2 * self.ipfc_r
+            - (V[self.ipfc_f] * np.conj(is_m)).real
+        )
+        slave_mask: BoolVec = (~self.ipfc_is_master) & (self.ipfc_master_pos >= 0) & (self.ipfc_control_mode == 0)
+        if np.any(slave_mask):
+            m_pos: IntVec = self.ipfc_master_pos[slave_mask]
+            s_slave: CxVec = p_to_ipfc[slave_mask] + 1.0j * self.ipfc_qset[slave_mask]
+            is_s: CxVec = np.conj(s_slave / (V[self.ipfc_t[slave_mask]] + 1e-20))
+            p_to_ipfc[slave_mask] = (
+                (V[self.ipfc_f[slave_mask]] * np.conj(is_s)).real
+                - np.abs(is_s) ** 2 * self.ipfc_r[slave_mask]
+                - p_se_ipfc[m_pos]
+            )
+        else:
+            pass
+        s_to_ipfc: CxVec = p_to_ipfc + 1.0j * self.ipfc_qset
+        is_ipfc: CxVec = np.conj(s_to_ipfc / (V[self.ipfc_t] + 1e-20))
+
+        sv_mask: BoolVec = self.ipfc_control_mode == 1
+        if np.any(sv_mask):
+            ys_sv: CxVec = 1.0 / (self.ipfc_r[sv_mask] + 1.0j * self.ipfc_x[sv_mask] + 1e-20)
+            is_sv: CxVec = (V[self.ipfc_f[sv_mask]] + self.ipfc_vcr[sv_mask] - V[self.ipfc_t[sv_mask]]) * ys_sv
+            is_ipfc[sv_mask] = is_sv
+            s_to_ipfc[sv_mask] = V[self.ipfc_t[sv_mask]] * np.conj(is_sv)
+        else:
+            pass
+        return is_ipfc, s_to_ipfc
+
+    def _compute_svc_q_and_dq(self, Vm: Vec, mask: BoolVec) -> tuple[IntVec, Vec, Vec]:
+        """Compute SVC reactive injection Q and dQ/dVm for fixed-B and Q-V droop SVCs."""
+        buses: IntVec = self.svc_bus[mask]
+        vm_b: Vec = Vm[buses]
+        b_fixed: Vec = self.svc_b_fixed[mask]
+        q_out: Vec = b_fixed * (vm_b ** 2)
+        dq_out: Vec = 2.0 * b_fixed * vm_b
+
+        droop_sub: BoolVec = self.svc_droop_active[mask]
+        if np.any(droop_sub):
+            vm_d: Vec = vm_b[droop_sub]
+            vm_d_sq: Vec = vm_d ** 2
+            droop_d: Vec = self.svc_droop[mask][droop_sub]
+            vset_d: Vec = self.svc_vset[mask][droop_sub]
+            bmin_d: Vec = self.svc_bmin[mask][droop_sub]
+            bmax_d: Vec = self.svc_bmax[mask][droop_sub]
+            q_raw: Vec = (vset_d - vm_d) / droop_d
+            q_min: Vec = bmin_d * vm_d_sq
+            q_max: Vec = bmax_d * vm_d_sq
+            q_clamped: Vec = np.clip(q_raw, q_min, q_max)
+            dq_d: Vec = -1.0 / droop_d
+            low_hit: BoolVec = q_raw < q_min
+            high_hit: BoolVec = q_raw > q_max
+            dq_d[low_hit] = 2.0 * bmin_d[low_hit] * vm_d[low_hit]
+            dq_d[high_hit] = 2.0 * bmax_d[high_hit] * vm_d[high_hit]
+            q_out[droop_sub] = q_clamped
+            dq_out[droop_sub] = dq_d
+        else:
+            pass
+        return buses, q_out, dq_out

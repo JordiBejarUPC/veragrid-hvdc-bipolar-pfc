@@ -550,7 +550,8 @@ def short_circuit_ph3(nc: NumericalCircuit,
     adm = nc.get_admittance_matrices()
     Y_gen = nc.generator_data.get_Yshunt(seq=1)
     Y_batt = nc.battery_data.get_Yshunt(seq=1)
-    Ybus_gen_batt = adm.Ybus + sp.diags(Y_gen) + sp.diags(Y_batt)
+    Y_sc = nc.shunt_data.get_sync_comp_Yshunt(seq=1)
+    Ybus_gen_batt = adm.Ybus + sp.diags(Y_gen) + sp.diags(Y_batt) + sp.diags(Y_sc)
 
     # Compute the short circuit
     V, SCpower, ICurrent = calc_short_circuit_seq_3p(bus_idx=bus_index,
@@ -622,7 +623,7 @@ def short_circuit_unbalanced(nc: NumericalCircuit,
 
     Y_gen0 = nc.generator_data.get_Yshunt(seq=0)
     Y_batt0 = nc.battery_data.get_Yshunt(seq=0)
-    Yshunt_bus0 = Y_gen0 + Y_batt0
+    Yshunt_bus0 = Y_gen0 + Y_batt0 + nc.shunt_data.get_sync_comp_Yshunt(seq=0)
 
     Cf = nc.passive_branch_data.Cf.tocsc()
     Ct = nc.passive_branch_data.Ct.tocsc()
@@ -645,7 +646,7 @@ def short_circuit_unbalanced(nc: NumericalCircuit,
 
     Y_gen1 = nc.generator_data.get_Yshunt(seq=1)
     Y_batt1 = nc.battery_data.get_Yshunt(seq=1)
-    Yshunt_bus1 = nc.get_Yshunt_bus_pu() + Y_gen1 + Y_batt1
+    Yshunt_bus1 = nc.get_Yshunt_bus_pu() + Y_gen1 + Y_batt1 + nc.shunt_data.get_sync_comp_Yshunt(seq=1)
 
     adm1 = compute_admittances_seq(R=nc.passive_branch_data.R,
                                    X=nc.passive_branch_data.X,
@@ -665,7 +666,7 @@ def short_circuit_unbalanced(nc: NumericalCircuit,
 
     Y_gen2 = nc.generator_data.get_Yshunt(seq=2)
     Y_batt2 = nc.battery_data.get_Yshunt(seq=2)
-    Yshunt_bus2 = Y_gen2 + Y_batt2
+    Yshunt_bus2 = Y_gen2 + Y_batt2 + nc.shunt_data.get_sync_comp_Yshunt(seq=2)
 
     adm2 = compute_admittances_seq(R=nc.passive_branch_data.R2,
                                    X=nc.passive_branch_data.X2,
@@ -916,6 +917,7 @@ def calc_short_circuit_seq_with_vsc(nc: NumericalCircuit,
                                                       Xr=nc.generator_data.Xr,
                                                       P=nc.generator_data.p,
                                                       Snom=nc.generator_data.snom)
+        Ygen += nc.shunt_data.get_sync_comp_Yshunt(seq=1)
         for gen_i in range(len(gen_idx)):
             if not nc.generator_data.active[gen_i]:
                 continue

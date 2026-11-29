@@ -362,6 +362,30 @@ class ShuntData:
         """
         return self.bus_idx
 
+    def get_sync_comp_Yshunt(self, seq: int = 1) -> CxVec:
+        """
+        Obtain the sequence shunt admittance vector per bus for active synchronous compensators.
+        :param seq: sequence (0, 1 or 2)
+        :return: Complex admittance vector per bus
+        """
+        out: CxVec = np.zeros(self.nbus, dtype=complex)
+        mask: BoolVec = self.active & self.is_synchronous_compensator & (self.bus_idx >= 0)
+        if not np.any(mask):
+            return out
+        if seq == 0:
+            z = self.r0[mask] + 1j * self.x0[mask]
+        elif seq == 1:
+            z = self.r1[mask] + 1j * self.x1[mask]
+        elif seq == 2:
+            z = self.r2[mask] + 1j * self.x2[mask]
+        else:
+            raise ValueError("Sequence must be 0, 1, 2")
+
+        valid: BoolVec = np.isfinite(z) & (np.abs(z) > 1e-12)
+        if np.any(valid):
+            np.add.at(out, self.bus_idx[mask][valid], 1.0 / z[valid])
+        return out
+
     def get_controllable_and_not_controllable_indices(self) -> Tuple[IntVec, IntVec]:
         """
         Get the indices of controllable generators

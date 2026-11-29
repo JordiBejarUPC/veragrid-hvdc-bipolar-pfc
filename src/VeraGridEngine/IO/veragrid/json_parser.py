@@ -1571,6 +1571,7 @@ def save_json_file_v3(file_path: str, circuit: MultiCircuit, simulation_drivers:
                         'Bset': elm.Bset,
                         'Bmin': elm.Bmin,
                         'Bmax': elm.Bmax,
+                        'droop': elm.droop,
                         'is_controlled': bool(elm.is_controlled),
                         'shedding_cost': elm.Cost
                         } for elm in circuit.get_svcs()]
@@ -1580,6 +1581,29 @@ def save_json_file_v3(file_path: str, circuit: MultiCircuit, simulation_drivers:
                                 'Vset': profile_to_json(elm.Vset_prof),
                                 'Bset': profile_to_json(elm.Bset_prof), } for elm in
                                circuit.get_svcs()]
+
+    # Synchronous compensator
+    elements['Synchronous compensator'] = [{'id': elm.idtag,
+                                            'type': 'synchronous_compensator',
+                                            'phases': 'ps',
+                                            'name': elm.name,
+                                            'name_code': elm.code,
+                                            'bus': get_obj_ref(elm.bus),
+                                            'active': bool(elm.active),
+                                            'Vset': elm.Vset,
+                                            'Qset': elm.Qset,
+                                            'Qmin': elm.Qmin,
+                                            'Qmax': elm.Qmax,
+                                            'Snom': elm.Snom,
+                                            'is_controlled': bool(elm.is_controlled),
+                                            'shedding_cost': elm.Cost
+                                            } for elm in circuit.get_synchronous_compensators()]
+
+    element_profiles['Synchronous compensator'] = [{'id': elm.idtag,
+                                                    'active': profile_to_json(elm.active_prof),
+                                                    'Vset': profile_to_json(elm.Vset_prof),
+                                                    'Qset': profile_to_json(elm.Qset_prof), } for elm in
+                                                   circuit.get_synchronous_compensators()]
 
     # current injection
     elements['Current injection'] = [{'id': elm.idtag,
@@ -2119,6 +2143,9 @@ def save_json_file_v3(file_path: str, circuit: MultiCircuit, simulation_drivers:
                          'Pfset': elm.Pfset,
                          'Qfset': elm.Qfset,
                          'Vcr_max': elm.Vcr_max,
+                         'Vcr_mag': elm.Vcr_mag,
+                         'Vcr_angle': elm.Vcr_angle,
+                         'control_mode': str(elm.control_mode.value),
                          'is_master': bool(elm.is_master),
                          'master_ipfc': get_obj_ref(elm.master_ipfc) if elm.master_ipfc is not None else '',
                          'overload_cost': elm.Cost,

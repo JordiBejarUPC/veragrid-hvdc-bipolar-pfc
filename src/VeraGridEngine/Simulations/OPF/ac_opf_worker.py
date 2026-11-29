@@ -247,8 +247,7 @@ def run_nonlinear_opf(grid: MultiCircuit,
                           gen_idx=island.generator_data.original_idx,
                           hvdc_idx=island.hvdc_data.original_idx,
                           ncap_idx=capacity_nodes_idx_org,
-                          contshunt_idx=
-                          np.where(island.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx())[0],
+                          contshunt_idx=island.shunt_data.original_idx[problem.id_sh],
                           acopf_mode=opf_options.acopf_mode,
                           vsc_idx=island.converter_data.original_idx)
             if i > 0:

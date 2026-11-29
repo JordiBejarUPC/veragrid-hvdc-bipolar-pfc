@@ -407,9 +407,27 @@ class NonLinearOptimalPfProblem:
         # Shunt elements are treated as generators with fixed P.
         # As such, their limits are added in the generator limits array.
 
-        self.id_sh = np.where(nc.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx())[0]
+        is_facts_shunt = (
+            nc.shunt_data.is_statcom
+            | nc.shunt_data.is_svc
+            | nc.shunt_data.is_synchronous_compensator
+        )
+        is_continuous_shunt = (
+            (nc.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx())
+            | (is_facts_shunt & nc.shunt_data.active & nc.shunt_data.is_controlled)
+        )
+        self.id_sh = np.where(is_continuous_shunt)[0]
         self.sh_bus_idx = nc.shunt_data.get_bus_indices()[self.id_sh]
         self.nsh = len(self.id_sh)
+
+        # Uncontrolled active FACTS shunts contribute their fixed reactive setpoint.
+        uncontrolled_facts_idx = np.where(
+            is_facts_shunt & nc.shunt_data.active & (~nc.shunt_data.is_controlled)
+        )[0]
+        for sh_idx in uncontrolled_facts_idx:
+            b_idx = int(nc.shunt_data.bus_idx[sh_idx])
+            if 0 <= b_idx < self.nbus:
+                self.Sd[b_idx] -= 1j * float(nc.shunt_data.qset[sh_idx])
 
         # Since controllable shunts will be treated as generators, we deactivate them to avoid its computation in the
         # Admittance matrix. Then, the admittance elements are stored.
@@ -423,8 +441,17 @@ class NonLinearOptimalPfProblem:
         else:
             self.admittances = nc.get_admittance_matrices()
 
-        self.Qsh_max = nc.shunt_data.qmax[self.id_sh] / self.Sbase
-        self.Qsh_min = nc.shunt_data.qmin[self.id_sh] / self.Sbase
+        facts_selected = is_facts_shunt[self.id_sh]
+        self.Qsh_max = np.where(
+            facts_selected,
+            nc.shunt_data.qmax[self.id_sh],
+            nc.shunt_data.qmax[self.id_sh] / self.Sbase,
+        )
+        self.Qsh_min = np.where(
+            facts_selected,
+            nc.shunt_data.qmin[self.id_sh],
+            nc.shunt_data.qmin[self.id_sh] / self.Sbase,
+        )
 
         self.Pg_max = np.r_[self.Pg_max, np.zeros(self.nsh)]
         self.Pg_min = np.r_[self.Pg_min, np.zeros(self.nsh)]
