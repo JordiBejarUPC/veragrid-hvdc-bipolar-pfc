@@ -12,7 +12,9 @@ import scipy.sparse as sp
 from typing import Any, List, Dict, Tuple, TYPE_CHECKING
 
 from scipy.sparse import lil_matrix
+import scipy.sparse.linalg as spla
 from scipy.sparse.linalg import spsolve as scipy_spsolve
+from scipy.sparse.csgraph import connected_components
 
 from VeraGridEngine.enumerations import DeviceType
 from VeraGridEngine.basic_structures import Logger, Vec, IntVec, CxVec, Mat, ObjVec, CxMat, BoolVec, IntMat, Vector
@@ -24,12 +26,456 @@ from VeraGridEngine.Simulations.Derivatives.ac_jacobian import AC_jacobian
 from VeraGridEngine.Simulations.Derivatives.csc_derivatives import dSf_dV_csc
 from VeraGridEngine.Utils.Sparse.csc import dense_to_csc
 import VeraGridEngine.Utils.Sparse.csc2 as csc
-from VeraGridEngine.Utils.MIP.selected_interface import lpDot1D_changes
+from VeraGridEngine.Utils.MIP.selected_interface import LpExp, lpDot1D_changes
 from VeraGridEngine.enumerations import ContingencyOperationTypes, ConverterControlType, HvdcControlType
 from VeraGridEngine.Topology.topology import find_different_states
 
 if TYPE_CHECKING:
     from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+
+
+def compute_pole_spill(flow_value: Any, r_surv: float) -> Any:
+    """
+    Compute the spilled power of a surviving DC pole while respecting the flow sign.
+
+    The surviving pole keeps its rating ``+-R_surv`` in the original flow direction,
+    so only the excess spills into the AC grid: ``sign(f) * max(0, |f| - R_surv)``.
+
+    :param flow_value: Pre-contingency flow of the link (p.u.), either numeric or an LP variable
+    :param r_surv: Surviving rating of the pole (p.u.)
+    :return: Spilled flow in the same units as ``flow_value``
+    """
+    if r_surv <= 0.0:
+        # The pole is completely lost: the entire pre-contingency flow spills.
+        return flow_value
+    else:
+        pass
+
+    if isinstance(flow_value, (int, float, np.floating, np.integer)):
+        f_num: float = float(flow_value)
+        if abs(f_num) <= r_surv:
+            return 0.0
+        else:
+            if f_num > 0.0:
+                return f_num - r_surv
+            else:
+                return f_num + r_surv
+    else:
+        # LP variable or expression without numeric evaluation: keep the linearised offset.
+        return flow_value - r_surv
+
+
+def collect_droop_channel_lp(branch_indices: IntVec,
+                             base_branch_flow_lp: ObjVec,
+                             base_branch_flow_num: Vec,
+                             droop_factors: Mat | None,
+                             rates: Vec | None,
+                             df_mat: Mat | None,
+                             flow_lp: ObjVec | None,
+                             flow_num: Vec | None) -> Tuple[ObjVec | None, List[int]]:
+    """
+    Build per-device linear LP expressions for passive Pmode3 droop response of one converter channel.
+    :param branch_indices: Outaged branch indices of the contingency
+    :param base_branch_flow_lp: Base AC branch flow LP variables/expressions (p.u.)
+    :param base_branch_flow_num: Solved numeric base AC branch flows (p.u.)
+    :param droop_factors: Closed-loop droop sensitivity matrix (n_dev, n_outaged)
+    :param rates: Converter or HVDC ratings (p.u.)
+    :param df_mat: Base AC distribution factor matrix (n_branch, n_dev)
+    :param flow_lp: Base converter or HVDC flow LP variables (p.u.)
+    :param flow_num: Solved numeric base converter or HVDC flows (p.u.)
+    :return: Tuple of (array of LP delta expressions or None, list of active device indices)
+    """
+    if droop_factors is None or rates is None or df_mat is None or flow_lp is None or flow_num is None:
+        return None, list()
+    else:
+        pass
+
+    d_droop: Vec = droop_factors @ base_branch_flow_num[branch_indices]
+    n_dev: int = int(droop_factors.shape[0])
+    delta_lp: ObjVec = np.zeros(n_dev, dtype=object)
+    active_dev: List[int] = list()
+
+    for d_idx in range(n_dev):
+        if np.any(np.abs(droop_factors[d_idx, :]) > 1e-12):
+            f_unclipped: float = float(flow_num[d_idx] + d_droop[d_idx])
+            r_d: float = float(rates[d_idx])
+            if f_unclipped > r_d:
+                # Positive saturation: post-contingency flow is pinned to +rate.
+                delta_lp[d_idx] = r_d - flow_lp[d_idx]
+            elif f_unclipped < -r_d:
+                # Negative saturation: post-contingency flow is pinned to -rate.
+                delta_lp[d_idx] = -r_d - flow_lp[d_idx]
+            else:
+                # Linear unsaturated regime: droop change is linear in outaged branch base flows.
+                expr_d: Any = 0.0
+                for k_col, c_br in enumerate(branch_indices):
+                    coef: float = float(droop_factors[d_idx, k_col])
+                    if abs(coef) > 1e-12:
+                        expr_d += coef * base_branch_flow_lp[int(c_br)]
+                    else:
+                        pass
+                delta_lp[d_idx] = expr_d
+            active_dev.append(d_idx)
+        else:
+            pass
+
+    if len(active_dev) == 0:
+        return None, list()
+    else:
+        return delta_lp, active_dev
+
+
+def get_vsc_dc_ac_buses_and_sign(v_idx: int, nc: NumericalCircuit) -> Tuple[int, int, float]:
+    """
+    Identify the DC bus, AC bus, and flow sign orientation of a VSC converter.
+    :param v_idx: VSC device index
+    :param nc: NumericalCircuit holding bus and VSC connectivity
+    :return: Tuple of (dc_bus_idx, ac_bus_idx, sign), with (-1, -1, 1.0) if not AC-DC
+    """
+    fv: int = int(nc.vsc_data.F[v_idx])
+    tv: int = int(nc.vsc_data.T[v_idx])
+    is_dc: BoolVec = nc.bus_data.is_dc
+    if is_dc[fv] and not is_dc[tv]:
+        return fv, tv, 1.0
+    elif is_dc[tv] and not is_dc[fv]:
+        return tv, fv, -1.0
+    else:
+        return -1, -1, 1.0
+
+
+class DroopCouplingData:
+    """
+    Precomputed closed-loop Thévenin and distribution-factor data for passive Pmode3 HVDC/VSC droop.
+    """
+
+    __slots__ = (
+        "hvdc_rates_pu",
+        "hvdc_droop_pu",
+        "hvdc_active_pmode3",
+        "hvdc_p3_idx",
+        "vsc_rates_pu",
+        "vsc_droop_pu",
+        "vsc_active_pmode3",
+        "vsc_p3_idx",
+        "vsc_droop_df",
+        "vsc_meas_df",
+        "droop_phi_inj",
+        "droop_phi_meas",
+        "droop_Z0",
+        "droop_K_p3",
+        "dc_comp_labels",
+    )
+
+    def __init__(self,
+                 hvdc_rates_pu: Vec,
+                 hvdc_droop_pu: Vec,
+                 hvdc_active_pmode3: BoolVec,
+                 hvdc_p3_idx: IntVec,
+                 vsc_rates_pu: Vec,
+                 vsc_droop_pu: Vec,
+                 vsc_active_pmode3: BoolVec,
+                 vsc_p3_idx: IntVec,
+                 vsc_droop_df: Mat,
+                 vsc_meas_df: Mat,
+                 droop_phi_inj: Mat | None,
+                 droop_phi_meas: Mat | None,
+                 droop_Z0: Mat | None,
+                 droop_K_p3: Mat | None,
+                 dc_comp_labels: IntVec) -> None:
+        """
+        Store precomputed Pmode3 droop parameters and closed-loop Thevenin matrices.
+        :param hvdc_rates_pu: HVDC link thermal ratings in p.u.
+        :param hvdc_droop_pu: HVDC angle-droop constants in p.u./rad
+        :param hvdc_active_pmode3: Boolean mask of active Pmode3 HVDC links
+        :param hvdc_p3_idx: Indices of active Pmode3 HVDC links
+        :param vsc_rates_pu: Effective DC-corridor VSC ratings in p.u.
+        :param vsc_droop_pu: VSC angle-droop constants in p.u./rad
+        :param vsc_active_pmode3: Boolean mask of active Pmode3 VSC converters
+        :param vsc_p3_idx: Indices of active Pmode3 VSC converters
+        :param vsc_droop_df: Base AC distribution factor matrix for VSC droop injections (n_branch, n_vsc)
+        :param vsc_meas_df: Base AC angle-measurement sensitivity matrix for VSC droop (n_branch, n_vsc)
+        :param droop_phi_inj: Nodal angle sensitivity to unit droop injections (n_bus, n_p3), or None
+        :param droop_phi_meas: Nodal angle sensitivity for droop measurement buses (n_bus, n_p3), or None
+        :param droop_Z0: Pre-contingency Thevenin impedance matrix between droop terminals (n_p3, n_p3), or None
+        :param droop_K_p3: Diagonal matrix of droop gains (n_p3, n_p3), or None
+        :param dc_comp_labels: Connected-component label per bus across active DC branches
+        """
+        self.hvdc_rates_pu: Vec = hvdc_rates_pu
+        self.hvdc_droop_pu: Vec = hvdc_droop_pu
+        self.hvdc_active_pmode3: BoolVec = hvdc_active_pmode3
+        self.hvdc_p3_idx: IntVec = hvdc_p3_idx
+        self.vsc_rates_pu: Vec = vsc_rates_pu
+        self.vsc_droop_pu: Vec = vsc_droop_pu
+        self.vsc_active_pmode3: BoolVec = vsc_active_pmode3
+        self.vsc_p3_idx: IntVec = vsc_p3_idx
+        self.vsc_droop_df: Mat = vsc_droop_df
+        self.vsc_meas_df: Mat = vsc_meas_df
+        self.droop_phi_inj: Mat | None = droop_phi_inj
+        self.droop_phi_meas: Mat | None = droop_phi_meas
+        self.droop_Z0: Mat | None = droop_Z0
+        self.droop_K_p3: Mat | None = droop_K_p3
+        self.dc_comp_labels: IntVec = dc_comp_labels
+
+
+def build_droop_coupling_data(nc: NumericalCircuit, lin: LinearAnalysis) -> DroopCouplingData:
+    """
+    Build closed-loop Pmode3 HVDC and VSC droop coupling data on demand for multi-contingency analysis.
+
+    Computes effective 2-terminal DC-corridor ratings, AC-side VSC droop distribution factors,
+    and the pre-contingency AC Thevenin impedance matrix ``droop_Z0`` only when active Pmode3
+    converters are present.
+
+    :param nc: NumericalCircuit instance
+    :param lin: LinearAnalysis instance providing PTDF
+    :return: Populated DroopCouplingData instance
+    """
+    n_bus: int = nc.nbus
+    n_br: int = nc.nbr
+    n_hvdc: int = nc.nhvdc
+    n_vsc: int = nc.nvsc
+    is_dc_bus: BoolVec = nc.bus_data.is_dc.astype(bool)
+
+    # 1. HVDC Pmode3 droop gains and ratings
+    hvdc_rates_pu: Vec = nc.hvdc_data.rates / nc.Sbase
+    hvdc_droop_pu: Vec = np.zeros(n_hvdc, dtype=float)
+    hvdc_active_pmode3: BoolVec = np.zeros(n_hvdc, dtype=bool)
+    for h in range(n_hvdc):
+        if nc.hvdc_data.active[h] and nc.hvdc_data.control_mode_int[h] == HvdcControlType.type_0_free.idx():
+            hvdc_active_pmode3[h] = True
+            hvdc_droop_pu[h] = nc.hvdc_data.get_angle_droop_in_pu_rad_at(h, nc.Sbase)
+        else:
+            pass
+
+    # 2. VSC DC-corridor connected components, effective corridor ratings, and Pmode3 distribution factors
+    dc_rate_per_bus: Vec = np.zeros(n_bus, dtype=float)
+    f_all: IntVec = nc.passive_branch_data.F
+    t_all: IntVec = nc.passive_branch_data.T
+    act_dc_mask: BoolVec = (nc.passive_branch_data.active != 0) & is_dc_bus[f_all] & is_dc_bus[t_all]
+    act_dc_idx: IntVec = np.flatnonzero(act_dc_mask)
+    if len(act_dc_idx) > 0:
+        f_dc: IntVec = f_all[act_dc_idx]
+        t_dc: IntVec = t_all[act_dc_idx]
+        dc_rates_act: Vec = nc.passive_branch_data.rates[act_dc_idx]
+        np.add.at(dc_rate_per_bus, f_dc, dc_rates_act)
+        np.add.at(dc_rate_per_bus, t_dc, dc_rates_act)
+        dc_adj: sp.coo_matrix = sp.coo_matrix(
+            (np.ones(len(act_dc_idx), dtype=float), (f_dc, t_dc)),
+            shape=(n_bus, n_bus),
+        )
+        _, dc_comp_labels = connected_components(dc_adj, directed=False)
+    else:
+        dc_comp_labels = np.arange(n_bus, dtype=int)
+
+    dc_comp_slacks: Dict[int, List[int]] = dict()
+    dc_comp_vscs: Dict[int, List[int]] = dict()
+    for v in range(n_vsc):
+        if nc.vsc_data.active[v]:
+            dc_v, ac_v, _ = get_vsc_dc_ac_buses_and_sign(v, nc)
+            if dc_v >= 0:
+                comp_root: int = int(dc_comp_labels[dc_v])
+                vsc_group: List[int] | None = dc_comp_vscs.get(comp_root, None)
+                if vsc_group is None:
+                    dc_comp_vscs[comp_root] = [v]
+                else:
+                    vsc_group.append(v)
+            else:
+                comp_root = -1
+
+            c1: int = int(nc.vsc_data.control1_int[v])
+            c2: int = int(nc.vsc_data.control2_int[v])
+            is_vm_dc: bool = (
+                (c1 == ConverterControlType.Vm_dc.idx() or c2 == ConverterControlType.Vm_dc.idx())
+                and c1 != ConverterControlType.Pdc_angle_droop.idx()
+            )
+            if is_vm_dc and dc_v >= 0 and ac_v >= 0:
+                slack_group: List[int] | None = dc_comp_slacks.get(comp_root, None)
+                if slack_group is None:
+                    dc_comp_slacks[comp_root] = [ac_v]
+                else:
+                    slack_group.append(ac_v)
+            else:
+                pass
+        else:
+            pass
+
+    vsc_rates_pu: Vec = nc.vsc_data.rates.copy()
+    for v in range(n_vsc):
+        f_v: int = int(nc.vsc_data.F[v])
+        if is_dc_bus[f_v] and dc_rate_per_bus[f_v] > 0.0:
+            vsc_rates_pu[v] = min(vsc_rates_pu[v], dc_rate_per_bus[f_v])
+        else:
+            pass
+    for v_list in dc_comp_vscs.values():
+        if len(v_list) == 2:
+            pair_cap: float = min(float(vsc_rates_pu[v_list[0]]), float(vsc_rates_pu[v_list[1]]))
+            vsc_rates_pu[v_list[0]] = pair_cap
+            vsc_rates_pu[v_list[1]] = pair_cap
+        else:
+            pass
+    vsc_rates_pu = vsc_rates_pu / nc.Sbase
+
+    vsc_droop_pu: Vec = np.zeros(n_vsc, dtype=float)
+    vsc_active_pmode3: BoolVec = np.zeros(n_vsc, dtype=bool)
+    vsc_droop_df: Mat = np.zeros((n_br, n_vsc), dtype=float)
+    vsc_meas_df: Mat = np.zeros((n_br, n_vsc), dtype=float)
+    vsc_return_buses: Dict[int, List[int]] = dict()
+    vsc_ctrl_buses: Dict[int, int] = dict()
+
+    for v in range(n_vsc):
+        if (nc.vsc_data.active[v]
+                and nc.vsc_data.control1_int[v] == ConverterControlType.Pdc_angle_droop.idx()
+                and nc.vsc_data.control2_int[v] == ConverterControlType.Pac.idx()):
+            ctrl: int = int(nc.vsc_data.control1_bus_idx[v])
+            f_v = int(nc.vsc_data.F[v])
+            t_v: int = int(nc.vsc_data.T[v])
+            if 0 <= ctrl < n_bus and not is_dc_bus[ctrl] and not is_dc_bus[t_v]:
+                slacks: List[int] | None = dc_comp_slacks.get(int(dc_comp_labels[f_v]), None)
+                if slacks is not None and len(slacks) > 0:
+                    ret: List[int] = slacks
+                else:
+                    ret = [ctrl]
+                vsc_active_pmode3[v] = True
+                vsc_droop_pu[v] = float(nc.vsc_data.control1_val[v]) * 57.295779513 / nc.Sbase
+                vsc_return_buses[v] = ret
+                vsc_ctrl_buses[v] = ctrl
+                ac_ret_ptdf: Vec = np.mean(lin.PTDF[:, ret], axis=1)
+                vsc_droop_df[:, v] = lin.PTDF[:, t_v] - ac_ret_ptdf - lin.PTDF[:, f_v]
+                vsc_meas_df[:, v] = lin.PTDF[:, t_v] - lin.PTDF[:, ctrl]
+            else:
+                pass
+        else:
+            pass
+
+    # 3. Precompute closed-loop AC Thevenin impedance only when active Pmode3 devices exist
+    hvdc_p3_idx: IntVec = np.where(hvdc_active_pmode3)[0]
+    vsc_p3_idx: IntVec = np.where(vsc_active_pmode3)[0]
+    droop_phi_inj: Mat | None = None
+    droop_phi_meas: Mat | None = None
+    droop_Z0: Mat | None = None
+    droop_K_p3: Mat | None = None
+
+    n_hp3: int = len(hvdc_p3_idx)
+    n_vp3: int = len(vsc_p3_idx)
+    n_p3: int = n_hp3 + n_vp3
+    if n_p3 > 0 and np.any(nc.bus_data.bus_types == 3):
+        br_act: IntVec = nc.passive_branch_data.active
+        br_x: Vec = nc.passive_branch_data.X
+        f_br: IntVec = nc.passive_branch_data.F
+        t_br: IntVec = nc.passive_branch_data.T
+        ac_br_valid: BoolVec = (br_act != 0) & (~is_dc_bus[f_br]) & (~is_dc_bus[t_br]) & (np.abs(br_x) > 1e-12)
+        b_val: Vec = np.where(ac_br_valid, 1.0 / np.where(ac_br_valid, br_x, 1.0), 0.0)
+        Bbus: sp.csc_matrix = sp.csc_matrix(
+            (np.concatenate([b_val, b_val, -b_val, -b_val]),
+             (np.concatenate([f_br, t_br, f_br, t_br]),
+              np.concatenate([f_br, t_br, t_br, f_br]))),
+            shape=(n_bus, n_bus),
+        )
+        diag_abs: Vec = np.abs(Bbus.diagonal())
+        ac_active_bus: BoolVec = (~is_dc_bus) & (diag_abs > 1e-12)
+        bus_mask: BoolVec = np.zeros(n_bus, dtype=bool)
+        if np.any(ac_active_bus):
+            _, comp_labels = connected_components(Bbus, directed=False)
+            comp_groups: Dict[int, List[int]] = dict()
+            for b_i in np.flatnonzero(ac_active_bus):
+                b_int: int = int(b_i)
+                c_lbl: int = int(comp_labels[b_int])
+                members_list: List[int] | None = comp_groups.get(c_lbl, None)
+                if members_list is None:
+                    comp_groups[c_lbl] = [b_int]
+                else:
+                    members_list.append(b_int)
+            bus_mask[:] = ac_active_bus
+            for members in comp_groups.values():
+                vd_members: List[int] = [b_m for b_m in members if nc.bus_data.bus_types[b_m] == 3]
+                if len(vd_members) > 0:
+                    ref_bus: int = vd_members[0]
+                else:
+                    ref_bus = members[0]
+                bus_mask[ref_bus] = False
+        else:
+            pass
+
+        if np.any(bus_mask):
+            Bred: sp.csc_matrix = Bbus[np.ix_(bus_mask, bus_mask)].tocsc()
+            solve_B = spla.factorized(Bred)
+
+            phi_inj: Mat = np.zeros((n_bus, n_p3), dtype=float)
+            phi_meas: Mat = np.zeros((n_bus, n_p3), dtype=float)
+            ctrl_rows: IntVec = np.zeros(n_p3, dtype=int)
+            to_rows: IntVec = np.zeros(n_p3, dtype=int)
+            k_all: Vec = np.zeros(n_p3, dtype=float)
+
+            for j, h in enumerate(hvdc_p3_idx):
+                h_int: int = int(h)
+                hf: int = int(nc.hvdc_data.F[h_int])
+                ht: int = int(nc.hvdc_data.T[h_int])
+                rhs: Vec = np.zeros(n_bus, dtype=float)
+                rhs[hf] = 1.0
+                rhs[ht] = -1.0
+                sol: Vec = np.zeros(n_bus, dtype=float)
+                sol[bus_mask] = solve_B(rhs[bus_mask])
+                phi_inj[:, j] = sol
+                phi_meas[:, j] = sol
+                ctrl_rows[j] = hf
+                to_rows[j] = ht
+                k_all[j] = hvdc_droop_pu[h_int]
+
+            for j_v, v in enumerate(vsc_p3_idx):
+                v_int: int = int(v)
+                col: int = n_hp3 + j_v
+                ctrl = vsc_ctrl_buses[v_int]
+                vt: int = int(nc.vsc_data.T[v_int])
+                ret = vsc_return_buses[v_int]
+
+                rhs_inj: Vec = np.zeros(n_bus, dtype=float)
+                w_ret: float = 1.0 / len(ret)
+                for rb in ret:
+                    rhs_inj[rb] += w_ret
+                rhs_inj[vt] -= 1.0
+                sol_inj: Vec = np.zeros(n_bus, dtype=float)
+                sol_inj[bus_mask] = solve_B(rhs_inj[bus_mask])
+                phi_inj[:, col] = sol_inj
+
+                if len(ret) == 1 and ret[0] == ctrl:
+                    phi_meas[:, col] = sol_inj
+                else:
+                    rhs_m: Vec = np.zeros(n_bus, dtype=float)
+                    rhs_m[ctrl] = 1.0
+                    rhs_m[vt] = -1.0
+                    sol_m: Vec = np.zeros(n_bus, dtype=float)
+                    sol_m[bus_mask] = solve_B(rhs_m[bus_mask])
+                    phi_meas[:, col] = sol_m
+
+                ctrl_rows[col] = ctrl
+                to_rows[col] = vt
+                k_all[col] = vsc_droop_pu[v_int]
+
+            droop_phi_inj = phi_inj
+            droop_phi_meas = phi_meas
+            droop_Z0 = phi_inj[ctrl_rows, :] - phi_inj[to_rows, :]
+            droop_K_p3 = np.diag(k_all)
+        else:
+            pass
+    else:
+        pass
+
+    return DroopCouplingData(
+        hvdc_rates_pu=hvdc_rates_pu,
+        hvdc_droop_pu=hvdc_droop_pu,
+        hvdc_active_pmode3=hvdc_active_pmode3,
+        hvdc_p3_idx=hvdc_p3_idx,
+        vsc_rates_pu=vsc_rates_pu,
+        vsc_droop_pu=vsc_droop_pu,
+        vsc_active_pmode3=vsc_active_pmode3,
+        vsc_p3_idx=vsc_p3_idx,
+        vsc_droop_df=vsc_droop_df,
+        vsc_meas_df=vsc_meas_df,
+        droop_phi_inj=droop_phi_inj,
+        droop_phi_meas=droop_phi_meas,
+        droop_Z0=droop_Z0,
+        droop_K_p3=droop_K_p3,
+        dc_comp_labels=dc_comp_labels,
+    )
 
 
 @nb.jit()
@@ -625,38 +1071,6 @@ class LinearAnalysis:
         "Sbase",
         "tau_flows",
         "tau_injections",
-        "branch_X",
-        "branch_from",
-        "branch_to",
-        "hvdc_rates_pu",
-        "hvdc_droop_pu",
-        "hvdc_active_pmode3",
-        "hvdc_p3_idx",
-        "hvdc_phi",
-        "hvdc_Z0",
-        "hvdc_K_p3",
-        "branch_is_dc",
-        "branch_R",
-        "branch_active",
-        "branch_rates_pu",
-        "branch_contingency_rates_pu",
-        "bus_is_dc",
-        "vsc_from",
-        "vsc_to",
-        "vsc_active",
-        "vsc_raw_rates_pu",
-        "vsc_control1_int",
-        "vsc_control2_int",
-        "vsc_rates_pu",
-        "vsc_droop_pu",
-        "vsc_active_pmode3",
-        "vsc_p3_idx",
-        "vsc_droop_df",
-        "vsc_meas_df",
-        "droop_phi_inj",
-        "droop_phi_meas",
-        "droop_Z0",
-        "droop_K_p3",
     )
 
     def __init__(self,
@@ -807,217 +1221,6 @@ class LinearAnalysis:
             self.VscODF[:, k] = self.PTDF[:, f] - self.PTDF[:, t]
 
         # self.VscDF = self.PTDF @ A_vsc
-
-        # Cache branch and converter properties for AC-contingency droop and DC-cable pole outages
-        self.branch_X = nc.passive_branch_data.X.copy()
-        self.branch_from = nc.passive_branch_data.F.copy()
-        self.branch_to = nc.passive_branch_data.T.copy()
-        is_dc_bus = nc.bus_data.is_dc.astype(bool)
-        self.bus_is_dc = is_dc_bus.copy()
-        self.branch_is_dc = nc.passive_branch_data.dc.astype(bool).copy()
-        self.branch_R = nc.passive_branch_data.R.copy()
-        self.branch_active = nc.passive_branch_data.active.astype(bool).copy()
-        self.branch_rates_pu = nc.passive_branch_data.rates / nc.Sbase
-        self.branch_contingency_rates_pu = nc.passive_branch_data.contingency_rates / nc.Sbase
-        self.vsc_from = nc.vsc_data.F.copy()
-        self.vsc_to = nc.vsc_data.T.copy()
-        self.vsc_active = nc.vsc_data.active.astype(bool).copy()
-        self.vsc_raw_rates_pu = nc.vsc_data.rates / nc.Sbase
-        self.vsc_control1_int = nc.vsc_data.control1_int.copy()
-        self.vsc_control2_int = nc.vsc_data.control2_int.copy()
-
-        # Cache HVDC Pmode3 droop and ratings
-        self.hvdc_rates_pu = nc.hvdc_data.rates / nc.Sbase
-        self.hvdc_droop_pu = np.zeros(n_hvdc, dtype=float)
-        self.hvdc_active_pmode3 = np.zeros(n_hvdc, dtype=bool)
-        for h in range(n_hvdc):
-            if nc.hvdc_data.active[h] and nc.hvdc_data.control_mode_int[h] == HvdcControlType.type_0_free.idx():
-                self.hvdc_active_pmode3[h] = True
-                self.hvdc_droop_pu[h] = nc.hvdc_data.get_angle_droop_in_pu_rad_at(h, nc.Sbase)
-
-        # Cache VSC Pmode3 droop, effective DC-corridor ratings, and AC-side distribution factors
-        dc_rate_per_bus = np.zeros(n_bus, dtype=float)
-        dc_parent = np.arange(n_bus, dtype=int)
-
-        def _dc_find(x: int) -> int:
-            while dc_parent[x] != x:
-                dc_parent[x] = dc_parent[dc_parent[x]]
-                x = dc_parent[x]
-            return x
-
-        for k_br in range(n_br):
-            if nc.passive_branch_data.active[k_br]:
-                f_b = int(nc.passive_branch_data.F[k_br])
-                t_b = int(nc.passive_branch_data.T[k_br])
-                if is_dc_bus[f_b] and is_dc_bus[t_b]:
-                    dc_rate_per_bus[f_b] += nc.passive_branch_data.rates[k_br]
-                    dc_rate_per_bus[t_b] += nc.passive_branch_data.rates[k_br]
-                    ra, rb = _dc_find(f_b), _dc_find(t_b)
-                    if ra != rb:
-                        dc_parent[rb] = ra
-
-        dc_comp_slacks: Dict[int, List[int]] = dict()
-        dc_comp_vscs: Dict[int, List[int]] = dict()
-        for v in range(n_vsc):
-            if not nc.vsc_data.active[v]:
-                continue
-            f_v = int(nc.vsc_data.F[v])
-            t_v = int(nc.vsc_data.T[v])
-            dc_v = f_v if is_dc_bus[f_v] else (t_v if is_dc_bus[t_v] else -1)
-            ac_v = t_v if is_dc_bus[f_v] else (f_v if is_dc_bus[t_v] else -1)
-            if dc_v >= 0:
-                dc_comp_vscs.setdefault(_dc_find(dc_v), []).append(v)
-            c1 = nc.vsc_data.control1_int[v]
-            c2 = nc.vsc_data.control2_int[v]
-            is_vm_dc = (
-                c1 == ConverterControlType.Vm_dc.idx() or c2 == ConverterControlType.Vm_dc.idx()
-            ) and c1 != ConverterControlType.Pdc_angle_droop.idx()
-            if is_vm_dc and dc_v >= 0 and ac_v >= 0:
-                dc_comp_slacks.setdefault(_dc_find(dc_v), []).append(ac_v)
-
-        self.vsc_rates_pu = nc.vsc_data.rates.copy()
-        for v in range(n_vsc):
-            f_v = int(nc.vsc_data.F[v])
-            if is_dc_bus[f_v] and dc_rate_per_bus[f_v] > 0.0:
-                self.vsc_rates_pu[v] = min(self.vsc_rates_pu[v], dc_rate_per_bus[f_v])
-        for v_list in dc_comp_vscs.values():
-            if len(v_list) == 2:
-                pair_cap = min(float(self.vsc_rates_pu[v_list[0]]), float(self.vsc_rates_pu[v_list[1]]))
-                self.vsc_rates_pu[v_list[0]] = pair_cap
-                self.vsc_rates_pu[v_list[1]] = pair_cap
-        self.vsc_rates_pu = self.vsc_rates_pu / nc.Sbase
-
-        self.vsc_droop_pu = np.zeros(n_vsc, dtype=float)
-        self.vsc_active_pmode3 = np.zeros(n_vsc, dtype=bool)
-        self.vsc_droop_df = np.zeros((n_br, n_vsc), dtype=float)
-        self.vsc_meas_df = np.zeros((n_br, n_vsc), dtype=float)
-        vsc_return_buses: Dict[int, List[int]] = dict()
-        vsc_ctrl_buses: Dict[int, int] = dict()
-
-        for v in range(n_vsc):
-            if (nc.vsc_data.active[v]
-                    and nc.vsc_data.control1_int[v] == ConverterControlType.Pdc_angle_droop.idx()
-                    and nc.vsc_data.control2_int[v] == ConverterControlType.Pac.idx()):
-                ctrl = int(nc.vsc_data.control1_bus_idx[v])
-                f_v = int(nc.vsc_data.F[v])
-                t_v = int(nc.vsc_data.T[v])
-                if 0 <= ctrl < n_bus and not is_dc_bus[ctrl] and not is_dc_bus[t_v]:
-                    slacks = dc_comp_slacks.get(_dc_find(f_v), [])
-                    ret = slacks if len(slacks) > 0 else [ctrl]
-                    self.vsc_active_pmode3[v] = True
-                    self.vsc_droop_pu[v] = float(nc.vsc_data.control1_val[v]) * 57.295779513 / nc.Sbase
-                    vsc_return_buses[v] = ret
-                    vsc_ctrl_buses[v] = ctrl
-                    ac_ret_ptdf = np.mean(self.PTDF[:, ret], axis=1)
-                    self.vsc_droop_df[:, v] = self.PTDF[:, t_v] - ac_ret_ptdf - self.PTDF[:, f_v]
-                    self.vsc_meas_df[:, v] = self.PTDF[:, t_v] - self.PTDF[:, ctrl]
-
-        # Precompute closed-loop Thevenin impedance seen by active Pmode3 HVDC links and VSC converters
-        self.hvdc_p3_idx = np.where(self.hvdc_active_pmode3)[0]
-        self.vsc_p3_idx = np.where(self.vsc_active_pmode3)[0]
-        self.hvdc_phi = None
-        self.hvdc_Z0 = None
-        self.hvdc_K_p3 = None
-        self.droop_phi_inj = None
-        self.droop_phi_meas = None
-        self.droop_Z0 = None
-        self.droop_K_p3 = None
-
-        n_hp3 = len(self.hvdc_p3_idx)
-        n_vp3 = len(self.vsc_p3_idx)
-        n_p3 = n_hp3 + n_vp3
-        if n_p3 > 0 and np.any(nc.bus_data.bus_types == 3):
-            import scipy.sparse.linalg as spla
-            from scipy.sparse.csgraph import connected_components
-
-            br_act = nc.passive_branch_data.active
-            br_x = nc.passive_branch_data.X
-            f_br = nc.passive_branch_data.F
-            t_br = nc.passive_branch_data.T
-            ac_br_valid = (br_act != 0) & (~is_dc_bus[f_br]) & (~is_dc_bus[t_br]) & (np.abs(br_x) > 1e-12)
-            b_val = np.where(ac_br_valid, 1.0 / np.where(ac_br_valid, br_x, 1.0), 0.0)
-            Bbus = sp.csc_matrix(
-                (np.concatenate([b_val, b_val, -b_val, -b_val]),
-                 (np.concatenate([f_br, t_br, f_br, t_br]),
-                  np.concatenate([f_br, t_br, t_br, f_br]))),
-                shape=(n_bus, n_bus),
-            )
-            diag_abs = np.abs(Bbus.diagonal())
-            ac_active_bus = (~is_dc_bus) & (diag_abs > 1e-12)
-            bus_mask = np.zeros(n_bus, dtype=bool)
-            if np.any(ac_active_bus):
-                _, comp_labels = connected_components(Bbus, directed=False)
-                comp_groups: Dict[int, List[int]] = dict()
-                for b_i in np.flatnonzero(ac_active_bus):
-                    comp_groups.setdefault(int(comp_labels[b_i]), []).append(int(b_i))
-                bus_mask[:] = ac_active_bus
-                for members in comp_groups.values():
-                    vd_members = [b_i for b_i in members if nc.bus_data.bus_types[b_i] == 3]
-                    ref_bus = vd_members[0] if vd_members else members[0]
-                    bus_mask[ref_bus] = False
-
-            if np.any(bus_mask):
-                Bred = Bbus[np.ix_(bus_mask, bus_mask)].tocsc()
-                solve_B = spla.factorized(Bred)
-
-                phi_inj = np.zeros((n_bus, n_p3), dtype=float)
-                phi_meas = np.zeros((n_bus, n_p3), dtype=float)
-                ctrl_rows = np.zeros(n_p3, dtype=int)
-                to_rows = np.zeros(n_p3, dtype=int)
-                k_all = np.zeros(n_p3, dtype=float)
-
-                for j, h in enumerate(self.hvdc_p3_idx):
-                    hf = int(nc.hvdc_data.F[h])
-                    ht = int(nc.hvdc_data.T[h])
-                    rhs = np.zeros(n_bus, dtype=float)
-                    rhs[hf] = 1.0
-                    rhs[ht] = -1.0
-                    sol = np.zeros(n_bus, dtype=float)
-                    sol[bus_mask] = solve_B(rhs[bus_mask])
-                    phi_inj[:, j] = sol
-                    phi_meas[:, j] = sol
-                    ctrl_rows[j] = hf
-                    to_rows[j] = ht
-                    k_all[j] = self.hvdc_droop_pu[h]
-
-                for j_v, v in enumerate(self.vsc_p3_idx):
-                    col = n_hp3 + j_v
-                    ctrl = vsc_ctrl_buses[int(v)]
-                    vt = int(nc.vsc_data.T[v])
-                    ret = vsc_return_buses[int(v)]
-
-                    rhs_inj = np.zeros(n_bus, dtype=float)
-                    w_ret = 1.0 / len(ret)
-                    for rb in ret:
-                        rhs_inj[rb] += w_ret
-                    rhs_inj[vt] -= 1.0
-                    sol_inj = np.zeros(n_bus, dtype=float)
-                    sol_inj[bus_mask] = solve_B(rhs_inj[bus_mask])
-                    phi_inj[:, col] = sol_inj
-
-                    if len(ret) == 1 and ret[0] == ctrl:
-                        phi_meas[:, col] = sol_inj
-                    else:
-                        rhs_m = np.zeros(n_bus, dtype=float)
-                        rhs_m[ctrl] = 1.0
-                        rhs_m[vt] = -1.0
-                        sol_m = np.zeros(n_bus, dtype=float)
-                        sol_m[bus_mask] = solve_B(rhs_m[bus_mask])
-                        phi_meas[:, col] = sol_m
-
-                    ctrl_rows[col] = ctrl
-                    to_rows[col] = vt
-                    k_all[col] = self.vsc_droop_pu[v]
-
-                self.droop_phi_inj = phi_inj
-                self.droop_phi_meas = phi_meas
-                self.droop_Z0 = phi_inj[ctrl_rows, :] - phi_inj[to_rows, :]
-                self.droop_K_p3 = np.diag(k_all)
-
-                if n_hp3 > 0:
-                    self.hvdc_phi = phi_inj[:, :n_hp3]
-                    self.hvdc_Z0 = self.droop_Z0[:n_hp3, :n_hp3]
-                    self.hvdc_K_p3 = np.diag(self.hvdc_droop_pu[self.hvdc_p3_idx])
 
     def get_transfer_limits(self, flows: np.ndarray, rates: Vec):
         """
@@ -1194,7 +1397,6 @@ class LinearMultiContingency:
         "hvdc_surviving_rates",
         "vsc_surviving_rates",
         "hvdc_droop_factors",
-        "effective_droop_lodf",
         "hvdc_rates",
         "hvdc_df",
         "vsc_droop_factors",
@@ -1220,7 +1422,6 @@ class LinearMultiContingency:
                  hvdc_surviving_rates: Vec | None = None,
                  vsc_surviving_rates: Vec | None = None,
                  hvdc_droop_factors: Mat | None = None,
-                 effective_droop_lodf: sp.csc_matrix | None = None,
                  hvdc_rates: Vec | None = None,
                  hvdc_df: Mat | None = None,
                  vsc_droop_factors: Mat | None = None,
@@ -1249,6 +1450,16 @@ class LinearMultiContingency:
 
         :param compensated_hvdc_df: post-contingency HVDC distribution factors (all_branches, n_hvdc), used for
                                     corrective N-1 (analogous to compensated_vsc_df).
+        :param hvdc_factors: partial power outage capacity loss fractions for HVDC links (1.0 = 100% loss)
+        :param vsc_factors: partial power outage capacity loss fractions for VSC converters (1.0 = 100% loss)
+        :param hvdc_surviving_rates: surviving HVDC ratings in p.u. after the contingency
+        :param vsc_surviving_rates: surviving VSC corridor ratings in p.u. after the contingency
+        :param hvdc_droop_factors: closed-loop Pmode3 HVDC droop sensitivity matrix (n_hvdc, n_outaged_branches)
+        :param hvdc_rates: HVDC thermal ratings in p.u. used to clip Pmode3 droop response
+        :param hvdc_df: base HVDC distribution factor matrix (n_branch, n_hvdc)
+        :param vsc_droop_factors: closed-loop Pmode3 VSC droop sensitivity matrix (n_vsc, n_outaged_branches)
+        :param vsc_rates: VSC corridor thermal ratings in p.u. used to clip Pmode3 droop response
+        :param vsc_df: base VSC AC-side droop distribution factor matrix (n_branch, n_vsc)
         """
 
         assert len(bus_indices) == len(injections_factor)
@@ -1262,23 +1473,35 @@ class LinearMultiContingency:
         self.mlodf_factors: sp.csc_matrix = mlodf_factors
 
         # MLODF[k, βδ] x PTDF[βδ, i] + PTDF[k, i]
-        # if not isinstance(compensated_ptdf_factors, sp.csc_matrix):
-        #     print()
         self.compensated_ptdf_factors: sp.csc_matrix = compensated_ptdf_factors
 
         # percentage to decrease an injection, used to compute ΔP
         self.injections_factor: Vec = injections_factor
 
-        self.hvdc_odf = hvdc_odf
-        self.vsc_odf = vsc_odf
+        self.hvdc_odf: sp.csc_matrix = hvdc_odf
+        self.vsc_odf: sp.csc_matrix = vsc_odf
 
         # partial power outage / capacity factors (1.0 = 100% loss)
-        self.hvdc_factors: Vec = hvdc_factors if hvdc_factors is not None else np.ones(len(hvdc_indices), dtype=float)
-        self.vsc_factors: Vec = vsc_factors if vsc_factors is not None else np.ones(len(vsc_indices), dtype=float)
+        if hvdc_factors is not None:
+            self.hvdc_factors: Vec = hvdc_factors
+        else:
+            self.hvdc_factors = np.ones(len(hvdc_indices), dtype=float)
+
+        if vsc_factors is not None:
+            self.vsc_factors: Vec = vsc_factors
+        else:
+            self.vsc_factors = np.ones(len(vsc_indices), dtype=float)
 
         # surviving ratings in p.u. after contingency
-        self.hvdc_surviving_rates: Vec = hvdc_surviving_rates if hvdc_surviving_rates is not None else np.zeros(len(hvdc_indices), dtype=float)
-        self.vsc_surviving_rates: Vec = vsc_surviving_rates if vsc_surviving_rates is not None else np.zeros(len(vsc_indices), dtype=float)
+        if hvdc_surviving_rates is not None:
+            self.hvdc_surviving_rates: Vec = hvdc_surviving_rates
+        else:
+            self.hvdc_surviving_rates = np.zeros(len(hvdc_indices), dtype=float)
+
+        if vsc_surviving_rates is not None:
+            self.vsc_surviving_rates: Vec = vsc_surviving_rates
+        else:
+            self.vsc_surviving_rates = np.zeros(len(vsc_indices), dtype=float)
 
         # post-contingency converter distribution factors for corrective N-1 (may be None if not requested)
         self.compensated_vsc_df: sp.csc_matrix | None = compensated_vsc_df
@@ -1286,17 +1509,12 @@ class LinearMultiContingency:
 
         # passive Pmode3 HVDC and VSC droop coupling for AC branch outages
         self.hvdc_droop_factors: Mat | None = hvdc_droop_factors
-        self.effective_droop_lodf: sp.csc_matrix | None = effective_droop_lodf
         self.hvdc_rates: Vec | None = hvdc_rates
         self.hvdc_df: Mat | None = hvdc_df
         self.vsc_droop_factors: Mat | None = vsc_droop_factors
         self.vsc_rates: Vec | None = vsc_rates
         self.vsc_df: Mat | None = vsc_df
 
-        # store flag for contingency emptyness
-        # self.enabled: bool = (self.mlodf_factors.nnz > 0
-        #                       or self.compensated_ptdf_factors.nnz > 0
-        #                       or injections_factor.sum() > 1)
         self.enabled: bool = True
 
     def has_injection_contingencies(self) -> bool:
@@ -1360,60 +1578,45 @@ class LinearMultiContingency:
 
         return flow
 
-    @staticmethod
-    def pole_spill(flow_value: Any, r_surv: float) -> Any:
-        """
-        Spilled power of the surviving pole, respecting the sign of the flow.
-
-        The surviving pole keeps its rating ``±R_surv`` **in the original flow direction**,
-        so only the excess spills into the AC grid:
-
-        .. math:: s = \\operatorname{sign}(f)\\,\\max(0, |f| - R_{surv})
-
-        The plain algebraic ``f - R_surv`` is only right while ``f > 0``: with
-        ``f = -1622 MW`` and ``R_surv = 1000 MW`` it declared ``-2622 MW`` of spill when the
-        correct figure is ``-622 MW``. That over-counting inflates every AC branch fed by the
-        pole and is fixed here the same way the N-1 screening already does it.
-
-        :param flow_value: pre-contingency flow of the link (pu). A number, or an LP variable.
-        :param r_surv: surviving rating of the pole (pu)
-        :return: spill in the same units as ``flow_value``
-        """
-        if r_surv <= 0.0:
-            # the pole is gone: everything spills
-            return flow_value
-        try:
-            f = float(flow_value)
-        except (TypeError, ValueError):
-            return flow_value - r_surv
-        if abs(f) <= r_surv:
-            return 0.0
-        return f - (r_surv if f > 0.0 else -r_surv)
-
-    def compute_hvdc_droop_addon(self, base_branch_flow: Vec, hvdc_flow: Vec | None, vsc_flow: Vec | None = None) -> Vec | None:
+    def compute_hvdc_droop_addon(self,
+                                 base_branch_flow: Vec,
+                                 hvdc_flow: Vec | None,
+                                 vsc_flow: Vec | None = None) -> Vec | None:
         """
         Evaluate the physical saturated droop flow change on post-contingency AC branches for Pmode3 HVDC links and VSCs.
-        :param base_branch_flow: solved base AC branch flows (pu)
-        :param hvdc_flow: solved base HVDC link flows (pu)
-        :param vsc_flow: solved base VSC converter flows (pu)
-        :return: flow increment on AC branches from saturated droop response (pu)
+        :param base_branch_flow: solved base AC branch flows (p.u.)
+        :param hvdc_flow: solved base HVDC link flows (p.u.)
+        :param vsc_flow: solved base VSC converter flows (p.u.)
+        :return: flow increment on AC branches from saturated droop response (p.u.), or None
         """
         if len(self.branch_indices) == 0:
             return None
+        else:
+            pass
+
         total_addon: Vec | None = None
         if (self.hvdc_droop_factors is not None and self.hvdc_rates is not None
                 and self.hvdc_df is not None and hvdc_flow is not None):
-            dh_droop = self.hvdc_droop_factors @ base_branch_flow[self.branch_indices]
-            h_post = np.clip(hvdc_flow + dh_droop, -self.hvdc_rates, self.hvdc_rates)
-            delta_h = h_post - hvdc_flow
+            dh_droop: Vec = self.hvdc_droop_factors @ base_branch_flow[self.branch_indices]
+            h_post: Vec = np.clip(hvdc_flow + dh_droop, -self.hvdc_rates, self.hvdc_rates)
+            delta_h: Vec = h_post - hvdc_flow
             total_addon = (self.hvdc_df @ delta_h) + self.mlodf_factors @ (self.hvdc_df[self.branch_indices, :] @ delta_h)
+        else:
+            pass
+
         if (self.vsc_droop_factors is not None and self.vsc_rates is not None
                 and self.vsc_df is not None and vsc_flow is not None):
-            dv_droop = self.vsc_droop_factors @ base_branch_flow[self.branch_indices]
-            v_post = np.clip(vsc_flow + dv_droop, -self.vsc_rates, self.vsc_rates)
-            delta_v = v_post - vsc_flow
-            vsc_addon = (self.vsc_df @ delta_v) + self.mlodf_factors @ (self.vsc_df[self.branch_indices, :] @ delta_v)
-            total_addon = vsc_addon if total_addon is None else (total_addon + vsc_addon)
+            dv_droop: Vec = self.vsc_droop_factors @ base_branch_flow[self.branch_indices]
+            v_post: Vec = np.clip(vsc_flow + dv_droop, -self.vsc_rates, self.vsc_rates)
+            delta_v: Vec = v_post - vsc_flow
+            vsc_addon: Vec = (self.vsc_df @ delta_v) + self.mlodf_factors @ (self.vsc_df[self.branch_indices, :] @ delta_v)
+            if total_addon is None:
+                total_addon = vsc_addon
+            else:
+                total_addon = total_addon + vsc_addon
+        else:
+            pass
+
         return total_addon
 
     def compute_hvdc_droop_lp_addon(self,
@@ -1426,77 +1629,103 @@ class LinearMultiContingency:
                                     vsc_flow_num: Vec | None = None) -> ObjVec | None:
         """
         Compute linear LP expressions for passive Pmode3 HVDC and VSC droop response to AC branch outages.
+        :param base_branch_flow_lp: base AC branch flow LP variables/expressions (p.u.)
+        :param base_branch_flow_num: solved numeric base AC branch flows (p.u.)
+        :param hvdc_flow_lp: base HVDC link flow LP variables (p.u.)
+        :param hvdc_flow_num: solved numeric base HVDC link flows (p.u.)
+        :param row_filter: optional per-branch boolean mask restricting which rows are built
+        :param vsc_flow_lp: base VSC converter flow LP variables (p.u.)
+        :param vsc_flow_num: solved numeric base VSC converter flows (p.u.)
+        :return: array of LP droop addon expressions per branch (p.u.), or None if inactive
         """
         if len(self.branch_indices) == 0:
             return None
+        else:
+            pass
 
-        def _collect_channel(droop_factors: Mat | None,
-                             rates: Vec | None,
-                             df_mat: Mat | None,
-                             flow_lp: ObjVec | None,
-                             flow_num: Vec | None):
-            if droop_factors is None or rates is None or df_mat is None or flow_lp is None or flow_num is None:
-                return None, []
-            d_droop = droop_factors @ base_branch_flow_num[self.branch_indices]
-            n_dev = droop_factors.shape[0]
-            delta_lp = np.zeros(n_dev, dtype=object)
-            active_dev = []
-            for d_idx in range(n_dev):
-                if not np.any(np.abs(droop_factors[d_idx, :]) > 1e-12):
-                    continue
-                f_unclipped = float(flow_num[d_idx] + d_droop[d_idx])
-                r_d = float(rates[d_idx])
-                if f_unclipped > r_d:
-                    delta_lp[d_idx] = r_d - flow_lp[d_idx]
-                elif f_unclipped < -r_d:
-                    delta_lp[d_idx] = -r_d - flow_lp[d_idx]
-                else:
-                    expr_d = 0.0
-                    for k_col, c_br in enumerate(self.branch_indices):
-                        coef = float(droop_factors[d_idx, k_col])
-                        if abs(coef) > 1e-12:
-                            expr_d += coef * base_branch_flow_lp[c_br]
-                    delta_lp[d_idx] = expr_d
-                active_dev.append(d_idx)
-            if not active_dev:
-                return None, []
-            return delta_lp, active_dev
-
-        delta_h_lp, active_h = _collect_channel(
-            self.hvdc_droop_factors, self.hvdc_rates, self.hvdc_df, hvdc_flow_lp, hvdc_flow_num
+        delta_h_lp, active_h = collect_droop_channel_lp(
+            branch_indices=self.branch_indices,
+            base_branch_flow_lp=base_branch_flow_lp,
+            base_branch_flow_num=base_branch_flow_num,
+            droop_factors=self.hvdc_droop_factors,
+            rates=self.hvdc_rates,
+            df_mat=self.hvdc_df,
+            flow_lp=hvdc_flow_lp,
+            flow_num=hvdc_flow_num,
         )
-        delta_v_lp, active_v = _collect_channel(
-            self.vsc_droop_factors, self.vsc_rates, self.vsc_df, vsc_flow_lp, vsc_flow_num
+        delta_v_lp, active_v = collect_droop_channel_lp(
+            branch_indices=self.branch_indices,
+            base_branch_flow_lp=base_branch_flow_lp,
+            base_branch_flow_num=base_branch_flow_num,
+            droop_factors=self.vsc_droop_factors,
+            rates=self.vsc_rates,
+            df_mat=self.vsc_df,
+            flow_lp=vsc_flow_lp,
+            flow_num=vsc_flow_num,
         )
 
-        if not active_h and not active_v:
+        if len(active_h) == 0 and len(active_v) == 0:
+            return None
+        else:
+            pass
+
+        if len(active_h) > 0 and self.hvdc_df is not None:
+            n_br: int = int(self.hvdc_df.shape[0])
+        elif self.vsc_df is not None:
+            n_br = int(self.vsc_df.shape[0])
+        else:
             return None
 
-        n_br = self.hvdc_df.shape[0] if active_h else self.vsc_df.shape[0]
-        addon = np.zeros(n_br, dtype=object)
-        rows = np.flatnonzero(row_filter) if row_filter is not None else np.arange(n_br)
+        addon: ObjVec = np.zeros(n_br, dtype=object)
+        if row_filter is not None:
+            rows: IntVec = np.flatnonzero(row_filter)
+        else:
+            rows = np.arange(n_br, dtype=int)
+
         if len(rows) == 0:
             return addon
+        else:
+            pass
+
         mlodf_rows = self.mlodf_factors.tocsr()[rows, :]
-        c_hvdc_rows = (
-            self.hvdc_df[np.ix_(rows, active_h)]
-            + mlodf_rows @ self.hvdc_df[np.ix_(self.branch_indices, active_h)]
-        ) if active_h else None
-        c_vsc_rows = (
-            self.vsc_df[np.ix_(rows, active_v)]
-            + mlodf_rows @ self.vsc_df[np.ix_(self.branch_indices, active_v)]
-        ) if active_v else None
+        if len(active_h) > 0 and self.hvdc_df is not None:
+            c_hvdc_rows: Mat | None = (
+                self.hvdc_df[np.ix_(rows, active_h)]
+                + mlodf_rows @ self.hvdc_df[np.ix_(self.branch_indices, active_h)]
+            )
+        else:
+            c_hvdc_rows = None
+
+        if len(active_v) > 0 and self.vsc_df is not None:
+            c_vsc_rows: Mat | None = (
+                self.vsc_df[np.ix_(rows, active_v)]
+                + mlodf_rows @ self.vsc_df[np.ix_(self.branch_indices, active_v)]
+            )
+        else:
+            c_vsc_rows = None
+
         for pos_r, m in enumerate(rows):
-            expr_m = 0.0
-            for pos_h, h in enumerate(active_h):
-                w = float(c_hvdc_rows[pos_r, pos_h])
-                if abs(w) > 1e-12:
-                    expr_m += w * delta_h_lp[h]
-            for pos_v, v in enumerate(active_v):
-                w = float(c_vsc_rows[pos_r, pos_v])
-                if abs(w) > 1e-12:
-                    expr_m += w * delta_v_lp[v]
-            addon[m] = expr_m
+            expr_m: Any = 0.0
+            if c_hvdc_rows is not None and delta_h_lp is not None:
+                for pos_h, h in enumerate(active_h):
+                    w_h: float = float(c_hvdc_rows[pos_r, pos_h])
+                    if abs(w_h) > 1e-12:
+                        expr_m += w_h * delta_h_lp[h]
+                    else:
+                        pass
+            else:
+                pass
+            if c_vsc_rows is not None and delta_v_lp is not None:
+                for pos_v, v in enumerate(active_v):
+                    w_v: float = float(c_vsc_rows[pos_r, pos_v])
+                    if abs(w_v) > 1e-12:
+                        expr_m += w_v * delta_v_lp[v]
+                    else:
+                        pass
+            else:
+                pass
+            addon[int(m)] = expr_m
+
         return addon
 
     def get_lp_contingency_flows(self,
@@ -1505,9 +1734,9 @@ class LinearMultiContingency:
                                  hvdc_flow: ObjVec | None = None,
                                  vsc_flow: ObjVec | None = None,
                                  row_filter: BoolVec | None = None,
-                                 droop_addon: Vec | None = None,
-                                 pole_spill: ObjVec | None = None,
-                                 vsc_pole_spill: ObjVec | None = None) -> Tuple[ObjVec, BoolVec, IntVec]:
+                                 droop_addon: Vec | ObjVec | None = None,
+                                 pole_spill: ObjVec | List[Any] | None = None,
+                                 vsc_pole_spill: ObjVec | List[Any] | None = None) -> Tuple[ObjVec, BoolVec, IntVec]:
         """
         Get contingency flows using the LP interface equations
         :param base_flow: Base branch flows (nbranch)
@@ -1515,9 +1744,9 @@ class LinearMultiContingency:
         :param hvdc_flow: Base HvdcLine flows (n_hvdc)
         :param vsc_flow: Base Vsc flows (n_vsc)
         :param row_filter: per-branch flag, True for the branches the caller is going to constrain.
-        :param droop_addon: numeric AC branch flow offset from saturated Pmode3 HVDC droop response
-        :param pole_spill: spill of the surviving pole.
-        :param vsc_pole_spill: same as ``pole_spill`` for the VSC converters
+        :param droop_addon: AC branch flow offset (numeric or LP expressions) from Pmode3 droop response
+        :param pole_spill: spill expressions for outaged HVDC links aligned with ``self.hvdc_indices``
+        :param vsc_pole_spill: spill expressions for outaged VSC converters aligned with ``self.vsc_indices``
         :return: New flows (nbranch), the mask of branches that changed, and their indices
         """
         mask: BoolVec = np.zeros(len(base_flow), dtype=bool)
@@ -1528,49 +1757,68 @@ class LinearMultiContingency:
             if len(block_idx) > 0:
                 mask[block_idx] = True
                 flow[block_idx] += inc[block_idx]
+            else:
+                pass
 
-            # Physical saturated droop addon from Pmode3 HVDC links responding to AC contingency
+            # Physical saturated droop addon from Pmode3 HVDC links and VSCs responding to AC contingency
             if droop_addon is not None and len(droop_addon) == len(flow):
-                from VeraGridEngine.Utils.MIP.selected_interface import LpExp
-                indices = np.flatnonzero(row_filter) if row_filter is not None else range(len(flow))
+                if row_filter is not None:
+                    indices: IntVec = np.flatnonzero(row_filter)
+                else:
+                    indices = np.arange(len(flow), dtype=int)
                 for idx_a in indices:
-                    val = droop_addon[idx_a]
+                    idx_int: int = int(idx_a)
+                    val: Any = droop_addon[idx_int]
                     if isinstance(val, LpExp):
-                        mask[idx_a] = True
-                        flow[idx_a] += val
+                        mask[idx_int] = True
+                        flow[idx_int] += val
                     elif isinstance(val, (int, float, np.floating)) and abs(float(val)) > 1e-6:
-                        mask[idx_a] = True
-                        flow[idx_a] += float(val)
+                        mask[idx_int] = True
+                        flow[idx_int] += float(val)
+                    else:
+                        pass
+            else:
+                pass
+        else:
+            pass
 
         if len(self.hvdc_indices) > 0 and hvdc_flow is not None:
             if pole_spill is not None and len(pole_spill) == len(self.hvdc_indices):
-                hvdc_loss_list = list(pole_spill)
+                hvdc_loss_list: List[Any] = list(pole_spill)
             else:
-                hvdc_loss_list = []
+                hvdc_loss_list = list()
                 for k, h_idx in enumerate(self.hvdc_indices):
-                    r_surv = float(self.hvdc_surviving_rates[k])
-                    hvdc_loss_list.append(self.pole_spill(hvdc_flow[h_idx], r_surv))
-            arr_hvdc = np.empty(len(hvdc_loss_list), dtype=object)
+                    r_surv: float = float(self.hvdc_surviving_rates[k])
+                    hvdc_loss_list.append(compute_pole_spill(hvdc_flow[int(h_idx)], r_surv))
+            arr_hvdc: ObjVec = np.empty(len(hvdc_loss_list), dtype=object)
             arr_hvdc[:] = hvdc_loss_list
             inc, block_idx = lpDot1D_changes(self.hvdc_odf, arr_hvdc, row_filter)
             if len(block_idx) > 0:
                 mask[block_idx] = True
                 flow[block_idx] += inc[block_idx]
+            else:
+                pass
+        else:
+            pass
 
         if len(self.vsc_indices) > 0 and vsc_flow is not None:
             if vsc_pole_spill is not None and len(vsc_pole_spill) == len(self.vsc_indices):
-                vsc_loss_list = list(vsc_pole_spill)
+                vsc_loss_list: List[Any] = list(vsc_pole_spill)
             else:
-                vsc_loss_list = []
+                vsc_loss_list = list()
                 for k, v_idx in enumerate(self.vsc_indices):
-                    r_surv = float(self.vsc_surviving_rates[k])
-                    vsc_loss_list.append(self.pole_spill(vsc_flow[v_idx], r_surv))
-            arr_vsc = np.empty(len(vsc_loss_list), dtype=object)
+                    r_surv_v: float = float(self.vsc_surviving_rates[k])
+                    vsc_loss_list.append(compute_pole_spill(vsc_flow[int(v_idx)], r_surv_v))
+            arr_vsc: ObjVec = np.empty(len(vsc_loss_list), dtype=object)
             arr_vsc[:] = vsc_loss_list
             inc, block_idx = lpDot1D_changes(self.vsc_odf, arr_vsc, row_filter)
             if len(block_idx) > 0:
                 mask[block_idx] = True
                 flow[block_idx] += inc[block_idx]
+            else:
+                pass
+        else:
+            pass
 
         if len(self.bus_indices) > 0:
             injection_delta: ObjVec = self.injections_factor * injections[self.bus_indices]
@@ -1578,6 +1826,10 @@ class LinearMultiContingency:
             if len(block_idx) > 0:
                 mask[block_idx] = True
                 flow[block_idx] += inc[block_idx]
+            else:
+                pass
+        else:
+            pass
 
         # Derive the changed indices from the accumulated mask
         changed_idx: IntVec = np.flatnonzero(mask)
@@ -1722,72 +1974,113 @@ class ContingencyIndices:
 def _solve_dc_corridor_rating_pu(dc_ref: int,
                                  dc_other: int,
                                  dc_branches: List[int],
-                                 lin: LinearAnalysis,
+                                 nc: NumericalCircuit,
                                  use_contingency_rates: bool) -> float:
     """
     Compute the maximum power transfer (p.u.) between two DC terminals over surviving DC branches.
     Returns 0.0 if disconnected, or np.inf if the two terminals coincide on the same DC bus.
+
+    :param dc_ref: Reference DC bus index of the corridor
+    :param dc_other: Opposite DC bus index of the corridor
+    :param dc_branches: Active surviving DC branch indices in the subgrid
+    :param nc: NumericalCircuit holding DC branch topology, resistance, and ratings
+    :param use_contingency_rates: If True use contingency ratings, otherwise use normal ratings
+    :return: Maximum corridor power transfer capacity in p.u.
     """
     if dc_ref == dc_other:
         return float(np.inf)
+    else:
+        pass
 
     adj: Dict[int, List[int]] = dict()
     for b in dc_branches:
-        fb = int(lin.branch_from[b])
-        tb = int(lin.branch_to[b])
-        adj.setdefault(fb, []).append(tb)
-        adj.setdefault(tb, []).append(fb)
+        fb: int = int(nc.passive_branch_data.F[b])
+        tb: int = int(nc.passive_branch_data.T[b])
+        fb_list: List[int] | None = adj.get(fb, None)
+        if fb_list is None:
+            adj[fb] = [tb]
+        else:
+            fb_list.append(tb)
+        tb_list: List[int] | None = adj.get(tb, None)
+        if tb_list is None:
+            adj[tb] = [fb]
+        else:
+            tb_list.append(fb)
 
-    reachable = {dc_other}
-    queue = deque([dc_other])
-    while queue:
-        cur = queue.popleft()
-        for nb_bus in adj.get(cur, ()):
-            if nb_bus not in reachable:
-                reachable.add(nb_bus)
-                queue.append(nb_bus)
+    reachable: set[int] = set()
+    reachable.add(dc_other)
+    queue: deque[int] = deque([dc_other])
+    while len(queue) > 0:
+        cur: int = queue.popleft()
+        neighbors: List[int] | None = adj.get(cur, None)
+        if neighbors is not None:
+            for nb_bus in neighbors:
+                if nb_bus not in reachable:
+                    reachable.add(nb_bus)
+                    queue.append(nb_bus)
+                else:
+                    pass
+        else:
+            pass
 
     if dc_ref not in reachable:
         return 0.0
+    else:
+        pass
 
-    loc = {bus_i: idx for idx, bus_i in enumerate(sorted(reachable))}
-    n_loc = len(loc)
-    G = np.zeros((n_loc, n_loc), dtype=float)
+    loc: Dict[int, int] = dict()
+    for idx, bus_i in enumerate(sorted(reachable)):
+        loc[bus_i] = idx
+    n_loc: int = len(loc)
+    G: Mat = np.zeros((n_loc, n_loc), dtype=float)
     branch_terms: List[Tuple[int, int, int, float]] = list()
     for b in dc_branches:
-        fb = int(lin.branch_from[b])
-        tb = int(lin.branch_to[b])
-        if fb not in loc or tb not in loc:
-            continue
-        i, j = loc[fb], loc[tb]
-        g = 1.0 / max(abs(float(lin.branch_R[b])), 1e-6)
-        G[i, i] += g
-        G[j, j] += g
-        G[i, j] -= g
-        G[j, i] -= g
-        branch_terms.append((b, i, j, g))
+        fb = int(nc.passive_branch_data.F[b])
+        tb = int(nc.passive_branch_data.T[b])
+        if fb in loc and tb in loc:
+            i: int = loc[fb]
+            j: int = loc[tb]
+            g: float = 1.0 / max(abs(float(nc.passive_branch_data.R[b])), 1e-6)
+            G[i, i] += g
+            G[j, j] += g
+            G[i, j] -= g
+            G[j, i] -= g
+            branch_terms.append((b, i, j, g))
+        else:
+            pass
 
-    if not branch_terms:
+    if len(branch_terms) == 0:
         return 0.0
+    else:
+        pass
 
-    ref_i = loc[dc_other]
-    keep = [idx for idx in range(n_loc) if idx != ref_i]
-    inj = np.zeros(n_loc, dtype=float)
+    ref_i: int = loc[dc_other]
+    keep: List[int] = [idx for idx in range(n_loc) if idx != ref_i]
+    inj: Vec = np.zeros(n_loc, dtype=float)
     inj[loc[dc_ref]] = -1.0
-    vdc = np.zeros(n_loc, dtype=float)
-    if keep:
-        G_red = G[np.ix_(keep, keep)]
+    vdc: Vec = np.zeros(n_loc, dtype=float)
+    if len(keep) > 0:
+        G_red: Mat = G[np.ix_(keep, keep)]
         try:
             vdc[keep] = np.linalg.solve(G_red, inj[keep])
         except np.linalg.LinAlgError:
             vdc[keep] = np.linalg.lstsq(G_red, inj[keep], rcond=None)[0]
+    else:
+        pass
 
-    rates_arr = lin.branch_contingency_rates_pu if use_contingency_rates else lin.branch_rates_pu
-    cap = float(np.inf)
+    if use_contingency_rates:
+        rates_arr: Vec = nc.passive_branch_data.contingency_rates / nc.Sbase
+    else:
+        rates_arr = nc.passive_branch_data.rates / nc.Sbase
+
+    cap: float = float(np.inf)
     for b, i, j, g in branch_terms:
-        flow_b = (vdc[i] - vdc[j]) * g
+        flow_b: float = (vdc[i] - vdc[j]) * g
         if abs(flow_b) > 1e-9:
             cap = min(cap, abs(float(rates_arr[b])) / abs(flow_b))
+        else:
+            pass
+
     return cap
 
 
@@ -1861,7 +2154,8 @@ class LinearMultiContingencies:
                 ptdf_threshold: float = 0.0001,
                 lodf_threshold: float = 0.0001,
                 with_corrective_converter_df: bool = False,
-                translate_dc_line_outages: bool = True) -> None:
+                translate_dc_line_outages: bool = True,
+                nc: NumericalCircuit | None = None) -> None:
         """
         Make the LODF with any contingency combination using the declared contingency objects
         :param lin: LinearAnalysis instance
@@ -1872,6 +2166,8 @@ class LinearMultiContingencies:
                                              corrective (N-1) re-dispatch of VSC/HVDC set-points.
         :param translate_dc_line_outages: if True, translate DcLine outages in 2-terminal DC subgrids into
                                           converter run-back + AC spillover.
+        :param nc: Optional NumericalCircuit instance; required for passive Pmode3 N-1 droop coupling
+                   and 2-terminal DC-corridor DcLine outage translation.
         :return: None
         """
 
@@ -1879,66 +2175,64 @@ class LinearMultiContingencies:
         # ptdf: Mat = lin.PTDF
         self.multi_contingencies.clear()
 
+        if nc is not None:
+            droop_data: DroopCouplingData | None = build_droop_coupling_data(nc=nc, lin=lin)
+            branch_is_dc: BoolVec = nc.passive_branch_data.dc.astype(bool)
+            branch_active: BoolVec = nc.passive_branch_data.active.astype(bool)
+            vsc_active: BoolVec = nc.vsc_data.active.astype(bool)
+            vsc_raw_rates_pu: Vec = nc.vsc_data.rates / nc.Sbase
+            has_dc_subgrid_info: bool = bool(translate_dc_line_outages and np.any(branch_is_dc))
+        else:
+            droop_data = None
+            branch_is_dc = np.zeros(lin.PTDF.shape[0], dtype=bool)
+            branch_active = np.zeros(lin.PTDF.shape[0], dtype=bool)
+            vsc_active = np.zeros(0, dtype=bool)
+            vsc_raw_rates_pu = np.zeros(0, dtype=float)
+            has_dc_subgrid_info = False
+
         # Precompute active DC subgrids so DcLine outages can be translated into converter run-back + AC spillover
-        has_dc_subgrid_info = (
-            translate_dc_line_outages
-            and getattr(lin, "branch_is_dc", None) is not None
-            and getattr(lin, "branch_R", None) is not None
-            and getattr(lin, "bus_is_dc", None) is not None
-            and getattr(lin, "vsc_active", None) is not None
-            and np.any(lin.branch_is_dc)
-        )
         dc_br_to_comp: Dict[int, int] = dict()
         dc_comp_records: Dict[int, Tuple[List[int], List[int]]] = dict()
-        if has_dc_subgrid_info:
-            n_bus_lin = len(lin.bus_is_dc)
-            dc_par = np.arange(n_bus_lin, dtype=int)
-
-            def _find_dc_root(x: int) -> int:
-                while dc_par[x] != x:
-                    dc_par[x] = dc_par[dc_par[x]]
-                    x = dc_par[x]
-                return x
-
-            act_dc_branches = np.flatnonzero(lin.branch_is_dc & lin.branch_active)
-            for b_dc in act_dc_branches:
-                fb = int(lin.branch_from[b_dc])
-                tb = int(lin.branch_to[b_dc])
-                ra, rb = _find_dc_root(fb), _find_dc_root(tb)
-                if ra != rb:
-                    dc_par[rb] = ra
-
+        if has_dc_subgrid_info and nc is not None and droop_data is not None:
+            dc_labels: IntVec = droop_data.dc_comp_labels
+            act_dc_branches: IntVec = np.flatnonzero(branch_is_dc & branch_active)
             comp_dc_brs: Dict[int, List[int]] = dict()
             comp_vscs: Dict[int, List[int]] = dict()
             for b_dc in act_dc_branches:
-                b_i = int(b_dc)
-                r = _find_dc_root(int(lin.branch_from[b_i]))
-                comp_dc_brs.setdefault(r, []).append(b_i)
+                b_i: int = int(b_dc)
+                r: int = int(dc_labels[int(nc.passive_branch_data.F[b_i])])
+                br_list: List[int] | None = comp_dc_brs.get(r, None)
+                if br_list is None:
+                    comp_dc_brs[r] = [b_i]
+                else:
+                    br_list.append(b_i)
                 dc_br_to_comp[b_i] = r
 
-            for v_i in np.flatnonzero(lin.vsc_active):
-                v_int = int(v_i)
-                fv = int(lin.vsc_from[v_int])
-                tv = int(lin.vsc_to[v_int])
-                dc_b = fv if lin.bus_is_dc[fv] else (tv if lin.bus_is_dc[tv] else -1)
-                ac_b = tv if lin.bus_is_dc[fv] else (fv if lin.bus_is_dc[tv] else -1)
+            for v_i in np.flatnonzero(vsc_active):
+                v_int: int = int(v_i)
+                dc_b, ac_b, _ = get_vsc_dc_ac_buses_and_sign(v_int, nc)
                 if dc_b >= 0 and ac_b >= 0:
-                    comp_vscs.setdefault(_find_dc_root(dc_b), []).append(v_int)
+                    comp_r_v: int = int(dc_labels[dc_b])
+                    v_group: List[int] | None = comp_vscs.get(comp_r_v, None)
+                    if v_group is None:
+                        comp_vscs[comp_r_v] = [v_int]
+                    else:
+                        v_group.append(v_int)
+                else:
+                    pass
 
             for r, dc_list in comp_dc_brs.items():
-                dc_comp_records[r] = (comp_vscs.get(r, []), dc_list)
+                v_list_r: List[int] | None = comp_vscs.get(r, None)
+                if v_list_r is None:
+                    v_list_r = list()
+                else:
+                    pass
+                dc_comp_records[r] = (v_list_r, dc_list)
+        else:
+            pass
 
-        def _vsc_dc_ac_sgn(v_i: int) -> Tuple[int, int, float]:
-            fv = int(lin.vsc_from[v_i])
-            tv = int(lin.vsc_to[v_i])
-            if lin.bus_is_dc[fv] and not lin.bus_is_dc[tv]:
-                return fv, tv, 1.0
-            if lin.bus_is_dc[tv] and not lin.bus_is_dc[fv]:
-                return tv, fv, -1.0
-            return -1, -1, 1.0
-
-        p3_c1 = ConverterControlType.Pdc_angle_droop.idx()
-        vm_dc_c = ConverterControlType.Vm_dc.idx()
+        p3_c1: int = ConverterControlType.Pdc_angle_droop.idx()
+        vm_dc_c: int = ConverterControlType.Vm_dc.idx()
 
         # for each contingency group
         for ic, contingency_group in enumerate(self.contingency_groups_used):
@@ -1949,52 +2243,90 @@ class LinearMultiContingencies:
             # Translate outages of DC cables in 2-terminal DC subgrids into surviving corridor run-back + AC spillover
             handled_dc_br: set[int] = set()
             extra_vsc_spills: List[Tuple[int, float, Vec, float]] = list()
-            if has_dc_subgrid_info and len(raw_br_idx) > 0:
+            if has_dc_subgrid_info and nc is not None and len(raw_br_idx) > 0:
                 dc_by_comp: Dict[int, set[int]] = dict()
                 for b_raw in raw_br_idx:
-                    b_int = int(b_raw)
-                    if lin.branch_is_dc[b_int] and b_int in dc_br_to_comp:
-                        dc_by_comp.setdefault(dc_br_to_comp[b_int], set()).add(b_int)
+                    b_int: int = int(b_raw)
+                    if branch_is_dc[b_int] and b_int in dc_br_to_comp:
+                        comp_key: int = dc_br_to_comp[b_int]
+                        comp_set: set[int] | None = dc_by_comp.get(comp_key, None)
+                        if comp_set is None:
+                            new_set: set[int] = set()
+                            new_set.add(b_int)
+                            dc_by_comp[comp_key] = new_set
+                        else:
+                            comp_set.add(b_int)
+                    else:
+                        pass
 
                 for comp_r, out_dc_set in dc_by_comp.items():
-                    vscs_r, dc_list_r = dc_comp_records.get(comp_r, ([], []))
-                    if len(vscs_r) != 2:
-                        continue
-                    v_ref, v_other = sorted(
-                        vscs_r,
-                        key=lambda vi: (
-                            0 if int(lin.vsc_control1_int[vi]) == p3_c1 else 1,
-                            0 if (int(lin.vsc_control1_int[vi]) != vm_dc_c and int(lin.vsc_control2_int[vi]) != vm_dc_c) else 1,
-                            vi,
-                        ),
-                    )
-                    dc_ref, ac_ref, sgn_ref = _vsc_dc_ac_sgn(v_ref)
-                    dc_other, ac_other, _ = _vsc_dc_ac_sgn(v_other)
-                    if dc_ref < 0 or dc_other < 0:
-                        continue
+                    rec: Tuple[List[int], List[int]] | None = dc_comp_records.get(comp_r, None)
+                    if rec is not None and len(rec[0]) == 2:
+                        vscs_r: List[int] = rec[0]
+                        dc_list_r: List[int] = rec[1]
 
-                    handled_dc_br.update(out_dc_set)
-                    r_vsc_cap = min(float(lin.vsc_raw_rates_pu[v_ref]), float(lin.vsc_raw_rates_pu[v_other]))
-                    r_pre_pu = min(
-                        r_vsc_cap,
-                        _solve_dc_corridor_rating_pu(dc_ref, dc_other, dc_list_r, lin, use_contingency_rates=False),
-                    )
-                    surv_dc_brs = [b for b in dc_list_r if b not in out_dc_set]
-                    r_surv_pu = min(
-                        r_vsc_cap,
-                        _solve_dc_corridor_rating_pu(dc_ref, dc_other, surv_dc_brs, lin, use_contingency_rates=True),
-                    )
-                    if r_surv_pu < r_pre_pu - 1e-9:
-                        odf_base = sgn_ref * (lin.PTDF[:, ac_other] - lin.PTDF[:, ac_ref])
-                        odf_base[lin.branch_is_dc] = 0.0
-                        frac_eff = 1.0 - (max(r_surv_pu, 0.0) / r_pre_pu) if r_pre_pu > 1e-9 else 1.0
-                        extra_vsc_spills.append((v_ref, float(max(r_surv_pu, 0.0)), odf_base, float(min(1.0, frac_eff))))
+                        # Choose the reference VSC: prefer Pmode3 droop, then non-Vm_dc, then lower index
+                        v0: int = vscs_r[0]
+                        v1: int = vscs_r[1]
+                        key_0: Tuple[int, int, int] = (
+                            int(int(nc.vsc_data.control1_int[v0]) != p3_c1),
+                            int(int(nc.vsc_data.control1_int[v0]) == vm_dc_c or int(nc.vsc_data.control2_int[v0]) == vm_dc_c),
+                            v0,
+                        )
+                        key_1: Tuple[int, int, int] = (
+                            int(int(nc.vsc_data.control1_int[v1]) != p3_c1),
+                            int(int(nc.vsc_data.control1_int[v1]) == vm_dc_c or int(nc.vsc_data.control2_int[v1]) == vm_dc_c),
+                            v1,
+                        )
+                        if key_0 <= key_1:
+                            v_ref: int = v0
+                            v_other: int = v1
+                        else:
+                            v_ref = v1
+                            v_other = v0
 
-            eff_br_idx: IntVec = (
-                np.array([int(b) for b in raw_br_idx if int(b) not in handled_dc_br], dtype=int)
-                if handled_dc_br
-                else raw_br_idx
-            )
+                        dc_ref, ac_ref, sgn_ref = get_vsc_dc_ac_buses_and_sign(v_ref, nc)
+                        dc_other, ac_other, _ = get_vsc_dc_ac_buses_and_sign(v_other, nc)
+                        if dc_ref >= 0 and dc_other >= 0:
+                            handled_dc_br.update(out_dc_set)
+                            r_vsc_cap: float = min(float(vsc_raw_rates_pu[v_ref]),
+                                                   float(vsc_raw_rates_pu[v_other]))
+                            r_pre_pu: float = min(
+                                r_vsc_cap,
+                                _solve_dc_corridor_rating_pu(dc_ref, dc_other, dc_list_r, nc,
+                                                             use_contingency_rates=False),
+                            )
+                            surv_dc_brs: List[int] = [b for b in dc_list_r if b not in out_dc_set]
+                            r_surv_pu: float = min(
+                                r_vsc_cap,
+                                _solve_dc_corridor_rating_pu(dc_ref, dc_other, surv_dc_brs, nc,
+                                                             use_contingency_rates=True),
+                            )
+                            if r_surv_pu < r_pre_pu - 1e-9:
+                                odf_base: Vec = sgn_ref * (lin.PTDF[:, ac_other] - lin.PTDF[:, ac_ref])
+                                odf_base[branch_is_dc] = 0.0
+                                if r_pre_pu > 1e-9:
+                                    frac_eff: float = 1.0 - (max(r_surv_pu, 0.0) / r_pre_pu)
+                                else:
+                                    frac_eff = 1.0
+                                extra_vsc_spills.append(
+                                    (v_ref, float(max(r_surv_pu, 0.0)), odf_base, float(min(1.0, frac_eff)))
+                                )
+                            else:
+                                pass
+                        else:
+                            pass
+                    else:
+                        pass
+            else:
+                pass
+
+            if len(handled_dc_br) > 0:
+                eff_br_idx: IntVec = np.array(
+                    [int(b) for b in raw_br_idx if int(b) not in handled_dc_br], dtype=int
+                )
+            else:
+                eff_br_idx = raw_br_idx
 
             if len(eff_br_idx) > 1:
 
@@ -2134,107 +2466,132 @@ class LinearMultiContingencies:
                 pass
 
             # compute surviving ratings after contingency
-            hvdc_surviving_rates = []
+            hvdc_surviving_rates: List[float] = list()
             for h_idx, frac in zip(contingency_indices.hvdc_contingency_indices, contingency_indices.hvdc_factors):
-                rate_mw = float(self.grid.hvdc_lines[h_idx].rate)
-                rate_pu = rate_mw / lin.Sbase
-                hvdc_surviving_rates.append(rate_pu * (1.0 - frac))
+                rate_mw: float = float(self.grid.hvdc_lines[int(h_idx)].rate)
+                rate_pu: float = rate_mw / lin.Sbase
+                hvdc_surviving_rates.append(rate_pu * (1.0 - float(frac)))
 
-            eff_vsc_indices = list(int(x) for x in contingency_indices.vsc_contingency_indices)
-            eff_vsc_factors = list(float(x) for x in contingency_indices.vsc_factors)
-            vsc_surviving_rates = []
+            eff_vsc_indices: List[int] = [int(x) for x in contingency_indices.vsc_contingency_indices]
+            eff_vsc_factors: List[float] = [float(x) for x in contingency_indices.vsc_factors]
+            vsc_surviving_rates: List[float] = list()
             for v_idx, frac in zip(eff_vsc_indices, eff_vsc_factors):
                 rate_mw = float(self.grid.vsc_devices[v_idx].rate)
                 rate_pu = rate_mw / lin.Sbase
                 vsc_surviving_rates.append(rate_pu * (1.0 - frac))
 
-            if extra_vsc_spills:
-                extra_odf_cols = []
+            if len(extra_vsc_spills) > 0:
+                extra_odf_cols: List[Mat] = list()
                 for v_ref, r_surv_pu, odf_base, frac_eff in extra_vsc_spills:
                     if v_ref in eff_vsc_indices:
-                        pos_v = eff_vsc_indices.index(v_ref)
+                        pos_v: int = eff_vsc_indices.index(v_ref)
                         if r_surv_pu < vsc_surviving_rates[pos_v]:
                             vsc_surviving_rates[pos_v] = r_surv_pu
                             eff_vsc_factors[pos_v] = max(eff_vsc_factors[pos_v], frac_eff)
-                        continue
-                    odf_col = (
-                        odf_base + (mlodf_factors @ odf_base[eff_br_idx])
-                        if len(eff_br_idx) > 0
-                        else odf_base
-                    )
-                    if getattr(lin, "branch_is_dc", None) is not None:
-                        odf_col[lin.branch_is_dc] = 0.0
-                    eff_vsc_indices.append(v_ref)
-                    eff_vsc_factors.append(frac_eff)
-                    vsc_surviving_rates.append(r_surv_pu)
-                    extra_odf_cols.append(odf_col[:, None])
-                if extra_odf_cols:
-                    extra_odf_csc = dense_to_csc(mat=np.hstack(extra_odf_cols), threshold=lodf_threshold)
+                        else:
+                            pass
+                    else:
+                        if len(eff_br_idx) > 0:
+                            odf_col: Vec = odf_base + (mlodf_factors @ odf_base[eff_br_idx])
+                        else:
+                            odf_col = odf_base
+                        odf_col[branch_is_dc] = 0.0
+                        eff_vsc_indices.append(v_ref)
+                        eff_vsc_factors.append(frac_eff)
+                        vsc_surviving_rates.append(r_surv_pu)
+                        extra_odf_cols.append(odf_col[:, None])
+                if len(extra_odf_cols) > 0:
+                    extra_odf_csc: sp.csc_matrix = dense_to_csc(mat=np.hstack(extra_odf_cols), threshold=lodf_threshold)
                     vsc_odf = sp.hstack([vsc_odf, extra_odf_csc], format="csc")
+                else:
+                    pass
+            else:
+                pass
 
             # Calculate passive Pmode3 HVDC and VSC droop coupling for AC branch outages
             hvdc_droop_factors: Mat | None = None
             vsc_droop_factors: Mat | None = None
-            effective_droop_lodf: sp.csc_matrix | None = None
             br_con_idx: IntVec = eff_br_idx
-            has_h_p3 = hasattr(lin, "hvdc_active_pmode3") and np.any(lin.hvdc_active_pmode3)
-            has_v_p3 = hasattr(lin, "vsc_active_pmode3") and np.any(lin.vsc_active_pmode3)
-            if len(br_con_idx) > 0 and (has_h_p3 or has_v_p3):
-                n_h: int = len(lin.hvdc_active_pmode3)
-                n_v: int = len(lin.vsc_active_pmode3) if hasattr(lin, "vsc_active_pmode3") else 0
+            if droop_data is not None and nc is not None and len(br_con_idx) > 0:
+                has_h_p3: bool = bool(np.any(droop_data.hvdc_active_pmode3))
+                has_v_p3: bool = bool(np.any(droop_data.vsc_active_pmode3))
+            else:
+                has_h_p3 = False
+                has_v_p3 = False
+
+            if droop_data is not None and nc is not None and len(br_con_idx) > 0 and (has_h_p3 or has_v_p3):
+                n_h: int = len(droop_data.hvdc_active_pmode3)
+                n_v: int = len(droop_data.vsc_active_pmode3)
                 n_c: int = len(br_con_idx)
                 droop_mat_h: Mat = np.zeros((n_h, n_c), dtype=float)
                 droop_mat_v: Mat = np.zeros((n_v, n_c), dtype=float)
-                is_dc_br = getattr(lin, "branch_is_dc", None)
-                ac_pos = np.flatnonzero(~is_dc_br[br_con_idx]) if is_dc_br is not None else np.arange(n_c)
+                ac_pos: IntVec = np.flatnonzero(~branch_is_dc[br_con_idx])
 
-                hp3_idx = getattr(lin, "hvdc_p3_idx", np.where(lin.hvdc_active_pmode3)[0])
-                vp3_idx = getattr(lin, "vsc_p3_idx", np.where(lin.vsc_active_pmode3)[0]) if has_v_p3 else np.zeros(0, dtype=int)
-                n_hp3 = len(hp3_idx)
-                n_vp3 = len(vp3_idx)
+                hp3_idx: IntVec = droop_data.hvdc_p3_idx
+                vp3_idx: IntVec = droop_data.vsc_p3_idx
+                n_hp3: int = len(hp3_idx)
+                n_vp3: int = len(vp3_idx)
 
                 if len(ac_pos) == 1:
-                    col_pos = int(ac_pos[0])
+                    col_pos: int = int(ac_pos[0])
                     c_single: int = int(br_con_idx[col_pos])
-                    x_c: float = float(lin.branch_X[c_single])
-                    f_node: int = int(lin.branch_from[c_single])
-                    t_node: int = int(lin.branch_to[c_single])
+                    x_c: float = float(nc.passive_branch_data.X[c_single])
+                    f_node: int = int(nc.passive_branch_data.F[c_single])
+                    t_node: int = int(nc.passive_branch_data.T[c_single])
                     denom: float = 1.0 - float(lin.PTDF[c_single, f_node] - lin.PTDF[c_single, t_node])
                     if abs(denom) >= 1e-10:
-                        g_open_h = np.array([
-                            - lin.hvdc_droop_pu[h_idx] * x_c * lin.HvdcDF[c_single, h_idx] / denom
+                        g_open_h: Vec = np.array([
+                            - droop_data.hvdc_droop_pu[h_idx] * x_c * lin.HvdcDF[c_single, h_idx] / denom
                             for h_idx in hp3_idx
                         ], dtype=float)
-                        g_open_v = np.array([
-                            - lin.vsc_droop_pu[v_idx] * x_c * lin.vsc_meas_df[c_single, v_idx] / denom
+                        g_open_v: Vec = np.array([
+                            - droop_data.vsc_droop_pu[v_idx] * x_c * droop_data.vsc_meas_df[c_single, v_idx] / denom
                             for v_idx in vp3_idx
                         ], dtype=float)
-                        g_open_all = np.concatenate([g_open_h, g_open_v])
+                        g_open_all: Vec = np.concatenate([g_open_h, g_open_v])
 
-                        if getattr(lin, "droop_Z0", None) is not None and getattr(lin, "droop_phi_inj", None) is not None:
-                            phi_inj_c = lin.droop_phi_inj[f_node, :] - lin.droop_phi_inj[t_node, :]
-                            phi_meas_src = getattr(lin, "droop_phi_meas", lin.droop_phi_inj)
-                            phi_meas_c = phi_meas_src[f_node, :] - phi_meas_src[t_node, :]
-                            if abs(x_c) > 1e-12:
-                                Zc = lin.droop_Z0 + np.outer(phi_meas_c, phi_inj_c) / (x_c * denom)
+                        if (droop_data.droop_Z0 is not None
+                                and droop_data.droop_phi_inj is not None
+                                and droop_data.droop_K_p3 is not None):
+                            phi_inj_c: Vec = droop_data.droop_phi_inj[f_node, :] - droop_data.droop_phi_inj[t_node, :]
+                            if droop_data.droop_phi_meas is not None:
+                                phi_meas_src: Mat = droop_data.droop_phi_meas
                             else:
-                                Zc = lin.droop_Z0.copy()
-                            g_closed_all = np.linalg.solve(np.eye(n_hp3 + n_vp3) + lin.droop_K_p3 @ Zc, g_open_all)
+                                phi_meas_src = droop_data.droop_phi_inj
+                            phi_meas_c: Vec = phi_meas_src[f_node, :] - phi_meas_src[t_node, :]
+                            if abs(x_c) > 1e-12:
+                                Zc: Mat = droop_data.droop_Z0 + np.outer(phi_meas_c, phi_inj_c) / (x_c * denom)
+                            else:
+                                Zc = droop_data.droop_Z0.copy()
+                            g_closed_all: Vec = np.linalg.solve(
+                                np.eye(n_hp3 + n_vp3) + droop_data.droop_K_p3 @ Zc,
+                                g_open_all,
+                            )
                             if n_hp3 > 0:
                                 droop_mat_h[hp3_idx, col_pos] = g_closed_all[:n_hp3]
+                            else:
+                                pass
                             if n_vp3 > 0:
                                 droop_mat_v[vp3_idx, col_pos] = g_closed_all[n_hp3:]
+                            else:
+                                pass
                         else:
                             if n_hp3 > 0:
                                 droop_mat_h[hp3_idx, col_pos] = g_open_h
+                            else:
+                                pass
                             if n_vp3 > 0:
                                 droop_mat_v[vp3_idx, col_pos] = g_open_v
+                            else:
+                                pass
+                    else:
+                        pass
 
                 elif len(ac_pos) > 1:
-                    ac_br_idx = br_con_idx[ac_pos]
-                    X_diag: Vec = lin.branch_X[ac_br_idx]
-                    f_nodes: IntVec = lin.branch_from[ac_br_idx]
-                    t_nodes: IntVec = lin.branch_to[ac_br_idx]
+                    ac_br_idx: IntVec = br_con_idx[ac_pos]
+                    X_diag: Vec = nc.passive_branch_data.X[ac_br_idx]
+                    f_nodes: IntVec = nc.passive_branch_data.F[ac_br_idx]
+                    t_nodes: IntVec = nc.passive_branch_data.T[ac_br_idx]
                     H_block: Mat = lin.PTDF[np.ix_(ac_br_idx, t_nodes)] - lin.PTDF[np.ix_(ac_br_idx, f_nodes)]
                     M_block: Mat = np.eye(len(ac_pos)) + H_block
                     try:
@@ -2242,18 +2599,31 @@ class LinearMultiContingencies:
                     except np.linalg.LinAlgError:
                         M_inv = np.linalg.pinv(M_block)
                     for h_idx in hp3_idx:
-                        droop_mat_h[h_idx, ac_pos] = - lin.hvdc_droop_pu[h_idx] * (lin.HvdcDF[ac_br_idx, h_idx] * X_diag) @ M_inv
+                        droop_mat_h[h_idx, ac_pos] = - droop_data.hvdc_droop_pu[h_idx] * (lin.HvdcDF[ac_br_idx, h_idx] * X_diag) @ M_inv
                     for v_idx in vp3_idx:
-                        droop_mat_v[v_idx, ac_pos] = - lin.vsc_droop_pu[v_idx] * (lin.vsc_meas_df[ac_br_idx, v_idx] * X_diag) @ M_inv
+                        droop_mat_v[v_idx, ac_pos] = - droop_data.vsc_droop_pu[v_idx] * (droop_data.vsc_meas_df[ac_br_idx, v_idx] * X_diag) @ M_inv
+                else:
+                    pass
 
-                eff_mat = np.zeros((lin.PTDF.shape[0], n_c), dtype=float)
                 if has_h_p3:
                     hvdc_droop_factors = droop_mat_h
-                    eff_mat = eff_mat + (lin.HvdcDF @ droop_mat_h) + (mlodf_factors @ (lin.HvdcDF[br_con_idx, :] @ droop_mat_h))
+                else:
+                    pass
                 if has_v_p3:
                     vsc_droop_factors = droop_mat_v
-                    eff_mat = eff_mat + (lin.vsc_droop_df @ droop_mat_v) + (mlodf_factors @ (lin.vsc_droop_df[br_con_idx, :] @ droop_mat_v))
-                effective_droop_lodf = dense_to_csc(eff_mat, threshold=lodf_threshold)
+                else:
+                    pass
+            else:
+                pass
+
+            if droop_data is not None:
+                hvdc_rates_arg: Vec | None = droop_data.hvdc_rates_pu
+                vsc_rates_arg: Vec | None = droop_data.vsc_rates_pu
+                vsc_df_arg: Mat | None = droop_data.vsc_droop_df
+            else:
+                hvdc_rates_arg = None
+                vsc_rates_arg = None
+                vsc_df_arg = None
 
             # append values
             self.multi_contingencies.append(
@@ -2274,12 +2644,11 @@ class LinearMultiContingencies:
                     hvdc_surviving_rates=np.array(hvdc_surviving_rates, dtype=float),
                     vsc_surviving_rates=np.array(vsc_surviving_rates, dtype=float),
                     hvdc_droop_factors=hvdc_droop_factors,
-                    effective_droop_lodf=effective_droop_lodf,
-                    hvdc_rates=lin.hvdc_rates_pu if hasattr(lin, "hvdc_rates_pu") else None,
+                    hvdc_rates=hvdc_rates_arg,
                     hvdc_df=lin.HvdcDF,
                     vsc_droop_factors=vsc_droop_factors,
-                    vsc_rates=getattr(lin, "vsc_rates_pu", None),
-                    vsc_df=getattr(lin, "vsc_droop_df", None),
+                    vsc_rates=vsc_rates_arg,
+                    vsc_df=vsc_df_arg,
                 )
             )
 

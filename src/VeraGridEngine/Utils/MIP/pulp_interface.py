@@ -36,19 +36,35 @@ def make_highs_solver(mip: bool, show_logs: bool, presolve: str | None = None) -
 
     The macOS highspy wheel can crash in HiGHS worker/IPM code paths under
     Python 3.14. Linux keeps the default HiGHS settings.
+
+    :param mip: True when the problem contains integer or binary variables
+    :param show_logs: True to print solver logs to stdout
+    :param presolve: Optional HiGHS presolve mode override (e.g. ``"off"``)
+    :return: Configured PuLP HiGHS solver instance
     """
-    extra_opts = {"presolve": presolve} if presolve is not None else {}
     if platform.system() == "Darwin":
-        return HiGHS(
-            mip=mip,
-            msg=show_logs,
-            threads=1,
-            solver="simplex",
-            parallel="off",
-            **extra_opts,
-        )
+        if presolve is not None:
+            return HiGHS(
+                mip=mip,
+                msg=show_logs,
+                threads=1,
+                solver="simplex",
+                parallel="off",
+                presolve=presolve,
+            )
+        else:
+            return HiGHS(
+                mip=mip,
+                msg=show_logs,
+                threads=1,
+                solver="simplex",
+                parallel="off",
+            )
     else:
-        return HiGHS(mip=mip, msg=show_logs, **extra_opts)
+        if presolve is not None:
+            return HiGHS(mip=mip, msg=show_logs, presolve=presolve)
+        else:
+            return HiGHS(mip=mip, msg=show_logs)
 
 
 def get_optimal_status():
@@ -415,6 +431,8 @@ class PulpLpModel(AbstractLpModel):
                 # Retry degenerate MIPs with presolve disabled while keeping macOS-safe settings and duals
                 solver_no_presolve = make_highs_solver(mip=True, show_logs=show_logs, presolve="off")
                 status = normalize_solve_status(self.model.solve(solver=solver_no_presolve))
+            else:
+                pass
         except pulp.PulpSolverError as e:
             self.logger.add_error(msg=str(e), )
             status = self.NOT_SOLVED

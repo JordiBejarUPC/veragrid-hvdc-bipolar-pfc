@@ -1598,13 +1598,16 @@ def add_corrective_contingency_formulation(t_idx: int,
     :param hvdc_delta_vars: persistent per-HVDC Δ variable store, same rationale
     :param add_exchange_preservation: add the exchange-preservation equality
     :param enforce_rows: per-branch flag restricting which rows get their limit constraint
-    :param branch_terms: 
+    :param branch_terms: optional pre-populated per-branch corrective LP term dictionary
     :param consider_slacks: Add penalized relaxation variables; False enforces hard limits.
+    :return: objective contribution (sum of the contingency overload slacks)
     """
     f_obj: Union[float, LpExp] = 0.0
 
     if branch_terms is None:
-        branch_terms: Dict[int, LpExp] = dict()
+        branch_terms = dict()
+    else:
+        pass
     if vsc_delta_vars is None:
         vsc_delta_vars = dict()
     else:
@@ -1758,6 +1761,8 @@ def add_preventive_contingency_formulation(t_idx: int,
     :param alpha_n1: N-1 exchange-sensitivity matrix indexed as (branch, outaged-branch)
     :param prob: linear problem the variables and constraints are added to
     :param consider_slacks: Add penalized relaxation variables; False enforces hard limits.
+    :param alpha: N-state exchange sensitivity vector used with N-1 sensitivity to decide monitoring
+    :param lazy_round: Optional lazy admission round index appended to constraint names for uniqueness
     :return: objective contribution (sum of the contingency overload slacks)
     """
     f_obj: Union[float, LpExp] = 0.0
@@ -1787,9 +1792,13 @@ def add_preventive_contingency_formulation(t_idx: int,
                         if abs(alpha_n1[m, c_br]) > alpha_threshold:
                             sens_n1 = True
                             break
+                        else:
+                            pass
                 elif alpha is None:
                     sens_n1 = True
-                monitor_by_sensitivity_n1 = sens_n or sens_n1
+                else:
+                    pass
+                monitor_by_sensitivity_n1: bool = sens_n or sens_n1
             else:
                 # the sensitivity filter is disabled: keep the branch as a candidate
                 monitor_by_sensitivity_n1 = True
@@ -1798,7 +1807,10 @@ def add_preventive_contingency_formulation(t_idx: int,
             if branch_data_t.dc[m] or (monitor_by_load_rule_n1 and monitor_by_sensitivity_n1):
 
                 # Apply symmetric limits, using numeric zeros for hard constraints.
-                r_tag = f"_r{lazy_round}" if lazy_round is not None else ""
+                if lazy_round is not None:
+                    r_tag: str = f"_r{lazy_round}"
+                else:
+                    r_tag = ""
                 if consider_slacks:
                     pos_slack: Union[float, LpVar] = prob.add_var(0, 1e20, join("br_cst_flow_pos_sl_", [t_idx, m, c, occ]) + r_tag)
                     neg_slack: Union[float, LpVar] = prob.add_var(0, 1e20, join("br_cst_flow_neg_sl_", [t_idx, m, c, occ]) + r_tag)
@@ -2173,23 +2185,29 @@ def screen_contingency_violations(multi_contingencies: List[LinearMultiContingen
             recheck_already: Union[BoolVec, None] = None
         else:
             pending = monitorable & (~already)
-            recheck_already = (
-                monitorable & already
-                if (
-                    (contingency.hvdc_droop_factors is not None or getattr(contingency, "vsc_droop_factors", None) is not None)
-                    and len(contingency.branch_indices) > 0
-                )
-                else None
+            has_passive_droop: bool = (
+                (contingency.hvdc_droop_factors is not None or contingency.vsc_droop_factors is not None)
+                and len(contingency.branch_indices) > 0
             )
+            if has_passive_droop:
+                recheck_already = monitorable & already
+            else:
+                recheck_already = None
 
         # only rows sensitive in N or in this specific N-1 can bind
         if alpha is not None:
-            sens_mask = np.abs(alpha) > alpha_threshold
+            sens_mask: BoolVec = np.abs(alpha) > alpha_threshold
             if alpha_n1 is not None and len(contingency.branch_indices) > 0:
                 sens_mask = sens_mask | np.any(np.abs(alpha_n1[:, contingency.branch_indices]) > alpha_threshold, axis=1)
+            else:
+                pass
             pending = pending & sens_mask
             if recheck_already is not None:
                 recheck_already = recheck_already & sens_mask
+            else:
+                pass
+        else:
+            pass
 
         if np.any(pending) or (recheck_already is not None and np.any(recheck_already)):
             fc: Vec = f0.copy()
@@ -2197,30 +2215,34 @@ def screen_contingency_violations(multi_contingencies: List[LinearMultiContingen
                 fc += contingency.mlodf_factors @ f0[contingency.branch_indices]
                 if (contingency.hvdc_droop_factors is not None and contingency.hvdc_rates is not None
                         and contingency.hvdc_df is not None):
-                    dh_droop = contingency.hvdc_droop_factors @ f0[contingency.branch_indices]
-                    h_post = np.clip(hvdc0 + dh_droop, -contingency.hvdc_rates, contingency.hvdc_rates)
-                    delta_h = h_post - hvdc0
+                    dh_droop: Vec = contingency.hvdc_droop_factors @ f0[contingency.branch_indices]
+                    h_post: Vec = np.clip(hvdc0 + dh_droop, -contingency.hvdc_rates, contingency.hvdc_rates)
+                    delta_h: Vec = h_post - hvdc0
                     fc += contingency.hvdc_df @ delta_h
                     fc += contingency.mlodf_factors @ (contingency.hvdc_df[contingency.branch_indices, :] @ delta_h)
-                if (getattr(contingency, "vsc_droop_factors", None) is not None
-                        and getattr(contingency, "vsc_rates", None) is not None
-                        and getattr(contingency, "vsc_df", None) is not None):
-                    dv_droop = contingency.vsc_droop_factors @ f0[contingency.branch_indices]
-                    v_post = np.clip(vsc0 + dv_droop, -contingency.vsc_rates, contingency.vsc_rates)
-                    delta_v = v_post - vsc0
+                else:
+                    pass
+                if (contingency.vsc_droop_factors is not None
+                        and contingency.vsc_rates is not None
+                        and contingency.vsc_df is not None):
+                    dv_droop: Vec = contingency.vsc_droop_factors @ f0[contingency.branch_indices]
+                    v_post: Vec = np.clip(vsc0 + dv_droop, -contingency.vsc_rates, contingency.vsc_rates)
+                    delta_v: Vec = v_post - vsc0
                     fc += contingency.vsc_df @ delta_v
                     fc += contingency.mlodf_factors @ (contingency.vsc_df[contingency.branch_indices, :] @ delta_v)
+                else:
+                    pass
             else:
                 pass  # no branch outages in this group
             if len(contingency.hvdc_indices) > 0:
-                h_flows = hvdc0[contingency.hvdc_indices]
-                h_loss = np.maximum(0.0, np.abs(h_flows) - contingency.hvdc_surviving_rates) * np.sign(h_flows)
+                h_flows: Vec = hvdc0[contingency.hvdc_indices]
+                h_loss: Vec = np.maximum(0.0, np.abs(h_flows) - contingency.hvdc_surviving_rates) * np.sign(h_flows)
                 fc += contingency.hvdc_odf @ h_loss
             else:
                 pass  # no HVDC outages in this group
             if len(contingency.vsc_indices) > 0:
-                v_flows = vsc0[contingency.vsc_indices]
-                v_loss = np.maximum(0.0, np.abs(v_flows) - contingency.vsc_surviving_rates) * np.sign(v_flows)
+                v_flows: Vec = vsc0[contingency.vsc_indices]
+                v_loss: Vec = np.maximum(0.0, np.abs(v_flows) - contingency.vsc_surviving_rates) * np.sign(v_flows)
                 fc += contingency.vsc_odf @ v_loss
             else:
                 pass  # no VSC outages in this group
@@ -2243,11 +2265,10 @@ def screen_contingency_violations(multi_contingencies: List[LinearMultiContingen
 
             fc_abs: Vec = np.abs(fc)
             new_viol: BoolVec = pending & (fc_abs > limits)
-            recheck_viol: BoolVec = (
-                recheck_already & (fc_abs > limits)
-                if recheck_already is not None
-                else np.zeros_like(pending)
-            )
+            if recheck_already is not None:
+                recheck_viol: BoolVec = recheck_already & (fc_abs > limits)
+            else:
+                recheck_viol = np.zeros_like(pending)
             if np.any(new_viol) or np.any(recheck_viol):
                 # admit the violated rows plus the near-limit rows of the same group
                 admit_mask: BoolVec = (pending & (fc_abs > at_risk_fraction * con_rates_pu)) | recheck_viol
@@ -2384,7 +2405,7 @@ def fill_worst_contingency_per_branch(grid: MultiCircuit,
             worst_position: IntVec = np.full(len(worst_idx), -1, dtype=int)
             tie_candidates: List[Tuple[int, IntVec, Vec, Vec, Vec]] = list()
             position: int
-            sbase_val: float = float(getattr(grid, "Sbase", 100.0))
+            sbase_val: float = float(grid.Sbase)
             for position in range(n_used):
                 c = int(visit_order[position])
                 contingency: LinearMultiContingency = multi_contingencies.multi_contingencies[c]
@@ -2396,21 +2417,25 @@ def fill_worst_contingency_per_branch(grid: MultiCircuit,
                     fc = fc + contingency.mlodf_factors @ f0[contingency.branch_indices]
                     if (contingency.hvdc_droop_factors is not None and contingency.hvdc_rates is not None
                             and contingency.hvdc_df is not None):
-                        dh_droop = contingency.hvdc_droop_factors @ f0[contingency.branch_indices]
+                        dh_droop: Vec = contingency.hvdc_droop_factors @ f0[contingency.branch_indices]
                         rates_mw: Vec = contingency.hvdc_rates * sbase_val
                         h_post: Vec = np.clip(hvdc0 + dh_droop, -rates_mw, rates_mw)
                         delta_h: Vec = h_post - hvdc0
                         fc = fc + contingency.hvdc_df @ delta_h
                         fc = fc + contingency.mlodf_factors @ (contingency.hvdc_df[contingency.branch_indices, :] @ delta_h)
-                    if (getattr(contingency, "vsc_droop_factors", None) is not None
-                            and getattr(contingency, "vsc_rates", None) is not None
-                            and getattr(contingency, "vsc_df", None) is not None):
-                        dv_droop = contingency.vsc_droop_factors @ f0[contingency.branch_indices]
+                    else:
+                        pass
+                    if (contingency.vsc_droop_factors is not None
+                            and contingency.vsc_rates is not None
+                            and contingency.vsc_df is not None):
+                        dv_droop: Vec = contingency.vsc_droop_factors @ f0[contingency.branch_indices]
                         v_rates_mw: Vec = contingency.vsc_rates * sbase_val
                         v_post: Vec = np.clip(vsc0 + dv_droop, -v_rates_mw, v_rates_mw)
                         delta_v: Vec = v_post - vsc0
                         fc = fc + contingency.vsc_df @ delta_v
                         fc = fc + contingency.mlodf_factors @ (contingency.vsc_df[contingency.branch_indices, :] @ delta_v)
+                    else:
+                        pass
                 else:
                     pass  # this group outages no AC branch
 
@@ -2501,43 +2526,65 @@ def compute_pole_spill_expressions(prob: LpModel,
                                    contingency: LinearMultiContingency,
                                    hvdc_vars: HvdcNtcVars | None,
                                    vsc_vars: VscNtcVars | None,
-                                   Sbase: float) -> Tuple[list, list]:
-    """Exact signed pole spill for partial-capacity HVDC/VSC contingencies using add_clipped_flow."""
-    hvdc_spill: list = []
-    vsc_spill: list = []
+                                   Sbase: float) -> Tuple[List[Any], List[Any]]:
+    """
+    Build exact signed pole-spill LP expressions for partial-capacity HVDC and VSC contingencies.
+
+    Uses ``add_clipped_flow`` so that ``carried`` is clipped to ``[-r_surv, +r_surv]`` and
+    ``spill = flow - carried`` equals ``sign(flow) * max(0, |flow| - r_surv)``.
+
+    :param prob: LP model receiving any clipped-flow variables and constraints
+    :param t_idx: Time index being formulated
+    :param cont_index: Contingency index used to build unique variable and constraint names
+    :param contingency: LinearMultiContingency carrying outaged converter indices and surviving ratings
+    :param hvdc_vars: HVDC NTC variable container, or None
+    :param vsc_vars: VSC NTC variable container, or None
+    :param Sbase: System base power (MVA)
+    :return: Tuple of (list of HVDC spill LP expressions, list of VSC spill LP expressions)
+    """
+    hvdc_spill: List[Any] = list()
+    vsc_spill: List[Any] = list()
 
     if hvdc_vars is not None and len(contingency.hvdc_indices) > 0:
         for k, h_idx in enumerate(contingency.hvdc_indices):
-            r_surv = float(contingency.hvdc_surviving_rates[k])
-            flow = hvdc_vars.flows[t_idx, int(h_idx)]
+            h_int: int = int(h_idx)
+            r_surv: float = float(contingency.hvdc_surviving_rates[k])
+            flow: Any = hvdc_vars.flows[t_idx, h_int]
             if r_surv <= 0.0:
                 hvdc_spill.append(flow)
-                continue
-            rate_pu = float(hvdc_vars.rates[t_idx, int(h_idx)]) / Sbase
-            tag = join("pole_surv_hvdc_", [t_idx, cont_index, int(h_idx)])
-            carried = prob.add_var(lb=-r_surv, ub=r_surv, name=tag + "_flow")
-            add_clipped_flow(prob=prob, flow=carried, demand=flow, rate=r_surv,
-                             lower=-rate_pu, upper=rate_pu, name=tag)
-            hvdc_spill.append(flow - carried)
+            else:
+                rate_pu: float = float(hvdc_vars.rates[t_idx, h_int]) / Sbase
+                tag: str = join("pole_surv_hvdc_", [t_idx, cont_index, h_int])
+                carried: LpVar = prob.add_var(lb=-r_surv, ub=r_surv, name=tag + "_flow")
+                add_clipped_flow(prob=prob, flow=carried, demand=flow, rate=r_surv,
+                                 lower=-rate_pu, upper=rate_pu, name=tag)
+                hvdc_spill.append(flow - carried)
+    else:
+        pass
 
     if vsc_vars is not None and len(contingency.vsc_indices) > 0:
         for k, v_idx in enumerate(contingency.vsc_indices):
-            r_surv = float(contingency.vsc_surviving_rates[k])
-            flow = vsc_vars.flows[t_idx, int(v_idx)]
-            if r_surv <= 0.0:
-                vsc_spill.append(flow)
-                continue
-            rate_pu = float(vsc_vars.rates[t_idx, int(v_idx)]) / Sbase
-            if getattr(contingency, "vsc_rates", None) is not None and int(v_idx) < len(contingency.vsc_rates):
-                rate_pu = min(rate_pu, float(contingency.vsc_rates[int(v_idx)]))
-            if rate_pu <= r_surv + 1e-9:
-                vsc_spill.append(0.0)
-                continue
-            tag = join("pole_surv_vsc_", [t_idx, cont_index, int(v_idx)])
-            carried = prob.add_var(lb=-r_surv, ub=r_surv, name=tag + "_flow")
-            add_clipped_flow(prob=prob, flow=carried, demand=flow, rate=r_surv,
-                             lower=-rate_pu, upper=rate_pu, name=tag)
-            vsc_spill.append(flow - carried)
+            v_int: int = int(v_idx)
+            r_surv_v: float = float(contingency.vsc_surviving_rates[k])
+            flow_v: Any = vsc_vars.flows[t_idx, v_int]
+            if r_surv_v <= 0.0:
+                vsc_spill.append(flow_v)
+            else:
+                rate_pu_v: float = float(vsc_vars.rates[t_idx, v_int]) / Sbase
+                if contingency.vsc_rates is not None and v_int < len(contingency.vsc_rates):
+                    rate_pu_v = min(rate_pu_v, float(contingency.vsc_rates[v_int]))
+                else:
+                    pass
+                if rate_pu_v <= r_surv_v + 1e-9:
+                    vsc_spill.append(0.0)
+                else:
+                    tag_v: str = join("pole_surv_vsc_", [t_idx, cont_index, v_int])
+                    carried_v: LpVar = prob.add_var(lb=-r_surv_v, ub=r_surv_v, name=tag_v + "_flow")
+                    add_clipped_flow(prob=prob, flow=carried_v, demand=flow_v, rate=r_surv_v,
+                                     lower=-rate_pu_v, upper=rate_pu_v, name=tag_v)
+                    vsc_spill.append(flow_v - carried_v)
+    else:
+        pass
 
     return hvdc_spill, vsc_spill
 
@@ -2590,14 +2637,22 @@ def add_linear_branches_contingencies_formulation(t_idx: int,
     :param alpha_threshold:
     :param alpha_n1:
     :param corrective_contingencies: if True, allow corrective re-dispatch of the VSC/HVDC
+    :param vsc_active: in-service flag per VSC, or None to treat every VSC as in service
+    :param hvdc_active: in-service flag per HVDC, or None to treat every HVDC as in service
     :param group_indices: subset of multi-contingency indices to formulate (None = all)
     :param group_rows: per group index, the row indices to enforce
     :param vsc_delta_store: per group index, the persistent VSC Δ variable dictionary
     :param hvdc_delta_store: per group index, the persistent HVDC Δ variable dictionary
     :param preservation_done: group indices whose exchange-preservation equality is already
                               in the LP
+    :param droop_addons: optional per-contingency numeric droop flow addons (p.u.)
     :param consider_slacks: Add penalized relaxation variables; False enforces hard limits.
-    :return objective function
+    :param base_branch_flow_num: solved numeric base AC branch flows (p.u.) for Pmode3 droop linearization
+    :param hvdc_flow_num: solved numeric base HVDC link flows (p.u.) for Pmode3 droop saturation check
+    :param vsc_flow_num: solved numeric base VSC flows (p.u.) for Pmode3 droop saturation check
+    :param alpha: N-state exchange sensitivity vector for per-pair (m, c) sensitivity filtering
+    :param lazy_round: optional lazy admission round index appended to constraint names for uniqueness
+    :return: objective function
     """
     f_obj = 0.0
 
@@ -2650,7 +2705,11 @@ def add_linear_branches_contingencies_formulation(t_idx: int,
             hvdc_vars=hvdc_vars, vsc_vars=vsc_vars, Sbase=Sbase
         )
 
-        addon_c = droop_addons.get(int(c), None) if droop_addons is not None else None
+        if droop_addons is not None:
+            addon_c: Vec | ObjVec | None = droop_addons.get(int(c), None)
+        else:
+            addon_c = None
+
         if (addon_c is None and base_branch_flow_num is not None
                 and (hvdc_flow_num is not None or vsc_flow_num is not None)
                 and len(contingency.branch_indices) > 0):
@@ -2663,6 +2722,18 @@ def add_linear_branches_contingencies_formulation(t_idx: int,
                 vsc_flow_lp=vsc_vars.flows[t_idx, :],
                 vsc_flow_num=vsc_flow_num,
             )
+        else:
+            pass
+
+        if len(pole_spill) > 0:
+            pole_spill_arg: List[Any] | None = pole_spill
+        else:
+            pole_spill_arg = None
+
+        if len(vsc_pole_spill) > 0:
+            vsc_pole_spill_arg: List[Any] | None = vsc_pole_spill
+        else:
+            vsc_pole_spill_arg = None
 
         contingency_flows, mask, changed_idx = contingency.get_lp_contingency_flows(
             base_flow=branch_vars.flows[t_idx, :],
@@ -2671,8 +2742,8 @@ def add_linear_branches_contingencies_formulation(t_idx: int,
             vsc_flow=vsc_vars.flows[t_idx, :],
             row_filter=row_filter_c,
             droop_addon=addon_c,
-            pole_spill=pole_spill if len(pole_spill) > 0 else None,
-            vsc_pole_spill=vsc_pole_spill if len(vsc_pole_spill) > 0 else None
+            pole_spill=pole_spill_arg,
+            vsc_pole_spill=vsc_pole_spill_arg
         )
 
         if corrective_contingencies:
@@ -3183,6 +3254,7 @@ def run_linear_ntc_opf(grid: MultiCircuit,
     :param monitor_only_ntc_load_rule_branches
     :param ntc_load_rule: Amount of exchange branches power that should be dedicated to exchange
     :param slack_all_limits: penalized slacks on every monitored branch limit
+    :param include_hvdc_exchange_sensitivity: include HVDC/VSC flows in exchange sensitivity (alpha) calculation
     :param logger: logger instance
     :param progress_text: function to report text messages
     :param progress_func: function to report progress
@@ -3191,7 +3263,11 @@ def run_linear_ntc_opf(grid: MultiCircuit,
     :param mip_framework: MIPFramework to use
     :param max_lazy_rounds: Maximum number of lazy contingency constraint admission rounds
     :param consider_slacks: Add penalized relaxation variables; False enforces hard limits.
-    :return: NtcVars class with the results
+    :param linear_analysis: Optional precomputed LinearAnalysis instance reused across time steps
+    :param multi_contingencies: Optional precomputed LinearMultiContingencies instance reused across time steps
+    :param bus_dict: Optional precomputed bus-to-index lookup dictionary
+    :param areas_dict: Optional precomputed area-to-index lookup dictionary
+    :return: Tuple of (NtcVars class with the results, solved LpModel)
     """
     mode_2_int = {
         AvailableTransferMode.Generation: 0,
@@ -3451,7 +3527,8 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                                  ptdf_threshold=lodf_threshold,
                                  lodf_threshold=lodf_threshold,
                                  with_corrective_converter_df=corrective_contingencies and not has_pmode3,
-                                 translate_dc_line_outages=not (corrective_contingencies and has_pmode3))
+                                 translate_dc_line_outages=not (corrective_contingencies and has_pmode3),
+                                 nc=nc)
                 else:
                     mctg = multi_contingencies
 
@@ -3584,6 +3661,13 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                 model=lp_model,
             )
 
+            if monitor_only_sensitive_branches:
+                alpha_screen: Vec | None = alpha
+                alpha_n1_screen: Mat | None = lazy_alpha_n1
+            else:
+                alpha_screen = None
+                alpha_n1_screen = None
+
             admissions: List[Tuple[int, IntVec]] = screen_contingency_violations(
                 multi_contingencies=lazy_mctg.multi_contingencies,
                 admitted_rows=admitted_rows,
@@ -3593,8 +3677,8 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                 tol_pu=1e-4,
                 at_risk_fraction=0.9,
                 delta_flow_addons=delta_addons,
-                alpha=alpha if monitor_only_sensitive_branches else None,
-                alpha_n1=lazy_alpha_n1 if monitor_only_sensitive_branches else None,
+                alpha=alpha_screen,
+                alpha_n1=alpha_n1_screen,
                 alpha_threshold=alpha_threshold
             )
 
@@ -3651,7 +3735,10 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                     n_rows_admitted += len(rows_new)
 
                 # first stage again, the new rows may lower the reachable transfer, so free it
-                transfer_lb_lazy = -lp_model.INFINITY if not consider_slacks else 0.0
+                if not consider_slacks:
+                    transfer_lb_lazy: float = -lp_model.INFINITY
+                else:
+                    transfer_lb_lazy = 0.0
                 lp_model.set_var_bounds(var=transfer, lb=transfer_lb_lazy, ub=lp_model.INFINITY)
                 lp_model.minimize(f_obj)
                 status = lp_model.solve(robust=robust, show_logs=verbose > 0, progress_text=progress_text)
@@ -3667,6 +3754,8 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                                                             show_logs=verbose > 0, progress_text=progress_text)
                     else:
                         pass  # nothing to choose among the optima, or the first stage failed
+                else:
+                    pass
                 lazy_round += 1
 
         if status == lp_model.OPTIMAL and not clean_pass:

@@ -29,6 +29,37 @@ from VeraGridEngine.basic_structures import Logger, IntVec
 from VeraGridEngine.enumerations import SimulationTypes, AvailableTransferMode
 
 
+def compute_topology_signature(branches: List,
+                               switches: List,
+                               trafos2w: List,
+                               hvdc_lines: List,
+                               vsc_devices: List,
+                               time_step: int) -> int:
+    """
+    Compute a hashable topology and converter-control signature at a given time step.
+
+    Used by the time-series NTC driver to reuse precomputed PTDF/LODF and multi-contingency
+    matrices across consecutive steps whose network topology and droop settings are identical.
+
+    :param branches: List of circuit branches
+    :param switches: List of circuit switches
+    :param trafos2w: List of 2-winding transformers
+    :param hvdc_lines: List of HVDC lines
+    :param vsc_devices: List of VSC converters
+    :param time_step: Time-series index to evaluate
+    :return: Integer hash representing the topology state
+    """
+    b_states = tuple(b.get_active_at(time_step) for b in branches)
+    s_states = tuple(s.get_closed_at(time_step) for s in switches)
+    t_taps = tuple(round(float(t.get_tap_module_at(time_step)), 4) for t in trafos2w)
+    h_states = tuple((h.get_active_at(time_step), h.control_mode,
+                      round(float(h.get_angle_droop_at(time_step)), 4)) for h in hvdc_lines)
+    v_states = tuple((v.get_active_at(time_step), v.get_control1_at(time_step),
+                      v.get_control2_at(time_step), round(float(v.get_control1_val_at(time_step)), 4))
+                     for v in vsc_devices)
+    return hash((b_states, s_states, t_taps, h_states, v_states))
+
+
 class NtcOperatingPoints:
     """
     The operating points of an NTC time series, served one time step at a time as OPF results,
@@ -164,26 +195,22 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
         cached_ls: LinearAnalysis | None = None
         cached_mctg: LinearMultiContingencies | None = None
 
-        branches = list(self.grid.get_branches())
-        switches = list(self.grid.get_switches())
-        trafos2w = list(self.grid.get_transformers2w())
-        hvdc_lines = list(self.grid.get_hvdc())
-        vsc_devices = list(self.grid.get_vsc())
-
-        def get_topology_signature(time_step: int) -> int:
-            b_states = tuple(b.get_active_at(time_step) for b in branches)
-            s_states = tuple(s.get_closed_at(time_step) for s in switches)
-            t_taps = tuple(round(float(t.get_tap_module_at(time_step)), 4) for t in trafos2w)
-            h_states = tuple((h.get_active_at(time_step), h.control_mode,
-                              round(float(h.get_angle_droop_at(time_step)), 4)) for h in hvdc_lines)
-            v_states = tuple((v.get_active_at(time_step), v.get_control1_at(time_step),
-                              v.get_control2_at(time_step), round(float(v.get_control1_val_at(time_step)), 4))
-                             for v in vsc_devices)
-            return hash((b_states, s_states, t_taps, h_states, v_states))
+        branches: List = list(self.grid.get_branches())
+        switches: List = list(self.grid.get_switches())
+        trafos2w: List = list(self.grid.get_transformers2w())
+        hvdc_lines: List = list(self.grid.get_hvdc())
+        vsc_devices: List = list(self.grid.get_vsc())
 
         for t_idx, t in enumerate(self.time_indices):
 
-            topo_hash = get_topology_signature(t)
+            topo_hash: int = compute_topology_signature(
+                branches=branches,
+                switches=switches,
+                trafos2w=trafos2w,
+                hvdc_lines=hvdc_lines,
+                vsc_devices=vsc_devices,
+                time_step=int(t),
+            )
             if topo_hash != cached_topo_hash:
                 # Topology changed (or initial step): compile circuit and compute PTDF & LODF
                 nc_init = compile_numerical_circuit_at(
@@ -211,7 +238,8 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
                         ptdf_threshold=self.options.lin_options.lodf_threshold,
                         lodf_threshold=self.options.lin_options.lodf_threshold,
                         with_corrective_converter_df=self.options.corrective_contingencies and not has_pmode3,
-                        translate_dc_line_outages=not (self.options.corrective_contingencies and has_pmode3)
+                        translate_dc_line_outages=not (self.options.corrective_contingencies and has_pmode3),
+                        nc=nc_init
                     )
                 else:
                     cached_mctg = None

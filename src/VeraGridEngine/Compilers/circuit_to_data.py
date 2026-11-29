@@ -1301,8 +1301,8 @@ def fill_generator_parent(
     data.shift_key[k] = elm.get_shift_key_at(t_idx)
 
     # Installed power calculation uses active Pmax of active dispatchable generators
-    if (data.active[k] and data.dispatchable[k]):
-        inst_p = float(pmax)
+    if data.active[k] and data.dispatchable[k]:
+        inst_p: float = float(pmax)
     else:
         inst_p = 0.0
     data.installed_p[k] = inst_p
