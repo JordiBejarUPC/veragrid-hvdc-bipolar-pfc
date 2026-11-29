@@ -135,8 +135,8 @@ def make_jacobian_ptdf(Ybus: sp.csc_matrix,
     dSf_dVm, dSf_dVa = dSf_dV_csc(Yf.tocsc(), V, F, T)
 
     # compose the final AC-PTDF
-    dPf_dVa = csc.mat_to_scipy(dSf_dVa.real)[:, pvpq]
-    dPf_dVm = csc.mat_to_scipy(dSf_dVm.real)[:, pq]
+    dPf_dVa = csc.mat_to_scipy(csc.cx_csc_real(dSf_dVa))[:, pvpq]
+    dPf_dVm = csc.mat_to_scipy(csc.cx_csc_real(dSf_dVm))[:, pq]
     PTDF = sp.hstack((dPf_dVa, dPf_dVm)) * dx
 
     return PTDF

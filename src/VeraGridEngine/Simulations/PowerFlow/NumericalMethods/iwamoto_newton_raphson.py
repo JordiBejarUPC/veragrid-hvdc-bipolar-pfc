@@ -7,8 +7,8 @@ import time
 import scipy
 import numpy as np
 from VeraGridEngine.Utils.Sparse.sparse_solve import get_sparse_type, get_linear_solver
-from VeraGridEngine.Utils.Sparse.csc2 import spsolve_csc
-from VeraGridEngine.Simulations.Derivatives.ac_jacobian import AC_jacobianVc, CSC
+from VeraGridEngine.Utils.Sparse.csc2 import CscTuple, csc_matvec_ff, spsolve_csc
+from VeraGridEngine.Simulations.Derivatives.ac_jacobian import AC_jacobianVc
 import VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions as cf
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
@@ -23,7 +23,7 @@ scipy.ALLOW_THREADS = True
 np.set_printoptions(precision=8, suppress=True, linewidth=320)
 
 
-def mu(Ybus: CscMat, J: CSC, incS: Vec, dV: CxVec, dx: Vec, block1_idx: IntVec, block2_idx: IntVec, block3_idx: IntVec):
+def mu(Ybus: CscMat, J: CscTuple, incS: Vec, dV: CxVec, dx: Vec, block1_idx: IntVec, block2_idx: IntVec, block3_idx: IntVec):
     """
     Calculate the Iwamoto acceleration parameter as described in:
     "A Load Flow Calculation Method for Ill-Conditioned Power Systems" by Iwamoto, S. and Tamura, Y."
@@ -45,8 +45,8 @@ def mu(Ybus: CscMat, J: CSC, incS: Vec, dV: CxVec, dx: Vec, block1_idx: IntVec, 
     J2 = AC_jacobianVc(Ybus, dV, block1_idx, block2_idx, block3_idx)
 
     a = incS
-    b = J.dot(dx)
-    c = 0.5 * dx * J2.dot(dx)
+    b = csc_matvec_ff(J, dx)
+    c = 0.5 * dx * csc_matvec_ff(J2, dx)
 
     g0 = -a.dot(b)
     g1 = b.dot(b) + 2 * a.dot(c)

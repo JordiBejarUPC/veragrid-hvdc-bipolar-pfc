@@ -19,7 +19,7 @@ from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negativ
                                                                                                select_lcc_margin_source,
                                                                                                select_shared_bus_lcc_margin,
                                                                                                redistribute_lcc_orders)
-from VeraGridEngine.Utils.Sparse.csc2 import CSC, mat_to_scipy, csc_add_ff, csc_stack_2d_ff
+from VeraGridEngine.Utils.Sparse.csc2 import CscTuple, csc_todense, mat_to_scipy, csc_add_ff, csc_stack_2d_ff
 import VeraGridEngine.Simulations.Derivatives.csc_derivatives as deriv
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.newton_raphson_fx import newton_raphson_fx
 from VeraGridEngine.enumerations import DeviceType, LccControlType, LccOperatingMode, LccPole, ResultTypes, SolverType
@@ -33,7 +33,7 @@ def calculate_lcc_jacobian(indices: np.ndarray, positive_bus: np.ndarray, negati
                            vm_lookup: np.ndarray, current_lookup: np.ndarray, reactive_lookup: np.ndarray,
                            base_columns: int, margin_source: np.ndarray, original_control: np.ndarray,
                            voltage_code: int, current_code: int, power_code: int, firing_code: int,
-                           extinction_code: int) -> CSC:
+                           extinction_code: int) -> CscTuple:
     """Assemble the local test Jacobian from the production CSC derivatives.
 
     :return: Four LCC equation groups by base, firing and overlap columns.
@@ -49,17 +49,17 @@ def calculate_lcc_jacobian(indices: np.ndarray, positive_bus: np.ndarray, negati
     sign: np.ndarray = np.zeros(len(indices))
     sign[(sources < 0) & (control == firing_code)] = 1.0
     sign[(sources < 0) & (control == extinction_code)] = -1.0
-    dvm: CSC = deriv.dLcc_dVm_csc(indices, positive_bus, negative_bus, ac_bus, voltage_base, modes, poles,
-                                   ratios, taps, reactance, bridges, sbase, vm, va, current, alpha, overlap,
-                                   vm_lookup, base_columns, voltage_rows, source, control, voltage_code)
-    difp: CSC = deriv.dLcc_dIfp_csc(indices, positive_bus, negative_bus, ac_bus, voltage_base, modes, poles,
-                                     ratios, taps, reactance, resistance, bridges, sbase, vm, va,
-                                     current_lookup, base_columns, current_rows, source, control, current_code)
-    dqt: CSC = deriv.dLcc_dQt_csc(indices, reactive_lookup, base_columns)
-    dalpha: CSC = deriv.dLcc_dAlpha_csc(indices, ac_bus, positive_bus, voltage_base, ratios, taps,
-                                         reactance, bridges, sbase, vm, alpha, overlap, sign)
-    doverlap: CSC = deriv.dLcc_dOverlap_csc(indices, ac_bus, voltage_base, ratios, taps, reactance,
-                                             bridges, sbase, vm, alpha, overlap, sign)
+    dvm: CscTuple = deriv.dLcc_dVm_csc(indices, positive_bus, negative_bus, ac_bus, voltage_base, modes, poles,
+                                        ratios, taps, reactance, bridges, sbase, vm, va, current, alpha, overlap,
+                                        vm_lookup, base_columns, voltage_rows, source, control, voltage_code)
+    difp: CscTuple = deriv.dLcc_dIfp_csc(indices, positive_bus, negative_bus, ac_bus, voltage_base, modes, poles,
+                                         ratios, taps, reactance, resistance, bridges, sbase, vm, va,
+                                         current_lookup, base_columns, current_rows, source, control, current_code)
+    dqt: CscTuple = deriv.dLcc_dQt_csc(indices, reactive_lookup, base_columns)
+    dalpha: CscTuple = deriv.dLcc_dAlpha_csc(indices, ac_bus, positive_bus, voltage_base, ratios, taps,
+                                             reactance, bridges, sbase, vm, alpha, overlap, sign)
+    doverlap: CscTuple = deriv.dLcc_dOverlap_csc(indices, ac_bus, voltage_base, ratios, taps, reactance,
+                                                 bridges, sbase, vm, alpha, overlap, sign)
     return csc_stack_2d_ff([csc_add_ff(csc_add_ff(dvm, difp), dqt), dalpha, doverlap], n_rows=1, n_cols=3)
 
 
@@ -904,7 +904,7 @@ def test_two_station_dc_link() -> None:
         lower_f: np.ndarray = calculate_lcc_residuals(*lcc_args, lower[:4], np.zeros(4),
                                                        lower[4:6], lower[6:8], lower[8:10], lower[10:12], *margin_args, *codes)
         numerical[:, column] = (upper_f - lower_f) / 2e-6
-    np.testing.assert_allclose(analytic.toarray(), numerical, rtol=1e-6, atol=1e-7)
+    np.testing.assert_allclose(csc_todense(analytic), numerical, rtol=1e-6, atol=1e-7)
     data.lcc_pole[0] = -1
     negative_angles: np.ndarray = np.array([np.pi, 0.0, 0.0, 0.0])
     negative_current: np.ndarray = np.array([-current[0], current[1]])
@@ -948,11 +948,11 @@ def test_lcc_return_bus_csc_jacobian(control: LccControlType, pole: int, mode: i
     args: tuple = (np.array([0]), data.F, data.F_dcn, data.T, base, data.lcc_mode, data.lcc_pole,
                    data.lcc_control, data.lcc_setpoint, data.lcc_ratio, data.lcc_tap, data.lcc_reactance,
                    data.lcc_resistance, data.lcc_bridges, 100.0)
-    analytic: np.ndarray = calculate_lcc_jacobian(
+    analytic: np.ndarray = csc_todense(calculate_lcc_jacobian(
         np.array([0]), data.F, data.F_dcn, data.T, base, data.lcc_mode, data.lcc_pole, data.lcc_control,
         data.lcc_ratio, data.lcc_tap, data.lcc_reactance, data.lcc_resistance, data.lcc_bridges,
         100.0, state[:3], va, state[3:4], state[5:6], state[6:7], np.arange(3), np.array([3]),
-        np.array([4]), 5, sources, original, *codes).toarray()
+        np.array([4]), 5, sources, original, *codes))
     numerical: np.ndarray = np.empty((4, len(state)))
     for column in range(len(state)):
         upper: np.ndarray = state.copy()
@@ -1170,11 +1170,11 @@ def test_lcc_bridge_operating_point_and_derivatives(firing_angle: float, resista
                                                    values[4:5], values[5:6], sources, original,
                                                    data.lcc_setpoint, data.lcc_margin, *codes)
     np.testing.assert_allclose(residual, 0.0, atol=1e-12)
-    analytic: np.ndarray = calculate_lcc_jacobian(
+    analytic: np.ndarray = csc_todense(calculate_lcc_jacobian(
         np.array([0]), data.F, data.F_dcn, data.T, base, data.lcc_mode, data.lcc_pole, data.lcc_control,
         data.lcc_ratio, data.lcc_tap, data.lcc_reactance, data.lcc_resistance, data.lcc_bridges,
         100.0, values[:2], va, values[2:3], values[4:5], values[5:6], np.arange(2), np.array([2]),
-        np.array([3]), 4, sources, original, *codes).toarray()
+        np.array([3]), 4, sources, original, *codes))
     numerical: np.ndarray = np.empty((4, len(values)))
     for index in range(len(values)):
         step: float = 1e-6

@@ -10,7 +10,8 @@ from typing import Tuple
 from scipy.sparse import csc_matrix
 from VeraGridEngine.basic_structures import BoolVec, CxVec, IntVec, Vec
 from VeraGridEngine.Utils.NumericalMethods.common import make_lookup
-from VeraGridEngine.Utils.Sparse.csc2 import CSC, CxCSC
+from VeraGridEngine.Utils.Sparse.csc2 import (CscTuple, CxCscTuple, csc_empty, cx_csc_empty, csc_zeros, cx_csc_zeros,
+                                              csc_resize, triplets_to_csc, cx_triplets_to_csc, cx_csc_real, csc_add_cx)
 from VeraGridEngine.Utils.Sparse.csc_numba import ialloc
 
 
@@ -18,12 +19,12 @@ from VeraGridEngine.Utils.Sparse.csc_numba import ialloc
 def dSbus_dV_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec, Vm: Vec) -> Tuple[CxVec, CxVec]:
     """
     Compute the power injection derivatives w.r.t the voltage module and angle
-    :param Yx: data of Ybus in CSC format
-    :param Yp: indptr of Ybus in CSC format
-    :param Yi: indices of Ybus in CSC format
+    :param Yx: data of Ybus in CscTuple format
+    :param Yp: indptr of Ybus in CscTuple format
+    :param Yi: indices of Ybus in CscTuple format
     :param V: Voltages vector
     :param Vm: voltage modules vector
-    :return: dS_dVm, dS_dVa data ordered in the CSC format to match the indices of Ybus
+    :return: dS_dVm, dS_dVa data ordered in the CscTuple format to match the indices of Ybus
     """
 
     """
@@ -109,13 +110,13 @@ def dSbus_dV_with_I0_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec,
         dS/dVa from -V*conj(I0): -j * V * conj(I0)
         dS/dVm from -V*conj(I0): -E * conj(I0)  where E = V/|V|
 
-    :param Yx: data of Ybus in CSC format
-    :param Yp: indptr of Ybus in CSC format
-    :param Yi: indices of Ybus in CSC format
+    :param Yx: data of Ybus in CscTuple format
+    :param Yp: indptr of Ybus in CscTuple format
+    :param Yi: indices of Ybus in CscTuple format
     :param V: Voltages vector
     :param Vm: voltage modules vector
     :param I0: Norton current injections vector
-    :return: dS_dVm, dS_dVa data ordered in the CSC format to match the indices of Ybus
+    :return: dS_dVm, dS_dVa data ordered in the CscTuple format to match the indices of Ybus
     """
     # init buffer vector
     n = len(Yp) - 1
@@ -175,14 +176,14 @@ def dSbus_dV_with_I0_zip_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec,
     On AC buses, Sbus includes Vm * conj(I0), so d(-Sbus)/dVm = -conj(I0) and d(-Sbus)/dVa = 0.
     On DC buses, Sbus includes V * conj(I0), so d(-Sbus)/dVm = -E * conj(I0) and d(-Sbus)/dVa = -j * V * conj(I0).
 
-    :param Yx: data of Ybus in CSC format
-    :param Yp: indptr of Ybus in CSC format
-    :param Yi: indices of Ybus in CSC format
+    :param Yx: data of Ybus in CscTuple format
+    :param Yp: indptr of Ybus in CscTuple format
+    :param Yi: indices of Ybus in CscTuple format
     :param V: Voltages vector
     :param Vm: voltage modules vector
     :param I0: Current injections vector
     :param is_dc: Boolean mask indicating DC buses
-    :return: dS_dVm, dS_dVa data ordered in the CSC format to match the indices of Ybus
+    :return: dS_dVm, dS_dVa data ordered in the CscTuple format to match the indices of Ybus
     """
     n: int = len(Yp) - 1
     Ibus: CxVec = np.zeros(n, dtype=complex128)
@@ -234,31 +235,28 @@ def dSbus_dV_with_I0_zip_numba_sparse_csc(Yx: CxVec, Yp: IntVec, Yi: IntVec,
     return dS_dVm_x, dS_dVa_x
 
 
-def dSbus_dV_csc(Ybus: csc_matrix, V: CxVec, Vm) -> Tuple[CxCSC, CxCSC]:
+def dSbus_dV_csc(Ybus: csc_matrix, V: CxVec, Vm) -> Tuple[CxCscTuple, CxCscTuple]:
     """
     Call the numba sparse constructor of the derivatives
-    :param Ybus: Ybus in CSC format
+    :param Ybus: Ybus in CscTuple format
     :param V: Voltages vector
     :param Vm: Voltages modules
-    :return: dS_dVm, dS_dVa in CSC format
+    :return: dS_dVm, dS_dVa in CscTuple format
     """
     # compute the derivatives' data fast
     dS_dVm_x, dS_dVa_x = dSbus_dV_numba_sparse_csc(Ybus.data, Ybus.indptr, Ybus.indices, V, Vm)
 
-    dS_dVm = CxCSC(Ybus.shape[0], Ybus.shape[1], len(dS_dVm_x), False)
-    dS_dVm.set(Ybus.indices, Ybus.indptr, dS_dVm_x)
+    dS_dVm: CxCscTuple = (int(Ybus.shape[0]), int(Ybus.shape[1]), Ybus.indices, Ybus.indptr, dS_dVm_x)
+    dS_dVa: CxCscTuple = (int(Ybus.shape[0]), int(Ybus.shape[1]), Ybus.indices, Ybus.indptr, dS_dVa_x)
 
-    dS_dVa = CxCSC(Ybus.shape[0], Ybus.shape[1], len(dS_dVa_x), False)
-    dS_dVa.set(Ybus.indices, Ybus.indptr, dS_dVa_x)
-
-    # generate sparse CSC matrices with computed data and return them
+    # generate sparse CscTuple matrices with computed data and return them
     return dS_dVm, dS_dVa
 
 
 # ----------------------------------------------------------------------------------------------------------------------
 
 
-@njit()
+@njit(cache=True)
 def map_coordinates_numba(nrows, ncols, indptr, indices, F, T):
     """
 
@@ -284,8 +282,8 @@ def map_coordinates_numba(nrows, ncols, indptr, indices, F, T):
     return idx_f, idx_t
 
 
-@njit()
-def dSbr_dm_csc(nbus, u_cbr_m, F_cbr, T_cbr, yff_cbr, yft_cbr, ytf_cbr, ytt_cbr, V, tap, tap_modules) -> CxCSC:
+@njit(cache=True)
+def dSbr_dm_csc(nbus, u_cbr_m, F_cbr, T_cbr, yff_cbr, yft_cbr, ytf_cbr, ytt_cbr, V, tap, tap_modules) -> CxCscTuple:
     """
     Derivative of the controllable branch power flows (and hence bus balance) w.r.t. m
     :param nbus: number of buses
@@ -304,7 +302,6 @@ def dSbr_dm_csc(nbus, u_cbr_m, F_cbr, T_cbr, yff_cbr, yft_cbr, ytf_cbr, ytt_cbr,
 
     max_nnz = len(yff_cbr) * 2
     n_cbr_m = len(u_cbr_m)
-    mat = CxCSC(nbus, n_cbr_m, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.complex128)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -343,13 +340,11 @@ def dSbr_dm_csc(nbus, u_cbr_m, F_cbr, T_cbr, yff_cbr, yft_cbr, ytf_cbr, ytt_cbr,
         nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return cx_triplets_to_csc(nbus, n_cbr_m, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dSbr_dtau_csc(nbus, u_cbr_tau, F_cbr, T_cbr, yff_cbr, yft_cbr, ytf_cbr, ytt_cbr, V, tap, tap_modules) -> CxCSC:
+@njit(cache=True)
+def dSbr_dtau_csc(nbus, u_cbr_tau, F_cbr, T_cbr, yff_cbr, yft_cbr, ytf_cbr, ytt_cbr, V, tap, tap_modules) -> CxCscTuple:
     """
     Derivative of the controllable branch power flows (and hence bus balance) w.r.t. tau
     :param nbus: number of buses
@@ -368,7 +363,6 @@ def dSbr_dtau_csc(nbus, u_cbr_tau, F_cbr, T_cbr, yff_cbr, yft_cbr, ytf_cbr, ytt_
 
     max_nnz = len(yff_cbr) * 2
     n_cbr_tau = len(u_cbr_tau)
-    mat = CxCSC(nbus, n_cbr_tau, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.complex128)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -403,28 +397,22 @@ def dSbr_dtau_csc(nbus, u_cbr_tau, F_cbr, T_cbr, yff_cbr, yft_cbr, ytf_cbr, ytt_
         nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return cx_triplets_to_csc(nbus, n_cbr_tau, Ti, Tj, Tx, nnz)
 
 
 # ------------------------
 
-@njit()
-def csc_add_wrapper(A: CxCSC, B: CxCSC, alpha: float = 1.0, beta: float = 1.0) -> CxCSC:
+@njit(cache=True)
+def csc_add_wrapper(A: CxCscTuple, B: CxCscTuple, alpha: float = 1.0, beta: float = 1.0) -> CxCscTuple:
     """
-    Wrapper for csc_add_ff
+    Wrapper for csc_add_cx
     :param A: matrix A
     :param B: matrix B
     :param alpha: scalar alpha
     :param beta: scalar beta
     :return: matrix C = A * alpha + B * beta
     """
-    Cm, Cn, Cp, Ci, Cx = csc_add_ff_comp(A.shape[0], A.shape[1], A.indptr, A.indices, A.data,
-                                         B.shape[0], B.shape[1], B.indptr, B.indices, B.data, 1.0, 1.0)
-
-    my_csc = CxCSC(Cm, Cn, len(Cx), False)
-    return my_csc.set(Ci, Cp, Cx)
+    return csc_add_cx(A, B, complex(alpha), complex(beta))
 
 
 @njit(cache=True)
@@ -517,8 +505,8 @@ def csc_scatter_f_comp(Ap, Ai, Ax, j, beta, w, x, mark, Ci, nz):
     return nz
 
 
-@njit()
-def dSf_dV_numba(Yf_nrows, Yf_ncols, Yf_indices, Yf_indptr, Yf_data, V, F, T) -> Tuple[CxCSC, CxCSC]:
+@njit(cache=True)
+def dSf_dV_numba(Yf_nrows, Yf_ncols, Yf_indices, Yf_indptr, Yf_data, V, F, T) -> Tuple[CxCscTuple, CxCscTuple]:
     """
 
     :param Yf_nrows:
@@ -540,13 +528,8 @@ def dSf_dV_numba(Yf_nrows, Yf_ncols, Yf_indices, Yf_indptr, Yf_data, V, F, T) ->
                                          T=T)
     Yf_nnz = len(Yf_data)
 
-    dSf_dVm = CxCSC(Yf_nrows, Yf_ncols, Yf_nnz, False)
-    dSf_dVm.indptr = Yf_indptr
-    dSf_dVm.indices = Yf_indices
-
-    dSf_dVa = CxCSC(Yf_nrows, Yf_ncols, Yf_nnz, False)
-    dSf_dVa.indptr = Yf_indptr
-    dSf_dVa.indices = Yf_indices
+    dSf_dVm_data = np.empty(Yf_nnz, dtype=np.complex128)
+    dSf_dVa_data = np.empty(Yf_nnz, dtype=np.complex128)
 
     for k in range(Yf_nrows):  # number of Branches (rows), actually k is the branch index
         f = F[k]
@@ -560,16 +543,16 @@ def dSf_dV_numba(Yf_nrows, Yf_ncols, Yf_indices, Yf_indptr, Yf_data, V, F, T) ->
         th_t = np.angle(V[t])
         ea = np.exp((th_f - th_t) * 1j)
 
-        dSf_dVm.data[kf] = 2 * Vm_f * np.conj(Yf_data[kf]) + Vm_t * np.conj(Yf_data[kt]) * ea
-        dSf_dVm.data[kt] = Vm_f * np.conj(Yf_data[kt]) * ea
-        dSf_dVa.data[kf] = Vm_f * Vm_t * np.conj(Yf_data[kt]) * ea * 1j
-        dSf_dVa.data[kt] = -dSf_dVa.data[kf]
+        dSf_dVm_data[kf] = 2 * Vm_f * np.conj(Yf_data[kf]) + Vm_t * np.conj(Yf_data[kt]) * ea
+        dSf_dVm_data[kt] = Vm_f * np.conj(Yf_data[kt]) * ea
+        dSf_dVa_data[kf] = Vm_f * Vm_t * np.conj(Yf_data[kt]) * ea * 1j
+        dSf_dVa_data[kt] = -dSf_dVa_data[kf]
 
-    return dSf_dVm, dSf_dVa
+    return (Yf_nrows, Yf_ncols, Yf_indices, Yf_indptr, dSf_dVm_data), (Yf_nrows, Yf_ncols, Yf_indices, Yf_indptr, dSf_dVa_data)
 
 
-@njit()
-def dSt_dV_numba(Yt_nrows, Yt_ncols, Yt_indices, Yt_indptr, Yt_data, V, F, T) -> Tuple[CxCSC, CxCSC]:
+@njit(cache=True)
+def dSt_dV_numba(Yt_nrows, Yt_ncols, Yt_indices, Yt_indptr, Yt_data, V, F, T) -> Tuple[CxCscTuple, CxCscTuple]:
     """
 
     :param Yt_nrows:
@@ -591,13 +574,8 @@ def dSt_dV_numba(Yt_nrows, Yt_ncols, Yt_indices, Yt_indptr, Yt_data, V, F, T) ->
                                          T=T)
     Yt_nnz = len(Yt_data)
 
-    dSt_dVm = CxCSC(Yt_nrows, Yt_ncols, Yt_nnz, False)
-    dSt_dVm.indptr = Yt_indptr
-    dSt_dVm.indices = Yt_indices
-
-    dSt_dVa = CxCSC(Yt_nrows, Yt_ncols, Yt_nnz, False)
-    dSt_dVa.indptr = Yt_indptr
-    dSt_dVa.indices = Yt_indices
+    dSt_dVm_data = np.empty(Yt_nnz, dtype=np.complex128)
+    dSt_dVa_data = np.empty(Yt_nnz, dtype=np.complex128)
 
     for k in range(Yt_nrows):  # number of Branches (rows), actually k is the branch index
         f = F[k]
@@ -611,15 +589,15 @@ def dSt_dV_numba(Yt_nrows, Yt_ncols, Yt_indices, Yt_indptr, Yt_data, V, F, T) ->
         th_t = np.angle(V[t])
         ea = np.exp((th_t - th_f) * 1j)
 
-        dSt_dVm.data[kf] = Vm_t * np.conj(Yt_data[kf]) * ea
-        dSt_dVm.data[kt] = 2 * Vm_t * np.conj(Yt_data[kt]) + Vm_f * np.conj(Yt_data[kf]) * ea
-        dSt_dVa.data[kf] = - Vm_f * Vm_t * np.conj(Yt_data[kf]) * ea * 1j
-        dSt_dVa.data[kt] = - dSt_dVa.data[kf]
+        dSt_dVm_data[kf] = Vm_t * np.conj(Yt_data[kf]) * ea
+        dSt_dVm_data[kt] = 2 * Vm_t * np.conj(Yt_data[kt]) + Vm_f * np.conj(Yt_data[kf]) * ea
+        dSt_dVa_data[kf] = - Vm_f * Vm_t * np.conj(Yt_data[kf]) * ea * 1j
+        dSt_dVa_data[kt] = - dSt_dVa_data[kf]
 
-    return dSt_dVm, dSt_dVa
+    return (Yt_nrows, Yt_ncols, Yt_indices, Yt_indptr, dSt_dVm_data), (Yt_nrows, Yt_ncols, Yt_indices, Yt_indptr, dSt_dVa_data)
 
 
-def dSf_dV_csc(Yf, V, F, T) -> Tuple[CxCSC, CxCSC]:
+def dSf_dV_csc(Yf, V, F, T) -> Tuple[CxCscTuple, CxCscTuple]:
     """
     Flow "from" derivative w.r.t the voltage
     :param Yf:
@@ -641,7 +619,7 @@ def dSf_dV_csc(Yf, V, F, T) -> Tuple[CxCSC, CxCSC]:
     return dSf_dVm, dSf_dVa
 
 
-def dSt_dV_csc(Yt, V, F, T) -> Tuple[CxCSC, CxCSC]:
+def dSt_dV_csc(Yt, V, F, T) -> Tuple[CxCscTuple, CxCscTuple]:
     """
     Flow "to" derivative w.r.t the voltage
     :param Yt:
@@ -663,8 +641,8 @@ def dSt_dV_csc(Yt, V, F, T) -> Tuple[CxCSC, CxCSC]:
     return dSt_dVm, dSt_dVa
 
 
-@njit()
-def dSf_dVm_csc(nbus, br_indices, bus_indices, yff, yft, Vm, Va, F, T) -> CxCSC:
+@njit(cache=True)
+def dSf_dVm_csc(nbus, br_indices, bus_indices, yff, yft, Vm, Va, F, T) -> CxCscTuple:
     """
     dSf_dVm[br_indices, bus_indices]
     checked agins matpower derivatives
@@ -681,7 +659,6 @@ def dSf_dVm_csc(nbus, br_indices, bus_indices, yff, yft, Vm, Va, F, T) -> CxCSC:
     n_row = len(br_indices)
     n_cols = len(bus_indices)
     max_nnz = len(yff) * 2
-    mat = CxCSC(n_row, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.complex128)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -716,13 +693,11 @@ def dSf_dVm_csc(nbus, br_indices, bus_indices, yff, yft, Vm, Va, F, T) -> CxCSC:
             nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return cx_triplets_to_csc(n_row, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dPfdp_dVm_csc(nbus, br_indices, bus_indices, yff, yft, kdp, V, F, T) -> CSC:
+@njit(cache=True)
+def dPfdp_dVm_csc(nbus, br_indices, bus_indices, yff, yft, kdp, V, F, T) -> CscTuple:
     """
     dSf_dVm[br_indices, bus_indices]
     checked agins matpower derivatives
@@ -747,7 +722,6 @@ def dPfdp_dVm_csc(nbus, br_indices, bus_indices, yff, yft, kdp, V, F, T) -> CSC:
     n_row = len(br_indices)
     n_cols = len(bus_indices)
     max_nnz = len(yff) * 2
-    mat = CSC(n_row, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -784,13 +758,11 @@ def dPfdp_dVm_csc(nbus, br_indices, bus_indices, yff, yft, kdp, V, F, T) -> CSC:
             nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return triplets_to_csc(n_row, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dSf_dVa_csc(nbus, br_indices, bus_indices, yft, V, F, T) -> CxCSC:
+@njit(cache=True)
+def dSf_dVa_csc(nbus, br_indices, bus_indices, yft, V, F, T) -> CxCscTuple:
     """
 
     :param nbus: number of buses
@@ -805,7 +777,6 @@ def dSf_dVa_csc(nbus, br_indices, bus_indices, yft, V, F, T) -> CxCSC:
     n_row = len(br_indices)
     n_cols = len(bus_indices)
     max_nnz = len(yft) * 2
-    mat = CxCSC(n_row, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.complex128)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -847,13 +818,11 @@ def dSf_dVa_csc(nbus, br_indices, bus_indices, yft, V, F, T) -> CxCSC:
             pass
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return cx_triplets_to_csc(n_row, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dSt_dVm_csc(nbus, br_indices, bus_indices, ytt, ytf, Vm, Va, F, T) -> CxCSC:
+@njit(cache=True)
+def dSt_dVm_csc(nbus, br_indices, bus_indices, ytt, ytf, Vm, Va, F, T) -> CxCscTuple:
     """
 
     :param nbus
@@ -870,7 +839,6 @@ def dSt_dVm_csc(nbus, br_indices, bus_indices, ytt, ytf, Vm, Va, F, T) -> CxCSC:
     n_row = len(br_indices)
     n_cols = len(bus_indices)
     max_nnz = len(ytt) * 2
-    mat = CxCSC(n_row, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.complex128)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -905,13 +873,11 @@ def dSt_dVm_csc(nbus, br_indices, bus_indices, ytt, ytf, Vm, Va, F, T) -> CxCSC:
             nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return cx_triplets_to_csc(n_row, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dSt_dVa_csc(nbus, br_indices, bus_indices, ytf, V, F, T) -> CxCSC:
+@njit(cache=True)
+def dSt_dVa_csc(nbus, br_indices, bus_indices, ytf, V, F, T) -> CxCscTuple:
     """
 
     :param nbus
@@ -926,7 +892,6 @@ def dSt_dVa_csc(nbus, br_indices, bus_indices, ytf, V, F, T) -> CxCSC:
     n_row = len(br_indices)
     n_cols = len(bus_indices)
     max_nnz = len(ytf) * 2
-    mat = CxCSC(n_row, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.complex128)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -964,18 +929,16 @@ def dSt_dVa_csc(nbus, br_indices, bus_indices, ytf, V, F, T) -> CxCSC:
                 nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return cx_triplets_to_csc(n_row, n_cols, Ti, Tj, Tx, nnz)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
 
 
-@njit()
+@njit(cache=True)
 def derivatives_tau_csc_numba(nbus, nbr, iPxsh,
                               F: IntVec, T: IntVec,
-                              Ys: CxVec, kconv, tap, V) -> Tuple[CxCSC, CxCSC, CxCSC]:
+                              Ys: CxVec, kconv, tap, V) -> Tuple[CxCscTuple, CxCscTuple, CxCscTuple]:
     """
     This function computes the derivatives of Sbus, Sf and St w.r.t. the tap angle (tau)
     - dSbus_dPfsh, dSf_dPfsh, dSt_dPfsh -> if iPxsh=iPfsh
@@ -996,23 +959,9 @@ def derivatives_tau_csc_numba(nbus, nbr, iPxsh,
     """
     ndev = len(iPxsh)
 
-    # dSbus_dPxsh = lil_matrix((nb, ndev), dtype=complex)
-    dSbus_dsh = CxCSC(nbus, ndev, ndev * 2, False)
-    # dSbus_dsh_data = np.empty(ndev * 2, dtype=np.complex128)
-    # dSbus_dsh_indices = np.empty(ndev * 2, dtype=np.int32)
-    # dSbus_dsh_indptr = np.empty(ndev + 1, dtype=np.int32)
-
-    # dSf_dsh = lil_matrix((nl, ndev), dtype=complex)
-    dSf_dsh = CxCSC(nbr, ndev, ndev, False)
-    # dSf_dsh_data = np.empty(ndev, dtype=np.complex128)
-    # dSf_dsh_indices = np.empty(ndev, dtype=np.int32)
-    # dSf_dsh_indptr = np.empty(ndev + 1, dtype=np.int32)
-
-    # dSt_dsh = lil_matrix((nl, ndev), dtype=complex)
-    dSt_dsh = CxCSC(nbr, ndev, ndev, False)
-    # dSt_dsh_data = np.empty(ndev, dtype=np.complex128)
-    # dSt_dsh_indices = np.empty(ndev, dtype=np.int32)
-    # dSt_dsh_indptr = np.empty(ndev + 1, dtype=np.int32)
+    _, _, dSbus_indices, dSbus_indptr, dSbus_data = cx_csc_empty(nbus, ndev, ndev * 2, False)
+    _, _, dSf_indices, dSf_indptr, dSf_data = cx_csc_empty(nbr, ndev, ndev, False)
+    _, _, dSt_indices, dSt_indptr, dSt_data = cx_csc_empty(nbr, ndev, ndev, False)
 
     for k, idx in enumerate(iPxsh):
         f = F[idx]
@@ -1026,37 +975,35 @@ def derivatives_tau_csc_numba(nbus, nbr, iPxsh,
         val_f = V[f] * np.conj(yft_dsh * V[t])
         val_t = V[t] * np.conj(ytf_dsh * V[f])
 
-        # dSbus_dPxsh[f, k] = val_f
-        # dSbus_dPxsh[t, k] = val_t
-        dSbus_dsh.data[2 * k] = val_f
-        dSbus_dsh.data[2 * k + 1] = val_t
-        dSbus_dsh.indices[2 * k] = f
-        dSbus_dsh.indices[2 * k + 1] = t
-        dSbus_dsh.indptr[k] = 2 * k
+        dSbus_data[2 * k] = val_f
+        dSbus_data[2 * k + 1] = val_t
+        dSbus_indices[2 * k] = f
+        dSbus_indices[2 * k + 1] = t
+        dSbus_indptr[k] = 2 * k
 
-        # Partials of Sf w.r.t. Ɵ shift (makes sense that this is ∂Sbus/∂Pxsh assigned to the "from" bus)
-        # dSf_dshx2[idx, k] = val_f
-        dSf_dsh.data[k] = val_f
-        dSf_dsh.indices[k] = idx
-        dSf_dsh.indptr[k] = k
+        dSf_data[k] = val_f
+        dSf_indices[k] = idx
+        dSf_indptr[k] = k
 
-        # Partials of St w.r.t. Ɵ shift (makes sense that this is ∂Sbus/∂Pxsh assigned to the "to" bus)
-        # dSt_dshx2[idx, k] = val_t
-        dSt_dsh.data[k] = val_t
-        dSt_dsh.indices[k] = idx
-        dSt_dsh.indptr[k] = k
+        dSt_data[k] = val_t
+        dSt_indices[k] = idx
+        dSt_indptr[k] = k
 
-    dSbus_dsh.indptr[ndev] = ndev * 2
-    dSf_dsh.indptr[ndev] = ndev
-    dSt_dsh.indptr[ndev] = ndev
+    dSbus_indptr[ndev] = ndev * 2
+    dSf_indptr[ndev] = ndev
+    dSt_indptr[ndev] = ndev
 
-    return dSbus_dsh, dSf_dsh, dSt_dsh
+    return (
+        (nbus, ndev, dSbus_indices, dSbus_indptr, dSbus_data),
+        (nbr, ndev, dSf_indices, dSf_indptr, dSf_data),
+        (nbr, ndev, dSt_indices, dSt_indptr, dSt_data),
+    )
 
 
 # original one
-@njit()
+@njit(cache=True)
 def dSbus_dtau_csc(nbus, bus_indices, tau_indices, F: IntVec, T: IntVec, Ys: CxVec,
-                   tap: CxVec, V: CxVec) -> CxCSC:
+                   tap: CxVec, V: CxVec) -> CxCscTuple:
     """
     This function computes the derivatives of Sbus, Sf and St w.r.t. the tap angle (tau)
     - dSbus_dPfsh, dSf_dPfsh, dSt_dPfsh -> if iPxsh=iPfsh
@@ -1075,7 +1022,6 @@ def dSbus_dtau_csc(nbus, bus_indices, tau_indices, F: IntVec, T: IntVec, Ys: CxV
     n_cols = len(tau_indices)
     n_rows = len(bus_indices)
     max_nnz = len(tau_indices) * 2
-    mat = CxCSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.complex128)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1107,13 +1053,11 @@ def dSbus_dtau_csc(nbus, bus_indices, tau_indices, F: IntVec, T: IntVec, Ys: CxV
             nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return cx_triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dSf_dtau_csc(nbr, sf_indices, tau_indices, F: IntVec, T: IntVec, Ys: CxVec, tap: CxVec, V: CxVec) -> CxCSC:
+@njit(cache=True)
+def dSf_dtau_csc(nbr, sf_indices, tau_indices, F: IntVec, T: IntVec, Ys: CxVec, tap: CxVec, V: CxVec) -> CxCscTuple:
     """
     This function computes the derivatives of Sbus, Sf and St w.r.t. the tap angle (tau)
     - dSbus_dPfsh, dSf_dPfsh, dSt_dPfsh -> if iPxsh=iPfsh
@@ -1132,7 +1076,6 @@ def dSf_dtau_csc(nbr, sf_indices, tau_indices, F: IntVec, T: IntVec, Ys: CxVec, 
     n_cols = len(tau_indices)
     n_rows = len(sf_indices)
     max_nnz = len(tau_indices)
-    mat = CxCSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.complex128)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1156,13 +1099,11 @@ def dSf_dtau_csc(nbr, sf_indices, tau_indices, F: IntVec, T: IntVec, Ys: CxVec, 
             nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return cx_triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dSt_dtau_csc(nbr, st_indices, tau_indices, F: IntVec, T: IntVec, Ys: CxVec, tap: CxVec, V: CxVec) -> CxCSC:
+@njit(cache=True)
+def dSt_dtau_csc(nbr, st_indices, tau_indices, F: IntVec, T: IntVec, Ys: CxVec, tap: CxVec, V: CxVec) -> CxCscTuple:
     """
     This function computes the derivatives of Sbus, Sf and St w.r.t. the tap angle (tau)
     - dSbus_dPfsh, dSf_dPfsh, dSt_dPfsh -> if iPxsh=iPfsh
@@ -1183,7 +1124,6 @@ def dSt_dtau_csc(nbr, st_indices, tau_indices, F: IntVec, T: IntVec, Ys: CxVec, 
     n_cols = len(tau_indices)
     n_rows = len(st_indices)
     max_nnz = len(tau_indices)
-    mat = CxCSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.complex128)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1206,14 +1146,12 @@ def dSt_dtau_csc(nbr, st_indices, tau_indices, F: IntVec, T: IntVec, Ys: CxVec, 
             nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return cx_triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
+@njit(cache=True)
 def derivatives_ma_csc_numba(nbus, nbr, iXxma, F, T, Ys, kconv, tap, tap_module, Bc, Beq, V) -> Tuple[
-    CxCSC, CxCSC, CxCSC]:
+    CxCscTuple, CxCscTuple, CxCscTuple]:
     """
     Useful for the calculation of
     - dSbus_dQfma, dSf_dQfma, dSt_dQfma  -> wih iXxma=iQfma
@@ -1235,26 +1173,11 @@ def derivatives_ma_csc_numba(nbus, nbr, iXxma, F, T, Ys, kconv, tap, tap_module,
 
     :return: dSbus_dma, dSf_dma, dSt_dma
     """
-    # Declare the derivative
     ndev = len(iXxma)
 
-    # dSbus_dma = lil_matrix((nb, ndev), dtype=complex)
-    dSbus_dma = CxCSC(nbus, ndev, ndev * 2, False)
-    # dSbus_dma_data = np.empty(ndev2, dtype=np.complex128)
-    # dSbus_dma_indices = np.empty(ndev2, dtype=np.int32)
-    # dSbus_dma_indptr = np.empty(ndev + 1, dtype=np.int32)
-
-    # dSf_dma = lil_matrix((nl, ndev), dtype=complex)
-    dSf_dma = CxCSC(nbr, ndev, ndev, False)
-    # dSf_dma_data = np.empty(ndev, dtype=np.complex128)
-    # dSf_dma_indices = np.empty(ndev, dtype=np.int32)
-    # dSf_dma_indptr = np.empty(ndev + 1, dtype=np.int32)
-
-    # dSt_dma = lil_matrix((nl, ndev), dtype=complex)
-    dSt_dma = CxCSC(nbr, ndev, ndev, False)
-    # dSt_dma_data = np.empty(ndev, dtype=np.complex128)
-    # dSt_dma_indices = np.empty(ndev, dtype=np.int32)
-    # dSt_dma_indptr = np.empty(ndev + 1, dtype=np.int32)
+    _, _, dSbus_indices, dSbus_indptr, dSbus_data = cx_csc_empty(nbus, ndev, ndev * 2, False)
+    _, _, dSf_indices, dSf_indptr, dSf_data = cx_csc_empty(nbr, ndev, ndev, False)
+    _, _, dSt_indices, dSt_indptr, dSt_data = cx_csc_empty(nbr, ndev, ndev, False)
 
     for k, idx in enumerate(iXxma):
         f = F[idx]
@@ -1270,36 +1193,35 @@ def derivatives_ma_csc_numba(nbus, nbr, iXxma, F, T, Ys, kconv, tap, tap_module,
         val_f = V[f] * np.conj(dyff_dma * V[f] + dyft_dma * V[t])
         val_t = V[t] * np.conj(dytf_dma * V[f])
 
-        # Partials of S w.r.t.ma
-        # dSbus_dma[f, k] = val_f
-        # dSbus_dma[t, k] = val_t
-        dSbus_dma.data[2 * k] = val_f
-        dSbus_dma.indices[2 * k] = f
-        dSbus_dma.data[2 * k + 1] = val_t
-        dSbus_dma.indices[2 * k + 1] = t
-        dSbus_dma.indptr[k] = 2 * k
+        dSbus_data[2 * k] = val_f
+        dSbus_indices[2 * k] = f
+        dSbus_data[2 * k + 1] = val_t
+        dSbus_indices[2 * k + 1] = t
+        dSbus_indptr[k] = 2 * k
 
-        # dSf_dma[idx, k] = val_f
-        dSf_dma.data[k] = val_f
-        dSf_dma.indices[k] = idx
-        dSf_dma.indptr[k] = k
+        dSf_data[k] = val_f
+        dSf_indices[k] = idx
+        dSf_indptr[k] = k
 
-        # dSt_dma[idx, k] = val_f
-        dSt_dma.data[k] = val_t
-        dSt_dma.indices[k] = idx
-        dSt_dma.indptr[k] = k
+        dSt_data[k] = val_t
+        dSt_indices[k] = idx
+        dSt_indptr[k] = k
 
-    dSbus_dma.indptr[ndev] = ndev * 2
-    dSf_dma.indptr[ndev] = ndev
-    dSt_dma.indptr[ndev] = ndev
+    dSbus_indptr[ndev] = ndev * 2
+    dSf_indptr[ndev] = ndev
+    dSt_indptr[ndev] = ndev
 
-    return dSbus_dma, dSf_dma, dSt_dma
+    return (
+        (nbus, ndev, dSbus_indices, dSbus_indptr, dSbus_data),
+        (nbr, ndev, dSf_indices, dSf_indptr, dSf_data),
+        (nbr, ndev, dSt_indices, dSt_indptr, dSt_data),
+    )
 
 
 # original one
-@njit()
+@njit(cache=True)
 def dSbus_dm_csc(nbus, bus_indices, m_indices, F: IntVec, T: IntVec, Ys: CxVec, Bc: Vec,
-                 tap: CxVec, tap_module: Vec, V: CxVec) -> CxCSC:
+                 tap: CxVec, tap_module: Vec, V: CxVec) -> CxCscTuple:
     """
 
     :param nbus:
@@ -1317,7 +1239,6 @@ def dSbus_dm_csc(nbus, bus_indices, m_indices, F: IntVec, T: IntVec, Ys: CxVec, 
     n_cols = len(m_indices)
     n_rows = len(bus_indices)
     max_nnz = len(m_indices) * 2
-    mat = CxCSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.complex128)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1351,14 +1272,12 @@ def dSbus_dm_csc(nbus, bus_indices, m_indices, F: IntVec, T: IntVec, Ys: CxVec, 
             nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return cx_triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
+@njit(cache=True)
 def dSf_dm_csc(nbr, sf_indices, m_indices, F: IntVec, T: IntVec, Ys: CxVec, Bc: Vec,
-               tap: CxVec, tap_module: Vec, V: CxVec) -> CxCSC:
+               tap: CxVec, tap_module: Vec, V: CxVec) -> CxCscTuple:
     """
     This function computes the derivatives of Sbus, Sf and St w.r.t. the tap angle (tau)
     - dSbus_dPfsh, dSf_dPfsh, dSt_dPfsh -> if iPxsh=iPfsh
@@ -1380,7 +1299,6 @@ def dSf_dm_csc(nbr, sf_indices, m_indices, F: IntVec, T: IntVec, Ys: CxVec, Bc: 
     n_cols = len(m_indices)
     n_rows = len(sf_indices)
     max_nnz = len(m_indices)
-    mat = CxCSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.complex128)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1406,14 +1324,12 @@ def dSf_dm_csc(nbr, sf_indices, m_indices, F: IntVec, T: IntVec, Ys: CxVec, Bc: 
             nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return cx_triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
+@njit(cache=True)
 def dSt_dm_csc(nbr, st_indices, m_indices, F: IntVec, T: IntVec, Ys: CxVec,
-               tap: CxVec, tap_module: Vec, V: CxVec) -> CxCSC:
+               tap: CxVec, tap_module: Vec, V: CxVec) -> CxCscTuple:
     """
     This function computes the derivatives of Sbus, Sf and St w.r.t. the tap angle (tau)
     - dSbus_dPfsh, dSf_dPfsh, dSt_dPfsh -> if iPxsh=iPfsh
@@ -1436,7 +1352,6 @@ def dSt_dm_csc(nbr, st_indices, m_indices, F: IntVec, T: IntVec, Ys: CxVec,
     n_cols = len(m_indices)
     n_rows = len(st_indices)
     max_nnz = len(m_indices)
-    mat = CxCSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.complex128)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1458,12 +1373,10 @@ def dSt_dm_csc(nbr, st_indices, m_indices, F: IntVec, T: IntVec, Ys: CxVec,
             nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return cx_triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
+@njit(cache=True)
 def derivatives_Beq_csc_numba(nbus, nbr, iBeqx, F, V, tap_module, kconv):
     """
     Compute the derivatives of:
@@ -1485,9 +1398,9 @@ def derivatives_Beq_csc_numba(nbus, nbr, iBeqx, F, V, tap_module, kconv):
 
     ndev = len(iBeqx)
 
-    dSbus_dBeq = CxCSC(nbus, ndev, ndev, False)
-    dSf_dBeq = CxCSC(nbr, ndev, ndev, False)
-    dSt_dBeq = CxCSC(nbr, ndev, 0, True)
+    _, _, dSbus_indices, dSbus_indptr, dSbus_data = cx_csc_empty(nbus, ndev, ndev, False)
+    _, _, dSf_indices, dSf_indptr, dSf_data = cx_csc_empty(nbr, ndev, ndev, False)
+    dSt_dBeq = cx_csc_zeros(nbr, ndev)
 
     for k, idx in enumerate(iBeqx):
         # k: 0, 1, 2, 3, 4, ...
@@ -1501,32 +1414,26 @@ def derivatives_Beq_csc_numba(nbus, nbr, iBeqx, F, V, tap_module, kconv):
         # Partials of S w.r.t.Beq
         val_f = V[f] * np.conj(dyff_dBeq * V[f])
 
-        # dSbus_dBeqx[f, k] = val_f
-        dSbus_dBeq.data[k] = val_f
-        dSbus_dBeq.indices[k] = f
-        dSbus_dBeq.indptr[k] = k
+        dSbus_data[k] = val_f
+        dSbus_indices[k] = f
+        dSbus_indptr[k] = k
 
-        # dSbus_dBeqx[t, k] = val_t
-        # (no need to store this one)
+        dSf_data[k] = val_f
+        dSf_indices[k] = idx
+        dSf_indptr[k] = k
 
-        # Partials of Sf w.r.t.Beq
-        # dSf_dBeqx[idx, k] = val_f
-        dSf_dBeq.data[k] = val_f
-        dSf_dBeq.indices[k] = idx
-        dSf_dBeq.indptr[k] = k
+    dSbus_indptr[ndev] = ndev
+    dSf_indptr[ndev] = ndev
 
-        # Partials of St w.r.t.Beq
-        # dSt_dBeqx[idx, k] = val_t
-        # (no need to store this one)
-
-    dSbus_dBeq.indptr[ndev] = ndev
-    dSf_dBeq.indptr[ndev] = ndev
-
-    return dSbus_dBeq, dSf_dBeq, dSt_dBeq
+    return (
+        (nbus, ndev, dSbus_indices, dSbus_indptr, dSbus_data),
+        (nbr, ndev, dSf_indices, dSf_indptr, dSf_data),
+        dSt_dBeq,
+    )
 
 
-@njit()
-def dSbus_dbeq_csc(nbus, bus_indices, beq_indices, F: IntVec, kconv: Vec, tap_module: Vec, V: CxVec) -> CxCSC:
+@njit(cache=True)
+def dSbus_dbeq_csc(nbus, bus_indices, beq_indices, F: IntVec, kconv: Vec, tap_module: Vec, V: CxVec) -> CxCscTuple:
     """
 
     :param nbus:
@@ -1541,7 +1448,6 @@ def dSbus_dbeq_csc(nbus, bus_indices, beq_indices, F: IntVec, kconv: Vec, tap_mo
     n_cols = len(beq_indices)
     n_rows = len(bus_indices)
     max_nnz = len(beq_indices)
-    mat = CxCSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.complex128)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1573,13 +1479,11 @@ def dSbus_dbeq_csc(nbus, bus_indices, beq_indices, F: IntVec, kconv: Vec, tap_mo
         # to side: it is zero
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return cx_triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dSf_dbeq_csc(nbr, sf_indices, beq_indices, F: IntVec, kconv: Vec, tap_module: Vec, V: CxVec) -> CxCSC:
+@njit(cache=True)
+def dSf_dbeq_csc(nbr, sf_indices, beq_indices, F: IntVec, kconv: Vec, tap_module: Vec, V: CxVec) -> CxCscTuple:
     """
     This function computes the derivatives of Sbus, Sf and St w.r.t. the tap angle (tau)
     - dSbus_dPfsh, dSf_dPfsh, dSt_dPfsh -> if iPxsh=iPfsh
@@ -1597,7 +1501,6 @@ def dSf_dbeq_csc(nbr, sf_indices, beq_indices, F: IntVec, kconv: Vec, tap_module
     n_cols = len(beq_indices)
     n_rows = len(sf_indices)
     max_nnz = len(beq_indices)
-    mat = CxCSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.complex128)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1619,13 +1522,11 @@ def dSf_dbeq_csc(nbr, sf_indices, beq_indices, F: IntVec, kconv: Vec, tap_module
             nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return cx_triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dSt_dbeq_csc(sf_indices, beq_indices) -> CxCSC:
+@njit(cache=True)
+def dSt_dbeq_csc(sf_indices, beq_indices) -> CxCscTuple:
     """
     This function computes the derivatives of Sbus, Sf and St w.r.t. the tap angle (tau)
     - dSbus_dPfsh, dSf_dPfsh, dSt_dPfsh -> if iPxsh=iPfsh
@@ -1639,15 +1540,11 @@ def dSt_dbeq_csc(sf_indices, beq_indices) -> CxCSC:
 
     n_cols = len(beq_indices)
     n_rows = len(sf_indices)
-    mat = CxCSC(n_rows, n_cols, 0, False)
-
-    # the whole thing is zero
-
-    return mat
+    return cx_csc_zeros(n_rows, n_cols)
 
 
-@njit()
-def dLossvsc_dVm_csc(nvsc, nbus, i_u_vm, alpha2, alpha3, Vm, Pt, Qt, T) -> CSC:
+@njit(cache=True)
+def dLossvsc_dVm_csc(nvsc, nbus, i_u_vm, alpha2, alpha3, Vm, Pt, Qt, T) -> CscTuple:
     """
         pq = Pt[ig_plossacdc] * Pt[ig_plossacdc] + Qt[ig_plossacdc] * Qt[ig_plossacdc]
         pq_sqrt = np.sqrt(pq)
@@ -1659,7 +1556,6 @@ def dLossvsc_dVm_csc(nvsc, nbus, i_u_vm, alpha2, alpha3, Vm, Pt, Qt, T) -> CSC:
     n_cols = len(i_u_vm)
     n_rows = nvsc
     max_nnz = nvsc
-    mat = CSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1682,12 +1578,10 @@ def dLossvsc_dVm_csc(nvsc, nbus, i_u_vm, alpha2, alpha3, Vm, Pt, Qt, T) -> CSC:
             nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
+@njit(cache=True)
 def dLosshvdc_dVm_csc(nhvdc: int, nbus: int, i_u_vm: IntVec, Vm: Vec, Pf_hvdc: Vec,
                       hvdc_r: Vec, F_hvdc: IntVec):
     """
@@ -1696,7 +1590,6 @@ def dLosshvdc_dVm_csc(nhvdc: int, nbus: int, i_u_vm: IntVec, Vm: Vec, Pf_hvdc: V
     n_cols = len(i_u_vm)
     n_rows = nhvdc
     max_nnz = nhvdc
-    mat = CSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1718,12 +1611,10 @@ def dLosshvdc_dVm_csc(nhvdc: int, nbus: int, i_u_vm: IntVec, Vm: Vec, Pf_hvdc: V
             nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
+@njit(cache=True)
 def dLosshvdc_dPfhvdc_csc(nhvdc, Vm, hvdc_r, F_hvdc):
     """
     dLosshvdc = rpu * Pf_hvdc / Vm[F_hvdc]**2 - Pf_hvdc - Pt_hvdc
@@ -1731,7 +1622,6 @@ def dLosshvdc_dPfhvdc_csc(nhvdc, Vm, hvdc_r, F_hvdc):
     n_cols = nhvdc
     n_rows = nhvdc
     max_nnz = nhvdc
-    mat = CSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1748,12 +1638,10 @@ def dLosshvdc_dPfhvdc_csc(nhvdc, Vm, hvdc_r, F_hvdc):
         nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
+@njit(cache=True)
 def dLosshvdc_dPthvdc_csc(nhvdc):
     """
     dLosshvdc = rpu * Pf_hvdc / Vm[F_hvdc]**2 - Pf_hvdc - Pt_hvdc
@@ -1761,7 +1649,6 @@ def dLosshvdc_dPthvdc_csc(nhvdc):
     n_cols = nhvdc
     n_rows = nhvdc
     max_nnz = nhvdc
-    mat = CSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1777,12 +1664,10 @@ def dLosshvdc_dPthvdc_csc(nhvdc):
         nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
+@njit(cache=True)
 def dInjhvdc_dPfhvdc_csc(nhvdc):
     """
     dInjhvdc = Pf_hvdc - Pset - droop(Va[f] - Va[t])
@@ -1790,7 +1675,6 @@ def dInjhvdc_dPfhvdc_csc(nhvdc):
     n_cols = nhvdc
     n_rows = nhvdc
     max_nnz = nhvdc
-    mat = CSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1806,25 +1690,22 @@ def dInjhvdc_dPfhvdc_csc(nhvdc):
         nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dLossvsc_dPfvsc_csc(nvsc, u_vsc_pf) -> CSC:
+@njit(cache=True)
+def dLossvsc_dPfvsc_csc(nvsc, u_vsc_pf) -> CscTuple:
     """
-    Compute dLossvsc_dPfvsc in CSC format with column indices aligned to u_vsc_pf.
+    Compute dLossvsc_dPfvsc in CscTuple format with column indices aligned to u_vsc_pf.
 
     :param nvsc: Total number of rows in the matrix (number of VSCs).
     :param u_vsc_pf: Indices to define the column indices for the sparse matrix.
-    :return: Sparse matrix in CSC format.
+    :return: Sparse matrix in CscTuple format.
     """
     n_cols = len(u_vsc_pf)  # Number of columns (length of u_vsc_pf).
     n_rows = nvsc  # Number of rows (equal to nvsc).
     max_nnz = len(u_vsc_pf)  # Maximum number of non-zero entries.
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1839,16 +1720,14 @@ def dLossvsc_dPfvsc_csc(nvsc, u_vsc_pf) -> CSC:
         Tj[nnz] = k  # Column index aligns with u_vsc_pf
         nnz += 1
 
-    # Convert to CSC
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    # Convert to CscTuple
+    return triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dLossvsc_dPtvsc_csc(nvsc, u_vsc_pt, alpha2, alpha3, Vm, Pt, Qt, T_vsc) -> CSC:
+@njit(cache=True)
+def dLossvsc_dPtvsc_csc(nvsc, u_vsc_pt, alpha2, alpha3, Vm, Pt, Qt, T_vsc) -> CscTuple:
     """
-    Compute the sparse matrix for the derivative of loss with respect to Pt in CSC format.
+    Compute the sparse matrix for the derivative of loss with respect to Pt in CscTuple format.
 
     :param nvsc: Number of VSCs (rows of the matrix).
     :param u_vsc_pt: Column indices for the sparse matrix.
@@ -1858,14 +1737,13 @@ def dLossvsc_dPtvsc_csc(nvsc, u_vsc_pt, alpha2, alpha3, Vm, Pt, Qt, T_vsc) -> CS
     :param Pt: Active power flows.
     :param Qt: Reactive power flows.
     :param T_vsc: Indices for VSC buses.
-    :return: Sparse matrix in CSC format.
+    :return: Sparse matrix in CscTuple format.
     """
 
     n_cols = len(u_vsc_pt)  # Number of columns (length of i_u_pt).
     n_rows = nvsc  # Number of rows (equal to nvsc).
     max_nnz = len(u_vsc_pt)  # Maximum number of non-zero entries.
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1884,16 +1762,14 @@ def dLossvsc_dPtvsc_csc(nvsc, u_vsc_pt, alpha2, alpha3, Vm, Pt, Qt, T_vsc) -> CS
         Tj[nnz] = k  # Column index aligns with u_vsc_pf, should be equal to k
         nnz += 1
 
-    # Convert to CSC
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    # Convert to CscTuple
+    return triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dLossvsc_dQtvsc_csc(nvsc, u_vsc_qt, alpha2, alpha3, Vm, Pt, Qt, T_vsc) -> CSC:
+@njit(cache=True)
+def dLossvsc_dQtvsc_csc(nvsc, u_vsc_qt, alpha2, alpha3, Vm, Pt, Qt, T_vsc) -> CscTuple:
     """
-    Compute the sparse matrix for the derivative of loss with respect to Qt in CSC format.
+    Compute the sparse matrix for the derivative of loss with respect to Qt in CscTuple format.
 
     :param nvsc: Number of VSCs (rows of the matrix).
     :param u_vsc_pt: Column indices for the sparse matrix.
@@ -1903,14 +1779,13 @@ def dLossvsc_dQtvsc_csc(nvsc, u_vsc_qt, alpha2, alpha3, Vm, Pt, Qt, T_vsc) -> CS
     :param Pt: Active power flows.
     :param Qt: Reactive power flows.
     :param T_vsc: Indices for VSC buses.
-    :return: Sparse matrix in CSC format.
+    :return: Sparse matrix in CscTuple format.
     """
 
     n_cols = len(u_vsc_qt)  # Number of columns (length of i_u_qt).
     n_rows = nvsc  # Number of rows (equal to nvsc).
     max_nnz = len(u_vsc_qt)  # Maximum number of non-zero entries.
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1929,28 +1804,25 @@ def dLossvsc_dQtvsc_csc(nvsc, u_vsc_qt, alpha2, alpha3, Vm, Pt, Qt, T_vsc) -> CS
         Tj[nnz] = k  # Column index aligns with u_vsc_pf, should be equal to k
         nnz += 1
 
-    # Convert to CSC
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
+    # Convert to CscTuple
+    return triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
-    return mat
-
-@njit()
-def dIvsc_dPfpvsc_csc(k_vsc_has_dc_n, u_vsc_pfp, Vm, Va, Fdcn_vsc) -> CSC:
+@njit(cache=True)
+def dIvsc_dPfpvsc_csc(k_vsc_has_dc_n, u_vsc_pfp, Vm, Va, Fdcn_vsc) -> CscTuple:
     """
-    Compute dIvsc_dPfpvsc in CSC format.
+    Compute dIvsc_dPfpvsc in CscTuple format.
     :param k_vsc_has_dc_n: array of VSC indices with negative poles.
     :param u_vsc_pfp: Column indices for the sparse matrix.
     :param Vm: Voltage magnitudes at buses.
     :param Va: Voltage angles at buses (used for the signed DC voltage Vm*cos(Va)).
     :param Fdcn_vsc: From negative bus indices for VSCs.
-    :return: Sparse matrix in CSC format.
+    :return: Sparse matrix in CscTuple format.
     """
     ndev = len(k_vsc_has_dc_n)
     n_cols = len(u_vsc_pfp)  # Number of columns (length of i_u_pfp).
     n_rows = ndev  # Number of rows (equal to nvsc with negative pole asigned).
     max_nnz = len(u_vsc_pfp)  # Maximum number of non-zero entries.
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -1974,27 +1846,24 @@ def dIvsc_dPfpvsc_csc(k_vsc_has_dc_n, u_vsc_pfp, Vm, Va, Fdcn_vsc) -> CSC:
         else:
             pass
 
-    # Convert to CSC
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
+    # Convert to CscTuple
+    return triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
-    return mat
-
-@njit()
-def dIvsc_dPfnvsc_csc(k_vsc_has_dc_n, u_vsc_pfn, Vm, Va, Fdcp_vsc) -> CSC:
+@njit(cache=True)
+def dIvsc_dPfnvsc_csc(k_vsc_has_dc_n, u_vsc_pfn, Vm, Va, Fdcp_vsc) -> CscTuple:
     """
-    Compute dIvsc_dPfnvsc in CSC format.
+    Compute dIvsc_dPfnvsc in CscTuple format.
     :param k_vsc_has_dc_n: array of VSC indices with negative poles.
     :param u_vsc_pfn: Column indices for the sparse matrix.
     :param Vm: Voltage magnitudes at buses.
     :param Va: Voltage angles at buses (used for the signed DC voltage Vm*cos(Va)).
     :param Fdcp_vsc: From positive bus indices for VSCs.
-    :return: Sparse matrix in CSC format.
+    :return: Sparse matrix in CscTuple format.
     """
     n_cols = len(u_vsc_pfn)  # Number of columns (length of i_u_pfn).
     n_rows = len(k_vsc_has_dc_n)  # Number of rows (equal to nvsc with negative poles connected).
     max_nnz = len(u_vsc_pfn)  # Maximum number of non-zero entries.
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -2016,18 +1885,16 @@ def dIvsc_dPfnvsc_csc(k_vsc_has_dc_n, u_vsc_pfn, Vm, Va, Fdcp_vsc) -> CSC:
         else:
             pass
 
-    # Convert to CSC
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    # Convert to CscTuple
+    return triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
+@njit(cache=True)
 def dIvsc_dVm_csc(k_vsc_has_dc_n: IntVec,
                   nbus: int,
-                  i_u_vm: IntVec, Pfp_vsc, Pfn_vsc, Va, Fdcp_vsc, Fdcn_vsc) -> CSC:
+                  i_u_vm: IntVec, Pfp_vsc, Pfn_vsc, Va, Fdcp_vsc, Fdcn_vsc) -> CscTuple:
     """
-    Compute dIvsc_dVm in CSC format.
+    Compute dIvsc_dVm in CscTuple format.
     :param k_vsc_has_dc_n: array of VSC indices with negative poles.
     :param nbus: Number of buses.
     :param i_u_vm: Column indices for the sparse matrix.
@@ -2036,14 +1903,13 @@ def dIvsc_dVm_csc(k_vsc_has_dc_n: IntVec,
     :param Va: Voltage angles at buses (used for the signed DC voltage Vm*cos(Va)).
     :param Fdcp_vsc: From positive bus indices for VSCs.
     :param Fdcn_vsc: From negative bus indices for VSCs.
-    :return: Sparse matrix in CSC format.
+    :return: Sparse matrix in CscTuple format.
     """
     n_dev = len(k_vsc_has_dc_n)
     n_cols = len(i_u_vm)  # Number of columns (length of i_u_vm).
     n_rows = n_dev  # Number of rows (equal to nvsc).
     max_nnz = 2 * n_dev  # Maximum number of non-zero entries.
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -2079,13 +1945,11 @@ def dIvsc_dVm_csc(k_vsc_has_dc_n: IntVec,
         row_idx += 1
 
     # # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dDroopvsc_dVm_csc(n_droop: int, nbus: int, i_u_vm, k_vsc_pfp_droop, Fdcp_vsc, dpfp_droop_slope) -> CSC:
+@njit(cache=True)
+def dDroopvsc_dVm_csc(n_droop: int, nbus: int, i_u_vm, k_vsc_pfp_droop, Fdcp_vsc, dpfp_droop_slope) -> CscTuple:
     """
     Compute the d(droop equation)/dVm block
     :param n_droop: number of droop equations (rows)
@@ -2094,10 +1958,9 @@ def dDroopvsc_dVm_csc(n_droop: int, nbus: int, i_u_vm, k_vsc_pfp_droop, Fdcp_vsc
     :param k_vsc_pfp_droop: VSC index of each droop equation
     :param Fdcp_vsc: from (positive pole) bus index of each VSC
     :param dpfp_droop_slope: d(Pfp)/dVm slope of each droop equation
-    :return: CSC block.
+    :return: CscTuple block.
     """
     j_lookup = make_lookup(nbus, i_u_vm)
-    mat = CSC(n_droop, len(i_u_vm), n_droop, False)
     Tx = np.empty(n_droop, dtype=np.float64)
     Ti = np.empty(n_droop, dtype=np.int32)
     Tj = np.empty(n_droop, dtype=np.int32)
@@ -2111,12 +1974,11 @@ def dDroopvsc_dVm_csc(n_droop: int, nbus: int, i_u_vm, k_vsc_pfp_droop, Fdcp_vsc
                 Ti[nnz] = i
                 Tj[nnz] = jc
                 nnz += 1
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-    return mat
+    return triplets_to_csc(n_droop, len(i_u_vm), Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dVmdcDiff_dVm_csc(n_diff: int, nbus: int, i_u_vm, k_vsc_vmdc_diff, Fdcp_vsc, Fdcn_vsc, Va) -> CSC:
+@njit(cache=True)
+def dVmdcDiff_dVm_csc(n_diff: int, nbus: int, i_u_vm, k_vsc_vmdc_diff, Fdcp_vsc, Fdcn_vsc, Va) -> CscTuple:
     """
     Compute the d/dVm block of the bipolar Vm_dc pole-to-pole equation
     (V[F].real - V[F_dcn].real) - Udc_set = 0. Using V.real = Vm*cos(Va):
@@ -2128,11 +1990,10 @@ def dVmdcDiff_dVm_csc(n_diff: int, nbus: int, i_u_vm, k_vsc_vmdc_diff, Fdcp_vsc,
     :param Fdcp_vsc: from (positive pole) bus index of each VSC
     :param Fdcn_vsc: negative pole bus index of each VSC
     :param Va: voltage angles at buses (used for the signed DC voltage Vm*cos(Va))
-    :return: CSC block.
+    :return: CscTuple block.
     """
     j_lookup = make_lookup(nbus, i_u_vm)
     max_nnz = 2 * n_diff
-    mat = CSC(n_diff, len(i_u_vm), max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -2154,12 +2015,11 @@ def dVmdcDiff_dVm_csc(n_diff: int, nbus: int, i_u_vm, k_vsc_vmdc_diff, Fdcp_vsc,
                 Ti[nnz] = i
                 Tj[nnz] = jn
                 nnz += 1
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-    return mat
+    return triplets_to_csc(n_diff, len(i_u_vm), Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dunit_vsc_csc(n_eq: int, nvsc: int, k_vsc_eq, u_vsc_col) -> CSC:
+@njit(cache=True)
+def dunit_vsc_csc(n_eq: int, nvsc: int, k_vsc_eq, u_vsc_col) -> CscTuple:
     """
     Block for a VSC equation that depends linearly (coefficient +1) on one unknown
     Row i relates to the equation, column to the unknown 
@@ -2168,10 +2028,9 @@ def dunit_vsc_csc(n_eq: int, nvsc: int, k_vsc_eq, u_vsc_col) -> CSC:
     :param nvsc: total number of VSCs (domain size for the lookup)
     :param k_vsc_eq: VSC index of each equation
     :param u_vsc_col: unknown VSC indices
-    :return: CSC block
+    :return: CscTuple block
     """
     col_lookup = make_lookup(nvsc, u_vsc_col)
-    mat = CSC(n_eq, len(u_vsc_col), n_eq, False)
     Tx = np.empty(n_eq, dtype=np.float64)
     Ti = np.empty(n_eq, dtype=np.int32)
     Tj = np.empty(n_eq, dtype=np.int32)
@@ -2183,14 +2042,13 @@ def dunit_vsc_csc(n_eq: int, nvsc: int, k_vsc_eq, u_vsc_col) -> CSC:
             Ti[nnz] = i
             Tj[nnz] = c
             nnz += 1
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-    return mat
+    return triplets_to_csc(n_eq, len(u_vsc_col), Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dImaxvsc_dVm_csc(nbus, k_vsc_imax, i_u_vm, Pt_vsc, Qt_vsc, Vm, T_vsc) -> CSC:
+@njit(cache=True)
+def dImaxvsc_dVm_csc(nbus, k_vsc_imax, i_u_vm, Pt_vsc, Qt_vsc, Vm, T_vsc) -> CscTuple:
     """
-    Compute dImaxvsc_dVm in CSC format.
+    Compute dImaxvsc_dVm in CscTuple format.
     The equation is: (P**2 + Q**2) / Vm**2 - Imax**2 = 0
     :param nbus: Number of buses.
     :param k_vsc_imax: VSC indices working at maximum current.
@@ -2199,13 +2057,12 @@ def dImaxvsc_dVm_csc(nbus, k_vsc_imax, i_u_vm, Pt_vsc, Qt_vsc, Vm, T_vsc) -> CSC
     :param Qt_vsc: Reactive power flow on the AC side of the VSC.
     :param Vm: Voltage magnitude
     :param T_vsc: Bus index pointing to the AC bus of the VSC.
-    :return: Sparse matrix in CSC format.
+    :return: Sparse matrix in CscTuple format.
     """
     n_cols = len(i_u_vm)  # Number of columns (length of i_u_vm).
     n_rows = len(k_vsc_imax)  # Number of rows (equal to nvsc).
     max_nnz = len(k_vsc_imax)  # Maximum number of non-zero entries.
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -2224,15 +2081,13 @@ def dImaxvsc_dVm_csc(nbus, k_vsc_imax, i_u_vm, Pt_vsc, Qt_vsc, Vm, T_vsc) -> CSC
             nnz += 1
 
     # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dImaxvsc_dPQ_csc(nvsc, k_vsc_imax, u_vsc_pqt, PQt_vsc, Vm, T_vsc) -> CSC:
+@njit(cache=True)
+def dImaxvsc_dPQ_csc(nvsc, k_vsc_imax, u_vsc_pqt, PQt_vsc, Vm, T_vsc) -> CscTuple:
     """
-    Compute dImaxvsc_dPQ in CSC format.
+    Compute dImaxvsc_dPQ in CscTuple format.
     The equation is: (P**2 + Q**2) / Vm**2 - Imax**2 = 0
     :param nvsc: Number of VSCs (rows of the matrix).
     :param k_vsc_imax: VSC indices working at maximum current.
@@ -2240,13 +2095,12 @@ def dImaxvsc_dPQ_csc(nvsc, k_vsc_imax, u_vsc_pqt, PQt_vsc, Vm, T_vsc) -> CSC:
     :param PQt_vsc: Active or reactive power flow on the AC side of the VSC.
     :param Vm: Voltage magnitude
     :param T_vsc: Bus index pointing to the AC bus of the VSC.
-    :return: Sparse matrix in CSC format.
+    :return: Sparse matrix in CscTuple format.
     """
     n_cols = len(u_vsc_pqt)  # Number of columns (length of i_u_vm).
     n_rows = len(k_vsc_imax)  # Number of rows (equal to nvsc).
     max_nnz = len(k_vsc_imax)  # Maximum number of non-zero entries.
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -2265,26 +2119,23 @@ def dImaxvsc_dPQ_csc(nvsc, k_vsc_imax, u_vsc_pqt, PQt_vsc, Vm, T_vsc) -> CSC:
             nnz += 1
 
     # # convert to csc
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    return triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dP_dPfvsc_csc(i_k_p, u_vsc_pf, F_vsc) -> CSC:
+@njit(cache=True)
+def dP_dPfvsc_csc(i_k_p, u_vsc_pf, F_vsc) -> CscTuple:
     """
-    Compute dP_dPfvsc in CSC format.
+    Compute dP_dPfvsc in CscTuple format.
 
     :param i_k_p: Indices for the rows corresponding to the power injections.
     :param u_vsc_pf: Column indices for the sparse matrix.
     :param F_vsc: From bus indices for VSCs.
-    :return: Sparse matrix in CSC format.
+    :return: Sparse matrix in CscTuple format.
     """
     n_cols = len(u_vsc_pf)  # Number of columns (length of u_vsc_pf).
     n_rows = len(i_k_p)  # Number of rows (equal to nbus).
     max_nnz = len(u_vsc_pf)  # Maximum number of non-zero entries.
 
-    mat = CxCSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -2305,14 +2156,12 @@ def dP_dPfvsc_csc(i_k_p, u_vsc_pf, F_vsc) -> CSC:
             Tj[nnz] = vsc_idx
             nnz += 1
 
-    # Convert to CSC
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat.real
+    # Convert to CscTuple
+    return cx_csc_real(cx_triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz))
 
 
-@njit()
-def dPQ_dPQft_csc(nbus: int, nvsc: int, i_k_pq: IntVec, u_dev_pq: IntVec, FT_dev: IntVec) -> CSC:
+@njit(cache=True)
+def dPQ_dPQft_csc(nbus: int, nvsc: int, i_k_pq: IntVec, u_dev_pq: IntVec, FT_dev: IntVec) -> CscTuple:
     """
     Calculate the derivatives of the power balance with respect to injections of branches
     The method works for vscs and transformers without loss of generality
@@ -2320,13 +2169,12 @@ def dPQ_dPQft_csc(nbus: int, nvsc: int, i_k_pq: IntVec, u_dev_pq: IntVec, FT_dev
     :param i_k_pq: Indices for the rows corresponding to the power injections.
     :param u_dev_pq: Column indices for the sparse matrix.
     :param FT_dev: From or To bus indices.
-    :return: Sparse matrix in CSC format.
+    :return: Sparse matrix in CscTuple format.
     """
     n_cols = len(u_dev_pq)  # Number of columns (length of u_vsc_pf).
     n_rows = len(i_k_pq)  # Number of rows (equal to nbus).
     max_nnz = len(u_dev_pq)  # Maximum number of non-zero entries.
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -2346,16 +2194,14 @@ def dPQ_dPQft_csc(nbus: int, nvsc: int, i_k_pq: IntVec, u_dev_pq: IntVec, FT_dev
                 Tj[nnz] = vsc_lookup[dev]
                 nnz += 1
 
-    # Convert to CSC
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    # Convert to CscTuple
+    return triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dInj_dVa_csc(nhvdc, i_u_va, hvdc_pset, hvdc_r, hvdc_droop, V, F_hvdc, T_hvdc) -> CSC:
+@njit(cache=True)
+def dInj_dVa_csc(nhvdc, i_u_va, hvdc_pset, hvdc_r, hvdc_droop, V, F_hvdc, T_hvdc) -> CscTuple:
     """
-    Compute dInj_dVa in CSC format for HVDC systems.
+    Compute dInj_dVa in CscTuple format for HVDC systems.
 
     :param nhvdc: Number of HVDC systems (rows of the matrix).
     :param i_u_va: Column indices for the sparse matrix (corresponding to voltage angles Va).
@@ -2365,13 +2211,12 @@ def dInj_dVa_csc(nhvdc, i_u_va, hvdc_pset, hvdc_r, hvdc_droop, V, F_hvdc, T_hvdc
     :param V: Voltage magnitudes at buses.
     :param F_hvdc: From-bus indices for HVDC.
     :param T_hvdc: To-bus indices for HVDC.
-    :return: Sparse matrix in CSC format.
+    :return: Sparse matrix in CscTuple format.
     """
     n_cols = len(i_u_va)  # Number of columns (length of i_u_va).
     n_rows = nhvdc  # Number of rows (equal to nhvdc).
     max_nnz = 2 * nhvdc  # Maximum number of non-zero entries (2 per HVDC system).
 
-    mat = CxCSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.complex128)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -2397,16 +2242,14 @@ def dInj_dVa_csc(nhvdc, i_u_va, hvdc_pset, hvdc_r, hvdc_droop, V, F_hvdc, T_hvdc
         Tj[nnz] = to_bus
         nnz += 1
 
-    # Convert to CSC
-    mat.fill_from_coo(Ti[:nnz], Tj[:nnz], Tx[:nnz], nnz)
-
-    return mat.real
+    # Convert to CscTuple
+    return cx_csc_real(cx_triplets_to_csc(n_rows, n_cols, Ti[:nnz], Tj[:nnz], Tx[:nnz], nnz))
 
 
-@njit()
-def dInjhvdc_dVa_csc(nhvdc, nbus, i_u_va, hvdc_droop, F_hvdc, T_hvdc) -> CSC:
+@njit(cache=True)
+def dInjhvdc_dVa_csc(nhvdc, nbus, i_u_va, hvdc_droop, F_hvdc, T_hvdc) -> CscTuple:
     """
-    Compute dInjhvdc_dVa in CSC format for HVDC systems.
+    Compute dInjhvdc_dVa in CscTuple format for HVDC systems.
 
     :param nhvdc: Number of HVDC systems (rows of the matrix).
     :param nbus: Number of buses in the system.
@@ -2415,14 +2258,13 @@ def dInjhvdc_dVa_csc(nhvdc, nbus, i_u_va, hvdc_droop, F_hvdc, T_hvdc) -> CSC:
     :param hvdc_droop: HVDC droop coefficients.
     :param F_hvdc: From-bus indices for HVDC.
     :param T_hvdc: To-bus indices for HVDC.
-    :return: Sparse matrix in CSC format.
+    :return: Sparse matrix in CscTuple format.
     """
 
     n_cols = len(i_u_va)
     n_rows = nhvdc  # Number of rows (equal to nhvdc).
     max_nnz = 2 * nhvdc  # Maximum number of non-zero entries (two for HVDC, touches 2 buses)
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -2449,16 +2291,14 @@ def dInjhvdc_dVa_csc(nhvdc, nbus, i_u_va, hvdc_droop, F_hvdc, T_hvdc) -> CSC:
             Tj[nnz] = j_lookup[T_hvdc[k]]  # Column index corresponds to the to-bus
             nnz += 1
 
-    # Convert to CSC
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-
-    return mat
+    # Convert to CscTuple
+    return triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
+@njit(cache=True)
 def dLossvsc_dVm_curr_csc(nvsc: int, nbus: int, i_u_vm: IntVec, alpha2: Vec, alpha3: Vec,
                           Vm: Vec, Pt: Vec, Qt: Vec, T: IntVec,
-                          Ifp: Vec, Va: Vec, Fdcp: IntVec, Fdcn: IntVec) -> CSC:
+                          Ifp: Vec, Va: Vec, Fdcp: IntVec, Fdcn: IntVec) -> CscTuple:
     """
     d/dVm block of the VSC loss equation in the current-based DC formulation:
         loss = PLoss_IEC(It) - Pt - Vdcp * Ifp + Vdcn * Ifp
@@ -2480,11 +2320,10 @@ def dLossvsc_dVm_curr_csc(nvsc: int, nbus: int, i_u_vm: IntVec, alpha2: Vec, alp
     :param Va: voltage angles (0 or pi at DC buses as it gives the DC V sign)
     :param Fdcp: VSC positive pole bus indices
     :param Fdcn: VSC negative pole bus indices (-1 if not present)
-    :return: CSC block
+    :return: CscTuple block
     """
     n_cols = len(i_u_vm)
     max_nnz = 3 * nvsc
-    mat = CSC(nvsc, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -2521,22 +2360,20 @@ def dLossvsc_dVm_curr_csc(nvsc: int, nbus: int, i_u_vm: IntVec, alpha2: Vec, alp
                 Tj[nnz] = j_lookup[fn]
                 nnz += 1
 
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-    return mat
+    return triplets_to_csc(nvsc, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dLossvsc_dIfp_csc(nvsc: int, u_vsc_ifp: IntVec, Udc: Vec) -> CSC:
+@njit(cache=True)
+def dLossvsc_dIfp_csc(nvsc: int, u_vsc_ifp: IntVec, Udc: Vec) -> CscTuple:
     """
     d/dIfp block of the VSC loss equation: loss = PLoss_IEC - Pt - Udc * Ifp,
     hence d(loss_k)/dIfp_k = -Udc_k.
     :param nvsc: number of VSCs (rows)
     :param u_vsc_ifp: VSC indices whose Ifp is an unknown (column space)
     :param Udc: signed pole-to-return DC voltage per VSC (V difference)
-    :return: CSC block
+    :return: CscTuple block
     """
     n_cols = len(u_vsc_ifp)
-    mat = CSC(nvsc, n_cols, n_cols, False)
     Tx = np.empty(n_cols, dtype=np.float64)
     Ti = np.empty(n_cols, dtype=np.int32)
     Tj = np.empty(n_cols, dtype=np.int32)
@@ -2547,13 +2384,12 @@ def dLossvsc_dIfp_csc(nvsc: int, u_vsc_ifp: IntVec, Udc: Vec) -> CSC:
         Ti[nnz] = k
         Tj[nnz] = c
         nnz += 1
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-    return mat
+    return triplets_to_csc(nvsc, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
+@njit(cache=True)
 def dUdcIfp_dVm_csc(n_eq: int, nbus: int, i_u_vm: IntVec, k_sel: IntVec, factor: Vec,
-                    Va: Vec, Fdcp: IntVec, Fdcn: IntVec) -> CSC:
+                    Va: Vec, Fdcp: IntVec, Fdcn: IntVec) -> CscTuple:
     """
     d/dVm block of the equations of the shape Udc * Ifp - g(Udc) = 0 
     with Udc = Vm[Fdcp] * cos(Va[Fdcp]) - Vm[Fdcn] * cos(Va[Fdcn]), i.e. V diff
@@ -2571,11 +2407,10 @@ def dUdcIfp_dVm_csc(n_eq: int, nbus: int, i_u_vm: IntVec, k_sel: IntVec, factor:
     :param Va: voltage angles (0 or pi at DC buses)
     :param Fdcp: VSC positive pole bus indices
     :param Fdcn: VSC negative pole bus indices (-1 if not present)
-    :return: CSC block
+    :return: CscTuple block
     """
     j_lookup = make_lookup(nbus, i_u_vm)
     max_nnz = 2 * n_eq
-    mat = CSC(n_eq, len(i_u_vm), max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -2595,12 +2430,11 @@ def dUdcIfp_dVm_csc(n_eq: int, nbus: int, i_u_vm: IntVec, k_sel: IntVec, factor:
                 Ti[nnz] = i
                 Tj[nnz] = j_lookup[fn]
                 nnz += 1
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-    return mat
+    return triplets_to_csc(n_eq, len(i_u_vm), Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dUdcIfp_dIfp_csc(n_eq: int, nvsc: int, k_sel: IntVec, u_vsc_ifp: IntVec, Udc: Vec) -> CSC:
+@njit(cache=True)
+def dUdcIfp_dIfp_csc(n_eq: int, nvsc: int, k_sel: IntVec, u_vsc_ifp: IntVec, Udc: Vec) -> CscTuple:
     """
     d/dIfp block of the equations of the shape Udc * Ifp - g(Udc) = 0
         d/dIfp = Udc for the equation's own converter, zero elsewhere.
@@ -2609,10 +2443,9 @@ def dUdcIfp_dIfp_csc(n_eq: int, nvsc: int, k_sel: IntVec, u_vsc_ifp: IntVec, Udc
     :param k_sel: VSC index of each equation
     :param u_vsc_ifp: VSC indices whose Ifp is an unknown
     :param Udc: signed pole-to-return DC voltage per VSC
-    :return: CSC block
+    :return: CscTuple block
     """
     col_lookup = make_lookup(nvsc, u_vsc_ifp)
-    mat = CSC(n_eq, len(u_vsc_ifp), n_eq, False)
     Tx = np.empty(n_eq, dtype=np.float64)
     Ti = np.empty(n_eq, dtype=np.int32)
     Tj = np.empty(n_eq, dtype=np.int32)
@@ -2625,14 +2458,13 @@ def dUdcIfp_dIfp_csc(n_eq: int, nvsc: int, k_sel: IntVec, u_vsc_ifp: IntVec, Udc
             Ti[nnz] = i
             Tj[nnz] = c
             nnz += 1
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-    return mat
+    return triplets_to_csc(n_eq, len(u_vsc_ifp), Ti, Tj, Tx, nnz)
 
 
-@njit()
+@njit(cache=True)
 def dIdc_dVm_csc(nbus: int, i_u_vm: IntVec, dc_rows: IntVec,
                  Yp: IntVec, Yi: IntVec, Yx: CxVec,
-                 Va: Vec, Vdc: Vec, S0r: Vec, Y0r: Vec) -> CSC:
+                 Va: Vec, Vdc: Vec, S0r: Vec, Y0r: Vec) -> CscTuple:
     """
     d/dVm block of the DC bus current balance:
         r_i = Re(Ybus @ V)_i + Iconv_i - (Re(S0_i) / Vdc_i + Re(I0_i) + Vdc_i * Re(Y0_i))
@@ -2642,14 +2474,14 @@ def dIdc_dVm_csc(nbus: int, i_u_vm: IntVec, dc_rows: IntVec,
     :param nbus: number of buses
     :param i_u_vm: unknown Vm bus indices
     :param dc_rows: non-grounded DC bus indices
-    :param Yp: Ybus CSC column pointers
-    :param Yi: Ybus CSC row indices
-    :param Yx: Ybus CSC values
+    :param Yp: Ybus CscTuple column pointers
+    :param Yi: Ybus CscTuple row indices
+    :param Yx: Ybus CscTuple values
     :param Va: voltage angles (0 or pi at DC buses)
     :param Vdc: signed DC voltage per bus (Vm * cos(Va))
     :param S0r: real part of the base power injections per bus [pu]
     :param Y0r: real part of the base admittance injections per bus [pu]
-    :return: CSC block
+    :return: CscTuple block
     """
     row_lookup = make_lookup(nbus, dc_rows)
     n_rows = len(dc_rows)
@@ -2661,7 +2493,6 @@ def dIdc_dVm_csc(nbus: int, i_u_vm: IntVec, dc_rows: IntVec,
         j = i_u_vm[c]
         max_nnz += (Yp[j + 1] - Yp[j]) + 1
 
-    mat = CSC(n_rows, n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -2699,12 +2530,11 @@ def dIdc_dVm_csc(nbus: int, i_u_vm: IntVec, dc_rows: IntVec,
         else:
             pass
 
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-    return mat
+    return triplets_to_csc(n_rows, n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
-def dIdc_dIfp_csc(nbus: int, dc_rows: IntVec, u_vsc_ifp: IntVec, Fdcp: IntVec, Fdcn: IntVec) -> CSC:
+@njit(cache=True)
+def dIdc_dIfp_csc(nbus: int, dc_rows: IntVec, u_vsc_ifp: IntVec, Fdcp: IntVec, Fdcn: IntVec) -> CscTuple:
     """
     d/dIfp block of the DC bus current balance. Each converter injects +Ifp at its
     positive pole bus and -Ifp at its return/negative pole bus so:
@@ -2714,12 +2544,11 @@ def dIdc_dIfp_csc(nbus: int, dc_rows: IntVec, u_vsc_ifp: IntVec, Fdcp: IntVec, F
     :param u_vsc_ifp: VSC indices whose Ifp is an unknown
     :param Fdcp: VSC positive pole bus indices
     :param Fdcn: VSC negative pole bus indices (-1 if not present)
-    :return: CSC block
+    :return: CscTuple block
     """
     row_lookup = make_lookup(nbus, dc_rows)
     n_cols = len(u_vsc_ifp)
     max_nnz = 2 * n_cols
-    mat = CSC(len(dc_rows), n_cols, max_nnz, False)
     Tx = np.empty(max_nnz, dtype=np.float64)
     Ti = np.empty(max_nnz, dtype=np.int32)
     Tj = np.empty(max_nnz, dtype=np.int32)
@@ -2740,17 +2569,16 @@ def dIdc_dIfp_csc(nbus: int, dc_rows: IntVec, u_vsc_ifp: IntVec, Fdcp: IntVec, F
                 Ti[nnz] = rn
                 Tj[nnz] = c
                 nnz += 1
-    mat.fill_from_coo(Ti, Tj, Tx, nnz)
-    return mat
+    return triplets_to_csc(len(dc_rows), n_cols, Ti, Tj, Tx, nnz)
 
 
-@njit()
+@njit(cache=True)
 def dLcc_dVm_csc(indices: IntVec, positive_bus: IntVec, negative_bus: IntVec, ac_bus: IntVec,
                  voltage_base: Vec, modes: IntVec, poles: IntVec, ratios: Vec,
                  taps: Vec, reactance: Vec, bridges: Vec, sbase: float, vm: Vec, va: Vec,
                  current: Vec, alpha: Vec, overlap: Vec, vm_lookup: IntVec, ncols: int,
-                 control_rows: IntVec, control_source: IntVec, control_type: IntVec, voltage_code: int) -> CSC:
-    """CSC partial of the four LCC residual groups with respect to bus Vm.
+                 control_rows: IntVec, control_source: IntVec, control_type: IntVec, voltage_code: int) -> CscTuple:
+    """CscTuple partial of the four LCC residual groups with respect to bus Vm.
 
     Rows are bridge, overlap, reactive and control, each in station order;
     columns are the precomputed Newton Vm columns. Fixed voltages are omitted.
@@ -2777,7 +2605,7 @@ def dLcc_dVm_csc(indices: IntVec, positive_bus: IntVec, negative_bus: IntVec, ac
     power equations; ``control_source`` and ``control_type`` describe the
     local or transferred source already selected by the formulation.
 
-    :return: Four residual groups by unknown voltage magnitude, in CSC form.
+    :return: Four residual groups by unknown voltage magnitude, in CscTuple form.
     """
     # Each station contributes at most 3 bridge, 1 overlap, 1 reactive and
     # 2 control voltage derivatives; allocate once for this upper bound.
@@ -2868,19 +2696,17 @@ def dLcc_dVm_csc(indices: IntVec, positive_bus: IntVec, negative_bus: IntVec, ac
                 else:
                     pass
     # Rows were emitted group-by-group and station-by-station; conversion to
-    # CSC retains their row order inside each column, including shared buses.
-    result: CSC = CSC(4 * count, ncols, 0, True)
-    result.fill_from_coo(rows, cols, values, nnz)
-    return result
+    # CscTuple retains their row order inside each column, including shared buses.
+    return triplets_to_csc(4 * count, ncols, rows, cols, values, nnz)
 
 
-@njit()
+@njit(cache=True)
 def dLcc_dIfp_csc(indices: IntVec, positive_bus: IntVec, negative_bus: IntVec, ac_bus: IntVec,
                   voltage_base: Vec, modes: IntVec, poles: IntVec, ratios: Vec,
                   taps: Vec, reactance: Vec, resistance: Vec, bridges: Vec, sbase: float, vm: Vec,
                   va: Vec, current_lookup: IntVec, ncols: int, control_rows: IntVec,
-                  control_source: IntVec, control_type: IntVec, current_code: int) -> CSC:
-    """CSC partial of the LCC residual groups with respect to converter current.
+                  control_source: IntVec, control_type: IntVec, current_code: int) -> CscTuple:
+    """CscTuple partial of the LCC residual groups with respect to converter current.
 
     The bridge and overlap rows use their own station current.  A current or
     power control row uses its own current, or the selected remote rectifier's
@@ -2894,7 +2720,7 @@ def dLcc_dIfp_csc(indices: IntVec, positive_bus: IntVec, negative_bus: IntVec, a
     currents.  ``control_rows``, ``control_source`` and ``control_type``
     identify the active local or transferred current and power equations.
 
-    :return: Four residual groups by unknown converter current, in CSC form.
+    :return: Four residual groups by unknown converter current, in CscTuple form.
     """
     # At most one current derivative per station for each of the bridge,
     # overlap and control rows.  The reactive row has no direct derivative.
@@ -2903,7 +2729,7 @@ def dLcc_dIfp_csc(indices: IntVec, positive_bus: IntVec, negative_bus: IntVec, a
     cols: IntVec = np.empty(3 * count, dtype=np.int32)
     values: Vec = np.empty(3 * count, dtype=np.float64)
     nnz: int = 0
-    # Emit whole row groups in order, so CSC column entries remain row sorted.
+    # Emit whole row groups in order, so CscTuple column entries remain row sorted.
     for group in range(3):
         group_count: int = len(control_rows) if group == 2 else count
         for position in range(group_count):
@@ -2943,15 +2769,13 @@ def dLcc_dIfp_csc(indices: IntVec, positive_bus: IntVec, negative_bus: IntVec, a
                     nnz += 1
             else:
                 pass
-    # Compress the indexed entries directly into the requested CSC block.
-    result: CSC = CSC(4 * count, ncols, 0, True)
-    result.fill_from_coo(rows, cols, values, nnz)
-    return result
+    # Compress the indexed entries directly into the requested CscTuple block.
+    return triplets_to_csc(4 * count, ncols, rows, cols, values, nnz)
 
 
-@njit()
-def dLcc_dQt_csc(indices: IntVec, reactive_lookup: IntVec, ncols: int) -> CSC:
-    """CSC partial of LCC reactive residuals with respect to AC reactive power.
+@njit(cache=True)
+def dLcc_dQt_csc(indices: IntVec, reactive_lookup: IntVec, ncols: int) -> CscTuple:
+    """CscTuple partial of LCC reactive residuals with respect to AC reactive power.
 
     The reactive equation contains Qt with coefficient one; the other three
     equation groups do not depend directly on Qt.
@@ -2959,10 +2783,10 @@ def dLcc_dQt_csc(indices: IntVec, reactive_lookup: IntVec, ncols: int) -> CSC:
     ``reactive_lookup`` maps converter indices to Qt columns; -1 omits a
     fixed Qt.  Each active LCC has at most one entry in its own Qt column.
 
-    :return: Four residual groups by unknown converter Qt, in CSC form.
+    :return: Four residual groups by unknown converter Qt, in CscTuple form.
     """
     count: int = len(indices)
-    result: CSC = CSC(4 * count, ncols, count, False)
+    _, _, res_indices, res_indptr, res_data = csc_empty(4 * count, ncols, count, False)
     # Invert the precomputed converter-to-column lookup so the sparse matrix
     # can be filled one complete column at a time without a triplet buffer.
     station_by_column: IntVec = np.full(ncols, -1, dtype=np.int32)
@@ -2976,24 +2800,23 @@ def dLcc_dQt_csc(indices: IntVec, reactive_lookup: IntVec, ncols: int) -> CSC:
     # Reactive rows start after the bridge and overlap groups, at 2*count.
     nnz: int = 0
     for col in range(ncols):
-        result.indptr[col] = nnz
+        res_indptr[col] = nnz
         station: int = station_by_column[col]
         if station >= 0:
-            result.indices[nnz] = 2 * count + station
-            result.data[nnz] = 1.0
+            res_indices[nnz] = 2 * count + station
+            res_data[nnz] = 1.0
             nnz += 1
         else:
             pass
-    result.indptr[ncols] = nnz
-    result.resize(nnz)
-    return result
+    res_indptr[ncols] = nnz
+    return csc_resize((4 * count, ncols, res_indices, res_indptr, res_data), nnz)
 
 
-@njit()
+@njit(cache=True)
 def dLcc_dAlpha_csc(indices: IntVec, ac_bus: IntVec, positive_bus: IntVec, voltage_base: Vec,
                     ratios: Vec, taps: Vec, reactance: Vec, bridges: Vec,
-                    sbase: float, vm: Vec, alpha: Vec, overlap: Vec, control_sign: Vec) -> CSC:
-    """CSC partial of the LCC residual groups with respect to firing angle.
+                    sbase: float, vm: Vec, alpha: Vec, overlap: Vec, control_sign: Vec) -> CscTuple:
+    """CscTuple partial of the LCC residual groups with respect to firing angle.
 
     Each column belongs to one station, so its bridge, overlap, reactive and
     optional local angle-control entries are written directly in row order.
@@ -3005,51 +2828,50 @@ def dLcc_dAlpha_csc(indices: IntVec, ac_bus: IntVec, positive_bus: IntVec, volta
     firing-angle unknown is in radians.  The control row contributes +1 for
     firing control and -1 for extinction control gamma = pi - alpha - mu.
 
-    :return: Four residual groups by LCC firing angle, in CSC form.
+    :return: Four residual groups by LCC firing angle, in CscTuple form.
     """
     # There are at most four entries per angle column.  Column j belongs to
     # station j; rows are placed in the same order as the residual groups.
     count: int = len(indices)
-    result: CSC = CSC(4 * count, count, 4 * count, False)
+    _, _, res_indices, res_indptr, res_data = csc_empty(4 * count, count, 4 * count, False)
     nnz: int = 0
     for station in range(count):
-        result.indptr[station] = nnz
+        res_indptr[station] = nnz
         k: int = indices[station]
         ac: int = ac_bus[k]
         valve_voltage: float = vm[ac] * voltage_base[ac] * ratios[k] / taps[k]
         a: float = alpha[station]
         mu: float = overlap[station]
         # Bridge row: derivative of -N*3*sqrt(2)/pi*U*cos(alpha)/Vbase.
-        result.indices[nnz] = station
-        result.data[nnz] = (bridges[k] * 3.0 * np.sqrt(2.0) / np.pi * valve_voltage * np.sin(a)
-                            / voltage_base[positive_bus[k]])
+        res_indices[nnz] = station
+        res_data[nnz] = (bridges[k] * 3.0 * np.sqrt(2.0) / np.pi * valve_voltage * np.sin(a)
+                         / voltage_base[positive_bus[k]])
         nnz += 1
         # Overlap row: d[cos(alpha) - cos(alpha + mu)] / d(alpha).
-        result.indices[nnz], result.data[nnz] = count + station, -np.sin(a) + np.sin(a + mu)
+        res_indices[nnz], res_data[nnz] = count + station, -np.sin(a) + np.sin(a + mu)
         nnz += 1
         # Reactive row: differentiate the two sine terms in the bridge's Q.
-        result.indices[nnz] = 2 * count + station
-        result.data[nnz] = (-3.0 * bridges[k] * valve_voltage ** 2
-                            * (np.cos(2.0 * a) - np.cos(2.0 * (a + mu)))
-                            / (2.0 * np.pi * reactance[k] * sbase))
+        res_indices[nnz] = 2 * count + station
+        res_data[nnz] = (-3.0 * bridges[k] * valve_voltage ** 2
+                         * (np.cos(2.0 * a) - np.cos(2.0 * (a + mu)))
+                         / (2.0 * np.pi * reactance[k] * sbase))
         nnz += 1
         # Only a local angle control depends directly on this station's alpha.
         if control_sign[station] != 0.0:
-            result.indices[nnz] = 3 * count + station
-            result.data[nnz] = control_sign[station]
+            res_indices[nnz] = 3 * count + station
+            res_data[nnz] = control_sign[station]
             nnz += 1
         else:
             pass
-    result.indptr[count] = nnz
-    result.resize(nnz)
-    return result
+    res_indptr[count] = nnz
+    return csc_resize((4 * count, count, res_indices, res_indptr, res_data), nnz)
 
 
-@njit()
+@njit(cache=True)
 def dLcc_dOverlap_csc(indices: IntVec, ac_bus: IntVec, voltage_base: Vec,
                       ratios: Vec, taps: Vec, reactance: Vec, bridges: Vec, sbase: float,
-                      vm: Vec, alpha: Vec, overlap: Vec, control_sign: Vec) -> CSC:
-    """CSC partial of the LCC residual groups with respect to overlap angle.
+                      vm: Vec, alpha: Vec, overlap: Vec, control_sign: Vec) -> CscTuple:
+    """CscTuple partial of the LCC residual groups with respect to overlap angle.
 
     Each station contributes its overlap and reactive derivatives, plus -1
     for a local extinction-angle control.  Bridge voltage does not directly
@@ -3059,32 +2881,31 @@ def dLcc_dOverlap_csc(indices: IntVec, ac_bus: IntVec, voltage_base: Vec,
     alpha - mu, so its local control row has derivative -1 with respect to
     mu.  A transferred margin row has no local overlap derivative.
 
-    :return: Four residual groups by LCC overlap angle, in CSC form.
+    :return: Four residual groups by LCC overlap angle, in CscTuple form.
     """
     # Each column belongs to one station and has at most three entries:
     # overlap equation, reactive equation and optional extinction control.
     count: int = len(indices)
-    result: CSC = CSC(4 * count, count, 3 * count, False)
+    _, _, res_indices, res_indptr, res_data = csc_empty(4 * count, count, 3 * count, False)
     nnz: int = 0
     for station in range(count):
-        result.indptr[station] = nnz
+        res_indptr[station] = nnz
         k: int = indices[station]
         ac: int = ac_bus[k]
         valve_voltage: float = vm[ac] * voltage_base[ac] * ratios[k] / taps[k]
         angle: float = alpha[station] + overlap[station]
         # Overlap row: d[-cos(alpha + mu)] / d(mu) = sin(alpha + mu).
-        result.indices[nnz], result.data[nnz] = count + station, np.sin(angle)
+        res_indices[nnz], res_data[nnz] = count + station, np.sin(angle)
         nnz += 1
         # Reactive row: d[2*mu - sin(2*(alpha+mu))]/d(mu).
-        result.indices[nnz] = 2 * count + station
-        result.data[nnz] = -3.0 * bridges[k] * valve_voltage ** 2 * (1.0 - np.cos(2.0 * angle)) / (2.0 * np.pi * reactance[k] * sbase)
+        res_indices[nnz] = 2 * count + station
+        res_data[nnz] = -3.0 * bridges[k] * valve_voltage ** 2 * (1.0 - np.cos(2.0 * angle)) / (2.0 * np.pi * reactance[k] * sbase)
         nnz += 1
         # Extinction control is the only local control with a mu derivative.
         if control_sign[station] < 0.0:
-            result.indices[nnz], result.data[nnz] = 3 * count + station, -1.0
+            res_indices[nnz], res_data[nnz] = 3 * count + station, -1.0
             nnz += 1
         else:
             pass
-    result.indptr[count] = nnz
-    result.resize(nnz)
-    return result
+    res_indptr[count] = nnz
+    return csc_resize((4 * count, count, res_indices, res_indptr, res_data), nnz)

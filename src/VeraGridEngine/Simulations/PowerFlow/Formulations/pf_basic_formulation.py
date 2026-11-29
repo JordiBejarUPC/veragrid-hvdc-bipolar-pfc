@@ -21,7 +21,7 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
                                                                                     compute_fx, polar_to_rect)
 from VeraGridEngine.Topology.simulation_indices import compile_types
 from VeraGridEngine.basic_structures import Vec, IntVec, CxVec
-from VeraGridEngine.Utils.Sparse.csc2 import CSC
+from VeraGridEngine.Utils.Sparse.csc2 import CscTuple
 
 
 class PfBasicFormulation(PfFormulationTemplate):
@@ -279,7 +279,7 @@ class PfBasicFormulation(PfFormulationTemplate):
         self._f = compute_fx(self.Scalc, Sbus, self.idx_dP, self.idx_dQ)
         return self._f
 
-    def Jacobian(self) -> CSC:
+    def Jacobian(self) -> CscTuple:
         """
 
         :return:
