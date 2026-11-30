@@ -1,5 +1,33 @@
 # Formulation differences behind the 1a mismatches
 
+## November 30 tap-corrected results
+
+The current [quantity report](pglib_results_1a_tap_20261130_01/QUANTITY_COMPARISON_1a.md)
+supersedes the pre-correction numerical results below. Linear OPF now uses
+`1 / (X * tap_module)`, matching the existing linear PF and factor calculations.
+All 114 VeraGrid cases solved optimally; 99 MATPOWER and 109 PyPSA results are
+accepted. Median per-grid maximum VeraGrid/MATPOWER differences are 2.19e-8
+loading percentage points, 5.38e-8 MW generation per bus, and 1.54e-9 degrees.
+The largest generation-cost gap fell from 3.68% to 0.290%.
+
+Large component differences can remain at equal total cost across different
+buses: 14 of 27 grids with bus-generation differences above 1 MW have matching
+cost within max(0.01, abs(reference cost) * 1e-8), for both VeraGrid/MATPOWER and
+VeraGrid/PyPSA. For case60_c, both VeraGrid and PyPSA cost 90,700 while bus
+generation differs by 890 MW; all materially changed generators cost 10 per MW.
+Case2383wp_k API similarly redistributes zero-marginal-cost generation. These
+are consistent with alternative optima; equal cost alone does not prove every
+constraint is equivalent.
+
+Remaining genuine formulation differences include GS consumption (14 VeraGrid
+balance flags), source branch-angle constraints, and optional shedding. For
+case4020_goc API, VeraGrid sheds 1.015933 MW with total cost 1,050,999.10,
+including the penalty, versus PyPSA's fixed-load cost of 1,053,849.49. There are
+no material VeraGrid branch overloads. Phase-shift angle reconstruction still
+affects PyPSA's reported angles.
+
+## Historical investigation before the correction
+
 This investigation uses the saved base/API results below 10,000 buses, the benchmark adapters, and the installed solver implementations. No benchmark was restarted. Numerical checks reconstruct equations from saved arrays; they do not re-optimize the cases.
 
 ## Findings
@@ -85,6 +113,8 @@ Thus all three cost-outlier PyPSA dispatches violate constraints MATPOWER enforc
 ## 5. Constant-cost accounting and soft constraints
 
 For 31 of 32 grids with nonzero total constant costs, the difference between VeraGrid's reported system cost and independently reconstructed generation cost equals `(baseMVA - 1) * sum(c0)` within 0.01 cost units. The remaining case additionally includes its measured load-shedding penalty. This identifies cost-unit accounting, not altered economic dispatch: adding a fixed objective constant does not change the minimizer in this non-commitment model.
+
+The isolated November 28 rerun corrects this report conversion and retains the raw conversion and correction as separate summary columns. Earlier reports remain unchanged. This does not modify the solver objective or the transformer, shunt and branch-angle formulations discussed above.
 
 VeraGrid's shedding and overload variables are genuine formulation differences. The three report cases with shedding are case1951_rte API (3.516052 MW), case2868_rte API (4.819405 MW), and case4020_goc API (0.958888 MW). No branch loading above the report's numerical tolerance was observed, so thermal slack use is not an established cause of the observed loading differences.
 

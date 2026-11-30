@@ -1,4 +1,0 @@
-load,bus,requested_p_mw,source_q_mvar,source_bus_shunt_gs_mw,matpower_served_p_mw,matpower_shed_mw,veragrid_served_p_mw,veragrid_shed_mw,pypsa_served_p_mw,pypsa_shed_mw,veragrid_minus_matpower_served_p_mw,pypsa_minus_matpower_served_p_mw,pypsa_minus_veragrid_served_p_mw
-load_1,2,300.0,98.61,0.0,300.0,0.0,300.0,0.0,300.0,0.0,0.0,0.0,0.0
-load_2,3,300.0,98.61,0.0,300.0,0.0,300.0,0.0,300.0,0.0,0.0,0.0,0.0
-load_3,4,400.0,131.47,0.0,400.0,0.0,400.0,0.0,400.0,0.0,0.0,0.0,0.0

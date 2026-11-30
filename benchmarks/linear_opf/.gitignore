@@ -1,2 +1,11 @@
 run.log
+.venv/
+node_modules/
+__pycache__/
 pglib_*.log
+pglib_results_1a_*/**/*.log
+pglib_results_1a_*/**/*_active.txt
+pglib_results_1a_*/**/*.tmp
+# Detailed CSVs duplicate retained checkpoints; regenerate with --phase summarize.
+pglib_results_1a_*/*/*.csv
+pglib_results_1a_*/resource_retry_history/

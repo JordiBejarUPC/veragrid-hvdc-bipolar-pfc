@@ -1,4 +1,4 @@
-function run_pglib_matpower(phase, case_filter, rerun, step_control_trial, exclude_sad)
+function run_pglib_matpower(phase, case_filter, rerun, step_control_trial, exclude_sad, results_directory, max_buses)
 % Export canonical inputs or run the snapshot MATPOWER/MOST benchmarks.
 %
 % :param phase: "export" or "solve".
@@ -6,18 +6,27 @@ function run_pglib_matpower(phase, case_filter, rerun, step_control_trial, exclu
 % :param rerun: Replace existing native checkpoints.
 % :param step_control_trial: Use MIPS step control and 500 iterations in separate checkpoints.
 % :param exclude_sad: Skip small-angle-difference cases when resuming.
+% :param results_directory: Optional independent run directory with canonical inputs.
+% :param max_buses: Exclusive bus-count limit; zero includes all sizes.
 arguments
     phase (1, :) char
     case_filter (1, :) char = ''
     rerun (1, 1) logical = false
     step_control_trial (1, 1) logical = false
     exclude_sad (1, 1) logical = false
+    results_directory (1, :) char = ''
+    max_buses (1, 1) double = 0
 end
 assert(activate_matpower());
 % root, source, output: char -- isolate new results from earlier experiments.
 root = fileparts(mfilename('fullpath'));
 source = fullfile(root, 'cases', 'Matpower', 'Base Case');
 output = fullfile(root, 'pglib_results');
+if ~isempty(results_directory)
+    output = results_directory;
+else
+    % Preserve the original default location for existing commands.
+end
 if ~isfolder(output)
     mkdir(output);
 else
@@ -33,7 +42,8 @@ for file_index = 1:numel(files)
     % stem, destination: char
     [~, stem] = fileparts(files(file_index).name);
     destination = fullfile(output, stem);
-    if (isempty(case_filter) || strcmp(stem, case_filter)) && ~(exclude_sad && endsWith(stem, '__sad'))
+    if (isempty(case_filter) || strcmp(stem, case_filter)) && ~(exclude_sad && endsWith(stem, '__sad')) ...
+            && (strcmp(phase, 'export') || isfile(fullfile(destination, 'input.mat')))
         if ~isfolder(destination)
             mkdir(destination);
         else
@@ -45,7 +55,11 @@ for file_index = 1:numel(files)
             mpc = ext2int(loadcase(fullfile(source, files(file_index).name)));
             save(fullfile(destination, 'input.mat'), 'mpc', '-v7');
         else
-            benchmark_matpower_case(destination, rerun, step_control_trial);
+            if isfile(fullfile(destination, 'input.mat'))
+                benchmark_matpower_case(destination, rerun, step_control_trial, max_buses);
+            else
+                % Independent runs contain only their explicitly selected inputs.
+            end
         end
         drawnow;
     else
@@ -54,20 +68,27 @@ for file_index = 1:numel(files)
 end
 end
 
-function benchmark_matpower_case(destination, rerun, step_control_trial)
+function benchmark_matpower_case(destination, rerun, step_control_trial, max_buses)
 % Run each native formulation independently and checkpoint every outcome.
 %
 % :param destination: Folder containing canonical input and contingency table.
 % :param rerun: Replace existing checkpoints after a runner correction.
 % :param step_control_trial: Preserve baseline results while testing MIPS settings.
+% :param max_buses: Exclusive limit for this run.
 arguments
     destination (1, :) char
     rerun (1, 1) logical
     step_control_trial (1, 1) logical
+    max_buses (1, 1) double
 end
 % input, original: struct; studies: cell array of char.
 input = load(fullfile(destination, 'input.mat'));
 original = input.mpc;
+if max_buses > 0 && size(original.bus, 1) >= max_buses
+    return;
+else
+    % The requested model size is eligible.
+end
 % Keep canonical output rows instead of restoring the source external order.
 if isfield(original, 'order')
     original = rmfield(original, 'order');

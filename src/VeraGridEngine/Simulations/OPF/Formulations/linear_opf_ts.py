@@ -2475,7 +2475,8 @@ def add_linear_branches_formulation(t: int,
                 if branch_data_t.X[m] == 0.0:
                     bk = 1e-20
                 else:
-                    bk = 1.0 / branch_data_t.X[m]
+                    # Match the DC PF/PTDF coefficient, including fixed off-nominal taps.
+                    bk = 1.0 / (branch_data_t.X[m] * ctrl_branch_data_t.tap_module[m])
 
                 # compute the flow
                 if (ctrl_branch_data_t.tap_phase_control_mode[m] == TapPhaseControl.Pf.idx() or

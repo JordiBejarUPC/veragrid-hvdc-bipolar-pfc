@@ -1,4 +1,0 @@
-generator,canonical_generator_row,bus,pmin_mw,pmax_mw,matpower_generation_mw,matpower_generation_cost,veragrid_generation_mw,veragrid_generation_cost,pypsa_generation_mw,pypsa_generation_cost,veragrid_minus_matpower_generation_mw,pypsa_minus_matpower_generation_mw,pypsa_minus_veragrid_generation_mw
-gen_0,1,1,0,2000,144.33333336661752,721.6666668330877,144.33333333333331,721.6666666666665,144.33333333333334,721.6666666666667,-3.3284209166595247e-08,-3.3284180744885816e-08,2.842170943040401e-14
-gen_1,2,2,0,2000,170.66666663338248,204.79999996005895,170.66666666666669,204.8,170.66666666666669,204.8,3.3284209166595247e-08,3.3284209166595247e-08,0.0
-gen_2,3,3,0,0,0.0,0.0,0.0,0.0,-0.0,0.0,0.0,-0.0,-0.0
