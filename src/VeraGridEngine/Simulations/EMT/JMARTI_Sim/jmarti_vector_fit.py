@@ -11,7 +11,7 @@ from typing import Sequence
 import numpy as np
 import scipy.linalg as la
 
-from VeraGridEngine.Devices.Branches.jmarti_line_data import JMartiRationalModeFit
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import JMartiRationalModeFit
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_options import JMartiFitOptions
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_loewner_seed import JMartiModeLoewnerSeed
 

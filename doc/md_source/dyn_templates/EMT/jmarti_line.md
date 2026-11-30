@@ -24,8 +24,8 @@ residues during the EMT simulation.
 4. Enforce scalar passivity on the physical real-model fits (`|Hres| <= 1` and
    `Re Yc >= 0` at every frequency, see below), then evaluate sampled
    passivity-like checks as diagnostics. Neither is a multiport certificate.
-5. Keep the continuous fit with the physical line. Store discrete coefficients
-   only when explicitly supplying a runtime override.
+5. Pass the continuous fit to the EMT study, or provide discrete coefficients
+   explicitly. The physical line does not store either representation.
 
 ## Real physical realization
 
@@ -120,8 +120,8 @@ three stages and requests the strictly proper, passivity-enforced construction
 only for physical `Hres`. At the scalar builder, `strictly_proper=True` is an
 explicit option that defaults to `False`. `real_model=False` at the
 coordinator explicitly requests the unchanged unconstrained complex workflow. Source-category metadata never selects an
-algorithm. Existing complex fit bundles and runtime overrides remain readable
-and usable unchanged; opening a circuit never refits them.
+algorithm. The runtime accepts complex fit bundles and explicitly supplied discrete
+coefficients. Opening a circuit does not fit a JMARTI model.
 
 A small positive-frequency error from an unconstrained complex fit does not
 necessarily describe the real-output system: its negative-frequency response
@@ -151,7 +151,7 @@ logger: Logger = Logger()
 fit_bundle = build_jmarti_fit_bundle_from_frequency_samples(
     samples=samples, options=options, logger=logger,
 )
-# Inspect logger.entries and fit_bundle before installing the declaration on Line.
+# Inspect logger.entries and fit_bundle before passing the fit to the EMT study.
 ```
 
 Adding or omitting a logger does not change the selected numerical policy;
@@ -199,7 +199,7 @@ preserve this enum value without retaining another copy of the source model.
 
 | `JMartiSampleSource` | What is known |
 | --- | --- |
-| `Unspecified` | Direct/manual samples or an older native fit without source metadata. Do not infer a physical source from fitted numbers. |
+| `Unspecified` | Direct/manual samples without source metadata. Do not infer a physical source from fitted numbers. |
 | `OverheadGeometrySweep` | Nonempty overhead conductor geometry was evaluated at each frequency using the existing Z/Y calculators. This does not certify that every high-frequency effect is represented. |
 | `NominalPhaseRlgc` | A phase-matrix template without conductor geometry was extrapolated as constant RLGC from nominal data. |
 | `SequenceRlgc` | Nominal sequence parameters were extrapolated into an ABC RLGC sweep. |
@@ -207,77 +207,40 @@ preserve this enum value without retaining another copy of the source model.
 | `ImportedFrequencyMatrices` | Matrices were imported through the NPZ loader. Their underlying electromagnetic model is not known from the file's matrices alone. |
 
 The enum is defined with the canonical records in
-`VeraGridEngine.Devices.Branches.jmarti_line_data`. It records an acquisition
+`VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data`. It records an acquisition
 category, not a reproducibility recipe, input-data certificate or validation
 status. In particular, a 60 Hz cable reference does not establish broadband
 validity. Keep the original source assumptions and comparison evidence separate.
 
-## Native line data
+## Ownership and EMT study inputs
 
-Each `Line` has its own `jmarti_data` owner. Its `fit_bundle` holds the continuous
-fit and diagnostics; its `runtime_override` holds explicitly declared discrete
-coefficients. `Line.copy()` makes an independent copy of both declarations.
-Installing another line's owner, including when merging a circuit delta, also
-copies its declarations: later edits to either line do not affect the other.
-Copying a symbolic block does not copy the physical data, and assigning,
-clearing or deleting a symbolic EMT template does not replace either declaration.
-Scalar settings for building the symbolic model remain on the block. Edits do
-not automatically refit, rescale or discard a declared source. If the physical
-line changes, check that the declaration still applies and replace it explicitly
-when needed.
+`MultiCircuit` and `Line` own physical network data. They do not own JMARTI
+fits, discrete coefficients, or convolution history. The EMT study selects the
+model, and the problem and its branch runtimes own the prepared calculation.
+Preparing or running it must not write calculation data back into the circuit,
+its devices, or its symbolic templates. Changing the method or time step does
+not change the physical circuit.
 
-**Attachment API change:** The former block-based helpers and properties have
-been removed. Pass the physical `Line` to `set_jmarti_line_fit_bundle` or
-`set_jmarti_line_runtime_data`, and use `get_jmarti_line_fit_bundle` or
-`get_jmarti_line_runtime_data` to read the declared values. The four helpers
-are available from both `JMARTI_Sim` and `JMARTI_Sim.jmarti_runtime`. Pass
-`None` to either setter to clear only its own slot. Existing data-class import
-paths remain compatible and refer to the same classes.
+Pass one continuous `JMartiFitBundle` or one explicit `JMartiRuntimeData` per
+JMARTI line, keyed by its physical `idtag`. For example, after preparing a fit
+and assigning the JMARTI symbolic template:
 
-An explicit runtime override takes precedence over the continuous fit. A
-runtime with the same time step uses the declared override directly; otherwise
-it derives coefficients for its own time step without modifying the override
-or falling back to the fit. With only a fit, discretization is also local to the
-runtime. If neither source is declared, initialization reports:
-`JMARTI line '<name>' requires a fit bundle or a runtime override on the physical line`.
+```python
+problem = build_emt_problem(
+    grid=grid,
+    options=options,
+    pf_results_3ph=power_flow.results,
+    jmarti_models={line.idtag: fit_bundle},
+)
+```
 
-JMARTI declarations are persisted only in native `.veragrid` archives. Legacy
-SQLite and other legacy table exports omit `jmarti_data` and do not preserve
-the fit or override. Reopening a native circuit restores these declarations
-without the original NPZ or frequency samples. A reopened line can build its EMT runtime from those
-declarations and its saved symbolic model; no reinjection is needed. Solver
-histories, caches and automatically derived runtime coefficients are not saved
-as declarations.
-
-The native writer emits version **2**. The root still has exactly `version`,
-`fit_bundle` and `runtime_override`; both data slots can independently be `null`.
-A version-2 fit requires the serialized `sample_source` enum value. The reader
-also accepts strict version-1 records without that field and restores their
-source as `Unspecified`; saving them writes version 2 explicitly. Older
-version-1-only readers cannot read version 2. Unknown source tokens, a missing
-source in version 2, or an extra source field in version 1 are invalid, not
-silently downgraded. A legacy line without `jmarti_data` opens with both slots empty. A present but invalid record
-is rejected with a `ValueError`; parsing does not partially replace either slot,
-recompute coefficients or enforce passivity. If the in-memory declaration is
-structurally invalid, native saving rejects it before replacing the destination
-archive and does not repair or alter the installed data.
-
-| Record | Fields |
-| --- | --- |
-| `fit_bundle` | `frequency_hz`, `line_length_m`, `phase_labels`, `modal_transform`, `modal_transform_inv`, `reference_frequency_hz`, `decoupling_error_z`, `decoupling_error_y`, `mode_delays`, `yc_fits`, `hres_fits`, `passivity_report`, `sample_source` (version 2 only) |
-| Mode delay | `mode_index`, `tau_s`, `rms_phase_error_rad` |
-| Rational fit (`yc_fits` / `hres_fits`) | `mode_index`, `target_name`, `poles_s`, `residues`, `constant_term`, `proportional_term`, `fit_error_rms`, `max_relative_error`, `iterations_completed`, `converged`, `stable` |
-| `passivity_report` (nullable) | `frequency_hz`, `mode_reports` (ordered by the original declaration, including entries for both targets) |
-| Passivity entry | `mode_index`, `target_name`, `minimum_real_part`, `maximum_gain`, `minimum_real_frequency_hz`, `maximum_gain_frequency_hz`, `passes_real_part_check`, `passes_gain_check` |
-| `runtime_override` | `time_step_s`, `line_length_m`, `phase_labels`, `modal_transform`, `modal_transform_inv`, `reference_frequency_hz`, `mode_data`, `discretization` (`Zero-order hold` or `Trapezoidal`) |
-| Runtime mode | `mode_index`, `tau_s`, `delay_step_count`, `residual_delay_s`; for each of `yc_` and `hres_`: `poles_s`, `residues`, `constant_term`, `proportional_term`, `alpha`, `beta` |
-
-Complex scalars and arrays use separate `real` and `imag` fields; the array
-components must have the same shape. Real and complex components use finite
-JSON numbers or the exact nonfinite tokens `"nan"`, `"+inf"` and `"-inf"`;
-versions, counts and indices require JSON integers. Bare JSON `NaN` and
-`Infinity`, booleans in numeric fields, missing or unexpected fields, and
-inconsistent mode counts, indices or array shapes are invalid.
+`EmtSimulationDriver` and `EmtProblemDae` accept the same keyword argument.
+The runtime prepares coefficients for its step without replacing the supplied
+model. A JMARTI branch missing an explicit fit or coefficients fails with a
+message naming the branch. Inputs for branches not assembled as JMARTI are
+rejected. Native `.veragrid` files save the physical circuit
+and its declared templates, not the prepared numerical model. After reopening
+one, prepare or provide the JMARTI model again for the study.
 
 ## Characteristic relations
 

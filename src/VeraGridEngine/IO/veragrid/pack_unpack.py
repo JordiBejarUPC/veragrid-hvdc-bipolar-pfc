@@ -13,7 +13,6 @@ import pandas as pd
 import numpy as np
 from enum import EnumMeta as EnumType
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.Devices.Branches.jmarti_line_data import JMartiLineData
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Dynamic.manufacturer_native_model import (
     ManufacturerNativeBinaryVariant,
@@ -421,12 +420,7 @@ def gather_model_as_data_frames(circuit: MultiCircuit,
 
         for object_type_name, object_sample in object_types.items():
 
-            # Project headers and rows together; JMARTI declarations belong only in native JSON.
-            properties: list[GCProp] = list(object_sample.registered_properties.values())
-            column_indices: list[int] = [index for index, prop in enumerate(properties)
-                                         if prop.tpe != SubObjectType.JMartiLineData]
-            headers: list[str] = [properties[index].name for index in column_indices]
-            has_native_jmarti_column: bool = len(column_indices) != len(properties)
+            headers: list[str] = [prop.name for prop in object_sample.registered_properties.values()]
 
             lists_of_objects: List[ALL_DEV_TYPES] = circuit.get_elements_by_type(object_sample.device_type)
 
@@ -437,12 +431,7 @@ def gather_model_as_data_frames(circuit: MultiCircuit,
 
                 for k, elm in enumerate(lists_of_objects):
 
-                    # Reuse the legacy row conversion for all other properties.
-                    row: list[str | float | int | bool | object] = elm.get_save_data()
-                    if has_native_jmarti_column:
-                        obj.append([row[index] for index in column_indices])
-                    else:
-                        obj.append(row)
+                    obj.append(elm.get_save_data())
                     object_idtags.append(elm.idtag)
 
                     if time_profile is not None:
@@ -892,9 +881,6 @@ def veragrid_object_to_json(elm: ALL_DEV_TYPES,
             data[name] = obj.to_dict()
 
         elif prop.tpe == SubObjectType.AdmittanceMatrix:
-            data[name] = obj.to_dict()
-
-        elif prop.tpe == SubObjectType.JMartiLineData:
             data[name] = obj.to_dict()
 
         elif prop.tpe == SubObjectType.DaeBlockType:
@@ -1667,15 +1653,7 @@ def parse_object_type_from_json(template_elm: ALL_DEV_TYPES,
             # Resolve the property from the JSON declaration.
             property_value = search_property_into_json(json_entry=json_entry, prop=gc_prop)
 
-            if gc_prop.tpe == SubObjectType.JMartiLineData:
-                # Only omission denotes a legacy line. A present but malformed field
-                # must reach the typed parser even if the generic filter would skip it.
-                if property_name in json_entry:
-                    owner: JMartiLineData = elm.get_snapshot_value(prop=gc_prop)
-                    owner.parse(json_entry[property_name])
-                else:
-                    pass
-            elif property_value is not None:
+            if property_value is not None:
 
                 if property_name != 'idtag':  # idtag was set already
                     # gc_prop: GCProp = look_for_property(elm=elm, property_name=property_name)

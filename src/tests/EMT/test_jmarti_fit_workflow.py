@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 import VeraGridEngine.api as gce
-import VeraGridEngine.Devices.Branches.jmarti_line_data as line_data
+import VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data as line_data
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import LogSeverity
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_bundle import build_jmarti_fit_bundle

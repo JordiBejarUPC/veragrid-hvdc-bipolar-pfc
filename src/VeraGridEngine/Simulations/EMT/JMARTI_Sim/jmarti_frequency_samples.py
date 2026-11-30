@@ -10,7 +10,7 @@ from typing import Sequence
 
 import numpy as np
 
-from VeraGridEngine.Devices.Branches.jmarti_line_data import JMartiSampleSource
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import JMartiSampleSource
 
 
 class JMartiFrequencySamples:

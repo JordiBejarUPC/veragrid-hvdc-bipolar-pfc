@@ -3553,7 +3553,6 @@ class SubObjectType(Enum):
     ListOfWires = 'ListOfWires'
     ListOfCables = 'ListOfCables'
     AdmittanceMatrix = "Admittance Matrix"
-    JMartiLineData = "JMARTI line data"
     ImpedanceTripletList = "Impedance Triplet List"
     DaeBlockType = "DaeBlock"
     VarType = "VarType"

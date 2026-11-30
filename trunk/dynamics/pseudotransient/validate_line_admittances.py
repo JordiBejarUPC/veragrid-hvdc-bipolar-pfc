@@ -15,14 +15,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 import VeraGridEngine.api as gce
-from VeraGridEngine.Devices.Branches.jmarti_line_data import JMartiModeRuntimeData
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import JMartiModeRuntimeData
 from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import build_line_static_matrices
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_options import JMartiFitOptions
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_workflow import (
     build_jmarti_fit_bundle_from_frequency_samples, build_jmarti_frequency_samples_from_line,
 )
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_frequency_samples import build_jmarti_frequency_samples
-from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime, set_jmarti_line_fit_bundle
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime
 from VeraGridEngine.Templates.Emt.line.bergeron_line_emt_template import (
     BergeronHistoryRuntime, get_bergeron_line_emt_template,
 )
@@ -192,8 +192,7 @@ def audit(args):
                         actual = runtime.get_terminal_admittance(grid.fBase)
                     else:
                         block = get_jmarti_line_emt_template(grid.var_factory).block
-                        set_jmarti_line_fit_bundle(line, fit)
-                        runtime = JMartiHistoryRuntime(line, block, step)
+                        runtime = JMartiHistoryRuntime(line, block, step, model=fit)
                         actual = jmarti_admittance(runtime, grid.fBase)
                     key = f'{case}_{model}_{step}'
                     matrices[key] = actual

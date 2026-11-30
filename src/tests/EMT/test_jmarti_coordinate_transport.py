@@ -11,7 +11,7 @@ import pytest
 import scipy.linalg as la
 
 from VeraGridEngine.Devices.Branches.line import Line
-from VeraGridEngine.Devices.Branches.jmarti_line_data import JMartiFitBundle, JMartiRationalModeFit
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import JMartiFitBundle, JMartiRationalModeFit
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_options import JMartiFitOptions
@@ -20,7 +20,7 @@ from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit import evaluate
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_frequency_samples import JMartiFrequencySamples, build_jmarti_frequency_samples
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing import JMartiModalSamples, build_jmarti_modal_samples
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import (
-    JMartiHistoryRuntime, set_jmarti_line_runtime_data,
+    JMartiHistoryRuntime,
 )
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data import (
     JMartiModeRuntimeData, JMartiRuntimeData, is_jmarti_phase_real_runtime_data,
@@ -230,15 +230,13 @@ def test_jmarti_causal_runtime_rejects_invalid_voltage_map(voltage_map: np.ndarr
     line: Line = Line(bus_from=Bus(Vnom=110.0), bus_to=Bus(Vnom=110.0), length=1.0)
     line.ys.phN, line.ys.phA, line.ys.phB, line.ys.phC = False, True, False, False
     block: Block = get_jmarti_line_emt_template(VarFactory(), phN=False, phA=True, phB=False, phC=False).block
-    set_jmarti_line_runtime_data(line, data)
 
     # The positive delay bypasses the coupled-kernel proof; this check must
     # hold when the public constructor only needs a causal history runtime.
     retained_map: np.ndarray = data.get_modal_transform().copy()
     retained_inverse: np.ndarray = data.get_modal_transform_inv().copy()
     with pytest.raises(ValueError) as error:
-        JMartiHistoryRuntime(line, block, h)
-    assert line.jmarti_data.runtime_override is data
+        JMartiHistoryRuntime(line, block, h, model=data)
     np.testing.assert_array_equal(data.get_modal_transform(), retained_map)
     np.testing.assert_array_equal(data.get_modal_transform_inv(), retained_inverse)
     assert str(error.value) == 'JMARTI computed phase admittance is not representable'
@@ -276,8 +274,7 @@ def test_jmarti_runtime_transports_norton_current_in_dual_basis(delay_steps: flo
     line: Line = Line(bus_from=Bus(Vnom=110.0), bus_to=Bus(Vnom=110.0), length=1.0)
     line.ys.phN, line.ys.phA, line.ys.phB, line.ys.phC = False, True, True, False
     block: Block = get_jmarti_line_emt_template(VarFactory(), phN=False, phA=True, phB=True, phC=False).block
-    set_jmarti_line_runtime_data(line, data)
-    runtime: JMartiHistoryRuntime = JMartiHistoryRuntime(line, block, h)
+    runtime: JMartiHistoryRuntime = JMartiHistoryRuntime(line, block, h, model=data)
     runtime.bind_terminals(block.in_vars[:2], block.in_vars[2:])
     vars_order: list[Var] = block.in_vars.copy()
     params_order: list[Var] = runtime.Ih_f.copy()
@@ -355,8 +352,7 @@ def test_jmarti_identical_real_modes_do_not_prove_real_phase_admittance() -> Non
     line: Line = Line(bus_from=Bus(Vnom=110.0), bus_to=Bus(Vnom=110.0), length=1.0)
     line.ys.phN, line.ys.phA, line.ys.phB, line.ys.phC = False, True, False, False
     block: Block = get_jmarti_line_emt_template(VarFactory(), phN=False, phA=True, phB=False, phC=False).block
-    set_jmarti_line_runtime_data(line, data)
-    runtime: JMartiHistoryRuntime = JMartiHistoryRuntime(line, block, h)
+    runtime: JMartiHistoryRuntime = JMartiHistoryRuntime(line, block, h, model=data)
     runtime.bind_terminals(block.in_vars[:1], block.in_vars[1:])
     assert runtime.coupling_block is not None and not runtime.phase_real_kernel
     # With H=1 and zero terminal voltages, current fixes the free wave via

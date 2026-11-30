@@ -19,7 +19,6 @@ from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_frequency_samples import b
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_loewner_seed import build_jmarti_mode_loewner_seed
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing import build_jmarti_modal_samples
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing import estimate_jmarti_mode_delays
-from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import set_jmarti_line_fit_bundle
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit import build_jmarti_mode_vector_fit
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_workflow import build_jmarti_fit_bundle_from_frequency_samples
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_workflow import build_jmarti_frequency_samples_from_line
@@ -447,12 +446,12 @@ def build_demo_jmarti_fit_bundle() -> JMartiFitBundle:
     )
 
 
-def build_demo_line_case_grid(model_tpe: EmtLineTypes) -> tuple[MultiCircuit, Line, Bus, Load]:
+def build_demo_line_case_grid(model_tpe: EmtLineTypes) -> tuple[MultiCircuit, Line, Bus, Load, JMartiFitBundle | None]:
     """
     Build one minimal two-bus EMT network for line-model comparison.
 
     :param model_tpe: Requested EMT line-model type.
-    :return: Grid, line, load bus, and load.
+    :return: Grid, line, load bus, load, and the optional EMT fit input.
     """
     grid: MultiCircuit = gce.MultiCircuit(Sbase=2.0, fbase=50.0)
     bus0: Bus = gce.Bus(name="Bus0", Vnom=10.0, is_slack=True)
@@ -514,27 +513,25 @@ def build_demo_line_case_grid(model_tpe: EmtLineTypes) -> tuple[MultiCircuit, Li
 
     load_model = get_shunt_r_emt_template(vf=grid.var_factory, phA=True, phB=True, phC=True, name="Load_R_demo").block
 
+    fit: JMartiFitBundle | None
     if model_tpe == EmtLineTypes.J_Marti:
-        set_jmarti_line_fit_bundle(
-            line,
-            build_jmarti_fit_bundle_from_frequency_samples(
-                samples=build_jmarti_frequency_samples_from_line(
-                    line=line,
-                    phase_n=False,
-                    phase_a=True,
-                    phase_b=True,
-                    phase_c=True,
-                    low_hz=10.0,
-                    high_hz=5000.0,
-                    sample_count=48,
-                    nominal_frequency_hz=50.0,
-                    sbase_mva=float(grid.Sbase),
-                ),
-                options=JMartiFitOptions(forced_model_order=1, vf_max_iterations=6),
+        fit = build_jmarti_fit_bundle_from_frequency_samples(
+            samples=build_jmarti_frequency_samples_from_line(
+                line=line,
+                phase_n=False,
+                phase_a=True,
+                phase_b=True,
+                phase_c=True,
+                low_hz=10.0,
+                high_hz=5000.0,
+                sample_count=48,
+                nominal_frequency_hz=50.0,
+                sbase_mva=float(grid.Sbase),
             ),
+            options=JMartiFitOptions(forced_model_order=1, vf_max_iterations=6),
         )
     else:
-        pass
+        fit = None
 
     set_emt_model(device=generator, model=generator_model, var_factory=grid.var_factory)
     set_emt_model(device=line, model=line_model, var_factory=grid.var_factory)
@@ -552,7 +549,7 @@ def build_demo_line_case_grid(model_tpe: EmtLineTypes) -> tuple[MultiCircuit, Li
             name="jmarti_line_demo_source_step",
         )
     )
-    return grid, line, bus1, load
+    return grid, line, bus1, load, fit
 
 
 def get_demo_pf_options() -> PowerFlowOptions:
@@ -625,10 +622,11 @@ def run_demo_line_case(model_tpe: EmtLineTypes) -> JMartiLineCaseResult:
     comparison_i_a_trace: np.ndarray
     line_if_a_var = None
 
-    grid, line, load_bus, load = build_demo_line_case_grid(model_tpe=model_tpe)
+    grid, line, load_bus, load, fit = build_demo_line_case_grid(model_tpe=model_tpe)
     power_flow = PowerFlowDriver3Ph(grid, get_demo_pf_options())
     power_flow.run()
-    problem = EmtProblemDae(grid=grid, options=get_demo_emt_options(), pf_results=None, pf_results_3ph=power_flow.results)
+    problem = EmtProblemDae(grid=grid, options=get_demo_emt_options(), pf_results=None, pf_results_3ph=power_flow.results,
+                            jmarti_models=None if fit is None else {line.idtag: fit})
 
     if len(problem.history_models) > 0:
         history_runtime_name = type(problem.history_models[0]).__name__

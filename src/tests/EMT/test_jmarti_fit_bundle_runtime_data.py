@@ -7,7 +7,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from VeraGridEngine.Devices.Branches.jmarti_line_data import (
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import (
     JMartiDiscretization as NeutralJMartiDiscretization,
     JMartiFitBundle as NeutralJMartiFitBundle,
     JMartiModeDelayEstimate as NeutralJMartiModeDelayEstimate,

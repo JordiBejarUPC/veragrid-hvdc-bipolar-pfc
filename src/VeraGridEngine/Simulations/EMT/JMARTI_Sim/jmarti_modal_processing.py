@@ -10,7 +10,7 @@ import numpy as np
 import scipy.linalg as la
 
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.Devices.Branches.jmarti_line_data import JMartiModeDelayEstimate, JMartiSampleSource
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import JMartiModeDelayEstimate, JMartiSampleSource
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_options import JMartiFitOptions
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_frequency_samples import JMartiFrequencySamples
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_frequency_samples import build_jmarti_frequency_subset

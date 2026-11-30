@@ -90,20 +90,26 @@ class JMartiHistoryRuntime:
         'idx_q_t_im',
     )
 
-    def __init__(self, line: Line, line_block: Block, h: float) -> None:
+    def __init__(self, line: Line, line_block: Block, h: float,
+                 model: JMartiFitBundle | JMartiRuntimeData) -> None:
         """
         Build one JMARTI runtime companion.
 
-        :param line: Physical line owning the declared fit or runtime override.
+        :param line: Physical line providing terminal and phase information.
         :param line_block: Symbolic JMARTI block providing history variables.
         :param h: EMT time step in seconds.
+        :param model: Explicit EMT input: continuous fit or discrete coefficients.
         :return: None.
         """
         self.line = line
         self.block = line_block
         self.h = float(h)
         if isinstance(line, Line) and isinstance(line_block, Block):
-            self.runtime_data = _resolve_jmarti_runtime_data(line=line, time_step_s=self.h)
+            # Keep timestep conversion local to this simulation runtime.
+            if isinstance(model, JMartiRuntimeData) and model.get_time_step_s() == self.h:
+                self.runtime_data: JMartiRuntimeData = model
+            else:
+                self.runtime_data: JMartiRuntimeData = build_jmarti_runtime_data(model, self.h)
         else:
             raise ValueError("JMARTI runtime expects a Line-compatible object")
 
@@ -698,67 +704,6 @@ class JMartiHistoryRuntime:
             else:
                 pass
             phase_index += 1
-
-
-def set_jmarti_line_fit_bundle(line: Line, fit_bundle: JMartiFitBundle | None) -> None:
-    """Declare the continuous fit on a physical line without changing its override.
-
-    :param line: Physical line owning the fit.
-    :param fit_bundle: Continuous fit, or ``None`` to clear it.
-    :return: None.
-    """
-    line.jmarti_data.fit_bundle = fit_bundle
-
-
-def get_jmarti_line_fit_bundle(line: Line) -> JMartiFitBundle | None:
-    """Read the declared continuous fit from a physical line.
-
-    :param line: Physical line owning the fit.
-    :return: The installed fit itself, or ``None`` if not declared.
-    """
-    return line.jmarti_data.fit_bundle
-
-
-def set_jmarti_line_runtime_data(line: Line, runtime_data: JMartiRuntimeData | None) -> None:
-    """Declare an explicit runtime override without changing the continuous fit.
-
-    :param line: Physical line owning the override.
-    :param runtime_data: Declared discrete coefficients, or ``None`` to clear them.
-    :return: None.
-    """
-    line.jmarti_data.runtime_override = runtime_data
-
-
-def get_jmarti_line_runtime_data(line: Line) -> JMartiRuntimeData | None:
-    """Read the declared runtime override, not coefficients derived by a solver.
-
-    :param line: Physical line owning the override.
-    :return: The installed override itself, or ``None`` if not declared.
-    """
-    return line.jmarti_data.runtime_override
-
-
-def _resolve_jmarti_runtime_data(line: Line, time_step_s: float) -> JMartiRuntimeData:
-    """Resolve one runtime dataset without replacing either physical declaration.
-
-    :param line: Physical line owning the fit and optional override.
-    :param time_step_s: EMT time step in seconds.
-    :return: Runtime-ready JMARTI dataset.
-    :raises ValueError: If neither source is declared on the line.
-    """
-    # The explicit override remains authoritative even when it needs retiming.
-    runtime_override: JMartiRuntimeData | None = get_jmarti_line_runtime_data(line)
-    if runtime_override is not None:
-        if runtime_override.get_time_step_s() == time_step_s:
-            return runtime_override
-        else:
-            return build_jmarti_runtime_data(runtime_override, time_step_s)
-    else:
-        fit_bundle: JMartiFitBundle | None = get_jmarti_line_fit_bundle(line)
-        if fit_bundle is not None:
-            return build_jmarti_runtime_data(fit_bundle, time_step_s)
-        else:
-            raise ValueError(f"JMARTI line '{line.name}' requires a fit bundle or a runtime override on the physical line")
 
 
 def _extract_jmarti_history_vars(line_block: Block,

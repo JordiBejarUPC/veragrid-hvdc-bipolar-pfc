@@ -21,6 +21,8 @@ import numpy.linalg as la
 from types import MappingProxyType
 from typing import Dict, List, Any, Mapping, Set, Optional, Tuple
 
+from collections.abc import Mapping
+
 from VeraGridEngine.Utils.NumericalMethods.emt_sparse_solver_registry import resolve_emt_sparse_solver_backend_provider
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Devices import MultiCircuit
@@ -64,6 +66,7 @@ from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import connect_bus_variables_emt
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import JMartiFitBundle, JMartiRuntimeData
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import \
@@ -1367,6 +1370,7 @@ class EmtProblemDae(EmtProblemTemplate):
         "_vars2device",
         "_vars_info",
         "_manufacturer_native_runtime_session",
+        "_jmarti_models",
     )
 
     def __init__(self,
@@ -1378,7 +1382,8 @@ class EmtProblemDae(EmtProblemTemplate):
                  progress_text: DummySignal | None = None,
                  logger: Logger | None = None,
                  t_idx: int | None = None,
-                 scn_idx: int = 0) -> None:
+                 scn_idx: int = 0,
+                 jmarti_models: Mapping[str, JMartiFitBundle | JMartiRuntimeData] | None = None) -> None:
         """
         Initializes the EMT Problem by parsing the grid and passing the
         resulting mathematical block to the BaseProblem constructor.
@@ -1391,6 +1396,7 @@ class EmtProblemDae(EmtProblemTemplate):
         :param logger: Optional logger owned by the simulation driver.
         :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
         :param scn_idx: Scenario column matching the power-flow result.
+        :param jmarti_models: Prepared JMARTI inputs indexed by branch idtag.
         """
         # Structural collection can emit diagnostics before the base problem is
         # constructed. Keep the supplied owner or create one for default callers.
@@ -1399,6 +1405,9 @@ class EmtProblemDae(EmtProblemTemplate):
         self.t_idx: int | None = t_idx
         self.scn_idx: int = scn_idx
         self.options: EmtOptions = options
+        self._jmarti_models: dict[str, JMartiFitBundle | JMartiRuntimeData] = (
+            dict() if jmarti_models is None else dict(jmarti_models)
+        )
         # This constructor initializes devices, so resolve selection before assembly.
         sparse_solver_backend_provider: SparseLinearSolverBackendProvider = resolve_emt_sparse_solver_backend_provider(
             solver_type=options.sparse_solver,
@@ -1495,6 +1504,18 @@ class EmtProblemDae(EmtProblemTemplate):
         # build on local sys_block
         self._build_structure_and_collect(sys_block=sys_block, grid=grid,
                                           static_parameter_values_mapping=static_parameter_values_mapping)
+        if self._jmarti_models:
+            # A stale input must not be silently ignored when topology or template selection changes.
+            prepared_ids: set[str] = set(runtime.line.idtag for runtime in self.history_models
+                                         if isinstance(runtime, JMartiHistoryRuntime))
+            unused_ids: set[str] = self._jmarti_models.keys() - prepared_ids
+            if unused_ids:
+                raise ValueError("JMARTI model inputs do not match active JMARTI branches: "
+                                 + ", ".join(sorted(unused_ids)))
+            else:
+                pass
+        else:
+            pass
         structure_collect_s: float = _toc(t_phase_start)
         t_phase_start = _tic()
 
@@ -4637,7 +4658,12 @@ class EmtProblemDae(EmtProblemTemplate):
         is_bergeron, is_jmarti = _is_history_runtime_line_block_name(br_working_mdl.name)
         jmarti_runtime: JMartiHistoryRuntime | None = None
         if isinstance(branch, Line) and is_jmarti:
-            jmarti_runtime = JMartiHistoryRuntime(line=branch, line_block=br_working_mdl, h=h)
+            # Resolve study inputs without attaching numerical data to the branch.
+            model: JMartiFitBundle | JMartiRuntimeData | None = self._jmarti_models.get(branch.idtag)
+            if model is None:
+                raise ValueError(f"JMARTI line '{branch.name}' requires an explicit fit bundle or runtime override")
+            else:
+                jmarti_runtime = JMartiHistoryRuntime(line=branch, line_block=br_working_mdl, h=h, model=model)
             jmarti_runtime.bind_terminals(
                 _get_bus_v_list(bus_block=bus_working_models[branch.bus_from], ph_v_keys=ph_v_keys),
                 _get_bus_v_list(bus_block=bus_working_models[branch.bus_to], ph_v_keys=ph_v_keys),

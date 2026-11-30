@@ -11,7 +11,7 @@ from typing import Sequence
 import numpy as np
 
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.Devices.Branches.jmarti_line_data import (
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import (
     JMartiFitBundle,
     JMartiModeDelayEstimate,
     JMartiModePassivityReport,

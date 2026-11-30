@@ -11,7 +11,7 @@ from typing import Sequence
 import numpy as np
 from scipy.optimize import nnls
 
-from VeraGridEngine.Devices.Branches.jmarti_line_data import (
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import (
     JMartiModePassivityReport,
     JMartiPassivityReport,
     JMartiRationalModeFit,

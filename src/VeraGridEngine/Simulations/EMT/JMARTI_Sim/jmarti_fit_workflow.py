@@ -11,7 +11,7 @@ from typing import Sequence
 import numpy as np
 
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.Devices.Branches.jmarti_line_data import JMartiSampleSource
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import JMartiSampleSource
 from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType
 from VeraGridEngine.Devices.Branches.overhead_line_type import calc_y_matrix
