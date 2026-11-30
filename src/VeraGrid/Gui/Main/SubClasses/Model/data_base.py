@@ -1865,6 +1865,10 @@ class DataBaseTableMain(DiagramsMain):
                 group = dev.BranchGroup(name=f"Branch group {self.circuit.get_branch_groups_number() + 1}")
                 self.circuit.add_branch_group(group)
 
+            elif elm_type == DeviceType.TechnologyGroup:
+                tech_group = dev.TechnologyGroup(name=f"Technology Group {len(self.circuit.technology_groups) + 1}")
+                self.circuit.add_technology_group(tech_group)
+
             elif elm_type == DeviceType.Technology:
                 tech = dev.Technology(name=f"Technology {len(self.circuit.technologies) + 1}")
                 self.circuit.add_technology(tech)

@@ -128,6 +128,7 @@ ALL_DEV_TYPES = Union[
     RemedialAction,
     RemedialActionGroup,
     Technology,
+    TechnologyGroup,
     Owner,
     UndergroundLineType,
     DcCableType,

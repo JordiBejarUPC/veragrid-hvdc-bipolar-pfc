@@ -101,6 +101,7 @@ DEV_ICONS_DICT: dict[DeviceType, str] = {
     DeviceType.EmtEventsGroupDevice: ":/Icons/icons/event_group.png",
     DeviceType.EmtEventDevice: ":/Icons/icons/dyn_gray.png",
 
+    DeviceType.TechnologyGroup: ":/Icons/icons/technology_group.png",
     DeviceType.Technology: ":/Icons/icons/technology.png",
     DeviceType.FuelDevice: ":/Icons/icons/fuel.png",
     DeviceType.EmissionGasDevice: ":/Icons/icons/emission.png",

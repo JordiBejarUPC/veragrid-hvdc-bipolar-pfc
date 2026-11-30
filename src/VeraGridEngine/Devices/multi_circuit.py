@@ -3460,6 +3460,12 @@ class MultiCircuit(Assets):
         """
         Clean the technology associations to deleted technologies
         """
+        technology_groups_set = set(self.technology_groups)
+        for tech in self.technologies:
+            if tech.group is not None and tech.group not in technology_groups_set:
+                tech.group = None
+            else:
+                pass
 
         for elm_list in self.get_injection_devices_lists():
             for elm in elm_list:

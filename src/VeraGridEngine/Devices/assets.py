@@ -166,6 +166,7 @@ class Assets:
         '_protection_group_members',
         '_investments',
         '_investments_groups',
+        '_technology_groups',
         '_technologies',
         '_owners',
         '_modelling_authorities',
@@ -373,6 +374,9 @@ class Assets:
         # investments group
         self._investments_groups: List[dev.InvestmentsGroup] = list()
 
+        # technology groups
+        self._technology_groups: List[dev.TechnologyGroup] = list()
+
         # technologies
         self._technologies: List[dev.Technology] = list()
 
@@ -445,6 +449,7 @@ class Assets:
                 dev.Zone(),
             ],
             "Associations": [
+                dev.TechnologyGroup(),
                 dev.Technology(),
                 dev.Fuel(),
                 dev.EmissionGas(),
@@ -6320,6 +6325,91 @@ class Assets:
         return False
 
     # ------------------------------------------------------------------------------------------------------------------
+    # Technology Group
+    # ------------------------------------------------------------------------------------------------------------------
+
+    @property
+    def technology_groups(self) -> List[dev.TechnologyGroup]:
+        """
+        Get list of technology groups.
+
+        :return: List[dev.TechnologyGroup]
+        """
+        return self._technology_groups
+
+    @technology_groups.setter
+    def technology_groups(self, value: List[dev.TechnologyGroup]) -> None:
+        """
+        Set list of technology groups.
+
+        :param value: List of TechnologyGroup objects
+        :return: None
+        """
+        self._technology_groups = value
+
+    def get_technology_groups(self) -> List[dev.TechnologyGroup]:
+        """
+        Get list of technology groups.
+
+        :return: List[dev.TechnologyGroup]
+        """
+        return self._technology_groups
+
+    def get_technology_group_names(self) -> StrVec:
+        """
+        Get array of technology group names.
+
+        :return: StrVec
+        """
+        return np.array([elm.name for elm in self._technology_groups])
+
+    def get_technology_groups_number(self) -> int:
+        """
+        Get number of technology groups.
+
+        :return: int
+        """
+        return len(self._technology_groups)
+
+    def add_technology_group(self, obj: dev.TechnologyGroup) -> None:
+        """
+        Add a technology group.
+
+        :param obj: TechnologyGroup object
+        :return: None
+        """
+        self._technology_groups.append(obj)
+
+    def delete_technology_group(self, obj: dev.TechnologyGroup) -> None:
+        """
+        Delete a technology group and clear any Technology.group pointers to it.
+
+        :param obj: TechnologyGroup object
+        :return: None
+        """
+        for elm in self._technologies:
+            if elm.group == obj:
+                elm.group = None
+            else:
+                pass
+
+        if obj in self._technology_groups:
+            self._technology_groups.remove(obj)
+        else:
+            pass
+
+    def get_technology_group_indexing_dict(self) -> Dict[str, int]:
+        """
+        Get a dictionary that relates technology group idtags with their index.
+
+        :return: Dict[str, int]
+        """
+        index_dict: Dict[str, int] = dict()
+        for k, elm in enumerate(self._technology_groups):
+            index_dict[elm.idtag] = k
+        return index_dict
+
+    # ------------------------------------------------------------------------------------------------------------------
     # Technology
     # ------------------------------------------------------------------------------------------------------------------
 
@@ -8914,6 +9004,9 @@ class Assets:
         elif device_type == DeviceType.ShortCircuitEvent:
             return self._short_circuit_events
 
+        elif device_type == DeviceType.TechnologyGroup:
+            return self._technology_groups
+
         elif device_type == DeviceType.Technology:
             return self._technologies
 
@@ -9311,6 +9404,9 @@ class Assets:
         elif device_type == DeviceType.ProtectionGroupMemberDevice:
             self._protection_group_members = devices
 
+        elif device_type == DeviceType.TechnologyGroup:
+            self._technology_groups = devices
+
         elif device_type == DeviceType.Technology:
             self._technologies = devices
 
@@ -9591,6 +9687,9 @@ class Assets:
 
         elif obj.device_type == DeviceType.RemedialActionGroupDevice:
             self.add_remedial_action_group(obj=obj)
+
+        elif obj.device_type == DeviceType.TechnologyGroup:
+            self.add_technology_group(obj=obj)
 
         elif obj.device_type == DeviceType.Technology:
             self.add_technology(obj=obj)
@@ -9894,6 +9993,9 @@ class Assets:
 
         elif obj.device_type == DeviceType.RemedialActionGroupDevice:
             self.delete_remedial_action_group(obj)
+
+        elif obj.device_type == DeviceType.TechnologyGroup:
+            self.delete_technology_group(obj)
 
         elif obj.device_type == DeviceType.Technology:
             self.delete_technology(obj)
@@ -10669,8 +10771,14 @@ class Assets:
         elif elm_type == DeviceType.BranchGroupDevice:
             elm = dev.BranchGroup()
 
+        elif elm_type == DeviceType.TechnologyGroup:
+            elm = dev.TechnologyGroup()
+
         elif elm_type == DeviceType.Technology:
             elm = dev.Technology()
+            dictionary_of_lists = {
+                DeviceType.TechnologyGroup: self.technology_groups,
+            }
 
         elif elm_type == DeviceType.Owner:
             elm = dev.Owner()
