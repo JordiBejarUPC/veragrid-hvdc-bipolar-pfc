@@ -580,8 +580,21 @@ def _get_diagram_library_translation_messages() -> dict[str, set[str]]:
     schematic_messages.add("Drag & drop {name} onto a fluid node")
     schematic_messages.add("Search components...")
 
+    map_messages.add("Nodes")
+    map_messages.add("Branches")
+    map_messages.add("Injections")
     map_messages.add("Substation")
+    map_messages.add("Line")
+    map_messages.add("DC line")
+    map_messages.add("HVDC line")
+    map_messages.add("Load")
+    map_messages.add("Generator")
+    map_messages.add("Static generator")
+    map_messages.add("Battery")
+    map_messages.add("External grid")
     map_messages.add("Drag & drop {name} into the schematic")
+    map_messages.add("Drag & drop {name} onto a substation")
+    map_messages.add("Drag & drop {name} onto a substation, then click a second substation")
 
     messages["SchematicLibraryModel"] = schematic_messages
     messages["MapLibraryModel"] = map_messages

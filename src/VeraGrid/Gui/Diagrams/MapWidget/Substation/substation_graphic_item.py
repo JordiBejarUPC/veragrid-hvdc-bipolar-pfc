@@ -1204,6 +1204,26 @@ class SubstationGraphicItem(NodeTemplate, QGraphicsRectItem):
             else:
                 self.editor.gui.show_error_toast("Select only one bus")
 
+    def add_injection_by_type(self, device_type: DeviceType) -> None:
+        """
+        Add an injection device to this substation by device type.
+
+        :param device_type: Injection device type to add.
+        :return: None.
+        """
+        if device_type == DeviceType.LoadDevice:
+            self.add_load()
+        elif device_type == DeviceType.GeneratorDevice:
+            self.add_generator()
+        elif device_type == DeviceType.StaticGeneratorDevice:
+            self.add_static_generator()
+        elif device_type == DeviceType.BatteryDevice:
+            self.add_battery()
+        elif device_type == DeviceType.ExternalGridDevice:
+            self.add_external_grid()
+        else:
+            pass
+
     def edit(self) -> None:
         """
         Open the appropriate editor dialogue.

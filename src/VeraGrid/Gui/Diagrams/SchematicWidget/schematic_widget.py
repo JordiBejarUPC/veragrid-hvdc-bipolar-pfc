@@ -4172,25 +4172,22 @@ class SchematicWidget(BaseDiagramWidget):
         graphic_object.setZValue(-1)
         return graphic_object
 
-    def create_vsc_graphics_2term(self, bus_from: Bus, bus_to: Bus, from_port: BarTerminalItem,
-                                  to_port: BarTerminalItem):
+    def _build_converter_graphics_2term(self,
+                                        obj: Union[VSC, LCC],
+                                        from_port: BarTerminalItem,
+                                        to_port: BarTerminalItem) -> VscGraphicItem:
         """
+        Create, register, and add a 2-terminal converter graphic item to the scene.
 
-        :param bus_from:
-        :param bus_to:
-        :param from_port:
-        :param to_port:
-        :return:
+        :param obj: VSC or LCC API object.
+        :param from_port: Source terminal.
+        :param to_port: Target terminal.
+        :return: Created VscGraphicItem.
         """
-        name = 'VSC ' + str(len(self.circuit.vsc_devices) + 1)
-        obj = VSC(bus_from=bus_from,
-                  bus_to=bus_to,
-                  name=name)
-
-        graphic_object = VscGraphicItem(from_port=from_port,
-                                        to_port=to_port,
-                                        editor=self,
-                                        api_object=obj)
+        graphic_object: VscGraphicItem = VscGraphicItem(from_port=from_port,
+                                                        to_port=to_port,
+                                                        editor=self,
+                                                        api_object=obj)
 
         self.add_to_scene(graphic_object=graphic_object)
 
@@ -4198,14 +4195,53 @@ class SchematicWidget(BaseDiagramWidget):
                                     draw_labels=graphic_object.draw_labels,
                                     graphic_object=graphic_object)
 
-        # add the new object to the circuit
-        self.circuit.add_vsc(obj)
-
-        # update the connection placement
-        # graphic_object.update_ports()
-
-        # set the connection placement
         graphic_object.setZValue(-1)
+        return graphic_object
+
+    def create_vsc_graphics_2term(self, bus_from: Bus, bus_to: Bus, from_port: BarTerminalItem,
+                                  to_port: BarTerminalItem) -> VscGraphicItem:
+        """
+        Create a 2-terminal VSC converter between ``bus_from`` and ``bus_to``.
+
+        :param bus_from: Source bus.
+        :param bus_to: Target bus.
+        :param from_port: Source terminal.
+        :param to_port: Target terminal.
+        :return: Created VscGraphicItem.
+        """
+        name: str = 'VSC ' + str(len(self.circuit.vsc_devices) + 1)
+        obj: VSC = VSC(bus_from=bus_from,
+                       bus_to=bus_to,
+                       name=name)
+        graphic_object: VscGraphicItem = self._build_converter_graphics_2term(
+            obj=obj,
+            from_port=from_port,
+            to_port=to_port,
+        )
+        self.circuit.add_vsc(obj)
+        return graphic_object
+
+    def create_lcc_graphics_2term(self, bus_from: Bus, bus_to: Bus, from_port: BarTerminalItem,
+                                  to_port: BarTerminalItem) -> VscGraphicItem:
+        """
+        Create a 2-terminal LCC converter between ``bus_from`` and ``bus_to``.
+
+        :param bus_from: Source bus.
+        :param bus_to: Target bus.
+        :param from_port: Source terminal.
+        :param to_port: Target terminal.
+        :return: Created VscGraphicItem.
+        """
+        name: str = 'LCC ' + str(self.circuit.get_lcc_number() + 1)
+        obj: LCC = LCC(bus_from=bus_from,
+                       bus_to=bus_to,
+                       name=name)
+        graphic_object: VscGraphicItem = self._build_converter_graphics_2term(
+            obj=obj,
+            from_port=from_port,
+            to_port=to_port,
+        )
+        self.circuit.add_lcc(obj)
         return graphic_object
 
     def create_fluid_path(self, source: FluidNode, target: FluidNode, from_port: BarTerminalItem,
@@ -4343,9 +4379,9 @@ class SchematicWidget(BaseDiagramWidget):
                             self._create_pending_branch_between_buses(pending_type=self._pending_branch_device_type)
 
                         elif self.started_branch.should_be_a_converter():
-                            # different DC status -> VSC
+                            # different DC status -> default to LCC
 
-                            self.create_vsc_graphics_2term(bus_from=self.started_branch.get_bus_from(),
+                            self.create_lcc_graphics_2term(bus_from=self.started_branch.get_bus_from(),
                                                            bus_to=self.started_branch.get_bus_to(),
                                                            from_port=self.started_branch.get_terminal_from(),
                                                            to_port=self.started_branch.get_terminal_to())
