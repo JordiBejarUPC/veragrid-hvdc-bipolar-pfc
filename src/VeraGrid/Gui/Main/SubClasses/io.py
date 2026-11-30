@@ -312,6 +312,7 @@ class IoMain(ScenariosMain):
         :return: None.
         """
         self.setup_objects_tree()
+        self.update_time_series_scenario_combo_box()
         self.view_objects_data()
         self.update_from_to_list_views()
         self.update_date_dependent_combos()
@@ -457,6 +458,7 @@ class IoMain(ScenariosMain):
         self.remove_all_diagrams()
 
         self.setup_objects_tree()
+        self.update_time_series_scenario_combo_box()
 
         # clear the results
         self.ui.resultsTableView.setModel(None)

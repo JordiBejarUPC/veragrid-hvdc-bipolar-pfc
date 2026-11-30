@@ -330,12 +330,19 @@ class DataBaseTableMain(DiagramsMain):
             combo_box.addItem(scenario.name, scenario.idtag)
 
         selected_index: int = combo_box.findData(selected_idtag)
+        selection_lost: bool = selected_index == -1 and selected_idtag is not None
         if selected_index > -1:
             combo_box.setCurrentIndex(selected_index)
         else:
             combo_box.setCurrentIndex(0)
 
         del signal_blocker
+
+        # Refresh the profile table when the previously selected scenario was removed.
+        if selection_lost:
+            self.time_series_scenario_changed(combo_box.currentIndex())
+        else:
+            pass
 
     def time_series_scenario_changed(self, scn_idx: int) -> None:
         """Rebuild the profile table for a selected stochastic scenario.
@@ -634,30 +641,30 @@ class DataBaseTableMain(DiagramsMain):
         """
         selected_objects = self.get_selected_db_table_objects()
 
-        elm2se: Dict[ALL_DEV_TYPES, List[dev.Substation]] = dict()
+        elm2se: Dict[str, List[dev.Substation]] = dict()
 
         # Associate country, community, region and municipality to substation
         for se in self.circuit.substations:
             for elm in [se.country, se.community, se.region, se.municipality]:
                 if elm is not None:
                     if elm in elm2se:
-                        elm2se[elm].append(se)
+                        elm2se[elm.idtag].append(se)
                     else:
-                        elm2se[elm] = [se]
+                        elm2se[elm.idtag] = [se]
 
         # associate voltage levels to substations
         for vl in self.circuit.voltage_levels:
             if vl.substation is not None:
-                elm2se[vl] = [vl.substation]
+                elm2se[vl.idtag] = [vl.substation]
 
         # associate buses to substations
         for bus in self.circuit.buses:
             if bus.substation is not None:
-                elm2se[bus] = [bus.substation]
+                elm2se[bus.idtag] = [bus.substation]
 
         substations = set()
         for sel_obj in selected_objects:
-            se_list = elm2se.get(sel_obj, None)
+            se_list = elm2se.get(sel_obj.idtag, None)
             if se_list is not None:
                 for se in se_list:
                     substations.add(se)
@@ -690,24 +697,30 @@ class DataBaseTableMain(DiagramsMain):
         deleted_count: int = 0
         obj: ALL_DEV_TYPES
         for obj in selected_objects:
-            blockers: List[ALL_DEV_TYPES] = self.circuit.get_element_deletion_blockers(obj)
-            if len(blockers) == 0:
-                # Assets owns the deletion and reference policy.
-                self.circuit.delete_element(obj=obj)
-                deleted_count += 1
-
-                # Diagrams follow only a deletion accepted by Assets.
-                diagram: DIAGRAM_WIDGETS
-                for diagram in self.diagram_widgets_list:
-                    diagram.delete_element_utility_function(device=obj, propagate=False)
-            else:
-                blocker_names: str = ", ".join(blocker.name for blocker in blockers)
+            if obj.device_type == DeviceType.ScenarioDevice and self.circuit.get_scenarios_number() <= 1:
                 warning_msg(
-                    self.tr("The element is still referenced by: {names}").format(
-                        names=blocker_names
-                    ),
+                    self.tr("A circuit must retain at least one deterministic scenario."),
                     self.tr("Element in use"),
                 )
+            else:
+                blockers: List[ALL_DEV_TYPES] = self.circuit.get_element_deletion_blockers(obj)
+                if len(blockers) == 0:
+                    # Assets owns the deletion and reference policy.
+                    self.circuit.delete_element(obj=obj)
+                    deleted_count += 1
+
+                    # Diagrams follow only a deletion accepted by Assets.
+                    diagram: DIAGRAM_WIDGETS
+                    for diagram in self.diagram_widgets_list:
+                        diagram.delete_element_utility_function(device=obj, propagate=False)
+                else:
+                    blocker_names: str = ", ".join(blocker.name for blocker in blockers)
+                    warning_msg(
+                        self.tr("The element is still referenced by: {names}").format(
+                            names=blocker_names
+                        ),
+                        self.tr("Element in use"),
+                    )
 
         self.view_objects_data()
         self.refresh_schematic_protection()
@@ -735,6 +748,7 @@ class DataBaseTableMain(DiagramsMain):
 
                 # update the view
                 self.view_objects_data()
+                self.update_time_series_scenario_combo_box()
                 self.update_from_to_list_views()
                 self.update_date_dependent_combos()
 
@@ -987,6 +1001,7 @@ class DataBaseTableMain(DiagramsMain):
 
                 # update the view
                 self.view_objects_data()
+                self.update_time_series_scenario_combo_box()
                 self.update_from_to_list_views()
                 self.update_date_dependent_combos()
 
