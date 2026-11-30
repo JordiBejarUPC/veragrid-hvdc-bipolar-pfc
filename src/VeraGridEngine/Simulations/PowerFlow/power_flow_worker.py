@@ -1432,7 +1432,8 @@ def multi_island_pf(multi_circuit: MultiCircuit,
                     logger: Logger = Logger(),
                     bus_dict: Union[Dict[Bus, int], None] = None,
                     areas_dict: Union[Dict[Area, int], None] = None,
-                    numerical_circuit: NumericalCircuit | None = None) -> PowerFlowResults:
+                    numerical_circuit: NumericalCircuit | None = None,
+                    *, apply_snapshot_reference_policy: bool = False) -> PowerFlowResults:
     """
     Multiple islands power flow (this is the most generic power flow function)
     :param multi_circuit: MultiCircuit instance
@@ -1443,10 +1444,13 @@ def multi_island_pf(multi_circuit: MultiCircuit,
     :param logger: list of events to add to
     :param bus_dict: Dus object to index dictionary
     :param areas_dict: Area to area index dictionary
-    :param numerical_circuit: Optional precompiled circuit; topology reduction may modify it.
+    :param numerical_circuit: Optional precompiled circuit; topology reduction may modify it in legacy mode.
+    :param apply_snapshot_reference_policy: Enable the grid's reference policy for a standalone snapshot.
+        A provided numerical circuit is copied before enabling the policy.
     :return: PowerFlowResults instance
     """
 
+    use_snapshot_policy: bool = apply_snapshot_reference_policy and t is None
     if numerical_circuit is None:
         nc: NumericalCircuit = compile_numerical_circuit_at(
             circuit=multi_circuit,
@@ -1465,6 +1469,18 @@ def multi_island_pf(multi_circuit: MultiCircuit,
             fill_three_phase=False,
             consider_grounded_buses=len(multi_circuit.vsc_devices) + len(multi_circuit.lcc_devices) > 0,
         )
+        nc.use_declared_reference = use_snapshot_policy
+    elif use_snapshot_policy:
+        # Keep opt-in and reduction off a circuit that another driver can reuse.
+        nc = numerical_circuit.copy()
+        nc.use_declared_reference = True
+        if nc.is_island_slice:
+            # An extracted legacy NC has no trustworthy inherited energy mask.
+            # Refresh its local topology before it becomes the root of this solve.
+            nc.process_reducible_branches()
+            nc.update_energisation()
+        else:
+            pass
     else:
         nc = numerical_circuit
 

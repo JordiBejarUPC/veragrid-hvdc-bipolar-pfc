@@ -10,6 +10,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.enumerations import (BuildStatus, SubObjectType, DeviceType, PrpCat,
                                          ParamPowerFlowReferenceType)
+from VeraGridEngine.Devices.Branches.jmarti_line_data import JMartiLineData
 from VeraGridEngine.Devices.Branches.underground_line_type import UndergroundLineType
 from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
@@ -61,6 +62,7 @@ class Line(BranchParent):
         '_G2',
         '_ys',
         '_ysh',
+        '_jmarti_data',
         'temp_base',
         'temp_oper',
         '_temp_oper_prof',
@@ -188,6 +190,15 @@ class Line(BranchParent):
             editable=False,
             display=False,
             cat=[PrpCat.PF3],
+        ),
+        GCProp(
+            prop_name='jmarti_data',
+            units='',
+            tpe=SubObjectType.JMartiLineData,
+            definition='Continuous JMARTI fit and explicitly declared runtime coefficients.',
+            editable=False,
+            display=False,
+            cat=[PrpCat.EMT],
         ),
         GCProp(
             prop_name='tolerance',
@@ -400,6 +411,8 @@ class Line(BranchParent):
 
         self._ys = AdmittanceMatrix()
         self._ysh = AdmittanceMatrix()
+        # Physical declarations belong to the line, not to its symbolic template.
+        self._jmarti_data: JMartiLineData = JMartiLineData()
 
         self._circuit_idx: int = int(circuit_idx)
         self.coupling_group: str = ''
@@ -415,6 +428,29 @@ class Line(BranchParent):
 
         # Line locations
         self._locations: LineLocations = LineLocations()
+
+    @property
+    def jmarti_data(self) -> JMartiLineData:
+        """
+        Return the line's always-initialized JMARTI declaration owner.
+
+        :return: JMARTI declaration owner of this line.
+        """
+        return self._jmarti_data
+
+    @jmarti_data.setter
+    def jmarti_data(self, value: JMartiLineData) -> None:
+        """Install an independent owner so a circuit delta cannot share mutable data with the line.
+
+        :param value: Typed owner whose declarations are copied; self-assignment changes nothing.
+        :return: None.
+        """
+        if value is self._jmarti_data:
+            pass
+        elif isinstance(value, JMartiLineData):
+            self._jmarti_data = value.copy()
+        else:
+            raise ValueError("Line jmarti_data must be a JMartiLineData")
 
     @property
     def R(self):

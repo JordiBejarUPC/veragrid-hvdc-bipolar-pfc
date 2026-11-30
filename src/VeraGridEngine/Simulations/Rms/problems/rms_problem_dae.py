@@ -286,6 +286,7 @@ class RmsProblemDae(RmsProblemTemplate):
         "_vars_glob_name2uid",
         "_compiler_names_dict",
         "_alias_names_dict",
+        "_binding_names_memo",
         "_vars_info",
         "_glob_time",
         "_external_time_parameter",
@@ -420,6 +421,8 @@ class RmsProblemDae(RmsProblemTemplate):
         # dictionaries for compilation names
         self._compiler_names_dict: Dict[int, str] = dict()
         self._alias_names_dict: Dict[int, str] = dict()
+        # Names read by each compiler binding string, shared by every RMSCompiler of this build
+        self._binding_names_memo: Dict[str, Tuple[str, ...]] = dict()
 
         # dictionaries for variable position in the variables arrays
         self._uid2idx_vars: Dict[int, int] = dict()
@@ -597,6 +600,7 @@ class RmsProblemDae(RmsProblemTemplate):
                             c_params=self._constant_parameters,
                             compiler_names_dict=self._compiler_names_dict,
                             block_string_cache=self.get_block_string_cache(),
+                            binding_names_memo=self._binding_names_memo,
                         )
                         compile_single_equation = build_rms_single_equation_compiler(
                             rms_compiler=rms_compiler_init,
@@ -852,6 +856,7 @@ class RmsProblemDae(RmsProblemTemplate):
                         c_params=self._constant_parameters,
                         compiler_names_dict=self._compiler_names_dict,
                         block_string_cache=self.get_block_string_cache(),
+                        binding_names_memo=self._binding_names_memo,
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
                         rms_compiler=rms_compiler_init,
@@ -910,6 +915,7 @@ class RmsProblemDae(RmsProblemTemplate):
                         c_params=self._constant_parameters,
                         compiler_names_dict=self._compiler_names_dict,
                         block_string_cache=self.get_block_string_cache(),
+                        binding_names_memo=self._binding_names_memo,
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
                         rms_compiler=rms_compiler_init,
@@ -1083,6 +1089,7 @@ class RmsProblemDae(RmsProblemTemplate):
                         c_params=self._constant_parameters,
                         compiler_names_dict=self._compiler_names_dict,
                         block_string_cache=self.get_block_string_cache(),
+                        binding_names_memo=self._binding_names_memo,
                     )
                     compile_single_equation = build_rms_single_equation_compiler(
                         rms_compiler=rms_compiler_init,
@@ -1602,6 +1609,7 @@ class RmsProblemDae(RmsProblemTemplate):
             c_params=self._constant_parameters,
             compiler_names_dict=self._compiler_names_dict,
             block_string_cache=self.get_block_string_cache(),
+            binding_names_memo=self._binding_names_memo,
         )
         timings["Compiler Setup"] = _toc(t0)
 

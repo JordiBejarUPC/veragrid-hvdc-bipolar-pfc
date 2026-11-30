@@ -18,10 +18,8 @@ from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing import bu
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing import estimate_jmarti_mode_delays
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing import JMartiModeDelayEstimate
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime
-from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import get_jmarti_block_runtime_data
-from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import get_jmarti_block_fit_bundle
-from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import set_jmarti_block_fit_bundle
-from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import set_jmarti_block_runtime_data
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import set_jmarti_line_fit_bundle
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import set_jmarti_line_runtime_data
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data import JMartiModeRuntimeData, JMartiRuntimeData
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit import JMartiRationalModeFit, build_jmarti_mode_vector_fit
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
@@ -229,7 +227,10 @@ def test_jmarti_emt_problem_builds_one_history_runtime_and_runs_short_simulation
 
     set_emt_model(device=generator, model=get_generator_thevenin_rl_emt_template_with_ref(vf=grid.var_factory, name="Gen").block, var_factory=grid.var_factory)
     line_model = get_jmarti_line_emt_template(vf=grid.var_factory, phN=False, phA=True, phB=True, phC=True, name="Line").block
-    set_jmarti_block_fit_bundle(line_model, _build_jmarti_fit_bundle_for_three_phase_line())
+    fit_bundle: object = _build_jmarti_fit_bundle_for_three_phase_line()
+    assert isinstance(fit_bundle, JMartiFitBundle)
+    set_jmarti_line_fit_bundle(line, fit_bundle)
+    source_declaration: dict[str, object] = line.jmarti_data.to_dict()
     set_emt_model(device=line, model=line_model, var_factory=grid.var_factory)
     set_emt_model(
         device=load,
@@ -262,7 +263,9 @@ def test_jmarti_emt_problem_builds_one_history_runtime_and_runs_short_simulation
     assert dict(line.emt_model.api_obj_mapping) == original_api_mapping
     assert set(line.emt_model.parameters.keys()) == original_parameter_keys
     assert set(line.emt_model.event_dict.keys()) == original_event_keys
-    assert get_jmarti_block_runtime_data(line.emt_model) is None
+    assert line.jmarti_data.runtime_override is None
+    assert line.jmarti_data.fit_bundle is fit_bundle
+    assert line.jmarti_data.to_dict() == source_declaration
     runtime_model: Block = problem.history_models[0].block
     assert runtime_model is line.emt_model
     assert problem.history_models[0].runtime_data is not None
@@ -352,7 +355,12 @@ def _build_jmarti_coupled_network_case(
             ((np.cos(0.37), -np.sin(0.37)), (np.sin(0.37), np.cos(0.37))), dtype=np.complex128)
     elif case in (JMartiCouplingTestCase.COMPLEX_BASIS_REAL_TRANSFER,
                   JMartiCouplingTestCase.COMPLEX_BASIS_UNPAIRED_FIT):
-        transform[:2, :2] = np.asarray(((1.0, 1.0), (1j, -1j)), dtype=np.complex128) / np.sqrt(2.0)
+        # Both cases copy scalar kernels across modes. A complex unitary map
+        # with a conjugate pair would keep H scalar but flip the sign of one
+        # phase's Yc under congruence. Use an exactly transpose-orthogonal map
+        # so the unpaired fit keeps the same phase kernels without becoming real.
+        transform[:2, :2] = np.asarray(((1.25, 0.75j), (-0.75j, 1.25)), dtype=np.complex128)
+        np.testing.assert_array_equal(transform.T @ transform, np.eye(m))
     else:
         pass
     modes: list[JMartiModeRuntimeData | None] = list([None] * m)
@@ -382,7 +390,7 @@ def _build_jmarti_coupled_network_case(
                         converged=original_fit.get_converged(), stable=original_fit.get_stable())
             fit_bundle = JMartiFitBundle(
                 frequency_hz=produced.get_frequency_hz().copy(), line_length_m=produced.get_line_length_m(),
-                phase_labels=labels, modal_transform=transform, modal_transform_inv=np.linalg.inv(transform),
+                phase_labels=labels, modal_transform=transform, modal_transform_inv=transform.T,
                 reference_frequency_hz=produced.get_reference_frequency_hz(),
                 decoupling_error_z=produced.get_decoupling_error_z().copy(),
                 decoupling_error_y=produced.get_decoupling_error_y().copy(),
@@ -461,12 +469,13 @@ def _build_jmarti_coupled_network_case(
                 yc_alpha=alpha_y, yc_beta=beta_y, hres_alpha=alpha_h, hres_beta=beta_h)
     declared_modes: tuple[JMartiModeRuntimeData, ...] = tuple(mode for mode in modes if isinstance(mode, JMartiModeRuntimeData))
     assert len(declared_modes) == m
+    inverse: np.ndarray = np.linalg.inv(transform)
     source_data: JMartiRuntimeData = JMartiRuntimeData(
         time_step_s=h if fitted else source_h, line_length_m=1000.0, phase_labels=labels,
-        modal_transform=transform, modal_transform_inv=np.linalg.inv(transform), reference_frequency_hz=frequency,
-        mode_data=declared_modes)
+        modal_transform=transform,
+        modal_transform_inv=transform.T if case == JMartiCouplingTestCase.COMPLEX_BASIS_REAL_TRANSFER else inverse,
+        reference_frequency_hz=frequency, mode_data=declared_modes)
     # Build both frequency responses independently of the native runtime buffers.
-    inverse: np.ndarray = np.linalg.inv(transform)
     advance: complex = complex(np.exp(2j * np.pi * frequency * h))
     y_sign: np.ndarray = np.zeros((2, m), dtype=np.complex128)
     propagation_sign: np.ndarray = np.zeros((2, m), dtype=np.complex128)
@@ -497,8 +506,8 @@ def _build_jmarti_coupled_network_case(
             delay: complex = z ** (-lag) * (1.0 - fraction + fraction / z)
             y_sign[sign_index, mode_index] = direct_y + np.sum(beta_y / (z - alpha_y))
             propagation_sign[sign_index, mode_index] = delay * (direct_h + np.sum(beta_h / (z - alpha_h)))
-    y_plus: np.ndarray = transform @ np.diag(y_sign[0]) @ inverse
-    y_minus: np.ndarray = transform @ np.diag(y_sign[1]) @ inverse
+    y_plus: np.ndarray = inverse.T @ np.diag(y_sign[0]) @ inverse
+    y_minus: np.ndarray = inverse.T @ np.diag(y_sign[1]) @ inverse
     p_plus: np.ndarray = transform @ np.diag(propagation_sign[0]) @ inverse
     p_minus: np.ndarray = transform @ np.diag(propagation_sign[1]) @ inverse
     y_real: np.ndarray = (y_plus + y_minus.conjugate()) / 2.0
@@ -568,9 +577,9 @@ def _build_jmarti_coupled_network_case(
     line_model: Block = get_jmarti_line_emt_template(
         vf=grid.var_factory, phN=neutral, phA=True, phB=True, phC=True, name="Coupled JMARTI").block
     if fit_bundle is None:
-        set_jmarti_block_runtime_data(line_model, source_data)
+        set_jmarti_line_runtime_data(line, source_data)
     else:
-        set_jmarti_block_fit_bundle(line_model, fit_bundle)
+        set_jmarti_line_fit_bundle(line, fit_bundle)
     set_emt_model(device=line, model=line_model, var_factory=grid.var_factory)
     end: int
     bus: gce.Bus
@@ -934,10 +943,12 @@ def test_jmarti_coupled_network_preserves_source_and_restart(
     problem, reference, phasors = _build_jmarti_coupled_network_case(case, solver_type)
     assert isinstance(problem.history_models[0], JMartiHistoryRuntime)
     runtime: JMartiHistoryRuntime = problem.history_models[0]
-    source: Block = problem.grid.lines[0].emt_model
+    line: gce.Line = problem.grid.lines[0]
+    source: Block = line.emt_model
     assert runtime.coupling_block is not None
-    source_data: JMartiRuntimeData | None = get_jmarti_block_runtime_data(source)
-    source_fit: JMartiFitBundle | None = get_jmarti_block_fit_bundle(source)
+    source_data: JMartiRuntimeData | None = line.jmarti_data.runtime_override
+    source_fit: JMartiFitBundle | None = line.jmarti_data.fit_bundle
+    source_declaration: dict[str, object] = line.jmarti_data.to_dict()
     # Persistence uses the same existing declarative codec as the constructor
     # guard; no source generator or lossy conversion is part of this snapshot.
     source_saver: BlockSaver = BlockSaver(var_factory=problem.grid.var_factory)
@@ -1086,10 +1097,10 @@ def test_jmarti_coupled_network_preserves_source_and_restart(
     else:
         assert retimed_runtime.runtime_data is not source_data
         assert retimed_runtime.coupling_block is not None
-        # A dual declaration must keep Data as the authoritative physical owner.
+        # With both sources declared on the Line, the explicit override must win.
         dual_fit: object = _build_jmarti_fit_bundle_for_three_phase_line()
         assert isinstance(dual_fit, JMartiFitBundle)
-        set_jmarti_block_fit_bundle(source, dual_fit)
+        set_jmarti_line_fit_bundle(line, dual_fit)
         dual: EmtProblemDae = EmtProblemDae(grid=problem.grid, options=rebind_options,
             pf_results=problem.power_flow_results, pf_results_3ph=problem.power_flow_results_3ph)
         assert isinstance(dual.history_models[0], JMartiHistoryRuntime)
@@ -1098,11 +1109,12 @@ def test_jmarti_coupled_network_preserves_source_and_restart(
             np.testing.assert_array_equal(mode.get_yc_poles_s(), retimed_runtime.runtime_data.get_mode_data()[mode_index].get_yc_poles_s())
             np.testing.assert_array_equal(mode.get_yc_alpha(), retimed_runtime.runtime_data.get_mode_data()[mode_index].get_yc_alpha())
             np.testing.assert_array_equal(mode.get_yc_beta(), retimed_runtime.runtime_data.get_mode_data()[mode_index].get_yc_beta())
-        assert get_jmarti_block_fit_bundle(source) is dual_fit
-        set_jmarti_block_fit_bundle(source, source_fit)
-    assert problem.grid.lines[0].emt_model is source
-    assert get_jmarti_block_runtime_data(source) is source_data
-    assert get_jmarti_block_fit_bundle(source) is source_fit
+        assert line.jmarti_data.fit_bundle is dual_fit
+        set_jmarti_line_fit_bundle(line, source_fit)
+    assert line.emt_model is source
+    assert line.jmarti_data.runtime_override is source_data
+    assert line.jmarti_data.fit_bundle is source_fit
+    assert line.jmarti_data.to_dict() == source_declaration
     replayed_source_saver: BlockSaver = BlockSaver(var_factory=problem.grid.var_factory)
     replayed_source_saver.save_block(source)
     assert json.dumps((replayed_source_saver.get_blocks(), replayed_source_saver.get_const_to_save(),
