@@ -1894,6 +1894,10 @@ class DataBaseTableMain(DiagramsMain):
                 tech = dev.Technology(name=f"Technology {len(self.circuit.technologies) + 1}")
                 self.circuit.add_technology(tech)
 
+            elif elm_type == DeviceType.AncillaryServiceDevice:
+                service = dev.AncillaryService(name=f"Ancillary service {self.circuit.get_ancillary_service_number() + 1}")
+                self.circuit.add_ancillary_service(service)
+
             elif elm_type == DeviceType.OverheadLineTypeDevice:
 
                 obj = dev.OverheadLineType()

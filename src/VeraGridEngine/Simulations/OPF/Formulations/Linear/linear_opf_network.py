@@ -734,5 +734,11 @@ def recover_fixed_direction_prices(model: PulpLpModel,
                     values.fluid_node_vars.fluid_value[t, k] = -pricing_model.get_dual_value(constraints[row.name])
                 else:
                     pass
+            for k in range(symbolic.n_as):
+                row = symbolic.ancillary_service_vars.requirement_cst[t, k]
+                if isinstance(row, pulp.LpConstraint):
+                    values.ancillary_service_vars.prices[t, k] = pricing_model.get_dual_value(constraints[row.name])
+                else:
+                    pass
         return True
 

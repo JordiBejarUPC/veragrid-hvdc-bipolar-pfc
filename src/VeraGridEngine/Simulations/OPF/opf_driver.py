@@ -164,6 +164,7 @@ class OptimalPowerFlowDriver(TimeSeriesDriverTemplate):
                 use_glsk_as_cost=self.options.use_glsk_as_cost,
                 add_losses_approximation=self.options.add_losses_approximation,
                 consider_branch_angle_limits=self.options.consider_branch_angle_limits,
+                consider_ancillary_services=self.options.consider_ancillary_services,
                 logger=self.logger,
                 verbose=self.options.verbose,
                 robust=self.options.robust,
@@ -207,6 +208,13 @@ class OptimalPowerFlowDriver(TimeSeriesDriverTemplate):
             self.results.fluid_node_flow_out = opf_vars.fluid_node_vars.flow_out[0, :]
             self.results.fluid_path_flow = opf_vars.fluid_path_vars.flow[0, :]
             self.results.fluid_injection_flow = opf_vars.fluid_inject_vars.flow[0, :]
+
+            self.results.ancillary_service_names = self.grid.get_ancillary_service_names()
+            self.results.ancillary_service_allocation = opf_vars.ancillary_service_vars.allocation[0, :]
+            self.results.ancillary_service_prices = opf_vars.ancillary_service_vars.prices[0, :]
+            self.results.ancillary_service_shortage = opf_vars.ancillary_service_vars.shortage[0, :]
+            self.results.ancillary_service_gen_allocation = opf_vars.ancillary_service_vars.gen_alloc[0, :, :]
+            self.results.ancillary_service_batt_allocation = opf_vars.ancillary_service_vars.batt_alloc[0, :, :]
 
             if self.options.report_formulation:
                 self.results.report_text = model.model_as_string()

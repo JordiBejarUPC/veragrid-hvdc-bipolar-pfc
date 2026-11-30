@@ -1878,6 +1878,23 @@ class ZonalGrouping(Enum):
         """Return the enum value representation."""
         return str(self)
 
+
+class AncillaryServiceDirection(Enum):
+    """
+    Direction of an ancillary service reserve product.
+    """
+    Up = 'Up'
+    Down = 'Down'
+    Symmetric = 'Symmetric'
+
+    def __str__(self) -> str:
+        """Return the enum value as text."""
+        return str(self.value)
+
+    def __repr__(self) -> str:
+        """Return the enum value representation."""
+        return str(self)
+
     @staticmethod
     def argparse(s):
         """
@@ -3374,6 +3391,7 @@ class DeviceType(Enum):
     Technology = 'Technology'
     TechnologyGroup = 'Technology Group'
     TechnologyCategory = 'Technology Category'
+    AncillaryServiceDevice = 'Ancillary service'
     Owner = 'Owner'
 
     ContingencyDevice = 'Contingency'
@@ -4488,6 +4506,9 @@ class ResultTypes(Enum):
     GenerationDeltaSlacks = 'Generation delta slacks'
     InterAreaExchange = 'Inter-Area exchange'
     InterSpatialGroupingExchange = 'Inter-Spatial grouping exchange'
+    AncillaryServiceAllocation = 'Ancillary service allocation'
+    AncillaryServicePrices = 'Ancillary service prices'
+    AncillaryServiceShortage = 'Ancillary service shortage'
     LossesPercentPerArea = 'Losses % per area'
     LossesPerArea = 'Losses per area'
     ActivePowerFlowPerArea = 'Active power flow per area'

@@ -86,6 +86,12 @@ class OptimalPowerFlowResults(ResultsTemplate):
         ResultsProperty(name='area_names', tpe=IntVec, old_names=list(), expandable=False),
         ResultsProperty(name='bus_zone_indices', tpe=IntVec, old_names=list(), expandable=False),
         ResultsProperty(name='zone_names', tpe=StrVec, old_names=list(), expandable=False),
+        ResultsProperty(name='ancillary_service_names', tpe=StrVec, old_names=list(), expandable=False),
+        ResultsProperty(name='ancillary_service_allocation', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='ancillary_service_prices', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='ancillary_service_shortage', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='ancillary_service_gen_allocation', tpe=Mat, old_names=list(), expandable=False),
+        ResultsProperty(name='ancillary_service_batt_allocation', tpe=Mat, old_names=list(), expandable=False),
     )
 
     __slots__ = (
@@ -149,6 +155,12 @@ class OptimalPowerFlowResults(ResultsTemplate):
         "vsc_T",
         "bus_zone_indices",
         "zone_names",
+        "ancillary_service_names",
+        "ancillary_service_allocation",
+        "ancillary_service_prices",
+        "ancillary_service_shortage",
+        "ancillary_service_gen_allocation",
+        "ancillary_service_batt_allocation",
     )
 
     def __init__(self,
@@ -236,6 +248,11 @@ class OptimalPowerFlowResults(ResultsTemplate):
                                                                               ResultTypes.LossesPerGenPerArea],
                                                     ResultTypes.SpecialPlots: [
                                                         ResultTypes.BusVoltagePolarPlot
+                                                    ],
+                                                    ResultTypes.SystemResults: [
+                                                        ResultTypes.AncillaryServiceAllocation,
+                                                        ResultTypes.AncillaryServicePrices,
+                                                        ResultTypes.AncillaryServiceShortage,
                                                     ]
                                                     },
                                  time_array=None,
@@ -333,6 +350,12 @@ class OptimalPowerFlowResults(ResultsTemplate):
         self.vsc_T: IntVec = np.zeros(0, dtype=int)
         self.bus_zone_indices: IntVec = np.asarray(bus_area_indices, dtype=int)
         self.zone_names: StrVec = np.asarray(area_names, dtype=object)
+        self.ancillary_service_names: StrVec = np.zeros(0, dtype=object)
+        self.ancillary_service_allocation: Vec = np.zeros(0, dtype=float)
+        self.ancillary_service_prices: Vec = np.zeros(0, dtype=float)
+        self.ancillary_service_shortage: Vec = np.zeros(0, dtype=float)
+        self.ancillary_service_gen_allocation: Mat = np.zeros((0, 0), dtype=float)
+        self.ancillary_service_batt_allocation: Mat = np.zeros((0, 0), dtype=float)
 
 
         self.plot_bars_limit = 100
@@ -796,6 +819,33 @@ class OptimalPowerFlowResults(ResultsTemplate):
                 title=str(result_type.value),
             )
 
+        elif result_type == ResultTypes.AncillaryServiceAllocation:
+            return ResultsTable(data=self.ancillary_service_allocation,
+                                index=self.ancillary_service_names,
+                                idx_device_type=DeviceType.AncillaryServiceDevice,
+                                columns=['Allocation (MW)'],
+                                cols_device_type=DeviceType.NoDevice,
+                                title=str(result_type.value),
+                                units='(MW)')
+
+        elif result_type == ResultTypes.AncillaryServicePrices:
+            return ResultsTable(data=self.ancillary_service_prices,
+                                index=self.ancillary_service_names,
+                                idx_device_type=DeviceType.AncillaryServiceDevice,
+                                columns=['Price (Currency/MWh)'],
+                                cols_device_type=DeviceType.NoDevice,
+                                title=str(result_type.value),
+                                units='(Currency/MWh)')
+
+        elif result_type == ResultTypes.AncillaryServiceShortage:
+            return ResultsTable(data=self.ancillary_service_shortage,
+                                index=self.ancillary_service_names,
+                                idx_device_type=DeviceType.AncillaryServiceDevice,
+                                columns=['Shortage (MW)'],
+                                cols_device_type=DeviceType.NoDevice,
+                                title=str(result_type.value),
+                                units='(MW)')
+
         elif result_type == ResultTypes.LossesPercentPerArea:
             index = [a + '->' for a in self.area_names]
             columns = ['->' + a for a in self.area_names]
@@ -878,6 +928,33 @@ class OptimalPowerFlowResults(ResultsTemplate):
                 bus_zone_indices=self.bus_zone_indices,
                 title=str(result_type.value),
             )
+
+        elif result_type == ResultTypes.AncillaryServiceAllocation:
+            return ResultsTable(data=self.ancillary_service_allocation,
+                                index=self.ancillary_service_names,
+                                idx_device_type=DeviceType.AncillaryServiceDevice,
+                                columns=['Allocation (MW)'],
+                                cols_device_type=DeviceType.NoDevice,
+                                title=str(result_type.value),
+                                units='(MW)')
+
+        elif result_type == ResultTypes.AncillaryServicePrices:
+            return ResultsTable(data=self.ancillary_service_prices,
+                                index=self.ancillary_service_names,
+                                idx_device_type=DeviceType.AncillaryServiceDevice,
+                                columns=['Price (Currency/MWh)'],
+                                cols_device_type=DeviceType.NoDevice,
+                                title=str(result_type.value),
+                                units='(Currency/MWh)')
+
+        elif result_type == ResultTypes.AncillaryServiceShortage:
+            return ResultsTable(data=self.ancillary_service_shortage,
+                                index=self.ancillary_service_names,
+                                idx_device_type=DeviceType.AncillaryServiceDevice,
+                                columns=['Shortage (MW)'],
+                                cols_device_type=DeviceType.NoDevice,
+                                title=str(result_type.value),
+                                units='(MW)')
 
         elif result_type == ResultTypes.BusVoltagePolarPlot:
             vm = np.abs(self.voltage)

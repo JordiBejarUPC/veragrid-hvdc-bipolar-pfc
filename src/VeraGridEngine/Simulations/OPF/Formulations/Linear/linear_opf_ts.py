@@ -61,6 +61,9 @@ from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_zonal import 
     build_zonal_mapping,
     add_zonal_grouping_formulation,
 )
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_ancillary_services import (
+    add_ancillary_services_formulation,
+)
 
 if TYPE_CHECKING:
     from VeraGridEngine.Simulations.Sddp.sddp_cut import SddpCut
@@ -94,6 +97,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
                       use_glsk_as_cost: bool = False,
                       add_losses_approximation: bool = False,
                       consider_branch_angle_limits: bool = False,
+                      consider_ancillary_services: bool = False,
                       logger: Logger = Logger(),
                       progress_text: Union[None, Callable[[str], None]] = None,
                       progress_func: Union[None, Callable[[float], None]] = None,
@@ -134,6 +138,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
     :param use_glsk_as_cost: If true the generators use the GLSK as dispatch values
     :param add_losses_approximation: If true the distribution factors losses approximation is used
     :param consider_branch_angle_limits: If true enforce branch angle difference limits (angle_min <= theta_i - theta_j + phi_k <= angle_max)
+    :param consider_ancillary_services: If true co-optimize AncillaryService reserve products
     :param logger: logger instance
     :param progress_text: Text progress callback
     :param progress_func: Numerical progress callback
@@ -194,12 +199,14 @@ def run_linear_opf_ts(grid: MultiCircuit,
         inter_area_hvdc = list()
 
     # declare structures of LP vars
+    n_as: int = grid.get_ancillary_service_number() if consider_ancillary_services else 0
     mip_vars = OpfVars(nt=nt, nbus=n, ng=ng, nb=nb, nl=nl,
                        nbr=nbr, n_hvdc=n_hvdc, n_vsc=n_vsc,
                        n_fluid_node=n_fluid_node,
                        n_fluid_path=n_fluid_path,
                        n_fluid_inj=n_fluid_inj,
-                       n_cap_buses=len(capacity_nodes_idx))
+                       n_cap_buses=len(capacity_nodes_idx),
+                       n_as=n_as)
 
     # create the MIP problem object
     lp_model: LpModel = get_model_instance(tpe=mip_framework, solver_type=solver_type)
@@ -769,6 +776,25 @@ def run_linear_opf_ts(grid: MultiCircuit,
                                                fluid_volume_scale_m3=fluid_volume_scale_m3)
             else:
                 pass
+
+        # Co-optimize ancillary services (reserves) if enabled.
+        if consider_ancillary_services and n_as > 0:
+            f_obj += add_ancillary_services_formulation(
+                local_t=local_t_idx,
+                global_t=global_t_idx,
+                scn_idx=scn_idx,
+                Sbase=nc.Sbase,
+                grid=grid,
+                gen_data_t=nc.generator_data,
+                batt_data_t=nc.battery_data,
+                gen_vars=mip_vars.gen_vars,
+                batt_vars=mip_vars.batt_vars,
+                as_vars=mip_vars.ancillary_service_vars,
+                prob=lp_model,
+                logger=logger,
+            )
+        else:
+            pass
 
         # production equals demand -------------------------------------------------------------------------------------
         # NOTE: The production == demand, happens with the Kirchhoff equation for the grid and with the

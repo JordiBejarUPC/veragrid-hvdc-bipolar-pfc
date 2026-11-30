@@ -66,6 +66,7 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
 
         'technology_group': dev.TechnologyGroup(),
         'technology': dev.Technology(),
+        'ancillary_service': dev.AncillaryService(),
 
         'fuel': dev.Fuel(),
 

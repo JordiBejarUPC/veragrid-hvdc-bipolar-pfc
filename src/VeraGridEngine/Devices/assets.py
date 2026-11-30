@@ -169,6 +169,7 @@ class Assets:
         '_investments_groups',
         '_technology_groups',
         '_technologies',
+        '_ancillary_services',
         '_owners',
         '_modelling_authorities',
         '_fuels',
@@ -384,6 +385,9 @@ class Assets:
         # technologies
         self._technologies: List[dev.Technology] = list()
 
+        # ancillary services
+        self._ancillary_services: List[dev.AncillaryService] = list()
+
         # owners
         self._owners: List[dev.Owner] = list()
 
@@ -456,6 +460,7 @@ class Assets:
             "Associations": [
                 dev.TechnologyGroup(),
                 dev.Technology(),
+                dev.AncillaryService(),
                 dev.Fuel(),
                 dev.EmissionGas(),
                 dev.Owner(),
@@ -6556,6 +6561,85 @@ class Assets:
         return np.array([elm.name for elm in self._technologies])
 
     # ------------------------------------------------------------------------------------------------------------------
+    # Ancillary Services
+    # ------------------------------------------------------------------------------------------------------------------
+
+    @property
+    def ancillary_services(self) -> List[dev.AncillaryService]:
+        """
+        Get list of ancillary services.
+
+        :return: List[dev.AncillaryService]
+        """
+        return self._ancillary_services
+
+    @ancillary_services.setter
+    def ancillary_services(self, value: List[dev.AncillaryService]) -> None:
+        """
+        Set list of ancillary services.
+
+        :param value: List of AncillaryService objects
+        :return: None
+        """
+        self._ancillary_services = value
+
+    def get_ancillary_services(self) -> List[dev.AncillaryService]:
+        """
+        Get list of ancillary services.
+
+        :return: List[dev.AncillaryService]
+        """
+        return self._ancillary_services
+
+    def get_ancillary_service_names(self) -> StrVec:
+        """
+        Get array of ancillary service names.
+
+        :return: StrVec
+        """
+        return np.array([elm.name for elm in self._ancillary_services])
+
+    def get_ancillary_service_number(self) -> int:
+        """
+        Get number of ancillary services.
+
+        :return: int
+        """
+        return len(self._ancillary_services)
+
+    def add_ancillary_service(self, obj: dev.AncillaryService) -> None:
+        """
+        Add an ancillary service.
+
+        :param obj: AncillaryService object
+        :return: None
+        """
+        self._ancillary_services.append(obj)
+
+    def delete_ancillary_service(self, obj: dev.AncillaryService) -> None:
+        """
+        Delete an ancillary service and clear any injection associations to it.
+
+        :param obj: AncillaryService object
+        :return: None
+        """
+        for elm_list in self.get_injection_devices_lists():
+            for elm in elm_list:
+                to_del = list()
+                for assoc in elm.ancillary_services:
+                    if assoc.api_object == obj:
+                        to_del.append(assoc)
+                    else:
+                        pass
+                for assoc in to_del:
+                    elm.ancillary_services.remove(assoc)
+
+        if obj in self._ancillary_services:
+            self._ancillary_services.remove(obj)
+        else:
+            pass
+
+    # ------------------------------------------------------------------------------------------------------------------
     # Owners
     # ------------------------------------------------------------------------------------------------------------------
 
@@ -9098,6 +9182,9 @@ class Assets:
         elif device_type == DeviceType.Technology:
             return self._technologies
 
+        elif device_type == DeviceType.AncillaryServiceDevice:
+            return self._ancillary_services
+
         elif device_type == DeviceType.Owner:
             return self._owners
 
@@ -9501,6 +9588,9 @@ class Assets:
         elif device_type == DeviceType.Technology:
             self._technologies = devices
 
+        elif device_type == DeviceType.AncillaryServiceDevice:
+            self._ancillary_services = devices
+
         elif device_type == DeviceType.Owner:
             self._owners = devices
 
@@ -9787,6 +9877,9 @@ class Assets:
 
         elif obj.device_type == DeviceType.Technology:
             self.add_technology(obj=obj)
+
+        elif obj.device_type == DeviceType.AncillaryServiceDevice:
+            self.add_ancillary_service(obj=obj)
 
         elif obj.device_type == DeviceType.Owner:
             self.add_owner(obj=obj)
@@ -10096,6 +10189,9 @@ class Assets:
 
         elif obj.device_type == DeviceType.Technology:
             self.delete_technology(obj)
+
+        elif obj.device_type == DeviceType.AncillaryServiceDevice:
+            self.delete_ancillary_service(obj)
 
         elif obj.device_type == DeviceType.Owner:
             self.delete_owner(obj)
@@ -10532,6 +10628,7 @@ class Assets:
             elm = dev.Generator()
             dictionary_of_lists = {
                 DeviceType.Technology: self.technologies,
+                DeviceType.AncillaryServiceDevice: self.ancillary_services,
                 DeviceType.Owner: self.owners,
                 DeviceType.FuelDevice: self.fuels,
                 DeviceType.EmissionGasDevice: self.emission_gases,
@@ -10547,6 +10644,7 @@ class Assets:
             elm = dev.Battery()
             dictionary_of_lists = {
                 DeviceType.Technology: self.technologies,
+                DeviceType.AncillaryServiceDevice: self.ancillary_services,
                 DeviceType.Owner: self.owners,
                 DeviceType.ModellingAuthority: self.modelling_authorities,
                 DeviceType.MarketUnitDevice: self.market_units,
@@ -10880,6 +10978,13 @@ class Assets:
             elm = dev.Technology()
             dictionary_of_lists = {
                 DeviceType.TechnologyGroup: self.technology_groups,
+            }
+
+        elif elm_type == DeviceType.AncillaryServiceDevice:
+            elm = dev.AncillaryService()
+            dictionary_of_lists = {
+                DeviceType.AreaDevice: self.areas,
+                DeviceType.BiddingZoneDevice: self.bidding_zones,
             }
 
         elif elm_type == DeviceType.Owner:

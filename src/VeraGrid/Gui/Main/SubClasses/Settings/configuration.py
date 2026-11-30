@@ -554,6 +554,7 @@ class ConfigurationMain(ResultsMain):
                 "quadratic_costs": self.ui.quadraticCostsOpfCheckBox,
                 "add_losses_approximation": self.ui.approximateLossesOpfCheckBox,
                 "consider_branch_angle_limits": self.ui.considerBranchAngleLimitsOpfCheckBox,
+                "consider_ancillary_services": self.ui.considerAncillaryServicesOpfCheckBox,
                 "ips_method": self.ui.ips_method_comboBox,
                 "ips_tolerance": self.ui.ips_tolerance_spinBox,
                 "ips_iterations": self.ui.ips_iterations_spinBox,

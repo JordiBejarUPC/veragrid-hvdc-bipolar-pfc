@@ -715,6 +715,7 @@ class OpfVars:
         "n_fluid_path",
         "n_fluid_inj",
         "n_cap_buses",
+        "n_as",
         "acceptable_solution",
         "bus_vars",
         "nodal_capacity_vars",
@@ -727,6 +728,7 @@ class OpfVars:
         "fluid_node_vars",
         "fluid_path_vars",
         "fluid_inject_vars",
+        "ancillary_service_vars",
         "sys_vars",
         "fobj_value",
         "future_cost_var",
@@ -735,7 +737,7 @@ class OpfVars:
 
     def __init__(self, nt: int, nbus: int, ng: int, nb: int, nl: int, nbr: int, n_hvdc: int, n_vsc: int,
                  n_fluid_node: int,
-                 n_fluid_path: int, n_fluid_inj: int, n_cap_buses: int):
+                 n_fluid_path: int, n_fluid_inj: int, n_cap_buses: int, n_as: int = 0):
         """
         Constructor
         :param nt: number of time steps
@@ -761,6 +763,7 @@ class OpfVars:
         self.n_fluid_path = n_fluid_path
         self.n_fluid_inj = n_fluid_inj
         self.n_cap_buses = n_cap_buses
+        self.n_as: int = n_as
 
         self.acceptable_solution = False
         self.fobj_value: float = 0.0
@@ -779,6 +782,7 @@ class OpfVars:
         self.fluid_node_vars = FluidNodeVars(nt=nt, n_elm=n_fluid_node)
         self.fluid_path_vars = FluidPathVars(nt=nt, n_elm=n_fluid_path)
         self.fluid_inject_vars = FluidInjectionVars(nt=nt, n_elm=n_fluid_inj)
+        self.ancillary_service_vars = AncillaryServiceVars(nt=nt, n_as=n_as, ng=ng, nb=nb)
 
         self.sys_vars = SystemVars(nt=nt)
 
@@ -803,7 +807,8 @@ class OpfVars:
                        n_fluid_node=self.n_fluid_node,
                        n_fluid_path=self.n_fluid_path,
                        n_fluid_inj=self.n_fluid_inj,
-                       n_cap_buses=self.n_cap_buses)
+                       n_cap_buses=self.n_cap_buses,
+                       n_as=self.n_as)
 
         data.bus_vars = self.bus_vars.get_values(Sbase, model)
         data.nodal_capacity_vars = self.nodal_capacity_vars.get_values(Sbase, model)
@@ -823,6 +828,7 @@ class OpfVars:
         data.fluid_node_vars.fluid_value /= fluid_volume_scale_m3
         data.fluid_path_vars = self.fluid_path_vars.get_values(model)
         data.fluid_inject_vars = self.fluid_inject_vars.get_values(model)
+        data.ancillary_service_vars = self.ancillary_service_vars.get_values(Sbase=Sbase, model=model)
         data.sys_vars = self.sys_vars.compute(gen_emissions_rates_matrix=gen_emissions_rates_matrix,
                                               gen_fuel_rates_matrix=gen_fuel_rates_matrix,
                                               gen_tech_shares_matrix=gen_tech_shares_matrix,
@@ -836,6 +842,83 @@ class OpfVars:
         data.fobj_value = self.fobj_value
         data.expected_future_cost = float(model.get_value(self.future_cost_var))
 
+        return data
+
+
+class AncillaryServiceVars:
+    """
+    Struct to store ancillary service reserve allocation, shortage, and price variables.
+    """
+
+    __slots__ = (
+        "nt",
+        "n_as",
+        "ng",
+        "nb",
+        "gen_alloc",
+        "batt_alloc",
+        "allocation",
+        "shortage",
+        "requirement_cst",
+        "prices",
+    )
+
+    def __init__(self, nt: int, n_as: int, ng: int, nb: int) -> None:
+        """
+        Initialize AncillaryServiceVars arrays.
+
+        :param nt: Number of time steps
+        :param n_as: Number of ancillary services
+        :param ng: Number of generators
+        :param nb: Number of batteries
+        """
+        self.nt: int = nt
+        self.n_as: int = n_as
+        self.ng: int = ng
+        self.nb: int = nb
+        self.gen_alloc: np.ndarray = np.zeros((nt, n_as, ng), dtype=object)
+        self.batt_alloc: np.ndarray = np.zeros((nt, n_as, nb), dtype=object)
+        self.allocation: np.ndarray = np.zeros((nt, n_as), dtype=float)
+        self.shortage: np.ndarray = np.zeros((nt, n_as), dtype=object)
+        self.requirement_cst: np.ndarray = np.zeros((nt, n_as), dtype=object)
+        self.prices: np.ndarray = np.zeros((nt, n_as), dtype=float)
+
+    def get_values(self, Sbase: float, model: LpModel) -> "AncillaryServiceVars":
+        """
+        Extract solved numerical values (MW and Currency/MWh) from LP variables.
+
+        :param Sbase: System base power (MVA)
+        :param model: Solved LpModel instance
+        :return: AncillaryServiceVars with numeric arrays
+        """
+        data: AncillaryServiceVars = AncillaryServiceVars(
+            nt=self.nt,
+            n_as=self.n_as,
+            ng=self.ng,
+            nb=self.nb,
+        )
+        t: int
+        s: int
+        k: int
+        for t in range(self.nt):
+            for s in range(self.n_as):
+                total_mw: float = 0.0
+                for k in range(self.ng):
+                    val_g: float = float(model.get_value(self.gen_alloc[t, s, k])) * Sbase
+                    data.gen_alloc[t, s, k] = val_g
+                    total_mw += val_g
+                for k in range(self.nb):
+                    val_b: float = float(model.get_value(self.batt_alloc[t, s, k])) * Sbase
+                    data.batt_alloc[t, s, k] = val_b
+                    total_mw += val_b
+                data.allocation[t, s] = total_mw
+                data.shortage[t, s] = float(model.get_value(self.shortage[t, s])) * Sbase
+                data.prices[t, s] = float(model.get_dual_value(self.requirement_cst[t, s]))
+
+        data.gen_alloc = data.gen_alloc.astype(float, copy=False)
+        data.batt_alloc = data.batt_alloc.astype(float, copy=False)
+        data.shortage = data.shortage.astype(float, copy=False)
+        data.prices = data.prices.astype(float, copy=False)
         return data
 
 

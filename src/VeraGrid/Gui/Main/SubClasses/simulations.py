@@ -3355,6 +3355,7 @@ class SimulationsMain(TimeEventsMain):
         quadratic_costs = self.ui.quadraticCostsOpfCheckBox.isChecked()
         add_losses_approximation = self.ui.approximateLossesOpfCheckBox.isChecked()
         consider_branch_angle_limits: bool = self.ui.considerBranchAngleLimitsOpfCheckBox.isChecked()
+        consider_ancillary_services: bool = self.ui.considerAncillaryServicesOpfCheckBox.isChecked()
         _, pf_results = self.session.power_flow
 
         report_formulation = self.ui.save_mip_checkBox.isChecked()
@@ -3431,6 +3432,7 @@ class SimulationsMain(TimeEventsMain):
             quadratic_costs=quadratic_costs,
             add_losses_approximation=add_losses_approximation,
             consider_branch_angle_limits=consider_branch_angle_limits,
+            consider_ancillary_services=consider_ancillary_services,
             ips_method=ips_method,
             ips_tolerance=ips_tolerance,
             ips_iterations=ips_iterations,

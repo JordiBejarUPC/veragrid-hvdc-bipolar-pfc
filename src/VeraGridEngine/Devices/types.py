@@ -130,6 +130,7 @@ ALL_DEV_TYPES = Union[
     RemedialActionGroup,
     Technology,
     TechnologyGroup,
+    AncillaryService,
     Owner,
     UndergroundLineType,
     DcCableType,
@@ -165,7 +166,7 @@ ALL_DEV_TYPES = Union[
 
 CONNECTION_TYPE = Union[Bus, None]
 
-ASSOCIATION_TYPES = Union[Fuel, Technology, EmissionGas, Owner, StochasticScenario]
+ASSOCIATION_TYPES = Union[Fuel, Technology, AncillaryService, EmissionGas, Owner, StochasticScenario]
 
 # this is the data type of the VeraGrid Json
 VERAGRID_FILE_TYPE = Dict[str, Union[str, float, pd.DataFrame, Dict[str, Any], List[Dict[str, Any]]]]

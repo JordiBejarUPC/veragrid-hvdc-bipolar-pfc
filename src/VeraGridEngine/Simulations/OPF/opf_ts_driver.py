@@ -146,6 +146,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             use_glsk_as_cost=self.options.use_glsk_as_cost,
             add_losses_approximation=self.options.add_losses_approximation,
             consider_branch_angle_limits=self.options.consider_branch_angle_limits,
+            consider_ancillary_services=self.options.consider_ancillary_services,
             logger=self.logger,
             progress_text=self.report_text,
             progress_func=self.report_progress,
@@ -193,6 +194,13 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
 
         self.results.fluid_node_current_level = opf_vars.fluid_node_vars.current_level
         self.results.fluid_node_fluid_value = opf_vars.fluid_node_vars.fluid_value
+
+        self.results.ancillary_service_names = self.grid.get_ancillary_service_names()
+        self.results.ancillary_service_allocation = opf_vars.ancillary_service_vars.allocation
+        self.results.ancillary_service_prices = opf_vars.ancillary_service_vars.prices
+        self.results.ancillary_service_shortage = opf_vars.ancillary_service_vars.shortage
+        self.results.ancillary_service_gen_allocation = opf_vars.ancillary_service_vars.gen_alloc
+        self.results.ancillary_service_batt_allocation = opf_vars.ancillary_service_vars.batt_alloc
         self.results.fluid_node_flow_in = opf_vars.fluid_node_vars.flow_in
         self.results.fluid_node_flow_out = opf_vars.fluid_node_vars.flow_out
         self.results.fluid_node_p2x_flow = opf_vars.fluid_node_vars.p2x_flow
@@ -251,6 +259,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             use_glsk_as_cost=self.options.use_glsk_as_cost,
             add_losses_approximation=self.options.add_losses_approximation,
             consider_branch_angle_limits=self.options.consider_branch_angle_limits,
+            consider_ancillary_services=self.options.consider_ancillary_services,
             logger=self.logger,
             verbose=self.options.verbose,
             robust=self.options.robust,

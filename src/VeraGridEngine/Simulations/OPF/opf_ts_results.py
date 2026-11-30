@@ -100,6 +100,12 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         ResultsProperty(name='vsc_T', tpe=IntVec, old_names=list(), expandable=False),
         ResultsProperty(name='bus_zone_indices', tpe=IntVec, old_names=list(), expandable=False),
         ResultsProperty(name='zone_names', tpe=StrVec, old_names=list(), expandable=False),
+        ResultsProperty(name='ancillary_service_names', tpe=StrVec, old_names=list(), expandable=False),
+        ResultsProperty(name='ancillary_service_allocation', tpe=Mat, old_names=list(), expandable=True),
+        ResultsProperty(name='ancillary_service_prices', tpe=Mat, old_names=list(), expandable=True),
+        ResultsProperty(name='ancillary_service_shortage', tpe=Mat, old_names=list(), expandable=True),
+        ResultsProperty(name='ancillary_service_gen_allocation', tpe=np.ndarray, old_names=list(), expandable=True),
+        ResultsProperty(name='ancillary_service_batt_allocation', tpe=np.ndarray, old_names=list(), expandable=True),
     )
 
     __slots__ = (
@@ -174,6 +180,12 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         "vsc_T",
         "bus_zone_indices",
         "zone_names",
+        "ancillary_service_names",
+        "ancillary_service_allocation",
+        "ancillary_service_prices",
+        "ancillary_service_shortage",
+        "ancillary_service_gen_allocation",
+        "ancillary_service_batt_allocation",
     )
 
     def __init__(self,
@@ -276,7 +288,10 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
                                                                                 ResultTypes.SystemEmissions,
                                                                                 ResultTypes.SystemEnergyCost,
                                                                                 ResultTypes.SystemEnergyTotalCost,
-                                                                                ResultTypes.PowerByTechnology],
+                                                                                ResultTypes.PowerByTechnology,
+                                                                                ResultTypes.AncillaryServiceAllocation,
+                                                                                ResultTypes.AncillaryServicePrices,
+                                                                                ResultTypes.AncillaryServiceShortage],
 
                                                     ResultTypes.AreaResults: [ResultTypes.InterSpatialGroupingExchange],
 
@@ -314,6 +329,12 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         self.vsc_T: IntVec = np.zeros(0, dtype=int)
         self.bus_zone_indices: IntVec = np.zeros(len(bus_names), dtype=int)
         self.zone_names: StrVec = np.zeros(0, dtype=object)
+        self.ancillary_service_names: StrVec = np.zeros(0, dtype=object)
+        self.ancillary_service_allocation: Mat = np.zeros((nt, 0), dtype=float)
+        self.ancillary_service_prices: Mat = np.zeros((nt, 0), dtype=float)
+        self.ancillary_service_shortage: Mat = np.zeros((nt, 0), dtype=float)
+        self.ancillary_service_gen_allocation: np.ndarray = np.zeros((nt, 0, len(generator_names)), dtype=float)
+        self.ancillary_service_batt_allocation: np.ndarray = np.zeros((nt, 0, len(battery_names)), dtype=float)
 
         n = len(bus_names)
         m = len(branch_names)
@@ -1017,6 +1038,39 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
                 bus_zone_indices=self.bus_zone_indices,
                 title=str(result_type.value),
             )
+
+        elif result_type == ResultTypes.AncillaryServiceAllocation:
+            return ResultsTable(data=self.ancillary_service_allocation,
+                                index=pd.to_datetime(self.time_array),
+                                idx_device_type=DeviceType.TimeDevice,
+                                columns=self.ancillary_service_names,
+                                cols_device_type=DeviceType.AncillaryServiceDevice,
+                                title=str(result_type.value),
+                                ylabel='(MW)',
+                                xlabel='',
+                                units='(MW)')
+
+        elif result_type == ResultTypes.AncillaryServicePrices:
+            return ResultsTable(data=self.ancillary_service_prices,
+                                index=pd.to_datetime(self.time_array),
+                                idx_device_type=DeviceType.TimeDevice,
+                                columns=self.ancillary_service_names,
+                                cols_device_type=DeviceType.AncillaryServiceDevice,
+                                title=str(result_type.value),
+                                ylabel='(Currency/MWh)',
+                                xlabel='',
+                                units='(Currency/MWh)')
+
+        elif result_type == ResultTypes.AncillaryServiceShortage:
+            return ResultsTable(data=self.ancillary_service_shortage,
+                                index=pd.to_datetime(self.time_array),
+                                idx_device_type=DeviceType.TimeDevice,
+                                columns=self.ancillary_service_names,
+                                cols_device_type=DeviceType.AncillaryServiceDevice,
+                                title=str(result_type.value),
+                                ylabel='(MW)',
+                                xlabel='',
+                                units='(MW)')
 
         else:
             raise Exception('Result type not understood:' + str(result_type))
