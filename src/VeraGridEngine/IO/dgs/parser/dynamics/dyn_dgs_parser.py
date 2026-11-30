@@ -32,6 +32,15 @@ from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Branches.line import Line
+from VeraGridEngine.Devices.Dynamic.model_interconnections import add_interconnection_block
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
+from VeraGridEngine.Devices.Injections.current_injection import CurrentInjection
+from VeraGridEngine.IO.dgs.devices.injections.elmdcibi import ElmDcibi
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import (
+    DgsDynamicConnectionMap, DgsRelationKind, build_dynamic_connection_map,
+)
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_variable_bindings import DgsVariableBindings
+from VeraGridEngine.Templates.Rms.dc_line.dc_voltage_source import build_dc_constant_current_rms_template
 
 from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
 
@@ -1160,6 +1169,10 @@ class DynDgsParser:
         :return: None.
         """
         self.dynamic_model_import.connect_measurement_sources()
+        if self.dynamic_simulation_mode == DynamicSimulationMode.RMS:
+            self.connect_dc_current_source_commands()
+        else:
+            pass
         from VeraGridEngine.IO.dgs.parser.bindings.dgs_shared_instance_binding import bind_dgs_shared_instances
         bind_dgs_shared_instances(
             circuit=self.grid,
@@ -1175,6 +1188,118 @@ class DynDgsParser:
             logger=self.logger,
             import_metadata=self.dynamic_model_import.get_import_metadata(),
         )
+
+    def connect_dc_current_source_commands(self) -> None:
+        """Bind each native i0dc cable to both definitive RMS pole injections.
+
+        :return: None.
+        """
+        sources: dict[str, ElmDcibi] = dict(
+            (source.ID, source) for source in self.dgs_grid.elmdcibis if not source.outserv)
+        if not sources:
+            return
+        else:
+            pass
+        poles: dict[str, CurrentInjection] = dict(
+            (pole.idtag, pole) for pole in self.grid.get_current_injections())
+        owners: dict[int, DynamicDevice] = dict()
+        devices: list[DynamicDevice]
+        device: DynamicDevice
+        block: Block
+        for devices in (self.grid.get_injection_devices(), self.grid.get_vsc()):
+            for device in devices:
+                for block in device.rms_model.get_all_blocks():
+                    owners[id(block)] = device
+
+        connection_map: DgsDynamicConnectionMap = build_dynamic_connection_map(self.dgs_grid)
+        root: ElmComp
+        for root in self.dgs_grid.elmcomps:
+            canonical: dict[str, Block] | None = self.conversion_result.child_blocks_by_root_and_slot_id.get(root.ID)
+            if root.outserv or canonical is None or sources.keys().isdisjoint(root.pelm):
+                pass
+            else:
+                self.connect_dc_current_source_root(root, canonical, connection_map, sources, poles, owners)
+
+    def connect_dc_current_source_root(
+            self, root: ElmComp, canonical: dict[str, Block], connection_map: DgsDynamicConnectionMap,
+            sources: dict[str, ElmDcibi], poles: dict[str, CurrentInjection],
+            owners: dict[int, DynamicDevice]) -> None:
+        """Resolve native source endpoints against the activated controller blocks.
+
+        :param root: Active composite containing a current source.
+        :param canonical: Canonical controller blocks by slot.
+        :param connection_map: Source cable and slot identities.
+        :param sources: Active native current sources by FID.
+        :param poles: Imported terminal injections by device ID.
+        :param owners: Runtime controller block owners.
+        :return: None.
+        """
+        runtime_slots: dict[str, Block] = dict()
+        template: RmsModelTemplate | EmtModelTemplate | None = (
+            self.conversion_result.templates_by_root_dgs_id.get(root.ID))
+        runtime: Block | None = self.conversion_result.models_by_root_dgs_id.get(root.ID)
+        if isinstance(template, RmsModelTemplate) and runtime is not None:
+            runtime_slots.update(translate_slot_blocks_to_runtime(template.block, runtime, canonical))
+        else:
+            pass
+        partition: DgsModelPartition
+        for partition in self.conversion_result.partitions_by_root_dgs_id.get(root.ID, list()):
+            if partition.template is not None:
+                runtime_slots.update(translate_slot_blocks_to_runtime(
+                    partition.template.block, partition.device.rms_model, canonical))
+            else:
+                pass
+
+        # Resolve native cables before replacing either terminal's static RMS shell.
+        factory: VarFactory = VarFactory()
+        path: tuple[str, ...] = (root.ID,)
+        bindings: DgsVariableBindings = DgsVariableBindings(connection_map, factory, path)
+        endpoints: dict[int, ElmDcibi] = dict()
+        entry: ElmCompInstanceEntry
+        source: ElmDcibi | None
+        for entry in get_unique_elmcomp_slot_entries(extract_elmcomp_direct_instances(self.dgs_grid, root)):
+            if entry.element_id is None or entry.slot_id is None:
+                pass
+            else:
+                block: Block | None = runtime_slots.get(entry.slot_id)
+                source = sources.get(entry.element_id)
+                if source is not None and (not source.c_pmod or ref_id(source.c_pmod) == root.ID):
+                    command: Var = factory.add_var("i0dc")
+                    endpoint: Block = Block(in_vars=list((command,)))
+                    bindings.register_named_interface(path + (entry.element_id,), endpoint, dict(i0dc=command))
+                    endpoints[id(endpoint)] = source
+                elif block is not None:
+                    bindings.register_interface(path + (entry.element_id,), block)
+                else:
+                    pass
+
+        # A routed or aliased cable can report more than one edge to the same port.
+        connected_sources: set[str] = set()
+        for producer, consumer, kind in bindings.mapped_connections(path, include_aliases=False):
+            source = endpoints.get(id(consumer.owner))
+            owner: DynamicDevice | None = owners.get(id(producer.owner))
+            if source is not None and source.ID not in connected_sources and owner is not None and kind in (
+                    DgsRelationKind.CABLE, DgsRelationKind.ROUTE, DgsRelationKind.SIGNAL_ALIAS):
+                positive_axis: CurrentInjection | None = poles.get(f"{source.ID}:1")
+                negative_axis: CurrentInjection | None = poles.get(f"{source.ID}:2")
+                if positive_axis is not None and negative_axis is not None and source.Inom is not None:
+                    for pole, sign in ((positive_axis, 1.0), (negative_axis, -1.0)):
+                        signed_base: float = sign * source.Inom * pole.bus.Vnom / (1000.0 * self.grid.Sbase)
+                        controlled: RmsModelTemplate = build_dc_constant_current_rms_template(
+                            self.grid.var_factory, commanded_current_base_pu=signed_base)
+                        assign_import_template(pole, controlled)
+                        model: Block = pole.rms_model
+                        port: Var = next(variable for variable in model.in_vars if variable.name == "i0dc")
+                        link: Block = add_interconnection_block(model, self.grid.var_factory, owner,
+                                                               list((producer.variable,)))
+                        self.grid.var_factory.add_connection(var_to_subs=port, incoming_var=link.out_vars[0])
+                        controlled.block = model.copy()
+                        self.grid.add_rms_model(controlled)
+                    connected_sources.add(source.ID)
+                else:
+                    self.logger.add_warning("DGS i0dc could not bind both terminal injections", device=source.loc_name)
+            else:
+                pass
 
     def classify_static_dev_and_build_missing_models(self) -> None:
         """Classify source equipment before topology and template construction.
