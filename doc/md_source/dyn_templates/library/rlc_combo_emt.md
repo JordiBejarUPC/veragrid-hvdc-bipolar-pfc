@@ -213,6 +213,84 @@ start matches the three-phase power flow. An open layout keeps the template
 model and logs a warning. The limits above apply. Only the fixed `Shunt`
 has layouts; `ControllableShunt` steps are not covered.
 
+## Series element layouts (ElmSind/ElmScap-like)
+
+A `SeriesReactance` is the static owner of a two-terminal series passive
+element, like PowerFactory ElmSind (series reactor) and ElmScap (series
+capacitor). `layout` selects the network:
+
+| Layout | Series network |
+| --- | --- |
+| None (default) | the entered R/X, unchanged behavior |
+| R-L | R in series with L (reactor) |
+| C | C (series capacitor) |
+| R-L-C | R, L and C in series |
+
+`layout_input` selects the sizing data:
+
+* Physical: `layout_R_ohm` (ohm), `layout_L_mH` (mH) and `layout_C_uF` (uF);
+  `X_L = w L` and `X_C = 1/(w C)` at `w = 2 pi fBase`.
+* Rated: the reactor `rated_Sn` (MVA), `rated_uk` (%) and `rated_Pcu` (kW),
+  and the capacitor `rated_Q` (Mvar), both at `rated_Ur` (kV):
+
+$$
+Z_k = \frac{u_k}{100}\frac{U_r^2}{S_n}, \qquad R = \frac{P_{cu}}{1000}\frac{U_r^2}{S_n^2}, \qquad
+X_L = \sqrt{Z_k^2 - R^2}, \qquad X_C = \frac{U_r^2}{Q}
+$$
+
+A non-positive L, C, Sn, uk or Q means that element is absent (bypassed); a
+negative R is taken as zero. A rated reactor whose Pcu gives R > Zk keeps only
+R (X_L = 0) and logs a warning. `apply_layout`, called by
+`MultiCircuit.apply_all_branch_types`, when the reactance is added to a grid
+and by the GUI after a layout edit, materializes the totals
+`layout_R = R/Zbase`, `layout_X = (X_L - X_C)/Zbase` and
+`layout_XC = X_C/Zbase` on `Zbase = Vnom_from^2/Sbase` at the grid fBase, like
+the line types of `Line.apply_template`. Missing Vnom or Sbase, or a layout
+without any element, logs a warning and leaves the layout not materialized.
+
+The materialized totals are None until a successful apply, and every
+assignment to a layout input (`layout`, `layout_input`, the physical and the
+rated fields) sets them back to None. While a layout is applied, R/X return
+the read-only totals; while it is not (never applied, edited since, or
+invalid), R/X return the stored values, so a pending layout never gives a
+zero-impedance branch. Sequence rule: with an applied layout, R0/X0 and R2/X2
+return the layout R/X unless Z0 or Z2 was entered explicitly (|Z| > 1e-10);
+otherwise they return the stored values. The power flows, three-phase power
+flow, short circuit and RMS read them through the normal getters. The stored
+R/X are kept and saved next to the layout fields, so they come back when the
+layout returns to None, also after reopening and in copies; `change_base`
+scales the stored and the materialized values.
+
+Series resonance: when `X_L = X_C` at fBase the PF sees `X = 0` and only R,
+while EMT keeps the exact R-L-C network, whose impedance is resistive only at
+fBase and reactive at every other frequency.
+
+In EMT, a constant-impedance `emt_equivalent` (series or parallel, which
+give the same series network) builds the exact per-phase series network
+between both terminals from the same materialized totals the power flow
+used: `R = layout_R`, `X_C = layout_XC` and `X_L = layout_X + layout_XC` in pu
+of `Zbase = Vnom^2/Sbase`, with `L = X_L/w` and `C = 1/(w X_C)` at the
+current fBase. A grid whose fBase changed after the last apply therefore
+starts on its PF phasor. Without a layout it derives R-L for X > 0 and R-C
+for X < 0 from R/X. The branch uses the series law above with `v = vf - vt`,
+`if = i` and `it = -i`, and starts on the PF or PF3 phasor: the initialized
+`if` and `it` equal the analytic branch current `(Vf - Vt)/(R + jX)` and its
+negative. Terminals with different Vnom, a layout that is not
+materialized, or a reactance without any element keep the template model and
+log a warning.
+
+Unbalanced sequence data: PF3 stamps the phase admittance of the reactance
+from Z0, Z1 and Z2 through Fortescue, with Z0 or Z2 at or below 1e-10
+inheriting Z1. The per-phase series network is diagonal, so it reproduces
+PF3 only when the effective Z0 and Z2 equal Z1 (`is_sequence_balanced`).
+Otherwise, with or without a layout, EMT keeps the template model and logs
+"Series reactance Z0 or Z2 differs from Z1; the per-phase EMT series network
+cannot represent it and EMT keeps its template model" with Z0, Z1 and Z2, so
+Z0 is never dropped silently. A coupled ABC network (self and mutual
+impedances `Zs = (Z0 + 2 Z1)/3`, `Zm = (Z0 - Z1)/3`) is not built: with a
+series capacitor the zero-sequence X0 cannot be split into L and C from the
+static data.
+
 ## Interface table
 
 | Category | Name | Meaning | Units |

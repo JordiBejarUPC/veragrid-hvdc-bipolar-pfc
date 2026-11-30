@@ -971,7 +971,21 @@ class MultiCircuit(Assets):
             if branch.template is not None:
                 branch.apply_template(branch.template, self.Sbase, logger=logger)
 
+        # Series element layouts materialize their R/X like the branch types.
+        for branch in self._series_reactances:
+            branch.apply_layout(self.Sbase, self.fBase, logger)
+
         return logger
+
+    def add_series_reactance(self, obj: dev.SeriesReactance) -> None:
+        """
+        Add a SeriesReactance object and materialize its layout on this grid's bases.
+
+        :param obj: SeriesReactance instance
+        :return: None
+        """
+        Assets.add_series_reactance(self, obj)
+        obj.apply_layout(self.Sbase, self.fBase, Logger())
 
     def convert_line_to_hvdc(self, line: dev.Line) -> dev.HvdcLine | None:
         """

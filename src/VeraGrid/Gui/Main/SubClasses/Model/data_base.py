@@ -372,6 +372,9 @@ class DataBaseTableMain(DiagramsMain):
                                    roles: List[int]) -> None:
         """Refresh scenario labels after a scenario-table property edit.
 
+        A series reactance layout edit invalidates its materialized R/X, so the
+        layouts left pending are applied again on the grid Sbase and fBase.
+
         :param top_left: First changed table index.
         :param bottom_right: Last changed table index.
         :param roles: Changed Qt data roles.
@@ -385,6 +388,20 @@ class DataBaseTableMain(DiagramsMain):
             self.update_time_series_scenario_combo_box()
         elif selected_type in (DeviceType.OvercurrentRelayDevice, DeviceType.FuseDevice, DeviceType.RecloserDevice):
             self.refresh_schematic_protection()
+        elif selected_type == DeviceType.SeriesReactanceDevice:
+            logger: bs.Logger = bs.Logger()
+            reactance: dev.SeriesReactance
+            for reactance in self.circuit.series_reactances:
+                if not reactance.is_layout_applied():
+                    reactance.apply_layout(self.circuit.Sbase, self.circuit.fBase, logger)
+                else:
+                    pass
+            if len(logger):
+                dlg = LogsDialogue(name=self.tr("Series reactance layout"), logger=logger, parent=self)
+                dlg.setModal(True)
+                exec_dialog_safely(dialog=dlg)
+            else:
+                pass
         else:
             pass
 

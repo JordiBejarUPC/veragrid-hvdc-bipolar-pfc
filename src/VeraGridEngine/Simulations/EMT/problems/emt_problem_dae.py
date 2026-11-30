@@ -27,6 +27,7 @@ from VeraGridEngine.Utils.NumericalMethods.emt_sparse_solver_registry import res
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.Devices.Branches.line import Line
+from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Injections.generator import Generator
@@ -44,6 +45,7 @@ from VeraGridEngine.enumerations import (
     ParamPowerFlowReferenceType,
     DeviceType,
     EmtImpedanceEquivalent,
+    SeriesLayout,
     RlcTopology,
     DynamicEventTransitionType,
     DynamicSimulationMode,
@@ -62,6 +64,7 @@ from VeraGridEngine.Templates.Emt.line.bergeron_line_emt_template import Bergero
 from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import (
     get_load_constant_impedance_emt_template,
 )
+from VeraGridEngine.Templates.Emt.line.series_impedance_emt_template import get_series_impedance_emt_template
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import connect_bus_variables_emt
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
@@ -1521,6 +1524,9 @@ class EmtProblemDae(EmtProblemTemplate):
         # G/B; their bus-terminal power seeds the sources consistently.
         self._shunt_equivalent_terminal_powers: Dict[str, np.ndarray] = dict()
         self._build_shunt_constant_impedance_models()
+        # Series reactances governed by the same equivalent derive their
+        # per-phase series network from their layout or R/X.
+        self._build_series_reactance_equivalent_models()
         self._validate_bus_emt_models_ready()
         validate_models_s += _toc(t_phase_start)
         t_phase_start = _tic()
@@ -2965,6 +2971,133 @@ class EmtProblemDae(EmtProblemTemplate):
                         connect_bus_variables_emt(device=shunt, model=template.block,
                                                   var_factory=equivalent_factory,
                                                   allow_deferred_connection=True)
+
+    def _build_series_reactance_equivalent_models(self) -> None:
+        """Derive the EMT model of every SeriesReactance that selects a constant-impedance equivalent.
+
+        Like the built-in EMT models of PowerFactory ElmSind and ElmScap, the
+        static series reactance owns the data. With an applied layout the exact
+        per-phase series R-L, C or R-L-C network is built from the same
+        materialized totals the power flow used: ``R = layout_R``,
+        ``X_C = layout_XC`` and ``X_L = layout_X + layout_XC``, all in pu on
+        ``Zbase = Vnom^2/Sbase``, so the EMT start matches the PF phasor even
+        when the grid changed after the last apply. Without a layout its R/X
+        give R-L for X > 0 and R-C for X < 0. The reactances become
+        ``L = X_L/w`` and ``C = 1/(w X_C)`` at ``w = 2 pi fBase``; both
+        equivalent options build the same series network.
+
+        Terminals with different nominal voltages have no common EMT phase
+        base, a layout that is not materialized has no totals shared with the
+        power flow, and a reactance without any element has no network to
+        build: all keep the template model with a warning. The derived block lives
+        on a problem-local variable factory and is stored as the transient
+        equivalent model, so nothing derived is persisted.
+
+        :return: None.
+        """
+        omega_base: float = 2.0 * np.pi * self.grid.fBase
+        reactance: SeriesReactance
+        for reactance in self.grid.series_reactances:
+            if reactance.emt_equivalent == EmtImpedanceEquivalent.Template:
+                pass
+            elif reactance.bus_from.Vnom != reactance.bus_to.Vnom:
+                # No common phase base for both terminals: keep the template path.
+                reactance.set_emt_equivalent_model(None)
+                self.logger.add_warning(
+                    "Series reactance terminals have different nominal voltages; EMT keeps its template model",
+                    device=reactance.name,
+                    device_class=reactance.device_type.value,
+                    device_property="emt_equivalent",
+                    value=reactance.bus_from.Vnom,
+                    expected_value=reactance.bus_to.Vnom,
+                )
+            elif reactance.layout != SeriesLayout.NoLayout and not reactance.is_layout_applied():
+                # The PF used the stored R/X, not this layout: no shared totals to build.
+                reactance.set_emt_equivalent_model(None)
+                self.logger.add_warning(
+                    "Series reactance layout is not materialized; EMT keeps its template model",
+                    device=reactance.name,
+                    device_class=reactance.device_type.value,
+                    device_property="layout",
+                    value=reactance.layout.value,
+                )
+            elif not reactance.is_sequence_balanced():
+                # PF3 stamps Z0/Z2 through Fortescue; a per-phase network would drop them.
+                reactance.set_emt_equivalent_model(None)
+                self.logger.add_warning(
+                    "Series reactance Z0 or Z2 differs from Z1; the per-phase EMT series network cannot "
+                    "represent it and EMT keeps its template model",
+                    device=reactance.name,
+                    device_class=reactance.device_type.value,
+                    device_property="R0",
+                    value=str(complex(reactance.R0, reactance.X0)),
+                    expected_value=str(complex(reactance.R, reactance.X)),
+                    comment=f"Z2={complex(reactance.R2, reactance.X2)}",
+                )
+            else:
+                # Elements in pu of the EMT phase base; None marks an absent element.
+                resistance_pu: float | None = None
+                inductance_pu: float | None = None
+                capacitance_pu: float | None = None
+                if reactance.layout == SeriesLayout.NoLayout:
+                    # R-L or R-C equivalent of the stored R/X on the same base.
+                    if reactance.R != 0.0 or reactance.X != 0.0:
+                        resistance_pu = float(reactance.R)
+                    else:
+                        pass
+                    if reactance.X > 0.0:
+                        inductance_pu = float(reactance.X) / omega_base
+                    elif reactance.X < 0.0:
+                        capacitance_pu = 1.0 / (omega_base * -float(reactance.X))
+                    else:
+                        pass
+                else:
+                    # The exact layout network of the materialized totals the PF used.
+                    capacitive_pu: float = float(reactance.layout_XC)
+                    inductive_pu: float = float(reactance.layout_X) + capacitive_pu
+                    if reactance.layout != SeriesLayout.C:
+                        resistance_pu = float(reactance.layout_R)
+                    else:
+                        pass
+                    if inductive_pu > 0.0:
+                        inductance_pu = inductive_pu / omega_base
+                    else:
+                        pass
+                    if capacitive_pu > 0.0:
+                        capacitance_pu = 1.0 / (omega_base * capacitive_pu)
+                    else:
+                        pass
+                if resistance_pu is None and inductance_pu is None and capacitance_pu is None:
+                    # No element at all: keep the template path.
+                    reactance.set_emt_equivalent_model(None)
+                    self.logger.add_warning(
+                        "Series reactance has no series element; EMT keeps its template model",
+                        device=reactance.name,
+                        device_class=reactance.device_type.value,
+                        device_property="layout",
+                        value=reactance.layout.value,
+                    )
+                else:
+                    self.logger.add_info(
+                        "EMT series impedance equivalent built from the series reactance data",
+                        device=reactance.name,
+                        device_class=reactance.device_type.value,
+                        device_property="emt_equivalent",
+                        value=reactance.emt_equivalent.name,
+                        object_value=reactance.layout.name,
+                    )
+                    equivalent_factory: VarFactory = VarFactory()
+                    template: EmtModelTemplate = get_series_impedance_emt_template(
+                        vf=equivalent_factory,
+                        resistance_pu=resistance_pu,
+                        inductance_pu=inductance_pu,
+                        capacitance_pu=capacitance_pu,
+                        name=f"{reactance.name}_series_z_emt",
+                    )
+                    reactance.set_emt_equivalent_model(template.block)
+                    connect_bus_variables_emt(device=reactance, model=template.block,
+                                              var_factory=equivalent_factory,
+                                              allow_deferred_connection=True)
 
     def _validate_bus_emt_models_ready(self) -> None:
         """
