@@ -2862,6 +2862,86 @@ class ShuntConnectionType(str, Enum):
         return list(enum_item.value for enum_item in cls)
 
 
+class RlcTopology(str, Enum):
+    """
+    Arrangement of the resistor, inductor and capacitor of one EMT impedance branch.
+
+    ``Parallel`` connects every selected component between the same two nodes.
+    ``Series`` connects the selected components one after the other.
+    """
+    Parallel = "Parallel"
+    Series = "Series"
+
+
+class EmtImpedanceEquivalent(str, Enum):
+    """
+    EMT model source of a static Load, Shunt or ControllableShunt.
+
+    ``Template`` uses the EMT template assigned to the device. The constant
+    impedance options derive the EMT model from the device's own static data
+    (Load P/Q at the PF voltage, shunt G/B), connection and PF operating point
+    at every EMT problem build, like the built-in EMT models of two-interface
+    programs such as PowerFactory ElmLod and ElmShnt. The value strings are
+    persisted, so they must not change.
+    """
+    Template = "Template"
+    ConstantZParallel = "Constant Z parallel"
+    ConstantZSeries = "Constant Z series"
+
+    def __str__(self) -> str:
+        """Return the enum value as text.
+
+        Required by the native archive: enum device properties are written
+        with ``str(value)`` and read back with ``EmtImpedanceEquivalent(text)``.
+        """
+        return str(self.value)
+
+
+class ShuntFilterLayout(str, Enum):
+    """
+    Passive network of one branch of a fixed shunt, like the layouts of PowerFactory ElmShnt.
+
+    ``NoLayout`` keeps the directly entered G/B. ``RL`` is a series R-L
+    reactor, ``C`` a capacitor, ``RLC`` a series tuned filter and ``RLCRp``
+    the series filter with ``Rp`` in parallel to its R-L part. With a layout,
+    G/B are derived from the layout at fnom. The value strings are persisted,
+    so they must not change.
+    """
+    NoLayout = "None"
+    RL = "R-L"
+    C = "C"
+    RLC = "R-L-C"
+    RLCRp = "R-L-C-Rp"
+
+    def __str__(self) -> str:
+        """
+        Return the enum value as text, as the native archive writes it.
+
+        :return: Persisted value string.
+        """
+        return str(self.value)
+
+
+class ShuntFilterInput(str, Enum):
+    """
+    Input data that sizes a shunt filter layout, like the input modes of PowerFactory ElmShnt.
+
+    ``Design`` uses the rated reactive power at Unom, the tuning order and the
+    quality factor at fnom. ``Layout`` uses the branch R, X and B at fnom.
+    The value strings are persisted, so they must not change.
+    """
+    Design = "Design"
+    Layout = "Layout"
+
+    def __str__(self) -> str:
+        """
+        Return the enum value as text, as the native archive writes it.
+
+        :return: Persisted value string.
+        """
+        return str(self.value)
+
+
 class ActionType(Enum):
     """
     ActionType

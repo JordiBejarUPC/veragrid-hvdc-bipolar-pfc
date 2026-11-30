@@ -28,6 +28,9 @@ from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Injections.generator import Generator
+from VeraGridEngine.Devices.Injections.controllable_shunt import ControllableShunt
+from VeraGridEngine.Devices.Injections.shunt import Shunt
+from VeraGridEngine.Devices.Parents.shunt_parent import ShuntParent
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Simulations.driver_template import DummySignal
 from VeraGridEngine.Devices.Events.emt_events_group import EmtEventsGroup
@@ -38,6 +41,8 @@ from VeraGridEngine.enumerations import (
     VarPowerFlowReferenceType,
     ParamPowerFlowReferenceType,
     DeviceType,
+    EmtImpedanceEquivalent,
+    RlcTopology,
     DynamicEventTransitionType,
     DynamicSimulationMode,
     EmtInitializationMethod,
@@ -45,11 +50,19 @@ from VeraGridEngine.enumerations import (
     EmtLineTypes,
     GeneratorControlMode,
     ShuntConnectionType,
+    ShuntControlMode,
+    ShuntFilterLayout,
     TheveninSourceVoltageMode,
 )
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Templates.Emt.line.bergeron_line_emt_template import BergeronHistoryRuntime
+from VeraGridEngine.Templates.Emt.load_characteristics.load_RLC_emt_template import (
+    get_load_constant_impedance_emt_template,
+)
+from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
+from VeraGridEngine.Utils.Symbolic.templates_common_functions import connect_bus_variables_emt
+from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
@@ -1315,6 +1328,8 @@ class EmtProblemDae(EmtProblemTemplate):
     __slots__ = (
         "t_idx",
         "scn_idx",
+        "_floating_star_pf_voltages",
+        "_shunt_equivalent_terminal_powers",
         "logger",
         "options",
         "power_flow_results",
@@ -1458,6 +1473,16 @@ class EmtProblemDae(EmtProblemTemplate):
         validate_models_s: float = _toc(t_phase_start)
         t_phase_start = _tic()
 
+        # Keep the same PF branch operating point for impedance sizing and
+        # for later source initialization from the terminal injection.
+        self._floating_star_pf_voltages: Dict[str, Tuple[complex, complex, complex, complex]] = dict()
+        # Loads governed by a constant-impedance equivalent derive their EMT
+        # model from their own static data before any model is validated.
+        self._build_load_constant_impedance_models()
+        # Shunts governed by the same equivalent derive theirs from their own
+        # G/B; their bus-terminal power seeds the sources consistently.
+        self._shunt_equivalent_terminal_powers: Dict[str, np.ndarray] = dict()
+        self._build_shunt_constant_impedance_models()
         self._validate_bus_emt_models_ready()
         validate_models_s += _toc(t_phase_start)
         t_phase_start = _tic()
@@ -2430,6 +2455,454 @@ class EmtProblemDae(EmtProblemTemplate):
                         "balanced power flow. Run three-phase power flow and pass "
                         "its results as pf_results_3ph."
                     )
+
+    def _build_load_constant_impedance_models(self) -> None:
+        """Derive the EMT model of every Load that selects a constant-impedance equivalent.
+
+        Like the built-in EMT load of PowerFactory ElmLod, the static Load owns
+        the data: its connection, active phases and per-phase P/Q at the
+        problem profile row decide the passive network. A phase with Q>0 uses
+        R-L, Q<0 uses R-C and Q=0 uses R. The element kinds and their R/L/C
+        values are fixed at EMT initialization from the PF operating point (as
+        in PowerFactory and ParaEMT); a later Q sign change is not followed.
+
+        The derived block is built on a problem-local variable factory and
+        stored as the Load's transient equivalent model. The circuit variable
+        factory, its saved connections and the Load's template or user model
+        are left untouched, so nothing derived is persisted and repeated builds
+        do not accumulate variables or bus connections. Each choice is logged.
+
+        :return: None.
+        :raises EmtTopologyError: If a delta Load cannot form a branch with its active phases.
+        """
+        phase_labels: Tuple[str, str, str] = ("A", "B", "C")
+        for load_index, load in enumerate(self.grid.loads):
+            if load.emt_equivalent == EmtImpedanceEquivalent.Template:
+                pass
+            else:
+                if load.emt_equivalent == EmtImpedanceEquivalent.ConstantZSeries:
+                    topology: RlcTopology = RlcTopology.Series
+                else:
+                    topology = RlcTopology.Parallel
+
+                # One problem-local factory owns every derived variable and the
+                # bus connections of this build.
+                equivalent_factory: VarFactory = VarFactory()
+
+                # Reuse the same explicit-or-balanced phase split that maps
+                # Pl0_*/Ql0_* into the model, so the log matches the sizing.
+                phase_p_pu: np.ndarray
+                phase_q_pu: np.ndarray
+                phase_p_pu, phase_q_pu = get_load_power_phase_values_pu_abc(
+                    load=load, Sbase=self.grid.Sbase, t_idx=self.t_idx, scn_idx=self.scn_idx)
+                phase_enabled: Tuple[bool, bool, bool] = (bool(load.phA), bool(load.phB), bool(load.phC))
+                active_count: int = int(phase_enabled[0]) + int(phase_enabled[1]) + int(phase_enabled[2])
+
+                self.logger.add_info(
+                    "EMT constant-impedance Load equivalent fixed at initialization from the PF operating point",
+                    device=load.name,
+                    device_class="Load",
+                    device_property="emt_equivalent",
+                    value=load.emt_equivalent.name,
+                    object_value=load.conn.name,
+                )
+
+                if load.conn == ShuntConnectionType.Delta and active_count < 2:
+                    # Removing a branch here would invalidate the power-flow seed.
+                    raise EmtTopologyError(
+                        f"EMT constant-impedance delta Load '{load.name}' requires at least two active phases; "
+                        f"found {active_count}."
+                    )
+                else:
+                    # Element kinds follow the sign of each phase reactive power.
+                    inductive: List[bool] = list((False, False, False))
+                    capacitive: List[bool] = list((False, False, False))
+                    phase_index: int
+                    for phase_index in range(3):
+                        if phase_enabled[phase_index]:
+                            reactive_power: float = float(phase_q_pu[phase_index])
+                            if reactive_power > 0.0:
+                                inductive[phase_index] = True
+                                kind: str = "R-L"
+                            elif reactive_power < 0.0:
+                                capacitive[phase_index] = True
+                                kind = "R-C"
+                            else:
+                                kind = "R"
+                            self.logger.add_info(
+                                "EMT constant-impedance Load phase element",
+                                device=load.name,
+                                device_class="Load",
+                                device_property=f"phase {phase_labels[phase_index]}",
+                                value=kind,
+                            )
+                        else:
+                            pass
+
+                    # A balanced PF cannot provide the operating point of
+                    # unequal phases: the equivalent is then sized at balanced
+                    # voltages and the EMT start is not periodic.
+                    balanced_phases: bool = bool(np.ptp(phase_p_pu) <= 1.0e-12 and np.ptp(phase_q_pu) <= 1.0e-12)
+                    if self.power_flow_results_3ph is None and not balanced_phases:
+                        self.logger.add_warning(
+                            "Unbalanced constant-impedance Load seeded by a balanced PF; "
+                            "use a three-phase PF for a periodic EMT start",
+                            device=load.name,
+                            device_class="Load",
+                            device_property="emt_equivalent",
+                        )
+                    else:
+                        pass
+
+                    # PF3 keeps the complete Load order, including inactive rows.
+                    # Preserve its internal neutral and the corresponding terminal phasors.
+                    floating_star_pf_voltages: Tuple[complex, complex, complex, complex] | None = None
+                    pf3: PowerFlowResults3Ph | None = self.power_flow_results_3ph
+                    if load.conn == ShuntConnectionType.FloatingStar and pf3 is not None:
+                        if (load.bus in self.grid.buses and load_index < len(pf3.load_Vn)
+                                and load_index < len(pf3.load_names) and pf3.load_names[load_index] == load.name
+                                and len(pf3.voltage_A) == len(self.grid.buses) and np.isfinite(pf3.load_Vn[load_index])):
+                            bus_phasors: np.ndarray = self._get_bus_voltage_vector_3ph(self.grid.buses.index(load.bus))
+                            floating_star_pf_voltages = (
+                                complex(pf3.load_Vn[load_index]), complex(bus_phasors[1]),
+                                complex(bus_phasors[2]), complex(bus_phasors[3]),
+                            )
+                            self._floating_star_pf_voltages[load.idtag] = floating_star_pf_voltages
+                        else:
+                            self.logger.add_warning(
+                                "FloatingStar Load has no matching PF3 neutral; EMT uses the phase-voltage mean",
+                                device=load.name,
+                                device_class="Load",
+                                device_property="conn",
+                            )
+                    else:
+                        pass
+
+                    template: EmtModelTemplate = get_load_constant_impedance_emt_template(
+                        vf=equivalent_factory,
+                        phA=phase_enabled[0],
+                        phB=phase_enabled[1],
+                        phC=phase_enabled[2],
+                        connection_type=load.conn,
+                        topology=topology,
+                        include_r=True,
+                        inductive_phases=(inductive[0], inductive[1], inductive[2]),
+                        capacitive_phases=(capacitive[0], capacitive[1], capacitive[2]),
+                        name=f"{load.name}_constant_z_emt",
+                        floating_star_pf_voltages=floating_star_pf_voltages,
+                    )
+                    load.set_emt_equivalent_model(template.block)
+                    connect_bus_variables_emt(device=load, model=template.block, var_factory=equivalent_factory,
+                                              allow_deferred_connection=True)
+
+    def _build_shunt_constant_impedance_models(self) -> None:
+        """Derive the EMT model of every Shunt or ControllableShunt that selects a constant-impedance equivalent.
+
+        Like the built-in EMT shunt of PowerFactory ElmShnt, the static shunt
+        owns the data: its connection, active phases and per-phase admittance
+        ``y = G + jB`` (B > 0 capacitive) decide the passive network, which
+        reuses the Load builder with ``P = G`` and ``Q = -B`` at 1 pu. A phase
+        with B > 0 uses R-C, B < 0 uses R-L and B = 0 uses R. The admittance,
+        phases and connection follow the three-phase PF stamp of the shunt
+        (explicit phases or the balanced split, ``use_kw`` in kW/kvar, the
+        discrete step ladder, the phase-independent stamp of a ControllableShunt
+        and the floating treatment of a NeutralStar without neutral).
+
+        A ControllableShunt whose PF admittance is set by a controller
+        (Continuous, QV droop) or that PF3 cannot stamp (NeutralStar) has no
+        fixed admittance to derive: it keeps its assigned template model, stays
+        in the source ledger as before, and the choice is logged as a warning.
+
+        A fixed Shunt with an ElmShnt-like filter layout builds that exact
+        layout network (R-L, C, R-L-C or R-L-C-Rp) from its branch elements on
+        the EMT base ``Zbase = Vnom^2/Sbase`` instead; its G/B, which size the
+        source seed and the floating neutral, are the layout admittance at
+        fnom. An open layout keeps the template path with a warning.
+
+        The derived block lives on a problem-local variable factory and is
+        stored as the shunt's transient equivalent model, so nothing derived is
+        persisted. The bus-terminal power of each active equivalent is kept for
+        the source initialization, so the EMT start is consistent for every
+        connection. Each choice is logged.
+
+        :return: None.
+        :raises EmtTopologyError: If a delta shunt cannot form a branch with its active phases.
+        """
+        phase_labels: Tuple[str, str, str] = ("A", "B", "C")
+        shunt_list: List[ShuntParent]
+        shunt: ShuntParent
+        # Fixed shunts and controllable shunts share the ShuntParent data model.
+        for shunt_list in (self.grid.shunts, self.grid.controllable_shunts):
+            for shunt in shunt_list:
+                if shunt.emt_equivalent == EmtImpedanceEquivalent.Template:
+                    pass
+                elif isinstance(shunt, ControllableShunt) and (
+                        shunt.control_mode in (ShuntControlMode.Continuous, ShuntControlMode.QVDroop)
+                        or shunt.conn == ShuntConnectionType.NeutralStar):
+                    # No fixed PF admittance to derive from: keep the template path.
+                    shunt.set_emt_equivalent_model(None)
+                    self.logger.add_warning(
+                        "ControllableShunt has no fixed PF admittance in this mode or connection; "
+                        "EMT keeps its template model",
+                        device=shunt.name,
+                        device_class=shunt.device_type.value,
+                        device_property="control_mode",
+                        value=shunt.control_mode.value,
+                        object_value=shunt.conn.name,
+                    )
+                elif (isinstance(shunt, Shunt) and shunt.filter_layout != ShuntFilterLayout.NoLayout
+                      and shunt.get_filter_admittance(1.0) == complex(0.0, 0.0)):
+                    # An open filter layout has no network to build: keep the template path.
+                    shunt.set_emt_equivalent_model(None)
+                    self.logger.add_warning(
+                        "Shunt filter layout has no finite admittance; EMT keeps its template model",
+                        device=shunt.name,
+                        device_class=shunt.device_type.value,
+                        device_property="filter_layout",
+                        value=shunt.filter_layout.value,
+                    )
+                else:
+                    # A fixed Shunt with a filter layout builds that exact network;
+                    # otherwise the R-C / R-L / R equivalent of its G/B is built.
+                    filter_layout: ShuntFilterLayout = ShuntFilterLayout.NoLayout
+                    # (R ohm, X ohm, B S, Rp ohm) of one branch; X or B is zero when absent.
+                    filter_elements: Tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
+                    if isinstance(shunt, Shunt):
+                        filter_layout = shunt.filter_layout
+                        filter_elements = shunt.get_filter_elements()
+                    else:
+                        pass
+                    if shunt.emt_equivalent == EmtImpedanceEquivalent.ConstantZSeries:
+                        topology: RlcTopology = RlcTopology.Series
+                    else:
+                        topology: RlcTopology = RlcTopology.Parallel
+
+                    phase_enabled: Tuple[bool, bool, bool] = (bool(shunt.phA), bool(shunt.phB), bool(shunt.phC))
+                    effective_connection: ShuntConnectionType = shunt.conn
+
+                    # Per-phase admittance on the system base, as the power flow stamps it.
+                    # KNOWN DUPLICATE (ODD L143): mirrors the PF compiler in
+                    # VeraGridEngine/Compilers/circuit_to_data.py get_shunt_data:
+                    # fixed Shunt 3ph stamp lines 957-1038 (explicit-or-balanced
+                    # phases, NeutralStar without phN as floating at line 976),
+                    # ControllableShunt discrete ladder lines 1100-1107 and 3ph
+                    # stamp lines 1141-1181 (pattern * Y/3 on all phases, Delta
+                    # and FloatingStar as an equal floating star, explicit
+                    # phases only when Locked, use_kw at line 1181).
+                    unit_scale: float = 1000.0 if shunt.use_kw else 1.0
+                    phase_admittances: np.ndarray
+                    if isinstance(shunt, ControllableShunt):
+                        # The PF compiler stamps one scalar admittance split over
+                        # all three phases, whatever the phase flags; only a
+                        # locked shunt keeps explicit phase data other than the
+                        # constructor placeholders.
+                        phase_enabled = (True, True, True)
+                        if shunt.control_mode == ShuntControlMode.Discrete:
+                            # Same zero-prepended cumulative ladder as the PF compiler:
+                            # step 0 is off and step k switches the first k blocks on.
+                            cumulative_g: np.ndarray = np.insert(np.cumsum(shunt.g_steps), 0, 0.0)
+                            cumulative_b: np.ndarray = np.insert(np.cumsum(shunt.b_steps), 0, 0.0)
+                            step: int = int(shunt.get_step_at(self.t_idx, scn_idx=self.scn_idx))
+                            if 0 <= step < len(cumulative_b):
+                                step_index: int = step
+                            else:
+                                step_index = 0
+                            total_admittance: complex = complex(float(cumulative_g[step_index]),
+                                                                float(cumulative_b[step_index]))
+                        else:
+                            total_admittance = complex(shunt.get_Y_at(self.t_idx, scn_idx=self.scn_idx))
+                        explicit_admittances: np.ndarray = np.array((
+                            shunt.get_Ya_at(self.t_idx, scn_idx=self.scn_idx),
+                            shunt.get_Yb_at(self.t_idx, scn_idx=self.scn_idx),
+                            shunt.get_Yc_at(self.t_idx, scn_idx=self.scn_idx)), dtype=np.complex128)
+                        if (shunt.control_mode == ShuntControlMode.Locked and np.any(explicit_admittances)
+                                and not np.all(explicit_admittances == complex(1e-20, 1e-20))):
+                            phase_admittances = explicit_admittances / self.grid.Sbase
+                        else:
+                            # PF3 stamps a Delta of this split as an equal floating
+                            # star, which equals the delta of equal y/3 branches.
+                            phase_admittances = np.full(3, total_admittance / (3.0 * self.grid.Sbase))
+                    else:
+                        if effective_connection == ShuntConnectionType.NeutralStar and not shunt.phN:
+                            # Without a neutral conductor PF stamps a floating star.
+                            effective_connection = ShuntConnectionType.FloatingStar
+                        else:
+                            pass
+                        phase_g_pu: np.ndarray
+                        phase_b_pu: np.ndarray
+                        phase_g_pu, phase_b_pu = get_shunt_phase_values_pu_abc(
+                            shunt, self.grid.Sbase, t_idx=self.t_idx, scn_idx=self.scn_idx)
+                        phase_admittances = phase_g_pu + 1j * phase_b_pu
+                    admittances: np.ndarray = np.where(
+                        np.array(phase_enabled, dtype=bool), phase_admittances / unit_scale, 0.0j)
+                    active_count: int = int(phase_enabled[0]) + int(phase_enabled[1]) + int(phase_enabled[2])
+
+                    self.logger.add_info(
+                        "EMT constant-impedance shunt equivalent fixed at initialization from the shunt admittance",
+                        device=shunt.name,
+                        device_class=shunt.device_type.value,
+                        device_property="emt_equivalent",
+                        value=shunt.emt_equivalent.name,
+                        object_value=effective_connection.name,
+                    )
+
+                    if effective_connection == ShuntConnectionType.Delta and active_count < 2:
+                        # Removing a branch here would invalidate the power-flow seed.
+                        raise EmtTopologyError(
+                            f"EMT constant-impedance delta shunt '{shunt.name}' requires at least two active "
+                            f"phases; found {active_count}."
+                        )
+                    else:
+                        # Element kinds follow the filter layout, or else the
+                        # sign of each phase susceptance.
+                        inductive: List[bool] = list((False, False, False))
+                        capacitive: List[bool] = list((False, False, False))
+                        phase_index: int
+                        for phase_index in range(3):
+                            if phase_enabled[phase_index]:
+                                susceptance: float = float(admittances[phase_index].imag)
+                                if filter_layout != ShuntFilterLayout.NoLayout:
+                                    # Only elements that exist: a zero L or C would
+                                    # make the branch equations singular.
+                                    inductive[phase_index] = filter_elements[1] > 0.0
+                                    capacitive[phase_index] = filter_elements[2] > 0.0
+                                    kind: str = filter_layout.value
+                                elif susceptance > 0.0:
+                                    capacitive[phase_index] = True
+                                    kind = "R-C"
+                                elif susceptance < 0.0:
+                                    inductive[phase_index] = True
+                                    kind = "R-L"
+                                else:
+                                    kind = "R"
+                                self.logger.add_info(
+                                    "EMT constant-impedance shunt phase element",
+                                    device=shunt.name,
+                                    device_class=shunt.device_type.value,
+                                    device_property=f"phase {phase_labels[phase_index]}",
+                                    value=kind,
+                                )
+                            else:
+                                pass
+
+                        # Terminal phasors of the PF operating point in NABC order.
+                        bus_phasors: np.ndarray = self._get_bus_voltage_vector(self.grid.buses.index(shunt.bus))
+                        terminal_voltages: np.ndarray = bus_phasors[1:4]
+
+                        # A floating star point of linear branches sits at the
+                        # admittance-weighted mean, as PF3 publishes it in shunt_Vn.
+                        floating_star_pf_voltages: Tuple[complex, complex, complex, complex] | None = None
+                        neutral_voltage: complex = complex(bus_phasors[0])
+                        if effective_connection == ShuntConnectionType.FloatingStar:
+                            admittance_sum: complex = complex(np.sum(admittances))
+                            if abs(admittance_sum) > 1.0e-12:
+                                neutral_voltage = complex(np.sum(admittances * terminal_voltages) / admittance_sum)
+                                floating_star_pf_voltages = (
+                                    neutral_voltage, complex(terminal_voltages[0]),
+                                    complex(terminal_voltages[1]), complex(terminal_voltages[2]),
+                                )
+                            else:
+                                neutral_voltage = complex(np.mean(terminal_voltages))
+                                self.logger.add_warning(
+                                    "FloatingStar shunt has no admittance to place its neutral; "
+                                    "EMT uses the phase-voltage mean",
+                                    device=shunt.name,
+                                    device_class=shunt.device_type.value,
+                                    device_property="conn",
+                                )
+                        else:
+                            pass
+
+                        # Consumed terminal currents of the equivalent at the PF
+                        # operating point; their power seeds the bus sources.
+                        consumed_currents: np.ndarray = np.zeros(3, dtype=np.complex128)
+                        if effective_connection == ShuntConnectionType.Delta:
+                            # Branch A->AB, B->BC, C->CA carries one third of the
+                            # admittance of its first phase, as the PF3 delta stamp.
+                            for phase_index in range(3):
+                                to_index: int = (phase_index + 1) % 3
+                                if phase_enabled[phase_index] and phase_enabled[to_index]:
+                                    branch_current: complex = complex(admittances[phase_index] / 3.0 * (
+                                        terminal_voltages[phase_index] - terminal_voltages[to_index]))
+                                    consumed_currents[phase_index] += branch_current
+                                    consumed_currents[to_index] -= branch_current
+                                else:
+                                    pass
+                        elif effective_connection == ShuntConnectionType.GroundedStar:
+                            consumed_currents = admittances * terminal_voltages
+                        else:
+                            consumed_currents = admittances * (terminal_voltages - neutral_voltage)
+                        if shunt.get_active_at(self.t_idx, scn_idx=self.scn_idx):
+                            terminal_power: np.ndarray = np.zeros(4, dtype=np.complex128)
+                            terminal_power[1:4] = -terminal_voltages * np.conj(consumed_currents)
+                            self._shunt_equivalent_terminal_powers[shunt.idtag] = terminal_power
+                        else:
+                            pass
+
+                        equivalent_factory: VarFactory = VarFactory()
+                        template: EmtModelTemplate
+                        if filter_layout == ShuntFilterLayout.NoLayout:
+                            template = get_load_constant_impedance_emt_template(
+                                vf=equivalent_factory,
+                                phA=phase_enabled[0],
+                                phB=phase_enabled[1],
+                                phC=phase_enabled[2],
+                                connection_type=effective_connection,
+                                topology=topology,
+                                include_r=True,
+                                inductive_phases=(inductive[0], inductive[1], inductive[2]),
+                                capacitive_phases=(capacitive[0], capacitive[1], capacitive[2]),
+                                name=f"{shunt.name}_constant_z_emt",
+                                floating_star_pf_voltages=floating_star_pf_voltages,
+                                phase_admittances_pu=(complex(admittances[0]), complex(admittances[1]),
+                                                      complex(admittances[2])),
+                            )
+                        else:
+                            # The branch elements in ohm/S at fnom become EMT
+                            # per-unit values on Zbase = Vnom^2/Sbase (the EMT
+                            # phase base), L = X/w and C = B/w at w = 2 pi fBase.
+                            resistance_ohm: float
+                            reactance_ohm: float
+                            susceptance_s: float
+                            parallel_ohm: float
+                            resistance_ohm, reactance_ohm, susceptance_s, parallel_ohm = filter_elements
+                            impedance_base: float = float(shunt.bus.Vnom) ** 2 / self.grid.Sbase
+                            omega_base: float = 2.0 * np.pi * self.grid.fBase
+                            has_resistor: bool = filter_layout != ShuntFilterLayout.C
+                            direct_rp: float | None = None
+                            if parallel_ohm > 0.0 and reactance_ohm > 0.0:
+                                direct_rp = parallel_ohm / impedance_base
+                            elif parallel_ohm > 0.0:
+                                # Without an inductor the arm is R alone, so Rp
+                                # in parallel is exactly one resistance.
+                                resistance_ohm = resistance_ohm * parallel_ohm / (resistance_ohm + parallel_ohm)
+                            else:
+                                pass
+                            # Every layout is a series path of its elements (a
+                            # lone capacitor is the same network either way).
+                            template = get_load_constant_impedance_emt_template(
+                                vf=equivalent_factory,
+                                phA=phase_enabled[0],
+                                phB=phase_enabled[1],
+                                phC=phase_enabled[2],
+                                connection_type=effective_connection,
+                                topology=RlcTopology.Series,
+                                include_r=has_resistor,
+                                inductive_phases=(inductive[0], inductive[1], inductive[2]),
+                                capacitive_phases=(capacitive[0], capacitive[1], capacitive[2]),
+                                direct_r_value=resistance_ohm / impedance_base if has_resistor else None,
+                                direct_l_value=(reactance_ohm / (omega_base * impedance_base)
+                                                if reactance_ohm > 0.0 else None),
+                                direct_c_value=(susceptance_s * impedance_base / omega_base
+                                                if susceptance_s > 0.0 else None),
+                                name=f"{shunt.name}_filter_emt",
+                                floating_star_pf_voltages=floating_star_pf_voltages,
+                                direct_rp_value=direct_rp,
+                            )
+                        shunt.set_emt_equivalent_model(template.block)
+                        connect_bus_variables_emt(device=shunt, model=template.block,
+                                                  var_factory=equivalent_factory,
+                                                  allow_deferred_connection=True)
 
     def _validate_bus_emt_models_ready(self) -> None:
         """
@@ -6333,7 +6806,13 @@ class EmtProblemDae(EmtProblemTemplate):
                         operating_point.set_dc_seed(injection_index, float(device_power.real))
                     else:
                         phase_power: np.ndarray = np.zeros(4, dtype=np.complex128)
-                        phase_power[1:4] = device_power / 3.0
+                        if (isinstance(injection, ShuntParent)
+                                and injection.emt_equivalent != EmtImpedanceEquivalent.Template
+                                and injection.idtag in self._shunt_equivalent_terminal_powers):
+                            # The opted-in shunt equivalent draws this terminal power.
+                            phase_power = self._shunt_equivalent_terminal_powers[injection.idtag].copy()
+                        else:
+                            phase_power[1:4] = device_power / 3.0
                         operating_point.set_ac_seed(injection_index, phase_power)
             else:
                 phase_power: np.ndarray = np.zeros(4, dtype=np.complex128)
@@ -6346,10 +6825,28 @@ class EmtProblemDae(EmtProblemTemplate):
                     elif injection.device_type == DeviceType.BatteryDevice:
                         pass
                     elif injection.device_type == DeviceType.LoadDevice:
-                        phase_power = self._get_load_fixed_power_vector(
-                            load=injection,
-                            bus_index=bus_index,
-                        )
+                        floating_voltages: Tuple[complex, complex, complex, complex] | None = (
+                            self._floating_star_pf_voltages.get(injection.idtag, None))
+                        if floating_voltages is not None:
+                            # The specified S is across a floating-star branch, not
+                            # at the bus terminal: remove Vterminal * conj(Ibranch)
+                            # so the source supplies the EMT load ABC currents.
+                            phase_p_abc, phase_q_abc = get_load_power_phase_values_pu_abc(
+                                load=injection, Sbase=grid.Sbase, t_idx=self.t_idx, scn_idx=self.scn_idx)
+                            terminal_voltages: np.ndarray = np.asarray(floating_voltages[1:], dtype=np.complex128)
+                            branch_voltages: np.ndarray = terminal_voltages - floating_voltages[0]
+                            active_phases: np.ndarray = np.array(
+                                (injection.phA, injection.phB, injection.phC), dtype=bool)
+                            branch_current_conjugate: np.ndarray = np.zeros(3, dtype=np.complex128)
+                            np.divide(phase_p_abc + 1.0j * phase_q_abc, branch_voltages,
+                                      out=branch_current_conjugate,
+                                      where=active_phases & (np.abs(branch_voltages) > 1.0e-12))
+                            phase_power[1:4] = -terminal_voltages * branch_current_conjugate
+                        else:
+                            phase_power = self._get_load_fixed_power_vector(
+                                load=injection,
+                                bus_index=bus_index,
+                            )
                     elif injection.device_type == DeviceType.StaticGeneratorDevice:
                         phase_p_abc: np.ndarray
                         phase_q_abc: np.ndarray
@@ -6368,16 +6865,17 @@ class EmtProblemDae(EmtProblemTemplate):
                             scn_idx=self.scn_idx,
                         )
                         phase_power[1:4] = -(phase_p_abc + 1.0j * phase_q_abc)
-                    elif injection.device_type == DeviceType.ShuntDevice:
-                        phase_power = self._get_shunt_fixed_power_vector(
-                            shunt=injection,
-                            bus_index=bus_index,
-                        )
-                    elif injection.device_type == DeviceType.ControllableShuntDevice:
-                        phase_power = self._get_shunt_fixed_power_vector(
-                            shunt=injection,
-                            bus_index=bus_index,
-                        )
+                    elif (injection.device_type == DeviceType.ShuntDevice
+                          or injection.device_type == DeviceType.ControllableShuntDevice):
+                        if (injection.emt_equivalent != EmtImpedanceEquivalent.Template
+                                and injection.idtag in self._shunt_equivalent_terminal_powers):
+                            # The opted-in shunt equivalent draws this terminal power.
+                            phase_power = self._shunt_equivalent_terminal_powers[injection.idtag].copy()
+                        else:
+                            phase_power = self._get_shunt_fixed_power_vector(
+                                shunt=injection,
+                                bus_index=bus_index,
+                            )
                     elif injection.device_type == DeviceType.CurrentInjectionDevice:
                         current_real_abc: np.ndarray
                         current_imaginary_abc: np.ndarray
@@ -6406,6 +6904,13 @@ class EmtProblemDae(EmtProblemTemplate):
                 device_phase_power[injection_index, :] = phase_power
                 if (injection.device_type == DeviceType.GeneratorDevice
                         or injection.device_type == DeviceType.BatteryDevice):
+                    pass
+                elif (isinstance(injection, ShuntParent)
+                      and injection.emt_equivalent != EmtImpedanceEquivalent.Template
+                      and injection.idtag in self._shunt_equivalent_terminal_powers):
+                    # The PF3 bus power is computed through the admittance
+                    # matrix, which already holds this shunt: subtracting it
+                    # again would make the sources supply it twice.
                     pass
                 else:
                     fixed_bus_power[bus_index, :] += phase_power
