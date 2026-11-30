@@ -9,9 +9,9 @@ from typing import Union, List
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Events.contingency_group import ContingencyGroup
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
-from VeraGridEngine.Simulations.LinearFactors.linear_analysis import (
-    LinearAnalysis,
-    LinearMultiContingencies,
+from VeraGridEngine.Simulations.NTC.linear_analysis_for_ntc import (
+    NtcLinearAnalysis,
+    NtcLinearMultiContingencies,
 )
 from VeraGridEngine.Simulations.NTC.ntc_opf import run_linear_ntc_opf, NtcVars, has_pmode3_control
 from VeraGridEngine.Simulations.NTC.ntc_driver import (
@@ -207,8 +207,8 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
         bus_dict = {bus: i for i, bus in enumerate(self.grid.buses)}
         areas_dict = {elm: i for i, elm in enumerate(self.grid.areas)}
         cached_topo_hash: int | None = None
-        cached_ls: LinearAnalysis | None = None
-        cached_mctg: LinearMultiContingencies | None = None
+        cached_ls: NtcLinearAnalysis | None = None
+        cached_mctg: NtcLinearMultiContingencies | None = None
 
         branches: List = list(self.grid.get_branches())
         switches: List = list(self.grid.get_switches())
@@ -237,7 +237,7 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
                     areas_dict=areas_dict,
                     logger=self.logger
                 )
-                cached_ls = LinearAnalysis(
+                cached_ls = NtcLinearAnalysis(
                     nc=nc_init,
                     distributed_slack=False,
                     correct_values=True,
@@ -246,7 +246,7 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
                 )
                 if self.options.consider_contingencies and len(contingency_groups_used) > 0:
                     has_pmode3 = has_pmode3_control(nc_init)
-                    cached_mctg = LinearMultiContingencies(
+                    cached_mctg = NtcLinearMultiContingencies(
                         grid=self.grid,
                         contingency_groups_used=contingency_groups_used
                     )
