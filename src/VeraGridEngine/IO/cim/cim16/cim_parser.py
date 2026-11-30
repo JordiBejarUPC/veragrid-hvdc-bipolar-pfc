@@ -9,6 +9,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.IO.veragrid.zip_interface import get_xml_from_zip, get_xml_content
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 import VeraGridEngine.Devices as gcdev
+from VeraGridEngine.enumerations import DeviceType
 import VeraGridEngine.IO.cim.cim16.cim_devices as cimdev
 from VeraGridEngine.IO.cim.cim16.cim_circuit import CIMCircuit
 from VeraGridEngine.data_logger import DataLogger
@@ -618,9 +619,9 @@ class CIMExport:
             text_file.write(model.get_xml(1))
 
         for i, branch in enumerate(self.circuit.lines):
-            branch_type = getattr(branch, 'branch_type', gcdev.BranchType.Line)
+            branch_type = branch.device_type
 
-            if branch_type == gcdev.BranchType.Line or branch_type == gcdev.BranchType.Branch:
+            if branch_type == DeviceType.LineDevice:
 
                 z_base = (branch.bus_from.Vnom ** 2) / self.circuit.Sbase
 
@@ -651,7 +652,7 @@ class CIMExport:
                 model.parsed_properties['value'] = branch.rate / (branch.bus_from.Vnom * sqrt(3))  # kA
                 text_file.write(model.get_xml(1))
 
-            elif branch_type == gcdev.BranchType.Switch:
+            elif branch_type == DeviceType.SwitchDevice:
 
                 model = cimdev.IdentifiedObject(rdfid=branch.idtag, tpe='Switch', resources=['BaseVoltage'])
                 model.parsed_properties['name'] = branch.name
@@ -661,7 +662,7 @@ class CIMExport:
                 model.parsed_properties['open'] = not branch.active
                 text_file.write(model.get_xml(1))
 
-            elif branch_type == gcdev.BranchType.Reactance:
+            elif branch_type == DeviceType.SeriesReactanceDevice:
                 self.logger.add_warning('Reactance CIM export not implemented yet, exported as a branch', branch.name)
 
                 conn_node_id = 'Reactance_' + str(i)

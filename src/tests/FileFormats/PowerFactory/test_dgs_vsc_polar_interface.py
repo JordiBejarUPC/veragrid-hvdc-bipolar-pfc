@@ -1,23 +1,28 @@
 """Physical magnitude/frequency laws and native offshore startup evidence."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import DgsVariableCategory, build_dynamic_connection_map
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import extract_elmcomp_direct_instances
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import build_dgs_elmvsc_two_level_block
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_model_workflow import NativeDgsEquipmentKind, NativeDgsEquipmentPlan, construct_native_dgs_equipment, required_command_names
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_vsc_interfaces import add_native_vsc_polar_interface
+
+
 import json
 import math
 from pathlib import Path
 
 import pytest
 
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_dynamic_connections import build_dynamic_connection_map, DgsVariableCategory
-from VeraGridEngine.IO.dgs.dgs_to_blocks import (
-    extract_elmcomp_direct_instances,
-)
+
+
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
-from VeraGridEngine.IO.dgs.dgs_objects import PowerFactoryVscType
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 from VeraGridEngine.enumerations import DynamicSimulationMode
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
-    NativeDgsEquipmentKind, NativeDgsEquipmentPlan, _required_command_names, construct_native_dgs_equipment,
-)
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmvsc_two_level_block
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_vsc_interfaces import add_native_vsc_polar_interface
+
+
+
 
 DATA = Path(__file__).resolve().parents[4] / 'src/tests/data/grids/DGS/native_vsc_measurements_pf2024'
 
@@ -84,8 +89,8 @@ def test_exact_native_offshore_slot_selects_magnitude_frequency_interface():
     connections = build_dynamic_connection_map(source)
     entry.connected_inputs = list(connections.slot_signals.get(
         ((root.ID, entry.slot_id), DgsVariableCategory.INPUT), ()))
-    plan = NativeDgsEquipmentPlan(NativeDgsEquipmentKind.BipolarVsc, entry, PowerFactoryVscType.HalfBridgeMmc)
-    assert _required_command_names(plan) == ('Pm_in', 'f0', 'cosref', 'sinref')
+    plan = NativeDgsEquipmentPlan(NativeDgsEquipmentKind.BipolarVsc, entry, dgs_dev.PowerFactoryVscType.HalfBridgeMmc)
+    assert required_command_names(plan) == ('Pm_in', 'f0', 'cosref', 'sinref')
     grid = dgs_to_circuit(str(path), use_dynamic_information=False)
     host = next(device for device in grid.vsc_devices if device.name == 'Conv_Offshore')
     equipment = construct_native_dgs_equipment(plan, host, source, grid.Sbase, grid.fBase)

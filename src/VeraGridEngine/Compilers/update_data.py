@@ -10,6 +10,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Compilers.circuit_to_data import (delta2StarAdmittance, set_bus_control_voltage,
                                                        normalize_upper_bound, set_bus_control_voltage_hvdc,
                                                        set_control_dev,
+                                                       get_converter_opf_flow,
                                                        get_valid_fluid_injection_indices,
                                                        _initialize_bus_angles_from_branch_shifts)
 import VeraGridEngine.Devices as dev
@@ -17,6 +18,7 @@ from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Fluid.fluid_injection_template import FluidInjectionTemplate
 from VeraGridEngine.enumerations import (BusMode, BranchImpedanceMode, ExternalGridMode,
                                          TapModuleControl, TapPhaseControl, ConverterControlType,
+                                         LccControlType,
                                          ShuntConnectionType, ShuntControlMode, GeneratorControlMode,
                                          StaticGeneratorControlMode)
 from VeraGridEngine.basic_structures import BoolVec
@@ -27,7 +29,7 @@ from VeraGridEngine.DataStructures.active_branch_data import ActiveBranchData
 from VeraGridEngine.DataStructures.bus_data import BusData
 from VeraGridEngine.DataStructures.generator_data import GeneratorData
 from VeraGridEngine.DataStructures.hvdc_data import HvdcData
-from VeraGridEngine.DataStructures.vsc_data import VscData
+from VeraGridEngine.DataStructures.converter_data import ConverterData
 from VeraGridEngine.DataStructures.load_data import LoadData
 from VeraGridEngine.DataStructures.shunt_data import ShuntData
 from VeraGridEngine.DataStructures.fluid_node_data import FluidNodeData
@@ -895,6 +897,106 @@ def update_shunt_data(
         # data.C_bus_elm[i, ii] = 1
         ii += 1
 
+    for st_elm in circuit.statcoms:
+        if data.bus_idx[ii] == -1:
+            data.active[ii] = False
+        else:
+            b_idx_st: int = int(data.bus_idx[ii])
+            st_active: bool = bool(st_elm.get_active_at(t_idx, scn_idx=scn_idx)) and st_elm.bus is not None
+            data.active[ii] = st_active
+            data.is_controlled[ii] = st_elm.get_is_controlled_at(t_idx, scn_idx=scn_idx)
+            data.vset[ii] = st_elm.get_Vset_at(t_idx, scn_idx=scn_idx)
+            data.qset[ii] = st_elm.get_Qset_at(t_idx, scn_idx=scn_idx) / circuit.Sbase
+            data.qmin[ii] = st_elm.Qmin / circuit.Sbase
+            data.qmax[ii] = st_elm.Qmax / circuit.Sbase
+            data.snom[ii] = st_elm.Snom / circuit.Sbase
+            data.cost[ii] = st_elm.get_Cost_at(t_idx, scn_idx=scn_idx)
+            if st_active and not use_stored_guess and data.is_controlled[ii] and data.vset[ii] > 0.0:
+                set_bus_control_voltage(
+                    i=b_idx_st,
+                    j=-1,
+                    remote_control=False,
+                    bus_name=st_elm.bus.name,
+                    bus_voltage_used=bus_voltage_used,
+                    bus_data=bus_data,
+                    candidate_Vm=data.vset[ii],
+                    use_stored_guess=use_stored_guess,
+                    logger=logger,
+                    set_bus_mode=False,
+                )
+            else:
+                pass
+        ii += 1
+
+    for svc_elm in circuit.svcs:
+        if data.bus_idx[ii] == -1:
+            data.active[ii] = False
+        else:
+            b_idx_svc: int = int(data.bus_idx[ii])
+            svc_active: bool = bool(svc_elm.get_active_at(t_idx, scn_idx=scn_idx)) and svc_elm.bus is not None
+            data.active[ii] = svc_active
+            data.is_controlled[ii] = svc_elm.get_is_controlled_at(t_idx, scn_idx=scn_idx)
+            data.vset[ii] = svc_elm.get_Vset_at(t_idx, scn_idx=scn_idx)
+            data.qset[ii] = svc_elm.get_Bset_at(t_idx, scn_idx=scn_idx) / circuit.Sbase
+            data.qmin[ii] = svc_elm.Bmin / circuit.Sbase
+            data.qmax[ii] = svc_elm.Bmax / circuit.Sbase
+            data.q_droop[ii] = svc_elm.droop
+            data.cost[ii] = svc_elm.get_Cost_at(t_idx, scn_idx=scn_idx)
+            if svc_active and not use_stored_guess and data.is_controlled[ii] and data.vset[ii] > 0.0 and svc_elm.droop <= 0.0:
+                set_bus_control_voltage(
+                    i=b_idx_svc,
+                    j=-1,
+                    remote_control=False,
+                    bus_name=svc_elm.bus.name,
+                    bus_voltage_used=bus_voltage_used,
+                    bus_data=bus_data,
+                    candidate_Vm=data.vset[ii],
+                    use_stored_guess=use_stored_guess,
+                    logger=logger,
+                    set_bus_mode=False,
+                )
+            else:
+                pass
+        ii += 1
+
+    for sc_elm in circuit.synchronous_compensators:
+        if data.bus_idx[ii] == -1:
+            data.active[ii] = False
+        else:
+            b_idx_sc: int = int(data.bus_idx[ii])
+            sc_active: bool = bool(sc_elm.get_active_at(t_idx, scn_idx=scn_idx)) and sc_elm.bus is not None
+            data.active[ii] = sc_active
+            data.is_controlled[ii] = sc_elm.get_is_controlled_at(t_idx, scn_idx=scn_idx)
+            data.vset[ii] = sc_elm.get_Vset_at(t_idx, scn_idx=scn_idx)
+            data.qset[ii] = sc_elm.get_Qset_at(t_idx, scn_idx=scn_idx) / circuit.Sbase
+            data.qmin[ii] = sc_elm.Qmin / circuit.Sbase
+            data.qmax[ii] = sc_elm.Qmax / circuit.Sbase
+            data.snom[ii] = sc_elm.Snom / circuit.Sbase
+            data.r1[ii] = sc_elm.R1
+            data.x1[ii] = sc_elm.X1
+            data.r0[ii] = sc_elm.R0
+            data.x0[ii] = sc_elm.X0
+            data.r2[ii] = sc_elm.R2
+            data.x2[ii] = sc_elm.X2
+            data.h[ii] = sc_elm.H
+            data.cost[ii] = sc_elm.get_Cost_at(t_idx, scn_idx=scn_idx)
+            if sc_active and not use_stored_guess and data.is_controlled[ii] and data.vset[ii] > 0.0:
+                set_bus_control_voltage(
+                    i=b_idx_sc,
+                    j=-1,
+                    remote_control=False,
+                    bus_name=sc_elm.bus.name,
+                    bus_voltage_used=bus_voltage_used,
+                    bus_data=bus_data,
+                    candidate_Vm=data.vset[ii],
+                    use_stored_guess=use_stored_guess,
+                    logger=logger,
+                    set_bus_mode=False,
+                )
+            else:
+                pass
+        ii += 1
+
 
 def update_generator_parent(
         k: int,
@@ -1510,11 +1612,121 @@ def update_branch_data(
                                  control_taps_phase=control_taps_phase,
                                  logger=logger)
 
+        ctrl_data.is_upfc[ii] = True
+        ctrl_data.upfc_qsh_min[ii] = elm.Qsh_min / sbase
+        ctrl_data.upfc_qsh_max[ii] = elm.Qsh_max / sbase
+        ctrl_data.upfc_vcr_max[ii] = elm.Vcr_max
+        ctrl_data.upfc_control_mode[ii] = elm.control_mode.idx()
+        ctrl_data.upfc_vcr[ii] = elm.Vcr_mag * np.exp(1.0j * np.deg2rad(elm.Vcr_angle))
+        data.R[ii] = elm.R
+        data.X[ii] = elm.X
+        data.G[ii] = 0.0
+        data.B[ii] = 0.0
+        if elm.get_active_at(t_idx, scn_idx=scn_idx):
+            ctrl_data.any_pf_control = True
+            vsh_val: float = elm.get_vset_at(t_idx, scn_idx=scn_idx)
+            if not use_stored_guess and vsh_val > 0.0:
+                bus_f_idx: int = int(data.F[ii])
+                set_bus_control_voltage(
+                    i=bus_f_idx,
+                    j=-1,
+                    remote_control=False,
+                    bus_name=elm.bus_from.name,
+                    bus_voltage_used=bus_voltage_used,
+                    bus_data=bus_data,
+                    candidate_Vm=vsh_val,
+                    use_stored_guess=use_stored_guess,
+                    logger=logger,
+                    set_bus_mode=False,
+                )
+            else:
+                pass
+        else:
+            pass
+
         # store for later
         branch_dict[elm] = ii
 
-
         ii += 1
+
+    # TCSC
+    for elm in circuit.tcsc_devices:
+        update_controllable_branch(
+            ii=ii, elm=elm, data=data, ctrl_data=ctrl_data, bus_data=bus_data,
+            t_idx=t_idx, scn_idx=scn_idx, opf_results=opf_results,
+            use_stored_guess=use_stored_guess, bus_voltage_used=bus_voltage_used,
+            Sbase=sbase, control_taps_modules=control_taps_modules,
+            control_taps_phase=control_taps_phase, logger=logger,
+        )
+        ctrl_data.is_tcsc[ii] = True
+        ctrl_data.tcsc_x_min[ii] = elm.X_min
+        ctrl_data.tcsc_x_max[ii] = elm.X_max
+        tcsc_mode_val = elm.get_control_mode_at(t_idx, scn_idx=scn_idx).idx()
+        ctrl_data.tcsc_mode[ii] = tcsc_mode_val
+        data.R[ii] = elm.R
+        data.X[ii] = elm.get_X_at(t_idx, scn_idx=scn_idx)
+        data.G[ii] = 0.0
+        data.B[ii] = 0.0
+        if elm.get_active_at(t_idx, scn_idx=scn_idx) and tcsc_mode_val == 0:
+            ctrl_data.any_pf_control = True
+        else:
+            pass
+        branch_dict[elm] = ii
+        ii += 1
+
+    # SSSC
+    for elm in circuit.sssc_devices:
+        update_controllable_branch(
+            ii=ii, elm=elm, data=data, ctrl_data=ctrl_data, bus_data=bus_data,
+            t_idx=t_idx, scn_idx=scn_idx, opf_results=opf_results,
+            use_stored_guess=use_stored_guess, bus_voltage_used=bus_voltage_used,
+            Sbase=sbase, control_taps_modules=control_taps_modules,
+            control_taps_phase=control_taps_phase, logger=logger,
+        )
+        ctrl_data.is_sssc[ii] = True
+        ctrl_data.sssc_vcr_max[ii] = elm.Vcr_max
+        data.R[ii] = elm.R
+        data.X[ii] = elm.X
+        data.G[ii] = 0.0
+        data.B[ii] = 0.0
+        if elm.get_active_at(t_idx, scn_idx=scn_idx):
+            ctrl_data.any_pf_control = True
+        else:
+            pass
+        branch_dict[elm] = ii
+        ii += 1
+
+    # IPFC
+    for elm in circuit.ipfc_devices:
+        update_controllable_branch(
+            ii=ii, elm=elm, data=data, ctrl_data=ctrl_data, bus_data=bus_data,
+            t_idx=t_idx, scn_idx=scn_idx, opf_results=opf_results,
+            use_stored_guess=use_stored_guess, bus_voltage_used=bus_voltage_used,
+            Sbase=sbase, control_taps_modules=control_taps_modules,
+            control_taps_phase=control_taps_phase, logger=logger,
+        )
+        ctrl_data.is_ipfc[ii] = True
+        ctrl_data.ipfc_vcr_max[ii] = elm.Vcr_max
+        ctrl_data.ipfc_control_mode[ii] = elm.control_mode.idx()
+        ctrl_data.ipfc_vcr[ii] = elm.Vcr_mag * np.exp(1.0j * elm.Vcr_angle)
+        ctrl_data.ipfc_is_master[ii] = elm.is_master
+        ctrl_data.ipfc_master_idx[ii] = -1
+        data.R[ii] = elm.R
+        data.X[ii] = elm.X
+        data.G[ii] = 0.0
+        data.B[ii] = 0.0
+        if elm.get_active_at(t_idx, scn_idx=scn_idx):
+            ctrl_data.any_pf_control = True
+        else:
+            pass
+        branch_dict[elm] = ii
+        ii += 1
+
+    for elm in circuit.ipfc_devices:
+        if not elm.is_master and elm.master_ipfc is not None and elm.master_ipfc in branch_dict:
+            ctrl_data.ipfc_master_idx[branch_dict[elm]] = branch_dict[elm.master_ipfc]
+        else:
+            pass
 
     # Series reactance
     for i, elm in enumerate(circuit.series_reactances):
@@ -1564,7 +1776,7 @@ def update_branch_data(
 
 
 def update_vsc_data(
-        data: VscData,
+        data: ConverterData,
         circuit: MultiCircuit,
         bus_dict: Dict[Bus, int],
         branch_dict: Dict[BRANCH_TYPES, int],
@@ -1578,7 +1790,7 @@ def update_vsc_data(
 ) -> None:
     """
     Update converter profiles for a time step.
-    :param data: VscData
+    :param data: ConverterData
     :param circuit: MultiCircuit
     :param bus_dict: Dictionary of buses to compute the indices
     :param branch_dict: Dictionary of branches to compute the indices
@@ -1589,7 +1801,7 @@ def update_vsc_data(
     :param opf_results: OptimalPowerFlowResults
     :param use_stored_guess: use the stored voltage ?
     :param logger: Logger
-    :return: VscData
+    :return: ConverterData
     """
     data.control1_bus_idx.fill(-1)
     data.control2_bus_idx.fill(-1)
@@ -1697,6 +1909,92 @@ def update_vsc_data(
 
 
         ii += 1
+
+    # LCCs follow the VSCs in the shared converter arrays.
+    data.lcc_control_group.fill(-1)
+    lcc_groups: dict[str, int] = dict()
+    for i, elm in enumerate(circuit.lcc_devices):
+        ii = len(circuit.vsc_devices) + i
+        if (elm.bridges <= 0 or not np.isfinite(elm.commutation_reactance)
+                or not np.isfinite(elm.commutation_resistance) or not np.isfinite(elm.transformer_ratio)
+                or not np.isfinite(elm.transformer_tap) or elm.commutation_reactance <= 0.0
+                or elm.commutation_resistance < 0.0 or elm.transformer_ratio <= 0.0
+                or elm.transformer_tap <= 0.0):
+            raise ValueError(f"LCC {elm.name}: invalid bridge or transformer parameters")
+        elif (not np.isfinite(elm.tap_min) or not np.isfinite(elm.tap_max) or not np.isfinite(elm.tap_step)
+              or elm.tap_min <= 0.0 or elm.tap_min > elm.tap_max or elm.tap_step < 0.0
+              or not np.isfinite(elm.angle_min) or not np.isfinite(elm.angle_max)
+              or elm.angle_min < 0.0 or elm.angle_min > elm.angle_max
+              or not np.isfinite(elm.control_setpoint)):
+            raise ValueError(f"LCC {elm.name}: invalid tap, angle or control setpoint")
+        elif (not np.isfinite(elm.dc_mode_switch_voltage) or elm.dc_mode_switch_voltage < 0.0
+              or not np.isfinite(elm.dc_scheduled_voltage) or elm.dc_scheduled_voltage < 0.0
+              or not np.isfinite(elm.dc_participation) or elm.dc_participation < 0.0
+              or not np.isfinite(elm.dc_margin) or not 0.0 <= elm.dc_margin <= 1.0
+              or (elm.dc_control_group and elm.dc_scheduled_voltage <= 0.0)
+              or (elm.dc_mode_switch_voltage > 0.0 and
+                  (not elm.dc_control_group or elm.dc_scheduled_voltage <= 0.0))):
+            raise ValueError(f"LCC {elm.name}: invalid DC mode-switch settings")
+        else:
+            pass
+
+        data.active[ii] = elm.get_active_at(t_idx, scn_idx=scn_idx)
+        data.rates[ii] = elm.get_rate_at(t_idx, scn_idx=scn_idx)
+        data.contingency_rates[ii] = data.rates[ii] * elm.get_contingency_factor_at(t_idx, scn_idx=scn_idx)
+        data.protection_rates[ii] = data.rates[ii] * elm.get_protection_rating_factor_at(t_idx, scn_idx=scn_idx)
+        data.overload_cost[ii] = elm.get_Cost_at(t_idx, scn_idx=scn_idx)
+
+        data.control1_int[ii] = 0
+        data.control2_int[ii] = 0
+        data.fault_control_int[ii] = 0
+        data.control1_val[ii] = elm.angle_droop
+        if elm.angle_droop_bus is not None:
+            data.control1_bus_idx[ii] = bus_dict.get(elm.angle_droop_bus, -1)
+        else:
+            data.control1_bus_idx[ii] = -1
+        data.control2_bus_idx[ii] = -1
+        data.control1_branch_idx[ii] = -1
+        data.control2_branch_idx[ii] = -1
+        data.remote_q_branch_original_idx[ii] = -1
+
+        data.lcc_mode[ii] = elm.operating_mode.idx()
+        data.lcc_pole[ii] = elm.pole.idx()
+        data.lcc_control[ii] = elm.lcc_control.idx()
+        data.lcc_setpoint[ii] = elm.control_setpoint
+        if elm.dc_control_group:
+            group: int | None = lcc_groups.get(elm.dc_control_group, None)
+            if group is None:
+                group = len(lcc_groups)
+                lcc_groups[elm.dc_control_group] = group
+            else:
+                pass
+            data.lcc_control_group[ii] = group
+        else:
+            pass
+        data.lcc_switch_voltage[ii] = elm.dc_mode_switch_voltage
+        data.lcc_scheduled_voltage[ii] = elm.dc_scheduled_voltage
+        data.lcc_participation[ii] = elm.dc_participation
+        data.lcc_margin[ii] = elm.dc_margin
+        if opf_results is not None and elm.lcc_control != LccControlType.DcVoltage:
+            optimized_flow: float = get_converter_opf_flow(opf_results, circuit, t_idx, ii)
+            optimized_power: float = -optimized_flow
+            if elm.operating_mode.idx() * optimized_power < -1e-7:
+                raise ValueError(f"{elm.name}: OPF converter flow reverses the LCC operating direction")
+            else:
+                data.lcc_control[ii] = LccControlType.DcPower.idx()
+                data.lcc_setpoint[ii] = optimized_power
+        else:
+            pass
+        data.lcc_bridges[ii] = elm.bridges
+        data.lcc_resistance[ii] = elm.commutation_resistance
+        data.lcc_reactance[ii] = elm.commutation_reactance
+        data.lcc_ratio[ii] = elm.transformer_ratio
+        data.lcc_tap[ii] = elm.transformer_tap
+        data.lcc_tap_min[ii] = elm.tap_min
+        data.lcc_tap_max[ii] = elm.tap_max
+        data.lcc_tap_step[ii] = elm.tap_step
+        data.lcc_angle_min[ii] = np.deg2rad(elm.angle_min)
+        data.lcc_angle_max[ii] = np.deg2rad(elm.angle_max)
 
 
 def update_hvdc_data(data: HvdcData,
@@ -2046,7 +2344,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
           or nc.ngen != circuit.get_generators_number()
           or nc.nbatt != circuit.get_batteries_number()
           or nc.nshunt != circuit.get_shunt_like_device_number()
-          or nc.nvsc != circuit.get_vsc_number()
+          or nc.converter_data.nelm != circuit.get_converter_number()
           or nc.nhvdc != circuit.get_hvdc_number()
           or nc.nfluidnode != circuit.get_fluid_nodes_number()
           or nc.nfluidpath != circuit.get_fluid_paths_number()):
@@ -2117,13 +2415,24 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
         else:
             pass
     for i, elm in enumerate(circuit.vsc_devices):
-        if (nc.vsc_data.idtag[i] != elm.idtag
-                or not (0 <= nc.vsc_data.F[i] < nc.nbus and circuit.buses[nc.vsc_data.F[i]] is elm.bus_from)
-                or not (0 <= nc.vsc_data.T[i] < nc.nbus and circuit.buses[nc.vsc_data.T[i]] is elm.bus_to)
-                or (elm.bus_dc_n is None and nc.vsc_data.F_dcn[i] != -1)
-                or (elm.bus_dc_n is not None and not (0 <= nc.vsc_data.F_dcn[i] < nc.nbus
-                    and circuit.buses[nc.vsc_data.F_dcn[i]] is elm.bus_dc_n))):
+        if (nc.converter_data.idtag[i] != elm.idtag
+                or not (0 <= nc.converter_data.F[i] < nc.nbus and circuit.buses[nc.converter_data.F[i]] is elm.bus_from)
+                or not (0 <= nc.converter_data.T[i] < nc.nbus and circuit.buses[nc.converter_data.T[i]] is elm.bus_to)
+                or (elm.bus_dc_n is None and nc.converter_data.F_dcn[i] != -1)
+                or (elm.bus_dc_n is not None and not (0 <= nc.converter_data.F_dcn[i] < nc.nbus
+                    and circuit.buses[nc.converter_data.F_dcn[i]] is elm.bus_dc_n))):
             raise ValueError("A converter or its connection changed since compilation")
+        else:
+            pass
+    for i, elm in enumerate(circuit.lcc_devices):
+        ii: int = len(circuit.vsc_devices) + i
+        if (nc.converter_data.idtag[ii] != elm.idtag
+                or not (0 <= nc.converter_data.F[ii] < nc.nbus and circuit.buses[nc.converter_data.F[ii]] is elm.bus_from)
+                or not (0 <= nc.converter_data.T[ii] < nc.nbus and circuit.buses[nc.converter_data.T[ii]] is elm.bus_to)
+                or (elm.bus_dc_n is None and nc.converter_data.F_dcn[ii] != -1)
+                or (elm.bus_dc_n is not None and not (0 <= nc.converter_data.F_dcn[ii] < nc.nbus
+                    and circuit.buses[nc.converter_data.F_dcn[ii]] is elm.bus_dc_n))):
+            raise ValueError("An LCC converter or its connection changed since compilation")
         else:
             pass
     for i, elm in enumerate(circuit.hvdc_lines):
@@ -2179,6 +2488,11 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
         scn_idx=scn_idx,
         use_stored_guess=use_stored_guess,
     )
+
+    if np.any(nc.shunt_data.active & (nc.shunt_data.is_statcom | nc.shunt_data.is_svc | nc.shunt_data.is_synchronous_compensator)):
+        nc.active_branch_data.any_pf_control = True
+    else:
+        pass
 
     gen_dict = update_generator_data(
         data=nc.generator_data,  # filled here
@@ -2256,7 +2570,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
     )
 
     update_vsc_data(
-        data=nc.vsc_data,
+        data=nc.converter_data,
         circuit=circuit,
         t_idx=t_idx,
         scn_idx=scn_idx,
@@ -2283,7 +2597,7 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
 
     if not fill_three_phase and not use_stored_guess:
         _initialize_bus_angles_from_branch_shifts(
-            nc.bus_data, nc.passive_branch_data, nc.active_branch_data, nc.vsc_data)
+            nc.bus_data, nc.passive_branch_data, nc.active_branch_data, nc.converter_data)
 
     if len(circuit.fluid_nodes) > 0:
         plant_dict = update_fluid_node_data(
@@ -2332,5 +2646,5 @@ def update_numerical_circuit_at(nc: NumericalCircuit,
     nc.t_idx = t_idx
 
     if nc.active_branch_data.any_pf_control is False:
-        if nc.vsc_data.nelm > 0:
+        if nc.converter_data.nelm > 0:
             nc.active_branch_data.any_pf_control = True

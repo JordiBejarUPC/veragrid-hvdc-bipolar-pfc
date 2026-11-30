@@ -11,6 +11,7 @@ from typing import List, Tuple, Dict, Union
 from PySide6 import QtGui, QtCore, QtWidgets
 
 import VeraGrid.Gui.gui_functions as gf
+from VeraGrid.Gui.Icons.icon_associations import SIMULATION_ICONS_DICT
 from VeraGrid.Gui.Visualization.visualization import NativeColorMap
 from VeraGrid.Gui.i18n import translate_tree_label
 from VeraGrid.Gui.general_dialogues import LogsDialogue
@@ -996,8 +997,14 @@ class SimulationsMain(TimeEventsMain):
         for driver in self.get_available_drivers():
             studies.append(driver.tpe)
         studies.reverse()
+        # Use the same simulation icons as the results trees and operator view.
+
+        icon_studies: list[tuple[SimulationTypes, str]] = [
+            (study, SIMULATION_ICONS_DICT.get(study, ':/Icons/icons/grid_icon.png')) for study in studies
+        ]
         blocker: QtCore.QSignalBlocker = QtCore.QSignalBlocker(diagram.results_combo)
-        diagram.results_combo.setModel(gf.ComboModel(enum_values=studies, translate=translate_tree_label))
+        diagram.results_combo.setModel(gf.ComboModel(icon_enum_values=icon_studies, translate=translate_tree_label))
+        diagram.results_combo.view().setMinimumWidth(diagram.results_combo.view().sizeHintForColumn(0) + 30)
         index: int = diagram.results_combo.findData(selected_study if selected_study is not None else selected)
         if index < 0:
             index = diagram.results_combo.findData(selected)
@@ -1020,7 +1027,6 @@ class SimulationsMain(TimeEventsMain):
         model: QtGui.QStandardItemModel = QtGui.QStandardItemModel()
         model.setHorizontalHeaderLabels([translate_tree_label('Results')])
         root_item: QtGui.QStandardItem = model.invisibleRootItem()
-        icons: Dict[SimulationTypes, str] = gf.get_simulation_tree_icons()
 
         for driver in available_results:
             # Study rows carry the simulation enum. The label can be translated independently.
@@ -1028,7 +1034,7 @@ class SimulationsMain(TimeEventsMain):
             study_item.setEditable(False)
             study_item.setData(driver.tpe, QtCore.Qt.ItemDataRole.UserRole)
 
-            icon_path: str | None = icons.get(driver.tpe, None)
+            icon_path: str | None = SIMULATION_ICONS_DICT.get(driver.tpe, None)
             if icon_path is not None:
                 icon: QtGui.QIcon = QtGui.QIcon()
                 icon.addPixmap(QtGui.QPixmap(icon_path))

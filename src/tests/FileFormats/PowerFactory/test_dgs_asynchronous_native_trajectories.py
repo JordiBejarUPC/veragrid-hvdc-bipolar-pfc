@@ -1,4 +1,9 @@
 """Native induction-machine operating points and disturbed RMS trajectories."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.dynamics.dyn_dgs_parser import DynDgsParser
+
+
 import hashlib
 import json
 from pathlib import Path
@@ -15,9 +20,9 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmComp
-from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
@@ -382,7 +387,7 @@ def test_standalone_asm_is_constructed_during_rms_preparation(
         pass
     logger: Logger = Logger()
     if composite_status is not None:
-        composite: ElmComp = ElmComp()
+        composite: dgs_dev.ElmComp = dgs_dev.ElmComp()
         composite.ID = 'induction_controller'
         composite.outserv = composite_status
         composite.pelm = list((source.elmasms[0].ID,))

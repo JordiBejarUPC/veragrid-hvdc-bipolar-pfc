@@ -5,16 +5,23 @@
 """Native ElmSvs controlled-node resolution must not fall back to the local bus silently."""
 from __future__ import annotations
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.dynamics.dgs_rms_preparation import prepare_dgs_circuit_for_rms
+from VeraGridEngine.IO.dgs.parser.dynamics.dyn_dgs_parser import DynDgsParser
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_injection_conversions import add_elmsvs_devices
+
+
+
 import pytest
 
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSvs, ElmComp
-from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
-from VeraGridEngine.IO.dgs.dgs_rms_preparation import prepare_dgs_circuit_for_rms
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
 from VeraGridEngine.enumerations import DynamicSimulationMode
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import _add_elmsvs_devices
+
 
 
 def _import_voltage_controlled_svs(control_node: str | None) ->tuple[dev.ControllableShunt, dev.Bus, Logger]:
@@ -24,7 +31,7 @@ def _import_voltage_controlled_svs(control_node: str | None) ->tuple[dev.Control
     :return: Imported shunt, its local bus and the import logger.
     """
     source: DgsCircuit = DgsCircuit()
-    svs: ElmSvs = ElmSvs()
+    svs: dgs_dev.ElmSvs = dgs_dev.ElmSvs()
     svs.ID = 'svc_1'
     svs.loc_name = 'SVC North'
     svs.i_ctrl = 1
@@ -36,7 +43,7 @@ def _import_voltage_controlled_svs(control_node: str | None) ->tuple[dev.Control
     local: dev.Bus = dev.Bus(name='local', Vnom=110.0)
     grid.add_bus(local)
     logger: Logger = Logger()
-    _add_elmsvs_devices(dgs_grid=source, grid=grid, stacubic_dict=dict({'svc_1': list((0,))}),
+    add_elmsvs_devices(dgs_grid=source, grid=grid, stacubic_dict=dict({'svc_1': list((0,))}),
                         use_vsc_for_injections=False, logger=logger,
                         cubics_by_objid=dict(), bus_by_term_id=dict({'local_term': local}))
     shunt: dev.ControllableShunt = grid.controllable_shunts[0]
@@ -81,7 +88,7 @@ def test_svs_dynamics_belong_to_rms_preparation(controlled: bool, use_parser: bo
     :return: None.
     """
     source: DgsCircuit = DgsCircuit()
-    svs: ElmSvs = ElmSvs()
+    svs: dgs_dev.ElmSvs = dgs_dev.ElmSvs()
     svs.ID = 'svc_phase'
     svs.loc_name = 'SVC phase boundary'
     svs.i_ctrl = 1
@@ -89,7 +96,7 @@ def test_svs_dynamics_belong_to_rms_preparation(controlled: bool, use_parser: bo
     svs.qmax = 50.0
     source.elmsvss.append(svs)
     if controlled:
-        composite: ElmComp = ElmComp()
+        composite: dgs_dev.ElmComp = dgs_dev.ElmComp()
         composite.ID = 'controller'
         composite.outserv = 0
         composite.pelm = list((svs.ID,))
@@ -100,7 +107,7 @@ def test_svs_dynamics_belong_to_rms_preparation(controlled: bool, use_parser: bo
     bus: dev.Bus = dev.Bus(name='SVC bus', Vnom=110.0)
     grid.add_bus(bus)
     logger: Logger = Logger()
-    _add_elmsvs_devices(dgs_grid=source, grid=grid,
+    add_elmsvs_devices(dgs_grid=source, grid=grid,
                        stacubic_dict=dict(((svs.ID, list((0,))),)),
                        use_vsc_for_injections=False, logger=logger,
                        cubics_by_objid=dict(), bus_by_term_id=dict())
@@ -121,7 +128,7 @@ def test_svs_dynamics_belong_to_rms_preparation(controlled: bool, use_parser: bo
         template: object = shunt.rms_template
         model: object = shunt.rms_model
         # An active composite discovered later cannot replace an installed model.
-        composite = ElmComp()
+        composite = dgs_dev.ElmComp()
         composite.ID = 'later_controller'
         composite.outserv = 0
         composite.pelm = list((svs.ID,))

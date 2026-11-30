@@ -2,6 +2,12 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.core.dgs_import_metadata import assign_import_template
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import DynamicModelImport
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_conversion_common import get_parallel_device_idtag
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_injection_conversions import get_capability_points, set_generator_capability_curves, set_generators_nominal_frequency
 from pathlib import Path
 from typing import Dict, List, Mapping
 
@@ -17,16 +23,12 @@ from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat, ElmSym, IntQlim
-from VeraGridEngine.IO.dgs.dgs_import_metadata import assign_import_template
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import (
-    _get_capability_points,
-    _get_parallel_device_idtag,
-    _set_generator_capability_curves,
-    _set_generators_nominal_frequency,
-)
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
+
+
 from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Comparison, Expr, Var
@@ -229,12 +231,12 @@ def test_capability_curve_reads_the_units_it_declares() -> None:
     header_map: Dict[str, int] = {"ID": 0, "inputmod": 1, "cap_Ppu:SIZEROW": 2, "cap_Ppu:0": 3, "cap_Ppu:1": 4,
                                   "cap_Qmnpu:SIZEROW": 5, "cap_Qmnpu:0": 6, "cap_Qmnpu:1": 7,
                                   "cap_Qmxpu:SIZEROW": 8, "cap_Qmxpu:0": 9, "cap_Qmxpu:1": 10}
-    curve: IntQlim = IntQlim.parse_line("1;1;2;1;0;2;-0.2;-0.5;2;0.2;0.5", header_map)
+    curve: dgs_dev.IntQlim = dgs_dev.IntQlim.parse_line("1;1;2;1;0;2;-0.2;-0.5;2;0.2;0.5", header_map)
     assert curve.active_power == [1.0, 0.0]
-    machine: ElmSym = ElmSym()
+    machine: dgs_dev.ElmSym = dgs_dev.ElmSym()
     machine.scaleQmin = 50.0
     machine.scaleQmax = 200.0
-    points: np.ndarray = _get_capability_points(curve=curve, source=machine, snom=10.0)
+    points: np.ndarray = get_capability_points(curve=curve, source=machine, snom=10.0)
     assert points.tolist() == [[0.0, -2.5, 10.0], [10.0, -1.0, 4.0]]
 
 
@@ -253,7 +255,7 @@ def test_capability_curve_survives_what_the_export_writes(row: str, expected: Li
     header_map: Dict[str, int] = {"ID": 0, "inputmod": 1, "cap_Ppu:SIZEROW": 2, "cap_Ppu:0": 3, "cap_Ppu:1": 4,
                                   "cap_Qmnpu:SIZEROW": 5, "cap_Qmnpu:0": 6, "cap_Qmnpu:1": 7,
                                   "cap_Qmxpu:SIZEROW": 8, "cap_Qmxpu:0": 9, "cap_Qmxpu:1": 10}
-    assert IntQlim.parse_line(row, header_map).active_power == expected
+    assert dgs_dev.IntQlim.parse_line(row, header_map).active_power == expected
 
 
 @pytest.mark.parametrize("row, expected", [("1;;", (None, None)), ("1;50;200", (50.0, 200.0))])
@@ -264,7 +266,7 @@ def test_blank_capability_scale_means_no_scaling(row: str, expected: tuple[float
     :param expected: Expected lower and upper scale.
     :return: None.
     """
-    machine: ElmSym = ElmSym.parse_line(row, {"ID": 0, "scaleQmin": 1, "scaleQmax": 2})
+    machine: dgs_dev.ElmSym = dgs_dev.ElmSym.parse_line(row, {"ID": 0, "scaleQmin": 1, "scaleQmax": 2})
     assert (machine.scaleQmin, machine.scaleQmax) == expected
 
 
@@ -277,23 +279,23 @@ def test_curves_warn_only_when_they_cannot_be_applied_as_declared() -> None:
     bus: Bus = Bus(name="Bus")
     grid.add_bus(bus)
     dgs_grid: DgsCircuit = DgsCircuit()
-    curve: IntQlim = IntQlim()
+    curve: dgs_dev.IntQlim = dgs_dev.IntQlim()
     curve.ID = "9"
     curve.voltagedep = 1
     curve.active_power = [0.0]
     curve.reactive_power_min = [-1.0]
     curve.reactive_power_max = [1.0]
     dgs_grid.intqlims.append(curve)
-    dependent: ElmSym = ElmSym()
+    dependent: dgs_dev.ElmSym = dgs_dev.ElmSym()
     dependent.ID = "1"
     dependent.pQlimType = "9"
-    plain: ElmSym = ElmSym()
+    plain: dgs_dev.ElmSym = dgs_dev.ElmSym()
     plain.ID = "2"
     dgs_grid.elmsyms.extend([dependent, plain])
     grid.add_generator(bus=bus, api_obj=Generator(name="A", idtag="1"))
     grid.add_generator(bus=bus, api_obj=Generator(name="B", idtag="2"))
     logger: Logger = Logger()
-    _set_generator_capability_curves(grid=grid, dgs_grid=dgs_grid, logger=logger)
+    set_generator_capability_curves(grid=grid, dgs_grid=dgs_grid, logger=logger)
     assert [entry.device for entry in logger.entries] == ["A"]
     assert "voltage dependency" in logger.entries[0].msg
 
@@ -307,34 +309,34 @@ def test_every_parallel_machine_and_battery_takes_its_curve() -> None:
     bus: Bus = Bus(name="Bus")
     grid.add_bus(bus)
     dgs_grid: DgsCircuit = DgsCircuit()
-    curve: IntQlim = IntQlim()
+    curve: dgs_dev.IntQlim = dgs_dev.IntQlim()
     curve.ID = "9"
     curve.inputmod = 1
     curve.active_power = [0.0, 1.0]
     curve.reactive_power_min = [-0.5, -0.1]
     curve.reactive_power_max = [0.5, 0.1]
     dgs_grid.intqlims.append(curve)
-    parallel: ElmSym = ElmSym()
+    parallel: dgs_dev.ElmSym = dgs_dev.ElmSym()
     parallel.ID = "1"
     parallel.ngnum = 2
     parallel.pQlimType = "9"
-    storage: ElmGenstat = ElmGenstat()
+    storage: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     storage.ID = "2"
     storage.pQlimType = "9"
-    dangling: ElmGenstat = ElmGenstat()
+    dangling: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     dangling.ID = "3"
     dangling.pQlimType = "8"
     dgs_grid.elmsyms.append(parallel)
     dgs_grid.elmgenstats.extend([storage, dangling])
-    first: Generator = Generator(name="A", idtag=_get_parallel_device_idtag("1", 0, 2), Snom=10.0)
-    second: Generator = Generator(name="B", idtag=_get_parallel_device_idtag("1", 1, 2), Snom=10.0)
+    first: Generator = Generator(name="A", idtag=get_parallel_device_idtag("1", 0, 2), Snom=10.0)
+    second: Generator = Generator(name="B", idtag=get_parallel_device_idtag("1", 1, 2), Snom=10.0)
     lost: Generator = Generator(name="C", idtag="3", Snom=10.0)
     battery: Battery = Battery(name="D", idtag="2", Snom=10.0)
     for generator in (first, second, lost):
         grid.add_generator(bus=bus, api_obj=generator)
     grid.add_battery(bus=bus, api_obj=battery)
     logger: Logger = Logger()
-    _set_generator_capability_curves(grid=grid, dgs_grid=dgs_grid, logger=logger)
+    set_generator_capability_curves(grid=grid, dgs_grid=dgs_grid, logger=logger)
     for machine in (first, second, battery):
         assert machine.use_reactive_power_curve
         assert (machine.Qmin, machine.Qmax) == (-5.0, 5.0)
@@ -385,11 +387,11 @@ def test_absolute_capability_curve_ignores_the_machine_rating() -> None:
 
     :return: None.
     """
-    curve: IntQlim = IntQlim()
+    curve: dgs_dev.IntQlim = dgs_dev.IntQlim()
     curve.active_power = [0.0]
     curve.reactive_power_min = [-1.0]
     curve.reactive_power_max = [1.0]
-    points: np.ndarray = _get_capability_points(curve=curve, source=ElmSym(), snom=10.0)
+    points: np.ndarray = get_capability_points(curve=curve, source=dgs_dev.ElmSym(), snom=10.0)
     assert points.tolist() == [[0.0, -1.0, 1.0]]
 
 
@@ -435,7 +437,7 @@ def test_every_machine_takes_the_nominal_frequency() -> None:
     battery: Battery = Battery(name="Storage")
     grid.add_generator(bus=bus, api_obj=generator)
     grid.add_battery(bus=bus, api_obj=battery)
-    _set_generators_nominal_frequency(grid=grid, frequency=60.0)
+    set_generators_nominal_frequency(grid=grid, frequency=60.0)
     assert generator.freq == 60.0
     assert battery.freq == 60.0
 

@@ -230,6 +230,13 @@ def multi_island_sigma(multi_circuit: MultiCircuit,
                                       branch_tolerance_mode=options.branch_impedance_tolerance_mode,
                                       opf_results=None,
                                       logger=logger)
+
+    if np.any((nc.converter_data.active != 0) & (nc.converter_data.lcc_mode != 0)):
+        logger.add_error("Sigma analysis does not support LCC converters yet")
+        results.bus_names = nc.bus_data.names
+        results.converged = False
+        return results
+
     results.bus_names = nc.bus_data.names
 
     Shvdc, Losses_hvdc, Pf_hvdc, Pt_hvdc, loading_hvdc, n_free = nc.hvdc_data.get_power(

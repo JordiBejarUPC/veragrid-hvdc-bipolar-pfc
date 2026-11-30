@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from PySide6 import QtCore, QtGui
 
-import VeraGrid.Gui.gui_functions as gf
+from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT, SIMULATION_ICONS_DICT, CATEGORY_ICONS_DICT
 from VeraGrid.Gui.Main.SubClasses.io import get_session_tree_icon_map
 from VeraGrid.Session.session import SimulationSession
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
@@ -115,15 +115,26 @@ def test_tree_items_can_translate_labels_without_losing_enum_payloads() -> None:
     assert study_item.data(QtCore.Qt.ItemDataRole.UserRole) is SimulationTypes.PowerFlow_run
 
 
+def test_device_icons_keep_enum_and_category_keys_separate() -> None:
+    """Look up devices by enum and keep category icons independent.
+
+    :return: None.
+    """
+    assert all(isinstance(device_type, DeviceType) for device_type in DEV_ICONS_DICT)
+    assert DEV_ICONS_DICT[DeviceType.SubstationDevice] == ':/Icons/icons/substation.png'
+    assert CATEGORY_ICONS_DICT.get('Substation', None) == ':/Icons/icons/bus_icon.png'
+    assert CATEGORY_ICONS_DICT.get('Unknown category', None) is None
+
+
 def test_simulation_tree_icons_support_enum_keys_for_translated_result_tree() -> None:
     """
     Verify live results tree icon lookup does not require display strings.
 
     :return: None.
     """
-    icons: dict[SimulationTypes, str] = gf.get_simulation_tree_icons()
+    icons: dict[SimulationTypes, str] = SIMULATION_ICONS_DICT
 
-    assert icons.get(SimulationTypes.PowerFlow_run, None) == ':/Icons/icons/pf'
+    assert icons.get(SimulationTypes.PowerFlow_run, None) == ':/Icons/icons/pf.png'
     assert SimulationTypes.PowerFlow_run.value not in icons
 
 
@@ -142,5 +153,5 @@ def test_persisted_session_tree_icon_map_converts_string_study_names() -> None:
 
     icon_map: dict[str, str] = get_session_tree_icon_map(session_data_dict=session_data_dict)
 
-    assert icon_map[SimulationTypes.PowerFlow_run.value] == ':/Icons/icons/pf'
+    assert icon_map[SimulationTypes.PowerFlow_run.value] == ':/Icons/icons/pf.png'
     assert "unknown study" not in icon_map

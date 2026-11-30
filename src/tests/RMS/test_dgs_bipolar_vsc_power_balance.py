@@ -1,10 +1,13 @@
 """A native three-terminal VSC contributes each DC pole power exactly once."""
+
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import build_dgs_elmvsc_block, build_dgs_elmvsc_two_level_block
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_vsc_interfaces import add_native_vsc_dc_pole_powers
+
+
 import pytest
 
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import (
-    build_dgs_elmvsc_two_level_block, build_dgs_elmvsc_block,
-)
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_vsc_interfaces import add_native_vsc_dc_pole_powers
+
+
 from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import resolve_rms_mapped_power_references
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType
 

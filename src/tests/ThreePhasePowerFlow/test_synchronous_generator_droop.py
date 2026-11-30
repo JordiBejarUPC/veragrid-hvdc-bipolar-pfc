@@ -1,11 +1,18 @@
 """Synchronous Q-U1 control reuses k_droop without losing passive sequences."""
+
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_injection_conversions import convert_dgs_to_generator
+from VeraGridEngine.IO.dgs.writer.equipment import convert_generator
+
+
+
+
 import numpy as np
 import pytest
 import VeraGridEngine.api as vge
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSym, TypSym
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import convert_dgs_to_generator
-from VeraGridEngine.IO.dgs.veragrid_to_dgs import convert_generator
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.discrete_controls import QvDroopControlState
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import generator_qv_droop
 from tests.ThreePhasePowerFlow.test_3ph_positive_sequence_voltage_control import make_grid, solve, target_voltages
@@ -84,8 +91,8 @@ def test_droop_roundtrip_compilation_and_legacy(tmp_path):
 def test_dgs_synchronous_droop_roundtrip_and_missing_input():
     original = droop_grid().generators[1]
     typ, source = convert_generator(original, 't', 'g', 100, None)
-    typ = TypSym.parse_line(typ.to_dgs_line(), {p.name:i for i,p in enumerate(TypSym.properties_list)})
-    source = ElmSym.parse_line(source.to_dgs_line(), {p.name:i for i,p in enumerate(ElmSym.properties_list)})
+    typ = dgs_dev.TypSym.parse_line(typ.to_dgs_line(), {p.name:i for i,p in enumerate(dgs_dev.TypSym.properties_list)})
+    source = dgs_dev.ElmSym.parse_line(source.to_dgs_line(), {p.name:i for i,p in enumerate(dgs_dev.ElmSym.properties_list)})
     _, restored = convert_dgs_to_generator(source, {'g':[0]}, [original.bus], {'t':typ},
                                           100, vge.Logger(), {}, {})
     assert restored.control_mode == vge.GeneratorControlMode.QVDroop

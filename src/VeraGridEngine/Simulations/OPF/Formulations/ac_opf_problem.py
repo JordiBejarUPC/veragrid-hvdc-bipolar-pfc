@@ -290,6 +290,8 @@ class NonLinearOptimalPfProblem:
         "dc_bus_idx",
         "ac_bus_idx",
         "n_dc_bus",
+        "return_bus_idx",
+        "n_return_bus",
         "vsc_idx",
         "nvsc",
         "F_vsc",
@@ -308,6 +310,30 @@ class NonLinearOptimalPfProblem:
         "sl_vsc",
         "c_vsc",
         "n_sl_vsc",
+        "lcc_idx",
+        "n_lcc",
+        "vsc_only_idx",
+        "lcc_F",
+        "lcc_T",
+        "lcc_d",
+        "lcc_is_rect",
+        "lcc_ku",
+        "lcc_kr",
+        "lcc_kx",
+        "lcc_kq",
+        "lcc_kloss",
+        "lcc_ang_min",
+        "lcc_ang_max",
+        "lcc_mu_min",
+        "lcc_mu_max",
+        "alpha_lcc",
+        "mu_lcc",
+        "_return_keep_diag",
+        "_return_pin_mat",
+        "_dc_keep_diag",
+        "_dc_pin_mat",
+        "_GS_vsc_const",
+        "_Hx_vsc_lcc_tail",
         "sl_sf",
         "sl_st",
         "sl_vmax",
@@ -381,9 +407,27 @@ class NonLinearOptimalPfProblem:
         # Shunt elements are treated as generators with fixed P.
         # As such, their limits are added in the generator limits array.
 
-        self.id_sh = np.where(nc.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx())[0]
+        is_facts_shunt = (
+            nc.shunt_data.is_statcom
+            | nc.shunt_data.is_svc
+            | nc.shunt_data.is_synchronous_compensator
+        )
+        is_continuous_shunt = (
+            (nc.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx())
+            | (is_facts_shunt & nc.shunt_data.active & nc.shunt_data.is_controlled)
+        )
+        self.id_sh = np.where(is_continuous_shunt)[0]
         self.sh_bus_idx = nc.shunt_data.get_bus_indices()[self.id_sh]
         self.nsh = len(self.id_sh)
+
+        # Uncontrolled active FACTS shunts contribute their fixed reactive setpoint.
+        uncontrolled_facts_idx = np.where(
+            is_facts_shunt & nc.shunt_data.active & (~nc.shunt_data.is_controlled)
+        )[0]
+        for sh_idx in uncontrolled_facts_idx:
+            b_idx = int(nc.shunt_data.bus_idx[sh_idx])
+            if 0 <= b_idx < self.nbus:
+                self.Sd[b_idx] -= 1j * float(nc.shunt_data.qset[sh_idx])
 
         # Since controllable shunts will be treated as generators, we deactivate them to avoid its computation in the
         # Admittance matrix. Then, the admittance elements are stored.
@@ -397,8 +441,17 @@ class NonLinearOptimalPfProblem:
         else:
             self.admittances = nc.get_admittance_matrices()
 
-        self.Qsh_max = nc.shunt_data.qmax[self.id_sh] / self.Sbase
-        self.Qsh_min = nc.shunt_data.qmin[self.id_sh] / self.Sbase
+        facts_selected = is_facts_shunt[self.id_sh]
+        self.Qsh_max = np.where(
+            facts_selected,
+            nc.shunt_data.qmax[self.id_sh],
+            nc.shunt_data.qmax[self.id_sh] / self.Sbase,
+        )
+        self.Qsh_min = np.where(
+            facts_selected,
+            nc.shunt_data.qmin[self.id_sh],
+            nc.shunt_data.qmin[self.id_sh] / self.Sbase,
+        )
 
         self.Pg_max = np.r_[self.Pg_max, np.zeros(self.nsh)]
         self.Pg_min = np.r_[self.Pg_min, np.zeros(self.nsh)]
@@ -431,25 +484,56 @@ class NonLinearOptimalPfProblem:
         self.pv = np.flatnonzero(self.Vm_max == self.Vm_min)
         self.pq = np.flatnonzero(self.Vm_max != self.Vm_min)
 
-        # AC/DC + VSC extension -------------------------------------------------------------
+        # AC/DC + VSC/LCC extension ---------------------------------------------------------
         # DC buses: identified by the is_dc flag. Their voltage angle is meaningless, so the
-        # imaginary nodal-balance row is replaced by Va[dc] = 0 in update() 
+        # imaginary nodal-balance row is replaced by Va[dc] = 0 in update()
         is_dc = np.asarray(nc.bus_data.is_dc, dtype=bool)
         self.dc_bus_idx = np.flatnonzero(is_dc)
         self.ac_bus_idx = np.flatnonzero(~is_dc)
         self.n_dc_bus = len(self.dc_bus_idx)
 
-        # Monopolar VSCs: bus_from (F) is the DC+ bus, bus_to (T) is the AC bus. Controls are
-        # ignored; the converter is a free P/Q device bounded by its loss equation and AC
-        # current limit. Per-VSC state: Pt, Qt (AC side), Pf (DC side), It (current magnitude).
-        self.nvsc = int(nc.vsc_data.nelm)
+        # Grounded / metallic-return DC buses (e.g. F_dcn): pin Vm[return] = 1e-8 and
+        # replace their degenerate P-balance row with Vm[return] - 1e-8 = 0.
+        is_return = np.asarray(nc.bus_data.is_grounded != 0, dtype=bool).copy()
+        if nc.converter_data.nelm > 0:
+            adj_dc: dict[int, list[int]] = {}
+            F_pb = nc.passive_branch_data.F
+            T_pb = nc.passive_branch_data.T
+            dc_pb = nc.passive_branch_data.dc
+            for kb in np.flatnonzero(dc_pb != 0):
+                fb, tb = int(F_pb[kb]), int(T_pb[kb])
+                adj_dc.setdefault(fb, []).append(tb)
+                adj_dc.setdefault(tb, []).append(fb)
+            visited_dc = np.zeros(nc.nbus, dtype=bool)
+            seeds_dc = [int(b) for b in nc.converter_data.F_dcn if b >= 0] + list(np.flatnonzero(is_return & is_dc))
+            for seed in seeds_dc:
+                if not visited_dc[seed] and is_dc[seed]:
+                    stack = [seed]
+                    visited_dc[seed] = True
+                    while stack:
+                        u = stack.pop()
+                        is_return[u] = True
+                        for w in adj_dc.get(u, ()):
+                            if not visited_dc[w] and is_dc[w]:
+                                visited_dc[w] = True
+                                stack.append(w)
+        self.return_bus_idx = np.flatnonzero(is_return)
+        self.n_return_bus = len(self.return_bus_idx)
+        if self.n_return_bus:
+            self.pv = np.setdiff1d(self.pv, self.return_bus_idx)
+            self.pq = np.setdiff1d(self.pq, self.return_bus_idx)
+            self.Vm_min[self.return_bus_idx] = 1e-8
+            self.Vm_max[self.return_bus_idx] = 1e-8
+
+        # Converters: partition into VSC (lcc_mode == 0) and LCC (lcc_mode != 0).
+        self.nvsc = int(nc.converter_data.nelm)
         self.vsc_idx = np.arange(self.nvsc, dtype=int)
-        self.F_vsc = np.asarray(nc.vsc_data.F, dtype=int)
-        self.T_vsc = np.asarray(nc.vsc_data.T, dtype=int)
-        self.vsc_alpha1 = np.asarray(nc.vsc_data.alpha1, dtype=float)
-        self.vsc_alpha2 = np.asarray(nc.vsc_data.alpha2, dtype=float)
-        self.vsc_alpha3 = np.asarray(nc.vsc_data.alpha3, dtype=float)
-        self.vsc_rate_pu = np.asarray(nc.vsc_data.rates, dtype=float) / self.Sbase
+        self.F_vsc = np.asarray(nc.converter_data.F, dtype=int)
+        self.T_vsc = np.asarray(nc.converter_data.T, dtype=int)
+        self.vsc_alpha1 = np.asarray(nc.converter_data.alpha1, dtype=float)
+        self.vsc_alpha2 = np.asarray(nc.converter_data.alpha2, dtype=float)
+        self.vsc_alpha3 = np.asarray(nc.converter_data.alpha3, dtype=float)
+        self.vsc_rate_pu = np.asarray(nc.converter_data.rates, dtype=float) / self.Sbase
         self.vsc_lim_idx = np.flatnonzero(self.vsc_rate_pu > 0.0)
         self.n_vsc_lim = len(self.vsc_lim_idx)
         # In ACOPFslacks mode the VSC current limit gets a soft slack
@@ -459,8 +543,48 @@ class NonLinearOptimalPfProblem:
         else:
             self.n_sl_vsc = 0
             self.c_vsc = np.zeros(0)
-        # New variables appended at the end of x: Pt, Qt, Pf, It (4*nvsc) + sl_vsc
-        self.n_vsc_vars = 4 * self.nvsc + self.n_sl_vsc
+
+        cd = nc.converter_data
+        self.lcc_idx = np.flatnonzero(cd.lcc_mode != 0)
+        self.n_lcc = len(self.lcc_idx)
+        self.vsc_only_idx = np.flatnonzero(cd.lcc_mode == 0)
+        if self.n_lcc:
+            self.lcc_F = np.asarray(cd.F[self.lcc_idx], dtype=int)
+            self.lcc_T = np.asarray(cd.T[self.lcc_idx], dtype=int)
+            self.lcc_d = np.asarray(cd.lcc_mode[self.lcc_idx] * cd.lcc_pole[self.lcc_idx], dtype=float)
+            self.lcc_is_rect = np.asarray(cd.lcc_mode[self.lcc_idx] > 0, dtype=bool)
+            vnom_f = nc.bus_data.Vnom[self.lcc_F]
+            vnom_t = nc.bus_data.Vnom[self.lcc_T]
+            u_factor = vnom_t * cd.lcc_ratio[self.lcc_idx] / cd.lcc_tap[self.lcc_idx]
+            x_lcc = cd.lcc_reactance[self.lcc_idx]
+            r_lcc = cd.lcc_resistance[self.lcc_idx]
+            n_br = cd.lcc_bridges[self.lcc_idx]
+            self.lcc_ku = n_br * (3.0 * np.sqrt(2.0) / np.pi) * u_factor / vnom_f
+            self.lcc_kr = n_br * (3.0 * x_lcc / np.pi + 2.0 * r_lcc) * self.Sbase / (vnom_f ** 2)
+            self.lcc_kx = np.sqrt(2.0) * x_lcc * self.Sbase / (u_factor * vnom_f)
+            self.lcc_kq = 3.0 * n_br * (u_factor ** 2) / (4.0 * np.pi * x_lcc * self.Sbase)
+            self.lcc_kloss = 2.0 * n_br * r_lcc * self.Sbase / (vnom_f ** 2)
+            self.lcc_ang_min = np.maximum(cd.lcc_angle_min[self.lcc_idx], 1e-3)
+            self.lcc_ang_max = np.maximum(cd.lcc_angle_max[self.lcc_idx], self.lcc_ang_min + 1e-3)
+            self.lcc_mu_min = np.full(self.n_lcc, 1e-4)
+            self.lcc_mu_max = np.full(self.n_lcc, 0.5 * np.pi)
+        else:
+            self.lcc_F = np.zeros(0, dtype=int)
+            self.lcc_T = np.zeros(0, dtype=int)
+            self.lcc_d = np.zeros(0)
+            self.lcc_is_rect = np.zeros(0, dtype=bool)
+            self.lcc_ku = np.zeros(0)
+            self.lcc_kr = np.zeros(0)
+            self.lcc_kx = np.zeros(0)
+            self.lcc_kq = np.zeros(0)
+            self.lcc_kloss = np.zeros(0)
+            self.lcc_ang_min = np.zeros(0)
+            self.lcc_ang_max = np.zeros(0)
+            self.lcc_mu_min = np.zeros(0)
+            self.lcc_mu_max = np.zeros(0)
+
+        # New variables appended at the end of x: Pt, Qt, Pf, It (4*nvsc) + sl_vsc + 2*n_lcc (alpha, mu)
+        self.n_vsc_vars = 4 * self.nvsc + self.n_sl_vsc + 2 * self.n_lcc
 
         # DC has no reactive power: set Q = 0 for dispatchable generators sitting on DC buses
         if self.n_dc_bus and self.ngen:
@@ -588,13 +712,14 @@ class NonLinearOptimalPfProblem:
             self.nslcap = 0
             self.slcap0 = np.zeros(0)
 
-        # +2*nvsc equalities: VSC loss + current-definition 
-        self.neq = 2 * self.nbus + self.n_slack + self.npv + 2 * self.nvsc
+        # +2*nvsc equalities: converter loss + current-definition, +3*n_lcc: bridge + overlap + reactive
+        self.neq = 2 * self.nbus + self.n_slack + self.npv + 2 * self.nvsc + 3 * self.n_lcc
 
         # +1*nvsc (It >= 0) inequality
         # +1*n_vsc_lim (It <= rate/Sbase) inequality
         # +1*n_sl_vsc (sl_vsc >= 0) inequality
-        n_vsc_ineq = self.nvsc + self.n_vsc_lim + self.n_sl_vsc
+        # +5*n_lcc (unidirectional flow, mu_min, mu_max, ang_min, ang_max)
+        n_vsc_ineq = self.nvsc + self.n_vsc_lim + self.n_sl_vsc + 5 * self.n_lcc
         if options.ips_control_q_limits:
             self.nineq = (2 * self.n_br_mon + 2 * self.npq + self.n_gen_disp + 4 * self.n_gen_disp_sh + 2 * self.ntapm
                           + 2 * self.ntapt + 2 * self.n_disp_hvdc + self.nsl + self.nslcap + n_vsc_ineq)
@@ -683,6 +808,8 @@ class NonLinearOptimalPfProblem:
         # DC bus voltage angle is meaningless and is fixed to 0 by an equality constraint
         if self.n_dc_bus:
             self.Va[self.dc_bus_idx] = 0.0
+        if self.n_return_bus:
+            self.Vm[self.return_bus_idx] = 1e-8
 
         # A strictly-positive It keeps the subblock Jacobian way from singularity
         self.Pt_vsc = np.zeros(self.nvsc)
@@ -696,10 +823,100 @@ class NonLinearOptimalPfProblem:
             self.sl_vsc = np.ones(self.n_sl_vsc)
         else:
             self.sl_vsc = np.zeros(0)
+        if self.n_lcc:
+            mode_sign = np.where(self.lcc_is_rect, 1.0, -1.0)
+            self.Pt_vsc[self.lcc_idx] = 0.2 * mode_sign
+            self.Pf_vsc[self.lcc_idx] = -0.2 * mode_sign
+            self.Qt_vsc[self.lcc_idx] = 0.05
+            vm_t_init = np.maximum(self.Vm[self.T_vsc[self.lcc_idx]], 0.5)
+            self.It_vsc[self.lcc_idx] = np.maximum(
+                np.hypot(self.Pt_vsc[self.lcc_idx], self.Qt_vsc[self.lcc_idx]) / vm_t_init, 0.1
+            )
+            self.mu_lcc = np.full(self.n_lcc, 0.1)
+            mid = 0.5 * (self.lcc_ang_min + self.lcc_ang_max)
+            self.alpha_lcc = np.where(self.lcc_is_rect, mid, np.pi - mid - self.mu_lcc)
+        else:
+            self.alpha_lcc = np.zeros(0)
+            self.mu_lcc = np.zeros(0)
         # ------------------------------------------------------------------------------------
 
         self.x0 = self.var2x()
         self.NV = len(self.x0)
+
+        # Precompute constant sparse blocks for Gx and Hx so the IPS loop avoids
+        # rebuilding constant sparsity patterns every iteration.
+        if self.n_return_bus:
+            keep_r = np.ones(self.nbus)
+            keep_r[self.return_bus_idx] = 0.0
+            self._return_keep_diag = sp.diags(keep_r)
+            self._return_pin_mat = csc_matrix(
+                (np.ones(self.n_return_bus), (self.return_bus_idx, self.nbus + self.return_bus_idx)),
+                shape=(self.nbus, self.NV),
+            )
+        else:
+            self._return_keep_diag = None
+            self._return_pin_mat = None
+
+        if self.n_dc_bus:
+            keep_dc = np.ones(self.nbus)
+            keep_dc[self.dc_bus_idx] = 0.0
+            self._dc_keep_diag = sp.diags(keep_dc)
+            self._dc_pin_mat = csc_matrix(
+                (np.ones(self.n_dc_bus), (self.dc_bus_idx, self.dc_bus_idx)),
+                shape=(self.nbus, self.NV),
+            )
+        else:
+            self._dc_keep_diag = None
+            self._dc_pin_mat = None
+
+        _vsc_k = np.arange(self.nvsc, dtype=int)
+        self._GS_vsc_const = sp.hstack([
+            csc_matrix((np.ones(self.nvsc, dtype=complex), (self.T_vsc, _vsc_k)), shape=(self.nbus, self.nvsc)),
+            csc_matrix((1j * np.ones(self.nvsc), (self.T_vsc, _vsc_k)), shape=(self.nbus, self.nvsc)),
+            csc_matrix((np.ones(self.nvsc, dtype=complex), (self.F_vsc, _vsc_k)), shape=(self.nbus, self.nvsc)),
+            csc((self.nbus, self.nvsc + self.n_sl_vsc + 2 * self.n_lcc), dtype=complex),
+        ]).tocsc()
+
+        npfvar = 2 * self.nbus + 2 * self.n_gen_disp_sh
+        vsc_col0 = npfvar + self.nsl + self.nslcap + self.ntapm + self.ntapt + self.n_disp_hvdc
+        col_Pf = vsc_col0 + 2 * self.nvsc + _vsc_k
+        col_It = vsc_col0 + 3 * self.nvsc + _vsc_k
+        col_sl_vsc = vsc_col0 + 4 * self.nvsc + np.arange(self.n_sl_vsc, dtype=int)
+        _lcc_j = np.arange(self.n_lcc, dtype=int)
+        col_alpha_lcc = vsc_col0 + 4 * self.nvsc + self.n_sl_vsc + _lcc_j
+        col_mu_lcc = vsc_col0 + 4 * self.nvsc + self.n_sl_vsc + self.n_lcc + _lcc_j
+
+        Hvscit = csc_matrix((-np.ones(self.nvsc), (_vsc_k, col_It)), shape=(self.nvsc, self.NV))
+        if self.n_vsc_lim:
+            _j = np.arange(self.n_vsc_lim)
+            cur_r = np.concatenate([_j, _j]) if self.n_sl_vsc else _j
+            cur_c = np.concatenate([col_It[self.vsc_lim_idx], col_sl_vsc]) if self.n_sl_vsc else col_It[self.vsc_lim_idx]
+            cur_v = np.concatenate([np.ones(self.n_vsc_lim), -np.ones(self.n_vsc_lim)]) if self.n_sl_vsc else np.ones(self.n_vsc_lim)
+            Hvsccur = csc_matrix((cur_v, (cur_r, cur_c)), shape=(self.n_vsc_lim, self.NV))
+        else:
+            Hvsccur = csc((0, self.NV))
+        Hvscsl = (
+            csc_matrix((-np.ones(self.n_sl_vsc), (np.arange(self.n_sl_vsc), col_sl_vsc)), shape=(self.n_sl_vsc, self.NV))
+            if self.n_sl_vsc else csc((0, self.NV))
+        )
+        if self.n_lcc:
+            col_pf_l = col_Pf[self.lcc_idx]
+            Hlcc_flow = csc_matrix((self.lcc_d, (_lcc_j, col_pf_l)), shape=(self.n_lcc, self.NV))
+            Hlcc_mu_lo = csc_matrix((-np.ones(self.n_lcc), (_lcc_j, col_mu_lcc)), shape=(self.n_lcc, self.NV))
+            Hlcc_mu_hi = csc_matrix((np.ones(self.n_lcc), (_lcc_j, col_mu_lcc)), shape=(self.n_lcc, self.NV))
+            sign_a = np.where(self.lcc_is_rect, 1.0, -1.0)
+            inv_rows = np.flatnonzero(~self.lcc_is_rect)
+            ang_lo_r = np.concatenate([_lcc_j, inv_rows])
+            ang_lo_c = np.concatenate([col_alpha_lcc, col_mu_lcc[inv_rows]])
+            ang_lo_v = np.concatenate([-sign_a, np.ones(len(inv_rows))])
+            Hlcc_ang_lo = csc_matrix((ang_lo_v, (ang_lo_r, ang_lo_c)), shape=(self.n_lcc, self.NV))
+            Hlcc_ang_hi = csc_matrix((-ang_lo_v, (ang_lo_r, ang_lo_c)), shape=(self.n_lcc, self.NV))
+            self._Hx_vsc_lcc_tail = sp.vstack([
+                Hvscit, Hvsccur, Hvscsl,
+                Hlcc_flow, Hlcc_mu_lo, Hlcc_mu_hi, Hlcc_ang_lo, Hlcc_ang_hi,
+            ]).tocsc()
+        else:
+            self._Hx_vsc_lcc_tail = sp.vstack([Hvscit, Hvsccur, Hvscsl]).tocsc()
 
         # Predefine some global electrical variable
         self.V = polar_to_rect(self.Vm, self.Va)
@@ -804,6 +1021,8 @@ class NonLinearOptimalPfProblem:
             self.Pf_vsc,
             self.It_vsc,
             self.sl_vsc,
+            self.alpha_lcc,
+            self.mu_lcc,
         ]
 
     def x2var(self, x: Vec):
@@ -886,8 +1105,19 @@ class NonLinearOptimalPfProblem:
         if self.options.acopf_mode == AcOpfMode.ACOPFslacks:
             b += self.n_sl_vsc
             self.sl_vsc = x[a: b]
+            a = b
         else:
             self.sl_vsc = np.zeros(0)
+
+        if self.n_lcc:
+            b += self.n_lcc
+            self.alpha_lcc = x[a: b]
+            a = b
+            b += self.n_lcc
+            self.mu_lcc = x[a: b]
+        else:
+            self.alpha_lcc = np.zeros(0)
+            self.mu_lcc = np.zeros(0)
 
     def update(self, x: Vec) -> Tuple[Vec, Vec, Vec]:
 
@@ -934,10 +1164,10 @@ class NonLinearOptimalPfProblem:
             dS[self.f_nd_hvdc[nd_link]] += self.Pf_nondisp[nd_link]  # Fixed DC links
             dS[self.t_nd_hvdc[nd_link]] -= self.Pf_nondisp[nd_link]
 
-        # VSC contribution to the nodal balance
-        for k in range(self.nvsc):
-            dS[self.T_vsc[k]] += self.Pt_vsc[k] + 1j * self.Qt_vsc[k]  # AC bus
-            dS[self.F_vsc[k]] += self.Pf_vsc[k]                        # DC+ bus
+        # VSC contribution to the nodal balance (vectorized)
+        if self.nvsc:
+            np.add.at(dS, self.T_vsc, self.Pt_vsc + 1j * self.Qt_vsc)  # AC bus
+            np.add.at(dS, self.F_vsc, self.Pf_vsc)                        # DC+ bus
 
         self.allSf = get_Sf(k=self.br_idx, Vm=self.Vm, V=self.V,
                             yff=self.admittances.yff, yft=self.admittances.yft,
@@ -961,18 +1191,30 @@ class NonLinearOptimalPfProblem:
         # DC buses have no meaningful voltage angle and their imaginary 
         # nodal balance row is structurally 0 == 0, which would make the KKT
         # singular. Replace that degenerate row with the constraint Va[dc] = 0
+        g_real = dS.real.copy()
+        if self.n_return_bus:
+            g_real[self.return_bus_idx] = self.Vm[self.return_bus_idx] - 1e-8
+
         g_imag = dS.imag.copy()
         if self.n_dc_bus:
             g_imag[self.dc_bus_idx] = self.Va[self.dc_bus_idx]
 
-        # VSC equality constraints (It auxiliary-variable formulation):
-        #   loss:   a1 + a2*It + a3*It^2 - Pt - Pf = 0     (== pf_generalized loss_vsc)
-        #   curdef: It^2 * Vm[T]^2 - (Pt^2 + Qt^2) = 0     (It = sqrt(Pt^2+Qt^2)/Vm[T])
+        # VSC/LCC equality constraints:
+        #   loss:   a1 + a2*It + a3*It^2 - Pt - Pf = 0   (VSC)
+        #           k_loss*(Pf/Vm[F])^2 - Pt - Pf = 0    (LCC)
+        #   curdef: It^2 * Vm[T]^2 - (Pt^2 + Qt^2) = 0
         if self.nvsc:
             loss_vsc = (self.vsc_alpha1
                         + self.vsc_alpha2 * self.It_vsc
                         + self.vsc_alpha3 * self.It_vsc * self.It_vsc
                         - self.Pt_vsc - self.Pf_vsc)
+            if self.n_lcc:
+                vm_f_lcc = self.Vm[self.lcc_F]
+                pf_lcc = self.Pf_vsc[self.lcc_idx]
+                loss_vsc[self.lcc_idx] = (
+                    self.lcc_kloss * (pf_lcc / vm_f_lcc) ** 2
+                    - self.Pt_vsc[self.lcc_idx] - pf_lcc
+                )
             vm_t = self.Vm[self.T_vsc]
             curdef_vsc = (self.It_vsc * self.It_vsc * vm_t * vm_t
                           - self.Pt_vsc * self.Pt_vsc - self.Qt_vsc * self.Qt_vsc)
@@ -980,9 +1222,29 @@ class NonLinearOptimalPfProblem:
             loss_vsc = np.zeros(0)
             curdef_vsc = np.zeros(0)
 
-        gval = np.r_[dS.real, g_imag, self.Va[self.slack],
+        if self.n_lcc:
+            vm_f_l = self.Vm[self.lcc_F]
+            vm_t_l = self.Vm[self.lcc_T]
+            pf_l = self.Pf_vsc[self.lcc_idx]
+            qt_l = self.Qt_vsc[self.lcc_idx]
+            a_l = self.alpha_lcc
+            mu_l = self.mu_lcc
+            g_lcc_bridge = (self.lcc_d * vm_f_l ** 2
+                            - self.lcc_ku * vm_t_l * vm_f_l * np.cos(a_l)
+                            - self.lcc_kr * self.lcc_d * pf_l)
+            g_lcc_overlap = (vm_t_l * vm_f_l * (np.cos(a_l) - np.cos(a_l + mu_l))
+                             + self.lcc_kx * self.lcc_d * pf_l)
+            g_lcc_reactive = (qt_l
+                              - self.lcc_kq * vm_t_l ** 2 * (2.0 * mu_l + np.sin(2.0 * a_l) - np.sin(2.0 * (a_l + mu_l))))
+        else:
+            g_lcc_bridge = np.zeros(0)
+            g_lcc_overlap = np.zeros(0)
+            g_lcc_reactive = np.zeros(0)
+
+        gval = np.r_[g_real, g_imag, self.Va[self.slack],
                      self.Vm[self.pv] - self.Vm_max[self.pv],
-                     loss_vsc, curdef_vsc]
+                     loss_vsc, curdef_vsc,
+                     g_lcc_bridge, g_lcc_overlap, g_lcc_reactive]
 
         if self.options.acopf_mode == AcOpfMode.ACOPFslacks:
 
@@ -1035,6 +1297,21 @@ class NonLinearOptimalPfProblem:
             vsc_cur_lim = np.zeros(0)
             vsc_sl_pos = np.zeros(0)
 
+        if self.n_lcc:
+            pf_l = self.Pf_vsc[self.lcc_idx]
+            lcc_flow_dir = self.lcc_d * pf_l
+            lcc_mu_lo = self.lcc_mu_min - self.mu_lcc
+            lcc_mu_hi = self.mu_lcc - self.lcc_mu_max
+            ang_val = np.where(self.lcc_is_rect, self.alpha_lcc, np.pi - self.alpha_lcc - self.mu_lcc)
+            lcc_ang_lo = self.lcc_ang_min - ang_val
+            lcc_ang_hi = ang_val - self.lcc_ang_max
+        else:
+            lcc_flow_dir = np.zeros(0)
+            lcc_mu_lo = np.zeros(0)
+            lcc_mu_hi = np.zeros(0)
+            lcc_ang_lo = np.zeros(0)
+            lcc_ang_hi = np.zeros(0)
+
         hval = np.r_[
             self.Sf2.real - self.rates2 - sl_sf,  # rates "lower limit"
             self.St2.real - self.rates2 - sl_st,  # rates "upper limit"
@@ -1059,6 +1336,11 @@ class NonLinearOptimalPfProblem:
             vsc_it_pos,  # VSC: It >= 0
             vsc_cur_lim,  # VSC: AC current limit
             vsc_sl_pos,  # VSC: sl_vsc >= 0 (ACOPFslacks only)
+            lcc_flow_dir,  # LCC: d * Pf <= 0
+            lcc_mu_lo,  # LCC: mu >= mu_min
+            lcc_mu_hi,  # LCC: mu <= mu_max
+            lcc_ang_lo,  # LCC: alpha/gamma >= ang_min
+            lcc_ang_hi,  # LCC: alpha/gamma <= ang_max
         ]
 
         return fval, gval, hval
@@ -1080,14 +1362,17 @@ class NonLinearOptimalPfProblem:
         # The DC-bus imaginary nodal balance rows were replaced by the linear
         # constraint Va[dc]=0, which results in a zero Hessian.
         # Thus, make their multipliers zero
-        if compute_hessians and self.n_dc_bus:
+        if compute_hessians and (self.n_dc_bus or self.n_return_bus):
             lam = np.array(lam, dtype=float, copy=True)
-            lam[self.nbus + self.dc_bus_idx] = 0.0
+            if self.n_dc_bus:
+                lam[self.nbus + self.dc_bus_idx] = 0.0
+            if self.n_return_bus:
+                lam[self.return_bus_idx] = 0.0
 
         # Number of variables of the typical power flow (V, th, P, Q). Used to ease readability
         npfvar = 2 * self.nbus + 2 * self.n_gen_disp_sh
 
-        # AC/DC + VSC extension
+        # AC/DC + VSC/LCC extension
         nvc = self.n_vsc_vars
         _vsc_k = np.arange(self.nvsc, dtype=int)
         vsc_col0 = (npfvar + self.nsl + self.nslcap
@@ -1097,6 +1382,9 @@ class NonLinearOptimalPfProblem:
         col_Pf = vsc_col0 + 2 * self.nvsc + _vsc_k
         col_It = vsc_col0 + 3 * self.nvsc + _vsc_k
         col_sl_vsc = vsc_col0 + 4 * self.nvsc + np.arange(self.n_sl_vsc, dtype=int)
+        _lcc_j = np.arange(self.n_lcc, dtype=int)
+        col_alpha_lcc = vsc_col0 + 4 * self.nvsc + self.n_sl_vsc + _lcc_j
+        col_mu_lcc = vsc_col0 + 4 * self.nvsc + self.n_sl_vsc + self.n_lcc + _lcc_j
 
         if self.options.ips_control_q_limits:  # if reactive power control...
             nqct = self.n_gen_disp
@@ -1208,15 +1496,16 @@ class NonLinearOptimalPfProblem:
         dataYbus_Vmat = self.admittances.Ybus.data * self.V[self.Ybus_cols]
 
         # GSvm = Vmat @ (np.conj(diags(Ibus)) + np.conj(self.admittances.Ybus @ Vmat)) @ vm_inv  # N x N matrix
+        diag_buses = self.Ybus_cols[self.Ybus_diag_pos]
         data = dataYbus_Vmat.copy()
-        np.add.at(data, self.Ybus_diag_pos, Ibus)
+        np.add.at(data, self.Ybus_diag_pos, Ibus[diag_buses])
         GSvm = csc_matrix((np.conj(data) * (1 / self.Vm)[self.Ybus_cols]
                            * self.V[self.Ybus_indices], self.Ybus_indices, self.Ybus_indptr),
                           shape=(self.nbus, self.nbus))
 
         # GSva = 1j * Vmat @ (np.conj(diags(Ibus)) - np.conj(self.admittances.Ybus @ Vmat))
         data = - dataYbus_Vmat.copy()
-        np.add.at(data, self.Ybus_diag_pos, Ibus)
+        np.add.at(data, self.Ybus_diag_pos, Ibus[diag_buses])
         GSva = csc_matrix((np.conj(data) * 1j * self.V[self.Ybus_indices], self.Ybus_indices, self.Ybus_indptr),
                           shape=(self.nbus, self.nbus))
 
@@ -1256,43 +1545,42 @@ class NonLinearOptimalPfProblem:
             for idslcap, capbus in enumerate(self.capacity_nodes_idx):
                 Gslcap[capbus, idslcap] = -1
 
-        # VSC nodal-injection columns (same role as GSpfdc for the HVDC links):
-        # dS[T] += Pt + 1j*Qt   (AC bus)      
-        # dS[F] += Pf   (DC+ bus)
-        GSpt = csc_matrix((np.ones(self.nvsc, dtype=complex), (self.T_vsc, _vsc_k)),
-                          shape=(self.nbus, self.nvsc))
-        GSqt = csc_matrix((1j * np.ones(self.nvsc), (self.T_vsc, _vsc_k)),
-                          shape=(self.nbus, self.nvsc))
-        GSpf = csc_matrix((np.ones(self.nvsc, dtype=complex), (self.F_vsc, _vsc_k)),
-                          shape=(self.nbus, self.nvsc))
-        GSit = csc((self.nbus, self.nvsc), dtype=complex)
-        GSslvsc = csc((self.nbus, self.n_sl_vsc), dtype=complex)
-
         GS = sp.hstack([GSva, GSvm, GSpg, GSqg, Gslack, Gslcap, Gtapm, Gtapt, GSpfdc,
-                        GSpt, GSqt, GSpf, GSit, GSslvsc])
+                        self._GS_vsc_const])
 
         GS_real = GS.real
         GS_imag = GS.imag
 
+        # Grounded / metallic-return DC buses: replace degenerate real nodal-balance row with Vm[return] - 1e-8 = 0
+        if self._return_keep_diag is not None:
+            GS_real = self._return_keep_diag @ GS_real + self._return_pin_mat
+
         # DC buses have no meaningful angle: replace their (degenerate) imaginary
         # nodal-balance row with the linear constraint Va[dc] = 0.
-        if self.n_dc_bus:
-            keep = np.ones(self.nbus)
-            keep[self.dc_bus_idx] = 0.0
-            GS_imag = sp.diags(keep) @ GS_imag
-            GS_imag = GS_imag + csc_matrix(
-                (np.ones(self.n_dc_bus), (self.dc_bus_idx, self.dc_bus_idx)),
-                shape=(self.nbus, self.NV))
+        if self._dc_keep_diag is not None:
+            GS_imag = self._dc_keep_diag @ GS_imag + self._dc_pin_mat
 
-        # VSC equality rows: loss and current Ilim definition (curdef)
-        #   loss   = a1 + a2*It + a3*It^2 - Pt - Pf
-        #   curdef = It^2*Vm[T]^2 - Pt^2 - Qt^2
+        # VSC/LCC equality rows: loss and current Ilim definition (curdef)
         vm_t = self.Vm[self.T_vsc]
-        # Form triplets (row, column, value)
-        loss_r = np.concatenate([_vsc_k, _vsc_k, _vsc_k])
-        loss_c = np.concatenate([col_Pt, col_Pf, col_It])
-        loss_v = np.concatenate([-np.ones(self.nvsc), -np.ones(self.nvsc),
-                                 self.vsc_alpha2 + 2.0 * self.vsc_alpha3 * self.It_vsc])
+        if len(self.vsc_only_idx):
+            _vk = self.vsc_only_idx
+            loss_r = np.concatenate([_vk, _vk, _vk])
+            loss_c = np.concatenate([col_Pt[_vk], col_Pf[_vk], col_It[_vk]])
+            loss_v = np.concatenate([-np.ones(len(_vk)), -np.ones(len(_vk)),
+                                     self.vsc_alpha2[_vk] + 2.0 * self.vsc_alpha3[_vk] * self.It_vsc[_vk]])
+        else:
+            loss_r = np.zeros(0, dtype=int)
+            loss_c = np.zeros(0, dtype=int)
+            loss_v = np.zeros(0, dtype=float)
+        if self.n_lcc:
+            _lk = self.lcc_idx
+            vm_f_l = self.Vm[self.lcc_F]
+            pf_l = self.Pf_vsc[_lk]
+            dloss_dpf = -1.0 + 2.0 * self.lcc_kloss * pf_l / (vm_f_l ** 2)
+            dloss_dvmf = -2.0 * self.lcc_kloss * (pf_l ** 2) / (vm_f_l ** 3)
+            loss_r = np.concatenate([loss_r, _lk, _lk, _lk])
+            loss_c = np.concatenate([loss_c, col_Pt[_lk], col_Pf[_lk], self.nbus + self.lcc_F])
+            loss_v = np.concatenate([loss_v, -np.ones(self.n_lcc), dloss_dpf, dloss_dvmf])
         G_loss = csc_matrix((loss_v, (loss_r, loss_c)), shape=(self.nvsc, self.NV))
 
         curd_r = np.concatenate([_vsc_k, _vsc_k, _vsc_k, _vsc_k])
@@ -1303,7 +1591,61 @@ class NonLinearOptimalPfProblem:
                                  2.0 * self.It_vsc * vm_t ** 2])
         G_curdef = csc_matrix((curd_v, (curd_r, curd_c)), shape=(self.nvsc, self.NV))
 
-        Gx = sp.vstack([GS_real, GS_imag, GTH, Gvm, G_loss, G_curdef]).tocsc()
+        if self.n_lcc:
+            vm_f_l = self.Vm[self.lcc_F]
+            vm_t_l = self.Vm[self.lcc_T]
+            a_l = self.alpha_lcc
+            mu_l = self.mu_lcc
+            cos_a = np.cos(a_l)
+            sin_a = np.sin(a_l)
+            cos_am = np.cos(a_l + mu_l)
+            sin_am = np.sin(a_l + mu_l)
+            col_vmf_l = self.nbus + self.lcc_F
+            col_vmt_l = self.nbus + self.lcc_T
+            col_pf_l = col_Pf[self.lcc_idx]
+            col_qt_l = col_Qt[self.lcc_idx]
+
+            # Bridge: d*VmF^2 - ku*VmT*VmF*cos(a) - kr*d*Pf = 0
+            gb_r = np.concatenate([_lcc_j, _lcc_j, _lcc_j, _lcc_j])
+            gb_c = np.concatenate([col_vmf_l, col_vmt_l, col_pf_l, col_alpha_lcc])
+            gb_v = np.concatenate([
+                2.0 * self.lcc_d * vm_f_l - self.lcc_ku * vm_t_l * cos_a,
+                -self.lcc_ku * vm_f_l * cos_a,
+                -self.lcc_kr * self.lcc_d,
+                self.lcc_ku * vm_t_l * vm_f_l * sin_a,
+            ])
+            G_lcc_bridge = csc_matrix((gb_v, (gb_r, gb_c)), shape=(self.n_lcc, self.NV))
+
+            # Overlap: VmT*VmF*(cos(a) - cos(a+mu)) + kx*d*Pf = 0
+            go_r = np.concatenate([_lcc_j, _lcc_j, _lcc_j, _lcc_j, _lcc_j])
+            go_c = np.concatenate([col_vmt_l, col_vmf_l, col_pf_l, col_alpha_lcc, col_mu_lcc])
+            go_v = np.concatenate([
+                vm_f_l * (cos_a - cos_am),
+                vm_t_l * (cos_a - cos_am),
+                self.lcc_kx * self.lcc_d,
+                vm_t_l * vm_f_l * (-sin_a + sin_am),
+                vm_t_l * vm_f_l * sin_am,
+            ])
+            G_lcc_overlap = csc_matrix((go_v, (go_r, go_c)), shape=(self.n_lcc, self.NV))
+
+            # Reactive: Qt - kq*VmT^2*(2*mu + sin(2*a) - sin(2*(a+mu))) = 0
+            fq = 2.0 * mu_l + np.sin(2.0 * a_l) - np.sin(2.0 * (a_l + mu_l))
+            dfq_da = 2.0 * (np.cos(2.0 * a_l) - np.cos(2.0 * (a_l + mu_l)))
+            dfq_dmu = 2.0 * (1.0 - np.cos(2.0 * (a_l + mu_l)))
+            gq_r = np.concatenate([_lcc_j, _lcc_j, _lcc_j, _lcc_j])
+            gq_c = np.concatenate([col_qt_l, col_vmt_l, col_alpha_lcc, col_mu_lcc])
+            gq_v = np.concatenate([
+                np.ones(self.n_lcc),
+                -2.0 * self.lcc_kq * vm_t_l * fq,
+                -self.lcc_kq * (vm_t_l ** 2) * dfq_da,
+                -self.lcc_kq * (vm_t_l ** 2) * dfq_dmu,
+            ])
+            G_lcc_reactive = csc_matrix((gq_v, (gq_r, gq_c)), shape=(self.n_lcc, self.NV))
+
+            Gx = sp.vstack([GS_real, GS_imag, GTH, Gvm, G_loss, G_curdef,
+                            G_lcc_bridge, G_lcc_overlap, G_lcc_reactive]).tocsc()
+        else:
+            Gx = sp.vstack([GS_real, GS_imag, GTH, Gvm, G_loss, G_curdef]).tocsc()
 
         te_gx = timeit.default_timer()
 
@@ -1572,29 +1914,6 @@ class NonLinearOptimalPfProblem:
         else:
             Hslcap = lil_matrix((0, self.NV))
 
-        # VSC inequality rows (same role as Hdcu/Hdcl for the HVDC links):
-        #   -It <= 0 ; It - rate/Sbase (- sl_vsc) <= 0 ; -sl_vsc <= 0
-        Hvscit = csc_matrix((-np.ones(self.nvsc), (_vsc_k, col_It)),
-                            shape=(self.nvsc, self.NV))
-        if self.n_vsc_lim:
-            _j = np.arange(self.n_vsc_lim)
-            cur_r = list(_j)
-            cur_c = list(col_It[self.vsc_lim_idx])
-            cur_v = [1.0] * self.n_vsc_lim
-            if self.n_sl_vsc:
-                cur_r += list(_j)
-                cur_c += list(col_sl_vsc)
-                cur_v += [-1.0] * self.n_vsc_lim
-            Hvsccur = csc_matrix((cur_v, (cur_r, cur_c)), shape=(self.n_vsc_lim, self.NV))
-        else:
-            Hvsccur = csc((0, self.NV))
-        if self.n_sl_vsc:
-            _j = np.arange(self.n_sl_vsc)
-            Hvscsl = csc_matrix((-np.ones(self.n_sl_vsc), (_j, col_sl_vsc)),
-                                shape=(self.n_sl_vsc, self.NV))
-        else:
-            Hvscsl = csc((0, self.NV))
-
         Hx = sp.vstack([
             HSf,
             HSt,
@@ -1616,12 +1935,8 @@ class NonLinearOptimalPfProblem:
             Hdcu,
             Hdcl,
             Hslcap,
-            Hvscit,
-            Hvsccur,
-            Hvscsl,
-        ])
-
-        Hx = Hx.tocsc()
+            self._Hx_vsc_lcc_tail,
+        ]).tocsc()
         te_hx = timeit.default_timer()
 
         # HESSIANS ---------------------------------------------------------------------------------------------------------
@@ -1767,19 +2082,124 @@ class NonLinearOptimalPfProblem:
                 lam_loss = lam[base: base + self.nvsc]
                 lam_curd = lam[base + self.nvsc: base + 2 * self.nvsc]
                 col_Vm_t = self.nbus + self.T_vsc
+                alpha3_eff = self.vsc_alpha3.copy()
+                if self.n_lcc:
+                    alpha3_eff[self.lcc_idx] = 0.0
                 hr = np.concatenate([col_It,
                                      col_It, col_Vm_t, col_It, col_Vm_t,
                                      col_Pt, col_Qt])
                 hc = np.concatenate([col_It,
                                      col_It, col_Vm_t, col_Vm_t, col_It,
                                      col_Pt, col_Qt])
-                hv = np.concatenate([lam_loss * 2.0 * self.vsc_alpha3,
+                hv = np.concatenate([lam_loss * 2.0 * alpha3_eff,
                                      lam_curd * 2.0 * vm_t ** 2,
                                      lam_curd * 2.0 * self.It_vsc ** 2,
                                      lam_curd * 4.0 * self.It_vsc * vm_t,
                                      lam_curd * 4.0 * self.It_vsc * vm_t,
                                      lam_curd * (-2.0) * np.ones(self.nvsc),
                                      lam_curd * (-2.0) * np.ones(self.nvsc)])
+                if self.n_lcc:
+                    _lk = self.lcc_idx
+                    lam_ll = lam_loss[_lk]
+                    vm_f_l = self.Vm[self.lcc_F]
+                    vm_t_l = self.Vm[self.lcc_T]
+                    pf_l = self.Pf_vsc[_lk]
+                    col_vmf_l = self.nbus + self.lcc_F
+                    col_vmt_l = self.nbus + self.lcc_T
+                    col_pf_l = col_Pf[_lk]
+
+                    # LCC copper loss Hessian: kloss * (pf / vmf)^2
+                    d2_pf2 = lam_ll * 2.0 * self.lcc_kloss / (vm_f_l ** 2)
+                    d2_vmf2 = lam_ll * 6.0 * self.lcc_kloss * (pf_l ** 2) / (vm_f_l ** 4)
+                    d2_pf_vmf = lam_ll * (-4.0) * self.lcc_kloss * pf_l / (vm_f_l ** 3)
+
+                    lcc_base = base + 2 * self.nvsc
+                    lam_b = lam[lcc_base: lcc_base + self.n_lcc]
+                    lam_o = lam[lcc_base + self.n_lcc: lcc_base + 2 * self.n_lcc]
+                    lam_r = lam[lcc_base + 2 * self.n_lcc: lcc_base + 3 * self.n_lcc]
+
+                    a_l = self.alpha_lcc
+                    mu_l = self.mu_lcc
+                    cos_a = np.cos(a_l)
+                    sin_a = np.sin(a_l)
+                    cos_am = np.cos(a_l + mu_l)
+                    sin_am = np.sin(a_l + mu_l)
+                    cos_2a = np.cos(2.0 * a_l)
+                    sin_2a = np.sin(2.0 * a_l)
+                    cos_2am = np.cos(2.0 * (a_l + mu_l))
+                    sin_2am = np.sin(2.0 * (a_l + mu_l))
+
+                    # Bridge + Overlap + Reactive Hessian entries
+                    c_diff = cos_a - cos_am
+                    s_diff = -sin_a + sin_am
+                    fq = 2.0 * mu_l + sin_2a - sin_2am
+                    dfq_da = 2.0 * (cos_2a - cos_2am)
+                    dfq_dmu = 2.0 * (1.0 - cos_2am)
+
+                    lcc_hr = np.concatenate([
+                        col_pf_l, col_vmf_l, col_pf_l, col_vmf_l,
+                        # Bridge
+                        col_vmf_l, col_vmt_l, col_vmf_l, col_vmt_l, col_alpha_lcc, col_vmf_l, col_alpha_lcc, col_alpha_lcc,
+                        # Overlap
+                        col_vmt_l, col_vmf_l, col_vmt_l, col_alpha_lcc, col_vmf_l, col_alpha_lcc,
+                        col_vmt_l, col_mu_lcc, col_vmf_l, col_mu_lcc,
+                        col_alpha_lcc, col_alpha_lcc, col_mu_lcc, col_mu_lcc,
+                        # Reactive
+                        col_vmt_l, col_vmt_l, col_alpha_lcc, col_vmt_l, col_mu_lcc,
+                        col_alpha_lcc, col_alpha_lcc, col_mu_lcc, col_mu_lcc,
+                    ])
+                    lcc_hc = np.concatenate([
+                        col_pf_l, col_vmf_l, col_vmf_l, col_pf_l,
+                        # Bridge
+                        col_vmf_l, col_vmf_l, col_vmt_l, col_alpha_lcc, col_vmt_l, col_alpha_lcc, col_vmf_l, col_alpha_lcc,
+                        # Overlap
+                        col_vmf_l, col_vmt_l, col_alpha_lcc, col_vmt_l, col_alpha_lcc, col_vmf_l,
+                        col_mu_lcc, col_vmt_l, col_mu_lcc, col_vmf_l,
+                        col_alpha_lcc, col_mu_lcc, col_alpha_lcc, col_mu_lcc,
+                        # Reactive
+                        col_vmt_l, col_alpha_lcc, col_vmt_l, col_mu_lcc, col_vmt_l,
+                        col_alpha_lcc, col_mu_lcc, col_alpha_lcc, col_mu_lcc,
+                    ])
+                    lcc_hv = np.concatenate([
+                        d2_pf2, d2_vmf2, d2_pf_vmf, d2_pf_vmf,
+                        # Bridge
+                        lam_b * 2.0 * self.lcc_d,
+                        lam_b * (-self.lcc_ku * cos_a),
+                        lam_b * (-self.lcc_ku * cos_a),
+                        lam_b * (self.lcc_ku * vm_f_l * sin_a),
+                        lam_b * (self.lcc_ku * vm_f_l * sin_a),
+                        lam_b * (self.lcc_ku * vm_t_l * sin_a),
+                        lam_b * (self.lcc_ku * vm_t_l * sin_a),
+                        lam_b * (self.lcc_ku * vm_t_l * vm_f_l * cos_a),
+                        # Overlap
+                        lam_o * c_diff,
+                        lam_o * c_diff,
+                        lam_o * (vm_f_l * s_diff),
+                        lam_o * (vm_f_l * s_diff),
+                        lam_o * (vm_t_l * s_diff),
+                        lam_o * (vm_t_l * s_diff),
+                        lam_o * (vm_f_l * sin_am),
+                        lam_o * (vm_f_l * sin_am),
+                        lam_o * (vm_t_l * sin_am),
+                        lam_o * (vm_t_l * sin_am),
+                        lam_o * (vm_t_l * vm_f_l * (-cos_a + cos_am)),
+                        lam_o * (vm_t_l * vm_f_l * cos_am),
+                        lam_o * (vm_t_l * vm_f_l * cos_am),
+                        lam_o * (vm_t_l * vm_f_l * cos_am),
+                        # Reactive
+                        lam_r * (-2.0 * self.lcc_kq * fq),
+                        lam_r * (-2.0 * self.lcc_kq * vm_t_l * dfq_da),
+                        lam_r * (-2.0 * self.lcc_kq * vm_t_l * dfq_da),
+                        lam_r * (-2.0 * self.lcc_kq * vm_t_l * dfq_dmu),
+                        lam_r * (-2.0 * self.lcc_kq * vm_t_l * dfq_dmu),
+                        lam_r * (-4.0 * self.lcc_kq * (vm_t_l ** 2) * (-sin_2a + sin_2am)),
+                        lam_r * (-4.0 * self.lcc_kq * (vm_t_l ** 2) * sin_2am),
+                        lam_r * (-4.0 * self.lcc_kq * (vm_t_l ** 2) * sin_2am),
+                        lam_r * (-4.0 * self.lcc_kq * (vm_t_l ** 2) * sin_2am),
+                    ])
+                    hr = np.concatenate([hr, lcc_hr])
+                    hc = np.concatenate([hc, lcc_hc])
+                    hv = np.concatenate([hv, lcc_hv])
                 Gxx = (Gxx + csc_matrix((hv, (hr, hc)), shape=(self.NV, self.NV))).tocsc()
 
             te_gxx = timeit.default_timer()
@@ -2384,7 +2804,7 @@ class NonLinearOptimalPfProblem:
                                             expected_value='< 1e-3')
 
             # VSC inequalities (-It<=0, It-rate<=0)
-            _vsc_tail = self.nvsc + self.n_vsc_lim + self.n_sl_vsc
+            _vsc_tail = self.nvsc + self.n_vsc_lim + self.n_sl_vsc + 5 * self.n_lcc
             for link in range(self.n_disp_hvdc):
                 muz_f = abs(ips_results.z[self.nineq - _vsc_tail - 2 * self.n_disp_hvdc + link]
                             * ips_results.mu[self.nineq - _vsc_tail - 2 * self.n_disp_hvdc + link])

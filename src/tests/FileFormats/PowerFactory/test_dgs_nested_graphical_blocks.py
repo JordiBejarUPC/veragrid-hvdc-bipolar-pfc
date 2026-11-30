@@ -5,22 +5,24 @@
 """Reconstruct nested graphical instances rather than empty public interfaces."""
 from __future__ import annotations
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import DgsRootBlockResult, build_blkdef_statement_support_report, build_dgs_root_block_from_circuit, build_direct_root_elmcomp_block, parse_dgs_block_definitions_from_circuit
+
+
+
 from pathlib import Path
 
 import pytest
 
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, BlkRef, BlkSig, BlkSlot, ElmComp, ElmDsl
-from VeraGridEngine.IO.dgs.dgs_to_blocks import (
-    DgsRootBlockResult, build_blkdef_statement_support_report, build_dgs_root_block_from_circuit,
-    build_direct_root_elmcomp_block, parse_dgs_block_definitions_from_circuit,
-)
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 
 
 def cable(identifier: str, source: str, target: str, source_port: int = 0,
-          target_port: int = 0, source_kind: int = 2, target_kind: int = 1) -> BlkSig:
+          target_port: int = 0, source_kind: int = 2, target_kind: int = 1) -> dgs_dev.BlkSig:
     """Declare an exact graphical port connection.
 
     :param identifier: Source cable identifier.
@@ -32,7 +34,7 @@ def cable(identifier: str, source: str, target: str, source_port: int = 0,
     :param target_kind: Input or output connector code.
     :return: Source cable.
     """
-    result: BlkSig = BlkSig()
+    result: dgs_dev.BlkSig = dgs_dev.BlkSig()
     result.ID = identifier
     result.pnodfrom = source
     result.pnodto = target
@@ -61,7 +63,7 @@ def nested_source() -> DgsCircuit:
         ('nested', list(('x',)), list(('y',)), list(('K',)), list()),
         ('gain', list(('v',)), list(('z',)), list(('g',)), list(('z=g*v',))),
     ):
-        definition: BlkDef = BlkDef()
+        definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
         definition.ID = identifier
         definition.loc_name = identifier
         definition.isMacro = 1
@@ -70,20 +72,20 @@ def nested_source() -> DgsCircuit:
         definition.params = params
         definition.equations_raw = equations
         source.blkdefs.append(definition)
-    root: ElmComp = ElmComp()
+    root: dgs_dev.ElmComp = dgs_dev.ElmComp()
     root.ID = 'root'
     root.loc_name = 'Nested example'
     root.typ_id = 'frame'
     root.pblk = list(('slot',))
     root.pelm = list(('dsl',))
     source.elmcomps.append(root)
-    instance: ElmDsl = ElmDsl()
+    instance: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
     instance.ID = 'dsl'
     instance.typ_id = 'outer'
     instance.loc_name = 'outer'
     instance.fold_id = 'root'
     source.elmdsls.append(instance)
-    slot: BlkSlot = BlkSlot()
+    slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
     slot.ID = 'slot'
     slot.loc_name = 'outer'
     slot.filtmod = 'ElmDsl*'
@@ -92,7 +94,7 @@ def nested_source() -> DgsCircuit:
     source.blkslots.append(slot)
     gain: str
     for identifier, gain in (('first', '2'), ('second', '3')):
-        reference: BlkRef = BlkRef()
+        reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
         reference.ID = identifier
         reference.typ_id = 'nested'
         reference.cdisName = identifier
@@ -101,7 +103,7 @@ def nested_source() -> DgsCircuit:
         output_port: int = 0 if identifier == 'first' else 1
         source.blksigs.extend((cable(f'in_{identifier}', 'outer', identifier, source_kind=1),
                                cable(f'out_{identifier}', identifier, 'outer', target_port=output_port, target_kind=2)))
-    leaf: BlkRef = BlkRef()
+    leaf: dgs_dev.BlkRef = dgs_dev.BlkRef()
     leaf.ID = 'leaf'
     leaf.typ_id = 'gain'
     leaf.cdisName = 'Gain'
@@ -134,14 +136,14 @@ def test_nested_macros_keep_equations_parameters_and_independent_instances(extra
     previous_type: str = 'gain'
     depth: int
     for depth in range(extra_depth):
-        wrapper: BlkDef = BlkDef()
+        wrapper: dgs_dev.BlkDef = dgs_dev.BlkDef()
         wrapper.ID = f'wrapper_{depth}'
         wrapper.loc_name = wrapper.ID
         wrapper.inputs = list(('input',))
         wrapper.outputs = list(('output',))
         wrapper.params = list(('M',))
         source.blkdefs.append(wrapper)
-        reference: BlkRef = BlkRef()
+        reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
         reference.ID = f'wrapper_ref_{depth}'
         reference.typ_id = previous_type
         reference.cdisName = reference.ID
@@ -150,7 +152,7 @@ def test_nested_macros_keep_equations_parameters_and_independent_instances(extra
         source.blksigs.extend((cable(f'wrapper_in_{depth}', wrapper.ID, reference.ID, source_kind=1),
                                cable(f'wrapper_out_{depth}', reference.ID, wrapper.ID, target_kind=2)))
         previous_type = wrapper.ID
-    original_leaf: BlkRef = next(reference for reference in source.blkrefs if reference.ID == 'leaf')
+    original_leaf: dgs_dev.BlkRef = next(reference for reference in source.blkrefs if reference.ID == 'leaf')
     original_leaf.typ_id = previous_type
     block: Block = materialize(source)
     assert len(block.children) == 2
@@ -182,7 +184,7 @@ def test_recursive_graphical_definition_is_rejected_with_its_path() -> None:
     :return: None.
     """
     source: DgsCircuit = nested_source()
-    leaf: BlkRef = next(reference for reference in source.blkrefs if reference.ID == 'leaf')
+    leaf: dgs_dev.BlkRef = next(reference for reference in source.blkrefs if reference.ID == 'leaf')
     leaf.typ_id = 'nested'
     with pytest.raises(ValueError, match='Recursive graphical BlkRef containment: outer -> nested -> nested'):
         materialize(source)
@@ -222,7 +224,7 @@ def test_state_initializers_follow_nested_instance_aliases_and_connected_inputs(
     :return: None.
     """
     source: DgsCircuit = nested_source()
-    definitions: dict[str, BlkDef] = dict((definition.ID, definition) for definition in source.blkdefs)
+    definitions: dict[str, dgs_dev.BlkDef] = dict((definition.ID, definition) for definition in source.blkdefs)
     # Export the same local state through two independent occurrences. The
     # outer initialization also depends on a state belonging to its sibling.
     definitions['outer'].states = list(('first_state', 'second_state'))
@@ -230,7 +232,7 @@ def test_state_initializers_follow_nested_instance_aliases_and_connected_inputs(
     definitions['nested'].states = list(('nested_state',))
     definitions['gain'].states = list(('local_state',))
     definitions['gain'].equations_raw = list(('local_state.=g*v', 'z=local_state', 'inc(z)=v*g'))
-    reference: BlkRef
+    reference: dgs_dev.BlkRef
     for reference in source.blkrefs:
         if reference.ID == 'first':
             reference.states = list(('first_state',))
@@ -297,7 +299,7 @@ def free_name_source(equation: str, host_input: str = 'x', host_params: tuple[st
     :return: Complete source with two occurrences of the calling block.
     """
     source: DgsCircuit = nested_source()
-    definitions: dict[str, BlkDef] = dict((definition.ID, definition) for definition in source.blkdefs)
+    definitions: dict[str, dgs_dev.BlkDef] = dict((definition.ID, definition) for definition in source.blkdefs)
     definitions['nested'].inputs = list((host_input,))
     definitions['nested'].params = list(host_params)
     definitions['gain'].params = list()
@@ -305,7 +307,7 @@ def free_name_source(equation: str, host_input: str = 'x', host_params: tuple[st
     definitions['gain'].isMacro = is_macro
     next(reference for reference in source.blkrefs if reference.ID == 'leaf').params = list()
     # Each calling reference binds every parameter its type declares (User Manual 2025, p. 799).
-    reference: BlkRef
+    reference: dgs_dev.BlkRef
     for reference in source.blkrefs:
         if reference.ID in ('first', 'second'):
             reference.params = reference.params[:1] + list('0' for _ in host_params[1:])
@@ -371,7 +373,7 @@ def test_free_name_outside_a_macro_stays_unsupported(is_macro: int, status: str)
     parsed = parse_dgs_block_definitions_from_circuit(source)['gain']
     assert parsed.unsupported_lines == (list() if is_macro else list(('z=v+K*x',)))
     assert sorted(parsed.host_scope_symbols) == (list(('K', 'x')) if is_macro else list())
-    definition: BlkDef = next(definition for definition in source.blkdefs if definition.ID == 'gain')
+    definition: dgs_dev.BlkDef = next(definition for definition in source.blkdefs if definition.ID == 'gain')
     assert [entry.status for entry in build_blkdef_statement_support_report(definition)] == list((status,))
 
 
@@ -388,11 +390,11 @@ def test_held_slot_setpoint_reads_the_executable_variables_of_its_macro(equation
     :return: None.
     """
     source: DgsCircuit = nested_source()
-    outer: BlkDef = next(definition for definition in source.blkdefs if definition.ID == 'outer')
+    outer: dgs_dev.BlkDef = next(definition for definition in source.blkdefs if definition.ID == 'outer')
     outer.inputs = list(('u', 'held'))
     outer.equations_raw = list((equation,))
     outer.internals = list(('w',)) if sibling_signal else list()
-    signal: BlkSig
+    signal: dgs_dev.BlkSig
     for signal in source.blksigs:
         if sibling_signal and signal.ID == 'in_second':
             signal.pnodfrom = 'first'
@@ -416,7 +418,7 @@ def test_initialized_parameter_keeps_its_value_while_held_setpoints_are_resolved
     :return: None.
     """
     source: DgsCircuit = nested_source()
-    definitions: dict[str, BlkDef] = dict((definition.ID, definition) for definition in source.blkdefs)
+    definitions: dict[str, dgs_dev.BlkDef] = dict((definition.ID, definition) for definition in source.blkdefs)
     definitions['outer'].inputs = list(('u', 'held'))
     definitions['outer'].equations_raw = list(('inc(held)=a+b',))
     definitions['gain'].equations_raw = list(('z=g*v', 'inc(g)=v'))

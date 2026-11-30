@@ -21,7 +21,7 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
                                                                                     compute_fx, polar_to_rect)
 from VeraGridEngine.Topology.simulation_indices import compile_types
 from VeraGridEngine.basic_structures import Vec, IntVec, CxVec
-from VeraGridEngine.Utils.Sparse.csc2 import CSC
+from VeraGridEngine.Utils.Sparse.csc2 import CscTuple
 
 
 class PfBasicFormulation(PfFormulationTemplate):
@@ -279,7 +279,7 @@ class PfBasicFormulation(PfFormulationTemplate):
         self._f = compute_fx(self.Scalc, Sbus, self.idx_dP, self.idx_dQ)
         return self._f
 
-    def Jacobian(self) -> CSC:
+    def Jacobian(self) -> CscTuple:
         """
 
         :return:
@@ -353,13 +353,13 @@ class PfBasicFormulation(PfFormulationTemplate):
                                        It=It,
                                        loading=loading,
                                        losses=losses,
-                                       Pfp_vsc=np.zeros(self.nc.nvsc, dtype=float),
-                                       Pfn_vsc=np.zeros(self.nc.nvsc, dtype=float),
-                                       St_vsc=np.zeros(self.nc.nvsc, dtype=complex),
-                                       If_vsc=np.zeros(self.nc.nvsc, dtype=float),
-                                       It_vsc=np.zeros(self.nc.nvsc, dtype=complex),
-                                       losses_vsc=np.zeros(self.nc.nvsc, dtype=float),
-                                       loading_vsc=np.zeros(self.nc.nvsc, dtype=float),
+                                       Pfp_vsc=np.zeros(self.nc.nconv, dtype=float),
+                                       Pfn_vsc=np.zeros(self.nc.nconv, dtype=float),
+                                       St_vsc=np.zeros(self.nc.nconv, dtype=complex),
+                                       If_vsc=np.zeros(self.nc.nconv, dtype=float),
+                                       It_vsc=np.zeros(self.nc.nconv, dtype=complex),
+                                       losses_vsc=np.zeros(self.nc.nconv, dtype=float),
+                                       loading_vsc=np.zeros(self.nc.nconv, dtype=float),
                                        Sf_hvdc=np.zeros(self.nc.nhvdc, dtype=complex),
                                        St_hvdc=np.zeros(self.nc.nhvdc, dtype=complex),
                                        losses_hvdc=np.zeros(self.nc.nhvdc, dtype=complex),

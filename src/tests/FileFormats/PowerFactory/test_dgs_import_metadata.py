@@ -4,6 +4,14 @@
 # SPDX-License-Identifier: MPL-2.0
 """Check import-owned metadata without runtime contract synchronization."""
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.core.dgs_import_metadata import DgsImportMetadata, assign_import_template, get_import_field, set_import_field
+from VeraGridEngine.IO.dgs.parser.dynamics.dyn_dgs_parser import DynDgsParser
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import DynamicModelImport
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_complete_injection import build_complete_injection_template
+
+
+
 from pathlib import Path
 
 import pytest
@@ -21,18 +29,13 @@ from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import (
 )
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.IO.dgs.dgs_complete_injection import build_complete_injection_template
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmSind
-from VeraGridEngine.IO.dgs.dgs_import_metadata import (
-    DgsImportMetadata,
-    assign_import_template,
-    get_import_field,
-    set_import_field,
-)
+
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
-from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport
+
+
 from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
@@ -205,7 +208,7 @@ def test_logical_actuators_modify_installed_models_with_one_shared_controller(ex
     source: DgsCircuit = DgsCircuit()
     source.parse_dgs(str(fixture))
     if not export_resistance:
-        source_branch: ElmSind
+        source_branch: dgs_dev.ElmSind
         for source_branch in source.elmsinds:
             source_branch.initial_resistance_column_declared = False
     else:

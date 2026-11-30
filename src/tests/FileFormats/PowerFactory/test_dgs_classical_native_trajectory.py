@@ -1,11 +1,15 @@
 """Exercise the exported classical selector through the complete native import path."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 import json
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 from tests.FileFormats.PowerFactory.dgs_synchronous_parity import read_trace, channel_errors
 from tests.FileFormats.PowerFactory.dgs_synchronous_parity import validate_export
 

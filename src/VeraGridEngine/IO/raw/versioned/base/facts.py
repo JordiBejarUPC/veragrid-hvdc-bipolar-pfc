@@ -105,8 +105,8 @@ class RawFACTS(RawObject):
         """
         return "{0}_{1}_1".format(self.I, self.J)
 
-    def is_connected(self):
-        return self.I > 0 and self.J > 0
+    def is_connected(self) -> bool:
+        return self.I > 0
 
     @property
     def NAME(self) -> str:

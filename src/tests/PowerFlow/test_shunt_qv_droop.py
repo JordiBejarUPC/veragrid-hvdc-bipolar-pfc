@@ -11,7 +11,7 @@ import pytest
 import VeraGridEngine.api as gce
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negative_poles import PfAcDcWithNegativePoles
-from VeraGridEngine.Utils.Sparse.csc2 import CSC, is_valid_for_super_lu, mat_to_scipy
+from VeraGridEngine.Utils.Sparse.csc2 import CscTuple, is_valid_for_super_lu, mat_to_scipy
 from VeraGridEngine.enumerations import ShuntControlMode, SolverType, StaticGeneratorControlMode
 
 
@@ -114,8 +114,8 @@ def test_droop_jacobian_matches_finite_differences(bmax: float, remote: bool) ->
                                       logger=gce.Logger())
     problem.Vm[1:] = np.array([0.96, 0.95])
     problem.Va[1:] = np.array([-0.05, -0.07])
-    jacobian: CSC = problem.Jacobian(autodiff=False)
-    assert is_valid_for_super_lu(jacobian) and jacobian.nnz == len(jacobian.data) == jacobian.indptr[-1]
+    jacobian: CscTuple = problem.Jacobian(autodiff=False)
+    assert is_valid_for_super_lu(jacobian) and len(jacobian[4]) == jacobian[3][-1]
     analytic = mat_to_scipy(jacobian).toarray()
     numeric = mat_to_scipy(problem.Jacobian(autodiff=True)).toarray()
     assert np.abs(analytic - numeric).max() < 1e-4

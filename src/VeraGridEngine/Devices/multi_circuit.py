@@ -17,6 +17,7 @@ from scipy.sparse import csc_matrix, lil_matrix
 
 from VeraGridEngine.Devices.assets import Assets
 from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
+from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.Devices.Parents.dynamic_bus_parent import DynamicBusDevice
@@ -608,6 +609,32 @@ def _validate_vsc_emt_model_phases_present_in_static_object(logger: Logger,
             pass
 
 
+def copy_converter_common_data(source: BranchParent, target: BranchParent) -> None:
+    """Preserve shared operational properties when changing converter technology.
+
+    :param source: Existing line or converter.
+    :param target: Replacement converter.
+    :return: None.
+    """
+    target.design_rate = source.design_rate
+    target.contingency_factor = source.contingency_factor
+    target.protection_rating_factor = source.protection_rating_factor
+    target.contingency_enabled = source.contingency_enabled
+    target.monitor_loading = source.monitor_loading
+    target.mttf = source.mttf
+    target.mttr = source.mttr
+    target.Cost = source.Cost
+    target.capex = source.capex
+    target.opex = source.opex
+    target.build_status = source.build_status
+    target.color = source.color
+    target.active_prof = source.active_prof
+    target.rate_prof = source.rate_prof
+    target.contingency_factor_prof = source.contingency_factor_prof
+    target.protection_rating_factor_prof = source.protection_rating_factor_prof
+    target.Cost_prof = source.Cost_prof
+
+
 class MultiCircuit(Assets):
     """
     The concept of circuit should be easy enough to understand. It represents a set of
@@ -1051,6 +1078,63 @@ class MultiCircuit(Assets):
 
         return vsc
 
+    def convert_line_to_lcc(self, line: dev.Line) -> dev.LCC | None:
+        """Replace an AC/DC line with an LCC using default bridge parameters.
+
+        :param line: Existing line with one AC and one DC terminal.
+        :return: New station, or None if the line cannot be replaced.
+        """
+        if line not in self.lines or self.get_element_deletion_blockers(line) or not line.convertible_to_vsc():
+            return None
+        else:
+            pass
+        station: dev.LCC = dev.LCC(bus_from=line.bus_from, bus_to=line.bus_to, name=line.name, code=line.code,
+                                    active=line.active, rate=line.rate)
+        copy_converter_common_data(line, station)
+        self.add_lcc(station)
+        self.delete_line(line)
+        return station
+
+    def convert_vsc_to_lcc(self, converter: dev.VSC) -> dev.LCC | None:
+        """Replace a VSC with an LCC while preserving its terminals and profiles.
+
+        :param converter: Existing VSC station.
+        :return: New LCC, or None if the VSC cannot be replaced.
+        """
+        if converter not in self.vsc_devices or self.get_element_deletion_blockers(converter):
+            return None
+        else:
+            pass
+        station: dev.LCC = dev.LCC(bus_from=converter.bus_from, bus_to=converter.bus_to,
+                                    bus_dc_n=converter.bus_dc_n, name=converter.name, code=converter.code,
+                                    active=converter.active, rate=converter.rate)
+        copy_converter_common_data(converter, station)
+        station.x = converter.x
+        station.y = converter.y
+        self.add_lcc(station)
+        self.delete_vsc_converter(converter)
+        return station
+
+    def convert_lcc_to_vsc(self, converter: dev.LCC) -> dev.VSC | None:
+        """Replace an LCC with a VSC while preserving its terminals and profiles.
+
+        :param converter: Existing LCC station.
+        :return: New VSC, or None if the LCC cannot be replaced.
+        """
+        if converter not in self.lcc_devices or self.get_element_deletion_blockers(converter):
+            return None
+        else:
+            pass
+        station: dev.VSC = dev.VSC(bus_from=converter.bus_from, bus_to=converter.bus_to,
+                                    bus_dc_n=converter.bus_dc_n, name=converter.name, code=converter.code,
+                                    active=converter.active, rate=converter.rate)
+        copy_converter_common_data(converter, station)
+        station.x = converter.x
+        station.y = converter.y
+        self.add_vsc(station)
+        self.delete_lcc_converter(converter)
+        return station
+
     def convert_line_to_upfc(self, line: dev.Line) -> dev.UPFC | None:
         """
         Convert a line to voltage source converter
@@ -1079,6 +1163,84 @@ class MultiCircuit(Assets):
         self.delete_line(line)
 
         return upfc
+
+    def convert_line_to_tcsc(self, line: dev.Line) -> dev.TCSC | None:
+        """
+        Convert a line to a TCSC branch device.
+
+        :param line: Line instance
+        :return: TCSC or None
+        """
+        if line not in self.lines or self.get_element_deletion_blockers(line):
+            return None
+        else:
+            pass
+        tcsc = dev.TCSC(
+            bus_from=line.bus_from,
+            bus_to=line.bus_to,
+            name="TCSC",
+            active=line.active,
+            rate=line.rate,
+            r=line.R,
+            x=line.X,
+        )
+        tcsc.active_prof = line.active_prof
+        tcsc.rate_prof = line.rate_prof
+        self.add_tcsc(tcsc)
+        self.delete_line(line)
+        return tcsc
+
+    def convert_line_to_sssc(self, line: dev.Line) -> dev.SSSC | None:
+        """
+        Convert a line to an SSSC branch device.
+
+        :param line: Line instance
+        :return: SSSC or None
+        """
+        if line not in self.lines or self.get_element_deletion_blockers(line):
+            return None
+        else:
+            pass
+        sssc = dev.SSSC(
+            bus_from=line.bus_from,
+            bus_to=line.bus_to,
+            name="SSSC",
+            active=line.active,
+            rate=line.rate,
+            r=line.R,
+            x=line.X,
+        )
+        sssc.active_prof = line.active_prof
+        sssc.rate_prof = line.rate_prof
+        self.add_sssc(sssc)
+        self.delete_line(line)
+        return sssc
+
+    def convert_line_to_ipfc(self, line: dev.Line) -> dev.IPFC | None:
+        """
+        Convert a line to an IPFC branch device.
+
+        :param line: Line instance
+        :return: IPFC or None
+        """
+        if line not in self.lines or self.get_element_deletion_blockers(line):
+            return None
+        else:
+            pass
+        ipfc = dev.IPFC(
+            bus_from=line.bus_from,
+            bus_to=line.bus_to,
+            name="IPFC",
+            active=line.active,
+            rate=line.rate,
+            r=line.R,
+            x=line.X,
+        )
+        ipfc.active_prof = line.active_prof
+        ipfc.rate_prof = line.rate_prof
+        self.add_ipfc(ipfc)
+        self.delete_line(line)
+        return ipfc
 
     def convert_line_to_series_reactance(self, line: dev.Line) -> dev.SeriesReactance | None:
         """
@@ -2217,30 +2379,30 @@ class MultiCircuit(Assets):
         :param selected_objects: Regions, Areas, country, etc...
         :return: Set of substations
         """
-        elm2se: Dict[ALL_DEV_TYPES, List[dev.Substation]] = dict()
+        elm2se: Dict[str, List[dev.Substation]] = dict()
 
         # Associate country, community, region and municipality to substation
         for se in self.substations:
             for elm in [se.country, se.community, se.region, se.municipality]:
                 if elm is not None:
                     if elm in elm2se:
-                        elm2se[elm].append(se)
+                        elm2se[elm.idtag].append(se)
                     else:
-                        elm2se[elm] = [se]
+                        elm2se[elm.idtag] = [se]
 
         # associate voltage levels to substations
         for vl in self.voltage_levels:
             if vl.substation is not None:
-                elm2se[vl] = [vl.substation]
+                elm2se[vl.idtag] = [vl.substation]
 
         # associate buses to substations
         for bus in self.buses:
             if bus.substation is not None:
-                elm2se[bus] = [bus.substation]
+                elm2se[bus.idtag] = [bus.substation]
 
-        substations = set()
+        substations: Set[dev.Substation] = set()
         for sel_obj in selected_objects:
-            se_list = elm2se.get(sel_obj, None)
+            se_list = elm2se.get(sel_obj.idtag, None)
             if se_list is not None:
                 for se in se_list:
                     substations.add(se)
@@ -3753,6 +3915,7 @@ class MultiCircuit(Assets):
                        DeviceType.Transformer2WDevice,
                        DeviceType.HVDCLineDevice,
                        DeviceType.VscDevice,
+                       DeviceType.LccDevice,
                        DeviceType.SeriesReactanceDevice,
                        DeviceType.UpfcDevice,
                        DeviceType.SwitchDevice]:

@@ -23,6 +23,7 @@ class OptimalPowerFlowResults(ResultsTemplate):
         ResultsProperty(name='battery_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='hvdc_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='vsc_names', tpe=StrVec, old_names=list(), expandable=False),
+        ResultsProperty(name='converter_is_lcc', tpe=IntVec, old_names=list(), expandable=False),
         ResultsProperty(name='fluid_node_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='fluid_path_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='fluid_inj_names', tpe=StrVec, old_names=list(), expandable=False),
@@ -86,6 +87,7 @@ class OptimalPowerFlowResults(ResultsTemplate):
         "shunt_like_names",
         "hvdc_names",
         "vsc_names",
+        "converter_is_lcc",
         "fluid_node_names",
         "fluid_path_names",
         "fluid_inj_names",
@@ -153,7 +155,8 @@ class OptimalPowerFlowResults(ResultsTemplate):
                  T: IntVec,
                  F_hvdc: IntVec,
                  T_hvdc: IntVec,
-                 bus_area_indices: IntVec):
+                 bus_area_indices: IntVec,
+                 converter_is_lcc: IntVec | None = None):
         """
         Constructor
         :param bus_names:
@@ -206,6 +209,8 @@ class OptimalPowerFlowResults(ResultsTemplate):
 
                                                     ResultTypes.VscResults: [ResultTypes.VscPowerFromPositive,
                                                                              ResultTypes.VscLoading],
+                                                    ResultTypes.LccResults: [ResultTypes.LccPowerFromPositive,
+                                                                             ResultTypes.LccLoading],
 
                                                     ResultTypes.ReportsResults: [ResultTypes.ContingencyFlowsReport],
 
@@ -242,6 +247,8 @@ class OptimalPowerFlowResults(ResultsTemplate):
         self.shunt_like_names = shunt_like_names
         self.hvdc_names = hvdc_names
         self.vsc_names = vsc_names
+        self.converter_is_lcc: IntVec = (np.zeros(len(vsc_names), dtype=int) if converter_is_lcc is None
+                                        else np.asarray(converter_is_lcc, dtype=int))
         self.fluid_node_names = fluid_node_names
         self.fluid_path_names = fluid_path_names
         self.fluid_inj_names = fluid_inj_names
@@ -697,29 +704,25 @@ class OptimalPowerFlowResults(ResultsTemplate):
                                 xlabel='',
                                 units='(%)')
 
-        elif result_type == ResultTypes.VscPowerFromPositive:
-
-            return ResultsTable(data=self.vsc_Pf,
-                                index=self.vsc_names,
-                                idx_device_type=DeviceType.VscDevice,
+        elif result_type in (ResultTypes.VscPowerFromPositive, ResultTypes.LccPowerFromPositive,
+                             ResultTypes.VscLoading, ResultTypes.LccLoading):
+            is_lcc: bool = result_type in (ResultTypes.LccPowerFromPositive, ResultTypes.LccLoading)
+            selected: np.ndarray = self.converter_is_lcc.astype(bool) == is_lcc
+            if result_type in (ResultTypes.VscLoading, ResultTypes.LccLoading):
+                values: np.ndarray = self.vsc_loading * 100.0
+                unit: str = '(%)'
+            else:
+                values = self.vsc_Pf
+                unit = '(MW)'
+            return ResultsTable(data=values[selected],
+                                index=self.vsc_names[selected],
+                                idx_device_type=DeviceType.LccDevice if is_lcc else DeviceType.VscDevice,
                                 columns=[result_type.value],
                                 cols_device_type=DeviceType.NoDevice,
                                 title=str(result_type.value),
-                                ylabel='(MW)',
+                                ylabel=unit,
                                 xlabel='',
-                                units='(MW)')
-
-        elif result_type == ResultTypes.VscLoading:
-
-            return ResultsTable(data=self.vsc_loading * 100.0,
-                                index=self.vsc_names,
-                                idx_device_type=DeviceType.VscDevice,
-                                columns=[result_type.value],
-                                cols_device_type=DeviceType.NoDevice,
-                                title=str(result_type.value),
-                                ylabel='(%)',
-                                xlabel='',
-                                units='(%)')
+                                units=unit)
 
         elif result_type == ResultTypes.ContingencyFlowsReport:
 

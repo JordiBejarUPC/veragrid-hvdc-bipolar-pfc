@@ -47,6 +47,7 @@ class NumericPowerFlowResults:
         "elapsed",
         "method",
         "generator_q_total",
+        "lcc_firing_angle", "lcc_overlap_angle", "lcc_extinction_angle", "lcc_transformer_tap",
     )
 
     def __init__(self,
@@ -76,7 +77,9 @@ class NumericPowerFlowResults:
                  iterations: int,
                  elapsed: float,
                  Vdc_vsc: Vec | None = None,
-                 generator_q_total: Vec | None = None):
+                 generator_q_total: Vec | None = None,
+                 lcc_firing_angle: Vec | None = None, lcc_overlap_angle: Vec | None = None,
+                 lcc_extinction_angle: Vec | None = None, lcc_transformer_tap: Vec | None = None):
         """
         Object to store the results returned by a numeric power flow routine
         :param V: Voltage vector
@@ -141,6 +144,10 @@ class NumericPowerFlowResults:
         self.elapsed = elapsed
         self.method = None
         self.generator_q_total: Vec | None = generator_q_total
+        self.lcc_firing_angle: Vec = lcc_firing_angle if lcc_firing_angle is not None else np.full(len(Pfp_vsc), np.nan)
+        self.lcc_overlap_angle: Vec = lcc_overlap_angle if lcc_overlap_angle is not None else np.full(len(Pfp_vsc), np.nan)
+        self.lcc_extinction_angle: Vec = lcc_extinction_angle if lcc_extinction_angle is not None else np.full(len(Pfp_vsc), np.nan)
+        self.lcc_transformer_tap: Vec = lcc_transformer_tap if lcc_transformer_tap is not None else np.full(len(Pfp_vsc), np.nan)
 
 
 class PowerFlowResults(ResultsTemplate):
@@ -151,6 +158,11 @@ class PowerFlowResults(ResultsTemplate):
         ResultsProperty(name='branch_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='hvdc_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='vsc_names', tpe=StrVec, old_names=list(), expandable=False),
+        ResultsProperty(name='converter_is_lcc', tpe=IntVec, old_names=list(), expandable=False),
+        ResultsProperty(name='lcc_firing_angle', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='lcc_overlap_angle', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='lcc_extinction_angle', tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name='lcc_transformer_tap', tpe=Vec, old_names=list(), expandable=False),
         ResultsProperty(name='gen_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='batt_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='sh_names', tpe=StrVec, old_names=list(), expandable=False),
@@ -197,6 +209,8 @@ class PowerFlowResults(ResultsTemplate):
         "branch_names",
         "hvdc_names",
         "vsc_names",
+        "converter_is_lcc",
+        "lcc_firing_angle", "lcc_overlap_angle", "lcc_extinction_angle", "lcc_transformer_tap",
         "gen_names",
         "batt_names",
         "sh_names",
@@ -250,7 +264,8 @@ class PowerFlowResults(ResultsTemplate):
             batt_names: np.ndarray,
             sh_names: np.ndarray,
             bus_types: np.ndarray,
-            clustering_results=None):
+            clustering_results=None,
+            converter_is_lcc: IntVec | None = None):
         """
         A **PowerFlowResults** object is create as an attribute of the
         :ref:`PowerFlowMP<pf_mp>` (as PowerFlowMP.results) when the power flow is run. It
@@ -309,6 +324,16 @@ class PowerFlowResults(ResultsTemplate):
                     ResultTypes.VscPowerTo,
                     ResultTypes.VscLosses,
                 ],
+                ResultTypes.LccResults: [
+                    ResultTypes.LccPowerFromPositive,
+                    ResultTypes.LccPowerFromNegative,
+                    ResultTypes.LccPdc,
+                    ResultTypes.LccVdc,
+                    ResultTypes.LccPowerTo,
+                    ResultTypes.LccLosses,
+                    ResultTypes.LccFiringAngle, ResultTypes.LccOverlapAngle,
+                    ResultTypes.LccExtinctionAngle, ResultTypes.LccTransformerTap,
+                ],
                 ResultTypes.GeneratorResults: [
                     ResultTypes.GeneratorPower,
                     ResultTypes.GeneratorReactivePower,
@@ -344,6 +369,8 @@ class PowerFlowResults(ResultsTemplate):
         self.branch_names: StrVec = branch_names
         self.hvdc_names: StrVec = hvdc_names
         self.vsc_names: StrVec = vsc_names
+        self.converter_is_lcc: IntVec = (np.zeros(n_vsc, dtype=int) if converter_is_lcc is None
+                                        else np.asarray(converter_is_lcc, dtype=int))
         self.gen_names = gen_names
         self.batt_names = batt_names
         self.sh_names = sh_names
@@ -381,6 +408,10 @@ class PowerFlowResults(ResultsTemplate):
         self.It_vsc = np.zeros(n_vsc, dtype=complex)
         self.losses_vsc = np.zeros(n_vsc, dtype=float)
         self.loading_vsc = np.zeros(n_vsc, dtype=float)
+        self.lcc_firing_angle: Vec = np.full(n_vsc, np.nan)
+        self.lcc_overlap_angle: Vec = np.full(n_vsc, np.nan)
+        self.lcc_extinction_angle: Vec = np.full(n_vsc, np.nan)
+        self.lcc_transformer_tap: Vec = np.full(n_vsc, np.nan)
 
         self.gen_p: Vec = np.zeros(n_gen)
         self.gen_q: Vec = np.zeros(n_gen)
@@ -497,6 +528,10 @@ class PowerFlowResults(ResultsTemplate):
         self.If_vsc[vsc_idx] = results.If_vsc
         self.It_vsc[vsc_idx] = results.It_vsc
         self.losses_vsc[vsc_idx] = results.losses_vsc
+        self.lcc_firing_angle[vsc_idx] = results.lcc_firing_angle
+        self.lcc_overlap_angle[vsc_idx] = results.lcc_overlap_angle
+        self.lcc_extinction_angle[vsc_idx] = results.lcc_extinction_angle
+        self.lcc_transformer_tap[vsc_idx] = results.lcc_transformer_tap
         self.loading_vsc[vsc_idx] = results.loading_vsc
 
     def get_report_dataframe(self, island_idx=0):
@@ -847,71 +882,53 @@ class PowerFlowResults(ResultsTemplate):
                                 ylabel='(MW)',
                                 units='(MW)')
 
-        elif result_type == ResultTypes.VscLosses:
-
-            return ResultsTable(data=self.losses_vsc,
-                                index=self.vsc_names,
-                                idx_device_type=DeviceType.VscDevice,
+        elif result_type in (ResultTypes.VscLosses, ResultTypes.LccLosses,
+                             ResultTypes.VscPowerFromPositive, ResultTypes.LccPowerFromPositive,
+                             ResultTypes.VscPowerFromNegative, ResultTypes.LccPowerFromNegative,
+                             ResultTypes.VscPdc, ResultTypes.LccPdc, ResultTypes.VscVdc, ResultTypes.LccVdc,
+                             ResultTypes.VscPowerTo, ResultTypes.LccPowerTo):
+            is_lcc: bool = result_type in (ResultTypes.LccLosses, ResultTypes.LccPowerFromPositive,
+                                            ResultTypes.LccPowerFromNegative, ResultTypes.LccPdc,
+                                            ResultTypes.LccVdc, ResultTypes.LccPowerTo)
+            selected: np.ndarray = self.converter_is_lcc.astype(bool) == is_lcc
+            unit: str = '(MW)'
+            if result_type in (ResultTypes.VscLosses, ResultTypes.LccLosses):
+                values: np.ndarray = self.losses_vsc
+            elif result_type in (ResultTypes.VscPowerFromPositive, ResultTypes.LccPowerFromPositive):
+                values = self.Pfp_vsc
+            elif result_type in (ResultTypes.VscPowerFromNegative, ResultTypes.LccPowerFromNegative):
+                values = self.Pfn_vsc
+            elif result_type in (ResultTypes.VscPdc, ResultTypes.LccPdc):
+                values = self.Pfp_vsc + self.Pfn_vsc
+            elif result_type in (ResultTypes.VscVdc, ResultTypes.LccVdc):
+                values = self.Vdc_vsc
+                unit = '(p.u.)'
+            else:
+                values = self.St_vsc.real
+            return ResultsTable(data=values[selected],
+                                index=self.vsc_names[selected],
+                                idx_device_type=DeviceType.LccDevice if is_lcc else DeviceType.VscDevice,
                                 columns=np.array([result_type.value]),
                                 cols_device_type=DeviceType.NoDevice,
                                 title=result_type.value,
-                                ylabel='(MW)',
-                                units='(MW)')
+                                ylabel=unit,
+                                units=unit)
 
-        elif result_type == ResultTypes.VscPowerFromPositive:
-
-            return ResultsTable(data=self.Pfp_vsc,
-                                index=self.vsc_names,
-                                idx_device_type=DeviceType.VscDevice,
-                                columns=np.array([result_type.value]),
-                                cols_device_type=DeviceType.NoDevice,
-                                title=result_type.value,
-                                ylabel='(MW)',
-                                units='(MW)')
-
-        elif result_type == ResultTypes.VscPowerFromNegative:
-
-            return ResultsTable(data=self.Pfn_vsc,
-                                index=self.vsc_names,
-                                idx_device_type=DeviceType.VscDevice,
-                                columns=np.array([result_type.value]),
-                                cols_device_type=DeviceType.NoDevice,
-                                title=result_type.value,
-                                ylabel='(MW)',
-                                units='(MW)')
-
-        elif result_type == ResultTypes.VscPdc:
-
-            return ResultsTable(data=self.Pfp_vsc + self.Pfn_vsc,
-                                index=self.vsc_names,
-                                idx_device_type=DeviceType.VscDevice,
-                                columns=np.array([result_type.value]),
-                                cols_device_type=DeviceType.NoDevice,
-                                title=result_type.value,
-                                ylabel='(MW)',
-                                units='(MW)')
-
-        elif result_type == ResultTypes.VscVdc:
-
-            return ResultsTable(data=self.Vdc_vsc,
-                                index=self.vsc_names,
-                                idx_device_type=DeviceType.VscDevice,
-                                columns=np.array([result_type.value]),
-                                cols_device_type=DeviceType.NoDevice,
-                                title=result_type.value,
-                                ylabel='(p.u.)',
-                                units='(p.u.)')
-
-        elif result_type == ResultTypes.VscPowerTo:
-
-            return ResultsTable(data=self.St_vsc.real,
-                                index=self.vsc_names,
-                                idx_device_type=DeviceType.VscDevice,
-                                columns=np.array([result_type.value]),
-                                cols_device_type=DeviceType.NoDevice,
-                                title=result_type.value,
-                                ylabel='(MW)',
-                                units='(MW)')
+        elif result_type in (ResultTypes.LccFiringAngle, ResultTypes.LccOverlapAngle,
+                             ResultTypes.LccExtinctionAngle, ResultTypes.LccTransformerTap):
+            selected: np.ndarray = self.converter_is_lcc.astype(bool)
+            if result_type == ResultTypes.LccFiringAngle:
+                values: np.ndarray = self.lcc_firing_angle
+            elif result_type == ResultTypes.LccOverlapAngle:
+                values = self.lcc_overlap_angle
+            elif result_type == ResultTypes.LccExtinctionAngle:
+                values = self.lcc_extinction_angle
+            else:
+                values = self.lcc_transformer_tap
+            unit: str = '(p.u.)' if result_type == ResultTypes.LccTransformerTap else '(deg)'
+            return ResultsTable(data=values[selected], index=self.vsc_names[selected],
+                                idx_device_type=DeviceType.LccDevice, columns=np.array([result_type.value]),
+                                cols_device_type=DeviceType.NoDevice, title=result_type.value, ylabel=unit, units=unit)
 
         elif result_type == ResultTypes.InterAreaExchange:
             index = [a + '->' for a in self.area_names]

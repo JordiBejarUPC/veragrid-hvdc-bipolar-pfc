@@ -5,18 +5,22 @@
 """Use exact model interfaces when a dynamic slot omits its port declarations."""
 from __future__ import annotations
 
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import build_dynamic_connection_map
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import DgsConnectionIssue, DgsDynamicConnectionMap
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import DgsDirectRootBuildResult, DgsRootBlockResult, DgsSlotSignalDirection, build_dgs_root_block_from_circuit, build_direct_root_elmcomp_block, parse_dgs_block_definitions_from_circuit
+
+
+
 from pathlib import Path
 
 import pytest
 
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_dynamic_connections import DgsConnectionIssue, DgsDynamicConnectionMap
-from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, BlkSig, BlkSlot, ElmComp, ElmDsl
-from VeraGridEngine.IO.dgs.dgs_to_blocks import (
-    DgsDirectRootBuildResult, DgsRootBlockResult, DgsSlotSignalDirection,
-    build_dgs_root_block_from_circuit, build_direct_root_elmcomp_block,
-    parse_dgs_block_definitions_from_circuit,
-)
+
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 
@@ -27,11 +31,11 @@ def source_with_empty_slots() -> DgsCircuit:
     :return: Complete source with no explicit slot interfaces.
     """
     source: DgsCircuit = DgsCircuit()
-    frame: BlkDef = BlkDef()
+    frame: dgs_dev.BlkDef = dgs_dev.BlkDef()
     frame.ID = 'frame'
     frame.loc_name = 'frame'
     source.blkdefs.append(frame)
-    root: ElmComp = ElmComp()
+    root: dgs_dev.ElmComp = dgs_dev.ElmComp()
     root.ID = 'root'
     root.loc_name = 'Example'
     root.typ_id = 'frame'
@@ -47,25 +51,25 @@ def source_with_empty_slots() -> DgsCircuit:
         ('target', list(('held', 'signal')), list(('result',)),
          list(('inc(held)=5', 'inc(signal)=6', 'result=held+signal'))),
     ):
-        definition: BlkDef = BlkDef()
+        definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
         definition.ID = identifier
         definition.loc_name = identifier
         definition.inputs = inputs
         definition.outputs = outputs
         definition.equations_raw = equations
         source.blkdefs.append(definition)
-        instance: ElmDsl = ElmDsl()
+        instance: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
         instance.ID = f'{identifier}_instance'
         instance.loc_name = identifier
         instance.typ_id = identifier
         instance.fold_id = root.ID
         source.elmdsls.append(instance)
-        slot: BlkSlot = BlkSlot()
+        slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
         slot.ID = f'{identifier}_slot'
         slot.loc_name = identifier
         slot.filtmod = 'ElmDsl*'
         source.blkslots.append(slot)
-    cable: BlkSig = BlkSig()
+    cable: dgs_dev.BlkSig = dgs_dev.BlkSig()
     cable.ID = 'wire'
     cable.pnodfrom = 'source_slot'
     cable.pnodto = 'target_slot'
@@ -128,7 +132,7 @@ def test_empty_output_interface_uses_the_selected_definition_output() -> None:
     :return: None.
     """
     source: DgsCircuit = source_with_empty_slots()
-    definition: BlkDef = next(block for block in source.blkdefs if block.ID == 'source')
+    definition: dgs_dev.BlkDef = next(block for block in source.blkdefs if block.ID == 'source')
     definition.outputs.insert(0, 'unused')
     definition.equations_raw.append('unused=1')
     source.blksigs[0].inodfrom = 1
@@ -163,7 +167,7 @@ def test_broken_cable_to_declared_input_is_diagnosed_and_not_held() -> None:
     """
     source: DgsCircuit = source_with_empty_slots()
     source.blksigs[0].pnodfrom = 'ghost'
-    connection_map: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    connection_map: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     assert any(diagnostic.issue == DgsConnectionIssue.MISSING_REFERENCE and 'wire' in diagnostic.source_ids
                for diagnostic in connection_map.diagnostics)
     assert connection_map.unresolved_inputs[('root', 'target_instance')] == ('signal',)
@@ -183,7 +187,7 @@ def test_broken_cable_scope_keeps_held_defaults(producer: str, ordinal: int) -> 
     source: DgsCircuit = source_with_empty_slots()
     source.blksigs[0].pnodfrom = producer
     source.blksigs[0].inodto = ordinal
-    connection_map: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    connection_map: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     assert ('root', 'target_instance') not in connection_map.unresolved_inputs
     consumer: Block = materialize(source).child_block_by_slot_id['target_slot']
     assert not consumer.in_vars
@@ -234,7 +238,7 @@ def test_held_setpoint_initialized_from_a_wired_input_reads_its_producer() -> No
     :return: None.
     """
     source: DgsCircuit = source_with_empty_slots()
-    target: BlkDef = next(definition for definition in source.blkdefs if definition.ID == 'target')
+    target: dgs_dev.BlkDef = next(definition for definition in source.blkdefs if definition.ID == 'target')
     target.equations_raw = list(('inc(held)=2*signal', 'inc(signal)=6', 'result=held+signal'))
     result: DgsDirectRootBuildResult = materialize(source)
     producer: Block = result.child_block_by_slot_id['source_slot']

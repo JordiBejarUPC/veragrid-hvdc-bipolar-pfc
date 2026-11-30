@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 import os
+import math
 import re
 import tempfile
 import zipfile
@@ -588,7 +589,10 @@ def save_psse_raw(circuit: MultiCircuit,
                                       topology_mode=options.psse_topology_mode,
                                       t_idx=options.t_idx,
                                       scn_idx=options.scn_idx)
-        logger += write_raw(file_name, raw_circuit, version=raw_version)
+        if logger.error_count() == 0:
+            logger += write_raw(file_name, raw_circuit, version=raw_version)
+        else:
+            pass
         return logger
 
 
@@ -624,7 +628,10 @@ def save_psse_rawx(circuit: MultiCircuit,
                                       topology_mode=options.psse_topology_mode,
                                       t_idx=options.t_idx,
                                       scn_idx=options.scn_idx)
-        logger += write_rawx(file_name, raw_circuit)
+        if logger.error_count() == 0:
+            logger += write_rawx(file_name, raw_circuit)
+        else:
+            pass
         return logger
 
 
@@ -668,7 +675,14 @@ def save_psse_batch_zip(circuit: MultiCircuit,
     """
     logger = Logger()
 
-    if not circuit.has_time_series:
+    if len(circuit.lcc_devices) > 0:
+        logger.add_error("PSS/E batch export of native LCC converters is not implemented; export would lose equipment")
+        return logger
+    elif (not math.isfinite(circuit.Sbase) or circuit.Sbase <= 0.0
+          or not math.isfinite(circuit.fBase) or circuit.fBase <= 0.0):
+        logger.add_error("PSS/E export requires a positive, finite system base and frequency")
+        return logger
+    elif not circuit.has_time_series:
         logger.add_error(msg="PSS/e batch export requires time-series data.")
         return logger
     else:
@@ -841,7 +855,7 @@ def save_dgs_batch_zip(circuit: MultiCircuit,
                 else:
                     pass
 
-                dgs = circuit_to_dgs(grid=circuit, t_idx=t_idx, scn_idx=scn_idx)
+                dgs = circuit_to_dgs(grid=circuit, t_idx=t_idx, scn_idx=scn_idx, convert_gen_to_elmgenstat=False, t=None)
                 dgs.write_dgs(path=temp_file_name)
 
                 time_label: str = str(circuit.time_profile[t_idx])
@@ -884,7 +898,7 @@ def save_dgs(circuit: MultiCircuit,
 
         # Forward the selected time index so the DGS writer exports either the
         # snapshot state or one explicit time-series point.
-        dgs = circuit_to_dgs(grid=circuit, t_idx=options.t_idx, scn_idx=options.scn_idx)
+        dgs = circuit_to_dgs(grid=circuit, t_idx=options.t_idx, scn_idx=options.scn_idx, convert_gen_to_elmgenstat=False, t=None)
         dgs.write_dgs(path=file_name)
         return logger
 

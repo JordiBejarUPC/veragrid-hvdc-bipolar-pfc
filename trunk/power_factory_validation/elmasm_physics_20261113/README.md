@@ -13,7 +13,7 @@ No physical circuit objects, new arrays or extra fields are stored in Generator 
 
 ## What changed and why
 
-`IO/dgs/dgs_objects.py` retains the optional native `slipset` field. `dgs_to_veragrid.py` recognizes the variable-resistance machine orientation and electrical dispatch instead of replacing it with a zero-power unsupported placeholder.
+`IO/dgs/devices/injections/elmasm.py` retains the optional native `slipset` field. `dgs_to_veragrid.py` recognizes the variable-resistance machine orientation and electrical dispatch instead of replacing it with a zero-power unsupported placeholder.
 
 Imported machines retain the existing `GeneratorType.Asynchronous`. No new generator type enum, numerical storage or solver guards are introduced. The prescribed slip and extra rotor resistance are represented by the native RMS block's initialization expressions; save/reopen preserves that block through the existing project format.
 

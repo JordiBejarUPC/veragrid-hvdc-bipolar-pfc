@@ -4,25 +4,28 @@
 # SPDX-License-Identifier: MPL-2.0
 """Independent detection, physical construction and exact-slot RMS assembly."""
 
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import build_dynamic_connection_map
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_variable_bindings import DgsVariableBindings
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import DgsDirectRootBuildResult, ElmCompInstanceEntry
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_block, build_dgs_elmsvs_block, build_dgs_elmsym_block, build_dgs_elmvsc_block, build_dgs_elmvscmono_block, build_dgs_regc_voltage_source_block
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_model_workflow import NativeDgsEquipmentKind, NativeDgsEquipmentPlan, assemble_native_dgs_model, construct_native_dgs_equipment, construct_protected_native_dgs_blocks, detect_native_dgs_equipment, equipment_signal_aliases
+
+
+
 import pytest
 
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Substation.bus import Bus
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, BlkSig, BlkSlot, ElmComp, ElmDsl, ElmGenstat, ElmSym, ElmSvs, ElmVsc, ElmVscmono
-from VeraGridEngine.IO.dgs.dgs_variable_bindings import DgsVariableBindings
-from VeraGridEngine.IO.dgs.dgs_to_blocks import DgsDirectRootBuildResult, ElmCompInstanceEntry
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import (
-    build_dgs_elmgenstat_block, build_dgs_elmvsc_block, build_dgs_elmvscmono_block,
-    build_dgs_elmsym_block, build_dgs_elmsvs_block, build_dgs_regc_voltage_source_block,
-)
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
-    NativeDgsEquipmentKind, NativeDgsEquipmentPlan,
-    assemble_native_dgs_model, construct_native_dgs_equipment,
-    construct_protected_native_dgs_blocks, detect_native_dgs_equipment, _equipment_signal_aliases,
-)
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
+
+
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.basic_structures import Logger
@@ -47,7 +50,7 @@ def _entry(slot_id: str, kind: str, inputs: list[str], outputs: list[str]) -> El
 
 
 def _source_for_native_assembly(direct: DgsDirectRootBuildResult,
-                                cables: tuple[BlkSig, ...] = tuple()) -> DgsCircuit:
+                                cables: tuple[dgs_dev.BlkSig, ...] = tuple()) -> DgsCircuit:
     """Supply the production source-map contract to hand-built physical fixtures.
 
     :param direct: Concrete controller variables and explicit slot contracts.
@@ -56,15 +59,15 @@ def _source_for_native_assembly(direct: DgsDirectRootBuildResult,
     """
     source: DgsCircuit = DgsCircuit()
     source.blksigs.extend(cables)
-    frame: BlkDef = BlkDef()
+    frame: dgs_dev.BlkDef = dgs_dev.BlkDef()
     frame.ID = 'frame'
     source.blkdefs.append(frame)
-    root: ElmComp = ElmComp()
+    root: dgs_dev.ElmComp = dgs_dev.ElmComp()
     root.ID, root.typ_id = 'root', frame.ID
     source.elmcomps.append(root)
     entry: ElmCompInstanceEntry
     for entry in direct.direct_entries:
-        slot: BlkSlot = BlkSlot()
+        slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
         slot.ID = str(entry.slot_id)
         slot.inputs, slot.outputs = entry.slot_inputs, entry.slot_outputs
         source.blkslots.append(slot)
@@ -73,37 +76,37 @@ def _source_for_native_assembly(direct: DgsDirectRootBuildResult,
         entry.element_id = element_id
         root.pelm.append(element_id)
         if entry.element_kind == 'ElmDsl':
-            definition: BlkDef = BlkDef()
+            definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
             definition.ID = slot.ID + '_definition'
             controller: Block = direct.child_block_by_slot_id[entry.slot_id]
             definition.inputs = list(variable.name for variable in controller.in_vars)
             definition.outputs = list(variable.name for variable in controller.out_vars)
             definition.equations_raw = list(name + '=0' for name in definition.outputs)
             source.blkdefs.append(definition)
-            instance: ElmDsl = ElmDsl()
+            instance: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
             instance.ID, instance.typ_id = element_id, definition.ID
             source.elmdsls.append(instance)
         elif entry.element_kind == 'ElmVscmono':
-            mono: ElmVscmono = ElmVscmono()
+            mono: dgs_dev.ElmVscmono = dgs_dev.ElmVscmono()
             mono.ID = element_id
             source.elmvscmonos.append(mono)
         elif entry.element_kind == 'ElmVsc':
-            bipolar: ElmVsc = ElmVsc()
+            bipolar: dgs_dev.ElmVsc = dgs_dev.ElmVsc()
             bipolar.ID = element_id
             source.elmvscs.append(bipolar)
         elif entry.element_kind == 'ElmSym':
-            machine: ElmSym = ElmSym()
+            machine: dgs_dev.ElmSym = dgs_dev.ElmSym()
             machine.ID = element_id
             source.elmsyms.append(machine)
         elif entry.element_kind == 'ElmSvs':
-            shunt: ElmSvs = ElmSvs()
+            shunt: dgs_dev.ElmSvs = dgs_dev.ElmSvs()
             shunt.ID = element_id
             source.elmsvss.append(shunt)
         else:
-            generator: ElmGenstat = ElmGenstat()
+            generator: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
             generator.ID = element_id
             source.elmgenstats.append(generator)
-    bindings: DgsVariableBindings = DgsVariableBindings(source.build_dynamic_connection_map(), VarFactory(), ('root',))
+    bindings: DgsVariableBindings = DgsVariableBindings(build_dynamic_connection_map(source), VarFactory(), ('root',))
     for entry in direct.direct_entries:
         child: Block | None = direct.child_block_by_slot_id.get(entry.slot_id, None)
         if child is not None:
@@ -200,7 +203,7 @@ def test_physical_construction_uses_host_bases() -> None:
     plan: NativeDgsEquipmentPlan = NativeDgsEquipmentPlan(
         NativeDgsEquipmentKind.StaticGenerator, _entry("equipment", "ElmGenstat", list(), list()))
     circuit: DgsCircuit = DgsCircuit()
-    source: ElmGenstat = ElmGenstat()
+    source: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     source.ID = "equipment"
     source.sgn = 50.0
     source.iSimModel = 1
@@ -274,6 +277,6 @@ def test_an_alias_never_replaces_a_label_the_equipment_declares() -> None:
                                               fixed_capacitor_count=1.0)
     ysvs: Var = next(variable for variable in equipment.out_vars if variable.name == "ysvs")
     voltage: Var = next(variable for variable in equipment.in_vars if variable.name == "Vm")
-    signals: dict[str, Var] = _equipment_signal_aliases(equipment)
+    signals: dict[str, Var] = equipment_signal_aliases(equipment)
     assert signals["ysvs"] is ysvs
     assert signals["u"] is voltage

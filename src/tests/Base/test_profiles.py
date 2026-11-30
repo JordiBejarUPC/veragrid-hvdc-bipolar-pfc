@@ -959,10 +959,10 @@ def test_loaded_vsc_profiles_match_snapshot_after_create_profiles() -> None:
     nc_base = gce.compile_numerical_circuit_at(circuit=grid, scn_idx=0, t_idx=None)
     nc_t0 = gce.compile_numerical_circuit_at(circuit=grid, scn_idx=0, t_idx=0)
 
-    assert np.array_equal(nc_base.vsc_data.control1_int, nc_t0.vsc_data.control1_int)
-    assert np.array_equal(nc_base.vsc_data.control2_int, nc_t0.vsc_data.control2_int)
-    assert np.allclose(nc_base.vsc_data.control1_val, nc_t0.vsc_data.control1_val)
-    assert np.allclose(nc_base.vsc_data.control2_val, nc_t0.vsc_data.control2_val)
+    assert np.array_equal(nc_base.converter_data.control1_int, nc_t0.converter_data.control1_int)
+    assert np.array_equal(nc_base.converter_data.control2_int, nc_t0.converter_data.control2_int)
+    assert np.allclose(nc_base.converter_data.control1_val, nc_t0.converter_data.control1_val)
+    assert np.allclose(nc_base.converter_data.control2_val, nc_t0.converter_data.control2_val)
 
     for vsc in grid.vsc_devices:
         assert vsc.control1_prof[0] == vsc.control1

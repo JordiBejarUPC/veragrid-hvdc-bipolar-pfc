@@ -452,13 +452,7 @@ class CachedHighsStage:
         :param values: Symbolic storage-variable matrix with time as its first axis.
         :return: Native column index per terminal storage state.
         """
-        exported_variables: List[pulp.LpVariable] = self._pulp_model.model.exported_variables()
-        id_to_column: Dict[int, int] = dict()
-        column_index: int
-        variable: pulp.LpVariable
-        for column_index, variable in enumerate(exported_variables):
-            id_to_column[variable.id] = column_index
-
+        num_cols: int = int(self._native_model.getNumCol())
         count: int = int(values.shape[1])
         columns: IntVec = np.full(count, -1, dtype=int)
         terminal_time: int = int(values.shape[0] - 1)
@@ -466,11 +460,11 @@ class CachedHighsStage:
         for storage_index in range(count):
             variable_object = values[terminal_time, storage_index]
             if isinstance(variable_object, pulp.LpVariable):
-                mapped_column: Union[int, None] = id_to_column.get(variable_object.id, None)
-                if mapped_column is None:
-                    raise RuntimeError("Cached HiGHS stage could not map a storage variable column.")
+                col_idx: int = int(variable_object.id)
+                if 0 <= col_idx < num_cols:
+                    columns[storage_index] = col_idx
                 else:
-                    columns[storage_index] = mapped_column
+                    raise RuntimeError("Cached HiGHS stage could not map a storage variable column.")
             else:
                 pass
         return columns
@@ -483,15 +477,11 @@ class CachedHighsStage:
         theta = self._symbolic_vars.future_cost_var
         theta_column: int = -1
         if isinstance(theta, pulp.LpVariable):
-            exported_variables: List[pulp.LpVariable] = self._pulp_model.model.exported_variables()
-            column_index: int
-            variable: pulp.LpVariable
-            for column_index, variable in enumerate(exported_variables):
-                if variable.id == theta.id:
-                    theta_column = column_index
-                    break
-                else:
-                    pass
+            col_idx: int = int(theta.id)
+            if 0 <= col_idx < int(self._native_model.getNumCol()):
+                theta_column = col_idx
+            else:
+                pass
         else:
             pass
         return theta_column

@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 from enum import Enum
+from functools import partial
 from typing import Dict, Union, Any
 from PySide6 import QtCore, QtGui, QtWidgets
 
@@ -774,23 +775,13 @@ class ConfigurationMain(ResultsMain):
 
             # maybe add the main function
             if plugin_info.main_fcn.function_ptr is not None:
-                """
-                Really hard core magic to avoid lambdas shadow each other due to late binding
-                
-                lambda e, func=func: func(self)
-                
-                explanation:
-                - e is a bool parameter that the QAction sends when triggered
-                - func=func is there for the lambda to force the usage of the value of func 
-                  during the iteration and not after the loop
-                - func(self) is then what I wanted to lambda in the first place                
-                """
+                # Bind this action to its plugin before the loop advances.
                 add_menu_entry(
                     menu=self.ui.menuplugins,
                     text=plugin_info.name,
                     icon_path=":/Icons/icons/plugin.png",
                     icon_pixmap=plugin_info.icon,
-                    function_ptr=lambda: self.launch_plugin(plugin_info.main_fcn)
+                    function_ptr=partial(self.launch_plugin, plugin_info.main_fcn)
                 )
 
             # maybe add the investments function

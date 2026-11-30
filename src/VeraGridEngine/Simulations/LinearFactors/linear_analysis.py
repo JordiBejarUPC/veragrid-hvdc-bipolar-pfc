@@ -24,7 +24,7 @@ from VeraGridEngine.Simulations.Derivatives.csc_derivatives import dSf_dV_csc
 from VeraGridEngine.Utils.Sparse.csc import dense_to_csc
 import VeraGridEngine.Utils.Sparse.csc2 as csc
 from VeraGridEngine.Utils.MIP.selected_interface import lpDot1D_changes
-from VeraGridEngine.enumerations import ContingencyOperationTypes, ConverterControlType, HvdcControlType
+from VeraGridEngine.enumerations import ContingencyOperationTypes, ConverterControlType, HvdcControlType, LccControlType
 from VeraGridEngine.Topology.topology import find_different_states
 
 if TYPE_CHECKING:
@@ -135,8 +135,8 @@ def make_jacobian_ptdf(Ybus: sp.csc_matrix,
     dSf_dVm, dSf_dVa = dSf_dV_csc(Yf.tocsc(), V, F, T)
 
     # compose the final AC-PTDF
-    dPf_dVa = csc.mat_to_scipy(dSf_dVa.real)[:, pvpq]
-    dPf_dVm = csc.mat_to_scipy(dSf_dVm.real)[:, pq]
+    dPf_dVa = csc.mat_to_scipy(csc.cx_csc_real(dSf_dVa))[:, pvpq]
+    dPf_dVm = csc.mat_to_scipy(csc.cx_csc_real(dSf_dVm))[:, pq]
     PTDF = sp.hstack((dPf_dVa, dPf_dVm)) * dx
 
     return PTDF
@@ -372,21 +372,28 @@ def make_acdc_ptdf(nc: NumericalCircuit,
         f = nc.passive_branch_data.F[k]
         t = nc.passive_branch_data.T[k]
 
-        if nc.bus_data.is_dc[f] and nc.bus_data.is_dc[t]:
+        if nc.active_branch_data.is_upfc[k] and nc.passive_branch_data.active[k] != 0:
+            # Active UPFC holds its scheduled power flow (zero PTDF sensitivity),
+            # while keeping a small coupling in A so bridge topologies stay nonsingular.
+            ys = 0.01
+            Af[k, f] = 0.0
+            Af[k, t] = 0.0
+        elif nc.bus_data.is_dc[f] and nc.bus_data.is_dc[t]:
             # this is a dc branch
             ys: float = float(nc.passive_branch_data.active[k]) / (nc.passive_branch_data.R[k] + 1e-20)
+            Af[k, f] = ys
+            Af[k, t] = -ys
 
         elif not nc.bus_data.is_dc[f] and not nc.bus_data.is_dc[t]:
             # AC branch: the DC susceptance includes the tap module, same as Bf
             m: float = float(nc.active_branch_data.tap_module[k])
             ys = float(nc.passive_branch_data.active[k]) / (nc.passive_branch_data.X[k] * m + 1e-20)
+            Af[k, f] = ys
+            Af[k, t] = -ys
 
         else:
             # this is an error
             raise AttributeError(f"The branch {k} is nether fully AC not fully DC :(")
-
-        Af[k, f] = ys
-        Af[k, t] = -ys
 
         A[f, f] += ys
         A[f, t] -= ys
@@ -396,16 +403,21 @@ def make_acdc_ptdf(nc: NumericalCircuit,
     # Fake impedances for converters.
     # Set-point devices get a small coupling that only keeps the AC-DC topology visible
     # In the NTC the free mode has to have a higher or equal NTC than the Pmode3
-    for k in range(nc.nvsc):
-        f = nc.vsc_data.F[k]
-        t = nc.vsc_data.T[k]
+    for k in range(nc.nconv):
+        f = nc.converter_data.F[k]
+        t = nc.converter_data.T[k]
 
         if (not converters_as_setpoint and
-                nc.vsc_data.control1_int[k] == ConverterControlType.Pdc_angle_droop.idx()):
+                nc.converter_data.control1_int[k] == ConverterControlType.Pdc_angle_droop.idx()):
             # P-MODE 3: The VSC behaves as a droop control
             # P = P0 + k * (theta_f - theta_t)
             # k is in MW/deg, we need it in p.u./rad
-            ys = nc.vsc_data.control1_val[k] * 57.295779513 / nc.Sbase
+            ys = nc.converter_data.control1_val[k] * 57.295779513 / nc.Sbase
+        elif (not converters_as_setpoint and
+              nc.converter_data.lcc_mode[k] != 0 and
+              nc.converter_data.lcc_control[k] == LccControlType.DcPowerAngleDroop.idx()):
+            # LCC angle droop behaves identically to VSC P-MODE 3 in linear PTDF
+            ys = nc.converter_data.control1_val[k] * 57.295779513 / nc.Sbase
         else:
             # Non-droop VSCs: small coupling to keep the AC-DC topology visible
             ys = 0.01
@@ -649,7 +661,7 @@ class LinearAnalysis:
         n_br = nc.nbr
         n_bus = nc.nbus
         n_hvdc = nc.hvdc_data.nelm
-        n_vsc = nc.vsc_data.nelm
+        n_vsc = nc.converter_data.nelm
 
         self.PTDF: Mat = np.zeros((n_br, n_bus))
         self.PTDF_by_island: List[Mat] = list()
@@ -681,7 +693,10 @@ class LinearAnalysis:
                 if len(indices.vd) == 1:
                     if len(indices.no_slack) > 0:
 
-                        if island.bus_data.is_dc.any():
+                        has_upfc: bool = bool(np.any(
+                            island.active_branch_data.is_upfc & (island.passive_branch_data.active != 0)
+                        ))
+                        if island.bus_data.is_dc.any() or has_upfc:
                             ptdf_island = make_acdc_ptdf(
                                 nc=island,
                                 logger=self.logger,
@@ -763,8 +778,8 @@ class LinearAnalysis:
         # compute the VSC PTDF (HVDC lines, Buses)
         # A_vsc = lil_matrix((n_bus, n_vsc))
         for k in range(n_vsc):
-            f = nc.vsc_data.F[k]
-            t = nc.vsc_data.T[k]
+            f = nc.converter_data.F[k]
+            t = nc.converter_data.T[k]
             # A_vsc[f, k] = -1  # subtracts power at the "from" side
             # A_vsc[t, k] = 1  # injects power at the "to" side
             self.VscDF[:, k] = self.PTDF[:, t] - self.PTDF[:, f]

@@ -1,4 +1,9 @@
 """Exercise the native PWM current-controller electrical contract in an AC/DC network."""
+
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import build_dgs_elmvscmono_block
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_vsc_current_controller import add_native_vsc_current_controller
+
+
 from pathlib import Path
 from typing import Any
 
@@ -13,8 +18,8 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.enumerations import DynamicSimulationMode, RmsInitializationMethod
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType as Ref
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmvscmono_block
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_vsc_current_controller import add_native_vsc_current_controller
+
+
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions

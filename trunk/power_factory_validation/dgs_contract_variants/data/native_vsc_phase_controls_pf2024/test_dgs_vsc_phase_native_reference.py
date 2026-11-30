@@ -1,9 +1,13 @@
 """Native VSC phase-control reference check kept in the lab: its oracle carries IP-restricted project data."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 import hashlib
 import json
 from pathlib import Path
 
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 
 DATA = Path(__file__).resolve().parent
 

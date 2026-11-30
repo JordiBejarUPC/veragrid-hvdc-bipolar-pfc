@@ -77,6 +77,7 @@ def test_spectrum_database_edit_and_project_roundtrip(qt_app: QtWidgets.QApplica
     assert restored.loads[0].harmonic_spectrum is restored.harmonic_spectra[0]
     assert restored.harmonic_spectra[0].entries == '5,0.2,30;7,0.1,-90'
     gui.circuit = restored
+    gui.ui.harmonics_use_spectra_checkBox.setChecked(True)
     gui.harmonics_3ph_action.trigger()
     wait_for_simulation(gui, qt_app, SimulationTypes.Harmonics3phase_run, 60.0)
     _, results = gui.session.get_driver_results(SimulationTypes.Harmonics3phase_run)

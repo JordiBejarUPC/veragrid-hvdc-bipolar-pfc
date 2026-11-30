@@ -4,22 +4,22 @@
 # SPDX-License-Identifier: MPL-2.0
 """Regression coverage against untouched native PowerFactory 2024 exports."""
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import DgsExpressionParser
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import DynamicModelImport, convert_and_add_dgs_dynamic_templates_to_circuit, get_unsupported_dgs_vsc_options
+
+
+
 from pathlib import Path
 
 import pytest
 
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmComp, ElmGenstat, BlkDef, ElmDsl, ElmVsc, ElmVscmono
-from VeraGridEngine.IO.dgs.dgs_to_blocks import (
-    DgsExpressionParser,
-)
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
-    convert_and_add_dgs_dynamic_templates_to_circuit,
-    DynamicModelImport,
-    get_unsupported_dgs_vsc_options,
-)
+
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DeviceType, DynamicSimulationMode
@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[4]
 DATA = ROOT / 'src/tests/data/grids/DGS'
 
 
-@pytest.mark.parametrize('kind', [ElmVsc, ElmVscmono])
+@pytest.mark.parametrize('kind', [dgs_dev.ElmVsc, dgs_dev.ElmVscmono])
 def test_legacy_vsc_missing_selectors_remain_unknown(kind):
     value = kind.parse_line('1;VSC', {'FID': 0, 'loc_name': 1})
     assert value.i_ctrl is None and value.i_mod is None and value.iVIsource is None
@@ -37,14 +37,14 @@ def test_legacy_vsc_missing_selectors_remain_unknown(kind):
 
 
 def test_scalar_and_vector_symbol_fields_preserve_order_and_declared_size():
-    scalar = BlkDef.parse_line('1;u;y;x;a,b;z', {
+    scalar = dgs_dev.BlkDef.parse_line('1;u;y;x;a,b;z', {
         'FID': 0, 'cInput': 1, 'cOutput': 2, 'cStates': 3, 'cParams': 4, 'cIntern': 5})
-    vector = BlkDef.parse_line('1;u;y;x;2;a;b;ignored;z', {
+    vector = dgs_dev.BlkDef.parse_line('1;u;y;x;2;a;b;ignored;z', {
         'FID': 0, 'cInput:0': 1, 'cOutput:0': 2, 'cStates:0': 3,
         'cParams:SIZEROW': 4, 'cParams:0': 5, 'cParams:1': 6, 'cParams:2': 7, 'cIntern:0': 8})
     assert (scalar.inputs, scalar.outputs, scalar.states, scalar.params, scalar.internals) == (
         vector.inputs, vector.outputs, vector.states, vector.params, vector.internals)
-    legacy = ElmDsl.parse_line('1;a,b;2;3;4', {
+    legacy = dgs_dev.ElmDsl.parse_line('1;a,b;2;3;4', {
         'FID': 0, 'parameterNames': 1, 'params:SIZEROW': 2, 'params:0': 3, 'params:1': 4})
     assert legacy.get_parameter_map() == {'a': 3., 'b': 4.}
 
@@ -88,11 +88,11 @@ def test_explicit_unsupported_vsc_option_prevents_physical_runtime_assignment(fi
 def test_elmgenstat_native_model_selection_preserves_ownership(selected_root, outserv, expected):
     """Keep the incoming native workflow's class import and source selection."""
 
-    source = ElmGenstat()
+    source = dgs_dev.ElmGenstat()
     source.ID = 'static-generator'
     source.c_pmod = selected_root
     source.outserv = outserv
-    root = ElmComp()
+    root = dgs_dev.ElmComp()
     root.ID = 'selected'
     root.outserv = 0
     circuit = DgsCircuit()

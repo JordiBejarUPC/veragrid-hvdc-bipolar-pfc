@@ -15,7 +15,7 @@ from enum import EnumMeta
 from VeraGrid.Gui.gui_functions import (BoolCheckboxDelegate, IntDelegate, ComboDelegate, TextDelegate, FloatDelegate,
                                         ColorPickerDelegate,
                                         ComplexDelegate, LineLocationsDelegate, DateTimeDelegate)
-from VeraGrid.Gui.Icons.icon_associations import device_type_icons
+from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT
 from VeraGrid.Gui.wrappable_table_model import WrappableTableModel
 from VeraGridEngine.Devices import Bus, ContingencyGroup, RemedialActionGroup
 from VeraGridEngine.Devices.Events.remedial_action_group import get_allowed_property_types_for_device
@@ -633,6 +633,9 @@ class ObjectsModel(WrappableTableModel):
                         DeviceType.HVDCLineDevice,
                         DeviceType.VscDevice,
                         DeviceType.UpfcDevice,
+                        DeviceType.TcscDevice,
+                        DeviceType.SsscDevice,
+                        DeviceType.IpfcDevice,
                         DeviceType.SeriesReactanceDevice,
                         DeviceType.SwitchDevice,
                     ]
@@ -644,6 +647,8 @@ class ObjectsModel(WrappableTableModel):
                         DeviceType.StaticGeneratorDevice,
                         DeviceType.ShuntDevice,
                         DeviceType.ControllableShuntDevice,
+                        DeviceType.StatcomDevice,
+                        DeviceType.SynchronousCompensatorDevice,
                         DeviceType.CurrentInjectionDevice,
                     ])
 
@@ -992,7 +997,7 @@ class ObjectsModel(WrappableTableModel):
                         else:
                             device_type: DeviceType = DeviceType.NoDevice
 
-                    icon_path: str | None = device_type_icons.get(device_type.value, None)
+                    icon_path: str | None = DEV_ICONS_DICT.get(device_type, None)
 
                     if icon_path is not None:
                         return QtGui.QIcon(icon_path)

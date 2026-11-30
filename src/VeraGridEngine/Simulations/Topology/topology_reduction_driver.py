@@ -9,7 +9,6 @@ from scipy.sparse import lil_matrix, csc_matrix
 from typing import List, Sequence
 
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Devices.Branches.branch import Branch, BranchType
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.types import BRANCH_TYPES
 from VeraGridEngine.enumerations import DeviceType, SimulationTypes
@@ -30,40 +29,11 @@ def get_branches_of_bus(B, j):
     return [B.indices[k] for k in range(B.indptr[j], B.indptr[j + 1])]
 
 
-def _get_branch_type(branch: BRANCH_TYPES) -> BranchType:
-    """
-    Resolve the BranchType corresponding to a branch device.
-
-    :param branch: Branch device instance
-    :return: Matching BranchType enum member
-    """
-    if isinstance(branch, Branch):
-        return branch.branch_type
-    elif branch.device_type == DeviceType.LineDevice:
-        return BranchType.Line
-    elif branch.device_type == DeviceType.Transformer2WDevice:
-        return BranchType.Transformer
-    elif branch.device_type == DeviceType.SwitchDevice:
-        return BranchType.Switch
-    elif branch.device_type == DeviceType.DCLineDevice or branch.device_type == DeviceType.HVDCLineDevice:
-        return BranchType.DCLine
-    elif branch.device_type == DeviceType.VscDevice:
-        return BranchType.VSC
-    elif branch.device_type == DeviceType.UpfcDevice:
-        return BranchType.UPFC
-    elif branch.device_type == DeviceType.SeriesReactanceDevice:
-        return BranchType.Reactance
-    elif branch.device_type == DeviceType.WindingDevice:
-        return BranchType.Winding
-    else:
-        return BranchType.Branch
-
-
 def select_branches_to_reduce(
     circuit: MultiCircuit,
     rx_criteria: bool = True,
     rx_threshold: float = 1e-5,
-    selected_types: BranchType | Sequence[BranchType] | set[BranchType] = BranchType.Branch,
+    selected_types: DeviceType | Sequence[DeviceType] | set[DeviceType] = DeviceType.LineDevice,
 ) -> list[int]:
     """
     Find branches eligible for topology reduction.
@@ -71,25 +41,24 @@ def select_branches_to_reduce(
     :param circuit: Circuit to inspect
     :param rx_criteria: Use the R + X threshold to select branches
     :param rx_threshold: Maximum R + X threshold
-    :param selected_types: BranchType or collection of BranchType values to select
+    :param selected_types: DeviceType or collection of DeviceType values to select
     :return: List of branch indices to remove
     """
     branches_to_remove_idx: list[int] = list()
     branches: list[BRANCH_TYPES] = circuit.get_branches()
-    allowed_types: set[BranchType] = (
-        {selected_types} if isinstance(selected_types, BranchType) else set(selected_types)
+    allowed_types: set[DeviceType] = (
+        {selected_types} if isinstance(selected_types, DeviceType) else set(selected_types)
     )
-    impedance_types: tuple[BranchType, ...] = (
-        BranchType.Branch,
-        BranchType.Line,
-        BranchType.Transformer,
-        BranchType.Reactance,
-        BranchType.Winding,
+    impedance_types: tuple[DeviceType, ...] = (
+        DeviceType.LineDevice,
+        DeviceType.Transformer2WDevice,
+        DeviceType.SeriesReactanceDevice,
+        DeviceType.WindingDevice,
     )
 
     for i in range(len(branches)):
         branch: BRANCH_TYPES = branches[i]
-        branch_type: BranchType = _get_branch_type(branch)
+        branch_type: DeviceType = branch.device_type
 
         # Check if this branch is of the selected type
         if branch_type in allowed_types:
@@ -285,7 +254,7 @@ class TopologyReductionOptions:
         "selected_type",
     )
 
-    def __init__(self, rx_criteria=False, rx_threshold=1e-5, selected_types=BranchType.Branch):
+    def __init__(self, rx_criteria=False, rx_threshold=1e-5, selected_types=DeviceType.LineDevice):
         """
         Topology reduction options
         :param rx_criteria:

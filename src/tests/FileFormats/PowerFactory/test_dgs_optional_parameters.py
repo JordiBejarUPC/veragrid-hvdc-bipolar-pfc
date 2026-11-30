@@ -1,4 +1,11 @@
 """Missing source fields remain unknown; inactive model branches need no data."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import ElmCompInstanceEntry
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_load import build_dgs_load_template
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_model_workflow import NativeDgsEquipmentKind, NativeDgsEquipmentPlan, construct_native_dgs_equipment
+
+
 import csv
 import io
 from pathlib import Path
@@ -7,16 +14,14 @@ import pytest
 
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Injections.generator import Generator
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat, ElmLod, ElmVsc, ElmVscmono, TypLod
-from VeraGridEngine.IO.dgs.dgs_to_blocks import ElmCompInstanceEntry
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DynamicSimulationMode
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_load import build_dgs_load_template
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
-    NativeDgsEquipmentKind, NativeDgsEquipmentPlan, construct_native_dgs_equipment,
-)
+
+
 
 LOAD_FIELDS = ('lodst','loddy','i_nln','t1','tpf','tqf','tpu','tqu','kpf','kqf','udmin','udmax')
 VSC_FIELDS = ('vsctype','i_ctrl','i_mod','iVIsource','iVacMax','phisetp')
@@ -38,11 +43,11 @@ def _vsc_values(source):
 def test_missing_load_fields_are_never_fabricated_zero(field,representation):
     header = {'FID':0} if representation=='absent' else {'FID':0,field:1}
     row = '1' if representation in ('absent','truncated') else '1;'+('*' if representation=='star' else '')
-    source = TypLod.parse_line(row,header)
+    source = dgs_dev.TypLod.parse_line(row,header)
     assert _load_values(source)[field] is None
 
 
-@pytest.mark.parametrize('kind',(ElmVsc,ElmVscmono))
+@pytest.mark.parametrize('kind',(dgs_dev.ElmVsc,dgs_dev.ElmVscmono))
 @pytest.mark.parametrize('field',VSC_FIELDS)
 @pytest.mark.parametrize('raw',('', '*', '0'))
 def test_optional_vsc_fields_distinguish_unknown_from_explicit_zero(kind,field,raw):
@@ -52,7 +57,7 @@ def test_optional_vsc_fields_distinguish_unknown_from_explicit_zero(kind,field,r
 
 
 def _load_settings(mode=1,tau=.1):
-    source = TypLod()
+    source = dgs_dev.TypLod()
     source.lodst=0.;source.i_nln=mode;source.t1=tau
     source.kpu=1.3;source.kqu=2.7
     source.kpf=source.kqf=0.
@@ -62,7 +67,7 @@ def _load_settings(mode=1,tau=.1):
 
 
 def _load_response(typ,voltage=.9):
-    source = ElmLod();source.phtech="3PH-'D'"
+    source = dgs_dev.ElmLod();source.phtech="3PH-'D'"
     block = build_dgs_load_template(VarFactory(),source,typ,50.).block
     values = {variable.uid:1. for variable in block.event_dict}
     values.update({variable.uid:voltage if variable.name=='Vm' else 0. for variable in block.in_vars})
@@ -75,7 +80,7 @@ def _load_response(typ,voltage=.9):
 
 @pytest.mark.parametrize('raw',('', '*'))
 def test_absent_static_dynamic_share_keeps_the_documented_impedance_fallback(raw):
-    typ = TypLod.parse_line('1;'+raw,{'FID':0,'lodst':1})
+    typ = dgs_dev.TypLod.parse_line('1;'+raw,{'FID':0,'lodst':1})
     values,block = _load_response(typ)
     assert values == pytest.approx([.9**2,.9**2])
     assert not block.state_vars
@@ -136,7 +141,7 @@ def test_missing_dynamic_selector_is_not_interpreted_as_mode_zero():
 
 
 def _genstat(delay_flag,time_constant,external=False):
-    source = ElmGenstat();source.ID='generator';source.sgn=25.;source.ngnum=1
+    source = dgs_dev.ElmGenstat();source.ID='generator';source.sgn=25.;source.ngnum=1
     source.iSimModel=1;source.iDelay=delay_flag;source.Tdelay=time_constant
     circuit = DgsCircuit();circuit.elmgenstats.append(source)
     entry = ElmCompInstanceEntry('slot','generator',source.ID,'generator','ElmGenstat',0,None,None,
@@ -223,7 +228,7 @@ def test_blank_static_share_uses_the_same_logged_fallback_as_an_absent_column(tm
 
 @pytest.mark.parametrize('raw',('', '*', '0'))
 def test_optional_genstat_solved_outputs_do_not_fabricate_a_zero_operating_point(raw):
-    source = ElmGenstat.parse_line('generator;12;5;'+raw+';'+raw,
+    source = dgs_dev.ElmGenstat.parse_line('generator;12;5;'+raw+';'+raw,
         {'FID':0,'pgini':1,'qgini':2,'m:P:bus1':3,'m:Q:bus1':4})
     assert source.pgini==12. and source.qgini==5.
     if raw=='0':

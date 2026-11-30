@@ -1,4 +1,10 @@
 """Native two-level rectangular modulation changes physical voltage gain."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import build_dgs_elmvsc_two_level_block, build_dgs_elmvscmono_block
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_vsc_interfaces import get_native_vsc_modulation_factor
+
+
 import hashlib
 import json
 import math
@@ -6,13 +12,11 @@ from pathlib import Path
 
 import pytest
 
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmVsc, PowerFactoryVscType
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import (
-    build_dgs_elmvsc_two_level_block, build_dgs_elmvscmono_block,
-)
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_vsc_interfaces import get_native_vsc_modulation_factor
+
+
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DynamicSimulationMode
 from tests.FileFormats.PowerFactory.dgs_export_rows import read_rows_by_path
@@ -53,12 +57,12 @@ def test_native_rectangular_startup_commands_confirm_documented_voltage_gain():
 
 @pytest.mark.parametrize('kind', [0, 1, 2])
 def test_modulation_selection_is_topology_specific(kind):
-    source = ElmVsc()
+    source = dgs_dev.ElmVsc()
     source.vsctype, source.i_mod = kind, 1
-    expected = math.sqrt(6.)/math.pi if kind == int(PowerFactoryVscType.TwoLevel) else math.sqrt(3./8.)
+    expected = math.sqrt(6.)/math.pi if kind == int(dgs_dev.PowerFactoryVscType.TwoLevel) else math.sqrt(3./8.)
     assert get_native_vsc_modulation_factor(source) == pytest.approx(expected)
     source.i_mod = 2
-    assert (get_native_vsc_modulation_factor(source) is None) is (kind == int(PowerFactoryVscType.TwoLevel))
+    assert (get_native_vsc_modulation_factor(source) is None) is (kind == int(dgs_dev.PowerFactoryVscType.TwoLevel))
 
 
 @pytest.mark.parametrize('monopolar', [False, True])

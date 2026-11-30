@@ -1,4 +1,8 @@
 """Native ElmSind reactor impedance and disturbed RMS trajectory parity."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 import hashlib
 import json
 import math
@@ -10,7 +14,7 @@ import pytest
 
 import VeraGridEngine.api as gce
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.enumerations import DynamicSimulationMode
 from tests.FileFormats.PowerFactory.dgs_load_fault_run import run

@@ -5,6 +5,7 @@ import pytest
 import VeraGridEngine.api as vge
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+from VeraGridEngine.Utils.Sparse.csc2 import csc_todense
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_basic_formulation_3ph import (
     PfBasicFormulation3Ph, expand3ph, expandVoltage3ph)
 from tests.ThreePhasePowerFlow.test_3ph_common_mode import floating_grid, weak_passive_grid
@@ -61,7 +62,7 @@ def check_analytic_derivatives(problem: AnalyticOnlyFormulation) -> None:
     point[n_angle:n_voltage] *= 1.0 + random.uniform(-0.025, 0.025, n_voltage - n_angle)
     point[n_voltage:] += 0.02
     problem.update(point, update_controls=False)
-    analytic: np.ndarray = problem.Jacobian(autodiff=False).toarray()
+    analytic: np.ndarray = csc_todense(problem.Jacobian(autodiff=False))
     # Diagnostic residual evaluation must not replace the accepted floating
     # neutral state used by post-processing and subsequent solver iterations.
     floating_power: np.ndarray = problem.Un_floating_power.copy()

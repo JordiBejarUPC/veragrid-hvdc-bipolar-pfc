@@ -1,5 +1,9 @@
 """Validate native PowerFactory ElmDcibi exports and terminal-current mapping."""
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 import hashlib
 import json
 from pathlib import Path
@@ -9,7 +13,7 @@ import pytest
 
 import VeraGridEngine.api as gce
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 
 

@@ -5,6 +5,10 @@ machine state counts and actual applied event values are retained. Native
 export provenance remains separate from local simulation success.
 """
 from __future__ import annotations
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 import argparse
 import csv
 import hashlib
@@ -17,7 +21,7 @@ import traceback
 import numpy as np
 import VeraGridEngine.api as gce
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup

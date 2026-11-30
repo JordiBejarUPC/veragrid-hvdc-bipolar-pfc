@@ -9,11 +9,12 @@ import numpy as np
 import cv2
 
 from PySide6 import QtCore
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QFont, QIcon, QImage
 from PySide6.QtWidgets import (QListView, QTableView, QVBoxLayout, QFrame, QSplitter, QAbstractItemView,
                                QGraphicsItem, QToolBox, QComboBox, QDialog, QLabel, QGraphicsView, QMenu,
-                               QSlider, QPushButton, QWidget)
+                               QSlider, QPushButton, QWidget, QStyledItemDelegate, QStyleOptionViewItem,
+                               QStyleOptionComboBox, QStyle)
 
 from VeraGrid.Gui.Diagrams.generic_graphics import GenericDiagramWidget
 from VeraGrid.Gui.Diagrams.diagram_colouring import DiagramColouring
@@ -148,6 +149,26 @@ def qimage_to_cv(qimage: QImage, logger: Logger, force_disk=False) -> np.ndarray
                 return opencv_image
 
 
+class ResultsIconDelegate(QStyledItemDelegate):
+    """Hide the current label while leaving popup entries unchanged."""
+
+    __slots__ = ()
+
+    def initStyleOption(self, option: QStyleOptionViewItem, index: QtCore.QModelIndex) -> None:
+        """Prepare the selected icon or a complete dropdown entry.
+
+        :param option: Drawing options identifying the combo or popup.
+        :param index: Selected model item.
+        :return: None.
+        """
+        QStyledItemDelegate.initStyleOption(self, option, index)
+        # Only the closed combo uses itself as the delegate's drawing widget.
+        if option.widget is self.parent():
+            option.text = ''
+        else:
+            pass
+
+
 class BaseDiagramWidget(QSplitter, DiagramColouring):
     """
     Common diagram widget to host common functions
@@ -244,6 +265,16 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
         # The same results controls are laid out in each editable diagram form.
         self.time_frame: QFrame = self.ui.time_frame
         self.results_combo: QComboBox = self.ui.results_combo
+        self.results_combo.setItemDelegate(ResultsIconDelegate(self.results_combo))
+        self.results_combo.setLabelDrawingMode(QComboBox.LabelDrawingMode.UseDelegate)
+        self.results_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        combo_option: QStyleOptionComboBox = QStyleOptionComboBox()
+        self.results_combo.initStyleOption(combo_option)
+        icon_size: QSize = self.results_combo.iconSize()
+        combo_size: QSize = self.results_combo.style().sizeFromContents(
+            QStyle.ContentsType.CT_ComboBox, combo_option, QSize(icon_size.width() + 8, icon_size.height()),
+            self.results_combo)
+        self.results_combo.setFixedWidth(combo_size.width())
         if isinstance(self.gui, QWidget):
             results_font: QFont = self.gui.font()
         else:
@@ -1265,7 +1296,8 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
                        min_bus_width=20,
                        max_bus_width=20,
                        cmap: palettes.Colormaps = None,
-                       is_three_phase: bool = False):
+                       is_three_phase: bool = False,
+                       vsc_Pfn: Vec | None = None):
         """
 
         :param Sbus:

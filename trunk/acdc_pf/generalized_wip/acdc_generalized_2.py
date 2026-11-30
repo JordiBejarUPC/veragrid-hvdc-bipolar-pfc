@@ -19,11 +19,11 @@ islands = main_nc.split_into_islands(
     consider_hvdc_as_island_links=True,
 )
 
-print(f"Base: nbus {main_nc.nbus}, nbr: {main_nc.nbr}, nvsc: {main_nc.nvsc}, nhvdc: {main_nc.nhvdc}")
+print(f"Base: nbus {main_nc.nbus}, nbr: {main_nc.nbr}, nvsc: {main_nc.nconv}, nhvdc: {main_nc.nhvdc}")
 
 for i, island in enumerate(islands):
     _, is_dc_str = island.is_dc()
-    print(f"island {i} is {is_dc_str}: nbus {island.nbus}, nbr: {island.nbr}, nvsc: {island.nvsc}, nhvdc: {island.nhvdc}")
+    print(f"island {i} is {is_dc_str}: nbus {island.nbus}, nbr: {island.nbr}, nvsc: {island.nconv}, nhvdc: {island.nhvdc}")
 
     indices = GeneralizedSimulationIndices(island)
 

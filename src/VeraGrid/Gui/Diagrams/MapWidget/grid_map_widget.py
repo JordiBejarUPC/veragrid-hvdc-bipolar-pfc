@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (QGraphicsItem, QMessageBox, QDialog, QVBoxLayout,
                                QToolBar, QToolButton, QComboBox)
 from collections.abc import Callable
 from PySide6.QtCore import (Qt, QMimeData, QIODevice, QByteArray, QDataStream, QModelIndex, QRunnable, QThreadPool,
-                            QCoreApplication, QSignalBlocker)
+                            QCoreApplication, QSignalBlocker, QEventLoop, QRect)
 from PySide6.QtGui import (QAction, QFont, QIcon, QPixmap, QImage, QStandardItemModel, QStandardItem, QColor, QDropEvent,
                            QWheelEvent, QPainter, QPainterPath, QKeySequence, QShortcut)
 
@@ -81,6 +81,17 @@ from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
 from VeraGrid.Gui.Diagrams.MapSettings.map_settings_window import MapSettingsWindow, MapSizePreset
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.openfreemap import OpenFreeMapTiles
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapLayer
+from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_import_worker import PowerImportWorker
+from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_import_dialog import PowerImportDialog, PowerAreaSelector
+from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_to_circuit import ConnectionAggressiveness
+from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_circuit_enrichment import apply_power_line_catalogue, infer_power_transformers
+from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_import_reconcile import PowerImportPlan, reconcile_power_import
+from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType
+from VeraGridEngine.Devices.Branches.sequence_line_type import SequenceLineType
+from VeraGridEngine.Devices.Branches.underground_line_type import UndergroundLineType
+from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_circuit_enrichment import (BusPosition, IslandConnection,
+    active_topology, find_island_connections, repair_snapshot, add_island_connections)
+from VeraGridEngine.IO.file_system import tiles_path
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
 from VeraGrid.Gui.Diagrams.MapWidget.ui_grid_map_widget import Ui_GridMapWidget
 from VeraGrid.Gui.messages import error_msg, yes_no_question, warning_msg
@@ -308,6 +319,11 @@ class GridMapWidget(BaseDiagramWidget):
         else:
             pass
         self._device_sizes_ready: bool = False
+        self._power_import_worker: PowerImportWorker | None = None
+        self._power_import_circuit: MultiCircuit | None = None
+        self._power_import_diagram: MapDiagram | None = None
+        self._power_import_log: Logger | None = None
+        self._power_repair_options: tuple[float, bool, bool, OverheadLineType | SequenceLineType | UndergroundLineType | None] | None = None
         self._last_branch_width: float | None = None
         self._last_arrow_width: float | None = None
         self._last_substation_width: float | None = None
@@ -365,6 +381,7 @@ class GridMapWidget(BaseDiagramWidget):
         self.ui.action_zoom_out.triggered.connect(self.zoom_out)
         self.ui.action_center.triggered.connect(self.center_view)
         self.ui.action_color.triggered.connect(self.color_substations_by)
+        self.ui.action_color_lines.triggered.connect(self.color_lines_by_voltage)
         self.ui.action_consolidate.triggered.connect(self.consolidate_map_coordinates)
         self.ui.action_reset.triggered.connect(self.reset_map_coordinates)
         self.ui.action_picture.triggered.connect(self.show_picture_settings)
@@ -422,8 +439,356 @@ class GridMapWidget(BaseDiagramWidget):
         """
         gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"),
                           icon_path=":/Icons/icons/schematic.png", function_ptr=self.new_schematic_from_selection)
+        gf.add_menu_entry(menu=menu, text=self.tr("Import OSM power infrastructure"),
+                          icon_path=":/Icons/icons/import_osm_power.png", function_ptr=self.import_osm_power)
+        if self._power_import_log is not None:
+            gf.add_menu_entry(menu=menu, text=self.tr("Show OSM import log"),
+                              icon_path=":/Icons/icons/import_osm_power.png", function_ptr=self.show_power_import_log)
+        else:
+            pass
         gf.add_menu_entry(menu=menu, text=self.tr("Delete selected"), icon_path=":/Icons/icons/delete_schematic.png",
                           function_ptr=self.delete_selected_from_context)
+
+    def connect_islands(self, maximum: float, include_inactive: bool, include_links: bool,
+                        template: OverheadLineType | SequenceLineType | UndergroundLineType | None, logger: Logger) -> None:
+        """Repair snapshot data and connect nearby geographic islands.
+
+        :param maximum: Maximum connection distance in kilometres.
+        :param include_inactive: Include inactive equipment in topology.
+        :param include_links: Treat controllable links as connections.
+        :param template: Optional line catalogue entry.
+        :param logger: Receives repairs and warnings.
+        :return: None.
+        """
+        circuit: MultiCircuit = self.circuit
+        diagram: MapDiagram = self.diagram
+        existing_levels: set[str] = {level.idtag for level in circuit.voltage_levels}
+        added: list[Line | DcLine] = list()
+        try:
+            repair_snapshot(circuit, include_inactive, logger)
+            positions: list[BusPosition] = list()
+            for bus in circuit.buses:
+                if bus.substation is not None and not bus.internal:
+                    location = diagram.query_point(bus.substation)
+                    if isinstance(location, MapLocation):
+                        positions.append(BusPosition(bus, location.latitude, location.longitude))
+                    elif (math.isfinite(bus.substation.latitude) and math.isfinite(bus.substation.longitude)
+                          and (bus.substation.latitude != 0.0 or bus.substation.longitude != 0.0)):
+                        positions.append(BusPosition(bus, bus.substation.latitude, bus.substation.longitude))
+                    else:
+                        logger.add_warning('Bus has no mapped geographic position', device=bus.name)
+                else:
+                    pass
+            connections: list[IslandConnection] = find_island_connections(circuit, positions, maximum,
+                                                                           include_inactive, logger, template,
+                                                                           include_controllable_links=include_links)
+            added = add_island_connections(circuit, connections, template, logger)
+            actual = active_topology(circuit, include_inactive, include_links)
+            remaining: int = len({actual[bus.idtag] for bus in circuit.buses if include_inactive or bus.active})
+            logger.add_info('Components after creating connections', value=remaining)
+            logger.add_warning('New lines and transformers are inactive and need electrical review')
+        except Exception as error:
+            logger.add_error('Island connection or repair failed', value=str(error))
+        try:
+            # Draw only new objects and retain all existing diagram coordinates.
+            for line in added:
+                for bus in (line.bus_from, line.bus_to):
+                    if bus is not None and bus.substation is not None and self.graphics_manager.query(bus.substation) is None:
+                        location = diagram.query_point(bus.substation)
+                        latitude: float = location.latitude if isinstance(location, MapLocation) else bus.substation.latitude
+                        longitude: float = location.longitude if isinstance(location, MapLocation) else bus.substation.longitude
+                        self.add_api_substation(bus.substation, latitude, longitude)
+                    else:
+                        pass
+                diagram.set_point(line, MapLocation(api_object=line))
+                for point in line.locations.data:
+                    diagram.set_point(point, MapLocation(latitude=point.lat, longitude=point.long, api_object=point))
+                if isinstance(line, DcLine):
+                    self.add_api_dc_line(line)
+                else:
+                    self.add_api_line(line)
+            for level in circuit.voltage_levels:
+                if level.idtag not in existing_levels and level.substation is not None:
+                    station_graphic = self.graphics_manager.query(level.substation)
+                    if isinstance(station_graphic, SubstationGraphicItem):
+                        diagram.set_point(level, MapLocation(api_object=level))
+                        self.add_api_voltage_level(station_graphic, level)
+                    else:
+                        pass
+                else:
+                    pass
+            for station_graphic in self.graphics_manager.get_device_type_list(DeviceType.SubstationDevice):
+                if isinstance(station_graphic, SubstationGraphicItem):
+                    station_graphic.sort_voltage_levels()
+                else:
+                    pass
+            self.update_device_sizes()
+        except Exception as error:
+            logger.add_error('Could not draw all repaired equipment', value=str(error))
+
+    def import_osm_power(self) -> None:
+        """Import power infrastructure for the visible map into this circuit.
+
+        :return: None.
+        """
+        if self._power_import_worker is not None:
+            self.gui.show_warning_toast(self.tr("An OSM power import is already running."))
+        else:
+            circuit: MultiCircuit = self.circuit
+            diagram: MapDiagram = self.diagram
+            dialog: PowerImportDialog = PowerImportDialog(zoom=self.map.level, parent=self, circuit=circuit)
+            area: tuple[float, float, float, float] = self.power_import_area(self.map.view.viewport().rect())
+            result: int = 2
+            while result == 2 and is_dialog_available(self) and is_dialog_available(dialog):
+                dialog.ui.area_label.setText(self.tr("West: {0:.4f}  South: {1:.4f}\nEast: {2:.4f}  North: {3:.4f}").format(*area))
+                result = dialog.exec()
+                if result == 2 and is_dialog_available(self):
+                    selector: PowerAreaSelector = PowerAreaSelector(self.map.view.viewport())
+                    loop: QEventLoop = QEventLoop()
+                    selector.finished.connect(loop.quit)
+                    selector.destroyed.connect(loop.quit)
+                    selector.show()
+                    selector.setFocus()
+                    self.gui.show_info_toast(self.tr("Drag on the map to select an area; press Escape to cancel."))
+                    loop.exec()
+                    if is_dialog_available(selector):
+                        if selector.selection is not None:
+                            area = self.power_import_area(selector.selection)
+                        else:
+                            pass
+                        selector.deleteLater()
+                    else:
+                        pass
+                else:
+                    pass
+            if (result == 3 and is_dialog_available(self) and is_dialog_available(dialog)
+                    and self.circuit is circuit and self.diagram is diagram):
+                logger: Logger = Logger()
+                self.connect_islands(dialog.ui.distance_spinBox.value(), dialog.ui.include_inactive_checkBox.isChecked(),
+                                     dialog.ui.include_links_checkBox.isChecked(), dialog.ui.template_comboBox.currentData(), logger)
+                self.gui.show_logs(logger, name=self.tr('Island connections and repairs'))
+            elif (result == QDialog.DialogCode.Accepted and is_dialog_available(self)
+                    and is_dialog_available(dialog) and self.circuit is circuit and self.diagram is diagram):
+                if dialog.ui.repair_after_import_checkBox.isChecked():
+                    self._power_repair_options = (dialog.ui.distance_spinBox.value(),
+                                                  dialog.ui.include_inactive_checkBox.isChecked(),
+                                                  dialog.ui.include_links_checkBox.isChecked(),
+                                                  dialog.ui.template_comboBox.currentData())
+                else:
+                    self._power_repair_options = None
+                zoom: int = dialog.ui.zoom_spinBox.value()
+                skip: int = dialog.ui.waypoint_skip_spinBox.value()
+                snap_distance: int = dialog.ui.snap_distance_spinBox.value()
+                aggressiveness: ConnectionAggressiveness = dialog.ui.aggressiveness_comboBox.currentData()
+                self._power_import_circuit = circuit
+                self._power_import_diagram = diagram
+                worker: PowerImportWorker = PowerImportWorker(area[0], area[1], area[2], area[3], zoom,
+                                                              os.path.join(tiles_path(), 'openfreemap_vectors'), skip,
+                                                              endpoint_snap_m=snap_distance,
+                                                              connection_aggressiveness=aggressiveness)
+                self._power_import_worker = worker
+                worker.signals.succeeded.connect(self.finish_osm_power_import)
+                worker.signals.failed.connect(self.fail_osm_power_import)
+                QThreadPool.globalInstance().start(worker)
+                self.gui.show_info_toast(self.tr("Importing OSM power infrastructure…"))
+            else:
+                pass
+            delete_dialog_safely(dialog)
+
+    def power_import_area(self, rectangle: QRect) -> tuple[float, float, float, float]:
+        """Convert a viewport rectangle into clamped geographic bounds.
+
+        :param rectangle: Rectangle in viewport pixels.
+        :return: West, south, east and north in degrees.
+        """
+        left: float = max(0.0, min(float(self.map.num_tiles_x), self.map.key_tile_left +
+                                   (rectangle.left() - self.map.key_tile_x_offset) / self.map.effective_tile_width))
+        top: float = max(0.0, min(float(self.map.num_tiles_y), self.map.key_tile_top +
+                                  (rectangle.top() - self.map.key_tile_y_offset) / self.map.effective_tile_height))
+        right: float = max(0.0, min(float(self.map.num_tiles_x), self.map.key_tile_left +
+                                    (rectangle.right() + 1 - self.map.key_tile_x_offset) / self.map.effective_tile_width))
+        bottom: float = max(0.0, min(float(self.map.num_tiles_y), self.map.key_tile_top +
+                                     (rectangle.bottom() + 1 - self.map.key_tile_y_offset) / self.map.effective_tile_height))
+        west, north = self.map.tile_src.Tile2Geo(left, top)
+        east, south = self.map.tile_src.Tile2Geo(right, bottom)
+        return west, max(-85.05112878, south), east, min(85.05112878, north)
+
+    def fail_osm_power_import(self, message: str) -> None:
+        """Report an unsuccessful background import.
+
+        :param message: Failure details.
+        :return: None.
+        """
+        self._power_import_worker = None
+        self._power_repair_options = None
+        self.gui.show_error_toast(self.tr("OSM power import failed: ") + message)
+
+    def show_power_import_log(self) -> None:
+        """Display the last import's assumptions and catalogue matches.
+
+        :return: None.
+        """
+        if self._power_import_log is not None:
+            self.gui.show_logs(self._power_import_log, name=self.tr("OSM power import log"))
+        else:
+            pass
+
+    def finish_osm_power_import(self, imported: MultiCircuit, logger: Logger) -> None:
+        """Add the extracted objects and their map locations to the open project.
+
+        :param imported: Independently assembled source circuit.
+        :param logger: Import warnings.
+        :return: None.
+        """
+        self._power_import_worker = None
+        if self.circuit is not self._power_import_circuit or self.diagram is not self._power_import_diagram:
+            self._power_repair_options = None
+            self.gui.show_warning_toast(self.tr("The circuit changed while the OSM import was running."))
+        elif len(imported.substations) == 0 and len(imported.get_lines()) == 0 and len(imported.get_hvdc()) == 0:
+            self._power_repair_options = None
+            self.gui.show_warning_toast(self.tr("No power infrastructure was found in the visible area."))
+        else:
+            target: MultiCircuit = self.circuit
+            try:
+                apply_power_line_catalogue(imported, target, logger)
+                infer_power_transformers(imported, logger)
+                plan: PowerImportPlan = reconcile_power_import(imported, target, logger)
+                existing, _ = target.get_all_elements_dict()
+                incoming, _ = imported.get_all_elements_dict()
+                collisions: set[str] = {key for key in existing.keys() & incoming.keys()
+                                        if key not in plan.skipped and incoming[key].device_type != DeviceType.ScenarioDevice}
+                if collisions:
+                    raise ValueError('OSM import contains an unresolved existing device ID')
+                else:
+                    pass
+            except Exception as error:
+                self._power_repair_options = None
+                self.gui.show_error_toast(self.tr("OSM power import failed: ") + str(error))
+                return
+            self._power_import_log = logger
+            for device in imported.technologies:
+                if device.idtag not in plan.skipped:
+                    target.add_technology(device)
+                else:
+                    pass
+            for device in imported.substations:
+                if device.idtag not in plan.skipped:
+                    target.add_substation(device)
+                else:
+                    pass
+            for device in imported.voltage_levels:
+                if device.idtag not in plan.skipped:
+                    target.add_voltage_level(device)
+                else:
+                    pass
+            middle_buses: set[str] = {device.bus0.idtag for device in imported.get_transformers3w()}
+            for device in imported.buses:
+                if device.idtag not in middle_buses and device.idtag not in plan.skipped:
+                    target.add_bus(device)
+                else:
+                    pass
+            for device in imported.get_generators():
+                if device.idtag not in plan.skipped:
+                    target.add_generator(bus=device.bus, api_obj=device)
+                else:
+                    pass
+            for device in imported.get_lines():
+                if device.idtag not in plan.skipped:
+                    target.add_line(device, logger=logger)
+                else:
+                    pass
+            for device in imported.get_hvdc():
+                if device.idtag not in plan.skipped:
+                    target.add_hvdc(device)
+                else:
+                    pass
+            for device in imported.get_transformers2w():
+                if device.idtag not in plan.skipped:
+                    target.add_transformer2w(device)
+                else:
+                    pass
+            for device in imported.get_transformers3w():
+                if device.idtag not in plan.skipped:
+                    target.add_transformer3w(device)
+                else:
+                    pass
+            for device in imported.get_switches():
+                if device.idtag not in plan.skipped:
+                    target.add_switch(device)
+                else:
+                    pass
+            for device in imported.get_shunts():
+                if device.idtag not in plan.skipped:
+                    target.add_shunt(bus=device.bus, api_obj=device)
+                else:
+                    pass
+            for device in imported.get_controllable_shunts():
+                if device.idtag not in plan.skipped:
+                    target.add_controllable_shunt(bus=device.bus, api_obj=device)
+                else:
+                    pass
+            source_diagram: MapDiagram = imported.diagrams[0]
+            for group in source_diagram.data.values():
+                for location in list(group.locations.values()):
+                    if location.api_object.idtag in plan.skipped:
+                        group.delete_device(location.api_object)
+                    else:
+                        self.diagram.set_point(location.api_object, location)
+            for device in plan.existing.values():
+                if (isinstance(device, (Substation, VoltageLevel, Generator, Line, HvdcLine))
+                        and self.graphics_manager.query(device) is None):
+                    original = self.diagram.query_point(device)
+                    location: MapLocation | None = original.copy(api_object=device) if isinstance(original, MapLocation) else None
+                    if location is None:
+                        for diagram in target.diagrams:
+                            if isinstance(diagram, MapDiagram):
+                                original = diagram.query_point(device)
+                                if isinstance(original, MapLocation):
+                                    location = original.copy(api_object=device)
+                                    break
+                                else:
+                                    pass
+                            else:
+                                pass
+                    else:
+                        pass
+                    if location is None:
+                        if isinstance(device, Substation):
+                            location = MapLocation(latitude=device.latitude, longitude=device.longitude, api_object=device)
+                        elif isinstance(device, Generator) and device.bus is not None and device.bus.substation is not None:
+                            location = MapLocation(latitude=device.bus.substation.latitude,
+                                                   longitude=device.bus.substation.longitude, api_object=device)
+                        else:
+                            location = MapLocation(api_object=device)
+                    else:
+                        pass
+                    source_diagram.set_point(device, location)
+                    if self.diagram.query_point(device) is None:
+                        self.diagram.set_point(device, location)
+                    else:
+                        pass
+                    if isinstance(device, (Line, HvdcLine)):
+                        for point in device.locations.data:
+                            point_location: MapLocation = MapLocation(latitude=point.lat, longitude=point.long, api_object=point)
+                            source_diagram.set_point(point, point_location)
+                            if self.diagram.query_point(point) is None:
+                                self.diagram.set_point(point, point_location)
+                            else:
+                                pass
+                    else:
+                        pass
+                else:
+                    pass
+            self.draw_diagram(source_diagram)
+            self.update_device_sizes()
+            if self._power_repair_options is not None:
+                maximum, include_inactive, include_links, template = self._power_repair_options
+                self._power_repair_options = None
+                self.connect_islands(maximum, include_inactive, include_links, template, logger)
+                self.gui.show_logs(logger, name=self.tr('OSM import and repairs'))
+            else:
+                pass
+            self.gui.show_warning_toast(self.tr("OSM power imported. Equipment is inactive; see the map's OSM import log for details."))
 
     def color_substations_by(self) -> None:
         """Choose substation colours for this map.
@@ -434,7 +799,7 @@ class GridMapWidget(BaseDiagramWidget):
         diagram: MapDiagram = self.diagram
         dialog: ListSelectWindow = ListSelectWindow(title='Select association',
                                                     elements=['area', 'zone', 'country', 'community',
-                                                              'region', 'municipality', 'substation'],
+                                                              'region', 'municipality', 'substation', 'voltage level'],
                                                     parent=self)
         dialog.setModal(True)
         try:
@@ -442,7 +807,9 @@ class GridMapWidget(BaseDiagramWidget):
             selected: str | None = dialog.selected_object if is_dialog_available(dialog) else None
         finally:
             delete_dialog_safely(dialog=dialog)
-        if is_dialog_available(self) and is_dialog_available(self.gui) and self.circuit is circuit and self.diagram is diagram and selected is not None:
+        if is_dialog_available(self) and is_dialog_available(self.gui) and self.circuit is circuit and self.diagram is diagram and selected == 'voltage level':
+            self.colour_by_voltage(colour_substations=True, colour_lines=True)
+        elif is_dialog_available(self) and is_dialog_available(self.gui) and self.circuit is circuit and self.diagram is diagram and selected is not None:
             changed: bool = False
             for index, substation, graphic in self.get_substations():
                 if selected == 'area':
@@ -472,6 +839,121 @@ class GridMapWidget(BaseDiagramWidget):
                 self.gui.show_warning_toast(f"Nothing coloured, check the substations {selected} property.")
             else:
                 pass
+        else:
+            pass
+
+    def color_lines_by_voltage(self) -> None:
+        """Colour map lines by nominal voltage from the toolbar action.
+
+        :return: None.
+        """
+        self.colour_by_voltage(colour_substations=False, colour_lines=True)
+
+    def colour_by_voltage(self, colour_substations: bool = True, colour_lines: bool = True) -> None:
+        """Colour mapped substations, voltage levels and lines by nominal kV.
+
+        Substations use their highest known voltage; each displayed voltage
+        level keeps its own colour. HVDC lines use their DC link voltage.
+
+        :param colour_substations: Colour substations and their voltage levels.
+        :param colour_lines: Colour AC, DC and HVDC lines.
+        :return: None.
+        """
+        site_voltages: dict[str, float] = dict()
+        level_voltages: dict[str, float] = dict()
+        line_voltages: dict[str, float] = dict()
+        for level in self.circuit.voltage_levels:
+            if (level.substation is not None and self.graphics_manager.query(level.substation) is not None
+                    and math.isfinite(level.Vnom) and level.Vnom > 0.0):
+                level_voltages[level.idtag] = level.Vnom
+                site_voltages[level.substation.idtag] = max(site_voltages.get(level.substation.idtag, 0.0), level.Vnom)
+            else:
+                pass
+        for bus in self.circuit.buses:
+            if (bus.substation is not None and self.graphics_manager.query(bus.substation) is not None
+                    and not bus.internal and math.isfinite(bus.Vnom) and bus.Vnom > 0.0):
+                site_voltages[bus.substation.idtag] = max(site_voltages.get(bus.substation.idtag, 0.0), bus.Vnom)
+            else:
+                pass
+        for branches in (self.circuit.get_lines(), self.circuit.get_dc_lines(), self.circuit.get_hvdc()):
+            for branch in branches:
+                if self.graphics_manager.query(branch) is not None:
+                    voltage: float = 0.0
+                    if isinstance(branch, HvdcLine) and math.isfinite(branch.dc_link_voltage) and branch.dc_link_voltage > 0.0:
+                        voltage = branch.dc_link_voltage
+                    else:
+                        for bus in (branch.bus_from, branch.bus_to):
+                            if bus is not None and math.isfinite(bus.Vnom) and bus.Vnom > 0.0:
+                                voltage = max(voltage, bus.Vnom)
+                            else:
+                                pass
+                    if voltage > 0.0:
+                        line_voltages[branch.idtag] = voltage
+                    else:
+                        pass
+                else:
+                    pass
+        levels: set[float] = set(site_voltages.values())
+        levels.update(level_voltages.values())
+        levels.update(line_voltages.values())
+        palette: tuple[str, ...] = ('#ff0000', '#0000ff', '#00ff00', '#ffff00')
+        colours: dict[float, QColor] = dict()
+        for index, voltage in enumerate(sorted(levels, reverse=True)):
+            if index < len(palette):
+                colours[voltage] = QColor(palette[index])
+            else:
+                colours[voltage] = QColor.fromHsv((index * 137) % 360, 210, 230)
+        changed: bool = False
+        if colour_substations:
+            for _, substation, graphic in self.get_substations():
+                voltage = site_voltages.get(substation.idtag, None)
+                if voltage is not None and graphic is not None:
+                    border: QColor = QColor(colours[voltage])
+                    fill: QColor = QColor(border)
+                    fill.setAlpha(128)
+                    graphic.color = fill
+                    graphic.border_color = border
+                    graphic.hover_color = QColor(border)
+                    graphic.hover_color.setAlpha(180)
+                    graphic.set_default_color()
+                    changed = True
+                else:
+                    pass
+            for level in self.circuit.voltage_levels:
+                voltage = level_voltages.get(level.idtag, None)
+                graphic_level = self.graphics_manager.query(level)
+                if voltage is not None and isinstance(graphic_level, VoltageLevelGraphicItem):
+                    graphic_level.colorBorder = QColor(colours[voltage])
+                    graphic_level.colorInner = QColor(colours[voltage])
+                    graphic_level.colorInner.setAlpha(100)
+                    graphic_level.set_color(graphic_level.colorInner, graphic_level.colorBorder)
+                else:
+                    pass
+        else:
+            pass
+        if colour_lines:
+            for branches in (self.circuit.get_lines(), self.circuit.get_dc_lines(), self.circuit.get_hvdc()):
+                for branch in branches:
+                    voltage = line_voltages.get(branch.idtag, None)
+                    graphic_line = self.graphics_manager.query(branch)
+                    if voltage is not None and isinstance(graphic_line, MapLineContainer):
+                        if graphic_line.polyline is not None:
+                            tooltip: str = graphic_line.polyline.toolTip()
+                        elif graphic_line.segments_list:
+                            tooltip = graphic_line.segments_list[0].toolTip()
+                        else:
+                            tooltip = ''
+                        graphic_line.set_colour(color=colours[voltage], style=graphic_line.style, tool_tip=tooltip)
+                        changed = True
+                    else:
+                        pass
+        else:
+            pass
+        if not changed:
+            if colour_lines and not colour_substations:
+                self.gui.show_warning_toast(self.tr('No mapped lines have a known nominal voltage.'))
+            else:
+                self.gui.show_warning_toast(self.tr('No mapped devices have a known nominal voltage.'))
         else:
             pass
 
@@ -1964,7 +2446,8 @@ class GridMapWidget(BaseDiagramWidget):
                        min_bus_width=20,
                        max_bus_width=20,
                        cmap: palettes.Colormaps = None,
-                       is_three_phase: bool = False):
+                       is_three_phase: bool = False,
+                       vsc_Pfn: Vec | None = None):
         """
         Color objects based on the results passed
         :param Sbus: Buses power (MVA)
