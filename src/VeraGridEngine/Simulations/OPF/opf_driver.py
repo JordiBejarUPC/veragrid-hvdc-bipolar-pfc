@@ -155,6 +155,7 @@ class OptimalPowerFlowDriver(TimeSeriesDriverTemplate):
                 fluid_level_0=None,
                 use_glsk_as_cost=self.options.use_glsk_as_cost,
                 add_losses_approximation=self.options.add_losses_approximation,
+                consider_tap_module=self.options.consider_tap_module,
                 logger=self.logger,
                 verbose=self.options.verbose,
                 robust=self.options.robust,

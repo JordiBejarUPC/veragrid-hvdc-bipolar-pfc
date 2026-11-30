@@ -3337,6 +3337,7 @@ class SimulationsMain(TimeEventsMain):
         use_glsk_as_cost = self.ui.useGslkAsCostsOpfCheckBox.isChecked()
         quadratic_costs = self.ui.quadraticCostsOpfCheckBox.isChecked()
         add_losses_approximation = self.ui.approximateLossesOpfCheckBox.isChecked()
+        consider_tap_module: bool = self.ui.considerTapModuleOpfCheckBox.isChecked()
         _, pf_results = self.session.power_flow
 
         report_formulation = self.ui.save_mip_checkBox.isChecked()
@@ -3412,6 +3413,7 @@ class SimulationsMain(TimeEventsMain):
             use_glsk_as_cost=use_glsk_as_cost,
             quadratic_costs=quadratic_costs,
             add_losses_approximation=add_losses_approximation,
+            consider_tap_module=consider_tap_module,
             ips_method=ips_method,
             ips_tolerance=ips_tolerance,
             ips_iterations=ips_iterations,
