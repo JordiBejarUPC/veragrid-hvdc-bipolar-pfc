@@ -629,6 +629,11 @@ def dgs_to_circuit(path: str,
             else:
                 pass
 
+            if dynamic_simulation_mode == DynamicSimulationMode.RMS:
+                dgs_dyn_parser.prepare_dc_equipment_commands()
+            else:
+                pass
+
             # Complete links directly between the definitive device-owned instances.
             dgs_dyn_parser.complete_model_references()
             bound_actuator_count: int = dgs_dyn_parser.bind_dgs_logical_actuator_runtime()
