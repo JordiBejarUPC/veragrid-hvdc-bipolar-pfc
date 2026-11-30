@@ -1,0 +1,65 @@
+Mon Nov 30 13:23:43 2026    /tmp/wecc_compiled_comparison/corrected_warm/build.prof
+
+         472238905 function calls (438757283 primitive calls) in 114.575 seconds
+
+   Ordered by: cumulative time
+   List reduced from 3124 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.294    0.294  104.466  104.466 rms_problem_dae_full_vectorized_numba_comp.py:507(__init__)
+      409    8.977    0.022   71.678    0.175 jit_compiler.py:3256(__init__)
+ 26483605   11.229    0.000   46.086    0.000 ast.py:369(walk)
+ 22664245    5.594    0.000   30.663    0.000 {method 'extend' of 'collections.deque' objects}
+ 42084188   12.831    0.000   25.729    0.000 ast.py:269(iter_child_nodes)
+      408    2.048    0.005   24.190    0.059 explicit_initialization_symbolic.py:1813(init_explicit_common)
+25580452/38599   11.051    0.000   18.640    0.000 symbolic.py:2566(get_expression_vars)
+  3893243    1.152    0.000   14.468    0.000 ast.py:34(parse)
+  3893243   13.316    0.000   13.316    0.000 {built-in method builtins.compile}
+      408    0.084    0.000   13.255    0.032 explicit_initialization_symbolic.py:1256(build_explicit_init_graph)
+160936470   11.359    0.000   11.380    0.000 {built-in method builtins.isinstance}
+        1    0.005    0.005   10.111   10.111 rms_problem_dae_full_vectorized_numba_comp.py:1577(set_events_group)
+ 53673908    7.265    0.000    9.685    0.000 ast.py:257(iter_fields)
+        1    0.010    0.010    7.365    7.365 rms_problem_dae_full_vectorized_numba_comp.py:1834(_prepare_category_ad_jacobian)
+        1    0.019    0.019    6.580    6.580 rms_category_ad_numba_comp.py:461(__init__)
+      408    0.006    0.000    6.136    0.015 explicit_initialization_symbolic.py:1055(add_direct_algebraic_init_dependencies)
+ 23146771    2.791    0.000    3.831    0.000 symbolic.py:577(__eq__)
+   114/42    0.003    0.000    3.812    0.091 dispatcher.py:862(compile)
+       18    0.000    0.000    3.707    0.206 dispatcher.py:344(_compile_for_args)
+    34/16    0.000    0.000    3.662    0.229 dispatcher.py:79(compile)
+    34/16    0.000    0.000    3.662    0.229 dispatcher.py:86(_compile_cached)
+    34/16    0.001    0.000    3.662    0.229 dispatcher.py:101(_compile_core)
+    34/16    0.000    0.000    3.660    0.229 compiler.py:713(compile_extra)
+    34/16    0.000    0.000    3.649    0.228 compiler.py:433(compile_extra)
+    34/16    0.000    0.000    3.645    0.228 compiler.py:500(_compile_bytecode)
+    34/16    0.001    0.000    3.645    0.228 compiler.py:456(_compile_core)
+    34/16    0.004    0.000    3.639    0.227 compiler_machinery.py:342(run)
+ 1061/474    0.004    0.000    3.637    0.008 compiler_lock.py:32(_acquire_compile_lock)
+  918/432    0.021    0.000    3.630    0.008 compiler_machinery.py:267(_runPass)
+2754/1296    0.003    0.000    3.573    0.003 compiler_machinery.py:271(check)
+       12    0.001    0.000    3.499    0.292 rms_category_ad_numba_comp.py:473(<genexpr>)
+       11    0.076    0.007    3.498    0.318 rms_category_ad_numba_comp.py:137(__init__)
+       11    0.037    0.003    3.409    0.310 jit_compiler_rms_full_vectorized_numba_comp.py:141(__init__)
+        1    0.002    0.002    3.303    3.303 rms_models_types.py:22(build_equivalence_classes_dict)
+        5    0.003    0.001    3.299    0.660 block.py:3062(compare_n_blocks_structurally)
+       22    0.005    0.000    3.119    0.142 jit_compiler_rms_full_vectorized_numba_comp.py:69(build_category_instance_body)
+      748    0.001    0.000    3.061    0.004 block.py:3090(<genexpr>)
+      743    0.011    0.000    3.060    0.004 block.py:2985(__init__)
+       22    0.000    0.000    2.979    0.135 typedlist.py:341(append)
+       34    0.003    0.000    2.830    0.083 typed_passes.py:439(run_pass)
+69984/10377    0.370    0.000    2.716    0.000 {built-in method builtins.sorted}
+     4983    0.012    0.000    2.680    0.001 block.py:3019(<genexpr>)
+     4240    0.012    0.000    2.668    0.001 compare_expressions_structure.py:914(structural_hash)
+31533725/31533555    2.571    0.000    2.614    0.000 {built-in method builtins.getattr}
+      737    0.008    0.000    2.469    0.003 static_parameter_mapping_unified.py:1415(assign_static_api_object_mapping_for_device)
+
+
+Mon Nov 30 13:23:43 2026    /tmp/wecc_compiled_comparison/corrected_warm/build.prof
+
+         472238905 function calls (438757283 primitive calls) in 114.575 seconds
+
+   Ordered by: cumulative time
+   List reduced from 3124 to 2 due to restriction <'_find_singly_assigned_variable|find_insts'>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       34    0.002    0.000    0.016    0.000 lowering.py:371(_find_singly_assigned_variable)
+    12106    0.004    0.000    0.007    0.000 ir.py:1293(find_insts)

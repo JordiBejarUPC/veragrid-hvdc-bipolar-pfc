@@ -1,0 +1,12 @@
+{
+  "mode": "old",
+  "generator": "1333_G",
+  "unchanged_equation_strings": true,
+  "equations_before_sha256": "f8a2ec34f6abfe8db2f7d863f5f3068f84495ee84e75da807efaea48e26dbdcc",
+  "equations_after_sha256": "f8a2ec34f6abfe8db2f7d863f5f3068f84495ee84e75da807efaea48e26dbdcc",
+  "fixture_sha256": "d51766542cf70a85a423ffd9a1328a9498efa7afa2dc05d8230b394c385ce24a",
+  "source_bytes": 32711,
+  "ast_nodes": 16286,
+  "source_lines": 84,
+  "numba_compilation_performed": false
+}

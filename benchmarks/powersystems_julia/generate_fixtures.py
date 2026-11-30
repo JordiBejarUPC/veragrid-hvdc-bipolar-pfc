@@ -18,6 +18,7 @@ import run_veragrid_ieee9_powersystems_models as ieee9
 import run_veragrid_omib_powersystems_models as omib
 import run_veragrid_three_bus_powersystems_models as three_bus
 import wecc240_fixture as wecc240
+from generate_wecc_time_domain import save_time_domain_fixture
 from veragrid_templates.powersystems_small_case_generators import (
     get_thevenin_source_rms_template,
 )
@@ -117,6 +118,7 @@ def main() -> None:
     export_case("ieee9", ieee9.build_ieee9_grid(ieee9.default_ieee9_raw_path()))
     wecc_grid = wecc240.build_prepared_grid()
     export_case("wecc_240", wecc_grid)
+    save_time_domain_fixture(wecc_grid, DATA / "wecc_240_time_domain.veragrid")
     with (DATA / "wecc_240_static_loads.csv").open(
             "w", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream)

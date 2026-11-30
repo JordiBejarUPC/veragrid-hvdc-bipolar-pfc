@@ -1,0 +1,22 @@
+{
+  "fixture": "corrected",
+  "fixture_sha256": "6cf66aa5caf7f7d27404dd25c63213626a1a9217402f8e84ea530b0ad3a4cf3f",
+  "setup_seconds": 6.641031215000112,
+  "constructor_seconds": 110.6641765910008,
+  "event_ad_build_seconds": 327.2235010379991,
+  "integration_seconds": 13.023661195000386,
+  "complete": true,
+  "initialized": true,
+  "converged": true,
+  "states": 1648,
+  "output_samples": 501,
+  "accepted_steps": 5068,
+  "rejected_steps": 4,
+  "atol": 1e-10,
+  "rtol": 1e-07,
+  "maximum_step": 0.001,
+  "projection_tolerance": 1e-10,
+  "blas_threads": 1,
+  "profiling": "cProfile during build, Numba compiler events",
+  "cache_policy": "Existing shared content-addressed disk cache; fresh process"
+}

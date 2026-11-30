@@ -21,8 +21,10 @@ JULIA_TIMINGS = DATA / "julia_rms_time_series_timings.csv"
 
 from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
+from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
+from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
 from VeraGridEngine.Simulations.Rms.rms_problem_factory import build_rms_problem
@@ -51,8 +53,22 @@ def julia_timing(name: str) -> dict[str, float]:
             ("build_seconds", "compilation_seconds", "compute_seconds", "total_seconds")}
 
 
-def prepare_case(name):
-    grid = FileOpen(file_name=str(DATA / f"{name}.veragrid")).open()
+def prepare_case(name: str, fixture_path: Path | None = None
+                 ) -> tuple[MultiCircuit, PowerFlowResults, RmsEventsGroup, RmsOptions, int]:
+    """Load the appropriate model and prepare its operating point and disturbance.
+
+    :param name: Benchmark case identifier.
+    :param fixture_path: Optional historical fixture for controlled audit runs.
+    :returns: Grid, solved power flow, event group, RMS controls and observable UID.
+    """
+    # Time-domain WECC preserves the IEEEST speed constraint; SSA retains its
+    # separate descriptor-comparison fixture and historical mode contract.
+    if fixture_path is None:
+        fixture_path = DATA / ('wecc_240_time_domain.veragrid' if name == 'wecc_240'
+                               else f'{name}.veragrid')
+    else:
+        pass
+    grid = FileOpen(file_name=str(fixture_path)).open()
     admittances = prepare_wecc_static_power_flow(grid) if name == "wecc_240" else None
     pf_options = power_flow_options()
     if name == "wecc_240":

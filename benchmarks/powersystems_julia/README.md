@@ -12,6 +12,32 @@ modes or event trajectories with Julia CSV reference results.
 
 ## RMS timing results
 
+The [WECC discrepancy audit](WECC_DISCREPANCY.md) identifies an incorrect
+IEEEST input-state reduction in the time-domain fixture. Restoring only
+the ten stabilizer inputs reduces voltage RMSE by approximately 83 times.
+The [current compiled-backend comparison](results/compiled_fixture_comparison/README.md)
+completes both fixtures, separates cache misses from integration, and fixes
+avoidable AD source growth in the time-domain exporter.
+
+WECC time-domain runners now load `wecc_240_time_domain.veragrid`, which
+eliminates the ten redundant IEEEST input states with `x_p2 = omega - 1`.
+The separate `wecc_240.veragrid` retains the existing 1,658-mode small-signal
+comparison contract; the time-domain model has 1,648 states. Regenerate the
+time-domain file with `.venv/bin/python benchmarks/powersystems_julia/generate_wecc_time_domain.py`.
+The full `generate_fixtures.py` workflow also exports both files.
+Published timing/convergence results predating this correction describe
+the old fixture; they are retained as historical measurements.
+
+The [five-second convergence study](results/wecc_convergence/README.md) tests
+tighter tolerances and smaller steps in both engines. The cross-engine voltage
+gap persists despite close agreement between successful within-engine refinements;
+the report also records Julia failures at the line-trip event.
+
+The [five-second slide figures](results/five_second_slide/README.md) combine the
+documented fast WECC timing results with a matching 0–5 s voltage comparison.
+The [additional fresh comparison](results/upstream_comparison/RESULTS.md) retains
+the new 20 s WECC and small-case runs separately, with explicit source metadata.
+
 The [WECC 240 five-second benchmark](RESULTS.md) presents ten runs per engine, the measured timing phases, accuracy, and a results plot. The [ten-run timing report](results/ten_run_timing/RESULTS.md) covers all four event cases. Each results page links to separate methods and reproduction instructions.
 
 ## Cases and files

@@ -1,0 +1,65 @@
+Mon Nov 30 13:07:24 2026    /tmp/wecc_compiled_comparison/old/build.prof
+
+         469471736 function calls (436282001 primitive calls) in 114.357 seconds
+
+   Ordered by: cumulative time
+   List reduced from 3124 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.271    0.271  105.817  105.817 rms_problem_dae_full_vectorized_numba_comp.py:507(__init__)
+      409    8.985    0.022   71.106    0.174 jit_compiler.py:3256(__init__)
+ 26498347   11.237    0.000   45.832    0.000 ast.py:369(walk)
+ 22676881    5.552    0.000   30.485    0.000 {method 'extend' of 'collections.deque' objects}
+ 41896562   12.392    0.000   25.144    0.000 ast.py:269(iter_child_nodes)
+      408    1.952    0.005   25.104    0.062 explicit_initialization_symbolic.py:1813(init_explicit_common)
+25580420/38635   11.766    0.000   19.677    0.001 symbolic.py:2566(get_expression_vars)
+  3886993    1.072    0.000   13.972    0.000 ast.py:34(parse)
+      408    0.082    0.000   13.957    0.034 explicit_initialization_symbolic.py:1256(build_explicit_init_graph)
+  3886993   12.900    0.000   12.900    0.000 {built-in method builtins.compile}
+160555566   11.612    0.000   11.631    0.000 {built-in method builtins.isinstance}
+ 53382782    7.191    0.000    9.570    0.000 ast.py:257(iter_fields)
+        1    0.005    0.005    8.542    8.542 rms_problem_dae_full_vectorized_numba_comp.py:1577(set_events_group)
+      408    0.006    0.000    6.489    0.016 explicit_initialization_symbolic.py:1055(add_direct_algebraic_init_dependencies)
+        1    0.009    0.009    5.806    5.806 rms_problem_dae_full_vectorized_numba_comp.py:1834(_prepare_category_ad_jacobian)
+        1    0.015    0.015    5.093    5.093 rms_category_ad_numba_comp.py:461(__init__)
+        1    0.004    0.004    4.343    4.343 rms_models_types.py:22(build_equivalence_classes_dict)
+        5    0.004    0.001    4.337    0.867 block.py:3062(compare_n_blocks_structurally)
+      748    0.002    0.000    4.072    0.005 block.py:3090(<genexpr>)
+      743    0.017    0.000    4.071    0.005 block.py:2985(__init__)
+ 23146751    2.788    0.000    3.824    0.000 symbolic.py:577(__eq__)
+   114/42    0.002    0.000    3.652    0.087 dispatcher.py:862(compile)
+       18    0.000    0.000    3.544    0.197 dispatcher.py:344(_compile_for_args)
+    34/16    0.000    0.000    3.493    0.218 dispatcher.py:79(compile)
+    34/16    0.000    0.000    3.493    0.218 dispatcher.py:86(_compile_cached)
+    34/16    0.001    0.000    3.493    0.218 dispatcher.py:101(_compile_core)
+    34/16    0.000    0.000    3.490    0.218 compiler.py:713(compile_extra)
+    34/16    0.000    0.000    3.480    0.218 compiler.py:433(compile_extra)
+    34/16    0.000    0.000    3.477    0.217 compiler.py:500(_compile_bytecode)
+    34/16    0.000    0.000    3.477    0.217 compiler.py:456(_compile_core)
+    34/16    0.003    0.000    3.468    0.217 compiler_machinery.py:342(run)
+ 1061/474    0.003    0.000    3.466    0.007 compiler_lock.py:32(_acquire_compile_lock)
+  918/432    0.020    0.000    3.460    0.008 compiler_machinery.py:267(_runPass)
+2754/1296    0.003    0.000    3.406    0.003 compiler_machinery.py:271(check)
+69987/10380    0.405    0.000    3.128    0.000 {built-in method builtins.sorted}
+     4993    0.020    0.000    3.100    0.001 block.py:3019(<genexpr>)
+     4250    0.019    0.000    3.080    0.001 compare_expressions_structure.py:914(structural_hash)
+       22    0.000    0.000    2.850    0.130 typedlist.py:341(append)
+       34    0.003    0.000    2.724    0.080 typed_passes.py:439(run_pass)
+31112789/31112619    2.486    0.000    2.527    0.000 {built-in method builtins.getattr}
+      737    0.008    0.000    2.475    0.003 static_parameter_mapping_unified.py:1415(assign_static_api_object_mapping_for_device)
+     1188    0.014    0.000    2.393    0.002 static_parameter_mapping_unified.py:1484(_assign_static_api_object_mapping_for_block)
+   625307    0.147    0.000    2.312    0.000 symbolic.py:172(__init__)
+     7213    0.004    0.000    2.245    0.000 explicit_initialization_symbolic.py:379(evaluate_explicit_init_equation)
+   559083    0.148    0.000    2.165    0.000 symbolic.py:29(_new_uid)
+
+
+Mon Nov 30 13:07:24 2026    /tmp/wecc_compiled_comparison/old/build.prof
+
+         469471736 function calls (436282001 primitive calls) in 114.357 seconds
+
+   Ordered by: cumulative time
+   List reduced from 3124 to 2 due to restriction <'_find_singly_assigned_variable|find_insts'>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+       34    0.002    0.000    0.015    0.000 lowering.py:371(_find_singly_assigned_variable)
+    12106    0.004    0.000    0.007    0.000 ir.py:1293(find_insts)

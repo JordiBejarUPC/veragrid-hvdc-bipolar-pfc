@@ -1,5 +1,10 @@
 # WECC 240: five-second RMS benchmark
 
+These timings used the historical stabilizer fixture. Current runners use
+the corrected [time-domain fixture](WECC_DISCREPANCY.md#corrected-time-domain-fixture).
+The measurements below have not been rerun with that model and must not
+be presented as its timings or accuracy.
+
 ## Benchmark
 
 This benchmark simulates the WECC 240-bus power system from `t = 0` to `t = 5 s`, with a line trip at `t = 1 s`. It compares VeraGrid's vectorized power-balance BDF integrator with PowerSimulationsDynamics.jl using Sundials IDA. Both engines record the dynamic response at `0.01 s` intervals. The comparison measures complete run time and integration time, then separates the measured RHS and Jacobian work. VeraGrid's sparse factorization and linear solve are measured separately; Julia does not expose an equivalent isolated timer here.
