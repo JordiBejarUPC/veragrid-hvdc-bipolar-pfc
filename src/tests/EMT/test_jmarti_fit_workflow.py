@@ -21,6 +21,8 @@ from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_modal_processing import (
 )
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit import JMartiRationalModeFit
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit import evaluate_jmarti_rational_mode_fit
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_vector_fit import build_jmarti_mode_vector_fit
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_loewner_seed import build_jmarti_mode_loewner_seed
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_passivity import find_jmarti_unit_gain_crossings_hz
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_passivity import find_jmarti_real_part_crossings_hz
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_passivity import (
@@ -626,3 +628,57 @@ def test_jmarti_proportional_yc_option_skips_positive_real_enforcement_with_warn
     assert len(bundle.get_yc_fits()) == 1
     assert any(entry.msg == "JMARTI Yc positive-real enforcement skipped: it requires a proper Yc fit with D > 0"
                for entry in logger.entries) == (bundle.get_yc_fits()[0].get_proportional_term() != 0.0)
+
+
+def test_jmarti_workflow_makes_an_overshooting_yc_fit_positive_real() -> None:
+    """A passive line whose low-order Yc fit overshoots must come out positive-real.
+
+    The line is physical: series skin effect plus a lightly damped shunt RLC branch
+    resonating near 50 kHz. A third-order real fit of its Yc overshoots below zero
+    between poles, so the workflow has to apply its positive-real correction.
+
+    :return: None; the precondition proves the raw fit needs correction, then the bundle
+        Yc is positive-real with the same poles and D and corrected residues.
+    """
+    frequency_hz: np.ndarray = np.geomspace(1.0, 1.0e7, 24)
+    omega: np.ndarray = 2.0 * np.pi * frequency_hz
+    # Per-metre series impedance with skin effect and shunt admittance with a resonant branch.
+    shunt_branch: np.ndarray = 1.0 / (10.0 + 1j * omega * 1.0e-3 + 1.0 / (1j * omega * 1.0e-8))
+    z_per_length: np.ndarray = (5.0e-5 + 1j * omega * 1.0e-6 + 1.0e-5 * np.sqrt(1j * omega)).reshape(-1, 1, 1)
+    y_per_length: np.ndarray = (1j * omega * 1.0e-11 + 1.0e-3 * shunt_branch).reshape(-1, 1, 1)
+    options: JMartiFitOptions = JMartiFitOptions(forced_model_order=3, vf_max_iterations=8)
+    samples: JMartiFrequencySamples = build_jmarti_frequency_samples(
+        frequency_hz=frequency_hz, z_per_length=z_per_length, y_per_length=y_per_length,
+        line_length_m=1000.0, phase_labels=("A",),
+    )
+
+    # Precondition: the raw real Yc fit, built as the workflow builds it, is proper with
+    # D > 0 and crosses Re Yc = 0, so dropping the correction would leave it non-passive.
+    modal_samples: JMartiModalSamples = build_jmarti_modal_samples(samples=samples, options=options, real_model=True)
+    yc_values: np.ndarray = modal_samples.get_yc_modal()[:, 0]
+    raw_fit: JMartiRationalModeFit = build_jmarti_mode_vector_fit(
+        frequency_hz=frequency_hz, response_values=yc_values,
+        loewner_seed=build_jmarti_mode_loewner_seed(
+            frequency_hz=frequency_hz, response_values=yc_values, target_name="Yc", mode_index=0,
+            options=options, real_model=True, logger=None,
+        ),
+        options=options, real_model=True,
+    )
+    assert raw_fit.get_proportional_term() == 0.0
+    assert float(np.real(raw_fit.get_constant_term())) > 0.0
+    assert find_jmarti_real_part_crossings_hz(raw_fit).size > 0
+
+    # The public workflow returns a positive-real Yc: only the residues move.
+    logger: Logger = Logger()
+    bundle: line_data.JMartiFitBundle = build_jmarti_fit_bundle_from_frequency_samples(
+        samples, options=options, logger=logger)
+    fit: JMartiRationalModeFit = bundle.get_yc_fits()[0]
+    dense: np.ndarray = np.concatenate((np.zeros(1), np.geomspace(1.0e-3, 1.0e10, 20001)))
+    assert find_jmarti_real_part_crossings_hz(fit).size == 0
+    assert np.min(np.real(evaluate_jmarti_rational_mode_fit(fit, dense))) >= 0.0
+    np.testing.assert_array_equal(fit.get_poles_s(), raw_fit.get_poles_s())
+    assert fit.get_constant_term() == raw_fit.get_constant_term()
+    assert not np.array_equal(fit.get_residues(), raw_fit.get_residues())
+    assert not any(entry.msg == "JMARTI Yc positive-real enforcement skipped: it requires a proper Yc fit with D > 0"
+                   for entry in logger.entries)
+    assert not logger.has_errors()
