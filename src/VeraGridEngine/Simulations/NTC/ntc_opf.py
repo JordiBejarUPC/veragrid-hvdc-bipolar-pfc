@@ -3447,9 +3447,12 @@ def run_linear_ntc_opf(grid: MultiCircuit,
         # compute the sensitivity to the exchange using the same GSK proportions as the LP
         dP = np.asarray(mip_vars.bus_vars.proportions[t_idx, :], dtype=float)
         if float(np.sum(np.abs(dP))) < 1e-12:
+            p_installed_ntc: Vec = nc.generator_data.get_array_per_bus(
+                nc.generator_data.pmax * nc.generator_data.active * nc.generator_data.dispatchable
+            )
             dP = compute_dP(
                 P0=Pbus.real,  # already scaled within add_linear_injections_formulation
-                P_installed=nc.bus_data.installed_power,
+                P_installed=p_installed_ntc,
                 Pgen=nc.generator_data.get_injections_per_bus().real,
                 Pload=nc.load_data.get_injections_per_bus().real,
                 bus_a1_idx=bus_a1_idx,
@@ -3457,6 +3460,8 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                 mode=mode_2_int[transfer_method],
                 dT=1.0
             )
+        else:
+            pass
 
         alpha_ac = compute_alpha(
             ptdf=ls.PTDF,

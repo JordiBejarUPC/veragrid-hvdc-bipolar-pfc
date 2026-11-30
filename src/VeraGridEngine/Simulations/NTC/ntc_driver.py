@@ -170,7 +170,7 @@ def get_ntc_operating_point_as_opf_results(grid: MultiCircuit,
     gen_weight: Vec = np.zeros(nc.generator_data.nelm)
     load_weight: Vec = np.zeros(n_load)
     if transfer_method == AvailableTransferMode.InstalledPower:
-        gen_weight = nc.generator_data.installed_p * nc.generator_data.active
+        gen_weight = nc.generator_data.pmax * nc.generator_data.active * nc.generator_data.dispatchable
     elif transfer_method == AvailableTransferMode.Generation:
         gen_weight = gen_injection
     elif transfer_method == AvailableTransferMode.Load:

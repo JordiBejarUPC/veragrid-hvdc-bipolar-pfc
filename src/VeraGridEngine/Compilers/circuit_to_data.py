@@ -1231,6 +1231,8 @@ def fill_generator_parent(
     control_mode: GeneratorControlMode = elm.get_control_mode_prof_at(t_idx)
     data.control_mode_int[k] = control_mode.idx()
     data.conn[k] = elm.conn.idx()
+    data.installed_p[k] = elm.Snom
+    bus_data.installed_power[i] += elm.Snom
 
     # r0, r1, r2, x0, x1, x2
     data.r0[k] = elm.R0
@@ -1299,14 +1301,6 @@ def fill_generator_parent(
     data.cost_1[k] = elm.get_Cost_at(t_idx)
     data.cost_2[k] = elm.get_Cost2_at(t_idx)
     data.shift_key[k] = elm.get_shift_key_at(t_idx)
-
-    # Installed power calculation uses active Pmax of active dispatchable generators
-    if data.active[k] and data.dispatchable[k]:
-        inst_p: float = float(pmax)
-    else:
-        inst_p = 0.0
-    data.installed_p[k] = inst_p
-    bus_data.installed_power[i] += inst_p
 
     if data.active[k]:
         if elm.get_srap_enabled_at(t_idx) and data.p[k] > 0.0:
