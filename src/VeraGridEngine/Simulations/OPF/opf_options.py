@@ -43,6 +43,7 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         "quadratic_costs",
         "use_glsk_as_cost",
         "add_losses_approximation",
+        "consider_branch_angle_limits",
         "max_va",
         "max_vm",
         "report_formulation",
@@ -77,6 +78,7 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         GCProp(key="contingency_groups_used", tpe=SubObjectType.Array),
         GCProp(key="lodf_tolerance", tpe=float),
         GCProp(key="add_losses_approximation", tpe=bool),
+        GCProp(key="consider_branch_angle_limits", tpe=bool),
         GCProp(key="use_glsk_as_cost", tpe=bool),
         GCProp(key="inter_aggregation_info", tpe=DeviceType.InterAggregationInfo),
         GCProp(key="consider_ramps", tpe=bool),
@@ -117,6 +119,7 @@ class OptimalPowerFlowOptions(OptionsTemplate):
                  quadratic_costs: bool = False,
                  use_glsk_as_cost: bool = False,
                  add_losses_approximation: bool = False,
+                 consider_branch_angle_limits: bool = False,
                  report_formulation: bool = False,
                  generate_report=False,
                  ips_method: SolverType = SolverType.NR,
@@ -153,6 +156,8 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         :param area_spinning_reserve:
         :param quadratic_costs:
         :param use_glsk_as_cost: if true, the GLSK values are used instead of the traditional costs
+        :param add_losses_approximation: if true, add linear branch loss approximation
+        :param consider_branch_angle_limits: if true, enforce branch angle difference limits (min <= theta_i - theta_j + phi_k <= max)
         :param report_formulation:
         :param generate_report:
         :param ips_method:
@@ -207,6 +212,8 @@ class OptimalPowerFlowOptions(OptionsTemplate):
         self.use_glsk_as_cost = use_glsk_as_cost
 
         self.add_losses_approximation = add_losses_approximation
+
+        self.consider_branch_angle_limits: bool = consider_branch_angle_limits
 
         self.max_va = 6.28
 

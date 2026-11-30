@@ -163,6 +163,7 @@ class OptimalPowerFlowDriver(TimeSeriesDriverTemplate):
                 fluid_level_0=None,
                 use_glsk_as_cost=self.options.use_glsk_as_cost,
                 add_losses_approximation=self.options.add_losses_approximation,
+                consider_branch_angle_limits=self.options.consider_branch_angle_limits,
                 logger=self.logger,
                 verbose=self.options.verbose,
                 robust=self.options.robust,

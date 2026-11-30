@@ -37,12 +37,14 @@ def add_linear_branches_formulation(t: int,
                                     branch_vars: BranchVars,
                                     bus_vars: BusVars,
                                     prob: LpModel,
-                                    inf=1e20,
-                                    add_losses_approximation: bool = False):
+                                    inf: float = 1e20,
+                                    add_losses_approximation: bool = False,
+                                    consider_branch_angle_limits: bool = False) -> LpExp:
     """
     Formulate the branches
     :param t: time index
     :param Sbase: base power (100 MVA)
+    :param consider_branch_angle_limits: Enforce branch angle difference limits?
     :param bus_data_t: BusData
     :param branch_data_t: BranchData
     :param ctrl_branch_data_t: ControllableBranchData
@@ -122,6 +124,35 @@ def add_linear_branches_formulation(t: int,
 
                     else:  # rest of the branches, with no phase shift
                         branch_vars.flows[t, m] = bk * (bus_vars.Va[t, fr] - bus_vars.Va[t, to])
+
+                    if consider_branch_angle_limits:
+                        angle_diff: LpExp = bus_vars.Va[t, fr] - bus_vars.Va[t, to]
+                        if (ctrl_branch_data_t.tap_phase_control_mode[m] == TapPhaseControl.Pf.idx() or
+                                ctrl_branch_data_t.tap_phase_control_mode[m] == TapPhaseControl.Pt.idx()):
+                            angle_diff = angle_diff - branch_vars.tap_angles[t, m]
+                        elif ctrl_branch_data_t.tap_angle[m] != 0.0:
+                            angle_diff = angle_diff - float(ctrl_branch_data_t.tap_angle[m])
+                        else:
+                            pass
+
+                        ang_min: float = float(branch_data_t.angle_min[m])
+                        ang_max: float = float(branch_data_t.angle_max[m])
+                        if np.isfinite(ang_min):
+                            prob.add_cst(
+                                cst=angle_diff >= ang_min,
+                                name=join("branch_ang_min_", [t, m], "_"),
+                            )
+                        else:
+                            pass
+                        if np.isfinite(ang_max):
+                            prob.add_cst(
+                                cst=angle_diff <= ang_max,
+                                name=join("branch_ang_max_", [t, m], "_"),
+                            )
+                        else:
+                            pass
+                    else:
+                        pass
 
             # power injected and subtracted due to the phase shift
             bus_vars.Pbalance[t, fr] += - branch_vars.flows[t, m]

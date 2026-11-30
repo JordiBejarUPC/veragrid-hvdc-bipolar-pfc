@@ -93,6 +93,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
                       capacity_nodes_idx: Union[IntVec, None] = None,
                       use_glsk_as_cost: bool = False,
                       add_losses_approximation: bool = False,
+                      consider_branch_angle_limits: bool = False,
                       logger: Logger = Logger(),
                       progress_text: Union[None, Callable[[str], None]] = None,
                       progress_func: Union[None, Callable[[float], None]] = None,
@@ -132,6 +133,7 @@ def run_linear_opf_ts(grid: MultiCircuit,
     :param capacity_nodes_idx: Array of bus indices to optimize their nodal capacity for
     :param use_glsk_as_cost: If true the generators use the GLSK as dispatch values
     :param add_losses_approximation: If true the distribution factors losses approximation is used
+    :param consider_branch_angle_limits: If true enforce branch angle difference limits (angle_min <= theta_i - theta_j + phi_k <= angle_max)
     :param logger: logger instance
     :param progress_text: Text progress callback
     :param progress_func: Numerical progress callback
@@ -577,7 +579,8 @@ def run_linear_opf_ts(grid: MultiCircuit,
                 bus_vars=mip_vars.bus_vars,
                 prob=lp_model,
                 inf=1e20,
-                add_losses_approximation=add_losses_approximation
+                add_losses_approximation=add_losses_approximation,
+                consider_branch_angle_limits=consider_branch_angle_limits,
             )
 
             # formulate nodes ------------------------------------------------------------------------------------------
