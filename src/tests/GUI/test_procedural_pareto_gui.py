@@ -86,6 +86,7 @@ def wait_for_file_open(gui: VeraGridMainGUI, app: QtWidgets.QApplication, timeou
             time.sleep(0.01)
         else:
             open_thread.wait(5000)
+            app.processEvents()
             open_finished = True
 
 

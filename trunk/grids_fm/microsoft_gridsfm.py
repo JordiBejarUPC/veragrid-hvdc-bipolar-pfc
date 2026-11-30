@@ -32,7 +32,7 @@ def numerical_circuit_to_gridsfm(nc: NumericalCircuit) -> dict[str, Any]:
     """
     if nc.nbus < 500:
         raise ValueError("GridSFM-Open is trained for 500+ buses; this circuit is OOD.")
-    if nc.nhvdc or nc.nvsc:
+    if nc.nhvdc or nc.nconv:
         raise ValueError("This example does not convert HVDC/VSC devices to GridSFM.")
 
     bus = nc.bus_data

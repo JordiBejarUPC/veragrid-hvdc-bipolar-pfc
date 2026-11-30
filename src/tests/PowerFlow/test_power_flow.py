@@ -1344,7 +1344,7 @@ def test_bipolar_pdc_control() -> None:
     Js = mat_to_scipy(p.Jacobian(autodiff=False)).toarray()
     assert Ja.shape == Js.shape and Ja.shape[0] == Ja.shape[1]
 
-    off = (len(p.i_k_p) + len(p.i_k_q) + nc.nvsc
+    off = (len(p.i_k_p) + len(p.i_k_q) + nc.nconv
            + len(p.k_vsc_i) + len(p.k_vsc_pfp_droop))
     pdc_rows = slice(off, off + len(p.k_vsc_pdc))
     assert np.abs(Js[pdc_rows]).max() > 1e-6  # the Pdc rows should carry real entries

@@ -45,8 +45,8 @@ from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_a
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Simulations.OPF.Formulations.ac_opf_problem import NonLinearOptimalPfProblem
 from VeraGridEngine.Simulations.OPF.ac_opf_worker import run_nonlinear_opf
-from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_generalized_formulation import (
-    PfGeneralizedFormulation)
+from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negative_poles import (
+    PfAcDcWithNegativePoles)
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.newton_raphson_fx import (
     newton_raphson_fx)
 
@@ -76,10 +76,10 @@ def _solve_generalized_pf(grid):
     island = nc.split_into_islands(consider_hvdc_as_island_links=True)[0]
     logger = Logger()
     qmax, qmin = island.get_reactive_power_limits()
-    problem = PfGeneralizedFormulation(
+    problem = PfAcDcWithNegativePoles(
         V0=island.bus_data.Vbus, S0=island.get_power_injections_pu(),
         I0=island.get_current_injections_pu(),
-        Y0=island.get_admittance_injections_pu(),
+        Y0=-island.get_admittance_injections_pu(),
         Qmin=qmin, Qmax=qmax, nc=island, options=options, logger=logger)
     solution = newton_raphson_fx(problem=problem, tol=options.tolerance,
                                  max_iter=options.max_iter,
@@ -114,7 +114,7 @@ def _problem_at_pf_point(path=OPF_GRID):
     Vm = np.abs(sol.V)
     Pt = np.asarray(pfp.Pt_vsc)
     Qt = np.asarray(pfp.Qt_vsc)
-    Pf = np.asarray(pfp.Pfp_vsc)
+    Pf = np.asarray(sol.Pfp_vsc / grid.Sbase)
     p = _build_problem(path)
     p.Vm = Vm.copy()
     p.Va = np.angle(sol.V)
@@ -150,7 +150,7 @@ def test_vscs_are_monopolar_ac_dc_coupling():
     """All 4 VSCs: F is a DC bus, T is an AC bus, F_dcn unused (monopolar)."""
     _, nc = _nc()
     is_dc = np.asarray(nc.bus_data.is_dc)
-    vd = nc.vsc_data
+    vd = nc.converter_data
 
     assert vd.nelm == 4
     assert np.all(is_dc[np.asarray(vd.F)])          # from = DC+ bus
@@ -191,7 +191,7 @@ def test_single_island_couples_ac_and_dc_via_vsc():
     d = is_dc[isl.bus_data.original_idx]
     assert int((~d).sum()) == 12          # AC buses present
     assert int(d.sum()) == 5              # DC buses present
-    assert isl.vsc_data.nelm == 4         # VSCs live inside the island
+    assert isl.converter_data.nelm == 4         # VSCs live inside the island
 
 
 def test_dc_ybus_block_is_purely_real():
@@ -396,11 +396,16 @@ def test_acdc_opf_converges_end_to_end():
     the VSC results are populated.
     """
     grid = gce.open_file(OPF_GRID_STRESSED)
-    _, sol = _solve_generalized_pf(grid)
+    pf_drv = gce.PowerFlowDriver(
+        grid,
+        gce.PowerFlowOptions(gce.SolverType.LM, control_q=False,
+                             retry_with_other_methods=False,
+                             control_taps_phase=True))
+    pf_drv.run()
     opt = gce.OptimalPowerFlowOptions(
         ips_method=gce.SolverType.NR, ips_tolerance=1e-6, ips_iterations=300,
         acopf_mode=gce.AcOpfMode.ACOPFstd, ips_init_with_pf=True,
-        acopf_v0=sol.V, acopf_S0=sol.Scalc)
+        acopf_v0=pf_drv.results.voltage, acopf_S0=pf_drv.results.Sbus)
     res = run_nonlinear_opf(grid=grid, opf_options=opt, scn_idx=0)
 
     assert bool(res.converged)

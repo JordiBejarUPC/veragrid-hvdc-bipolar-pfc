@@ -20,8 +20,6 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPower
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_basic_formulation import PfBasicFormulation
-from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_advanced_formulation import PfAdvancedFormulation
-from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_generalized_formulation import PfGeneralizedFormulation
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negative_poles import PfAcDcWithNegativePoles
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negative_poles_sc import PfAcDcWithNegativePolesSc
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.newton_raphson_fx import newton_raphson_fx
@@ -35,10 +33,8 @@ from VeraGridEngine.enumerations import BusMode, ExternalGridMode, SolverType
 class LimitFormulation(Enum):
     """Balanced formulation paths sharing equipment reactive-limit semantics."""
     Basic = 0
-    Advanced = 1
-    Generalized = 2
-    Full = 3
-    ShortCircuit = 4
+    Full = 1
+    ShortCircuit = 2
 
 
 def build_reactive_limit_grid(target_voltage: float, current_q: float) -> MultiCircuit:
@@ -89,15 +85,11 @@ def test_pv_limit_retains_local_load_across_formulations(
     problem: PfFormulationTemplate
     if formulation == LimitFormulation.Basic:
         problem = PfBasicFormulation(voltage, specified, current, admittance, lower, upper, nc, options)
-    elif formulation == LimitFormulation.Advanced:
-        problem = PfAdvancedFormulation(voltage, specified, current, admittance, lower, upper, nc, options, logger)
-    elif formulation == LimitFormulation.Generalized:
-        problem = PfGeneralizedFormulation(voltage, specified, current, admittance, lower, upper, nc, options, logger)
     elif formulation == LimitFormulation.Full:
         problem = PfAcDcWithNegativePoles(voltage, specified, current, admittance, lower, upper, nc, options, logger)
     else:
         problem = PfAcDcWithNegativePolesSc(
-            voltage, specified, current, admittance, np.zeros(nc.nvsc, dtype=complex),
+            voltage, specified, current, admittance, np.zeros(nc.nconv, dtype=complex),
             None, None, lower, upper, nc, options, logger)
     result: NumericPowerFlowResults = newton_raphson_fx(
         problem=problem, tol=1e-10, max_iter=50, logger=logger)
@@ -105,8 +97,8 @@ def test_pv_limit_retains_local_load_across_formulations(
     # With one line, its target-terminal flow independently gives the net
     # node injection. Add the known load to recover physical generator Q.
     net_q: float = float(result.St[0].imag)
-    if formulation in (LimitFormulation.Full, LimitFormulation.ShortCircuit):
-        # These formulations use a network-frame Norton current phasor.
+    if formulation == LimitFormulation.ShortCircuit:
+        # ShortCircuit uses a network-frame Norton current phasor.
         current_load_q: float = current_q * float(result.V[1].real)
     else:
         # Conventional ZIP current follows the voltage magnitude.

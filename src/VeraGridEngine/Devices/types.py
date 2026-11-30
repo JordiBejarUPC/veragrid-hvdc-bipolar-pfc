@@ -29,6 +29,8 @@ INJECTION_DEVICE_TYPES = Union[
     Shunt,
     ControllableShunt,
     CurrentInjection,
+    STATCOM,
+    SynchronousCompensator,
     # FluidP2x,
     # FluidTurbine,
     # FluidPump
@@ -40,7 +42,11 @@ BRANCH_TYPES = Union[
     Transformer2W,
     HvdcLine,
     VSC,
+    LCC,
     UPFC,
+    TCSC,
+    SSSC,
+    IPFC,
     Winding,
     Switch,
     SeriesReactance

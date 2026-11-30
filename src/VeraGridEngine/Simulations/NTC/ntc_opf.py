@@ -23,11 +23,11 @@ from VeraGridEngine.DataStructures.load_data import LoadData
 from VeraGridEngine.DataStructures.passive_branch_data import PassiveBranchData
 from VeraGridEngine.DataStructures.active_branch_data import ActiveBranchData
 from VeraGridEngine.DataStructures.hvdc_data import HvdcData
-from VeraGridEngine.DataStructures.vsc_data import VscData
+from VeraGridEngine.DataStructures.converter_data import ConverterData
 from VeraGridEngine.DataStructures.bus_data import BusData
 from VeraGridEngine.basic_structures import Logger, Vec, IntVec, BoolVec, CxMat, Mat, ObjVec
 from VeraGridEngine.Utils.MIP.selected_interface import LpExp, LpVar, LpModel, join, get_model_instance, is_infeasible
-from VeraGridEngine.enumerations import TapPhaseControl, HvdcControlType, AvailableTransferMode, ConverterControlType
+from VeraGridEngine.enumerations import TapPhaseControl, HvdcControlType, AvailableTransferMode, ConverterControlType, LccControlType
 from scipy.sparse import csc_matrix, coo_matrix
 from VeraGridEngine.Simulations.LinearFactors.linear_analysis import (LinearAnalysis, LinearMultiContingencies,
                                                                       LinearMultiContingency)
@@ -2647,7 +2647,7 @@ def add_linear_hvdc_formulation(t_idx: int,
     return f_obj
 
 
-def compute_vsc_pmode3_saturation_rates(vsc_data_t: VscData,
+def compute_vsc_pmode3_saturation_rates(vsc_data_t: ConverterData,
                                         branch_data_t: PassiveBranchData,
                                         bus_data_t: BusData) -> Vec:
     """
@@ -2656,7 +2656,7 @@ def compute_vsc_pmode3_saturation_rates(vsc_data_t: VscData,
     is the converter rating or the total rating of the DC branches attached to the
     converter's DC bus, whichever is lower.
 
-    :param vsc_data_t: VscData structure
+    :param vsc_data_t: ConverterData structure
     :param branch_data_t: PassiveBranchData structure (contains the DC lines)
     :param bus_data_t: BusData structure (provides the is_dc marker)
     :return: array of effective saturation rates (MW) per VSC
@@ -2689,7 +2689,7 @@ def compute_vsc_pmode3_saturation_rates(vsc_data_t: VscData,
 
 def add_linear_vsc_formulation(t_idx: int,
                                Sbase: float,
-                               vsc_data_t: VscData,
+                               vsc_data_t: ConverterData,
                                vsc_vars: VscNtcVars,
                                bus_vars: BusNtcVars,
                                prob: LpModel,
@@ -2725,7 +2725,59 @@ def add_linear_vsc_formulation(t_idx: int,
 
         if vsc_data_t.active[m]:
 
-            if (vsc_data_t.control1_int[m] == ConverterControlType.Pdc_angle_droop.idx() and
+            if vsc_data_t.lcc_mode[m] != 0:
+                if vsc_data_t.lcc_control[m] == LccControlType.DcPowerAngleDroop.idx():
+                    P0 = vsc_data_t.lcc_setpoint[m] / Sbase
+                    droop = vsc_data_t.control1_val[m] * 57.295779513 / Sbase
+                    if control_bus_idx == -1:
+                        logger.add_error(
+                            msg="LCC angle droop without an angle-droop reference bus: "
+                                "set 'control1_dev' to the AC bus at the other end of the DC link. "
+                                "The converter is held at its P set-point instead.",
+                            device=str(vsc_data_t.names[m]),
+                        )
+                        vsc_vars.flows[t_idx, m] = P0
+                    elif saturate:
+                        vsc_vars.flows[t_idx, m] = pmode3_formulation(
+                            prob=prob, t_idx=t_idx, m=m, rate=sat_rates[m] / Sbase,
+                            P0=P0, droop=droop,
+                            theta_f=bus_vars.Va[t_idx, control_bus_idx], theta_t=bus_vars.Va[t_idx, to],
+                            base_name="vsc",
+                            angle_range=(bus_vars.angle_min[control_bus_idx] - bus_vars.angle_max[to],
+                                         bus_vars.angle_max[control_bus_idx] - bus_vars.angle_min[to]),
+                        )
+                    else:
+                        vsc_vars.flows[t_idx, m] = prob.add_var(
+                            lb=-sat_rates[m] / Sbase,
+                            ub=sat_rates[m] / Sbase,
+                            name=join("vsc_flow_", [t_idx, m], "_"),
+                        )
+                        prob.add_cst(
+                            cst=vsc_vars.flows[t_idx, m] == P0 + droop * (
+                                    bus_vars.Va[t_idx, control_bus_idx] - bus_vars.Va[t_idx, to]),
+                            name=join("vsc_flow_cst_", [t_idx, m], "_"),
+                        )
+                elif vsc_data_t.lcc_control[m] == LccControlType.DcVoltage.idx():
+                    val = vsc_data_t.lcc_setpoint[m]
+                    if val == 0:
+                        val = 1.0
+                    else:
+                        pass
+                    prob.set_var_bounds(var=bus_vars.Vm[t_idx, fr], lb=val, ub=val)
+                    any_dc_slack = True
+                    vsc_vars.flows[t_idx, m] = prob.add_var(
+                        lb=-vsc_data_t.rates[m] / Sbase,
+                        ub=vsc_data_t.rates[m] / Sbase,
+                        name=join("vsc_flow_", [t_idx, m], "_"),
+                    )
+                else:
+                    vsc_vars.flows[t_idx, m] = prob.add_var(
+                        lb=-vsc_data_t.rates[m] / Sbase,
+                        ub=vsc_data_t.rates[m] / Sbase,
+                        name=join("vsc_flow_", [t_idx, m], "_"),
+                    )
+
+            elif (vsc_data_t.control1_int[m] == ConverterControlType.Pdc_angle_droop.idx() and
                     vsc_data_t.control2_int[m] == ConverterControlType.Pac.idx()):  # P-MODE 3
 
                 # set the flow based on the angular difference
@@ -2940,7 +2992,7 @@ def add_linear_node_balance(t_idx: int,
 
 def has_pmode3_control(nc: NumericalCircuit) -> bool:
     """Whether there is some converter that needs an angle dependent contingency state."""
-    vsc = nc.vsc_data
+    vsc = nc.converter_data
     hvdc = nc.hvdc_data
     return bool(np.any(vsc.active & (vsc.control1_int == ConverterControlType.Pdc_angle_droop.idx())
                        & (vsc.control2_int == ConverterControlType.Pac.idx()))
@@ -3135,12 +3187,12 @@ def run_linear_ntc_opf(grid: MultiCircuit,
     f_obj += add_linear_vsc_formulation(
         t_idx=t_idx,
         Sbase=nc.Sbase,
-        vsc_data_t=nc.vsc_data,
+        vsc_data_t=nc.converter_data,
         vsc_vars=mip_vars.vsc_vars,
         bus_vars=mip_vars.bus_vars,
         prob=lp_model,
         logger=logger,
-        sat_rates=compute_vsc_pmode3_saturation_rates(vsc_data_t=nc.vsc_data,
+        sat_rates=compute_vsc_pmode3_saturation_rates(vsc_data_t=nc.converter_data,
                                                       branch_data_t=nc.passive_branch_data,
                                                       bus_data_t=nc.bus_data)
     )
@@ -3349,7 +3401,7 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                 group_indices=list(admitted_rows.keys()),
                 vsc_delta_store=vsc_delta_store,
                 hvdc_delta_store=hvdc_delta_store,
-                n_vsc=nc.vsc_data.nelm,
+                n_vsc=nc.converter_data.nelm,
                 n_hvdc=nc.hvdc_data.nelm,
                 n_branch=nc.passive_branch_data.nelm,
                 model=lp_model,
@@ -3392,7 +3444,7 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                     alpha_threshold=alpha_threshold,
                     alpha_n1=lazy_alpha_n1,
                     corrective_contingencies=corrective_contingencies,
-                    vsc_active=nc.vsc_data.active,
+                    vsc_active=nc.converter_data.active,
                     hvdc_active=nc.hvdc_data.active,
                     group_indices=np.array([c_new for c_new, _ in admissions], dtype=int),
                     group_rows=group_rows_now,
@@ -3519,7 +3571,7 @@ def run_linear_ntc_opf(grid: MultiCircuit,
             group_indices=list(admitted_rows.keys()),
             vsc_delta_store=vsc_delta_store,
             hvdc_delta_store=hvdc_delta_store,
-            n_vsc=nc.vsc_data.nelm,
+            n_vsc=nc.converter_data.nelm,
             n_hvdc=nc.hvdc_data.nelm,
             n_branch=nc.passive_branch_data.nelm,
             model=lp_model,
@@ -3597,7 +3649,7 @@ def run_linear_ntc_opf(grid: MultiCircuit,
     inter_area_hvdc_idx = [x[0] for x in inter_info_hvdc]
     inter_area_hvdc_sense = [x[1] for x in inter_info_hvdc]
 
-    inter_info_vsc = nc.vsc_data.get_inter_areas(bus_idx_from=bus_a1_idx, bus_idx_to=bus_a2_idx)
+    inter_info_vsc = nc.converter_data.get_inter_areas(bus_idx_from=bus_a1_idx, bus_idx_to=bus_a2_idx)
     inter_area_vsc_idx: List[int] = [x[0] for x in inter_info_vsc]
     inter_area_vsc_sense: List[float] = [x[1] for x in inter_info_vsc]
 
@@ -3610,7 +3662,7 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                         value=vars_v.hvdc_vars.flows[t_idx, k])
 
     for k in inter_area_vsc_idx:
-        logger.add_info("Inter area Vsc", device=f"({k}) - {nc.vsc_data.names[k]}",
+        logger.add_info("Inter area Vsc", device=f"({k}) - {nc.converter_data.names[k]}",
                         value=vars_v.vsc_vars.flows[t_idx, k])
 
     for k, (sl_up, sl_down) in enumerate(zip(vars_v.branch_vars.flow_slacks_pos[t_idx, :],

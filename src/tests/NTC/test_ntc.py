@@ -2100,10 +2100,10 @@ def _assert_vsc_time_series_controls_match_snapshot(grid: gce.MultiCircuit, scn_
 
     nc_snap = gce.compile_numerical_circuit_at(circuit=grid, scn_idx=scn_idx, t_idx=None)
     nc_t0 = gce.compile_numerical_circuit_at(circuit=grid, scn_idx=scn_idx, t_idx=0)
-    assert np.array_equal(nc_snap.vsc_data.control1_int, nc_t0.vsc_data.control1_int)
-    assert np.array_equal(nc_snap.vsc_data.control2_int, nc_t0.vsc_data.control2_int)
-    assert np.allclose(nc_snap.vsc_data.control1_val, nc_t0.vsc_data.control1_val)
-    assert np.allclose(nc_snap.vsc_data.control2_val, nc_t0.vsc_data.control2_val)
+    assert np.array_equal(nc_snap.converter_data.control1_int, nc_t0.converter_data.control1_int)
+    assert np.array_equal(nc_snap.converter_data.control2_int, nc_t0.converter_data.control2_int)
+    assert np.allclose(nc_snap.converter_data.control1_val, nc_t0.converter_data.control1_val)
+    assert np.allclose(nc_snap.converter_data.control2_val, nc_t0.converter_data.control2_val)
 
 
 def test_ntc_ts_does_not_mutate_vsc_controls() -> None:

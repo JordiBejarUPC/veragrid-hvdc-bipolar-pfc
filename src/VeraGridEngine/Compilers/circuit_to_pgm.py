@@ -519,6 +519,12 @@ def get_pgm_input_data(circuit: MultiCircuit, logger: Logger, scn_idx: int,
     :param time_series: Whether to include profile updates.
     :return: Input arrays and profile updates.
     """
+    # The PGM export does not represent LCC bridges.
+    if circuit.get_lcc_number() > 0:
+        raise NotImplementedError("Power Grid Model conversion does not support LCC converters")
+    else:
+        pass
+
     # Direct conversion and export calls can bypass the simulation driver availability checks.
     if PGM_AVAILABLE:
         pass
@@ -719,14 +725,14 @@ def translate_pgm_results(grid: MultiCircuit, pf_res, scn_idx: int) -> PowerFlow
     results = PowerFlowResults(n=nc.nbus,
                                m=nc.nbr,
                                n_hvdc=nc.nhvdc,
-                               n_vsc=nc.nvsc,
+                               n_vsc=nc.nconv,
                                n_gen=nc.ngen,
                                n_batt=nc.nbatt,
                                n_sh=nc.nshunt,
                                bus_names=nc.bus_data.names,
                                branch_names=nc.passive_branch_data.names,
                                hvdc_names=nc.hvdc_data.names,
-                               vsc_names=nc.vsc_data.names,
+                               vsc_names=nc.converter_data.names,
                                gen_names=nc.generator_data.names,
                                batt_names=nc.battery_data.names,
                                sh_names=nc.shunt_data.names,
@@ -790,14 +796,14 @@ def translate_pgm_pf_results2d(grid: MultiCircuit, pf_res, scn_idx: int) -> Powe
     results = PowerFlowTimeSeriesResults(n=nc.nbus,
                                          m=nc.nbr,
                                          n_hvdc=nc.nhvdc,
-                                         n_vsc=nc.nvsc,
+                                         n_vsc=nc.nconv,
                                          n_gen=nc.ngen,
                                          n_batt=nc.nbatt,
                                          n_sh=nc.nshunt,
                                          bus_names=nc.bus_data.names,
                                          branch_names=nc.passive_branch_data.names,
                                          hvdc_names=nc.hvdc_data.names,
-                                         vsc_names=nc.vsc_data.names,
+                                         vsc_names=nc.converter_data.names,
                                          gen_names=nc.generator_data.names,
                                          batt_names=nc.battery_data.names,
                                          sh_names=nc.shunt_data.names,

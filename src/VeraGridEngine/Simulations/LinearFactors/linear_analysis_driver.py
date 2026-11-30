@@ -104,7 +104,7 @@ class LinearAnalysisDriver(DriverTemplate):
                 scn_idx=0,
                 t_idx=None,
                 opf_results=self.opf_results,
-                logger=self.logger
+                logger=self.logger,
             )
 
             # The converters are represented by the power they actually move, computed

@@ -1,6 +1,6 @@
-# VeraGridEngine Module: src/VeraGridEngine/Simulations/PowerFlow/Formulations/pf_generalized_formulation.py
+# VeraGridEngine Module: src/VeraGridEngine/Simulations/PowerFlow/Formulations/pf_full_acdc_with_negative_poles.py
 
-- Original source path: `src/VeraGridEngine/Simulations/PowerFlow/Formulations/pf_generalized_formulation.py`
+- Original source path: `src/VeraGridEngine/Simulations/PowerFlow/Formulations/pf_full_acdc_with_negative_poles.py`
 - Knowledge kind: generated VeraGridEngine code summary
 
 ## Module Summary

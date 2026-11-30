@@ -868,6 +868,9 @@ class DiagramsMain(ServerMain):
                                                      hvdc_lines=self.circuit.get_hvdc(),
                                                      vsc_devices=self.circuit.get_vsc(),
                                                      upfc_devices=self.circuit.get_upfc(),
+                                                     tcsc_devices=self.circuit.get_tcsc(),
+                                                     sssc_devices=self.circuit.get_sssc(),
+                                                     ipfc_devices=self.circuit.get_ipfc(),
                                                      series_reactances=self.circuit.get_series_reactances(),
                                                      switches=self.circuit.get_switches(),
                                                      fluid_nodes=self.circuit.get_fluid_nodes(),
@@ -929,6 +932,9 @@ class DiagramsMain(ServerMain):
                                              hvdc_lines=self.circuit.get_hvdc(),
                                              vsc_devices=self.circuit.get_vsc(),
                                              upfc_devices=self.circuit.get_upfc(),
+                                             tcsc_devices=self.circuit.get_tcsc(),
+                                             sssc_devices=self.circuit.get_sssc(),
+                                             ipfc_devices=self.circuit.get_ipfc(),
                                              series_reactances=self.circuit.get_series_reactances(),
                                              switches=self.circuit.get_switches(),
                                              fluid_nodes=self.circuit.get_fluid_nodes(),
@@ -1515,8 +1521,18 @@ class DiagramsMain(ServerMain):
                 except (ValueError, Exception):
                     index = QtCore.QModelIndex()
             if index.isValid():
-                diagrams_view.setCurrentIndex(index)
+                selection_model = diagrams_view.selectionModel()
+                if selection_model is not None:
+                    selection_model.setCurrentIndex(
+                        index,
+                        QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect
+                        | QtCore.QItemSelectionModel.SelectionFlag.Rows,
+                    )
+                else:
+                    diagrams_view.setCurrentIndex(index)
                 diagrams_view.scrollTo(index)
+            else:
+                pass
 
         if isinstance(widget, (SchematicWidget, GridMapWidget)):
             self.changed_study(widget, reset_time=False)

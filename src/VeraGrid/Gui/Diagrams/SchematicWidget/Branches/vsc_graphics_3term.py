@@ -10,11 +10,14 @@ from PySide6.QtGui import QIcon, QPixmap, QPainter, QPen, QBrush, QColor, QCurso
 from PySide6.QtWidgets import QMenu, QGraphicsItem, QGraphicsRectItem, QGraphicsSceneMouseEvent
 
 from VeraGrid.Gui.DeviceEditors.VscEditor.vsc_device_editor import VscDeviceEditorDialog
+from VeraGrid.Gui.DeviceEditors.TemplateDeviceEditor.template_device_editor import TemplateDeviceEditor
 from VeraGrid.Gui.gui_functions import add_menu_entry, translate_context_menu_text
 from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
+from VeraGrid.Gui.messages import yes_no_question
 from VeraGrid.Gui.Diagrams.SchematicWidget.terminal_item import BarTerminalItem, RoundTerminalItem
 from VeraGrid.Gui.Diagrams.generic_graphics import GenericDiagramWidget, ACTIVE, DEACTIVATED
 from VeraGridEngine.Devices.Branches.vsc import VSC
+from VeraGridEngine.Devices.Branches.lcc import LCC
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.enumerations import (ConverterControlType,
                                          SchematicAutoRouteStyle,
@@ -36,7 +39,7 @@ class VscGraphicItem3Term(GenericDiagramWidget, QGraphicsRectItem):
 
     def __init__(self,
                  editor: SchematicWidget,
-                 api_object: VSC,
+                 api_object: VSC | LCC,
                  pos: QPoint = None,
                  parent=None,
                  draw_labels: bool = True):
@@ -203,7 +206,7 @@ class VscGraphicItem3Term(GenericDiagramWidget, QGraphicsRectItem):
             terminal.setPen(QPen(self.color, self.pen_width, self.style))
 
     @property
-    def api_object(self) -> VSC:
+    def api_object(self) -> VSC | LCC:
         return self._api_object
 
     @property
@@ -216,7 +219,11 @@ class VscGraphicItem3Term(GenericDiagramWidget, QGraphicsRectItem):
 
         :return: ``True`` when the editor was opened.
         """
-        dlg = VscDeviceEditorDialog(api_object=self.api_object, circuit=self.editor.circuit, main_gui=self.editor.gui)
+        if isinstance(self.api_object, LCC):
+            dlg = TemplateDeviceEditor(api_object=self.api_object, circuit=self.editor.circuit)
+            dlg.setWindowTitle("LCC editor")
+        else:
+            dlg = VscDeviceEditorDialog(api_object=self.api_object, circuit=self.editor.circuit, main_gui=self.editor.gui)
         if exec_dialog_safely(dialog=dlg):
             return True
         else:
@@ -258,6 +265,13 @@ class VscGraphicItem3Term(GenericDiagramWidget, QGraphicsRectItem):
                                 text_rect_size), Qt.AlignmentFlag.AlignCenter, "+")
         painter.drawText(QRectF(dc_x - text_rect_size / 2, dc_n_y - text_rect_size / 2, text_rect_size,
                                 text_rect_size), Qt.AlignmentFlag.AlignCenter, "-")
+        if isinstance(self.api_object, LCC):
+            txt_font.setPointSizeF(self.h * 0.12)
+            painter.setFont(txt_font)
+            painter.drawText(QRectF(self.w * 0.32, self.h * 0.05, self.w * 0.38, self.h * 0.18),
+                             Qt.AlignmentFlag.AlignCenter, "LCC")
+        else:
+            pass
 
     def set_terminal_tooltips(self):
         """Set tooltips for the terminals."""
@@ -738,6 +752,12 @@ class VscGraphicItem3Term(GenericDiagramWidget, QGraphicsRectItem):
                            icon_path=":/Icons/icons/edit.png")
 
             add_menu_entry(menu=menu,
+                           text=translate_context_menu_text("Convert to VSC" if isinstance(self.api_object, LCC)
+                                                            else "Convert to LCC"),
+                           function_ptr=self.convert_technology,
+                           icon_path=":/Icons/icons/to_vsc.png")
+
+            add_menu_entry(menu=menu,
                            text=translate_context_menu_text("RMS Editor"),
                            function_ptr=self.edit_dynamic_rms,
                            icon_path=":/Icons/icons/dyn_edit.png")
@@ -755,15 +775,18 @@ class VscGraphicItem3Term(GenericDiagramWidget, QGraphicsRectItem):
             # --- Add back original control/profile actions ---
             menu.addSeparator()
 
-            add_menu_entry(menu=menu,
-                           text=translate_context_menu_text("Control V AC from DC+"),
-                           function_ptr=self.control_v_from,
-                           icon_path=":/Icons/icons/edit.png")
+            if not isinstance(self.api_object, LCC):
+                add_menu_entry(menu=menu,
+                               text=translate_context_menu_text("Control V AC from DC+"),
+                               function_ptr=self.control_v_from,
+                               icon_path=":/Icons/icons/edit.png")
 
-            add_menu_entry(menu=menu,
-                           text=translate_context_menu_text("Control V AC from AC"),
-                           function_ptr=self.control_v_to,
-                           icon_path=":/Icons/icons/edit.png")
+                add_menu_entry(menu=menu,
+                               text=translate_context_menu_text("Control V AC from AC"),
+                               function_ptr=self.control_v_to,
+                               icon_path=":/Icons/icons/edit.png")
+            else:
+                pass
 
             menu.addSeparator()
 
@@ -782,6 +805,18 @@ class VscGraphicItem3Term(GenericDiagramWidget, QGraphicsRectItem):
                            icon_path=":/Icons/icons/assign_to_profile.png", function_ptr=self.assign_status_to_profile)
 
             menu.exec_(event.screenPos())
+        else:
+            pass
+
+    def convert_technology(self) -> None:
+        """Replace this converter after explaining the new technology defaults.
+
+        :return: None.
+        """
+        target: str = "VSC" if isinstance(self.api_object, LCC) else "LCC"
+        if yes_no_question(f"Convert to {target}? Converter controls and technology-specific parameters "
+                           "will use defaults and must be reviewed.", "Convert converter"):
+            self.editor.convert_converter_technology(converter=self.api_object, graphic=self)
         else:
             pass
 

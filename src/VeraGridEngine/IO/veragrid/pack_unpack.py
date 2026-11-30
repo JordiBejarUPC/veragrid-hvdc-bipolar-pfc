@@ -95,6 +95,9 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'shunt': dev.Shunt(),
 
         'linear_shunt': dev.ControllableShunt(),
+        'statcom': dev.STATCOM(),
+        'svc': dev.SVC(),
+        'synchronous_compensator': dev.SynchronousCompensator(),
 
         'external_grid': dev.ExternalGrid(),
 
@@ -109,7 +112,7 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
 
         'branch_group': dev.BranchGroup(),
 
-        'branch': dev.Branch(),
+        'branch': dev.Line(),
         'transformer2w': dev.Transformer2W(),
 
         'windings': dev.Winding(),
@@ -122,7 +125,11 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'hvdc': dev.HvdcLine(),
 
         'vsc': dev.VSC(),
+        'lcc': dev.LCC(),
         'upfc': dev.UPFC(),
+        'tcsc': dev.TCSC(),
+        'sssc': dev.SSSC(),
+        'ipfc': dev.IPFC(),
 
         'series_reactance': dev.SeriesReactance(),
 

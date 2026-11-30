@@ -2270,6 +2270,175 @@ class ConverterControlType(str, Enum):
         return list(enum_item.value for enum_item in cls)
 
 
+class UpfcControlMode(str, Enum):
+    """Steady-state series control mode for a UPFC."""
+
+    PowerFlow = ("Power flow", 0)
+    SeriesVoltage = ("Series voltage", 1)
+
+    def __new__(cls: type, value: str, code: int) -> "UpfcControlMode":
+        """Create a named control mode with a stable numerical compiler code.
+
+        :param value: Display and serialization name.
+        :param code: Numerical control code.
+        :return: Enum member.
+        """
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj._code = code
+        return obj
+
+    def idx(self) -> int:
+        """Return the numerical compiler code for this control mode."""
+        return self._code
+
+    def __str__(self) -> str:
+        return self.value
+
+    def __repr__(self) -> str:
+        return str(self)
+
+    @classmethod
+    def list(cls) -> list[str]:
+        return [c.value for c in cls]
+
+
+class TcscControlMode(str, Enum):
+    """Steady-state control mode for a TCSC."""
+
+    ActivePower = ("Active power", 0)
+    FixedReactance = ("Fixed reactance", 1)
+
+    def __new__(cls: type, value: str, code: int) -> "TcscControlMode":
+        """Create a named control mode with a stable numerical compiler code.
+
+        :param value: Display and serialization name.
+        :param code: Numerical control code.
+        :return: Enum member.
+        """
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj._code = code
+        return obj
+
+    def idx(self) -> int:
+        """Return the numerical compiler code for this control mode."""
+        return self._code
+
+    def __str__(self) -> str:
+        return self.value
+
+    def __repr__(self) -> str:
+        return str(self)
+
+    @classmethod
+    def list(cls) -> list[str]:
+        return [c.value for c in cls]
+
+
+class LccControlType(str, Enum):
+    """Steady-state control applied to an LCC station."""
+
+    DcVoltage = ("DC voltage", 1)
+    DcCurrent = ("DC current", 2)
+    DcPower = ("DC power", 3)
+    FiringAngle = ("Firing angle", 4)
+    ExtinctionAngle = ("Extinction angle", 5)
+    DcPowerAngleDroop = ("DC power angle droop", 6)
+
+    def __new__(cls: type, value: str, code: int) -> "LccControlType":
+        """Create a named control with a stable numerical compiler code.
+
+        :param value: Display and serialization name.
+        :param code: Numerical control code.
+        :return: Enum member.
+        """
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj.code = code
+        return obj
+
+    def idx(self) -> int:
+        """Return the numerical control code.
+
+        :return: Stable compiler code.
+        """
+        return self.code
+
+    def __str__(self) -> str:
+        """Return the user-facing control name.
+
+        :return: Control name.
+        """
+        return self.value
+
+
+class LccOperatingMode(str, Enum):
+    """Converter bridge orientation relative to the DC grid."""
+
+    Rectifier = ("Rectifier", 1)
+    Inverter = ("Inverter", -1)
+
+    def __new__(cls: type, value: str, code: int) -> "LccOperatingMode":
+        """Create an operation mode with its bridge-voltage orientation.
+
+        :param value: Display and serialization name.
+        :param code: Bridge orientation.
+        :return: Enum member.
+        """
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj.code = code
+        return obj
+
+    def idx(self) -> int:
+        """Return the bridge-voltage orientation.
+
+        :return: One for rectifier or minus one for inverter.
+        """
+        return self.code
+
+    def __str__(self) -> str:
+        """Return the user-facing operation name.
+
+        :return: Operation name.
+        """
+        return self.value
+
+
+class LccPole(str, Enum):
+    """DC pole connected to the active LCC bridge terminal."""
+
+    Positive = ("Positive", 1)
+    Negative = ("Negative", -1)
+
+    def __new__(cls: type, value: str, code: int) -> "LccPole":
+        """Create a named pole with its voltage sign.
+
+        :param value: Display and serialization name.
+        :param code: Pole sign.
+        :return: Enum member.
+        """
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj.code = code
+        return obj
+
+    def idx(self) -> int:
+        """Return the pole sign.
+
+        :return: One for positive or minus one for negative.
+        """
+        return self.code
+
+    def __str__(self) -> str:
+        """Return the user-facing pole name.
+
+        :return: Pole name.
+        """
+        return self.value
+
+
 class ValveEmtType(Enum):
     """
     Enumeration of EMT valve physical types.
@@ -3133,6 +3302,7 @@ class DeviceType(Enum):
     HVDCLineDevice = 'HVDC Line'
     DCLineDevice = 'DC line'
     VscDevice = 'VSC'
+    LccDevice = 'LCC'
     BatteryDevice = 'Battery'
     LoadDevice = 'Load'
     CurrentInjectionDevice = 'Current injection'
@@ -3142,6 +3312,12 @@ class DeviceType(Enum):
     ShuntDevice = 'Shunt'
     ShuntLikeDevice = 'Shunt like devices'
     UpfcDevice = 'UPFC'  # unified power flow controller
+    StatcomDevice = 'STATCOM'  # static synchronous compensator
+    SvcDevice = 'SVC'  # static var compensator
+    SynchronousCompensatorDevice = 'Synchronous compensator'  # rotating synchronous condenser
+    TcscDevice = 'TCSC'  # thyristor-controlled series capacitor
+    SsscDevice = 'SSSC'  # static synchronous series compensator
+    IpfcDevice = 'IPFC'  # interline power flow controller
     ExternalGridDevice = 'External grid'
     LoadLikeDevice = 'Load like'
     BranchGroupDevice = 'Branch group'
@@ -4205,6 +4381,17 @@ class ResultTypes(Enum):
     VscPdc = 'Vsc Pdc'
     VscVdc = 'Vsc Vdc'
     VscLoading = 'Vsc loading'
+    LccLosses = 'LCC losses'
+    LccPowerFromPositive = 'LCC power "from" positive pole'
+    LccPowerFromNegative = 'LCC power "from" negative pole'
+    LccPdc = 'LCC Pdc'
+    LccVdc = 'LCC Vdc'
+    LccPowerTo = 'LCC power "to"'
+    LccLoading = 'LCC loading'
+    LccFiringAngle = 'LCC firing angle'
+    LccOverlapAngle = 'LCC overlap angle'
+    LccExtinctionAngle = 'LCC extinction angle'
+    LccTransformerTap = 'LCC transformer tap'
 
     VscPowerTo = 'Vsc power "to"'
     VscPowerToA = 'Vsc power "to" A'
@@ -4587,6 +4774,7 @@ class ResultTypes(Enum):
     BranchResults = 'Branch'
     HvdcResults = 'Hvdc'
     VscResults = 'Vsc'
+    LccResults = 'LCC'
     AreaResults = 'Area'
     ZoneResults = 'Zone'
     SubstationResults = 'Substation'

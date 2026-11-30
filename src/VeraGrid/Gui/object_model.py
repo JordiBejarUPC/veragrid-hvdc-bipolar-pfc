@@ -633,6 +633,9 @@ class ObjectsModel(WrappableTableModel):
                         DeviceType.HVDCLineDevice,
                         DeviceType.VscDevice,
                         DeviceType.UpfcDevice,
+                        DeviceType.TcscDevice,
+                        DeviceType.SsscDevice,
+                        DeviceType.IpfcDevice,
                         DeviceType.SeriesReactanceDevice,
                         DeviceType.SwitchDevice,
                     ]
@@ -644,6 +647,8 @@ class ObjectsModel(WrappableTableModel):
                         DeviceType.StaticGeneratorDevice,
                         DeviceType.ShuntDevice,
                         DeviceType.ControllableShuntDevice,
+                        DeviceType.StatcomDevice,
+                        DeviceType.SynchronousCompensatorDevice,
                         DeviceType.CurrentInjectionDevice,
                     ])
 
