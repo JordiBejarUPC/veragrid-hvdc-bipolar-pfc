@@ -83,15 +83,18 @@ Before running OPF, verify your `MultiCircuit` contains:
 1. **Generators**: Active limits `Pmin < Pmax`, marginal `Cost` (and `Qmin`/`Qmax` for AC OPF).
 2. **Loads & Branches**: Bus demands (`Load`) and branch thermal `rates` ($F_{\max} > 0$) so congestion and nodal prices are meaningful.
 3. **Time-Series & Storage (Optional)**: A `time_profile` on the grid for `OptimalPowerFlowTimeSeriesDriver`, `Battery` assets (when **Control batteries** is enabled), and/or `FluidNode` / `FluidTurbine` / `FluidPump` / `FluidPath` elements for hydro co-optimization.
+4. **Markets & Ancillary Services (Optional)**: `BiddingZone` (or `Area` / `Zone` / `Country`) assignments on substations/buses for zonal market clearing (`zonal_grouping`), plus `AncillaryService` products and `AncillaryServiceOffer` bids linking `Generator`/`Battery` units when `consider_ancillary_services=True`.
 
 #### Step 2 — Path A: Running OPF via the VeraGrid GUI
 1. **Open OPF Settings**: Go to the **Optimal power flow** settings page (`Settings` $\rightarrow$ `Optimal power flow`).
 2. **Select Solver**: Choose **DC OPF** (linear/MILP) or **AC OPF** (non-linear interior point).
-3. **Configure Slacks & Storage**:
+3. **Configure Slacks, Storage, Markets & Reserves**:
    - Enable **Load shedding** and/or **Generation shedding** with appropriate penalty weights so infeasible cases remain diagnostic-friendly.
    - Enable **Control batteries** for multi-period state-of-charge optimization in time series.
+   - Select **Zonal grouping** (e.g., `BiddingZone`) to switch from nodal OPF to zonal market clearing.
+   - Enable **Consider ancillary services** to co-optimize energy with `AncillaryService` and `AncillaryServiceOffer` objects defined under **Market** in the model tree.
    - Optionally check **Show the real associated values** to automatically run a post-OPF AC power flow.
-4. **Run & Inspect**: Run **Optimal Power Flow** (snapshot or time series) from the toolbar and inspect generator dispatch, branch loading, and `bus_shadow_prices`.
+4. **Run & Inspect**: Run **Optimal Power Flow** (snapshot or time series) from the toolbar and inspect generator dispatch, branch loading, `bus_shadow_prices`, and (if enabled) `Ancillary service allocation`, `Ancillary service prices`, and `Ancillary service shortage`.
 
 #### Step 3 — Path B: Complete Python API Workflow
 ```python
@@ -136,6 +139,14 @@ print("AC OPF Bus Results:\n", ac_drv.results.get_bus_df())
 - **`generator_power`, `generator_reactive_power`, `battery_power`**: Optimal active/reactive dispatch of generators and batteries (and `battery_energy` in `OptimalPowerFlowTimeSeriesResults`).
 - **`bus_shadow_prices`**: Marginal cost of serving one additional MW at each bus (LMP). Differences across buses indicate active branch congestion.
 - **`load_shedding`, `generator_shedding`, `overloads`**: Non-zero values highlight capacity bottlenecks or infeasibilities that required slack activation.
+- **`ancillary_service_allocation`, `ancillary_service_prices`, `ancillary_service_shortage`**: Procured reserve (MW), marginal clearing price (Currency/MWh, including energy opportunity cost), and any unmet reserve slack when `consider_ancillary_services=True`.
+
+#### Step 5 — Tutorial: Market Grouping & Ancillary Services Co-Optimization
+You can open [`Grids_and_profiles/grids/ancillary_services_opf_example.veragrid`](../../Grids_and_profiles/grids/ancillary_services_opf_example.veragrid) directly in the GUI or run [`examples/ancillary_services_opf_example.py`](../../examples/ancillary_services_opf_example.py) to explore a 40-bus, 168-hour Iberian grid (`ES` and `PT` bidding zones):
+1. **Open or load the grid**: Load `ancillary_services_opf_example.veragrid` (40 buses, `ES`/`PT` bidding zones, dispatchable thermal/hydro/nuclear generators, and grid-scale batteries).
+2. **Inspect Market objects**: Under **Market** in the tree, review `AncillaryService` (`aFRR_Up`, `aFRR_Down`, `mFRR_Up_ES`) and `AncillaryServiceOffer` (with 168-hour peak/off-peak `offer_price_prof` profiles).
+3. **Configure OPF Settings**: Set **Dispatch mode** to `Unit commitment`, **Zonal grouping** to `BiddingZone`, and check **Consider ancillary services**.
+4. **Run Time-Series OPF**: Inspect `Ancillary service allocation`, `Ancillary service prices`, and `Bus shadow prices` across the 168 hours.
 
 ---
 
@@ -1107,7 +1118,7 @@ VeraGrid's Linear OPF supports **co-optimization of energy and ancillary service
 
 #### The `AncillaryService` device and resource associations
 
-An `AncillaryService` device (under **Associations** in the model tree) defines a reserve product:
+An `AncillaryService` device (under **Market** in the model tree) defines a reserve product:
 
 | Property | Type | Unit | Description |
 | :--- | :--- | :--- | :--- |
@@ -1119,12 +1130,26 @@ An `AncillaryService` device (under **Associations** in the model tree) defines 
 | `shortage_cost` | `float` | Currency/MWh | Penalty cost for unmet reserve requirement (soft slack). |
 | `area` / `bidding_zone` | `Area` / `BiddingZone` | — | Optional spatial scope; if set, only resources in that `Area` or `BiddingZone` may participate. |
 
-Dispatchable `Generator` and `Battery` units (subclasses of `InjectionParent`) opt into a service and declare their reserve offer price (`Currency/MWh`) via `associate_ancillary_service`:
+Dispatchable `Generator` and `Battery` units participate in an `AncillaryService` through **`AncillaryServiceOffer`** devices (inheriting `PointerDeviceParent`, under **Market** in the model tree), which support both a static `offer_price` (`Currency/MWh`) and a time-varying `offer_price_prof` profile:
+
+| Property | Type | Unit | Description |
+| :--- | :--- | :--- | :--- |
+| `device` | `Generator` / `Battery` | — | Participating dispatchable injection unit (`PointerDeviceParent`). |
+| `ancillary_service` | `AncillaryService` | — | Target ancillary service product. |
+| `offer_price` / `offer_price_prof` | `float` | Currency/MWh | Static or time-varying reserve offer price $c_{g,s,t}^{\text{offer}}$. |
 
 ```python
-gen.associate_ancillary_service(service=spin_up, offer_price=2.0)
-batt.associate_ancillary_service(service=spin_up, offer_price=1.0)
+offer_gen = gce.AncillaryServiceOffer(
+    name="Offer_G1_SpinUp",
+    device=gen,
+    ancillary_service=spin_up,
+    offer_price=2.0,
+)
+offer_gen.offer_price_prof = np.array([2.0, 6.0, 2.0])
+grid.add_ancillary_service_offer(offer_gen)
 ```
+
+For quick static associations in scripts, `gen.associate_ancillary_service(service=spin_up, offer_price=2.0)` is also supported (if both exist for a `(device, service)` pair, `AncillaryServiceOffer` takes precedence).
 
 #### Mathematical formulation
 

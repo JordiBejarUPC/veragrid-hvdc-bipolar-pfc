@@ -67,6 +67,7 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'technology_group': dev.TechnologyGroup(),
         'technology': dev.Technology(),
         'ancillary_service': dev.AncillaryService(),
+        'ancillary_service_offer': dev.AncillaryServiceOffer(),
 
         'fuel': dev.Fuel(),
 
@@ -2752,7 +2753,8 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
         DeviceType.ShortCircuitEvent,
         DeviceType.OvercurrentRelayDevice,
         DeviceType.FuseDevice,
-        DeviceType.RecloserDevice
+        DeviceType.RecloserDevice,
+        DeviceType.AncillaryServiceOfferDevice
     ]:
         elms = circuit.get_elements_by_type(device_type=dtype)
 

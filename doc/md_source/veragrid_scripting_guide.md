@@ -660,6 +660,42 @@ driver.run()
 results = driver.results
 ```
 
+Zonal market clearing and energy + ancillary services co-optimization:
+
+```python
+import numpy as np
+
+spin_up = vg.AncillaryService(
+    name="Spinning_Up",
+    direction=vg.AncillaryServiceDirection.Up,
+    response_time_min=15.0,
+    duration_hours=0.5,
+    requirement=25.0,
+    shortage_cost=5000.0,
+)
+app.circuit.add_ancillary_service(spin_up)
+
+offer = vg.AncillaryServiceOffer(
+    name="Offer_G1_SpinUp",
+    device=app.circuit.generators[0],
+    ancillary_service=spin_up,
+    offer_price=2.0,
+)
+offer.offer_price_prof = np.array([2.0, 6.0, 2.0])
+app.circuit.add_ancillary_service_offer(offer)
+
+options = vg.OptimalPowerFlowOptions(
+    solver=vg.SolverType.LINEAR_OPF,
+    mip_solver=vg.MIPSolvers.HIGHS,
+    zonal_grouping=vg.ZonalGrouping.BiddingZone,
+    consider_ancillary_services=True,
+)
+driver = vg.OptimalPowerFlowTimeSeriesDriver(grid=app.circuit, options=options)
+driver.run()
+print(driver.results.ancillary_service_allocation)
+print(driver.results.ancillary_service_prices)
+```
+
 ## Transfer capacity
 
 Available transfer capacity needs source buses, receiving buses, monitored

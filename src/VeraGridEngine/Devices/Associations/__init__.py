@@ -9,4 +9,5 @@ from VeraGridEngine.Devices.Associations.emission_gas import EmissionGas
 from VeraGridEngine.Devices.Associations.technology import Technology
 from VeraGridEngine.Devices.Associations.technology_group import TechnologyGroup
 from VeraGridEngine.Devices.Associations.ancillary_service import AncillaryService
+from VeraGridEngine.Devices.Associations.ancillary_service_offer import AncillaryServiceOffer
 from VeraGridEngine.Devices.Associations.owner import Owner

@@ -205,3 +205,74 @@ def test_ancillary_service_battery_soc_and_pack_unpack() -> None:
     assert grid.get_ancillary_service_number() == 0
     assert len(batt.ancillary_services) == 0
     assert len(g1.ancillary_services) == 0
+
+
+def test_ancillary_service_offer_time_varying_profile_and_round_trip() -> None:
+    """
+    Verify time-varying AncillaryServiceOffer profiles shift reserve merit order across hours
+    and survive JSON pack/unpack round-trip.
+
+    :return: None
+    """
+    grid: dev.MultiCircuit = dev.MultiCircuit()
+    grid.create_profiles(steps=2, step_length=1, step_unit="h")
+
+    bus: dev.Bus = grid.add_bus(dev.Bus(name="B1", Vnom=110.0, is_slack=True))
+    g1: dev.Generator = dev.Generator(name="G1", enabled_dispatch=True, Pmax=100.0, Cost=10.0)
+    g2: dev.Generator = dev.Generator(name="G2", enabled_dispatch=True, Pmax=100.0, Cost=10.0)
+    grid.add_generator(bus, g1)
+    grid.add_generator(bus, g2)
+
+    load: dev.Load = dev.Load(name="L1", P=50.0, Cost=1000.0)
+    load.P_prof = np.array([50.0, 50.0])
+    grid.add_load(bus, load)
+
+    as_var: dev.AncillaryService = dev.AncillaryService(
+        name="Spin_Var",
+        direction=AncillaryServiceDirection.Up,
+        response_time_min=15.0,
+        duration_hours=1.0,
+        requirement=20.0,
+        shortage_cost=5000.0,
+    )
+    grid.add_ancillary_service(as_var)
+
+    offer1: dev.AncillaryServiceOffer = dev.AncillaryServiceOffer(
+        name="Offer_G1",
+        device=g1,
+        ancillary_service=as_var,
+        offer_price=3.0,
+    )
+    offer1.offer_price_prof = np.array([3.0, 12.0])
+    grid.add_ancillary_service_offer(offer1)
+
+    offer2: dev.AncillaryServiceOffer = dev.AncillaryServiceOffer(
+        name="Offer_G2",
+        device=g2,
+        ancillary_service=as_var,
+        offer_price=7.0,
+    )
+    offer2.offer_price_prof = np.array([7.0, 7.0])
+    grid.add_ancillary_service_offer(offer2)
+
+    driver: OptimalPowerFlowTimeSeriesDriver = OptimalPowerFlowTimeSeriesDriver(
+        grid=grid,
+        scn_idx=0,
+        options=OptimalPowerFlowOptions(consider_ancillary_services=True),
+    )
+    driver.run()
+    assert np.all(driver.results.converged)
+
+    # Hour 0: G1 is cheaper (3 < 7) -> G1 provides 20 MW, price = 3.0.
+    # Hour 1: G2 is cheaper (7 < 12) -> G2 provides 20 MW, price = 7.0.
+    assert np.allclose(driver.results.ancillary_service_gen_allocation[0, 0, :], [20.0, 0.0])
+    assert np.allclose(driver.results.ancillary_service_gen_allocation[1, 0, :], [0.0, 20.0])
+    assert np.allclose(driver.results.ancillary_service_prices[:, 0], [3.0, 7.0])
+
+    # JSON pack/unpack round-trip preserves AncillaryServiceOffer, device pointer, and profile.
+    restored: dev.MultiCircuit = parse_veragrid_data(data=gather_model_as_jsons(circuit=grid))
+    assert restored.get_ancillary_service_offer_number() == 2
+    restored_offer1: dev.AncillaryServiceOffer = restored.ancillary_service_offers[0]
+    assert restored_offer1.device is restored.generators[0]
+    assert restored_offer1.ancillary_service is restored.ancillary_services[0]
+    assert np.allclose(restored_offer1.offer_price_prof.toarray(), [3.0, 12.0])

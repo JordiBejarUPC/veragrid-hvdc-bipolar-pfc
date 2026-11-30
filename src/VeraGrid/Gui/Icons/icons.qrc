@@ -110,6 +110,8 @@
     <file>icons/associations.png</file>
     <file>icons/ancillary_service.svg</file>
     <file>icons/ancillary_service.png</file>
+    <file>icons/ancillary_service_offer.svg</file>
+    <file>icons/ancillary_service_offer.png</file>
     <file>icons/dam_gray.png</file>
     <file>icons/fluid_path.png</file>
     <file>icons/fluid_node.png</file>

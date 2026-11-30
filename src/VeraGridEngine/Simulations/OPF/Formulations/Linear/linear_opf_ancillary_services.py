@@ -48,14 +48,29 @@ def _device_in_service_scope(bus_area: object,
 
 
 def _get_device_offer_price(device: Union[Generator, Battery],
-                            service: AncillaryService) -> Union[float, None]:
+                            service: AncillaryService,
+                            grid: MultiCircuit,
+                            global_t: Union[int, None],
+                            scn_idx: int) -> Union[float, None]:
     """
-    Return the reserve offer price if ``device`` is associated with ``service``, else None.
+    Return the reserve offer price if ``device`` participates in ``service``, else None.
+
+    Time-varying ``AncillaryServiceOffer`` objects on ``grid`` take precedence over
+    static ``InjectionParent.ancillary_services`` associations.
 
     :param device: Generator or Battery device
     :param service: AncillaryService instance
+    :param grid: MultiCircuit instance
+    :param global_t: Global time index or None for snapshot
+    :param scn_idx: Stochastic scenario index
     :return: Offer price in Currency/MWh, or None if not participating
     """
+    for offer in grid.ancillary_service_offers:
+        if offer.ancillary_service is service and offer.device is device:
+            return offer.get_offer_price_at(t=global_t, scn_idx=scn_idx)
+        else:
+            pass
+
     for _, assoc in device.ancillary_services.data.items():
         if assoc.api_object is service:
             return float(assoc.value)
@@ -158,7 +173,13 @@ def add_ancillary_services_formulation(local_t: int,
             if (g_idx < gen_data_t.nelm
                     and gen_data_t.active[g_idx]
                     and gen_data_t.dispatchable[g_idx]):
-                offer: Union[float, None] = _get_device_offer_price(device=gen_elm, service=service)
+                offer: Union[float, None] = _get_device_offer_price(
+                    device=gen_elm,
+                    service=service,
+                    grid=grid,
+                    global_t=global_t,
+                    scn_idx=scn_idx,
+                )
                 in_scope: bool = _device_in_service_scope(
                     bus_area=gen_elm.bus.get_area() if gen_elm.bus is not None else None,
                     bus_bidding_zone=gen_elm.bus.get_bidding_zone() if gen_elm.bus is not None else None,
@@ -213,7 +234,13 @@ def add_ancillary_services_formulation(local_t: int,
             if (b_idx < batt_data_t.nelm
                     and batt_data_t.active[b_idx]
                     and batt_data_t.dispatchable[b_idx]):
-                b_offer: Union[float, None] = _get_device_offer_price(device=batt_elm, service=service)
+                b_offer: Union[float, None] = _get_device_offer_price(
+                    device=batt_elm,
+                    service=service,
+                    grid=grid,
+                    global_t=global_t,
+                    scn_idx=scn_idx,
+                )
                 b_in_scope: bool = _device_in_service_scope(
                     bus_area=batt_elm.bus.get_area() if batt_elm.bus is not None else None,
                     bus_bidding_zone=batt_elm.bus.get_bidding_zone() if batt_elm.bus is not None else None,

@@ -1898,6 +1898,12 @@ class DataBaseTableMain(DiagramsMain):
                 service = dev.AncillaryService(name=f"Ancillary service {self.circuit.get_ancillary_service_number() + 1}")
                 self.circuit.add_ancillary_service(service)
 
+            elif elm_type == DeviceType.AncillaryServiceOfferDevice:
+                offer = dev.AncillaryServiceOffer(
+                    name=f"Ancillary service offer {self.circuit.get_ancillary_service_offer_number() + 1}"
+                )
+                self.circuit.add_ancillary_service_offer(offer)
+
             elif elm_type == DeviceType.OverheadLineTypeDevice:
 
                 obj = dev.OverheadLineType()

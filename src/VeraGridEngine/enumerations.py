@@ -3392,6 +3392,7 @@ class DeviceType(Enum):
     TechnologyGroup = 'Technology Group'
     TechnologyCategory = 'Technology Category'
     AncillaryServiceDevice = 'Ancillary service'
+    AncillaryServiceOfferDevice = 'Ancillary service offer'
     Owner = 'Owner'
 
     ContingencyDevice = 'Contingency'

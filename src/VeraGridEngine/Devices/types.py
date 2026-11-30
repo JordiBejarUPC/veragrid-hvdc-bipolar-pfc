@@ -131,6 +131,7 @@ ALL_DEV_TYPES = Union[
     Technology,
     TechnologyGroup,
     AncillaryService,
+    AncillaryServiceOffer,
     Owner,
     UndergroundLineType,
     DcCableType,
