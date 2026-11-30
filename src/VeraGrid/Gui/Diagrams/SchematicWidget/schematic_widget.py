@@ -95,6 +95,7 @@ from VeraGrid.Gui.Diagrams.generic_graphics import ACTIVE, GenericDiagramWidget,
 from VeraGrid.Gui.Diagrams.graphics_manager import ALL_GRAPHICS
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
 from VeraGrid.Gui.Diagrams.SchematicWidget.ui_schematic_widget import Ui_SchematicWidget
+from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_palette import SchematicPaletteWidget
 from VeraGrid.Gui.general_dialogues import InputNumberDialogue
 from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely, is_dialog_available, delete_dialog_safely
 from VeraGrid.Gui.Main.object_select_window import ListSelectWindow
@@ -287,7 +288,7 @@ def _get_schematic_library_entries() -> List[Tuple[str, DeviceType, str, str, st
     # Nodes dropped onto the canvas
     entries.append(("Nodes", DeviceType.BusBarDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Bus"), DEV_ICONS_DICT.get(DeviceType.BusBarDevice, ":/Icons/icons/bus_bar_icon.png")))
     entries.append(("Nodes", DeviceType.BusBarDevice, "dc", QCoreApplication.translate("SchematicLibraryModel", "DC bus"), DEV_ICONS_DICT.get(DeviceType.DCLineDevice, ":/Icons/icons/dc.png")))
-    entries.append(("Nodes", DeviceType.BusDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Connectivity bus"), DEV_ICONS_DICT.get(DeviceType.BusDevice, ":/Icons/icons/bus_icon.png")))
+    entries.append(("Nodes", DeviceType.BusDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Connectivity bus"), ":/Icons/icons/cn_icon.png"))
     entries.append(("Nodes", DeviceType.FluidNodeDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Fluid-node"), DEV_ICONS_DICT.get(DeviceType.FluidNodeDevice, ":/Icons/icons/fluid_node.png")))
 
     # Branches: 2-terminal (dropped onto a node to start a line), multi-winding transformers, and converters
@@ -1195,6 +1196,14 @@ class SchematicWidget(BaseDiagramWidget):
         self.setStretchFactor(0, 0)
         self.setStretchFactor(1, 2000)
 
+        # Replace the default library view with the searchable, collapsible icon-grid palette
+        legacy_library_view = self.library_view
+        self.frame1_layout.removeWidget(legacy_library_view)
+        legacy_library_view.setVisible(False)
+        legacy_library_view.deleteLater()
+        self.library_view = SchematicPaletteWidget(library_model=self.library_model, parent=self.frame1)
+        self.frame1_layout.addWidget(self.library_view)
+
         # default_bus_voltage (kV)
         self.default_bus_voltage = default_bus_voltage
 
@@ -2016,6 +2025,18 @@ class SchematicWidget(BaseDiagramWidget):
                                         graphic_object=graphic_object)
         else:
             event.ignore()
+
+    def refresh_runtime_translations(self) -> None:
+        """
+        Refresh runtime translations for the diagram toolbox, model, and palette.
+
+        :return: None.
+        """
+        super().refresh_runtime_translations()
+        if isinstance(self.library_view, SchematicPaletteWidget):
+            self.library_view.retranslate()
+        else:
+            pass
 
     def _query_graphic_of_type(self,
                                elm: ALL_DEV_TYPES | None,

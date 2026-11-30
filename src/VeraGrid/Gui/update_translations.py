@@ -578,6 +578,7 @@ def _get_diagram_library_translation_messages() -> dict[str, set[str]]:
     schematic_messages.add("Drag & drop {name} onto a bus")
     schematic_messages.add("Drag & drop {name} onto a bus, then click a second bus")
     schematic_messages.add("Drag & drop {name} onto a fluid node")
+    schematic_messages.add("Search components...")
 
     map_messages.add("Substation")
     map_messages.add("Drag & drop {name} into the schematic")
