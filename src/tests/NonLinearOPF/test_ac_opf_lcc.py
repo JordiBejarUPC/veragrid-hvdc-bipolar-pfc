@@ -6,7 +6,7 @@ import os
 import numpy as np
 import pytest
 import VeraGridEngine.api as gce
-from VeraGridEngine.Simulations.OPF.Formulations.ac_opf_problem import NonLinearOptimalPfProblem
+from VeraGridEngine.Simulations.OPF.Formulations.NonLinear.ac_opf_problem import NonLinearOptimalPfProblem
 
 
 LCC_EXAMPLES_DIR = os.path.join(

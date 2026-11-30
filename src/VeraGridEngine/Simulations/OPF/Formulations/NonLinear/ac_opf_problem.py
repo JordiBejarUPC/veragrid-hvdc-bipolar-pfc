@@ -16,7 +16,7 @@ from VeraGridEngine.Utils.Sparse.csc import diags
 from VeraGridEngine.Compilers.circuit_to_data import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import (compute_power, polar_to_rect)
 from VeraGridEngine.Simulations.OPF.opf_options import OptimalPowerFlowOptions
-from VeraGridEngine.enumerations import AcOpfMode, BusMode, TapPhaseControl, TapModuleControl, ShuntControlMode
+from VeraGridEngine.enumerations import AcOpfMode, TapPhaseControl, TapModuleControl, ShuntControlMode
 from VeraGridEngine.basic_structures import Vec, CxVec, IntVec, Logger, csr_matrix, csc_matrix
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import get_Sf, get_St
 from VeraGridEngine.Simulations.OPF.NumericalMethods.newton_raphson_ips_fx import IpsSolution

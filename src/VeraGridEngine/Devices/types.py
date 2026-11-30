@@ -74,7 +74,8 @@ AREA_TYPES = Union[
     Community,
     Municipality,
     Area,
-    Zone
+    Zone,
+    BiddingZone
 ]
 
 SUBSTATION_TYPES = Union[

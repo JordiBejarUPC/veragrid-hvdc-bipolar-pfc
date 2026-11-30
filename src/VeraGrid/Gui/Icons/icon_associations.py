@@ -29,6 +29,7 @@ DEV_ICONS_DICT: dict[DeviceType, str] = {
     DeviceType.MunicipalityDevice: ":/Icons/icons/municipality.png",
     DeviceType.AreaDevice: ":/Icons/icons/area.png",
     DeviceType.ZoneDevice: ":/Icons/icons/zone.png",
+    DeviceType.BiddingZoneDevice: ":/Icons/icons/bidding_zone.png",
 
     DeviceType.SubstationDevice: ":/Icons/icons/substation.png",
     DeviceType.VoltageLevelDevice: ":/Icons/icons/voltage_level.png",

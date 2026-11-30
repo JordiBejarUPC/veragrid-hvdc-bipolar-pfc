@@ -1859,7 +1859,15 @@ class ZonalGrouping(Enum):
     Zonal groupings enumeration
     """
     NoGrouping = 'No grouping'
+    BiddingZone = 'Bidding zone'
     Area = 'Area'
+    Zone = 'Zone'
+    Country = 'Country'
+    Region = 'Region'
+    Community = 'Community'
+    Municipality = 'Municipality'
+    Substation = 'Substation'
+    VoltageLevel = 'Voltage level'
     All = 'All (copper plate)'
 
     def __str__(self) -> str:
@@ -3354,6 +3362,7 @@ class DeviceType(Enum):
     SubstationDevice = 'Substation'
     AreaDevice = 'Area'
     ZoneDevice = 'Zone'
+    BiddingZoneDevice = 'Bidding zone'
     CountryDevice = 'Country'
     CommunityDevice = 'Community'
     RegionDevice = 'Region'
@@ -4478,6 +4487,7 @@ class ResultTypes(Enum):
     GenerationDelta = 'Generation deltas'
     GenerationDeltaSlacks = 'Generation delta slacks'
     InterAreaExchange = 'Inter-Area exchange'
+    InterSpatialGroupingExchange = 'Inter-Spatial grouping exchange'
     LossesPercentPerArea = 'Losses % per area'
     LossesPerArea = 'Losses per area'
     ActivePowerFlowPerArea = 'Active power flow per area'

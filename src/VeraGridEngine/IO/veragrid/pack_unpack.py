@@ -52,6 +52,7 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
 
         'area': dev.Area(),
         'zone': dev.Zone(),
+        'bidding_zone': dev.BiddingZone(),
 
         'country': dev.Country(),
         'community': dev.Community(),

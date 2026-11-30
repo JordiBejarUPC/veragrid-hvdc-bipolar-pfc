@@ -6,7 +6,7 @@
 import os
 from VeraGridEngine.api import *
 from VeraGridEngine.Devices.Profiles.scenario import StochasticScenario
-from VeraGridEngine.Simulations.OPF.Formulations.linear_opf_ts import OpfVars, build_area_spinning_reserve_requirement_matrix, run_linear_opf_ts
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_ts import OpfVars, build_area_spinning_reserve_requirement_matrix, run_linear_opf_ts
 from VeraGridEngine.Utils.MIP.pulp_interface import PulpLpModel
 
 

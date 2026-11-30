@@ -216,9 +216,21 @@ class SimulationsMain(TimeEventsMain):
         )
 
         # zonal opf grouping
+        zonal_grouping_values = [
+            ZonalGrouping.NoGrouping,
+            ZonalGrouping.All,
+            ZonalGrouping.BiddingZone,
+            ZonalGrouping.Area,
+            ZonalGrouping.Zone,
+            ZonalGrouping.Country,
+            ZonalGrouping.Region,
+            ZonalGrouping.Community,
+            ZonalGrouping.Municipality,
+            ZonalGrouping.Substation,
+            ZonalGrouping.VoltageLevel,
+        ]
         self.ui.opfZonalGroupByComboBox.setModel(
-            gf.ComboModel(enum_values=[ZonalGrouping.NoGrouping,
-                                       ZonalGrouping.All],
+            gf.ComboModel(enum_values=zonal_grouping_values,
                           translate=self.tr)
         )
 
@@ -234,8 +246,7 @@ class SimulationsMain(TimeEventsMain):
         self.ui.sddp_time_grouping_comboBox.setCurrentIndex(3)
 
         self.ui.sddp_zonal_grouping_comboBox.setModel(
-            gf.ComboModel(enum_values=[ZonalGrouping.NoGrouping,
-                                       ZonalGrouping.All],
+            gf.ComboModel(enum_values=zonal_grouping_values,
                           translate=self.tr)
         )
         self.ui.sddp_zonal_grouping_comboBox.setCurrentIndex(0)

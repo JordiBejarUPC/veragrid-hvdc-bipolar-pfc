@@ -148,6 +148,7 @@ class Assets:
         '_substations',
         '_areas',
         '_zones',
+        '_bidding_zones',
         '_countries',
         '_communities',
         '_regions',
@@ -337,6 +338,9 @@ class Assets:
         # list of zones
         self._zones: List[dev.Zone] = list()  # [self.default_zone]
 
+        # list of bidding zones
+        self._bidding_zones: List[dev.BiddingZone] = list()
+
         # list of countries
         self._countries: List[dev.Country] = list()  # [self.default_country]
 
@@ -447,6 +451,7 @@ class Assets:
                 dev.Municipality(),
                 dev.Area(),
                 dev.Zone(),
+                dev.BiddingZone(),
             ],
             "Associations": [
                 dev.TechnologyGroup(),
@@ -4810,6 +4815,86 @@ class Assets:
             pass
 
     # ------------------------------------------------------------------------------------------------------------------
+    # Bidding Zones
+    # ------------------------------------------------------------------------------------------------------------------
+
+    @property
+    def bidding_zones(self) -> List[dev.BiddingZone]:
+        """
+        Get list of bidding zones.
+
+        :return: List[dev.BiddingZone]
+        """
+        return self._bidding_zones
+
+    @bidding_zones.setter
+    def bidding_zones(self, value: List[dev.BiddingZone]) -> None:
+        """
+        Set list of bidding zones.
+
+        :param value: List of BiddingZone objects
+        :return: None
+        """
+        self._bidding_zones = value
+
+    def get_bidding_zones(self) -> List[dev.BiddingZone]:
+        """
+        Get list of bidding zones.
+
+        :return: List[dev.BiddingZone]
+        """
+        return self._bidding_zones
+
+    def get_bidding_zone_names(self) -> StrVec:
+        """
+        Get array of bidding zone names.
+
+        :return: StrVec
+        """
+        return np.array([elm.name for elm in self._bidding_zones])
+
+    def get_bidding_zone_number(self) -> int:
+        """
+        Get number of bidding zones.
+
+        :return: int
+        """
+        return len(self._bidding_zones)
+
+    def add_bidding_zone(self, obj: dev.BiddingZone) -> None:
+        """
+        Add a bidding zone.
+
+        :param obj: BiddingZone object
+        :return: None
+        """
+        self._bidding_zones.append(obj)
+
+    def delete_bidding_zone(self, obj: dev.BiddingZone) -> None:
+        """
+        Delete a bidding zone and clear any bus/substation pointers to it.
+
+        :param obj: BiddingZone object
+        :return: None
+        """
+        for elm in self._buses:
+            if elm.bidding_zone == obj:
+                elm.bidding_zone = None
+            else:
+                pass
+
+        for elm in self._substations:
+            if elm.bidding_zone == obj:
+                elm.bidding_zone = None
+            else:
+                pass
+
+        if obj in self._bidding_zones:
+            self._bidding_zones.remove(obj)
+        else:
+            pass
+
+    # ------------------------------------------------------------------------------------------------------------------
     # Countries
     # ------------------------------------------------------------------------------------------------------------------
 
@@ -8977,6 +9062,9 @@ class Assets:
         elif device_type == DeviceType.ZoneDevice:
             return self._zones
 
+        elif device_type == DeviceType.BiddingZoneDevice:
+            return self._bidding_zones
+
         elif device_type == DeviceType.CountryDevice:
             return self._countries
 
@@ -9356,6 +9444,9 @@ class Assets:
         elif device_type == DeviceType.ZoneDevice:
             self._zones = devices
 
+        elif device_type == DeviceType.BiddingZoneDevice:
+            self._bidding_zones = devices
+
         elif device_type == DeviceType.CountryDevice:
             self._countries = devices
 
@@ -9664,6 +9755,9 @@ class Assets:
         elif obj.device_type == DeviceType.ZoneDevice:
             self.add_zone(obj=obj)
 
+        elif obj.device_type == DeviceType.BiddingZoneDevice:
+            self.add_bidding_zone(obj=obj)
+
         elif obj.device_type == DeviceType.CountryDevice:
             self.add_country(obj=obj)
 
@@ -9969,6 +10063,9 @@ class Assets:
 
         elif obj.device_type == DeviceType.ZoneDevice:
             self.delete_zone(obj)
+
+        elif obj.device_type == DeviceType.BiddingZoneDevice:
+            self.delete_bidding_zone(obj)
 
         elif obj.device_type == DeviceType.CountryDevice:
             self.delete_country(obj)
@@ -10335,6 +10432,7 @@ class Assets:
             dictionary_of_lists = {
                 DeviceType.AreaDevice: self.areas,
                 DeviceType.ZoneDevice: self.zones,
+                DeviceType.BiddingZoneDevice: self.bidding_zones,
                 DeviceType.SubstationDevice: self.substations,
                 DeviceType.VoltageLevelDevice: self.voltage_levels,
                 DeviceType.BusBarDevice: self.bus_bars,
@@ -10672,6 +10770,7 @@ class Assets:
                 DeviceType.MunicipalityDevice: self.get_municipalities(),
                 DeviceType.AreaDevice: self.get_areas(),
                 DeviceType.ZoneDevice: self.get_zones(),
+                DeviceType.BiddingZoneDevice: self.get_bidding_zones(),
             }
 
         elif elm_type == DeviceType.BusBarDevice:
@@ -10696,6 +10795,9 @@ class Assets:
         elif elm_type == DeviceType.ZoneDevice:
             elm = dev.Zone()
             dictionary_of_lists = {DeviceType.AreaDevice: self.get_areas(), }
+
+        elif elm_type == DeviceType.BiddingZoneDevice:
+            elm = dev.BiddingZone()
 
         elif elm_type == DeviceType.CountryDevice:
             elm = dev.Country()

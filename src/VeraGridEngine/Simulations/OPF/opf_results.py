@@ -4,12 +4,18 @@
 # SPDX-License-Identifier: MPL-2.0
 
 
+from typing import List
 import numpy as np
 import pandas as pd
 from VeraGridEngine.Simulations.results_table import ResultsTable
 from VeraGridEngine.Simulations.results_template import ResultsTemplate, ResultsProperty
-from VeraGridEngine.basic_structures import IntVec, Vec, StrVec, CxVec
-from VeraGridEngine.enumerations import StudyResultsType, ResultTypes, DeviceType, ResultTablePlotType
+from VeraGridEngine.basic_structures import IntVec, Vec, StrVec, CxVec, Mat, Logger
+from VeraGridEngine.enumerations import StudyResultsType, ResultTypes, DeviceType, ResultTablePlotType, ZonalGrouping
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_zonal import (
+    ZonalMapping,
+    build_zonal_mapping,
+    compute_inter_spatial_grouping_exchange_matrix,
+)
 
 
 class OptimalPowerFlowResults(ResultsTemplate):
@@ -74,8 +80,12 @@ class OptimalPowerFlowResults(ResultsTemplate):
         ResultsProperty(name='T', tpe=IntVec, old_names=list(), expandable=False),
         ResultsProperty(name='hvdc_F', tpe=IntVec, old_names=list(), expandable=False),
         ResultsProperty(name='hvdc_T', tpe=IntVec, old_names=list(), expandable=False),
+        ResultsProperty(name='vsc_F', tpe=IntVec, old_names=list(), expandable=False),
+        ResultsProperty(name='vsc_T', tpe=IntVec, old_names=list(), expandable=False),
         ResultsProperty(name='bus_area_indices', tpe=IntVec, old_names=list(), expandable=False),
         ResultsProperty(name='area_names', tpe=IntVec, old_names=list(), expandable=False),
+        ResultsProperty(name='bus_zone_indices', tpe=IntVec, old_names=list(), expandable=False),
+        ResultsProperty(name='zone_names', tpe=StrVec, old_names=list(), expandable=False),
     )
 
     __slots__ = (
@@ -135,6 +145,10 @@ class OptimalPowerFlowResults(ResultsTemplate):
         "converged",
         "error",
         "plot_bars_limit",
+        "vsc_F",
+        "vsc_T",
+        "bus_zone_indices",
+        "zone_names",
     )
 
     def __init__(self,
@@ -215,6 +229,7 @@ class OptimalPowerFlowResults(ResultsTemplate):
                                                     ResultTypes.ReportsResults: [ResultTypes.ContingencyFlowsReport],
 
                                                     ResultTypes.AreaResults: [ResultTypes.InterAreaExchange,
+                                                                              ResultTypes.InterSpatialGroupingExchange,
                                                                               ResultTypes.ActivePowerFlowPerArea,
                                                                               ResultTypes.LossesPerArea,
                                                                               ResultTypes.LossesPercentPerArea,
@@ -314,6 +329,10 @@ class OptimalPowerFlowResults(ResultsTemplate):
         self.hvdc_T = T_hvdc
         self.bus_area_indices = bus_area_indices
         self.area_names = area_names
+        self.vsc_F: IntVec = np.zeros(0, dtype=int)
+        self.vsc_T: IntVec = np.zeros(0, dtype=int)
+        self.bus_zone_indices: IntVec = np.asarray(bus_area_indices, dtype=int)
+        self.zone_names: StrVec = np.asarray(area_names, dtype=object)
 
 
         self.plot_bars_limit = 100
@@ -770,6 +789,13 @@ class OptimalPowerFlowResults(ResultsTemplate):
                                 title=str(result_type.value),
                                 units='(MW)')
 
+        elif result_type == ResultTypes.InterSpatialGroupingExchange:
+            return self._build_inter_spatial_grouping_exchange_table(
+                zone_names=[str(z) for z in self.zone_names],
+                bus_zone_indices=self.bus_zone_indices,
+                title=str(result_type.value),
+            )
+
         elif result_type == ResultTypes.LossesPercentPerArea:
             index = [a + '->' for a in self.area_names]
             columns = ['->' + a for a in self.area_names]
@@ -846,6 +872,13 @@ class OptimalPowerFlowResults(ResultsTemplate):
                                 title=str(result_type.value),
                                 units='(MW)')
 
+        elif result_type == ResultTypes.InterSpatialGroupingExchange:
+            return self._build_inter_spatial_grouping_exchange_table(
+                zone_names=[str(z) for z in self.zone_names],
+                bus_zone_indices=self.bus_zone_indices,
+                title=str(result_type.value),
+            )
+
         elif result_type == ResultTypes.BusVoltagePolarPlot:
             vm = np.abs(self.voltage)
             va = np.angle(self.voltage, deg=True)
@@ -864,3 +897,65 @@ class OptimalPowerFlowResults(ResultsTemplate):
 
         else:
             raise Exception('Result type not understood:' + str(result_type))
+
+    def _build_inter_spatial_grouping_exchange_table(self,
+                                                     zone_names: List[str],
+                                                     bus_zone_indices: IntVec,
+                                                     title: str) -> ResultsTable:
+        """
+        Build an inter-spatial grouping exchange ResultsTable for the provided zone mapping.
+
+        :param zone_names: Zone names
+        :param bus_zone_indices: Bus-to-zone index mapping
+        :param title: Table title
+        :return: ResultsTable
+        """
+        y: Mat = compute_inter_spatial_grouping_exchange_matrix(
+            n_zones=len(zone_names),
+            bus_to_zone=bus_zone_indices,
+            F=self.F,
+            T=self.T,
+            Sf=self.Sf,
+            hvdc_F=self.hvdc_F,
+            hvdc_T=self.hvdc_T,
+            hvdc_Pf=self.hvdc_Pf,
+            vsc_F=self.vsc_F,
+            vsc_T=self.vsc_T,
+            vsc_Pf=self.vsc_Pf,
+        )
+        index: List[str] = [z + '->' for z in zone_names]
+        columns: List[str] = ['->' + z for z in zone_names]
+        return ResultsTable(
+            data=np.array(y, dtype=object),
+            index=index,
+            idx_device_type=DeviceType.NoDevice,
+            columns=columns,
+            cols_device_type=DeviceType.NoDevice,
+            title=title,
+            units='(MW)',
+        )
+
+    def get_inter_spatial_grouping_exchange_by_grouping(self,
+                                                        grid: object,
+                                                        grouping: ZonalGrouping,
+                                                        logger: Logger | None = None) -> ResultsTable:
+        """
+        Compute inter-spatial grouping exchange power (MW) for any ZonalGrouping criterion,
+        regardless of the spatial grouping used during the OPF solve.
+
+        :param grid: MultiCircuit instance
+        :param grouping: Target ZonalGrouping criterion (e.g., Country, Area, Zone)
+        :param logger: Optional Logger
+        :return: ResultsTable
+        """
+        active_logger: Logger = Logger() if logger is None else logger
+        mapping: ZonalMapping = build_zonal_mapping(
+            grid=grid,
+            zonal_grouping=grouping,
+            logger=active_logger,
+        )
+        return self._build_inter_spatial_grouping_exchange_table(
+            zone_names=mapping.zone_names,
+            bus_zone_indices=mapping.bus_to_zone,
+            title=f"{ResultTypes.InterSpatialGroupingExchange.value} ({grouping.value})",
+        )

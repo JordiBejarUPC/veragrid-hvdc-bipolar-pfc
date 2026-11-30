@@ -1596,6 +1596,12 @@ class DataBaseTableMain(DiagramsMain):
                 self.circuit.add_zone(dev.Zone(name=f'Zone {self.circuit.get_zone_number() + 1}'))
                 self.update_from_to_list_views()
 
+            elif elm_type == DeviceType.BiddingZoneDevice:
+                self.circuit.add_bidding_zone(dev.BiddingZone(
+                    name=f'Bidding zone {self.circuit.get_bidding_zone_number() + 1}')
+                )
+                self.update_from_to_list_views()
+
             elif elm_type == DeviceType.AreaDevice:
                 self.circuit.add_area(dev.Area(name=f'Area {self.circuit.get_area_number() + 1}'))
                 self.update_from_to_list_views()

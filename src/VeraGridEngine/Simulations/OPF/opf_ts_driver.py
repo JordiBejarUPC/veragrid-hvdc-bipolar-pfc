@@ -10,7 +10,9 @@ from typing import Union
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import SolverType, TimeGrouping, EngineType, SimulationTypes
 from VeraGridEngine.Simulations.OPF.opf_options import OptimalPowerFlowOptions
-from VeraGridEngine.Simulations.OPF.Formulations.linear_opf_ts import run_linear_opf_ts, SystemVars
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_ts import run_linear_opf_ts
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_vars import SystemVars
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_zonal import populate_results_spatial_grouping_metadata
 from VeraGridEngine.Simulations.OPF.simple_dispatch_ts import run_greedy_dispatch_ts
 from VeraGridEngine.Simulations.OPF.ac_opf_worker import run_nonlinear_opf
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
@@ -41,8 +43,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                  time_indices: Union[IntVec, None] = None,
                  clustering_results: Union[ClusteringResults, None] = None,
                  engine: EngineType = EngineType.VeraGrid,
-                 *,
-                 scn_idx: int):
+                 scn_idx: int = 0):
         """
         Initialize the OPF time-series driver.
 
@@ -90,6 +91,11 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                 datetime.datetime.now()],
             bus_types=np.ones(self.grid.get_bus_number(), dtype=int),
             clustering_results=clustering_results
+        )
+        populate_results_spatial_grouping_metadata(
+            results=self.results,
+            grid=self.grid,
+            zonal_grouping=self.options.zonal_grouping,
         )
 
         self.all_solved = True

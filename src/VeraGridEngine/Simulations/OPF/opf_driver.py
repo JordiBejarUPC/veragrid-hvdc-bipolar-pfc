@@ -7,7 +7,8 @@ from typing import Union
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import SolverType, EngineType, SimulationTypes
 from VeraGridEngine.Simulations.OPF.opf_options import OptimalPowerFlowOptions
-from VeraGridEngine.Simulations.OPF.Formulations.linear_opf_ts import run_linear_opf_ts
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_ts import run_linear_opf_ts
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_zonal import populate_results_spatial_grouping_metadata
 from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
 from VeraGridEngine.Simulations.OPF.ac_opf_worker import run_nonlinear_opf
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
@@ -71,6 +72,11 @@ class OptimalPowerFlowDriver(TimeSeriesDriverTemplate):
             F_hvdc=F_hvdc,
             T_hvdc=T_hvdc,
             bus_area_indices=self.grid.get_bus_area_indices()
+        )
+        populate_results_spatial_grouping_metadata(
+            results=self.results,
+            grid=self.grid,
+            zonal_grouping=self.options.zonal_grouping,
         )
 
         self.all_solved = True
