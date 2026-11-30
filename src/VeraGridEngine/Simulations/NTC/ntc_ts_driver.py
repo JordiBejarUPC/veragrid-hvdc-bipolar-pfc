@@ -34,7 +34,8 @@ def compute_topology_signature(branches: List,
                                trafos2w: List,
                                hvdc_lines: List,
                                vsc_devices: List,
-                               time_step: int) -> int:
+                               time_step: int,
+                               scn_idx: int) -> int:
     """
     Compute a hashable topology and converter-control signature at a given time step.
 
@@ -47,15 +48,16 @@ def compute_topology_signature(branches: List,
     :param hvdc_lines: List of HVDC lines
     :param vsc_devices: List of VSC converters
     :param time_step: Time-series index to evaluate
+    :param scn_idx: Scenario index
     :return: Integer hash representing the topology state
     """
-    b_states = tuple(b.get_active_at(time_step) for b in branches)
-    s_states = tuple(s.get_closed_at(time_step) for s in switches)
-    t_taps = tuple(round(float(t.get_tap_module_at(time_step)), 4) for t in trafos2w)
-    h_states = tuple((h.get_active_at(time_step), h.control_mode,
-                      round(float(h.get_angle_droop_at(time_step)), 4)) for h in hvdc_lines)
-    v_states = tuple((v.get_active_at(time_step), v.get_control1_at(time_step),
-                      v.get_control2_at(time_step), round(float(v.get_control1_val_at(time_step)), 4))
+    b_states = tuple(b.get_active_at(time_step, scn_idx) for b in branches)
+    s_states = tuple(s.get_closed_at(time_step, scn_idx) for s in switches)
+    t_taps = tuple(round(float(t.get_tap_module_at(time_step, scn_idx)), 4) for t in trafos2w)
+    h_states = tuple((h.get_active_at(time_step, scn_idx), h.control_mode,
+                      round(float(h.get_angle_droop_at(time_step, scn_idx)), 4)) for h in hvdc_lines)
+    v_states = tuple((v.get_active_at(time_step, scn_idx), v.get_control1_at(time_step, scn_idx),
+                      v.get_control2_at(time_step, scn_idx), round(float(v.get_control1_val_at(time_step, scn_idx)), 4))
                      for v in vsc_devices)
     return hash((b_states, s_states, t_taps, h_states, v_states))
 
@@ -223,12 +225,14 @@ class OptimalNetTransferCapacityTimeSeriesDriver(TimeSeriesDriverTemplate):
                 hvdc_lines=hvdc_lines,
                 vsc_devices=vsc_devices,
                 time_step=int(t),
+                scn_idx=self.scn_idx
             )
             if topo_hash != cached_topo_hash:
                 # Topology changed (or initial step): compile circuit and compute PTDF & LODF
                 nc_init = compile_numerical_circuit_at(
                     circuit=self.grid,
                     t_idx=t,
+                    scn_idx=self.scn_idx,
                     bus_dict=bus_dict,
                     areas_dict=areas_dict,
                     logger=self.logger

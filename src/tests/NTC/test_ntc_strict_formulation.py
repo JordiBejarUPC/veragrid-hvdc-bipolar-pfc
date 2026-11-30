@@ -1487,7 +1487,7 @@ def _run_issue_372_congested_case(fname: str,
         opf_options=gce.OptimalPowerFlowOptions(contingency_groups_used=grid.contingency_groups),
         lin_options=gce.LinearAnalysisOptions()
     )
-    drv: gce.OptimalNetTransferCapacityDriver = gce.OptimalNetTransferCapacityDriver(grid, opts)
+    drv: gce.OptimalNetTransferCapacityDriver = gce.OptimalNetTransferCapacityDriver(grid, opts, scn_idx=0)
     drv.run()
     return grid, drv.results
 
@@ -1634,7 +1634,7 @@ def test_vsc_pmode3_passive_n1_droop_matches_hvdc() -> None:
             opf_options=gce.OptimalPowerFlowOptions(contingency_groups_used=grid.contingency_groups),
             lin_options=gce.LinearAnalysisOptions(),
         )
-        drv: gce.OptimalNetTransferCapacityDriver = gce.OptimalNetTransferCapacityDriver(grid, opts)
+        drv: gce.OptimalNetTransferCapacityDriver = gce.OptimalNetTransferCapacityDriver(grid, opts, scn_idx=0)
         drv.run()
         res: gce.OptimalNetTransferCapacityResults = drv.results
         assert bool(np.all(res.converged)), f"{variant} did not converge"
@@ -1763,7 +1763,7 @@ def test_vsc_parallel_dcline_pole_outage_matches_hvdc() -> None:
                 opf_options=gce.OptimalPowerFlowOptions(contingency_groups_used=grid.contingency_groups),
                 lin_options=gce.LinearAnalysisOptions(),
             )
-            drv: gce.OptimalNetTransferCapacityDriver = gce.OptimalNetTransferCapacityDriver(grid, opts)
+            drv: gce.OptimalNetTransferCapacityDriver = gce.OptimalNetTransferCapacityDriver(grid, opts, scn_idx=0)
             drv.run()
             res: gce.OptimalNetTransferCapacityResults = drv.results
             assert bool(np.all(res.converged)), f"pmode3={pmode3} {variant} did not converge"

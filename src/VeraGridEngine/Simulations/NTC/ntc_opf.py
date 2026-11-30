@@ -3484,7 +3484,7 @@ def run_linear_ntc_opf(grid: MultiCircuit,
         else:
             ls = linear_analysis
 
-        if include_hvdc_exchange_sensitivity and (nc.nhvdc > 0 or nc.nvsc > 0):
+        if include_hvdc_exchange_sensitivity and (nc.nhvdc > 0 or nc.nconv > 0):
             ptdf_exchange = LinearAnalysis(nc=nc,
                                            distributed_slack=False,
                                            correct_values=True,
@@ -3523,7 +3523,7 @@ def run_linear_ntc_opf(grid: MultiCircuit,
             dP=dP,
             dT=1.0
         )
-        if include_hvdc_exchange_sensitivity and (nc.nhvdc > 0 or nc.nvsc > 0):
+        if include_hvdc_exchange_sensitivity and (nc.nhvdc > 0 or nc.nconv > 0):
             alpha_hvdc = compute_alpha(
                 ptdf=ptdf_exchange,
                 dP=dP,
@@ -3599,7 +3599,7 @@ def run_linear_ntc_opf(grid: MultiCircuit,
                     dP=dP,
                     dT=1.0
                 )
-                if include_hvdc_exchange_sensitivity and (nc.nhvdc > 0 or nc.nvsc > 0):
+                if include_hvdc_exchange_sensitivity and (nc.nhvdc > 0 or nc.nconv > 0):
                     alpha_n1_hvdc = compute_alpha_n1(
                         ptdf=ptdf_exchange,
                         lodf=ls.LODF,

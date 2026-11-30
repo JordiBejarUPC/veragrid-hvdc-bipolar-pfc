@@ -132,8 +132,8 @@ def get_vsc_dc_ac_buses_and_sign(v_idx: int, nc: NumericalCircuit) -> Tuple[int,
     :param nc: NumericalCircuit holding bus and VSC connectivity
     :return: Tuple of (dc_bus_idx, ac_bus_idx, sign), with (-1, -1, 1.0) if not AC-DC
     """
-    fv: int = int(nc.vsc_data.F[v_idx])
-    tv: int = int(nc.vsc_data.T[v_idx])
+    fv: int = int(nc.converter_data.F[v_idx])
+    tv: int = int(nc.converter_data.T[v_idx])
     is_dc: BoolVec = nc.bus_data.is_dc
     if is_dc[fv] and not is_dc[tv]:
         return fv, tv, 1.0
@@ -232,7 +232,7 @@ def build_droop_coupling_data(nc: NumericalCircuit, lin: LinearAnalysis) -> Droo
     n_bus: int = nc.nbus
     n_br: int = nc.nbr
     n_hvdc: int = nc.nhvdc
-    n_vsc: int = nc.nvsc
+    n_vsc: int = nc.nconv
     is_dc_bus: BoolVec = nc.bus_data.is_dc.astype(bool)
 
     # 1. HVDC Pmode3 droop gains and ratings
@@ -269,7 +269,7 @@ def build_droop_coupling_data(nc: NumericalCircuit, lin: LinearAnalysis) -> Droo
     dc_comp_slacks: Dict[int, List[int]] = dict()
     dc_comp_vscs: Dict[int, List[int]] = dict()
     for v in range(n_vsc):
-        if nc.vsc_data.active[v]:
+        if nc.converter_data.active[v]:
             dc_v, ac_v, _ = get_vsc_dc_ac_buses_and_sign(v, nc)
             if dc_v >= 0:
                 comp_root: int = int(dc_comp_labels[dc_v])
@@ -281,8 +281,8 @@ def build_droop_coupling_data(nc: NumericalCircuit, lin: LinearAnalysis) -> Droo
             else:
                 comp_root = -1
 
-            c1: int = int(nc.vsc_data.control1_int[v])
-            c2: int = int(nc.vsc_data.control2_int[v])
+            c1: int = int(nc.converter_data.control1_int[v])
+            c2: int = int(nc.converter_data.control2_int[v])
             is_vm_dc: bool = (
                 (c1 == ConverterControlType.Vm_dc.idx() or c2 == ConverterControlType.Vm_dc.idx())
                 and c1 != ConverterControlType.Pdc_angle_droop.idx()
@@ -298,9 +298,9 @@ def build_droop_coupling_data(nc: NumericalCircuit, lin: LinearAnalysis) -> Droo
         else:
             pass
 
-    vsc_rates_pu: Vec = nc.vsc_data.rates.copy()
+    vsc_rates_pu: Vec = nc.converter_data.rates.copy()
     for v in range(n_vsc):
-        f_v: int = int(nc.vsc_data.F[v])
+        f_v: int = int(nc.converter_data.F[v])
         if is_dc_bus[f_v] and dc_rate_per_bus[f_v] > 0.0:
             vsc_rates_pu[v] = min(vsc_rates_pu[v], dc_rate_per_bus[f_v])
         else:
@@ -322,12 +322,12 @@ def build_droop_coupling_data(nc: NumericalCircuit, lin: LinearAnalysis) -> Droo
     vsc_ctrl_buses: Dict[int, int] = dict()
 
     for v in range(n_vsc):
-        if (nc.vsc_data.active[v]
-                and nc.vsc_data.control1_int[v] == ConverterControlType.Pdc_angle_droop.idx()
-                and nc.vsc_data.control2_int[v] == ConverterControlType.Pac.idx()):
-            ctrl: int = int(nc.vsc_data.control1_bus_idx[v])
-            f_v = int(nc.vsc_data.F[v])
-            t_v: int = int(nc.vsc_data.T[v])
+        if (nc.converter_data.active[v]
+                and nc.converter_data.control1_int[v] == ConverterControlType.Pdc_angle_droop.idx()
+                and nc.converter_data.control2_int[v] == ConverterControlType.Pac.idx()):
+            ctrl: int = int(nc.converter_data.control1_bus_idx[v])
+            f_v = int(nc.converter_data.F[v])
+            t_v: int = int(nc.converter_data.T[v])
             if 0 <= ctrl < n_bus and not is_dc_bus[ctrl] and not is_dc_bus[t_v]:
                 slacks: List[int] | None = dc_comp_slacks.get(int(dc_comp_labels[f_v]), None)
                 if slacks is not None and len(slacks) > 0:
@@ -335,7 +335,7 @@ def build_droop_coupling_data(nc: NumericalCircuit, lin: LinearAnalysis) -> Droo
                 else:
                     ret = [ctrl]
                 vsc_active_pmode3[v] = True
-                vsc_droop_pu[v] = float(nc.vsc_data.control1_val[v]) * 57.295779513 / nc.Sbase
+                vsc_droop_pu[v] = float(nc.converter_data.control1_val[v]) * 57.295779513 / nc.Sbase
                 vsc_return_buses[v] = ret
                 vsc_ctrl_buses[v] = ctrl
                 ac_ret_ptdf: Vec = np.mean(lin.PTDF[:, ret], axis=1)
@@ -424,7 +424,7 @@ def build_droop_coupling_data(nc: NumericalCircuit, lin: LinearAnalysis) -> Droo
                 v_int: int = int(v)
                 col: int = n_hp3 + j_v
                 ctrl = vsc_ctrl_buses[v_int]
-                vt: int = int(nc.vsc_data.T[v_int])
+                vt: int = int(nc.converter_data.T[v_int])
                 ret = vsc_return_buses[v_int]
 
                 rhs_inj: Vec = np.zeros(n_bus, dtype=float)
@@ -2194,8 +2194,8 @@ class LinearMultiContingencies:
             droop_data: DroopCouplingData | None = build_droop_coupling_data(nc=nc, lin=lin)
             branch_is_dc: BoolVec = nc.passive_branch_data.dc.astype(bool)
             branch_active: BoolVec = nc.passive_branch_data.active.astype(bool)
-            vsc_active: BoolVec = nc.vsc_data.active.astype(bool)
-            vsc_raw_rates_pu: Vec = nc.vsc_data.rates / nc.Sbase
+            vsc_active: BoolVec = nc.converter_data.active.astype(bool)
+            vsc_raw_rates_pu: Vec = nc.converter_data.rates / nc.Sbase
             has_dc_subgrid_info: bool = bool(translate_dc_line_outages and np.any(branch_is_dc))
         else:
             droop_data = None
@@ -2284,13 +2284,13 @@ class LinearMultiContingencies:
                         v0: int = vscs_r[0]
                         v1: int = vscs_r[1]
                         key_0: Tuple[int, int, int] = (
-                            int(int(nc.vsc_data.control1_int[v0]) != p3_c1),
-                            int(int(nc.vsc_data.control1_int[v0]) == vm_dc_c or int(nc.vsc_data.control2_int[v0]) == vm_dc_c),
+                            int(int(nc.converter_data.control1_int[v0]) != p3_c1),
+                            int(int(nc.converter_data.control1_int[v0]) == vm_dc_c or int(nc.converter_data.control2_int[v0]) == vm_dc_c),
                             v0,
                         )
                         key_1: Tuple[int, int, int] = (
-                            int(int(nc.vsc_data.control1_int[v1]) != p3_c1),
-                            int(int(nc.vsc_data.control1_int[v1]) == vm_dc_c or int(nc.vsc_data.control2_int[v1]) == vm_dc_c),
+                            int(int(nc.converter_data.control1_int[v1]) != p3_c1),
+                            int(int(nc.converter_data.control1_int[v1]) == vm_dc_c or int(nc.converter_data.control2_int[v1]) == vm_dc_c),
                             v1,
                         )
                         if key_0 <= key_1:

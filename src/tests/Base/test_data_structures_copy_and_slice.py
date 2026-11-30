@@ -316,6 +316,13 @@ def _expected_slice_value(source, name: str, value, *, bus_only: bool):
         return value[terminal_indices, :][:, terminal_indices].tocsc()
     else:
         pass
+    if bus_only and name == "root_bus_idx":
+        if value is None:
+            return TEST_BUS_IDX
+        else:
+            return value[TEST_BUS_IDX]
+    else:
+        pass
     if isinstance(value, np.ndarray):
         if bus_only:
             if name == "original_idx":
