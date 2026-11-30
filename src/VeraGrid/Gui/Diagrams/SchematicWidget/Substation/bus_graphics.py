@@ -711,11 +711,13 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         slot_count: int = len(sorted_entries)
         slot_index: int
 
+        horizontal_span: float = max(self.w, float(slot_count) * 60.0) if self.connectivity_graph else self.w
+
         for slot_index, (_, _, offset, alignment, auto_layout, elm) in enumerate(sorted_entries, start=1):
             if auto_layout:
                 span_fraction: float = float(slot_index) / float(slot_count + 1)
                 if side == SchematicAttachmentSlot.TOP:
-                    x_pos = self.w * span_fraction - elm.w * 0.5
+                    x_pos = self.w * 0.5 + (span_fraction - 0.5) * horizontal_span - elm.w * 0.5
                     y_pos = -elm.h - 40.0 - offset
                 elif side == SchematicAttachmentSlot.LEFT:
                     x_pos = -elm.w - 40.0 - offset
@@ -724,7 +726,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
                     x_pos = self.w + 40.0 + offset
                     y_pos = self.rect().height() * span_fraction - elm.h * 0.5
                 else:
-                    x_pos = self.w * span_fraction - elm.w * 0.5
+                    x_pos = self.w * 0.5 + (span_fraction - 0.5) * horizontal_span - elm.w * 0.5
                     y_pos = self.y0 + offset
             else:
                 location = self.editor.diagram.query_point(elm.api_object)
@@ -749,7 +751,12 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
                     x_pos = float(local_position.x())
                     y_pos = float(local_position.y())
 
-            elm.setPos(x_pos, y_pos)
+            if isinstance(elm, InjectionTemplateGraphicItem):
+                elm._suppress_dock_sync = True
+                elm.setPos(x_pos, y_pos)
+                elm._suppress_dock_sync = False
+            else:
+                elm.setPos(x_pos, y_pos)
 
             if self.editor.is_loading_diagram():
                 pass
@@ -1767,6 +1774,40 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         self.add_child_graphic(elm=api_obj, graphic=_grph)
 
         return _grph
+
+    def add_injection_by_type(self, device_type: DeviceType) -> Union[InjectionTemplateGraphicItem, None]:
+        """
+        Add an injection device and its graphic item to this bus by device type.
+
+        :param device_type: Injection device type to create.
+        :return: Created injection graphic item or None if the device type is not a bus injection.
+        """
+        # Dispatch explicitly to the corresponding bus injection creator so each
+        # device is registered in both the circuit and the bus graphic children.
+        if device_type == DeviceType.LoadDevice:
+            return self.add_load()
+        elif device_type == DeviceType.CurrentInjectionDevice:
+            return self.add_current_injection()
+        elif device_type == DeviceType.ShuntDevice:
+            return self.add_shunt()
+        elif device_type == DeviceType.ControllableShuntDevice:
+            return self.add_controllable_shunt()
+        elif device_type == DeviceType.StatcomDevice:
+            return self.add_statcom()
+        elif device_type == DeviceType.SvcDevice:
+            return self.add_svc()
+        elif device_type == DeviceType.SynchronousCompensatorDevice:
+            return self.add_synchronous_compensator()
+        elif device_type == DeviceType.GeneratorDevice:
+            return self.add_generator()
+        elif device_type == DeviceType.StaticGeneratorDevice:
+            return self.add_static_generator()
+        elif device_type == DeviceType.BatteryDevice:
+            return self.add_battery()
+        elif device_type == DeviceType.ExternalGridDevice:
+            return self.add_external_grid()
+        else:
+            return None
 
 
     def set_values(self, i: int, Vm: float, Va: float, P: float | None, Q: float | None,

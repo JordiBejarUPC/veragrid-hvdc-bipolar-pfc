@@ -103,6 +103,7 @@ from VeraGrid.Gui.PlotDialogue.qt_chart_widget import GraphsWidget
 import VeraGrid.Gui.Visualization.visualization as viz
 from VeraGrid.Gui.messages import error_msg, warning_msg, yes_no_question, info_msg
 import VeraGrid.Gui.gui_functions as gf
+from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_auto_layout import (
     calculate_schematic_layout,
@@ -164,99 +165,340 @@ def group_branch_sort_key(branch: LineGraphicTemplateItem) -> str:
         return branch.api_object.idtag
 
 
+BUS_INJECTION_DEVICE_TYPES: Tuple[DeviceType, ...] = (
+    DeviceType.LoadDevice,
+    DeviceType.CurrentInjectionDevice,
+    DeviceType.ShuntDevice,
+    DeviceType.ControllableShuntDevice,
+    DeviceType.StatcomDevice,
+    DeviceType.SvcDevice,
+    DeviceType.SynchronousCompensatorDevice,
+    DeviceType.GeneratorDevice,
+    DeviceType.StaticGeneratorDevice,
+    DeviceType.BatteryDevice,
+    DeviceType.ExternalGridDevice,
+)
+
+FLUID_INJECTION_DEVICE_TYPES: Tuple[DeviceType, ...] = (
+    DeviceType.FluidTurbineDevice,
+    DeviceType.FluidPumpDevice,
+    DeviceType.FluidP2XDevice,
+)
+
+
+BRANCH_DROP_DEVICE_TYPES: Tuple[DeviceType, ...] = (
+    DeviceType.LineDevice,
+    DeviceType.DCLineDevice,
+    DeviceType.Transformer2WDevice,
+    DeviceType.HVDCLineDevice,
+    DeviceType.SeriesReactanceDevice,
+    DeviceType.SwitchDevice,
+    DeviceType.UpfcDevice,
+    DeviceType.TcscDevice,
+    DeviceType.SsscDevice,
+    DeviceType.IpfcDevice,
+    DeviceType.FluidPathDevice,
+)
+
+
+def _is_bus_injection_device_type(device_type: DeviceType) -> bool:
+    """
+    Check whether a device type is a bus-mounted injection.
+
+    :param device_type: Device type to check.
+    :return: True if the device must be dropped onto a bus.
+    """
+    return device_type in BUS_INJECTION_DEVICE_TYPES
+
+
+def _is_fluid_injection_device_type(device_type: DeviceType) -> bool:
+    """
+    Check whether a device type is a fluid-node-mounted injection.
+
+    :param device_type: Device type to check.
+    :return: True if the device must be dropped onto a fluid node.
+    """
+    return device_type in FLUID_INJECTION_DEVICE_TYPES
+
+
+def _is_branch_drop_device_type(device_type: DeviceType, is_branch_mode: bool) -> bool:
+    """
+    Check whether a dragged component starts an interactive branch connection from a node.
+
+    :param device_type: Dragged device type.
+    :param is_branch_mode: Whether a branch-mode variant (e.g. monopole converter) was dragged.
+    :return: True if dropping starts a two-node branch connection.
+    """
+    if device_type in BRANCH_DROP_DEVICE_TYPES:
+        return True
+    elif is_branch_mode and device_type in (DeviceType.VscDevice, DeviceType.LccDevice):
+        return True
+    else:
+        return False
+
+
+def _decode_component_mime_data(raw_data: QByteArray) -> Tuple[Union[DeviceType, None], str]:
+    """
+    Decode a dragged component payload into its DeviceType and variant tag.
+
+    :param raw_data: Serialized MIME payload for 'component/name'.
+    :return: Tuple of (matching DeviceType or None, variant tag such as '', 'branch', or 'dc').
+    """
+    stream: QDataStream = QDataStream(raw_data, QIODevice.OpenModeFlag.ReadOnly)
+    payload: str = stream.readQString()
+    variant: str = ""
+    type_name: str = payload
+
+    if ":" in payload:
+        type_name, variant = payload.split(":", 1)
+    else:
+        pass
+
+    device_type: Union[DeviceType, None] = DeviceType.__members__.get(type_name, None)
+    return device_type, variant
+
+
+def _get_schematic_library_categories() -> List[Tuple[str, str, str]]:
+    """
+    Return the ordered schematic library category definitions.
+
+    Each entry contains (category_key, translated_label, icon_path).
+
+    :return: List of category tuples.
+    """
+    categories: List[Tuple[str, str, str]] = list()
+    categories.append(("Nodes", QCoreApplication.translate("SchematicLibraryModel", "Nodes"), DEV_ICONS_DICT.get(DeviceType.BusBarDevice, ":/Icons/icons/bus_bar_icon.png")))
+    categories.append(("Branches", QCoreApplication.translate("SchematicLibraryModel", "Branches"), DEV_ICONS_DICT.get(DeviceType.LineDevice, ":/Icons/icons/ac_line.png")))
+    categories.append(("Injections", QCoreApplication.translate("SchematicLibraryModel", "Injections"), DEV_ICONS_DICT.get(DeviceType.LoadDevice, ":/Icons/icons/load_dev.png")))
+    categories.append(("Fluid injections", QCoreApplication.translate("SchematicLibraryModel", "Fluid injections"), DEV_ICONS_DICT.get(DeviceType.FluidNodeDevice, ":/Icons/icons/fluid_node.png")))
+    return categories
+
+
+def _get_schematic_library_entries() -> List[Tuple[str, DeviceType, str, str, str]]:
+    """
+    Return the ordered schematic library catalogue entries with translated labels.
+
+    Each entry contains (category_key, device_type, variant, display_name, icon_path).
+
+    :return: List of library entry tuples.
+    """
+    entries: List[Tuple[str, DeviceType, str, str, str]] = list()
+
+    # Nodes dropped onto the canvas
+    entries.append(("Nodes", DeviceType.BusBarDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Bus"), DEV_ICONS_DICT.get(DeviceType.BusBarDevice, ":/Icons/icons/bus_bar_icon.png")))
+    entries.append(("Nodes", DeviceType.BusBarDevice, "dc", QCoreApplication.translate("SchematicLibraryModel", "DC bus"), DEV_ICONS_DICT.get(DeviceType.DCLineDevice, ":/Icons/icons/dc.png")))
+    entries.append(("Nodes", DeviceType.BusDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Connectivity bus"), DEV_ICONS_DICT.get(DeviceType.BusDevice, ":/Icons/icons/bus_icon.png")))
+    entries.append(("Nodes", DeviceType.FluidNodeDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Fluid-node"), DEV_ICONS_DICT.get(DeviceType.FluidNodeDevice, ":/Icons/icons/fluid_node.png")))
+
+    # Branches: 2-terminal (dropped onto a node to start a line), multi-winding transformers, and converters
+    entries.append(("Branches", DeviceType.LineDevice, "branch", QCoreApplication.translate("SchematicLibraryModel", "Line"), DEV_ICONS_DICT.get(DeviceType.LineDevice, ":/Icons/icons/ac_line.png")))
+    entries.append(("Branches", DeviceType.DCLineDevice, "branch", QCoreApplication.translate("SchematicLibraryModel", "DC line"), DEV_ICONS_DICT.get(DeviceType.DCLineDevice, ":/Icons/icons/dc.png")))
+    entries.append(("Branches", DeviceType.Transformer2WDevice, "branch", QCoreApplication.translate("SchematicLibraryModel", "2W-Transformer"), DEV_ICONS_DICT.get(DeviceType.Transformer2WDevice, ":/Icons/icons/to_transformer.png")))
+    entries.append(("Branches", DeviceType.Transformer3WDevice, "", QCoreApplication.translate("SchematicLibraryModel", "3W-Transformer"), DEV_ICONS_DICT.get(DeviceType.Transformer3WDevice, ":/Icons/icons/transformer3w.png")))
+    entries.append(("Branches", DeviceType.TransformerNwDevice, "", QCoreApplication.translate("SchematicLibraryModel", "NW-Transformer"), DEV_ICONS_DICT.get(DeviceType.TransformerNwDevice, ":/Icons/icons/transformerNw.png")))
+    entries.append(("Branches", DeviceType.HVDCLineDevice, "branch", QCoreApplication.translate("SchematicLibraryModel", "HVDC line"), DEV_ICONS_DICT.get(DeviceType.HVDCLineDevice, ":/Icons/icons/to_hvdc.png")))
+    entries.append(("Branches", DeviceType.VscDevice, "", QCoreApplication.translate("SchematicLibraryModel", "VSC (bipolar)"), DEV_ICONS_DICT.get(DeviceType.VscDevice, ":/Icons/icons/vsc_gray.png")))
+    entries.append(("Branches", DeviceType.LccDevice, "", QCoreApplication.translate("SchematicLibraryModel", "LCC (bipolar)"), DEV_ICONS_DICT.get(DeviceType.LccDevice, ":/Icons/icons/vsc_gray.png")))
+    entries.append(("Branches", DeviceType.VscDevice, "branch", QCoreApplication.translate("SchematicLibraryModel", "VSC (monopole)"), DEV_ICONS_DICT.get(DeviceType.VscDevice, ":/Icons/icons/vsc_gray.png")))
+    entries.append(("Branches", DeviceType.LccDevice, "branch", QCoreApplication.translate("SchematicLibraryModel", "LCC (monopole)"), DEV_ICONS_DICT.get(DeviceType.LccDevice, ":/Icons/icons/vsc_gray.png")))
+    entries.append(("Branches", DeviceType.SeriesReactanceDevice, "branch", QCoreApplication.translate("SchematicLibraryModel", "Series reactance"), DEV_ICONS_DICT.get(DeviceType.SeriesReactanceDevice, ":/Icons/icons/reactance.png")))
+    entries.append(("Branches", DeviceType.SwitchDevice, "branch", QCoreApplication.translate("SchematicLibraryModel", "Switch"), DEV_ICONS_DICT.get(DeviceType.SwitchDevice, ":/Icons/icons/switch.png")))
+    entries.append(("Branches", DeviceType.UpfcDevice, "branch", QCoreApplication.translate("SchematicLibraryModel", "UPFC"), DEV_ICONS_DICT.get(DeviceType.UpfcDevice, ":/Icons/icons/upfc_gray.png")))
+    entries.append(("Branches", DeviceType.TcscDevice, "branch", QCoreApplication.translate("SchematicLibraryModel", "TCSC"), DEV_ICONS_DICT.get(DeviceType.TcscDevice, ":/Icons/icons/reactance.png")))
+    entries.append(("Branches", DeviceType.SsscDevice, "branch", QCoreApplication.translate("SchematicLibraryModel", "SSSC"), DEV_ICONS_DICT.get(DeviceType.SsscDevice, ":/Icons/icons/reactance.png")))
+    entries.append(("Branches", DeviceType.IpfcDevice, "branch", QCoreApplication.translate("SchematicLibraryModel", "IPFC"), DEV_ICONS_DICT.get(DeviceType.IpfcDevice, ":/Icons/icons/upfc_gray.png")))
+    entries.append(("Branches", DeviceType.FluidPathDevice, "branch", QCoreApplication.translate("SchematicLibraryModel", "Fluid path"), DEV_ICONS_DICT.get(DeviceType.FluidPathDevice, ":/Icons/icons/fluid_path.png")))
+
+    # Bus injection elements dropped onto an existing bus (icons from Gui.Icons.icon_associations.DEV_ICONS_DICT)
+    entries.append(("Injections", DeviceType.LoadDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Load"), DEV_ICONS_DICT.get(DeviceType.LoadDevice, ":/Icons/icons/load_dev.png")))
+    entries.append(("Injections", DeviceType.CurrentInjectionDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Current injection"), DEV_ICONS_DICT.get(DeviceType.CurrentInjectionDevice, ":/Icons/icons/load_dev.png")))
+    entries.append(("Injections", DeviceType.ShuntDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Shunt"), DEV_ICONS_DICT.get(DeviceType.ShuntDevice, ":/Icons/icons/shunt.png")))
+    entries.append(("Injections", DeviceType.ControllableShuntDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Controllable shunt"), DEV_ICONS_DICT.get(DeviceType.ControllableShuntDevice, ":/Icons/icons/controllable_shunt.png")))
+    entries.append(("Injections", DeviceType.StatcomDevice, "", QCoreApplication.translate("SchematicLibraryModel", "STATCOM"), DEV_ICONS_DICT.get(DeviceType.StatcomDevice, ":/Icons/icons/statcom.png")))
+    entries.append(("Injections", DeviceType.SvcDevice, "", QCoreApplication.translate("SchematicLibraryModel", "SVC"), DEV_ICONS_DICT.get(DeviceType.SvcDevice, ":/Icons/icons/svc.png")))
+    entries.append(("Injections", DeviceType.SynchronousCompensatorDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Synchronous compensator"), DEV_ICONS_DICT.get(DeviceType.SynchronousCompensatorDevice, ":/Icons/icons/synchronous_compensator.png")))
+    entries.append(("Injections", DeviceType.GeneratorDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Generator"), DEV_ICONS_DICT.get(DeviceType.GeneratorDevice, ":/Icons/icons/gen.png")))
+    entries.append(("Injections", DeviceType.StaticGeneratorDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Static generator"), DEV_ICONS_DICT.get(DeviceType.StaticGeneratorDevice, ":/Icons/icons/sta_gen.png")))
+    entries.append(("Injections", DeviceType.BatteryDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Battery"), DEV_ICONS_DICT.get(DeviceType.BatteryDevice, ":/Icons/icons/batt.png")))
+    entries.append(("Injections", DeviceType.ExternalGridDevice, "", QCoreApplication.translate("SchematicLibraryModel", "External grid"), DEV_ICONS_DICT.get(DeviceType.ExternalGridDevice, ":/Icons/icons/external_grid.png")))
+
+    # Fluid node injections dropped onto an existing fluid node
+    entries.append(("Fluid injections", DeviceType.FluidTurbineDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Turbine"), DEV_ICONS_DICT.get(DeviceType.FluidTurbineDevice, ":/Icons/icons/fluid_turbine.png")))
+    entries.append(("Fluid injections", DeviceType.FluidPumpDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Pump"), DEV_ICONS_DICT.get(DeviceType.FluidPumpDevice, ":/Icons/icons/fluid_pump.png")))
+    entries.append(("Fluid injections", DeviceType.FluidP2XDevice, "", QCoreApplication.translate("SchematicLibraryModel", "P2X"), DEV_ICONS_DICT.get(DeviceType.FluidP2XDevice, ":/Icons/icons/fluid_p2x.png")))
+
+    return entries
+
+
+def _build_library_tooltip(name: str, device_type: DeviceType, is_branch_mode: bool = False) -> str:
+    """
+    Build the localized drag-and-drop tooltip for a schematic library entry.
+
+    :param name: Translated display name of the component.
+    :param device_type: Component device type.
+    :param is_branch_mode: Whether the component starts a branch connection on drop.
+    :return: Localized tooltip string.
+    """
+    if _is_bus_injection_device_type(device_type=device_type):
+        return QCoreApplication.translate(
+            "SchematicLibraryModel",
+            "Drag & drop {name} onto a bus",
+        ).format(name=name)
+    elif _is_fluid_injection_device_type(device_type=device_type) or device_type == DeviceType.FluidPathDevice:
+        return QCoreApplication.translate(
+            "SchematicLibraryModel",
+            "Drag & drop {name} onto a fluid node",
+        ).format(name=name)
+    elif _is_branch_drop_device_type(device_type=device_type, is_branch_mode=is_branch_mode):
+        return QCoreApplication.translate(
+            "SchematicLibraryModel",
+            "Drag & drop {name} onto a bus, then click a second bus",
+        ).format(name=name)
+    else:
+        return QCoreApplication.translate(
+            "SchematicLibraryModel",
+            "Drag & drop {name} into the schematic",
+        ).format(name=name)
+
+
 class SchematicLibraryModel(QStandardItemModel):
     """
-    Items model to host the draggable icons
-    This is the list of draggable items
+    Items model to host the categorized draggable schematic components tree.
     """
 
     def __init__(self) -> None:
         """
-        Items model to host the draggable icons
+        Build the categorized tree of draggable schematic items.
         """
         QStandardItemModel.__init__(self)
 
         self.setColumnCount(1)
 
-        self.add(name=QCoreApplication.translate("SchematicLibraryModel", "Bus"),
-                 device_type=DeviceType.BusBarDevice,
-                 icon_name="bus_icon")
-        self.add(name=QCoreApplication.translate("SchematicLibraryModel", "Connectivity bus"),
-                 device_type=DeviceType.BusDevice,
-                 icon_name="cn_icon")
-        self.add(name=QCoreApplication.translate("SchematicLibraryModel", "3W-Transformer"),
-                 device_type=DeviceType.Transformer3WDevice,
-                 icon_name="transformer3w")
-        self.add(name=QCoreApplication.translate("SchematicLibraryModel", "NW-Transformer"),
-                 device_type=DeviceType.TransformerNwDevice,
-                 icon_name="transformerNw")
-        self.add(name=QCoreApplication.translate("SchematicLibraryModel", "Fluid-node"),
-                 device_type=DeviceType.FluidNodeDevice,
-                 icon_name="dam")
-        self.add(name=QCoreApplication.translate("SchematicLibraryModel", "VSC"),
-                 device_type=DeviceType.VscDevice,
-                 icon_name="to_vsc")
-        self.add(name=QCoreApplication.translate("SchematicLibraryModel", "LCC"),
-                 device_type=DeviceType.LccDevice,
-                 icon_name="to_vsc")
+        category_items: dict[str, QStandardItem] = dict()
+        category_key: str
+        category_label: str
+        category_icon_path: str
+        for category_key, category_label, category_icon_path in _get_schematic_library_categories():
+            cat_item: QStandardItem = self.add_category(
+                category_key=category_key,
+                name=category_label,
+                icon_path=category_icon_path,
+            )
+            category_items[category_key] = cat_item
 
-    def add(self, name: str, device_type: DeviceType, icon_name: str) -> None:
+        device_type: DeviceType
+        variant: str
+        name: str
+        icon_path: str
+        for category_key, device_type, variant, name, icon_path in _get_schematic_library_entries():
+            parent_item: Union[QStandardItem, None] = category_items.get(category_key, None)
+            self.add(name=name,
+                     device_type=device_type,
+                     icon_path=icon_path,
+                     variant=variant,
+                     parent_item=parent_item)
+
+    def add_category(self, category_key: str, name: str, icon_path: str) -> QStandardItem:
         """
-        Add element to the library
+        Add a non-draggable category group item to the tree root.
+
+        :param category_key: Stable key used to retranslate the category label.
+        :param name: Translated category display name.
+        :param icon_path: Resource path to the category icon.
+        :return: Created QStandardItem for the category.
+        """
+        icon: QIcon = QIcon()
+        icon.addPixmap(QPixmap(icon_path))
+        item: QStandardItem = QStandardItem(icon, name)
+        item.setEditable(False)
+        item.setData(None, Qt.ItemDataRole.UserRole)
+        item.setData(category_key, Qt.ItemDataRole.UserRole + 1)
+        self.appendRow(item)
+        return item
+
+    def add(self,
+            name: str,
+            device_type: DeviceType,
+            icon_path: str,
+            variant: str = "",
+            parent_item: Union[QStandardItem, None] = None) -> None:
+        """
+        Add element to the library under ``parent_item`` (or root if None).
         :param name: Name of the element
         :param device_type: Device type to identify the element independently of the translated label.
-        :param icon_name: Icon name, the path is taken care of
+        :param icon_path: Resource path to the element icon.
+        :param variant: Optional variant tag (e.g. 'branch' or 'dc').
+        :param parent_item: Optional parent category item in the tree.
         :return:
         """
         _icon = QIcon()
-        _icon.addPixmap(QPixmap(f":/Icons/icons/{icon_name}.png"))
+        _icon.addPixmap(QPixmap(icon_path))
         _item = QStandardItem(_icon, name)
+        _item.setEditable(False)
         _item.setData(device_type, Qt.ItemDataRole.UserRole)
-        _item.setToolTip(QCoreApplication.translate(
-            "SchematicLibraryModel",
-            "Drag & drop {name} into the schematic",
-        ).format(name=name))
-        self.appendRow(_item)
+        _item.setData(variant, Qt.ItemDataRole.UserRole + 2)
+        _item.setToolTip(_build_library_tooltip(name=name, device_type=device_type, is_branch_mode=(variant == "branch")))
+        if parent_item is not None:
+            parent_item.appendRow(_item)
+        else:
+            self.appendRow(_item)
 
     def retranslate(self) -> None:
         """
-        Refresh translated item labels without changing the drag/drop device type data.
+        Refresh translated category and item labels without changing the drag/drop device type data.
 
         :return: None.
         """
+        category_by_key: dict[str, str] = dict()
+        cat_key: str
+        cat_label: str
+        cat_icon: str
+        for cat_key, cat_label, cat_icon in _get_schematic_library_categories():
+            category_by_key[cat_key] = cat_label
+
+        entry_by_key: dict[Tuple[DeviceType, str], str] = dict()
+        entry_cat: str
+        entry_type: DeviceType
+        entry_variant: str
+        entry_name: str
+        entry_icon: str
+        for entry_cat, entry_type, entry_variant, entry_name, entry_icon in _get_schematic_library_entries():
+            entry_by_key[(entry_type, entry_variant)] = entry_name
+
         row: int
-        item: QStandardItem | None
-        device_type: DeviceType
-        name: str
-
         for row in range(self.rowCount()):
-            item = self.item(row, 0)
-
-            if item is not None:
-                device_type = item.data(Qt.ItemDataRole.UserRole)
-
-                if device_type == DeviceType.BusBarDevice:
-                    name = QCoreApplication.translate("SchematicLibraryModel", "Bus")
-                elif device_type == DeviceType.BusDevice:
-                    name = QCoreApplication.translate("SchematicLibraryModel", "Connectivity bus")
-                elif device_type == DeviceType.Transformer3WDevice:
-                    name = QCoreApplication.translate("SchematicLibraryModel", "3W-Transformer")
-                elif device_type == DeviceType.TransformerNwDevice:
-                    name = QCoreApplication.translate("SchematicLibraryModel", "NW-Transformer")
-                elif device_type == DeviceType.FluidNodeDevice:
-                    name = QCoreApplication.translate("SchematicLibraryModel", "Fluid-node")
-                elif device_type == DeviceType.VscDevice:
-                    name = QCoreApplication.translate("SchematicLibraryModel", "VSC")
-                elif device_type == DeviceType.LccDevice:
-                    name = QCoreApplication.translate("SchematicLibraryModel", "LCC")
+            top_item: Union[QStandardItem, None] = self.item(row, 0)
+            if top_item is not None:
+                key_data: Any = top_item.data(Qt.ItemDataRole.UserRole + 1)
+                if isinstance(key_data, str):
+                    translated_cat: Union[str, None] = category_by_key.get(key_data, None)
+                    if translated_cat is not None:
+                        top_item.setText(translated_cat)
+                    else:
+                        pass
                 else:
-                    name = item.text()
+                    pass
 
-                item.setText(name)
-                item.setToolTip(QCoreApplication.translate(
-                    "SchematicLibraryModel",
-                    "Drag & drop {name} into the schematic",
-                ).format(name=name))
+                child_row: int
+                for child_row in range(top_item.rowCount()):
+                    child_item: Union[QStandardItem, None] = top_item.child(child_row, 0)
+                    if child_item is not None:
+                        device_type: Any = child_item.data(Qt.ItemDataRole.UserRole)
+                        if isinstance(device_type, DeviceType):
+                            variant_data: Any = child_item.data(Qt.ItemDataRole.UserRole + 2)
+                            variant: str = str(variant_data) if isinstance(variant_data, str) else ""
+                            translated_name: Union[str, None] = entry_by_key.get((device_type, variant), None)
+                            name: str = translated_name if translated_name is not None else child_item.text()
+                            child_item.setText(name)
+                            child_item.setToolTip(_build_library_tooltip(
+                                name=name,
+                                device_type=device_type,
+                                is_branch_mode=(variant == "branch"),
+                            ))
+                        else:
+                            pass
+                    else:
+                        pass
             else:
                 pass
 
@@ -340,9 +582,12 @@ class SchematicLibraryModel(QStandardItemModel):
                 device_type = self.data(idx, Qt.ItemDataRole.UserRole)
 
                 if isinstance(device_type, DeviceType):
+                    variant_data: Any = self.data(idx, Qt.ItemDataRole.UserRole + 2)
+                    variant: str = str(variant_data) if isinstance(variant_data, str) else ""
+                    payload: str = f"{device_type.name}:{variant}" if variant else device_type.name
                     data = QByteArray()
                     stream = QDataStream(data, QIODevice.OpenModeFlag.WriteOnly)
-                    stream.writeQString(device_type.name)
+                    stream.writeQString(payload)
 
                     mimedata.setData('component/name', data)
                 else:
@@ -353,11 +598,16 @@ class SchematicLibraryModel(QStandardItemModel):
 
     def flags(self, index: QModelIndex) -> Qt.ItemFlag:
         """
-        
-        :param index: 
-        :return: 
+        Return item flags, enabling drag only for leaf component items.
+
+        :param index: Model index.
+        :return: Qt item flags.
         """
-        return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsDragEnabled
+        device_type: Any = self.data(index, Qt.ItemDataRole.UserRole)
+        if isinstance(device_type, DeviceType):
+            return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsDragEnabled
+        else:
+            return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
 
 
 class SchematicScene(QGraphicsScene):
@@ -450,7 +700,12 @@ class SchematicScene(QGraphicsScene):
         """
         self.parent_.scene_mouse_press_event(event)
         self.displacement = QPointF(0, 0)
-        super(SchematicScene, self).mousePressEvent(event)
+        if event.button() == Qt.MouseButton.LeftButton and self.parent_.started_branch is not None:
+            # Keep the active started_branch intact so clicking the target terminal
+            # completes the connection on mouse release instead of starting a new one.
+            event.accept()
+        else:
+            super(SchematicScene, self).mousePressEvent(event)
 
     def mouseReleaseEvent(self, event: QGraphicsSceneMouseEvent) -> None:
         """
@@ -519,6 +774,11 @@ class CustomGraphicsView(QGraphicsView):
         if event.button() == Qt.MouseButton.RightButton and self.itemAt(event.position().toPoint()) is None:
             # An empty-space context click must not clear the selected objects.
             event.accept()
+        elif event.button() == Qt.MouseButton.LeftButton and self._parent.started_branch is not None:
+            # Disable scroll-hand panning while completing a pending branch connection.
+            self.drag_mode = QGraphicsView.DragMode.NoDrag
+            self.setDragMode(self.drag_mode)
+            super().mousePressEvent(event)
         else:
             self.drag_mode = self.get_drag_mode_for_modifiers(event.modifiers())
             self.setDragMode(self.drag_mode)
@@ -967,6 +1227,7 @@ class SchematicWidget(BaseDiagramWidget):
         self._needs_post_show_branch_refresh: bool = False
         self._branch_refresh_scheduled: bool = False
         self._is_loading_diagram: bool = False
+        self._pending_branch_device_type: Union[DeviceType, None] = None
         self._is_batch_refreshing_branches: bool = False
         self._saved_viewport_update_mode: QGraphicsView.ViewportUpdateMode | None = None
         self._settings_window: DiagramSettingsWindow | None = None
@@ -1520,6 +1781,42 @@ class SchematicWidget(BaseDiagramWidget):
         else:
             self.gui.show_warning_toast(self.tr("The circuit is not valid for simulation."))
 
+    def _find_bus_graphic_at_scene_pos(self, scene_pos: QPointF) -> Union[BusGraphicItem, None]:
+        """
+        Find the BusGraphicItem under a scene coordinate, including its child items.
+
+        :param scene_pos: Position in schematic scene coordinates.
+        :return: Matching BusGraphicItem or None if no bus is under the position.
+        """
+        scene_items: List[QGraphicsItem] = self.diagram_scene.items(scene_pos)
+        item: QGraphicsItem
+        for item in scene_items:
+            current: Union[QGraphicsItem, None] = item
+            while current is not None:
+                if isinstance(current, BusGraphicItem):
+                    return current
+                else:
+                    current = current.parentItem()
+        return None
+
+    def _find_fluid_node_graphic_at_scene_pos(self, scene_pos: QPointF) -> Union[FluidNodeGraphicItem, None]:
+        """
+        Find the FluidNodeGraphicItem under a scene coordinate, including its child items.
+
+        :param scene_pos: Position in schematic scene coordinates.
+        :return: Matching FluidNodeGraphicItem or None if no fluid node is under the position.
+        """
+        scene_items: List[QGraphicsItem] = self.diagram_scene.items(scene_pos)
+        item: QGraphicsItem
+        for item in scene_items:
+            current: Union[QGraphicsItem, None] = item
+            while current is not None:
+                if isinstance(current, FluidNodeGraphicItem):
+                    return current
+                else:
+                    current = current.parentItem()
+        return None
+
     def graphicsDragEnterEvent(self, event: QDragEnterEvent) -> None:
         """Show a copy cursor when a library component can be dropped.
 
@@ -1533,14 +1830,49 @@ class SchematicWidget(BaseDiagramWidget):
             event.ignore()
 
     def graphicsDragMoveEvent(self, event: QDragMoveEvent) -> None:
-        """Keep the copy cursor while a valid library component is dragged.
+        """Update the cursor and drop acceptance while dragging a library component.
 
         :param event: Drag-move event from the schematic canvas.
         :return: None.
         """
         if event.mimeData().hasFormat('component/name'):
-            self.editor_graphics_view.viewport().setCursor(Qt.CursorShape.DragCopyCursor)
-            event.acceptProposedAction()
+            obj_type: QByteArray = event.mimeData().data('component/name')
+            device_type: Union[DeviceType, None]
+            variant: str
+            device_type, variant = _decode_component_mime_data(raw_data=obj_type)
+            is_branch_mode: bool = (variant == "branch")
+            scene_pos: QPointF = self.editor_graphics_view.mapToScene(
+                int(event.position().x()),
+                int(event.position().y()),
+            )
+
+            # Bus injections and electrical branches require a bus; fluid items require a fluid node.
+            if device_type is not None and (
+                _is_bus_injection_device_type(device_type=device_type)
+                or (_is_branch_drop_device_type(device_type=device_type, is_branch_mode=is_branch_mode)
+                    and device_type != DeviceType.FluidPathDevice)
+            ):
+                target_bus: Union[BusGraphicItem, None] = self._find_bus_graphic_at_scene_pos(scene_pos=scene_pos)
+                if target_bus is not None:
+                    self.editor_graphics_view.viewport().setCursor(Qt.CursorShape.DragCopyCursor)
+                    event.acceptProposedAction()
+                else:
+                    self.editor_graphics_view.viewport().setCursor(Qt.CursorShape.ForbiddenCursor)
+                    event.ignore()
+            elif device_type is not None and (
+                _is_fluid_injection_device_type(device_type=device_type)
+                or device_type == DeviceType.FluidPathDevice
+            ):
+                target_fluid: Union[FluidNodeGraphicItem, None] = self._find_fluid_node_graphic_at_scene_pos(scene_pos=scene_pos)
+                if target_fluid is not None:
+                    self.editor_graphics_view.viewport().setCursor(Qt.CursorShape.DragCopyCursor)
+                    event.acceptProposedAction()
+                else:
+                    self.editor_graphics_view.viewport().setCursor(Qt.CursorShape.ForbiddenCursor)
+                    event.ignore()
+            else:
+                self.editor_graphics_view.viewport().setCursor(Qt.CursorShape.DragCopyCursor)
+                event.acceptProposedAction()
         else:
             event.ignore()
 
@@ -1561,16 +1893,64 @@ class SchematicWidget(BaseDiagramWidget):
         """
         self.editor_graphics_view.viewport().unsetCursor()
         if event.mimeData().hasFormat('component/name'):
-            event.acceptProposedAction()
-            obj_type = event.mimeData().data('component/name')
+            obj_type: QByteArray = event.mimeData().data('component/name')
+            device_type: Union[DeviceType, None]
+            variant: str
+            device_type, variant = _decode_component_mime_data(raw_data=obj_type)
+            is_branch_mode: bool = (variant == "branch")
 
-            point0 = self.editor_graphics_view.mapToScene(int(event.position().x()), int(event.position().y()))
-            x0 = point0.x()
-            y0 = point0.y()
+            point0: QPointF = self.editor_graphics_view.mapToScene(
+                int(event.position().x()),
+                int(event.position().y()),
+            )
+            x0: float = point0.x()
+            y0: float = point0.y()
 
-            if obj_type == self.library_model.get_bus_mime_data():
-                obj = Bus(name=f'Bus {self.circuit.get_bus_number()}', Vnom=self.default_bus_voltage,
-                          graphic_type=BusGraphicType.BusBar)
+            # Bus and fluid injections attach directly to the targeted host node rather than the canvas.
+            if device_type is not None and _is_bus_injection_device_type(device_type=device_type):
+                target_bus: Union[BusGraphicItem, None] = self._find_bus_graphic_at_scene_pos(scene_pos=point0)
+                if target_bus is not None:
+                    target_bus.add_injection_by_type(device_type=device_type)
+                    event.acceptProposedAction()
+                else:
+                    event.ignore()
+                return
+            elif device_type is not None and _is_fluid_injection_device_type(device_type=device_type):
+                target_fluid: Union[FluidNodeGraphicItem, None] = self._find_fluid_node_graphic_at_scene_pos(scene_pos=point0)
+                if target_fluid is not None:
+                    target_fluid.add_injection_by_type(device_type=device_type)
+                    event.acceptProposedAction()
+                else:
+                    event.ignore()
+                return
+            elif device_type is not None and _is_branch_drop_device_type(device_type=device_type, is_branch_mode=is_branch_mode):
+                if device_type == DeviceType.FluidPathDevice:
+                    target_fluid = self._find_fluid_node_graphic_at_scene_pos(scene_pos=point0)
+                    if target_fluid is not None:
+                        self._pending_branch_device_type = device_type
+                        self.start_connection(port=target_fluid.terminal)
+                        self.started_branch.setEndPos(point0)
+                        event.acceptProposedAction()
+                    else:
+                        event.ignore()
+                else:
+                    target_bus = self._find_bus_graphic_at_scene_pos(scene_pos=point0)
+                    if target_bus is not None:
+                        self._pending_branch_device_type = device_type
+                        self.start_connection(port=target_bus.terminal)
+                        self.started_branch.setEndPos(point0)
+                        event.acceptProposedAction()
+                    else:
+                        event.ignore()
+                return
+            else:
+                event.acceptProposedAction()
+
+            if device_type == DeviceType.BusBarDevice:
+                obj = Bus(name=f'Bus {self.circuit.get_bus_number()}',
+                          Vnom=self.default_bus_voltage,
+                          graphic_type=BusGraphicType.BusBar,
+                          is_dc=(variant == "dc"))
                 graphic_object = self.create_bus_graphics(bus=obj, x=x0, y=y0, h=20, w=80)
                 self.circuit.add_bus(obj=obj)
 
@@ -3591,6 +3971,11 @@ class SchematicWidget(BaseDiagramWidget):
         @param port:
         @return:
         """
+        if self.started_branch is not None:
+            return self.started_branch
+        else:
+            pass
+
         self.started_branch = LineGraphicTemplateItem(from_port=port,
                                                       to_port=None,
                                                       editor=self)
@@ -3667,6 +4052,7 @@ class SchematicWidget(BaseDiagramWidget):
 
         # set the connection placement
         graphic_object.setZValue(-1)
+        return graphic_object
 
     def create_dc_line(self, bus_from: Bus, bus_to: Bus, from_port: BarTerminalItem, to_port: BarTerminalItem):
         """
@@ -3701,6 +4087,7 @@ class SchematicWidget(BaseDiagramWidget):
 
         # set the connection placement
         graphic_object.setZValue(-1)
+        return graphic_object
 
     def create_winding(self, from_port: BarTerminalItem, to_port: BarTerminalItem, api_object: Winding):
         """
@@ -3762,6 +4149,7 @@ class SchematicWidget(BaseDiagramWidget):
 
         # set the connection placement
         graphic_object.setZValue(-1)
+        return graphic_object
 
     def create_vsc_graphics_2term(self, bus_from: Bus, bus_to: Bus, from_port: BarTerminalItem,
                                   to_port: BarTerminalItem):
@@ -3797,6 +4185,7 @@ class SchematicWidget(BaseDiagramWidget):
 
         # set the connection placement
         graphic_object.setZValue(-1)
+        return graphic_object
 
     def create_fluid_path(self, source: FluidNode, target: FluidNode, from_port: BarTerminalItem,
                           to_port: BarTerminalItem):
@@ -3829,8 +4218,55 @@ class SchematicWidget(BaseDiagramWidget):
 
         # set the connection placement
         graphic_object.setZValue(-1)
+        return graphic_object
 
         self.circuit.add_fluid_path(obj=obj)
+
+    def _create_pending_branch_between_buses(self, pending_type: DeviceType) -> None:
+        """
+        Create and convert a bus-to-bus branch according to a dragged branch device type.
+
+        :param pending_type: Dropped branch device type.
+        :return: None.
+        """
+        bus_from: Bus = self.started_branch.get_bus_from()
+        bus_to: Bus = self.started_branch.get_bus_to()
+        from_port: Union[BarTerminalItem, RoundTerminalItem] = self.started_branch.get_terminal_from()
+        to_port: Union[BarTerminalItem, RoundTerminalItem] = self.started_branch.get_terminal_to()
+
+        if pending_type == DeviceType.LineDevice:
+            self.create_line(bus_from=bus_from, bus_to=bus_to, from_port=from_port, to_port=to_port)
+        elif pending_type == DeviceType.DCLineDevice:
+            self.create_dc_line(bus_from=bus_from, bus_to=bus_to, from_port=from_port, to_port=to_port)
+        elif pending_type == DeviceType.Transformer2WDevice:
+            self.create_transformer(bus_from=bus_from, bus_to=bus_to, from_port=from_port, to_port=to_port)
+        else:
+            line_graphic: LineGraphicItem = self.create_line(
+                bus_from=bus_from,
+                bus_to=bus_to,
+                from_port=from_port,
+                to_port=to_port,
+            )
+            if pending_type == DeviceType.HVDCLineDevice:
+                self.convert_line_to_hvdc(line=line_graphic.api_object, line_graphic=line_graphic)
+            elif pending_type == DeviceType.VscDevice:
+                self.convert_line_to_vsc(line=line_graphic.api_object, line_graphic=line_graphic)
+            elif pending_type == DeviceType.LccDevice:
+                self.convert_line_to_lcc(line=line_graphic.api_object, line_graphic=line_graphic)
+            elif pending_type == DeviceType.SeriesReactanceDevice:
+                self.convert_line_to_series_reactance(line=line_graphic.api_object, line_graphic=line_graphic)
+            elif pending_type == DeviceType.SwitchDevice:
+                self.convert_line_to_switch(line=line_graphic.api_object, line_graphic=line_graphic)
+            elif pending_type == DeviceType.UpfcDevice:
+                self.convert_line_to_upfc(line=line_graphic.api_object, line_graphic=line_graphic)
+            elif pending_type == DeviceType.TcscDevice:
+                self.convert_line_to_tcsc(line=line_graphic.api_object, line_graphic=line_graphic)
+            elif pending_type == DeviceType.SsscDevice:
+                self.convert_line_to_sssc(line=line_graphic.api_object, line_graphic=line_graphic)
+            elif pending_type == DeviceType.IpfcDevice:
+                self.convert_line_to_ipfc(line=line_graphic.api_object, line_graphic=line_graphic)
+            else:
+                pass
 
     def create_branch_on_mouse_release_event(self, event: QGraphicsSceneMouseEvent) -> None:
         """
@@ -3838,26 +4274,54 @@ class SchematicWidget(BaseDiagramWidget):
         @param event:
         @return:
         """
+        if self.started_branch is None:
+            self._pending_branch_device_type = None
+            return None
+        else:
+            pass
 
         items = self.diagram_scene.items(event.scenePos())  # get the widgets at the mouse position
+        arriving_port: Union[BarTerminalItem, RoundTerminalItem, None] = None
 
         for arriving_widget in items:
+            if isinstance(arriving_widget, Union[BarTerminalItem, RoundTerminalItem]):
+                arriving_port = arriving_widget
+                break
+            else:
+                pass
 
-            if isinstance(arriving_widget,
-                          Union[BarTerminalItem, RoundTerminalItem]):
-                # arriving to a bus or bus-bar
+        # When finishing a catalogue-dropped branch, clicking anywhere on the target bus or fluid node also resolves its terminal.
+        if arriving_port is None and self._pending_branch_device_type is not None:
+            if self._pending_branch_device_type == DeviceType.FluidPathDevice:
+                target_fluid: Union[FluidNodeGraphicItem, None] = self._find_fluid_node_graphic_at_scene_pos(scene_pos=event.scenePos())
+                if target_fluid is not None:
+                    arriving_port = target_fluid.terminal
+                else:
+                    pass
+            else:
+                target_bus: Union[BusGraphicItem, None] = self._find_bus_graphic_at_scene_pos(scene_pos=event.scenePos())
+                if target_bus is not None:
+                    arriving_port = target_bus.terminal
+                else:
+                    pass
+        else:
+            pass
 
-                # Clear or finnish the started connection:
-                if self.started_branch is None:
-                    return None
+        if arriving_port is not None:
+            # arriving to a bus or bus-bar
 
-                if arriving_widget.get_parent() is not self.started_branch.get_terminal_from_parent():  # forbid connecting to itself
+            if True:
 
-                    self.started_branch.set_to_port(arriving_widget)
+                if arriving_port.get_parent() is not self.started_branch.get_terminal_from_parent():  # forbid connecting to itself
+
+                    self.started_branch.set_to_port(arriving_port)
 
                     if self.started_branch.connected_between_buses():  # electrical branch between electrical buses
 
-                        if self.started_branch.should_be_a_converter():
+                        if self._pending_branch_device_type is not None:
+                            self._create_pending_branch_between_buses(pending_type=self._pending_branch_device_type)
+
+                        elif self.started_branch.should_be_a_converter():
                             # different DC status -> VSC
 
                             self.create_vsc_graphics_2term(bus_from=self.started_branch.get_bus_from(),
@@ -4027,6 +4491,7 @@ class SchematicWidget(BaseDiagramWidget):
 
                 # release this pointer
                 self.started_branch = None
+                self._pending_branch_device_type = None
                 return None
             else:
                 pass
@@ -4040,6 +4505,7 @@ class SchematicWidget(BaseDiagramWidget):
 
         # release this pointer after no terminal accepted the branch
         self.started_branch = None
+        self._pending_branch_device_type = None
 
     def apply_expansion_factor(self, factor: float) -> None:
         """
@@ -5132,12 +5598,12 @@ class SchematicWidget(BaseDiagramWidget):
                 from_port = self.find_port(bus=elm.bus_to)
                 to_port = self.find_port(bus=elm.bus_from)
 
-                self.add_api_branch(branch=elm,
-                                    new_graphic_func=VscGraphicItem,
-                                    from_port=from_port,
-                                    to_port=to_port,
-                                    draw_labels=True,
-                                    logger=logger)
+                graphic_object = self.add_api_branch(branch=elm,
+                                                     new_graphic_func=VscGraphicItem,
+                                                     from_port=from_port,
+                                                     to_port=to_port,
+                                                     draw_labels=True,
+                                                     logger=logger)
         elif isinstance(graphic_object, VscGraphicItem3Term) and self.diagram.grouped_overview:
             # Expansion can make bus terminals available after the converter was drawn.
             port_ac = self.find_port(bus=elm.bus_to)

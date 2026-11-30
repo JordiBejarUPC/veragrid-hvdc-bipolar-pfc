@@ -25,7 +25,8 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.slot_geometry import (Schema
                                                                           )
 from VeraGridEngine.Devices.Diagrams.schematic_layout import (build_default_branch_route,
                                                               parse_schematic_route_kind)
-from VeraGridEngine.enumerations import SchematicRouteKind, DynamicSimulationMode
+from VeraGridEngine.enumerations import BusGraphicType, SchematicRouteKind, DynamicSimulationMode
+from VeraGridEngine.Devices.Substation.bus import Bus
 
 
 from VeraGridEngine.Devices.types import INJECTION_DEVICE_TYPES
@@ -438,6 +439,7 @@ class InjectionTemplateGraphicItem(GenericDiagramWidget, QGraphicsItemGroup):
 
         self.width = 4
         self._is_hovered: bool = False
+        self._suppress_dock_sync: bool = False
         self._result_color: QColor | None = None
         self._result_lines: list[str] = list()
         self._default_tooltip: str = self.api_object.name if self.api_object is not None else ""
@@ -496,7 +498,9 @@ class InjectionTemplateGraphicItem(GenericDiagramWidget, QGraphicsItemGroup):
         self.glyph = glyph
         self.addToGroup(self.glyph)
 
+        self._suppress_dock_sync = True
         self.setPos(0.0, 100.0)
+        self._suppress_dock_sync = False
         self.clear_result_visuals()
         self.refresh_visual_style()
         self.refresh_result_label_layout()
@@ -824,7 +828,7 @@ class InjectionTemplateGraphicItem(GenericDiagramWidget, QGraphicsItemGroup):
         Keep the nexus line synchronized with scene-position changes.
         """
         if change == QGraphicsItem.GraphicsItemChange.ItemScenePositionHasChanged:
-            if self.editor.is_loading_diagram():
+            if self.editor.is_loading_diagram() or self._suppress_dock_sync:
                 pass
             elif self.nexus.isSelected():
                 pass
@@ -984,8 +988,12 @@ class InjectionTemplateGraphicItem(GenericDiagramWidget, QGraphicsItemGroup):
         else:
             child_side = SchematicAttachmentSlot.TOP
 
-        if child_side == SchematicAttachmentSlot.TOP or child_side == SchematicAttachmentSlot.BOTTOM:
-            alignment: float = clamp_alignment(float(local_reference_point.x()) / max(float(self.w), 1e-9))
+        if isinstance(self.parent.api_object, Bus) and self.parent.api_object.graphic_type == BusGraphicType.Connectivity:
+            # Connectivity buses connect all children to a single central terminal,
+            # so keep each child's nexus anchor centered on its facing edge.
+            alignment: float = 0.5
+        elif child_side == SchematicAttachmentSlot.TOP or child_side == SchematicAttachmentSlot.BOTTOM:
+            alignment = clamp_alignment(float(local_reference_point.x()) / max(float(self.w), 1e-9))
         else:
             alignment = clamp_alignment(float(local_reference_point.y()) / max(float(self.h), 1e-9))
 
