@@ -339,8 +339,8 @@ class BackEulerImplicitIntegration:
         state_count: int = self.problem.get_states_number()
         initial_equations: Vec
         initial_condition_unchanged: bool
-        if reuse_enabled:
-            # Native equilibrium tracking requires tolerance on unscaled rates.
+        if reuse_enabled and state_count > 0:
+            # Native differential equilibrium tracking requires unscaled rates.
             initial_equations = self.problem.evaluate_equations(x0, dx0).copy()
             initial_condition_unchanged = bool(np.all(np.abs(initial_equations) < self.tol))
         else:
@@ -599,7 +599,7 @@ class BackEulerImplicitIntegration:
                                 # External FMI transactions retain their caller-selected
                                 # residual tolerance; native equilibrium tracking cannot
                                 # establish whether their hidden state has changed.
-                                and (not reuse_enabled or initial_condition_unchanged
+                                and (state_count == 0 or not reuse_enabled or initial_condition_unchanged
                                      or n_iter > 0 or residual == 0.0))
                             if substep_converged and allow_reuse and attempt == 0 and needs_confirming_correction(
                                     False, confirming_done, n_iter, self.max_iter_0):
