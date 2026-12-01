@@ -291,6 +291,7 @@ class RmsProblemDae(RmsProblemTemplate):
         "_glob_time",
         "_external_time_parameter",
         "_external_time_uids",
+        "_clock_boundaries",
         "_state_algeb_vars",
         "_manufacturer_native_runtime_session",
     )
@@ -448,6 +449,7 @@ class RmsProblemDae(RmsProblemTemplate):
         self._uid2idx_t[self._glob_time.uid] = 0
         self._external_time_parameter: Var = Var("rms_external_time")
         self._external_time_uids: Set[int] = set()
+        self._clock_boundaries: set[float] = set()
 
         # Dictionary of state and algebraic vars
         self.sys_vars: Dict[int, Var] = dict()
@@ -1749,15 +1751,9 @@ class RmsProblemDae(RmsProblemTemplate):
         :return: None.
         """
         self._manufacturer_native_runtime_session = runtime_session
-        # Finalize compiler snapshots before binding kernels to runtime indexes.
-        self._rebuild_procedural_expression_compiler()
-        self._procedural_logic_updater = build_boundary_updater_from_block(
-            problem=self,
-            expression_mode=ProceduralExpressionMode.Compiled,
-            runtime_session=runtime_session,
-            model_mode=2 if runtime_session is not None else None,
-        )
+        self._initialize_procedural_logic_updater()
         self._block_boundary_updater = self._procedural_logic_updater
+
     def resolve_manufacturer_native_boundary(self, t: float, x: Vec) -> None:
         """Commit procedural assignments and native controllers after an accepted RMS step.
 
@@ -1777,10 +1773,12 @@ class RmsProblemDae(RmsProblemTemplate):
         else:
             pass
     def get_forced_event_times(self) -> list[float]:
-        """Include aligned symbolic parameter events from the active group."""
-        return sorted({float(event.time) for event in
-                       self._get_rms_events_for_group(self._active_events_group)
-                       if event.force_step_alignment})
+        """Return aligned parameter events and clock-driven controller crossings."""
+        event_times: set[float] = {
+            float(event.time) for event in self._get_rms_events_for_group(self._active_events_group)
+            if event.force_step_alignment
+        }
+        return sorted(event_times | self._clock_boundaries)
 
     def _rebuild_procedural_expression_compiler(self) -> None:
         """Snapshot finalized RMS indexes and constants before procedural binding.
@@ -1816,9 +1814,32 @@ class RmsProblemDae(RmsProblemTemplate):
         """
         # Finalize compiler snapshots before binding kernels to runtime indexes.
         self._rebuild_procedural_expression_compiler()
+        # Connections have already been resolved. Use their shared UIDs to
+        # follow clock helpers across block boundaries without reading stale algebraics.
+        direct_algebraics: Dict[Var, Expr] = dict()
+        collect_direct_algebraic_initializers(self.sys_block, direct_algebraics)
+        # DGS comparator limits can be runtime event parameters. Only register a
+        # fixed crossing if the active group leaves the parameter constant.
+        clock_parameters: Dict[int, Const | None] = dict()
+        parameter: Var
+        equation: Expr
+        for parameter, equation in zip(self._runtime_continuous_parameters, self._runtime_continuous_eqs):
+            if parameter.uid in self._continuous_event_parameter_uids:
+                clock_parameters[parameter.uid] = (
+                    equation if isinstance(equation, Const)
+                    and parameter.uid not in self._continuous_runtime_events else None
+                )
+            else:
+                pass
+        self._clock_boundaries.clear()
         self._procedural_logic_updater = build_boundary_updater_from_block(
             problem=self,
             expression_mode=ProceduralExpressionMode.Compiled,
+            runtime_session=self._manufacturer_native_runtime_session,
+            model_mode=2 if self._manufacturer_native_runtime_session is not None else None,
+            direct_algebraics=direct_algebraics,
+            clock_parameters=clock_parameters,
+            clock_boundaries=self._clock_boundaries,
         )
 
     def _validate_deferred_mode_parameter_sources(self) -> None:
@@ -2923,12 +2944,17 @@ class RmsProblemDae(RmsProblemTemplate):
     def get_diff_vars(self):
         return self._diff_vars
 
-    def get_E_matrix(self, x: Vec, dx: Vec):
-        # We first find all diff_vars
+    def get_E_matrix(self, x: Vec, dx: Vec) -> sp.csc_matrix:
+        """Build the DAE derivative matrix in sparse global-variable order.
 
-        all_eqs = self._state_eqs + self._algebraic_eqs
-        xdot = self._diff_vars
-        E_call = SymbolicJacobian(
+        :param x: Initialized state and algebraic values.
+        :param dx: Initialized derivative values.
+        :return: Sparse derivative matrix with state identity removed.
+        """
+        # Differentiate against the compact derivative-variable set first.
+        all_eqs: List[Expr] = self._state_eqs + self._algebraic_eqs
+        xdot: List[Var] = self._diff_vars
+        E_call: SymbolicJacobian = SymbolicJacobian(
             eqs=all_eqs,
             variables=xdot,
             compiler_names_dict=self._compiler_names_dict,
@@ -2940,25 +2966,43 @@ class RmsProblemDae(RmsProblemTemplate):
             static=True
         )
 
-        n_states = self.get_states_number()
-        vp = self._variable_parameters_values
-        cp = self._constant_params
+        n_states: int = self.get_states_number()
+        vp: Vec | None = self._variable_parameters_values
+        cp: Vec | None = self._constant_params
+        n_vars: int = self._n_vars
+        E_partial: sp.csc_matrix = E_call(x, dx, vp, cp, h=0).tocsc()
 
-        n_vars = self._n_vars
-        E_value = np.zeros((n_vars, n_vars))
-        E_partial = E_call(x, dx, vp, cp, h=0).toarray()
+        # Project each derivative column onto its base variable. Sparse matrix
+        # multiplication sums duplicate destinations without a dense n² array.
+        derivative_indices: np.ndarray = np.empty(len(xdot), dtype=np.int64)
+        variable_indices: np.ndarray = np.empty(len(xdot), dtype=np.int64)
+        mapped_count: int = 0
+        derivative_index: int
+        derivative_var: Var
+        for derivative_index, derivative_var in enumerate(xdot):
+            base_var: Var | None = derivative_var.base_var
+            if base_var is None:
+                pass
+            else:
+                variable_index: int | None = self._uid2idx_vars.get(base_var.uid, None)
+                if variable_index is None:
+                    pass
+                else:
+                    derivative_indices[mapped_count] = derivative_index
+                    variable_indices[mapped_count] = variable_index
+                    mapped_count += 1
 
-        # Map each d(eq)/d(diff_var_j) column to the column of the diff_var base
-        # variable in the global [state_vars + algebraic_vars] ordering.
-        for j, dvar in enumerate(xdot):
-            base_var = dvar.base_var
-            col_idx = self._uid2idx_vars.get(base_var.uid, None)
-            if col_idx is None:
-                continue
-            E_value[:, col_idx] += E_partial[:, j]
-
-        E_value[:n_states, :n_states] -= np.eye(n_states, dtype=E_value.dtype)
-
+        projection: sp.csc_matrix = sp.csc_matrix(
+            (np.ones(mapped_count, dtype=float),
+             (derivative_indices[:mapped_count], variable_indices[:mapped_count])),
+            shape=(len(xdot), n_vars),
+        )
+        state_indices: np.ndarray = np.arange(n_states, dtype=np.int64)
+        state_identity: sp.csc_matrix = sp.csc_matrix(
+            (np.ones(n_states, dtype=float), (state_indices, state_indices)),
+            shape=(n_vars, n_vars),
+        )
+        E_value: sp.csc_matrix = (E_partial @ projection - state_identity).tocsc()
         return E_value
     def _seed_rms_input_initialization_from_single_bus_model(self, mdl: Block, bus_model: Block) -> None:
         """

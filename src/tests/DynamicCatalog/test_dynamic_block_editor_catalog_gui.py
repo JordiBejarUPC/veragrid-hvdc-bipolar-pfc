@@ -12,6 +12,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor as dynamic_block_editor_module
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
+import VeraGrid.Gui.SymbolicBlockTemplateEditor.symbolic_block_template_editor as symbolic_template_editor_module
 import VeraGridEngine.api as gce
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
@@ -162,6 +163,43 @@ def _get_app() -> QtWidgets.QApplication:
         return QtWidgets.QApplication(sys.argv)
     else:
         return app
+
+
+def _reject_symbolic_template_domain_change(
+        text: str,
+        title: str | None = None,
+        parent: QtWidgets.QWidget | None = None,
+) -> bool:
+    """Reject a domain change after validating its safety warning.
+
+    :param text: Confirmation text shown by the editor.
+    :param title: Confirmation-window title.
+    :param parent: Dialog that owns the confirmation.
+    :return: Always ``False`` to emulate selecting No.
+    """
+    assert "without adapting its mathematical model or network interface" in text
+    assert title == "Are You Sure You Want to Change the Template Domain?"
+    assert isinstance(parent, SymbolicBlockTemplateEditorDialog)
+    return False
+
+
+def _accept_symbolic_template_domain_change(
+        text: str,
+        title: str | None = None,
+        parent: QtWidgets.QWidget | None = None,
+) -> bool:
+    """Accept a domain change after validating its safety warning.
+
+    :param text: Confirmation text shown by the editor.
+    :param title: Confirmation-window title.
+    :param parent: Dialog that owns the confirmation.
+    :return: Always ``True`` to emulate selecting Yes.
+    """
+    assert "RMS phasor connections" in text
+    assert "three-phase ABC connections" in text
+    assert title == "Are You Sure You Want to Change the Template Domain?"
+    assert isinstance(parent, SymbolicBlockTemplateEditorDialog)
+    return True
 
 
 def _select_catalog_test_color() -> QtGui.QColor:

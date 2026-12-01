@@ -50,6 +50,7 @@ from VeraGridEngine.Simulations.EMT.problems.emt_problem_template import (
     EmtProblemTemplate,
     get_solver_forced_event_time,
     resolve_solver_boundary_step,
+    prepare_solver_boundary_interval,
     resolve_solver_boundary_updater,
 )
 from VeraGridEngine.Simulations.driver_template import DummySignal
@@ -2996,10 +2997,12 @@ class StructuralCompiledSolver:
                 if active_boundary_updater is None:
                     state_event_retry_time: float | None = None
                 else:
-                    state_event_retry_time = active_boundary_updater.update(
+                    state_event_retry_time = prepare_solver_boundary_interval(
+                        active_boundary_updater,
                         float(t_curr),
                         x_prev,
                         full_params,
+                        one_sided=effective_method == DynamicIntegrationMethod.DaeBackEuler,
                     )
 
                 if self._n_event_parameters > 0:
@@ -3011,14 +3014,14 @@ class StructuralCompiledSolver:
                 last_res_norm: float = 1.0
                 cached_lu_dense: DenseSolveBundle | None = None
 
-                # Retained factors are dropped when the step size, or on an aligned substep the parameters, moved since they
-                # were computed.
+                # Held outputs can change after any accepted edge, including a
+                # macro endpoint. Compare parameters and h on every interval.
                 if sparse_factor_manager is None:
                     pass
                 else:
                     if sparse_factor_manager.has_factorization():
                         params_changed: bool = factorization_inputs_changed(
-                            self._has_factorization_parameter_snapshot, is_aligned_substep, full_params,
+                            self._has_factorization_parameter_snapshot, True, full_params,
                             self._last_factorization_parameter_snapshot, h_eff, self._last_factorization_step)
 
                         if params_changed:

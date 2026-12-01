@@ -380,12 +380,16 @@ def _connection_collides_with_block_position(
     return candidate_path.intersects(connection_obstacle_path)
 
 
-def _position_collides_with_blocks(item: QGraphicsItem, pos: QPointF, margin: float) -> bool:
+def _position_collides_with_blocks(item: QGraphicsItem,
+                                   pos: QPointF,
+                                   block_margin: float,
+                                   connection_margin: float) -> bool:
     """Return whether a proposed item overlaps a block or foreign connection.
 
     :param item: Item being positioned.
     :param pos: Proposed scene position.
-    :param margin: Minimum clearance required between both block rectangles.
+    :param block_margin: Minimum clearance required between block rectangles.
+    :param connection_margin: Minimum clearance required from foreign connections.
     :return: ``True`` when any scene obstacle violates the required clearance.
     """
     scene = item.scene()
@@ -394,19 +398,24 @@ def _position_collides_with_blocks(item: QGraphicsItem, pos: QPointF, margin: fl
     else:
         pass
 
-    # Expanding only the moving rectangle makes ``margin`` equal to the real
-    # minimum distance between items. Expanding both rectangles would silently
-    # double the configured clearance.
-    candidate_rect: QtCore.QRectF = _expanded_item_scene_rect(item, pos, margin)
+    # Query the scene with the largest clearance so neither obstacle category
+    # is missed when the two policies use different distances.
+    query_margin: float = max(block_margin, connection_margin)
+    scene_query_rect: QtCore.QRectF = _expanded_item_scene_rect(item, pos, query_margin)
+
+    # Expanding only the moving rectangle makes ``block_margin`` equal to the
+    # real minimum distance between items. Expanding both rectangles would
+    # silently double the configured clearance.
+    block_candidate_rect: QtCore.QRectF = _expanded_item_scene_rect(item, pos, block_margin)
     other: QGraphicsItem
-    for other in scene.items(candidate_rect):
+    for other in scene.items(scene_query_rect):
         is_distinct_root_block: bool = (
             other is not item
             and _is_dynamic_block_item(other)
             and other.parentItem() is None
         )
         if is_distinct_root_block:
-            if candidate_rect.intersects(other.sceneBoundingRect()):
+            if block_candidate_rect.intersects(other.sceneBoundingRect()):
                 return True
             else:
                 pass
@@ -415,7 +424,7 @@ def _position_collides_with_blocks(item: QGraphicsItem, pos: QPointF, margin: fl
                     connection=other,
                     item=item,
                     pos=pos,
-                    margin=margin,
+                    margin=connection_margin,
             ):
                 return True
             else:
@@ -429,13 +438,15 @@ def _resolve_non_overlapping_position(item: GenericBlockItem | PairedItem | Bloc
                                       | RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem | MeasurementsItem,
                                       proposed_pos: QPointF,
                                       reference_pos: QPointF,
-                                      margin: float = 30.0) -> QPointF:
+                                      block_margin: float,
+                                      connection_margin: float) -> QPointF:
     """Resolve a collision-free final position from one drag transaction.
 
     :param item: Movable dynamic block item.
     :param proposed_pos: Position requested by the drag operation.
     :param reference_pos: Authoritative position captured before the drag.
-    :param margin: Clearance maintained between block rectangles.
+    :param block_margin: Clearance maintained between block rectangles.
+    :param connection_margin: Clearance maintained from foreign connections.
     :return: Accepted proposal, an axis-only alternative, or the drag origin.
     """
     if item.scene() is None:
@@ -443,7 +454,12 @@ def _resolve_non_overlapping_position(item: GenericBlockItem | PairedItem | Bloc
     else:
         pass
 
-    if not _position_collides_with_blocks(item, proposed_pos, margin):
+    if not _position_collides_with_blocks(
+            item=item,
+            pos=proposed_pos,
+            block_margin=block_margin,
+            connection_margin=connection_margin,
+    ):
         return proposed_pos
     else:
         pass
@@ -467,7 +483,12 @@ def _resolve_non_overlapping_position(item: GenericBlockItem | PairedItem | Bloc
 
     candidate: QPointF
     for candidate in axis_candidates:
-        if not _position_collides_with_blocks(item, candidate, margin):
+        if not _position_collides_with_blocks(
+                item=item,
+                pos=candidate,
+                block_margin=block_margin,
+                connection_margin=connection_margin,
+        ):
             return candidate
         else:
             pass
@@ -494,7 +515,12 @@ def _handle_block_item_change(item: GenericBlockItem | PairedItem | BlockItem
         QGraphicsItem.GraphicsItemChange.ItemScenePositionHasChanged,
     )
     if position_was_committed:
-        if not _position_collides_with_blocks(item, item.pos(), 30.0):
+        if not _position_collides_with_blocks(
+                item=item,
+                pos=item.pos(),
+                block_margin=EditorGraphicsCommonFeatures.BLOCK_BLOCK_CLEARANCE,
+                connection_margin=EditorGraphicsCommonFeatures.BLOCK_WIRE_CLEARANCE,
+        ):
             item._last_valid_pos = QPointF(item.pos())
         else:
             pass
@@ -575,12 +601,14 @@ def _notify_block_item_manual_route_drag(item: GenericBlockItem | PairedItem | B
 def _finalize_block_drop(item: GenericBlockItem | PairedItem | BlockItem
                          | RoundBaseArithmeticOpItem | RectBaseArithmeticOpItem | MeasurementsItem,
                          reference_pos: QPointF,
-                         margin: float = 30.0) -> None:
+                         block_margin: float,
+                         connection_margin: float) -> None:
     """Resolve a final block position and update its incident paths.
 
     :param item: Dynamic block completing a drag operation.
     :param reference_pos: Authoritative item position captured before the drag.
-    :param margin: Minimum clearance maintained from neighbouring blocks.
+    :param block_margin: Minimum clearance maintained from neighbouring blocks.
+    :param connection_margin: Minimum clearance maintained from foreign connections.
     :return: None.
     """
     if item.scene() is None:
@@ -592,7 +620,8 @@ def _finalize_block_drop(item: GenericBlockItem | PairedItem | BlockItem
         item=item,
         proposed_pos=current_pos,
         reference_pos=reference_pos,
-        margin=margin,
+        block_margin=block_margin,
+        connection_margin=connection_margin,
     )
     if corrected_pos != current_pos:
         item.setPos(corrected_pos)
@@ -623,7 +652,12 @@ def _complete_block_drag(item: GenericBlockItem | PairedItem | BlockItem
         # Resolve only the released position. Movement remains unrestricted
         # during the drag, while an invalid drop returns to the authoritative
         # transaction origin when neither axis-only alternative is available.
-        _finalize_block_drop(item=item, reference_pos=drag_start_position)
+        _finalize_block_drop(
+            item=item,
+            reference_pos=drag_start_position,
+            block_margin=EditorGraphicsCommonFeatures.BLOCK_BLOCK_CLEARANCE,
+            connection_margin=EditorGraphicsCommonFeatures.BLOCK_WIRE_CLEARANCE,
+        )
         _notify_block_item_manual_route_drag(item, started=False)
 
         # Every connection is synchronized exactly once at the final endpoint
@@ -703,8 +737,8 @@ class EditorGraphicsCommonFeatures:
     dirtyStateChanged = Signal(bool)
     WIRE_ELBOW_OFFSET: float = 36.0
     WIRE_TERMINAL_STUB_LENGTH: float = 18.0
-    WIRE_BLOCK_CLEARANCE: float = 18.0
-    WIRE_BLOCK_MARGIN: float = 8.0
+    BLOCK_BLOCK_CLEARANCE: float = 20.0
+    BLOCK_WIRE_CLEARANCE: float = 12.0
     PORT_LABEL_MAX_CHARS: int = 12
     BLOCK_HEADER_HEIGHT: float = 30.0
     BLOCK_PORT_ROW_HEIGHT: float = 20.0
@@ -2150,10 +2184,13 @@ class GenericBlockItem(QGraphicsRectItem):
         :return: Value produced by the graphics operation.
         """
         port_rows: int = max(len(self.inputs), len(self.outputs), 1)
+        # Generic blocks define the canonical vertical grid followed by every
+        # other rectangular multi-port representation.
         min_height: float = max(
             EditorGraphicsCommonFeatures.BLOCK_MIN_HEIGHT,
-            EditorGraphicsCommonFeatures.BLOCK_HEADER_HEIGHT + EditorGraphicsCommonFeatures.BLOCK_PORT_SECTION_PADDING +
-            port_rows * EditorGraphicsCommonFeatures.BLOCK_PORT_ROW_HEIGHT
+            EditorGraphicsCommonFeatures.BLOCK_HEADER_HEIGHT
+            + EditorGraphicsCommonFeatures.BLOCK_PORT_SECTION_PADDING
+            + float(port_rows) * EditorGraphicsCommonFeatures.BLOCK_PORT_ROW_HEIGHT,
         )
 
         input_label_width = 0.0
@@ -2850,11 +2887,24 @@ class BlockItem(QGraphicsRectItem):
         :return: Value produced by the graphics operation.
         """
         port_rows: int = max(len(self.inputs), len(self.outputs), 1)
-        min_height: float = max(
-            EditorGraphicsCommonFeatures.BLOCK_COMPACT_MIN_HEIGHT,
-            EditorGraphicsCommonFeatures.BLOCK_COMPACT_HEADER_HEIGHT + EditorGraphicsCommonFeatures.BLOCK_COMPACT_PORT_SECTION_PADDING +
-            port_rows * EditorGraphicsCommonFeatures.BLOCK_COMPACT_PORT_ROW_HEIGHT
-        )
+        if port_rows > 1:
+            # Multi-port compact blocks must share the generic vertical grid
+            # so port-to-port bundles remain horizontally aligned.
+            min_height: float = max(
+                EditorGraphicsCommonFeatures.BLOCK_MIN_HEIGHT,
+                EditorGraphicsCommonFeatures.BLOCK_HEADER_HEIGHT
+                + EditorGraphicsCommonFeatures.BLOCK_PORT_SECTION_PADDING
+                + float(port_rows) * EditorGraphicsCommonFeatures.BLOCK_PORT_ROW_HEIGHT,
+            )
+        else:
+            # Single-port interface ovals retain their compact silhouette
+            # because there is no inter-port spacing to synchronize.
+            min_height = max(
+                EditorGraphicsCommonFeatures.BLOCK_COMPACT_MIN_HEIGHT,
+                EditorGraphicsCommonFeatures.BLOCK_COMPACT_HEADER_HEIGHT
+                + EditorGraphicsCommonFeatures.BLOCK_COMPACT_PORT_SECTION_PADDING
+                + port_rows * EditorGraphicsCommonFeatures.BLOCK_COMPACT_PORT_ROW_HEIGHT
+            )
         name_width = len(self.name) * 5
         max_label_length = 0
         if self.subsys:
@@ -3115,6 +3165,7 @@ class MeasurementsItem(QGraphicsRectItem):
                  editor: DynamicBlockEditorGUI,
                  mode: DynamicSimulationMode,
                  api_object: ALL_DEV_TYPES,
+                 bus_name: str | None = None,
                  position_changed_callback: BlockPositionChangedCallback | None = None
                  ) -> None:
         """Initialize the graphics object and its interaction state.
@@ -3124,6 +3175,7 @@ class MeasurementsItem(QGraphicsRectItem):
         :param editor: Owning dynamic editor.
         :param mode: Dynamic simulation mode.
         :param api_object: Static network device associated with the model.
+        :param bus_name: Optional bus name displayed inside library measurement blocks.
         :param position_changed_callback: Typed callback used to persist movement.
         :return: None.
         """
@@ -3134,6 +3186,15 @@ class MeasurementsItem(QGraphicsRectItem):
         self.mode = mode
         self.name: str = name
         self.name_item = QGraphicsTextItem(self.name, self)
+        self.bus_name: str | None = bus_name
+        self.bus_name_item: QGraphicsTextItem | None = None
+        if self.bus_name is not None and self.bus_name != "":
+            # The bus is presentation context rather than part of the symbolic
+            # block name, so it receives its own non-interactive text item.
+            self.bus_name_item = QGraphicsTextItem(self.bus_name, self)
+            self.bus_name_item.setZValue(4)
+        else:
+            pass
         self.position_changed_callback = position_changed_callback
         self.resize_handle: ResizeHandle | None = None
         self.resizing_from_handle: bool = False
@@ -3159,6 +3220,10 @@ class MeasurementsItem(QGraphicsRectItem):
         :return: None.
         """
         self.name_item.setDefaultTextColor(self.editor.colors_palet.BLOCK_TITLE)
+        if self.bus_name_item is not None:
+            self.bus_name_item.setDefaultTextColor(self.editor.colors_palet.BLOCK_TITLE)
+        else:
+            pass
         self.setBrush(QBrush(self.editor.colors_palet.BLOCK_FILL))
         self.setPen(QPen(self.editor.colors_palet.BLOCK_BORDER, 1))
         for input_label_item in self.input_labels:
@@ -3257,11 +3322,24 @@ class MeasurementsItem(QGraphicsRectItem):
         :return: Value produced by the graphics operation.
         """
         port_rows: int = max(len(self.inputs), len(self.outputs), 1)
-        min_height: float = max(
-            EditorGraphicsCommonFeatures.BLOCK_COMPACT_MIN_HEIGHT,
-            EditorGraphicsCommonFeatures.BLOCK_COMPACT_HEADER_HEIGHT + EditorGraphicsCommonFeatures.BLOCK_COMPACT_PORT_SECTION_PADDING +
-            port_rows * EditorGraphicsCommonFeatures.BLOCK_COMPACT_PORT_ROW_HEIGHT
-        )
+        if port_rows > 1:
+            # Measurements and interconnections use the same vertical grid as
+            # generic blocks so equivalent port indexes line up exactly.
+            min_height: float = max(
+                EditorGraphicsCommonFeatures.BLOCK_MIN_HEIGHT,
+                EditorGraphicsCommonFeatures.BLOCK_HEADER_HEIGHT
+                + EditorGraphicsCommonFeatures.BLOCK_PORT_SECTION_PADDING
+                + float(port_rows) * EditorGraphicsCommonFeatures.BLOCK_PORT_ROW_HEIGHT,
+            )
+        else:
+            # A single measurement port remains compact because its only
+            # attachment is already centred on the block body.
+            min_height = max(
+                EditorGraphicsCommonFeatures.BLOCK_COMPACT_MIN_HEIGHT,
+                EditorGraphicsCommonFeatures.BLOCK_COMPACT_HEADER_HEIGHT
+                + EditorGraphicsCommonFeatures.BLOCK_COMPACT_PORT_SECTION_PADDING
+                + port_rows * EditorGraphicsCommonFeatures.BLOCK_COMPACT_PORT_ROW_HEIGHT
+            )
         name_width = len(self.name) * 5
         max_label_length = 0
         if self.subsys:
@@ -3272,8 +3350,32 @@ class MeasurementsItem(QGraphicsRectItem):
                 max_label_length = max(max_label_length, len(var.name))
         else:
             pass
-        port_width = max_label_length * 5
-        min_width = max(EditorGraphicsCommonFeatures.BLOCK_COMPACT_MIN_WIDTH, name_width + 10, port_width + 20)
+        port_width: float = float(max_label_length * 5)
+        min_width: float = max(
+            EditorGraphicsCommonFeatures.BLOCK_COMPACT_MIN_WIDTH,
+            float(name_width + 10),
+            port_width + 20.0,
+        )
+        if self.bus_name_item is not None:
+            # Reserve independent horizontal bands for the left ports, bus
+            # name, and right ports. This keeps the central label readable for
+            # one-row measurements where all three labels share the same y.
+            input_label_width: float = 0.0
+            output_label_width: float = 0.0
+            label_item: QGraphicsTextItem
+            for label_item in self.input_labels:
+                input_label_width = max(input_label_width, label_item.boundingRect().width())
+            for label_item in self.output_labels:
+                output_label_width = max(output_label_width, label_item.boundingRect().width())
+            bus_name_width: float = self.bus_name_item.boundingRect().width()
+            bus_content_width: float = (
+                40.0
+                + bus_name_width
+                + 2.0 * max(input_label_width, output_label_width)
+            )
+            min_width = max(min_width, bus_content_width)
+        else:
+            pass
         return min_width, min_height
 
     def resize_to_content(self) -> None:
@@ -3288,7 +3390,25 @@ class MeasurementsItem(QGraphicsRectItem):
         QGraphicsRectItem.setRect(self, 0, 0, min_width, min_height)
         self.update_ports()
         # self.update_handle_position()
+        self._center_bus_name()
         self._center_name()
+
+    def _center_bus_name(self) -> None:
+        """Centre the optional bus name inside the measurement body.
+
+        :return: None.
+        """
+        if self.bus_name_item is not None:
+            # Centre against the final content-derived rectangle so the label
+            # remains stable for measurement types with different port counts.
+            rect: QtCore.QRectF = self.rect()
+            text_rect: QtCore.QRectF = self.bus_name_item.boundingRect()
+            self.bus_name_item.setPos(
+                (rect.width() - text_rect.width()) / 2.0,
+                (rect.height() - text_rect.height()) / 2.0,
+            )
+        else:
+            pass
 
     def _center_name(self) -> None:
         """Centre the block title below the current body rectangle.
@@ -3738,11 +3858,23 @@ class IntegratorItem(BlockItem):
 
         :return: Width and height required by the current structure.
         """
-        input_count: int = max(len(self.inputs), 1)
-        height: float = max(
-            self.MINIMUM_HEIGHT,
-            18.0 + float(input_count) * self.PORT_ROW_HEIGHT,
-        )
+        port_rows: int = max(len(self.inputs), len(self.outputs), 1)
+        if port_rows > 1:
+            # Configurable hold, reset and bound inputs form a normal vertical
+            # port bundle and therefore follow the generic grid contract.
+            height: float = max(
+                EditorGraphicsCommonFeatures.BLOCK_MIN_HEIGHT,
+                EditorGraphicsCommonFeatures.BLOCK_HEADER_HEIGHT
+                + EditorGraphicsCommonFeatures.BLOCK_PORT_SECTION_PADDING
+                + float(port_rows) * EditorGraphicsCommonFeatures.BLOCK_PORT_ROW_HEIGHT,
+            )
+        else:
+            # The ordinary one-input integrator keeps its compact transfer-
+            # function symbol because its centred ports cannot drift apart.
+            height = max(
+                self.MINIMUM_HEIGHT,
+                18.0 + float(port_rows) * self.PORT_ROW_HEIGHT,
+            )
         return self.WIDTH, height
 
     def _draw_input_annotations(self, painter: QPainter) -> None:
@@ -4737,10 +4869,18 @@ class RectBaseArithmeticOpItem(QGraphicsRectItem):
         :param position_changed_callback: Typed callback used to persist movement.
         :return: None.
         """
-        n_inputs = len(subsys.in_vars)
-        n_outputs = len(subsys.out_vars)
-        width = 50.0
-        height = max(60.0, n_inputs * 28.0)
+        n_inputs: int = len(subsys.in_vars)
+        n_outputs: int = len(subsys.out_vars)
+        width: float = 50.0
+        canonical_port_grid_height: float = max(
+            EditorGraphicsCommonFeatures.BLOCK_MIN_HEIGHT,
+            EditorGraphicsCommonFeatures.BLOCK_HEADER_HEIGHT
+            + EditorGraphicsCommonFeatures.BLOCK_PORT_SECTION_PADDING
+            + float(max(n_inputs, 1)) * EditorGraphicsCommonFeatures.BLOCK_PORT_ROW_HEIGHT,
+        )
+        # Arithmetic blocks may need extra room for their operator labels, but
+        # they must never be shorter than the canonical multi-port grid.
+        height: float = max(60.0, float(n_inputs) * 28.0, canonical_port_grid_height)
         super().__init__(0, 0, width, height)
         self.block_type: BlockType = block_type
         self.subsys: Block = subsys
@@ -4919,15 +5059,24 @@ class RectBaseArithmeticOpItem(QGraphicsRectItem):
 
         :return: None.
         """
-        rect = self.rect()
-        w = rect.width()
-        h = rect.height()
-        n_inputs = len(self.inputs)
+        rect: QtCore.QRectF = self.rect()
+        w: float = rect.width()
+        h: float = rect.height()
+        n_inputs: int = len(self.inputs)
+        canonical_port_grid_height: float = max(
+            EditorGraphicsCommonFeatures.BLOCK_MIN_HEIGHT,
+            EditorGraphicsCommonFeatures.BLOCK_HEADER_HEIGHT
+            + EditorGraphicsCommonFeatures.BLOCK_PORT_SECTION_PADDING
+            + float(max(n_inputs, 1)) * EditorGraphicsCommonFeatures.BLOCK_PORT_ROW_HEIGHT,
+        )
+        port_grid_top: float = (h - canonical_port_grid_height) / 2.0
 
         for i, port in enumerate(self.inputs):
-            spacing = h / (n_inputs + 1)
+            # Centre the canonical grid inside a potentially taller arithmetic
+            # body so the port ordinates still match a generic peer block.
+            spacing: float = canonical_port_grid_height / float(n_inputs + 1)
             port.setRotation(0)
-            port.setPos(0, spacing * (i + 1))
+            port.setPos(0, port_grid_top + spacing * float(i + 1))
 
         for i, port in enumerate(self.outputs):
             port.setRotation(0)

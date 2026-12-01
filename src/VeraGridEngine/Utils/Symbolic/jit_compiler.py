@@ -1767,7 +1767,8 @@ class RuntimeParameterCompiler:
             time_uids=time_uids,
         )
 
-    def compile(self, equations: List[Expr], output_offset: int = 0) -> Callable:
+    def compile(self, equations: List[Expr], output_offset: int = 0,
+                use_jit: bool | None = None) -> Callable:
         """Compile ordered expressions into an eagerly specialized Numba kernel.
 
         Each assignment is emitted in declaration order. Consequently, an
@@ -1777,6 +1778,8 @@ class RuntimeParameterCompiler:
 
         :param equations: Ordered continuous runtime equations.
         :param output_offset: First runtime-vector index written by the kernel.
+        :param use_jit: Force a backend, or use Python for more than 256 equations
+            when unset to avoid excessive startup compilation.
         :return: Eagerly compiled in-place runtime update function.
         """
         source_lines: List[str] = list()
@@ -1809,6 +1812,17 @@ class RuntimeParameterCompiler:
 
         full_source = "\n".join(source_lines)
         python_function = _compile_to_file(full_source, "runtime_parameter_update")
+        # Large update sweeps cost little as generated Python assignments,
+        # while eager specialization can dominate short EMT studies. Callers
+        # can explicitly request JIT for long simulations that amortize it.
+        if use_jit is None:
+            use_jit = len(equations) <= 256
+        else:
+            pass
+        if not use_jit:
+            return python_function
+        else:
+            pass
         signature_tpe = types.void(
             types.float64[::1],
             types.float64[::1],

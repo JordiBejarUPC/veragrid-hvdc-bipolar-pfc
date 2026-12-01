@@ -5,7 +5,10 @@
 
 from __future__ import annotations
 
+import math
+
 from VeraGridEngine.IO.dgs.devices.base.dgselement import DGSElement
+from VeraGridEngine.IO.dgs.devices.branches.elmscap import ElmScap
 from VeraGridEngine.IO.dgs.devices.injections.elmasm import ElmAsm
 from VeraGridEngine.IO.dgs.devices.injections.elmdcibi import ElmDcibi
 from VeraGridEngine.IO.dgs.devices.injections.elmgenstat import ElmGenstat
@@ -52,6 +55,7 @@ from VeraGridEngine.enumerations import (
 from VeraGridEngine.Templates.Rms.synchronous_machines.genrow_rms_template import get_genrow_rms_template
 from VeraGridEngine.Templates.Rms.dc_line.dc_voltage_source import build_dc_constant_current_rms_template
 from VeraGridEngine.Templates.Rms.line.line_rms_template import (
+    get_dc_capacitor_rms_template,
     get_dc_line_rms_template,
     get_ideal_ac_connector_rms_template,
     get_line_rms_template,
@@ -848,7 +852,7 @@ def build_dgs_rms_equipment_sources(
     elements: Dict[str, DGSElement] = dict()
     element: DGSElement
     collection: Sequence[DGSElement]
-    for collection in (source.elmasms, source.typasmos, source.elmsvss, source.elmdcibis):
+    for collection in (source.elmasms, source.typasmos, source.elmsvss, source.elmdcibis, source.elmscaps):
         for element in collection:
             elements[str(element.ID).strip().lstrip('#')] = element
     controlled_ids: Set[str] = set(
@@ -911,6 +915,27 @@ def build_dgs_default_rms_template(
     if isinstance(native_source, ElmDcibi) and isinstance(device, CurrentInjection):
         # Both terminal injections retain the FID of the supported ideal source.
         return build_dc_constant_current_rms_template(circuit.var_factory)
+    elif isinstance(native_source, ElmScap) and isinstance(device, Switch) and native_source.outserv == 0:
+        # The static carrier is open because a capacitor draws no steady DC
+        # current. Its DGS service status controls whether RMS stores charge.
+        capacitance_f: float | None = native_source.ccap
+        if capacitance_f is not None and all(
+                math.isfinite(value) and value > 0.0
+                for value in (capacitance_f, device.bus_from.Vnom, device.bus_to.Vnom, circuit.Sbase)):
+            return get_dc_capacitor_rms_template(
+                vfactory=circuit.var_factory,
+                capacitance_f=capacitance_f,
+                from_base_kv=device.bus_from.Vnom,
+                to_base_kv=device.bus_to.Vnom,
+                system_base_mva=circuit.Sbase,
+            )
+        elif logger is not None:
+            logger.add_warning(
+                msg="DGS DC capacitor requires positive capacitance (ElmScap.ccap) and RMS bases",
+                device=device.name, device_class=native_source.element_type, value=native_source.ID,
+            )
+        else:
+            pass
     elif isinstance(native_source, ElmAsm) and isinstance(device, Generator):
         # Do not disguise a failed active composite as an independent machine.
         if (not device.active or native_source.outserv != 0

@@ -1,0 +1,18 @@
+{
+  "engine_sha256": "316a8a1b4bbb48f51599e9213392f17998ab1d93454dfbfc0c7615f87677cd01",
+  "python": "3.12.3",
+  "numba": "0.63.1",
+  "numpy": "2.3.0",
+  "scipy": "1.17.0",
+  "source_sha256": {
+    "benchmarks/powersystems_julia/compare_compiled_fixtures.py": "7a85fd5411ba78b7ab22e84974b722150c67340acce6db4f91a2c364a3e0fccb",
+    "benchmarks/powersystems_julia/inspect_wecc_codegen.py": "03c913c774b106b170fe27d3c7b18ec41b38cd27d9dc766554a16b76817f551e",
+    "benchmarks/powersystems_julia/generate_wecc_time_domain.py": "490bd3e2c4284291427082c353ba0bbd68946b77eb7bc15754aea63f22110ee9",
+    "src/tests/data/powersystems_julia/wecc_240.veragrid": "d51766542cf70a85a423ffd9a1328a9498efa7afa2dc05d8230b394c385ce24a",
+    "src/tests/data/powersystems_julia/wecc_240_time_domain.veragrid": "6cf66aa5caf7f7d27404dd25c63213626a1a9217402f8e84ea530b0ad3a4cf3f"
+  },
+  "completed_compiled_solves": 6,
+  "codegen_control_processes": 3,
+  "construction_profiled": true,
+  "post_run_formatting": "CSV line terminators normalized to LF; profile text trailing whitespace removed; runner writer updated accordingly"
+}

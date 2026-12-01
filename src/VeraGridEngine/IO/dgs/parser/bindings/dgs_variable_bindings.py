@@ -158,6 +158,16 @@ class DgsVariableBindings:
             self.bindings[index] = DgsVariableBinding(index, self.connection_map.group_by_variable[index],
                                                       variable, owner, category)
             self.factory.get_vars_dict()[variable.non_mutable_uid] = variable
+            declaration: DgsDynamicVariable = self.connection_map.variables[index]
+            source_identity: tuple[str, ...] = (
+                "DGS",
+                *declaration.instance_path,
+                declaration.definition_id,
+                declaration.category.name,
+                str(declaration.position),
+                declaration.name,
+            )
+            self.factory.register_source_variable(source_identity, variable)
             self.auxiliary_variables.pop(variable.non_mutable_uid, None)
 
     def register_symbols(self, path: tuple[str, ...], owner: Block, symbols: dict[str, Var],

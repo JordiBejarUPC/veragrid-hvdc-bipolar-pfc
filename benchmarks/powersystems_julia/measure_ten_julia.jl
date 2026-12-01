@@ -1,6 +1,7 @@
 # Ten fresh Julia RMS runs per case; execute from the VeraGrid repository root.
 include(joinpath(@__DIR__, "..", "..", "..", "power systems julia", "src", "dynamic_analysis.jl"))
 using PowerSystemCaseBuilder
+include(joinpath(@__DIR__, "initialize_limited_wecc.jl"))
 
 const OUTPUT = length(ARGS) >= 3 ? ARGS[3] : joinpath(@__DIR__, "results", "ten_run_timing", "julia.csv")
 const SELECTED_CASES = isempty(ARGS) ? ("2_bus", "3_bus", "ieee9", "wecc_240") : (ARGS[1],)
@@ -44,7 +45,11 @@ function timed_case(name, repetition)
     setup = (time_ns()-start)/1e9
     mktempdir() do path
         start = time_ns()
-        sim = Simulation(ResidualModel, sys, path, tspan, event; console_level=Logging.Error)
+        if name == "wecc_240"
+            sim = initialize_limited_wecc(sys, path; tspan=tspan, perturbations=[event])
+        else
+            sim = Simulation(ResidualModel, sys, path, tspan, event; console_level=Logging.Error)
+        end
         build = (time_ns()-start)/1e9
         rhs_ns = Ref(0)
         jac_ns = Ref(0)

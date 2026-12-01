@@ -297,6 +297,7 @@ class DgsDynamicTemplateConversionResult:
         "child_blocks_by_root_and_slot_id",
         "models_by_root_dgs_id",
         "partitions_by_root_dgs_id",
+        "variable_bindings_by_template_uid",
     )
 
     def __init__(self) -> None:
@@ -315,6 +316,7 @@ class DgsDynamicTemplateConversionResult:
             str,
             Dict[str, Block],
         ] = dict()
+        self.variable_bindings_by_template_uid: Dict[int, DgsVariableBindings] = dict()
 
 
 class _DgsElmCompRelationKind(Enum):
@@ -2656,6 +2658,9 @@ class DynamicModelImport:
             # replays only internal edges, without publishing source variables
             # or stale parser aliases in the circuit's persistent registry.
             self._template_factories[result.block.uid] = direct_result.variable_bindings.factory
+            self._conversion_result.variable_bindings_by_template_uid[result.block.uid] = (
+                direct_result.variable_bindings
+            )
             self._log_binding_diagnostics(template_name, direct_result.variable_bindings)
         else:
             pass
@@ -2693,7 +2698,7 @@ class DynamicModelImport:
         :return: None.
         """
         source_factory: VarFactory | None = self._template_factories.get(template.block.uid, None)
-        if source_factory is None or not device.auto_update_enabled:
+        if source_factory is None:
             assign_import_template(device, template)
         else:
             model: Block = duplicate_block_across_factories(
@@ -2710,11 +2715,14 @@ class DynamicModelImport:
             model.name = template.name
             # Publish the template through its normal setter, suppressing its
             # same-factory copy because the instance was already duplicated.
-            try:
-                device.disable_auto_updates()
+            if device.auto_update_enabled:
+                try:
+                    device.disable_auto_updates()
+                    assign_import_template(device, template)
+                finally:
+                    device.enable_auto_updates()
+            else:
                 assign_import_template(device, template)
-            finally:
-                device.enable_auto_updates()
             try:
                 if isinstance(template, RmsModelTemplate):
                     connect_bus_variables_rms(device, model, self._circuit.var_factory)
@@ -3489,6 +3497,9 @@ class DynamicModelImport:
             part.template = template
             if direct.variable_bindings is not None:
                 self._template_factories[template.block.uid] = direct.variable_bindings.factory
+                self._conversion_result.variable_bindings_by_template_uid[template.block.uid] = (
+                    direct.variable_bindings
+                )
             else:
                 pass
         self._logger.add_info(msg="DGS composite partitioned into physical devices", device=root_element.loc_name,

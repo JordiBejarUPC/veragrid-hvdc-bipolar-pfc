@@ -9,7 +9,7 @@ import scipy.sparse.linalg as spla
 import scipy.linalg as la
 
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
+from VeraGridEngine.Simulations.EMT.emt_problem_factory import build_emt_problem
 from VeraGridEngine.Simulations.driver_template import DriverTemplate
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
 from VeraGridEngine.Simulations.EMT.solvers.StructuralVectorizedSolver import StructuralVectorizedSolver
@@ -281,12 +281,12 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
         self.sss_options: SmallSignalStabilityEmtOptions = sss_options
 
         if isinstance(pf_results, PowerFlowResults) :
-            self.problem = EmtProblemDae(grid=grid,
+            self.problem = build_emt_problem(grid=grid,
                                          options=emt_options,
                                          pf_results=pf_results,
                                          logger=self.logger)
         elif isinstance(pf_results, PowerFlowResults3Ph):
-            self.problem = EmtProblemDae(grid=grid,
+            self.problem = build_emt_problem(grid=grid,
                                          options=emt_options,
                                          pf_results_3ph=pf_results,
                                          logger=self.logger)
@@ -400,8 +400,15 @@ class SmallSignalStabilityEmtDriver(DriverTemplate):
             mu, v = la.eig(C_M)
         else:
             # High-Performance Sparse Arnoldi
-            search_k = min(self.sss_options.k * 2, n_states - 2)
-            mu, v = spla.eigs(monodromy_op, k=search_k, which='LM', tol=1e-8)
+            # Only frequency-filtered searches require extra candidate modes.
+            search_count: int = self.sss_options.k
+            if self.sss_options.target_frequency_hz is not None:
+                search_count *= 2
+            else:
+                pass
+            search_k: int = min(search_count, n_states - 2)
+            ncv: int = min(n_states, max(2 * search_k + 1, self.sss_options.max_krylov_dim))
+            mu, v = spla.eigs(monodromy_op, k=search_k, ncv=ncv, which='LM', tol=1e-8)
 
         # 4. SPECTRAL SHIFT FILTERING (Resonance Hunt)
         if self.sss_options.target_frequency_hz is not None:

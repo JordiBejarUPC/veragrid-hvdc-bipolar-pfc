@@ -3187,14 +3187,6 @@ def assign_generator_static_api_mapping(
     )
     assign_api_mapping_value_if_present(
         mdl=mdl,
-        key=ParamPowerFlowReferenceType.freq,
-        value=generator.freq,
-        logger=logger,
-        device_name=device_name,
-        problem_mapping=problem_mapping,
-    )
-    assign_api_mapping_value_if_present(
-        mdl=mdl,
         key=ParamPowerFlowReferenceType.R1,
         value=generator.R1,
         logger=logger,

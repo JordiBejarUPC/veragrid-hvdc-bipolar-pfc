@@ -27,6 +27,7 @@ from VeraGridEngine.Simulations.Rms.initialization_rms import (
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.basic_structures import Vec, Mat
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
+from VeraGridEngine.Simulations.Rms.numerical.rms_initial_condition import matches_initial_residual
 
 
 @njit(cache=True, fastmath=False, error_model="numpy")
@@ -330,6 +331,22 @@ class BackEulerImplicitIntegration:
             self.y[0, :] = x0
             return self.t[:1].copy(), self.y[:1, :].copy(), False, False
 
+        # External adapters carry state beyond the numerical snapshot. Avoid
+        # evaluating their equations before the finite-candidate guards and
+        # preserve their fresh-Jacobian convergence path.
+        reuse_enabled: bool = (len(self.problem._fmu_me_adapters) == 0
+                               and len(self.problem._fmu_cs_adapters) == 0)
+        state_count: int = self.problem.get_states_number()
+        initial_equations: Vec
+        initial_condition_unchanged: bool
+        if reuse_enabled and state_count > 0:
+            # Native differential equilibrium tracking requires unscaled rates.
+            initial_equations = self.problem.evaluate_equations(x0, dx0).copy()
+            initial_condition_unchanged = bool(np.all(np.abs(initial_equations) < self.tol))
+        else:
+            initial_equations = np.empty(0, dtype=np.float64)
+            initial_condition_unchanged = False
+
         # timing accumulators
         self._timings = {
             "jacobian_time": 0.0,
@@ -362,9 +379,6 @@ class BackEulerImplicitIntegration:
         self._last_forced_factorization_invalidations = 0
         self._last_inherited_factor_retries = 0
         self._last_confirming_corrections = 0
-        # Active FMI adapters carry external state, so they keep the fresh-Jacobian path.
-        reuse_enabled: bool = (len(self.problem._fmu_me_adapters) == 0
-                               and len(self.problem._fmu_cs_adapters) == 0)
         cached_jacobian: sp.csc_matrix | None = None
         factorization_step: float = 0.0
         factorization_reference: tuple[int, int] | None = None
@@ -573,6 +587,20 @@ class BackEulerImplicitIntegration:
                                 pass
                             residual = np.linalg.norm(rhs, np.inf)
                             substep_converged = residual < tol
+                            if initial_condition_unchanged:
+                                # Reuse the defect already evaluated for convergence;
+                                # no state/derivative scans or extra RHS call are needed.
+                                initial_condition_unchanged = matches_initial_residual(
+                                    rhs, initial_equations, h_eff, state_count)
+                            else:
+                                pass
+                            substep_converged = bool(
+                                substep_converged
+                                # External FMI transactions retain their caller-selected
+                                # residual tolerance; native equilibrium tracking cannot
+                                # establish whether their hidden state has changed.
+                                and (state_count == 0 or not reuse_enabled or initial_condition_unchanged
+                                     or n_iter > 0 or residual == 0.0))
                             if substep_converged and allow_reuse and attempt == 0 and needs_confirming_correction(
                                     False, confirming_done, n_iter, self.max_iter_0):
                                 # Chord acceptance on weakly scaled rows: take one confirming correction.
@@ -672,6 +700,9 @@ class BackEulerImplicitIntegration:
                                                              and 0 <= current_reference[1] < Jf.shape[1]))
                                 linear_start = time.time()
                                 delta: Vec
+                                # TODO: Benchmark GMRES on the current Jacobian with the retained LU
+                                # as a preconditioner. Refresh the factors if the linear residual
+                                # misses tolerance. Compare with direct LU reuse on a disturbed grid.
                                 # The direct solve owns the retained factors; try it first in both cases.
                                 try:
                                     delta = solve_rms_newton_correction(

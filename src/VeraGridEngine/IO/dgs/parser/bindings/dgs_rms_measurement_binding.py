@@ -787,6 +787,14 @@ def build_voltage_alias_expressions(
             vdc=dc_voltage,
             nominal_frequency_hz=nominal_frequency_hz,
         )
+        # For a single terminal on its nominal voltage base, the standard
+        # StaVmea output u is the RMS magnitude. The real output ur still
+        # uses the signed bus voltage, as do the DC network equations.
+        if (meter.i_mode == 1 and meter.iOutput == 0 and meter.iUdcOutput == 0
+                and not meter.pbusbar2):
+            native_outputs["u"] = sym.abs(dc_voltage)
+        else:
+            pass
 
     alias_expressions: Dict[str, Expr] = dict()
     signal_name: str
