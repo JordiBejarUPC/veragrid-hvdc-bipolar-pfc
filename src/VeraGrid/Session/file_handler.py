@@ -93,64 +93,35 @@ class FileOpenThread(QThread):
         """
         run the file open procedure
         """
-        self.circuit = MultiCircuit()
-
-        if isinstance(self.file_name, list):
-            path, fname = os.path.split(self.file_name[0])
-            self.progress_text.emit('Loading ' + fname + '...')
-        else:
-            path, fname = os.path.split(self.file_name)
-            self.progress_text.emit('Loading ' + fname + '...')
-
+        self.valid = False
         self.logger = Logger()
-
-        file_handler = FileOpen(file_name=self.file_name,
-                                previous_circuit=self._previous_circuit,
-                                options=self.options)
-
-        if self.options.crash_on_errors:
-            try:
-                self.circuit = file_handler.open(text_func=self.progress_text.emit,
-                                                 progress_func=self.progress_signal.emit)
-            except FileNotFoundError as e:
-                self.valid = False
-                self.logger.add_error(msg=str(e))
-                self.progress_text.emit('Error loading')
-                self.done_signal.emit()
-                return
-            except Exception as e:
-                self.valid = False
-                self.logger.add_error(msg=str(e))
-                self.progress_text.emit('Error loading')
-                self.done_signal.emit()
-                return
-        else:
-            try:
-                self.circuit = file_handler.open(text_func=self.progress_text.emit,
-                                                 progress_func=self.progress_signal.emit)
-            except ValueError as e:
-                self.valid = False
-                self.logger.add_error(msg=str(e))
-                self.progress_text.emit('Error loading')
-                self.done_signal.emit()
-                return
-
-        self.json_files = file_handler.json_files
-        self.multiverse = file_handler.multiverse
-
-        if self.circuit is None and self.multiverse is not None:
-            self.circuit = self.multiverse.current_model
-
-        self.cgmes_circuit = file_handler.cgmes_circuit
-        self.cgmes_logger = file_handler.cgmes_logger
-
-        self.logger += file_handler.logger
-        self.valid = True
-
-        # post events
-        self.progress_text.emit('Done!')
-
-        self.done_signal.emit()
+        try:
+            self.circuit = MultiCircuit()
+            file_name: str = self.file_name[0] if isinstance(self.file_name, list) else self.file_name
+            self.progress_text.emit('Loading ' + os.path.basename(file_name) + '...')
+            file_handler: FileOpen = FileOpen(file_name=self.file_name,
+                                              previous_circuit=self._previous_circuit,
+                                              options=self.options)
+            self.circuit = file_handler.open(text_func=self.progress_text.emit,
+                                             progress_func=self.progress_signal.emit)
+            self.json_files = file_handler.json_files
+            self.multiverse = file_handler.multiverse
+            if self.circuit is None and self.multiverse is not None:
+                self.circuit = self.multiverse.current_model
+            else:
+                pass
+            self.cgmes_circuit = file_handler.cgmes_circuit
+            self.cgmes_logger = file_handler.cgmes_logger
+            self.logger += file_handler.logger
+            self.valid = True
+            self.progress_text.emit('Done!')
+        except Exception as error:
+            self.valid = False
+            self.logger.add_error(msg=str(error))
+            self.progress_text.emit('Error loading')
+        finally:
+            # Legacy listeners must also receive completion on every failure path.
+            self.done_signal.emit()
 
     def cancel(self) -> None:
         """

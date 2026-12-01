@@ -1,0 +1,9 @@
+{
+  "status": "prepared",
+  "dc_fields": [],
+  "load_cost": 10000,
+  "branch_cost": 100000,
+  "buses": 4619,
+  "generators": 347,
+  "branches": 8150
+}

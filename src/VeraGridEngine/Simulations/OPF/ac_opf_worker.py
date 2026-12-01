@@ -14,7 +14,7 @@ from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow.power_flow_worker import multi_island_pf_nc
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Simulations.OPF.opf_options import OptimalPowerFlowOptions
-from VeraGridEngine.Simulations.OPF.Formulations.ac_opf_problem import NonLinearOptimalPfProblem, NonlinearOPFResults
+from VeraGridEngine.Simulations.OPF.Formulations.NonLinear.ac_opf_problem import NonLinearOptimalPfProblem, NonlinearOPFResults
 from VeraGridEngine.Simulations.OPF.NumericalMethods.newton_raphson_ips_fx import \
     interior_point_solver as interior_point_solver_fx
 from VeraGridEngine.Simulations.OPF.NumericalMethods.newton_raphson_ips_pc import \
@@ -103,7 +103,10 @@ def run_nonlinear_opf(grid: MultiCircuit,
     else:
         nc = numerical_circuit
 
-    if opf_options.ips_init_with_pf and opf_options.acopf_S0 is not None and opf_options.acopf_v0 is not None:
+    if (opf_options.ips_init_with_pf
+            and opf_options.acopf_pf_converged
+            and opf_options.acopf_S0 is not None
+            and opf_options.acopf_v0 is not None):
         # pick the passed values
         Sbus_pf = opf_options.acopf_S0
         voltage_pf = opf_options.acopf_v0
@@ -129,7 +132,7 @@ def run_nonlinear_opf(grid: MultiCircuit,
                     or split_islands[0].nbr != nc.nbr
                     or split_islands[0].nshunt != nc.nshunt
                     or split_islands[0].nhvdc != nc.nhvdc
-                    or split_islands[0].vsc_data.nelm != nc.vsc_data.nelm
+                    or split_islands[0].converter_data.nelm != nc.converter_data.nelm
             )
     )
 
@@ -158,7 +161,7 @@ def run_nonlinear_opf(grid: MultiCircuit,
         results.initialize(nbus=nc.nbus, nbr=nc.nbr, nsh=nc.nshunt, ng=nc.ngen,
                            nil=len(nc.passive_branch_data.get_monitor_enabled_indices()),
                            nhvdc=nc.nhvdc, ncap=len(capacity_nodes_idx) if capacity_nodes_idx is not None else 0,
-                           nvsc=nc.vsc_data.nelm)
+                           nvsc=nc.converter_data.nelm)
 
         for i, island in enumerate(compiled_islands):
 
@@ -244,10 +247,9 @@ def run_nonlinear_opf(grid: MultiCircuit,
                           gen_idx=island.generator_data.original_idx,
                           hvdc_idx=island.hvdc_data.original_idx,
                           ncap_idx=capacity_nodes_idx_org,
-                          contshunt_idx=
-                          np.where(island.shunt_data.control_mode_int == ShuntControlMode.Continuous.idx())[0],
+                          contshunt_idx=island.shunt_data.original_idx[problem.id_sh],
                           acopf_mode=opf_options.acopf_mode,
-                          vsc_idx=island.vsc_data.original_idx)
+                          vsc_idx=island.converter_data.original_idx)
             if i > 0:
                 results.error = max(results.error, island_res.error)
                 results.iterations = max(results.iterations, island_res.iterations)
@@ -271,7 +273,7 @@ def run_nonlinear_opf(grid: MultiCircuit,
         results.Vm = nc.propagate_bus_result(results.Vm)
         results.voltage = nc.propagate_bus_result(results.voltage)
 
-    if allow_seed_retries and nc.vsc_data.nelm == 0 and nc.nbus >= 2000 and not results.converged:
+    if allow_seed_retries and nc.converter_data.nelm == 0 and nc.nbus >= 2000 and not results.converged:
         # A PF seed can land in a wrong OPF basin on some large benchmark
         # cases. Retry once from the flat interior start, but only when the
         # original seed came from a genuinely converged PF state.

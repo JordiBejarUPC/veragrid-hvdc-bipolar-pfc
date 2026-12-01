@@ -98,13 +98,13 @@ def FDPF(nc: NumericalCircuit,
                                        It=np.zeros(nc.nbr, dtype=float),
                                        loading=np.zeros(nc.nbr, dtype=float),
                                        losses=np.zeros(nc.nbr, dtype=float),
-                                       Pfp_vsc=np.zeros(nc.nvsc, dtype=float),
-                                       Pfn_vsc=np.zeros(nc.nvsc, dtype=float),
-                                       St_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                       If_vsc=np.zeros(nc.nvsc, dtype=float),
-                                       It_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                       losses_vsc=np.zeros(nc.nvsc, dtype=float),
-                                       loading_vsc=np.zeros(nc.nvsc, dtype=float),
+                                       Pfp_vsc=np.zeros(nc.nconv, dtype=float),
+                                       Pfn_vsc=np.zeros(nc.nconv, dtype=float),
+                                       St_vsc=np.zeros(nc.nconv, dtype=complex),
+                                       If_vsc=np.zeros(nc.nconv, dtype=float),
+                                       It_vsc=np.zeros(nc.nconv, dtype=complex),
+                                       losses_vsc=np.zeros(nc.nconv, dtype=float),
+                                       loading_vsc=np.zeros(nc.nconv, dtype=float),
                                        Sf_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                        St_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                        losses_hvdc=np.zeros(nc.nhvdc, dtype=complex),
@@ -127,13 +127,13 @@ def FDPF(nc: NumericalCircuit,
                                        It=np.zeros(nc.nbr, dtype=float),
                                        loading=np.zeros(nc.nbr, dtype=float),
                                        losses=np.zeros(nc.nbr, dtype=float),
-                                       Pfp_vsc=np.zeros(nc.nvsc, dtype=float),
-                                       Pfn_vsc=np.zeros(nc.nvsc, dtype=float),
-                                       St_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                       If_vsc=np.zeros(nc.nvsc, dtype=float),
-                                       It_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                       losses_vsc=np.zeros(nc.nvsc, dtype=float),
-                                       loading_vsc=np.zeros(nc.nvsc, dtype=float),
+                                       Pfp_vsc=np.zeros(nc.nconv, dtype=float),
+                                       Pfn_vsc=np.zeros(nc.nconv, dtype=float),
+                                       St_vsc=np.zeros(nc.nconv, dtype=complex),
+                                       If_vsc=np.zeros(nc.nconv, dtype=float),
+                                       It_vsc=np.zeros(nc.nconv, dtype=complex),
+                                       losses_vsc=np.zeros(nc.nconv, dtype=float),
+                                       loading_vsc=np.zeros(nc.nconv, dtype=float),
                                        Sf_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                        St_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                        losses_hvdc=np.zeros(nc.nhvdc, dtype=complex),
@@ -145,7 +145,7 @@ def FDPF(nc: NumericalCircuit,
 
 
     # evaluate initial mismatch
-    Sbus = cf.compute_zip_power(S0, I0, Y0, Vm)  # compute the ZIP power injection
+    Sbus = cf.compute_zip_power(S0, I0, Y0, Vm) + nc.get_exponential_load_injections_pu(Vm)  # compute the ZIP + exp power injection
     Scalc = voltage * np.conj(Ybus * voltage)
     mis = (Scalc - Sbus) / Vm  # complex power mismatch
     dP = mis[blck1_idx].real
@@ -191,7 +191,7 @@ def FDPF(nc: NumericalCircuit,
                 voltage = Vm * np.exp(1j * Va)
 
                 # evaluate mismatch
-                Sbus = cf.compute_zip_power(S0, I0, Y0, Vm)  # compute the ZIP power injection
+                Sbus = cf.compute_zip_power(S0, I0, Y0, Vm) + nc.get_exponential_load_injections_pu(Vm)  # compute the ZIP + exp power injection
                 Scalc = cf.compute_power(Ybus, voltage)
                 mis = (Scalc - Sbus) / Vm  # complex power mismatch
                 dP = mis[blck1_idx].real
@@ -272,13 +272,13 @@ def FDPF(nc: NumericalCircuit,
                                    It=It,
                                    loading=loading,
                                    losses=losses,
-                                   Pfp_vsc=np.zeros(nc.nvsc, dtype=float),
-                                   Pfn_vsc=np.zeros(nc.nvsc, dtype=float),
-                                   St_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                   If_vsc=np.zeros(nc.nvsc, dtype=float),
-                                   It_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                   losses_vsc=np.zeros(nc.nvsc, dtype=float),
-                                   loading_vsc=np.zeros(nc.nvsc, dtype=float),
+                                   Pfp_vsc=np.zeros(nc.nconv, dtype=float),
+                                   Pfn_vsc=np.zeros(nc.nconv, dtype=float),
+                                   St_vsc=np.zeros(nc.nconv, dtype=complex),
+                                   If_vsc=np.zeros(nc.nconv, dtype=float),
+                                   It_vsc=np.zeros(nc.nconv, dtype=complex),
+                                   losses_vsc=np.zeros(nc.nconv, dtype=float),
+                                   loading_vsc=np.zeros(nc.nconv, dtype=float),
                                    Sf_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                    St_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                    losses_hvdc=np.zeros(nc.nhvdc, dtype=complex),

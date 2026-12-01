@@ -36,6 +36,7 @@ from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safe
 from VeraGrid.Gui.Visualization.visualization import NativeColorMap
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.FmuTemplateEditor.fmu_template_editor import FmuTemplateEditorDialog
+from VeraGrid.Gui.DeviceEditors.HarmonicSpectrumEditor.harmonic_spectrum_editor import HarmonicSpectrumEditor
 from VeraGrid.Gui.ManufacturerNativeImporter.manufacturer_native_importer import ManufacturerNativeImporterDialog
 from VeraGrid.Gui.SystemScaler.system_scaler import SystemScaler
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget, generate_map_diagram
@@ -46,7 +47,7 @@ from VeraGrid.Gui.SubstationDesigner.substation_designer import SubstationDesign
 from VeraGrid.Gui.general_dialogues import (LogsDialogue, CustomQuestionDialogue, CheckListDialogue,
                                             NewConnectedDeviceDialogue, DeviceSelectorDialogue, InputNumberDialogue)
 from VeraGrid.Gui.DeviceEditors.device_editor_factory import build_device_editor_dialog
-from VeraGrid.Gui.Icons.icon_associations import device_type_icons
+from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT
 
 
 class DataBaseTableMain(DiagramsMain):
@@ -92,6 +93,7 @@ class DataBaseTableMain(DiagramsMain):
                 (PrpCat.TP, ":/Icons/icons/automatic_layout.png"),
                 (PrpCat.PF, ":/Icons/icons/pf.png"),
                 (PrpCat.PF3, ":/Icons/icons/pf3.png"),
+                (PrpCat.Harmonics, ":/Icons/icons/harmonics_3ph.png"),
                 (PrpCat.SC, ":/Icons/icons/short_circuit.png"),
                 (PrpCat.OPF, ":/Icons/icons/dcopf.png"),
                 (PrpCat.CON, ":/Icons/icons/otdf.png"),
@@ -192,7 +194,7 @@ class DataBaseTableMain(DiagramsMain):
                 device_item.setEditable(False)
                 device_item.setData(device_type, QtCore.Qt.ItemDataRole.UserRole)
 
-                icon_path: str | None = device_type_icons.get(device_type.value, None)
+                icon_path: str | None = DEV_ICONS_DICT.get(device_type, None)
                 if icon_path is not None:
                     icon: QtGui.QIcon = QtGui.QIcon()
                     icon.addPixmap(QtGui.QPixmap(icon_path))
@@ -250,9 +252,12 @@ class DataBaseTableMain(DiagramsMain):
 
         filter_prop = self.ui.dbFilterComboBox.currentData()
 
+        # Spectrum points are edited in the dedicated table, not as serialized text.
+        property_list = [prop for prop in template_elm.property_list
+                         if elm_type != DeviceType.HarmonicSpectrumDevice or prop.name != 'entries']
         mdl = ObjectsModel(
             objects=elements,
-            property_list=list(template_elm.property_list),
+            property_list=property_list,
             time_index=self.get_db_slider_index(),
             scn_idx=self.get_time_series_scn_idx(),
             parent=self.ui.dataStructureTableView,
@@ -325,12 +330,19 @@ class DataBaseTableMain(DiagramsMain):
             combo_box.addItem(scenario.name, scenario.idtag)
 
         selected_index: int = combo_box.findData(selected_idtag)
+        selection_lost: bool = selected_index == -1 and selected_idtag is not None
         if selected_index > -1:
             combo_box.setCurrentIndex(selected_index)
         else:
             combo_box.setCurrentIndex(0)
 
         del signal_blocker
+
+        # Refresh the profile table when the previously selected scenario was removed.
+        if selection_lost:
+            self.time_series_scenario_changed(combo_box.currentIndex())
+        else:
+            pass
 
     def time_series_scenario_changed(self, scn_idx: int) -> None:
         """Rebuild the profile table for a selected stochastic scenario.
@@ -629,30 +641,30 @@ class DataBaseTableMain(DiagramsMain):
         """
         selected_objects = self.get_selected_db_table_objects()
 
-        elm2se: Dict[ALL_DEV_TYPES, List[dev.Substation]] = dict()
+        elm2se: Dict[str, List[dev.Substation]] = dict()
 
         # Associate country, community, region and municipality to substation
         for se in self.circuit.substations:
             for elm in [se.country, se.community, se.region, se.municipality]:
                 if elm is not None:
                     if elm in elm2se:
-                        elm2se[elm].append(se)
+                        elm2se[elm.idtag].append(se)
                     else:
-                        elm2se[elm] = [se]
+                        elm2se[elm.idtag] = [se]
 
         # associate voltage levels to substations
         for vl in self.circuit.voltage_levels:
             if vl.substation is not None:
-                elm2se[vl] = [vl.substation]
+                elm2se[vl.idtag] = [vl.substation]
 
         # associate buses to substations
         for bus in self.circuit.buses:
             if bus.substation is not None:
-                elm2se[bus] = [bus.substation]
+                elm2se[bus.idtag] = [bus.substation]
 
         substations = set()
         for sel_obj in selected_objects:
-            se_list = elm2se.get(sel_obj, None)
+            se_list = elm2se.get(sel_obj.idtag, None)
             if se_list is not None:
                 for se in se_list:
                     substations.add(se)
@@ -685,24 +697,30 @@ class DataBaseTableMain(DiagramsMain):
         deleted_count: int = 0
         obj: ALL_DEV_TYPES
         for obj in selected_objects:
-            blockers: List[ALL_DEV_TYPES] = self.circuit.get_element_deletion_blockers(obj)
-            if len(blockers) == 0:
-                # Assets owns the deletion and reference policy.
-                self.circuit.delete_element(obj=obj)
-                deleted_count += 1
-
-                # Diagrams follow only a deletion accepted by Assets.
-                diagram: DIAGRAM_WIDGETS
-                for diagram in self.diagram_widgets_list:
-                    diagram.delete_element_utility_function(device=obj, propagate=False)
-            else:
-                blocker_names: str = ", ".join(blocker.name for blocker in blockers)
+            if obj.device_type == DeviceType.ScenarioDevice and self.circuit.get_scenarios_number() <= 1:
                 warning_msg(
-                    self.tr("The element is still referenced by: {names}").format(
-                        names=blocker_names
-                    ),
+                    self.tr("A circuit must retain at least one deterministic scenario."),
                     self.tr("Element in use"),
                 )
+            else:
+                blockers: List[ALL_DEV_TYPES] = self.circuit.get_element_deletion_blockers(obj)
+                if len(blockers) == 0:
+                    # Assets owns the deletion and reference policy.
+                    self.circuit.delete_element(obj=obj)
+                    deleted_count += 1
+
+                    # Diagrams follow only a deletion accepted by Assets.
+                    diagram: DIAGRAM_WIDGETS
+                    for diagram in self.diagram_widgets_list:
+                        diagram.delete_element_utility_function(device=obj, propagate=False)
+                else:
+                    blocker_names: str = ", ".join(blocker.name for blocker in blockers)
+                    warning_msg(
+                        self.tr("The element is still referenced by: {names}").format(
+                            names=blocker_names
+                        ),
+                        self.tr("Element in use"),
+                    )
 
         self.view_objects_data()
         self.refresh_schematic_protection()
@@ -730,6 +748,7 @@ class DataBaseTableMain(DiagramsMain):
 
                 # update the view
                 self.view_objects_data()
+                self.update_time_series_scenario_combo_box()
                 self.update_from_to_list_views()
                 self.update_date_dependent_combos()
 
@@ -982,6 +1001,7 @@ class DataBaseTableMain(DiagramsMain):
 
                 # update the view
                 self.view_objects_data()
+                self.update_time_series_scenario_combo_box()
                 self.update_from_to_list_views()
                 self.update_date_dependent_combos()
 
@@ -1207,6 +1227,28 @@ class DataBaseTableMain(DiagramsMain):
                 else:
                     self.show_warning_toast(self.tr("There are no buses to connect this device."))
 
+            elif elm_type == DeviceType.BoundaryEquivalentDevice:
+                buses_be: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                if len(buses_be) > 0:
+                    dlg_be: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
+                        name=f'{elm_type.value} {len(self.circuit.boundary_equivalents) + 1}',
+                        bus_count=1,
+                        buses=buses_be,
+                        parent=self,
+                    )
+                    if exec_dialog_safely(dialog=dlg_be) == QtWidgets.QDialog.DialogCode.Accepted:
+                        selected_buses_be: List[ALL_DEV_TYPES | None] = dlg_be.get_buses()
+                        if selected_buses_be[0] is not None:
+                            obj_be: dev.BoundaryEquivalent = dev.BoundaryEquivalent(name=dlg_be.get_name())
+                            obj_be.bus = selected_buses_be[0]
+                            self.circuit.add_element(obj=obj_be)
+                        else:
+                            pass
+                    else:
+                        pass
+                else:
+                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+
             elif elm_type == DeviceType.CurrentInjectionDevice:
                 buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
                 if len(buses) > 0:
@@ -1392,11 +1434,13 @@ class DataBaseTableMain(DiagramsMain):
                 else:
                     self.show_warning_toast(self.tr("There are no buses to connect this device."))
 
-            elif elm_type == DeviceType.VscDevice:
+            elif elm_type in (DeviceType.VscDevice, DeviceType.LccDevice):
                 buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
                 if len(buses) > 0:
+                    converter_count: int = (len(self.circuit.vsc_devices) if elm_type == DeviceType.VscDevice
+                                            else len(self.circuit.lcc_devices))
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.vsc_devices) + 1}',
+                        name=f'{elm_type.value} {converter_count + 1}',
                         bus_count=3,
                         buses=buses,
                         parent=self,
@@ -1420,14 +1464,16 @@ class DataBaseTableMain(DiagramsMain):
                                     has_valid_dc_negative_bus = False
 
                                 if has_ac_dc_pair and has_valid_dc_negative_bus:
-                                    obj: dev.VSC = dev.VSC(name=dlg.get_name(),
-                                                           bus_from=bus_from,
-                                                           bus_to=bus_to,
-                                                           bus_dc_n=bus_dc_n)
+                                    if elm_type == DeviceType.LccDevice:
+                                        obj: dev.VSC | dev.LCC = dev.LCC(name=dlg.get_name(), bus_from=bus_from,
+                                                               bus_to=bus_to, bus_dc_n=bus_dc_n)
+                                    else:
+                                        obj = dev.VSC(name=dlg.get_name(), bus_from=bus_from,
+                                                      bus_to=bus_to, bus_dc_n=bus_dc_n)
                                     self.circuit.add_element(obj=obj)
                                 else:
                                     self.show_warning_toast(
-                                        self.tr("VSC devices need one AC bus, one DC bus, and an optional DC bus.")
+                                        self.tr("Converters need one AC bus, one DC bus, and an optional DC bus.")
                                     )
                             else:
                                 pass
@@ -1438,11 +1484,11 @@ class DataBaseTableMain(DiagramsMain):
                 else:
                     self.show_warning_toast(self.tr("There are no buses to connect this device."))
 
-            elif elm_type == DeviceType.UpfcDevice:
+            elif elm_type in (DeviceType.UpfcDevice, DeviceType.TcscDevice, DeviceType.SsscDevice, DeviceType.IpfcDevice):
                 buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.upfc_devices) + 1}',
+                        name=f'{elm_type.value} {self.circuit.get_elements_number_by_type(elm_type) + 1}',
                         bus_count=2,
                         buses=buses,
                         parent=self,
@@ -1450,10 +1496,80 @@ class DataBaseTableMain(DiagramsMain):
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None and selected_buses[1] is not None:
-                            obj: dev.UPFC = dev.UPFC(name=dlg.get_name(),
-                                                     bus_from=selected_buses[0],
-                                                     bus_to=selected_buses[1])
-                            self.circuit.add_element(obj=obj)
+                            if elm_type == DeviceType.UpfcDevice:
+                                obj_br = dev.UPFC(name=dlg.get_name(), bus_from=selected_buses[0], bus_to=selected_buses[1])
+                            elif elm_type == DeviceType.TcscDevice:
+                                obj_br = dev.TCSC(name=dlg.get_name(), bus_from=selected_buses[0], bus_to=selected_buses[1])
+                            elif elm_type == DeviceType.SsscDevice:
+                                obj_br = dev.SSSC(name=dlg.get_name(), bus_from=selected_buses[0], bus_to=selected_buses[1])
+                            else:
+                                obj_br = dev.IPFC(name=dlg.get_name(), bus_from=selected_buses[0], bus_to=selected_buses[1])
+                            self.circuit.add_element(obj=obj_br)
+                        else:
+                            pass
+                    else:
+                        pass
+                else:
+                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+
+            elif elm_type == DeviceType.StatcomDevice:
+                buses_st: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                if len(buses_st) > 0:
+                    dlg_st: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
+                        name=f'{elm_type.value} {len(self.circuit.statcoms) + 1}',
+                        bus_count=1,
+                        buses=buses_st,
+                        parent=self,
+                    )
+                    if exec_dialog_safely(dialog=dlg_st) == QtWidgets.QDialog.DialogCode.Accepted:
+                        sel_st: List[ALL_DEV_TYPES | None] = dlg_st.get_buses()
+                        if sel_st[0] is not None:
+                            obj_st: dev.STATCOM = dev.STATCOM(name=dlg_st.get_name(), bus=sel_st[0])
+                            self.circuit.add_statcom(bus=sel_st[0], api_obj=obj_st)
+                        else:
+                            pass
+                    else:
+                        pass
+                else:
+                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+
+            elif elm_type == DeviceType.SvcDevice:
+                buses_svc: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                if len(buses_svc) > 0:
+                    dlg_svc: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
+                        name=f'{elm_type.value} {len(self.circuit.svcs) + 1}',
+                        bus_count=1,
+                        buses=buses_svc,
+                        parent=self,
+                    )
+                    if exec_dialog_safely(dialog=dlg_svc) == QtWidgets.QDialog.DialogCode.Accepted:
+                        sel_svc: List[ALL_DEV_TYPES | None] = dlg_svc.get_buses()
+                        if sel_svc[0] is not None:
+                            obj_svc: dev.SVC = dev.SVC(name=dlg_svc.get_name(), bus=sel_svc[0])
+                            self.circuit.add_svc(bus=sel_svc[0], api_obj=obj_svc)
+                        else:
+                            pass
+                    else:
+                        pass
+                else:
+                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+
+            elif elm_type == DeviceType.SynchronousCompensatorDevice:
+                buses_sc: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                if len(buses_sc) > 0:
+                    dlg_sc: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
+                        name=f'{elm_type.value} {len(self.circuit.synchronous_compensators) + 1}',
+                        bus_count=1,
+                        buses=buses_sc,
+                        parent=self,
+                    )
+                    if exec_dialog_safely(dialog=dlg_sc) == QtWidgets.QDialog.DialogCode.Accepted:
+                        sel_sc: List[ALL_DEV_TYPES | None] = dlg_sc.get_buses()
+                        if sel_sc[0] is not None:
+                            obj_sc: dev.SynchronousCompensator = dev.SynchronousCompensator(
+                                name=dlg_sc.get_name(), bus=sel_sc[0]
+                            )
+                            self.circuit.add_synchronous_compensator(bus=sel_sc[0], api_obj=obj_sc)
                         else:
                             pass
                     else:
@@ -1500,6 +1616,12 @@ class DataBaseTableMain(DiagramsMain):
 
             elif elm_type == DeviceType.ZoneDevice:
                 self.circuit.add_zone(dev.Zone(name=f'Zone {self.circuit.get_zone_number() + 1}'))
+                self.update_from_to_list_views()
+
+            elif elm_type == DeviceType.BiddingZoneDevice:
+                self.circuit.add_bidding_zone(dev.BiddingZone(
+                    name=f'Bidding zone {self.circuit.get_bidding_zone_number() + 1}')
+                )
                 self.update_from_to_list_views()
 
             elif elm_type == DeviceType.AreaDevice:
@@ -1786,9 +1908,23 @@ class DataBaseTableMain(DiagramsMain):
                 group = dev.BranchGroup(name=f"Branch group {self.circuit.get_branch_groups_number() + 1}")
                 self.circuit.add_branch_group(group)
 
+            elif elm_type == DeviceType.TechnologyGroup:
+                tech_group = dev.TechnologyGroup(name=f"Technology Group {len(self.circuit.technology_groups) + 1}")
+                self.circuit.add_technology_group(tech_group)
+
             elif elm_type == DeviceType.Technology:
                 tech = dev.Technology(name=f"Technology {len(self.circuit.technologies) + 1}")
                 self.circuit.add_technology(tech)
+
+            elif elm_type == DeviceType.AncillaryServiceDevice:
+                service = dev.AncillaryService(name=f"Ancillary service {self.circuit.get_ancillary_service_number() + 1}")
+                self.circuit.add_ancillary_service(service)
+
+            elif elm_type == DeviceType.AncillaryServiceOfferDevice:
+                offer = dev.AncillaryServiceOffer(
+                    name=f"Ancillary service offer {self.circuit.get_ancillary_service_offer_number() + 1}"
+                )
+                self.circuit.add_ancillary_service_offer(offer)
 
             elif elm_type == DeviceType.OverheadLineTypeDevice:
 
@@ -1814,6 +1950,10 @@ class DataBaseTableMain(DiagramsMain):
                 name = f'Sequence line {len(self.circuit.sequence_line_types) + 1}'
                 obj = dev.SequenceLineType(name=name)
                 self.circuit.add_sequence_line(obj)
+
+            elif elm_type == DeviceType.HarmonicSpectrumDevice:
+                name = f'Harmonic spectrum {len(self.circuit.harmonic_spectra) + 1}'
+                self.circuit.add_element(dev.HarmonicSpectrum(name=name))
 
             elif elm_type == DeviceType.WireDevice:
 
@@ -1980,7 +2120,13 @@ class DataBaseTableMain(DiagramsMain):
         :return: None.
         """
         # Route the device through the same specialized editors used by database-row editing.
-        if elm.device_type == DeviceType.OverheadLineTypeDevice:
+        if isinstance(elm, dev.HarmonicSpectrum):
+            spectrum_editor: HarmonicSpectrumEditor = HarmonicSpectrumEditor(spectrum=elm, parent=self)
+            if exec_dialog_safely(dialog=spectrum_editor):
+                self.view_objects_data()
+            else:
+                pass
+        elif elm.device_type == DeviceType.OverheadLineTypeDevice:
             tower_builder_window: TowerBuilderGUI = TowerBuilderGUI(
                 tower=elm,
                 wires_catalogue=self.circuit.wire_types
@@ -2219,6 +2365,7 @@ class DataBaseTableMain(DiagramsMain):
                                              DeviceType.Transformer2WDevice,
                                              DeviceType.HVDCLineDevice,
                                              DeviceType.VscDevice,
+                                             DeviceType.LccDevice,
                                              DeviceType.DCLineDevice]:
                         buses = list()
                         for br in sel_obj:
@@ -2297,6 +2444,7 @@ class DataBaseTableMain(DiagramsMain):
                                                  DeviceType.Transformer2WDevice,
                                                  DeviceType.SwitchDevice,
                                                  DeviceType.VscDevice,
+                                                 DeviceType.LccDevice,
                                                  DeviceType.UpfcDevice]:
                             # Branches
                             buses = list()

@@ -28,7 +28,7 @@ import pytest
 import VeraGridEngine.api as vg
 from VeraGridEngine.enumerations import BatteryDispatchMode, OpfDispatchMode, DeviceType
 from VeraGridEngine.Devices.multi_circuit import FacilityDispatchGroup
-from VeraGridEngine.Simulations.OPF.Formulations.linear_opf_ts import run_linear_opf_ts
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_ts import run_linear_opf_ts
 
 
 def make_facility_grid(mode: BatteryDispatchMode, charging: bool, count: int = 1) -> vg.MultiCircuit:

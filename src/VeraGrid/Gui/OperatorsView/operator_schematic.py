@@ -92,7 +92,8 @@ def make_operator_diagram(circuit: MultiCircuit, focal_buses: list[Bus]) -> Sche
     if len(focal_buses) > 0:
         (buses, lines, dc_lines, transformers2w, transformers3w, transformers_nw,
          windings, hvdc_lines, vsc_converters, upfc_devices, series_reactances,
-         switches, fluid_nodes, fluid_paths) = get_devices_to_expand(
+         switches, fluid_nodes, fluid_paths,
+         tcsc_devices, sssc_devices, ipfc_devices) = get_devices_to_expand(
             circuit=circuit,
             buses_set=focal_buses,
             max_level=1,
@@ -108,6 +109,9 @@ def make_operator_diagram(circuit: MultiCircuit, focal_buses: list[Bus]) -> Sche
             hvdc_lines=hvdc_lines,
             vsc_devices=vsc_converters,
             upfc_devices=upfc_devices,
+            tcsc_devices=tcsc_devices,
+            sssc_devices=sssc_devices,
+            ipfc_devices=ipfc_devices,
             series_reactances=series_reactances,
             switches=switches,
             fluid_nodes=fluid_nodes,
@@ -754,10 +758,16 @@ class OperatorSchematic(QtWidgets.QGraphicsView):
                     bus_graphic.add_shunt(api_obj=device)
                 elif isinstance(device, dev.ExternalGrid):
                     bus_graphic.add_external_grid(api_obj=device)
+                elif isinstance(device, dev.BoundaryEquivalent):
+                    bus_graphic.add_boundary_equivalent(api_obj=device)
                 elif isinstance(device, dev.CurrentInjection):
                     bus_graphic.add_current_injection(api_obj=device)
                 elif isinstance(device, dev.ControllableShunt):
                     bus_graphic.add_controllable_shunt(api_obj=device)
+                elif isinstance(device, dev.STATCOM):
+                    bus_graphic.add_statcom(api_obj=device)
+                elif isinstance(device, dev.SynchronousCompensator):
+                    bus_graphic.add_synchronous_compensator(api_obj=device)
                 else:
                     pass
             injection_graphic: QtWidgets.QGraphicsItem

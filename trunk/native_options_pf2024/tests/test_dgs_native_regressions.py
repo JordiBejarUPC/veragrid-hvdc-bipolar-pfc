@@ -3,9 +3,13 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 """Regression evidence for native equipment and composite interfaces."""
+
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import build_dgs_dynamic_model_import_bundle
+
+
 from pathlib import Path
 import pytest
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import build_dgs_dynamic_model_import_bundle
+
 
 DATA = Path(__file__).resolve().parents[1]
 

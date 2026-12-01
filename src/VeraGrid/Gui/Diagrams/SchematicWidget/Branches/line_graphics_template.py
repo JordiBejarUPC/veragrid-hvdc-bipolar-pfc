@@ -26,6 +26,7 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.slot_geometry import (Schema
                                                                           parse_explicit_slot_key,
                                                                           requires_explicit_attachment_anchor)
 from VeraGrid.Gui.Diagrams.SchematicWidget.terminal_item import BarTerminalItem, RoundTerminalItem
+from VeraGrid.Gui.Diagrams.SchematicWidget.virtual_node_graphics import VirtualNodeGraphic
 from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Fluid.fluid_node_graphics import FluidNodeGraphicItem
 from VeraGrid.Gui.messages import yes_no_question, warning_msg
@@ -43,7 +44,11 @@ from VeraGridEngine.Devices.Branches.line import Line
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Devices.Branches.winding import Winding
 from VeraGridEngine.Devices.Branches.vsc import VSC
+from VeraGridEngine.Devices.Branches.lcc import LCC
 from VeraGridEngine.Devices.Branches.upfc import UPFC
+from VeraGridEngine.Devices.Branches.tcsc import TCSC
+from VeraGridEngine.Devices.Branches.sssc import SSSC
+from VeraGridEngine.Devices.Branches.ipfc import IPFC
 from VeraGridEngine.Devices.Branches.switch import Switch
 from VeraGridEngine.Devices.Branches.dc_line import DcLine
 from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
@@ -490,6 +495,60 @@ class BranchVectorSymbolBase(QGraphicsRectItem):
         :return: ``None``.
         """
         self.setTransform(self.parent.get_symbol_transform(self.rect()))
+
+
+class TcscSymbol(BranchVectorSymbolBase):
+    """Vector schematic symbol for TCSC: series capacitor plates with diagonal control arrow."""
+
+    def __init__(self, parent, pen_width: float | int, h: float = 52, w: float = 52) -> None:
+        super().__init__(parent=parent, pen_width=pen_width, h=h, w=w)
+
+        lead_l = QGraphicsLineItem(0.0, h * 0.50, w * 0.34, h * 0.50, parent=self)
+        lead_r = QGraphicsLineItem(w * 0.66, h * 0.50, w, h * 0.50, parent=self)
+        plate_l = QGraphicsLineItem(w * 0.34, h * 0.22, w * 0.34, h * 0.78, parent=self)
+        plate_r = QGraphicsLineItem(w * 0.66, h * 0.22, w * 0.66, h * 0.78, parent=self)
+        arrow = QGraphicsLineItem(w * 0.16, h * 0.84, w * 0.84, h * 0.16, parent=self)
+        head_a = QGraphicsLineItem(w * 0.66, h * 0.16, w * 0.84, h * 0.16, parent=self)
+        head_b = QGraphicsLineItem(w * 0.84, h * 0.16, w * 0.84, h * 0.34, parent=self)
+
+        for item in (lead_l, lead_r, plate_l, plate_r, arrow, head_a, head_b):
+            self._register(item)
+
+
+class SsscSymbol(BranchVectorSymbolBase):
+    """Vector schematic symbol for SSSC: series converter circle with DC capacitor."""
+
+    def __init__(self, parent, pen_width: float | int, h: float = 52, w: float = 52) -> None:
+        super().__init__(parent=parent, pen_width=pen_width, h=h, w=w)
+
+        lead_l = QGraphicsLineItem(0.0, h * 0.42, w * 0.24, h * 0.42, parent=self)
+        lead_r = QGraphicsLineItem(w * 0.76, h * 0.42, w, h * 0.42, parent=self)
+        circle = QGraphicsEllipseItem(w * 0.24, h * 0.16, w * 0.52, h * 0.52, parent=self)
+        slash = QGraphicsLineItem(w * 0.34, h * 0.56, w * 0.66, h * 0.28, parent=self)
+        stem = QGraphicsLineItem(w * 0.50, h * 0.68, w * 0.50, h * 0.78, parent=self)
+        cap1 = QGraphicsLineItem(w * 0.30, h * 0.78, w * 0.70, h * 0.78, parent=self)
+        cap2 = QGraphicsLineItem(w * 0.30, h * 0.90, w * 0.70, h * 0.90, parent=self)
+
+        self._register(circle, fill_item=True)
+        for item in (lead_l, lead_r, slash, stem, cap1, cap2):
+            self._register(item)
+
+
+class IpfcSymbol(BranchVectorSymbolBase):
+    """Vector schematic symbol for IPFC: series converter circle with coupled DC-link bar."""
+
+    def __init__(self, parent, pen_width: float | int, h: float = 52, w: float = 52) -> None:
+        super().__init__(parent=parent, pen_width=pen_width, h=h, w=w)
+
+        lead_l = QGraphicsLineItem(0.0, h * 0.46, w * 0.22, h * 0.46, parent=self)
+        lead_r = QGraphicsLineItem(w * 0.78, h * 0.46, w, h * 0.46, parent=self)
+        circle = QGraphicsEllipseItem(w * 0.22, h * 0.18, w * 0.56, h * 0.56, parent=self)
+        dc_stem = QGraphicsLineItem(w * 0.50, h * 0.74, w * 0.50, h * 0.90, parent=self)
+        dc_bus = QGraphicsLineItem(w * 0.22, h * 0.90, w * 0.78, h * 0.90, parent=self)
+
+        self._register(circle, fill_item=True)
+        for item in (lead_l, lead_r, dc_stem, dc_bus):
+            self._register(item)
 
 
 class SeriesReactanceSymbol(BranchVectorSymbolBase):
@@ -945,6 +1004,8 @@ class RouteSegmentHandleItem(QGraphicsEllipseItem):
             super().mouseMoveEvent(event)
         else:
             delta = event.scenePos() - self._drag_origin_scene_pos
+            delta = self.parent_branch.editor.snap_route_segment_delta(self._drag_origin_route_points,
+                                                                        self.segment_index, delta)
             self.parent_branch.move_route_segment(segment_index=self.segment_index,
                                                   original_points=self._drag_origin_route_points,
                                                   delta_x=delta.x(),
@@ -1006,7 +1067,8 @@ class RouteVertexHandleItem(QGraphicsRectItem):
         :param event: Mouse event.
         :return: ``None``.
         """
-        self.parent_branch.move_route_vertex(vertex_index=self.vertex_index, scene_pos=event.scenePos())
+        self.parent_branch.move_route_vertex(vertex_index=self.vertex_index,
+                                             scene_pos=self.parent_branch.editor.snap_scene_position(event.scenePos()))
         event.accept()
 
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
@@ -1074,7 +1136,8 @@ class EndpointAlignmentHandleItem(QGraphicsEllipseItem):
         :param event: Mouse event.
         :return: ``None``.
         """
-        self.parent_branch.move_endpoint_alignment(endpoint=self.endpoint, scene_pos=event.scenePos())
+        self.parent_branch.move_endpoint_alignment(endpoint=self.endpoint,
+                                                   scene_pos=self.parent_branch.editor.snap_scene_position(event.scenePos()))
         event.accept()
 
     def mousePressEvent(self, event: QGraphicsSceneMouseEvent) -> None:
@@ -1202,6 +1265,8 @@ class ProtectionMarkerItem(QGraphicsTextItem):
         :return: None.
         """
         QGraphicsTextItem.mouseMoveEvent(self, event)
+        scene_position: QPointF = self.parent_branch.editor.snap_scene_position(self.scenePos())
+        self.setPos(self.parent_branch.mapFromScene(scene_position))
         point: QPointF
         segment: tuple[tuple[float, float], tuple[float, float]]
         point, segment = self.parent_branch.get_route_sample(0.82 if self.device.terminal_to else 0.18)
@@ -1275,10 +1340,16 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
                 self.symbol = None
             else:
                 self.symbol = TransformerSymbol(parent=self, pen_width=width, h=80, w=80)
-        elif isinstance(api_object, VSC):
+        elif isinstance(api_object, (VSC, LCC)):
             self.symbol = VscSymbol(parent=self, pen_width=width, h=68, w=68, icon_route=None)
         elif isinstance(api_object, UPFC):
             self.symbol = UpfcSymbol(parent=self, pen_width=width, h=48, w=48)
+        elif isinstance(api_object, IPFC):
+            self.symbol = IpfcSymbol(parent=self, pen_width=width, h=52, w=52)
+        elif isinstance(api_object, TCSC):
+            self.symbol = TcscSymbol(parent=self, pen_width=width, h=52, w=52)
+        elif isinstance(api_object, SSSC):
+            self.symbol = SsscSymbol(parent=self, pen_width=width, h=52, w=52)
         elif isinstance(api_object, HvdcLine):
             self.symbol = HvdcSymbol(parent=self, pen_width=width, h=30, w=30)
         elif isinstance(api_object, SeriesReactance):
@@ -2191,7 +2262,18 @@ class LineGraphicTemplateItem(GenericDiagramWidget, QGraphicsLineItem):
                     attachment["anchor_auto"] = True
                 else:
                     pass
-                owner_device = owner_graphic.api_object
+                if isinstance(owner_graphic, VirtualNodeGraphic) and isinstance(self.api_object, BranchParent):
+                    # The diagram-only node must not replace the branch's real electrical endpoint.
+                    from_bus: Bus | None = self.api_object.bus_from
+                    to_bus: Bus | None = self.api_object.bus_to
+                    if from_bus is not None and from_bus.idtag in owner_graphic.node.bus_ids:
+                        owner_device = from_bus
+                    elif to_bus is not None and to_bus.idtag in owner_graphic.node.bus_ids:
+                        owner_device = to_bus
+                    else:
+                        owner_device = None
+                else:
+                    owner_device = owner_graphic.api_object
 
             self.editor.diagram.set_attachment(api_object=self.api_object,
                                                endpoint=endpoint_key,

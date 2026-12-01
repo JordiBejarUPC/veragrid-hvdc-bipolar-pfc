@@ -948,54 +948,64 @@ li.checked::marker { content: &quot;\2612&quot;; }&lt;/style&gt;&lt;/head&gt;&lt
         <translation>toolBar</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="237"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="238"/>
         <source>CheckModel</source>
         <translation>CheckModel</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="240"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="241"/>
         <source>Inspect model</source>
         <translation>فحص النموذج</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="252"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="253"/>
         <source>Center</source>
         <translation>مركز</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="264"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="265"/>
         <source>Zoom in</source>
         <translation>تكبير</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="276"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="277"/>
         <source>Zoom out</source>
         <translation>تصغير</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="291"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="292"/>
         <source>Delete all</source>
         <translation>احذف الكل</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="294"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="295"/>
         <source>Delete all blocks to start from scratch.</source>
         <translation>احذف جميع الكتل للبدء من الصفر.</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="306"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="307"/>
         <source>Validate</source>
         <translation>التحقق من صحة</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="318"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="319"/>
         <source>Save</source>
         <translation>يحفظ</translation>
     </message>
     <message>
-        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="321"/>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="322"/>
         <source>Ctrl+S</source>
         <translation>السيطرة + س</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="334"/>
+        <source>Export selected models</source>
+        <translation>تصدير النماذج المحددة</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/block_editor.ui" line="337"/>
+        <source>Export the selected block models as a user symbolic VeraGrid archive.</source>
+        <translation>تصدير نماذج الكتل المحددة كأرشيف VeraGrid رمزي للمستخدم.</translation>
     </message>
     <message>
         <source>Variables</source>
@@ -2809,6 +2819,16 @@ Are you sure?</source>
         <source>Use the objects&apos; color</source>
         <translation>استخدم لون الكائنات</translation>
     </message>
+    <message>
+        <location filename="../Diagrams/DiagramSettings/diagram_settings.ui" line="2"/>
+        <source>Orthogonal grid and snapping</source>
+        <translation>الشبكة المتعامدة والتثبيت</translation>
+    </message>
+    <message>
+        <location filename="../Diagrams/DiagramSettings/diagram_settings.ui" line="2"/>
+        <source>Grid spacing</source>
+        <translation>تباعد الشبكة</translation>
+    </message>
 </context>
 <context>
     <name>DiagramsMain</name>
@@ -3067,6 +3087,30 @@ Are you sure?</source>
     <message>
         <source>open</source>
         <translation>مفتوح</translation>
+    </message>
+    <message>
+        <source>Cannot group: no buses have the selected association.</source>
+        <translation>لا يمكن التجميع: لا توجد حافلات لها الارتباط المحدد.</translation>
+    </message>
+    <message>
+        <source>Cannot group: the selected category has no database entries.</source>
+        <translation>لا يمكن التجميع: لا تحتوي الفئة المحددة على إدخالات قاعدة بيانات.</translation>
+    </message>
+    <message>
+        <source>Group buses by:</source>
+        <translation>تجميع الحافلات حسب:</translation>
+    </message>
+    <message>
+        <source>Grouped schematic</source>
+        <translation>المخطط المجمع</translation>
+    </message>
+    <message>
+        <source>No buses have the selected grouping association.</source>
+        <translation>لا توجد حافلات لها ارتباط التجميع المحدد.</translation>
+    </message>
+    <message>
+        <source>No grouping</source>
+        <translation>لا تجميع</translation>
     </message>
 </context>
 <context>
@@ -3736,6 +3780,30 @@ Reference: {status}</source>
     <message>
         <source>variables: {variable_names}</source>
         <translation>المتغيرات: {variable_names}</translation>
+    </message>
+    <message>
+        <source>Export user symbolic block models</source>
+        <translation>تصدير نماذج الكتل الرمزية للمستخدم</translation>
+    </message>
+    <message>
+        <source>Exported one user symbolic model containing {count} block(s).</source>
+        <translation>تم تصدير نموذج رمزي للمستخدم يحتوي على {count} كتلة.</translation>
+    </message>
+    <message>
+        <source>Select at least one reusable block to export.</source>
+        <translation>حدد كتلة قابلة لإعادة الاستخدام واحدة على الأقل للتصدير.</translation>
+    </message>
+    <message>
+        <source>The selected models could not be exported: {message}</source>
+        <translation>تعذر تصدير النماذج المحددة: {message}</translation>
+    </message>
+    <message>
+        <source>User symbolic templates require an RMS or EMT editor.</source>
+        <translation>تتطلب القوالب الرمزية للمستخدم محرر RMS أو EMT.</translation>
+    </message>
+    <message>
+        <source>VeraGrid user block archives (*.vgblock)</source>
+        <translation>أرشيفات كتل مستخدم VeraGrid (*.vgblock)</translation>
     </message>
 </context>
 <context>
@@ -5502,6 +5570,17 @@ select the expected processing format</source>
     </message>
 </context>
 <context>
+    <name>FuseDeviceEditor</name>
+    <message>
+        <source>Choose a preset.</source>
+        <translation>اختر إعدادًا مسبقًا.</translation>
+    </message>
+    <message>
+        <source>Time-current curves</source>
+        <translation>منحنيات الزمن-التيار</translation>
+    </message>
+</context>
+<context>
     <name>FuseDeviceEditorForm</name>
     <message>
         <location filename="../DeviceEditors/FuseDeviceEditor/fuse_device_editor_gui.ui" line="14"/>
@@ -5989,6 +6068,50 @@ IMPORTANT: This will take into account every movement of substation and line loc
         <source>The element is still referenced by: {names}</source>
         <translation>لا يزال العنصر مشار إليه بواسطة: {names}</translation>
     </message>
+    <message>
+        <source>Automatically scale grid elements</source>
+        <translation>تحجيم عناصر الشبكة تلقائيًا</translation>
+    </message>
+    <message>
+        <source>Center view (Ctrl+E)</source>
+        <translation>توسيط العرض (Ctrl+E)</translation>
+    </message>
+    <message>
+        <source>Country scale</source>
+        <translation>مقياس الدولة</translation>
+    </message>
+    <message>
+        <source>Map actions</source>
+        <translation>إجراءات الخريطة</translation>
+    </message>
+    <message>
+        <source>Map tile provider</source>
+        <translation>مزود بلاطات الخريطة</translation>
+    </message>
+    <message>
+        <source>Municipality scale</source>
+        <translation>مقياس البلدية</translation>
+    </message>
+    <message>
+        <source>Region scale</source>
+        <translation>مقياس المنطقة</translation>
+    </message>
+    <message>
+        <source>Show substation names</source>
+        <translation>إظهار أسماء المحطات الفرعية</translation>
+    </message>
+    <message>
+        <source>Street scale</source>
+        <translation>مقياس الشارع</translation>
+    </message>
+    <message>
+        <source>Zoom in (Ctrl++)</source>
+        <translation>تكبير (Ctrl++)</translation>
+    </message>
+    <message>
+        <source>Zoom out (Ctrl+-)</source>
+        <translation>Zoom out (Ctrl+-)</translation>
+    </message>
 </context>
 <context>
     <name>GridMergeDialogue</name>
@@ -6437,7 +6560,7 @@ Cancel and retry?</source>
     </message>
     <message>
         <source>The file was loaded but the current project was kept because closing a dynamic editor was cancelled.</source>
-        <translation>تم تحميل الملف ولكن تم الاحتفاظ بالمشروع الحالي لأن إغلاق المحرر الديناميكي قد تم إلغاؤه.</translation>
+        <translation type="vanished">تم تحميل الملف ولكن تم الاحتفاظ بالمشروع الحالي لأن إغلاق المحرر الديناميكي قد تم إلغاؤه.</translation>
     </message>
     <message>
         <source>Some operations are still stopping. Try again after they finish.</source>
@@ -6450,6 +6573,26 @@ Cancel and retry?</source>
     <message>
         <source>Power Grid Model unavailable: {reason}</source>
         <translation>نموذج شبكة الطاقة غير متاح: {reason}</translation>
+    </message>
+    <message>
+        <source>A file is already being opened. Wait until it finishes.</source>
+        <translation>يتم فتح ملف بالفعل. يرجى الانتظار حتى يكتمل.</translation>
+    </message>
+    <message>
+        <source>A results export is already running.</source>
+        <translation>عملية تصدير النتائج قيد التشغيل بالفعل.</translation>
+    </message>
+    <message>
+        <source>The file was loaded but the current project was kept.</source>
+        <translation>تم تحميل الملف ولكن تم الاحتفاظ بالمشروع الحالي.</translation>
+    </message>
+    <message>
+        <source>Wait until file operations finish before replacing the project.</source>
+        <translation>يرجى الانتظار حتى تنتهي عمليات الملف قبل استبدال المشروع.</translation>
+    </message>
+    <message>
+        <source>Wait until the AI operation finishes before replacing the project.</source>
+        <translation>يرجى الانتظار حتى تنتهي عملية الذكاء الاصطناعي قبل استبدال المشروع.</translation>
     </message>
 </context>
 <context>
@@ -8775,34 +8918,76 @@ EMT templates created: {emt}</source>
         <translation>لوحة</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapSettings/map_settings.ui" line="9"/>
         <source>Map tile provider</source>
-        <translation>مزود بلاط الخريطة</translation>
+        <translation type="vanished">مزود بلاط الخريطة</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapSettings/map_settings.ui" line="11"/>
+        <location filename="../Diagrams/MapSettings/map_settings.ui" line="9"/>
         <source>Redraw</source>
         <translation>إعادة رسم</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapSettings/map_settings.ui" line="12"/>
         <source>Preset</source>
-        <translation>محددة مسبقا</translation>
+        <translation type="vanished">محددة مسبقا</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapSettings/map_settings.ui" line="19"/>
+        <location filename="../Diagrams/MapSettings/map_settings.ui" line="10"/>
         <source>Node size</source>
         <translation>حجم العقدة</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapSettings/map_settings.ui" line="21"/>
+        <location filename="../Diagrams/MapSettings/map_settings.ui" line="12"/>
         <source>Branch size</source>
         <translation>حجم الفرع</translation>
     </message>
     <message>
-        <location filename="../Diagrams/MapSettings/map_settings.ui" line="24"/>
+        <location filename="../Diagrams/MapSettings/map_settings.ui" line="15"/>
         <source>Width based on flow</source>
         <translation>العرض على أساس التدفق</translation>
+    </message>
+    <message>
+        <source>Automatically scale grid elements</source>
+        <translation>تحجيم عناصر الشبكة تلقائيًا</translation>
+    </message>
+    <message>
+        <source>Borders</source>
+        <translation>الحدود</translation>
+    </message>
+    <message>
+        <source>Buildings</source>
+        <translation>المباني</translation>
+    </message>
+    <message>
+        <source>Labels</source>
+        <translation>التسميات</translation>
+    </message>
+    <message>
+        <source>Land cover</source>
+        <translation>الغطاء الأرضي</translation>
+    </message>
+    <message>
+        <source>Layer selection is unavailable for raster maps.</source>
+        <translation>اختيار الطبقة غير متاح للخرائط النقطية.</translation>
+    </message>
+    <message>
+        <source>Map layers</source>
+        <translation>طبقات الخريطة</translation>
+    </message>
+    <message>
+        <source>Maritime routes and borders</source>
+        <translation>الطرق والحدود البحرية</translation>
+    </message>
+    <message>
+        <source>Roads</source>
+        <translation>الطرق</translation>
+    </message>
+    <message>
+        <source>This layer is not drawn in the selected map style.</source>
+        <translation>هذه الطبقة غير مرسومة في نمط الخريطة المحدد.</translation>
+    </message>
+    <message>
+        <source>Water</source>
+        <translation>المياه</translation>
     </message>
 </context>
 <context>
@@ -9454,6 +9639,33 @@ Consider loading a valid source of data.</source>
     </message>
 </context>
 <context>
+    <name>ProtectionCoordinationDialog</name>
+    <message>
+        <source>Add at least one pair.</source>
+        <translation>أضف زوجًا واحدًا على الأقل.</translation>
+    </message>
+    <message>
+        <source>Choose different primary and backup relays.</source>
+        <translation>اختر المرحلات الأساسية والاحتياطية المختلفة.</translation>
+    </message>
+    <message>
+        <source>Select a pair to plot.</source>
+        <translation>اختر زوجًا للرسم البياني.</translation>
+    </message>
+    <message>
+        <source>Select a pair to update.</source>
+        <translation>اختر زوجًا للتحديث.</translation>
+    </message>
+    <message>
+        <source>Select two active protection devices.</source>
+        <translation>اختر جهازين حماية نشطين.</translation>
+    </message>
+    <message>
+        <source>This pair is already in the study.</source>
+        <translation>هذا الزوج موجود بالفعل في الدراسة.</translation>
+    </message>
+</context>
+<context>
     <name>ProtectionCoordinationForm</name>
     <message>
         <location filename="../DeviceEditors/ProtectionCoordination/protection_coordination_dialog_gui.ui" line="14"/>
@@ -9527,6 +9739,25 @@ Consider loading a valid source of data.</source>
     </message>
 </context>
 <context>
+    <name>ProtectionCurveDialog</name>
+    <message>
+        <source>All fault markers</source>
+        <translation>جميع علامات الأعطال</translation>
+    </message>
+    <message>
+        <source>Current referred to {voltage:g} kV (A)</source>
+        <translation>التيار المشار إليه بـ {voltage:g} كيلوفولت (A)</translation>
+    </message>
+    <message>
+        <source>Primary clearing and backup trip</source>
+        <translation>القطع الأساسي والقطع الاحتياطي</translation>
+    </message>
+    <message>
+        <source>Time (s)</source>
+        <translation>الزمن (ث)</translation>
+    </message>
+</context>
+<context>
     <name>ProtectionCurveForm</name>
     <message>
         <location filename="../DeviceEditors/ProtectionCurve/protection_curve_dialog_gui.ui" line="14"/>
@@ -9537,6 +9768,65 @@ Consider loading a valid source of data.</source>
         <location filename="../DeviceEditors/ProtectionCurve/protection_curve_dialog_gui.ui" line="18"/>
         <source>Currents are referred using nominal voltages. Phase, ground, and negative-sequence curves use their own measured current; markers show operating stages for solved faults, using the first recloser shot. Use Plot voltage for voltage elements.</source>
         <translation>يتم الإشارة إلى التيارات باستخدام الجهود الاسمية. تستخدم منحنيات الطور والأرضي والتسلسل السالب تيارها المقاس الخاص؛ وتظهر العلامات مراحل التشغيل للأعطال المحلولة، باستخدام أول إطلاق لمُعيد الإغلاق. استخدم رسم الجهد لعناصر الجهد.</translation>
+    </message>
+</context>
+<context>
+    <name>ProtectionDirectionalDialog</name>
+    <message>
+        <source>All fault markers</source>
+        <translation>جميع علامات الأعطال</translation>
+    </message>
+    <message>
+        <source>Backup</source>
+        <translation>احتياطي</translation>
+    </message>
+    <message>
+        <source>Current in phase with voltage (A)</source>
+        <translation>التيار في الطور مع الجهد (A)</translation>
+    </message>
+    <message>
+        <source>High trip line</source>
+        <translation>خط الفصل العالي</translation>
+    </message>
+    <message>
+        <source>Low trip line</source>
+        <translation>خط الفصل المنخفض</translation>
+    </message>
+    <message>
+        <source>Magnitude boundary</source>
+        <translation>حد المقدار</translation>
+    </message>
+    <message>
+        <source>P1 blocking disabled</source>
+        <translation>تعطيل حظر P1</translation>
+    </message>
+    <message>
+        <source>P1 blocking enabled</source>
+        <translation>تفعيل حظر P1</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>أساسي</translation>
+    </message>
+    <message>
+        <source>Quadrature current (A)</source>
+        <translation>التيار التربيعي (A)</translation>
+    </message>
+    <message>
+        <source>backup</source>
+        <translation>احتياطي</translation>
+    </message>
+    <message>
+        <source>no trip</source>
+        <translation>لا فصل</translation>
+    </message>
+    <message>
+        <source>primary</source>
+        <translation>أساسي</translation>
+    </message>
+    <message>
+        <source>trip {time:g} s</source>
+        <translation>فصل {time:g} ث</translation>
     </message>
 </context>
 <context>
@@ -9553,6 +9843,65 @@ Consider loading a valid source of data.</source>
     </message>
 </context>
 <context>
+    <name>ProtectionDistanceDialog</name>
+    <message>
+        <source>All fault markers</source>
+        <translation>جميع علامات الأعطال</translation>
+    </message>
+    <message>
+        <source>Backup</source>
+        <translation>احتياطي</translation>
+    </message>
+    <message>
+        <source>Ground</source>
+        <translation>الأرضي</translation>
+    </message>
+    <message>
+        <source>Phase</source>
+        <translation>الطور</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>أساسي</translation>
+    </message>
+    <message>
+        <source>Reactance (Ω)</source>
+        <translation>المفاعلة (Ω)</translation>
+    </message>
+    <message>
+        <source>Resistance (Ω)</source>
+        <translation>المقاومة (Ω)</translation>
+    </message>
+    <message>
+        <source>Zone {zone} {label} reach</source>
+        <translation>مدى المنطقة {zone} {label}</translation>
+    </message>
+    <message>
+        <source>Z{zone}: {time:g} s</source>
+        <translation>Z{zone}: {time:g} ث</translation>
+    </message>
+    <message>
+        <source>backup</source>
+        <translation>احتياطي</translation>
+    </message>
+    <message>
+        <source>forward</source>
+        <translation>للأمام</translation>
+    </message>
+    <message>
+        <source>no trip</source>
+        <translation>لا فصل</translation>
+    </message>
+    <message>
+        <source>primary</source>
+        <translation>أساسي</translation>
+    </message>
+    <message>
+        <source>reverse</source>
+        <translation>عكسي</translation>
+    </message>
+</context>
+<context>
     <name>ProtectionDistanceForm</name>
     <message>
         <location filename="../DeviceEditors/ProtectionDistance/protection_distance_dialog_gui.ui" line="14"/>
@@ -9563,6 +9912,141 @@ Consider loading a valid source of data.</source>
         <location filename="../DeviceEditors/ProtectionDistance/protection_distance_dialog_gui.ui" line="18"/>
         <source>Ground loops include zero-sequence compensation. Points are shown in primary ohms at each relay terminal; reverse direction reverses the measured current. Markers show trip time before breaker delay. Reversed zones appear on the opposite side of the zone 1 reference.</source>
         <translation>تتضمن حلقات التأريض تعويض التسلسل الصفري. يتم عرض النقاط بالأوم الأساسي عند كل طرف مرحل؛ يعكس الاتجاه المعاكس التيار المقاس. تُظهر العلامات وقت الفصل قبل تأخير القاطع. تظهر المناطق المعكوسة على الجانب المقابل لمرجع المنطقة 1.</translation>
+    </message>
+</context>
+<context>
+    <name>ProtectionMarkerItem</name>
+    <message>
+        <source>Delete protection device</source>
+        <translation>حذف جهاز الحماية</translation>
+    </message>
+    <message>
+        <source>Edit protection device</source>
+        <translation>تعديل جهاز الحماية</translation>
+    </message>
+</context>
+<context>
+    <name>ProtectionResultsPlot</name>
+    <message>
+        <source> · no saved operating points</source>
+        <translation>· لا نقاط تشغيل محفوظة</translation>
+    </message>
+    <message>
+        <source>Backup</source>
+        <translation>احتياطي</translation>
+    </message>
+    <message>
+        <source>Current referred to {voltage:g} kV (A)</source>
+        <translation>التيار المشار إليه بـ {voltage:g} كيلوفولت (A)</translation>
+    </message>
+    <message>
+        <source>Device identifiers were not saved; rerun this study</source>
+        <translation>لم يتم حفظ معرفات الجهاز؛ أعد تشغيل هذه الدراسة</translation>
+    </message>
+    <message>
+        <source>Fault</source>
+        <translation>عطل</translation>
+    </message>
+    <message>
+        <source>Fault inception
+0 s</source>
+        <translation>بدء العطل
+0 ث</translation>
+    </message>
+    <message>
+        <source>No events recorded for this case</source>
+        <translation>لم يتم تسجيل أي أحداث لهذه الحالة</translation>
+    </message>
+    <message>
+        <source>No positive current and time values to plot</source>
+        <translation>لا توجد قيمتي تيار وزمن موجبتين للرسم البياني</translation>
+    </message>
+    <message>
+        <source>No unique successful result for this case; rerun the study</source>
+        <translation>لا توجد نتيجة ناجحة وفريدة لهذه الحالة؛ أعد تشغيل الدراسة</translation>
+    </message>
+    <message>
+        <source>Primary</source>
+        <translation>أساسي</translation>
+    </message>
+    <message>
+        <source>Protection operation sequence</source>
+        <translation>تسلسل تشغيل الحماية</translation>
+    </message>
+    <message>
+        <source>Select a protection case</source>
+        <translation>اختر حالة حماية</translation>
+    </message>
+    <message>
+        <source>Study curves were not saved and a device is no longer available</source>
+        <translation>لم يتم حفظ منحنيات الدراسة ولم يعد الجهاز متاحًا</translation>
+    </message>
+    <message>
+        <source>Time (s)</source>
+        <translation>الزمن (ث)</translation>
+    </message>
+    <message>
+        <source>Time from fault inception (s)</source>
+        <translation>الزمن من بدء العطل (ث)</translation>
+    </message>
+    <message>
+        <source>Time-current coordination · {margin} · {source}</source>
+        <translation>تنسيق الزمن-التيار · {margin} · {source}</translation>
+    </message>
+    <message>
+        <source>Unknown device</source>
+        <translation>جهاز غير معروف</translation>
+    </message>
+    <message>
+        <source>current device settings; study curves unavailable</source>
+        <translation>إعدادات الجهاز الحالية؛ منحنيات الدراسة غير متاحة</translation>
+    </message>
+    <message>
+        <source>fault inception</source>
+        <translation>بدء العطل</translation>
+    </message>
+    <message>
+        <source>margin not determined</source>
+        <translation>لم يتم تحديد الهامش</translation>
+    </message>
+    <message>
+        <source>margin {actual:.3g} s; required {required:.3g} s</source>
+        <translation>margin {actual:.3g} s; required {required:.3g} s</translation>
+    </message>
+    <message>
+        <source>saved study curves</source>
+        <translation>منحنيات الدراسة المحفوظة</translation>
+    </message>
+</context>
+<context>
+    <name>ProtectionSequenceDialog</name>
+    <message>
+        <source>All faults in a sequence must use the same calculation method.</source>
+        <translation>يجب أن تستخدم جميع الأعطال في التسلسل نفس طريقة الحساب.</translation>
+    </message>
+    <message>
+        <source>Each controlled switch needs finite impedance.</source>
+        <translation>يحتاج كل مفتاح متحكم به إلى ممانعة محدودة.</translation>
+    </message>
+    <message>
+        <source>Each fuse switch needs nonzero impedance and Reducible disabled.</source>
+        <translation>يحتاج كل مفتاح صهر إلى ممانعة غير صفرية وتعطيل خاصية Reducible.</translation>
+    </message>
+    <message>
+        <source>Every selected device needs a controlled breaker.</source>
+        <translation>يحتاج كل جهاز محدد إلى قاطع تيار متحكم به.</translation>
+    </message>
+    <message>
+        <source>Fuse pole operation requires a phase-domain fault study.</source>
+        <translation>يتطلب تشغيل قطب الصهر دراسة أعطال في مجال الطور.</translation>
+    </message>
+    <message>
+        <source>Select a fault.</source>
+        <translation>حدد عطلاً.</translation>
+    </message>
+    <message>
+        <source>Select at least one protection device.</source>
+        <translation>حدد جهاز حماية واحد على الأقل.</translation>
     </message>
 </context>
 <context>
@@ -9596,6 +10080,49 @@ Consider loading a valid source of data.</source>
         <location filename="../DeviceEditors/ProtectionSequence/protection_sequence_dialog_gui.ui" line="81"/>
         <source>Run protection operation sequence</source>
         <translation>تشغيل تسلسل تشغيل الحماية</translation>
+    </message>
+</context>
+<context>
+    <name>ProtectionVoltageCurveDialog</name>
+    <message>
+        <source>All fault markers</source>
+        <translation>جميع علامات الأعطال</translation>
+    </message>
+    <message>
+        <source>Negative-sequence voltage</source>
+        <translation>جهد التسلسل السالب</translation>
+    </message>
+    <message>
+        <source>Negative-sequence voltage (p.u.)</source>
+        <translation>جهد التسلسل السالب (وحدة النظام)</translation>
+    </message>
+    <message>
+        <source>Negative-sequence voltage: primary clearing and backup trip</source>
+        <translation>جهد التسلسل السالب: الفصل الأولي والقطع الاحتياطي</translation>
+    </message>
+    <message>
+        <source>Phase voltage</source>
+        <translation>جهد الطور</translation>
+    </message>
+    <message>
+        <source>Phase voltage (p.u.)</source>
+        <translation>جهد الطور (وحدة النظام)</translation>
+    </message>
+    <message>
+        <source>Primary clearing and backup trip</source>
+        <translation>القطع الأساسي والقطع الاحتياطي</translation>
+    </message>
+    <message>
+        <source>Time (s)</source>
+        <translation>الزمن (ث)</translation>
+    </message>
+    <message>
+        <source>backup trip</source>
+        <translation>القطع الاحتياطي</translation>
+    </message>
+    <message>
+        <source>primary clearing</source>
+        <translation>الفصل الأولي</translation>
     </message>
 </context>
 <context>
@@ -9758,6 +10285,109 @@ Consider loading a valid source of data.</source>
         <location filename="../GridReduce/grid_reduce_gui.ui" line="112"/>
         <source>Reduce</source>
         <translation>يقلل</translation>
+    </message>
+</context>
+<context>
+    <name>RelayDeviceEditor</name>
+    <message>
+        <source>Choose a curve</source>
+        <translation>اختيار منحنى</translation>
+    </message>
+    <message>
+        <source>Choose a curve.</source>
+        <translation>اختيار منحنى.</translation>
+    </message>
+    <message>
+        <source>Choose a preset.</source>
+        <translation>اختر إعدادًا مسبقًا.</translation>
+    </message>
+    <message>
+        <source>Current / pickup</source>
+        <translation>التيار / نقطة الالتقاط</translation>
+    </message>
+    <message>
+        <source>Current presets cannot be applied to voltage curves.</source>
+        <translation>لا يمكن تطبيق الإعدادات المسبقة للتيار على منحنيات الجهد.</translation>
+    </message>
+    <message>
+        <source>Delayed curve tables are unavailable.</source>
+        <translation>جداول المنحنيات المتأخرة غير متاحة.</translation>
+    </message>
+    <message>
+        <source>Directional inner</source>
+        <translation>داخلي اتجاهي</translation>
+    </message>
+    <message>
+        <source>Enter valid curve points to preview</source>
+        <translation>أدخل نقاط منحنى صالحة لمعاينة</translation>
+    </message>
+    <message>
+        <source>Ground</source>
+        <translation>الأرضي</translation>
+    </message>
+    <message>
+        <source>Ground delayed</source>
+        <translation>تأريض متأخر</translation>
+    </message>
+    <message>
+        <source>Ground fast</source>
+        <translation>تأريض سريع</translation>
+    </message>
+    <message>
+        <source>Ground reset</source>
+        <translation>إعادة تعيين التأريض</translation>
+    </message>
+    <message>
+        <source>No curve points</source>
+        <translation>لا توجد نقاط منحنى</translation>
+    </message>
+    <message>
+        <source>Operating presets cannot be applied to reset curves.</source>
+        <translation>لا يمكن تطبيق الإعدادات التشغيلية المسبقة على منحنيات إعادة التعيين.</translation>
+    </message>
+    <message>
+        <source>Overvoltage</source>
+        <translation>زيادة الجهد</translation>
+    </message>
+    <message>
+        <source>Phase</source>
+        <translation>الطور</translation>
+    </message>
+    <message>
+        <source>Phase delayed</source>
+        <translation>طور متأخر</translation>
+    </message>
+    <message>
+        <source>Phase fast</source>
+        <translation>طور سريع</translation>
+    </message>
+    <message>
+        <source>Phase reset</source>
+        <translation>طور إعادة تعيين</translation>
+    </message>
+    <message>
+        <source>Preview of the selected table, including unapplied edits. Analytical timing modes are not shown.</source>
+        <translation>معاينة الجدول المحدد، بما في ذلك التعديلات غير المطبقة. لا يتم عرض أوضاع التوقيت التحليلية.</translation>
+    </message>
+    <message>
+        <source>Protection curves</source>
+        <translation>Protection curves</translation>
+    </message>
+    <message>
+        <source>Tabulated characteristic</source>
+        <translation>الخصائص الجدولية</translation>
+    </message>
+    <message>
+        <source>Time (s)</source>
+        <translation>الزمن (ث)</translation>
+    </message>
+    <message>
+        <source>Undervoltage</source>
+        <translation>انخفاض الجهد</translation>
+    </message>
+    <message>
+        <source>Voltage (p.u.)</source>
+        <translation>الجهد (وحدة النظام)</translation>
     </message>
 </context>
 <context>
@@ -10600,7 +11230,7 @@ Did you change the number of devices? If so, re-run the simulation.</source>
     </message>
     <message>
         <source>Branches drawing style</source>
-        <translation>نمط رسم الفروع</translation>
+        <translation type="vanished">نمط رسم الفروع</translation>
     </message>
     <message>
         <source>Choose some elements from the schematic</source>
@@ -10664,7 +11294,7 @@ Did you change the number of devices? If so, re-run the simulation.</source>
     </message>
     <message>
         <source>Reticular</source>
-        <translation>شبكي</translation>
+        <translation type="vanished">شبكي</translation>
     </message>
     <message>
         <source>Rotate</source>
@@ -10680,7 +11310,7 @@ Did you change the number of devices? If so, re-run the simulation.</source>
     </message>
     <message>
         <source>Set schematic (x,y) from (lat,lon)</source>
-        <translation>تعيين المخطط (x,y) من (خط العرض، خط الطول)</translation>
+        <translation type="vanished">تعيين المخطط (x,y) من (خط العرض، خط الطول)</translation>
     </message>
     <message>
         <source>Shrink</source>
@@ -10688,7 +11318,7 @@ Did you change the number of devices? If so, re-run the simulation.</source>
     </message>
     <message>
         <source>Straight</source>
-        <translation>مستقيم</translation>
+        <translation type="vanished">مستقيم</translation>
     </message>
     <message>
         <source>A bus can only belong to one diagram group.</source>
@@ -10781,6 +11411,42 @@ Did you change the number of devices? If so, re-run the simulation.</source>
     <message>
         <source>The line is still referenced by: {names}</source>
         <translation>لا يزال الخط مشار إليه بواسطة: {names}</translation>
+    </message>
+    <message>
+        <source>Center view (Ctrl+E)</source>
+        <translation>توسيط العرض (Ctrl+E)</translation>
+    </message>
+    <message>
+        <source>Orthogonal grid and snapping</source>
+        <translation>الشبكة المتعامدة والتثبيت</translation>
+    </message>
+    <message>
+        <source>Reticular branches</source>
+        <translation>الفروع الشبكية</translation>
+    </message>
+    <message>
+        <source>Schematic actions</source>
+        <translation>إجراءات المخطط</translation>
+    </message>
+    <message>
+        <source>Set schematic coordinates from geography</source>
+        <translation>تعيين إحداثيات المخطط من الجغرافيا</translation>
+    </message>
+    <message>
+        <source>Straight branches</source>
+        <translation>الفروع المستقيمة</translation>
+    </message>
+    <message>
+        <source>Use object colors</source>
+        <translation>استخدام ألوان الكائنات</translation>
+    </message>
+    <message>
+        <source>Zoom in (Ctrl++)</source>
+        <translation>تكبير (Ctrl++)</translation>
+    </message>
+    <message>
+        <source>Zoom out (Ctrl+-)</source>
+        <translation>Zoom out (Ctrl+-)</translation>
     </message>
 </context>
 <context>
@@ -12556,6 +13222,59 @@ Modify the number of clusters in the ML settings.</source>
     </message>
 </context>
 <context>
+    <name>SymbolicBlockTemplateEditor</name>
+    <message>
+        <location filename="../SymbolicBlockTemplateEditor/symbolic_block_template_editor.ui" line="14"/>
+        <source>Symbolic Block Template Editor</source>
+        <translation>محرر القالب الكتلي الرمزي</translation>
+    </message>
+    <message>
+        <location filename="../SymbolicBlockTemplateEditor/symbolic_block_template_editor.ui" line="26"/>
+        <source>Import source</source>
+        <translation>استيراد المصدر</translation>
+    </message>
+    <message>
+        <location filename="../SymbolicBlockTemplateEditor/symbolic_block_template_editor.ui" line="32"/>
+        <source>File</source>
+        <translation>ملف</translation>
+    </message>
+    <message>
+        <location filename="../SymbolicBlockTemplateEditor/symbolic_block_template_editor.ui" line="46"/>
+        <source>Browse...</source>
+        <translation>تصفح...</translation>
+    </message>
+    <message>
+        <location filename="../SymbolicBlockTemplateEditor/symbolic_block_template_editor.ui" line="53"/>
+        <source>Source type</source>
+        <translation>نوع المصدر</translation>
+    </message>
+    <message>
+        <location filename="../SymbolicBlockTemplateEditor/symbolic_block_template_editor.ui" line="60"/>
+        <source>No file selected</source>
+        <translation>لم يتم تحديد ملف</translation>
+    </message>
+    <message>
+        <location filename="../SymbolicBlockTemplateEditor/symbolic_block_template_editor.ui" line="83"/>
+        <source>Domain</source>
+        <translation>اِختِصاص</translation>
+    </message>
+    <message>
+        <location filename="../SymbolicBlockTemplateEditor/symbolic_block_template_editor.ui" line="88"/>
+        <source>Name</source>
+        <translation>اسم</translation>
+    </message>
+    <message>
+        <location filename="../SymbolicBlockTemplateEditor/symbolic_block_template_editor.ui" line="93"/>
+        <source>Device type</source>
+        <translation>نوع الجهاز</translation>
+    </message>
+    <message>
+        <location filename="../SymbolicBlockTemplateEditor/symbolic_block_template_editor.ui" line="98"/>
+        <source>Comment</source>
+        <translation>تعليق</translation>
+    </message>
+</context>
+<context>
     <name>SyncDialogueWindow</name>
     <message>
         <source>Sync conflicts</source>
@@ -13418,6 +14137,46 @@ You need to load or create a grid!</source>
     <message>
         <source>Underground cable position</source>
         <translation>موقع الكابل تحت الأرض</translation>
+    </message>
+</context>
+<context>
+    <name>UserSymbolicTemplateExportDialog</name>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/user_symbolic_template_export_dialog.ui" line="14"/>
+        <source>Export Symbolic Template</source>
+        <translation>تصدير القالب الرمزي</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/user_symbolic_template_export_dialog.ui" line="22"/>
+        <source>Device type</source>
+        <translation>نوع الجهاز</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/user_symbolic_template_export_dialog.ui" line="29"/>
+        <source>Non-device templates remain available from the dynamic library. A device type also makes the template available to compatible device template selectors.</source>
+        <translation>تبقى القوالب غير المتعلقة بالأجهزة متاحة من المكتبة الديناميكية. كما أن نوع الجهاز يجعل القالب متاحًا لمحددات قوالب الأجهزة المتوافقة.</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/user_symbolic_template_export_dialog.ui" line="36"/>
+        <source>Comment</source>
+        <translation>تعليق</translation>
+    </message>
+    <message>
+        <location filename="../DynamicModelEditor/Editor/user_symbolic_template_export_dialog.ui" line="43"/>
+        <source>Optional description of the symbolic template</source>
+        <translation>وصف اختياري للقالب الرمزي</translation>
+    </message>
+    <message>
+        <source>Export</source>
+        <translation>يصدّر</translation>
+    </message>
+    <message>
+        <source>Non-device</source>
+        <translation>غير جهاز</translation>
+    </message>
+    <message>
+        <source>This symbolic block has no physical-device boundary and will remain available from the dynamic library.</source>
+        <translation>لا يحتوي هذا الكتلة الرمزية على حدود جهاز مادي وسيظل متاحًا من المكتبة الديناميكية.</translation>
     </message>
 </context>
 <context>
@@ -16183,7 +16942,7 @@ You need to load or create a grid!</source>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="86"/>
-        <location filename="../Main/MainWindow.ui" line="11240"/>
+        <location filename="../Main/MainWindow.ui" line="11459"/>
         <source>Model</source>
         <translation>نموذج</translation>
     </message>
@@ -16330,8 +17089,8 @@ You need to load or create a grid!</source>
         <translation type="vanished">استخدم لون الكائنات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2897"/>
-        <location filename="../Main/MainWindow.ui" line="5192"/>
+        <location filename="../Main/MainWindow.ui" line="3112"/>
+        <location filename="../Main/MainWindow.ui" line="5410"/>
         <source>General settings</source>
         <translation>الإعدادات العامة</translation>
     </message>
@@ -16387,13 +17146,13 @@ You need to load or create a grid!</source>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="597"/>
-        <location filename="../Main/MainWindow.ui" line="927"/>
+        <location filename="../Main/MainWindow.ui" line="939"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time slider&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Move this time slider to select the appropriate time slot to view.&lt;/p&gt;&lt;p&gt;The first position sets the snapshot values, the rest attend to the time series values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;شريط تمرير الوقت&lt;/span&gt;&lt;/p&gt;&lt;p&gt;حرك شريط التمرير الزمني هذا لتحديد الفترة الزمنية المناسبة للعرض.&lt;/p&gt;&lt;p&gt;يقوم الموضع الأول بتعيين قيم اللقطة، بينما يحضر الباقي قيم السلاسل الزمنية.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="584"/>
-        <location filename="../Main/MainWindow.ui" line="943"/>
+        <location filename="../Main/MainWindow.ui" line="955"/>
         <source>Snapshot</source>
         <translation>لقطة</translation>
     </message>
@@ -16408,13 +17167,13 @@ You need to load or create a grid!</source>
     </message>
     <message>
         <location filename="../Main/MainWindow.ui" line="464"/>
-        <location filename="../Main/MainWindow.ui" line="1057"/>
-        <location filename="../Main/MainWindow.ui" line="1857"/>
-        <location filename="../Main/MainWindow.ui" line="10672"/>
-        <location filename="../Main/MainWindow.ui" line="10686"/>
-        <location filename="../Main/MainWindow.ui" line="10693"/>
-        <location filename="../Main/MainWindow.ui" line="10756"/>
-        <location filename="../Main/MainWindow.ui" line="10958"/>
+        <location filename="../Main/MainWindow.ui" line="1075"/>
+        <location filename="../Main/MainWindow.ui" line="1908"/>
+        <location filename="../Main/MainWindow.ui" line="10890"/>
+        <location filename="../Main/MainWindow.ui" line="10904"/>
+        <location filename="../Main/MainWindow.ui" line="10911"/>
+        <location filename="../Main/MainWindow.ui" line="10974"/>
+        <location filename="../Main/MainWindow.ui" line="11176"/>
         <source>...</source>
         <translation>...</translation>
     </message>
@@ -16463,132 +17222,132 @@ You need to load or create a grid!</source>
         <translation>مرشح ذكي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="845"/>
+        <location filename="../Main/MainWindow.ui" line="848"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Histogram&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the histogram analysis of the selected data structure&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;الرسم البياني&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل تحليل الرسم البياني لبنية البيانات المحددة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="892"/>
+        <location filename="../Main/MainWindow.ui" line="898"/>
         <source>Select the time series point to search</source>
         <translation>حدد نقطة السلسلة الزمنية للبحث</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="899"/>
+        <location filename="../Main/MainWindow.ui" line="905"/>
         <source>Search and navigate to the selected time series point</source>
         <translation>ابحث وانتقل إلى نقطة السلسلة الزمنية المحددة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="913"/>
+        <location filename="../Main/MainWindow.ui" line="922"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Snapshot&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Assign the values of the selected time step into the snapshot&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;لقطة&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتعيين قيم الخطوة الزمنية المحددة في اللقطة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="966"/>
+        <location filename="../Main/MainWindow.ui" line="978"/>
         <source>Add new object</source>
         <translation>إضافة كائن جديد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="980"/>
+        <location filename="../Main/MainWindow.ui" line="995"/>
         <source>Delete selection</source>
         <translation>حذف التحديد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1002"/>
+        <location filename="../Main/MainWindow.ui" line="1020"/>
         <source>Associations</source>
         <translation>الجمعيات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1112"/>
+        <location filename="../Main/MainWindow.ui" line="1130"/>
         <source>Time series</source>
         <translation>سلسلة زمنية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1170"/>
+        <location filename="../Main/MainWindow.ui" line="1188"/>
         <source>Magnitude with profile</source>
         <translation>الحجم مع الملف الشخصي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1177"/>
+        <location filename="../Main/MainWindow.ui" line="1195"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Create profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This will create all the object&apos;s profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;إنشاء ملفات التعريف&lt;/span&gt;&lt;/p&gt;&lt;p&gt;سيؤدي هذا إلى إنشاء جميع ملفات تعريف الكائن&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1191"/>
+        <location filename="../Main/MainWindow.ui" line="1212"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Delete profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This will delete all the profiles and leave the snapshot.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;حذف الملفات الشخصية&lt;/span&gt;&lt;/p&gt;&lt;p&gt;سيؤدي هذا إلى حذف جميع الملفات الشخصية وترك اللقطة.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1205"/>
+        <location filename="../Main/MainWindow.ui" line="1229"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Import profiles&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Import from data in CSV or Excel files&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;استيراد الملفات الشخصية&lt;/span&gt;&lt;/p&gt;&lt;p&gt;الاستيراد من البيانات الموجودة في ملفات CSV أو Excel&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1222"/>
+        <location filename="../Main/MainWindow.ui" line="1246"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Import profiles from grid models. &lt;/span&gt;&lt;/p&gt;&lt;p&gt;This is, load many individual grids in any of the supported VeraGrid formats and take the operational data from them, aplying them to all the profiles.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;استيراد ملفات التعريف من نماذج الشبكة.&lt;/span&gt;&lt;/p&gt;&lt;p&gt;وهذا يعني تحميل العديد من الشبكات الفردية بأي من تنسيقات VeraGrid المدعومة وأخذ البيانات التشغيلية منها وتطبيقها على جميع ملفات التعريف.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1239"/>
+        <location filename="../Main/MainWindow.ui" line="1263"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Time series  crop to the selected time interval&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;اقتصاص السلاسل الزمنية إلى الفاصل الزمني المحدد&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1256"/>
+        <location filename="../Main/MainWindow.ui" line="1280"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Time series crop to the clusteres time indices.&lt;/p&gt;&lt;p&gt;For that you need cluster simulation in memory&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;اقتصاص السلاسل الزمنية إلى المؤشرات الزمنية للمجموعات.&lt;/p&gt;&lt;p&gt;لذلك تحتاج إلى محاكاة الكتلة في الذاكرة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1286"/>
+        <location filename="../Main/MainWindow.ui" line="1310"/>
         <source>Plot the selected object&apos;s profile</source>
         <translation>رسم ملف تعريف الكائن المحدد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1337"/>
+        <location filename="../Main/MainWindow.ui" line="1364"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copy displayed profile&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;نسخ البيانات&lt;/span&gt;&lt;/p&gt;&lt;p&gt;انسخ الملف الشخصي المعروض&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1354"/>
+        <location filename="../Main/MainWindow.ui" line="1384"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Paste data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Paste clipboard into the displayed profile&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;لصق البيانات&lt;/span&gt;&lt;/p&gt;&lt;p&gt;لصق الحافظة في ملف التعريف المعروض&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1368"/>
+        <location filename="../Main/MainWindow.ui" line="1401"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy profile&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Copy the current profile into the profile selected by the drop-down selector&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;نسخ الملف الشخصي&lt;/span&gt;&lt;/p&gt;&lt;p&gt;انسخ ملف التعريف الحالي إلى ملف التعريف المحدد بواسطة محدد القائمة المنسدلة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1388"/>
+        <location filename="../Main/MainWindow.ui" line="1424"/>
         <source>Profile where to copy the current profile</source>
         <translation>الملف الشخصي حيث لنسخ الملف الشخصي الحالي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1408"/>
+        <location filename="../Main/MainWindow.ui" line="1444"/>
         <source>Add value to the profile</source>
         <translation>أضف قيمة إلى الملف الشخصي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1422"/>
+        <location filename="../Main/MainWindow.ui" line="1461"/>
         <source>Subtract value from the profile</source>
         <translation>اطرح القيمة من الملف الشخصي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1436"/>
+        <location filename="../Main/MainWindow.ui" line="1478"/>
         <source>Multiply the profile by a value</source>
         <translation>اضرب ملف التعريف بقيمة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1450"/>
+        <location filename="../Main/MainWindow.ui" line="1495"/>
         <source>Divide the profile by a value</source>
         <translation>قم بتقسيم ملف التعريف على قيمة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1464"/>
+        <location filename="../Main/MainWindow.ui" line="1512"/>
         <source>Set the value to all or to the selection</source>
         <translation>قم بتعيين القيمة على الكل أو على التحديد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11629"/>
+        <location filename="../Main/MainWindow.ui" line="11848"/>
         <source>Compiled arrays</source>
         <translation>المصفوفات المجمعة</translation>
     </message>
@@ -16613,101 +17372,101 @@ You need to load or create a grid!</source>
         <translation type="vanished">نسخ المصفوفة إلى الحافظة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1507"/>
+        <location filename="../Main/MainWindow.ui" line="1558"/>
         <source>Comments</source>
         <translation>تعليقات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1513"/>
+        <location filename="../Main/MainWindow.ui" line="1564"/>
         <source>Write here some comments about the grid</source>
         <translation>اكتب هنا بعض التعليقات حول الشبكة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1516"/>
+        <location filename="../Main/MainWindow.ui" line="1567"/>
         <source>Type here your comments about the model</source>
         <translation>اكتب هنا تعليقاتك حول النموذج</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1532"/>
-        <location filename="../Main/MainWindow.ui" line="1597"/>
-        <location filename="../Main/MainWindow.ui" line="12676"/>
+        <location filename="../Main/MainWindow.ui" line="1583"/>
+        <location filename="../Main/MainWindow.ui" line="1648"/>
+        <location filename="../Main/MainWindow.ui" line="12907"/>
         <source>Results</source>
         <translation>نتائج</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1653"/>
+        <location filename="../Main/MainWindow.ui" line="1704"/>
         <source>Saved results in this file</source>
         <translation>النتائج المحفوظة في هذا الملف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1709"/>
+        <location filename="../Main/MainWindow.ui" line="1760"/>
         <source>Tables</source>
         <translation>الجداول</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1805"/>
+        <location filename="../Main/MainWindow.ui" line="1856"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Subjects:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col, idx, val, colobj, idxobj&lt;/p&gt;&lt;p&gt;colobj and idxobj allow accessing the objects that may be represented at the index or the columns. With these you can access their internal properties for filtering.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Operators:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&amp;gt;, &amp;lt;, &amp;gt;=, &amp;lt;=, !=, =, like, notlike, starts, ends&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Examples:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;The columns should not be column1 or column2, the values should be &amp;gt; 5 and the index be like ab of mn&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&amp;gt; &lt;span style=&quot; font-style:italic;&quot;&gt;col != [column1, column2] and val &amp;gt; 5 or idx like [ab, mn]&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;Filter the table values that are between 0.5 and 20&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&amp;gt; &lt;span style=&quot; font-style:italic;&quot;&gt;val &amp;gt; 0.5 and val &amp;lt; 20.0&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;المواضيع:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;col، idx، val، colobj، idxobj&lt;/p&gt;&lt;p&gt;يسمح colobj وidxobj بالوصول إلى الكائنات التي قد يتم تمثيلها في الفهرس أو الأعمدة. مع هذه يمكنك الوصول إلى خصائصها الداخلية للتصفية.&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;المشغلين:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&gt;، &lt;، &gt;=، &lt;=، !=، =، مثل، ليس مثل، يبدأ، ينتهي&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;أمثلة:&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;يجب ألا تكون الأعمدة column1 أو column2، ويجب أن تكون القيم &gt; 5 ويكون الفهرس مثل ab من mn&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;col != [column1, column2] و val &gt; 5 أو idx مثل [ab, mn]&lt;/span&gt;&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;قم بتصفية قيم الجدول التي تتراوح بين 0.5 و20&lt;/span&gt;&lt;/p&gt;&lt;p&gt;-&gt;&lt;span style=&quot; font-style:italic;&quot;&gt;فال&gt; 0.5 و فال &lt;20.0&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1808"/>
+        <location filename="../Main/MainWindow.ui" line="1859"/>
         <source>Results smart query</source>
         <translation>نتائج الاستعلام الذكي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1827"/>
-        <location filename="../Main/MainWindow.ui" line="2130"/>
+        <location filename="../Main/MainWindow.ui" line="1878"/>
+        <location filename="../Main/MainWindow.ui" line="2307"/>
         <source>Smart search</source>
         <translation>بحث ذكي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1864"/>
+        <location filename="../Main/MainWindow.ui" line="1915"/>
         <source>Transpose the results</source>
         <translation>تبديل النتائج</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1878"/>
+        <location filename="../Main/MainWindow.ui" line="1929"/>
         <source>Results as cummulative density functions</source>
         <translation>النتائج كوظائف الكثافة التراكمية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1895"/>
+        <location filename="../Main/MainWindow.ui" line="1946"/>
         <source>Results as absolute values</source>
         <translation>النتائج كقيم مطلقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1912"/>
+        <location filename="../Main/MainWindow.ui" line="1963"/>
         <source>Stacked plot</source>
         <translation>مؤامرة مكدسة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1929"/>
+        <location filename="../Main/MainWindow.ui" line="1980"/>
         <source>Copy to data frame to clipboard</source>
         <translation>نسخ إلى إطار البيانات إلى الحافظة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1943"/>
+        <location filename="../Main/MainWindow.ui" line="1997"/>
         <source>Copy data in numpy format to clipboard</source>
         <translation>انسخ البيانات بتنسيق numpy إلى الحافظة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1957"/>
-        <location filename="../Main/MainWindow.ui" line="11132"/>
+        <location filename="../Main/MainWindow.ui" line="2014"/>
+        <location filename="../Main/MainWindow.ui" line="11350"/>
         <source>Export data</source>
         <translation>تصدير البيانات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1971"/>
+        <location filename="../Main/MainWindow.ui" line="2031"/>
         <source>Plot the data in a separated window</source>
         <translation>رسم البيانات في نافذة منفصلة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2057"/>
+        <location filename="../Main/MainWindow.ui" line="2234"/>
         <source>Dynamics</source>
         <translation>ديناميات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2111"/>
+        <location filename="../Main/MainWindow.ui" line="2288"/>
         <source>Type the search term</source>
         <translation>اكتب مصطلح البحث</translation>
     </message>
@@ -16716,7 +17475,7 @@ You need to load or create a grid!</source>
         <translation type="vanished">افتح محرر المؤامرة الديناميكية للمحاكاة المسبقة RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3083"/>
+        <location filename="../Main/MainWindow.ui" line="3298"/>
         <source>Name of the grid</source>
         <translation>اسم الشبكة</translation>
     </message>
@@ -16725,47 +17484,47 @@ You need to load or create a grid!</source>
         <translation type="vanished">فتح الواجهة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12514"/>
+        <location filename="../Main/MainWindow.ui" line="12745"/>
         <source>Add RMS event</source>
         <translation>إضافة حدث RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12517"/>
+        <location filename="../Main/MainWindow.ui" line="12748"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add RMS event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring RMS events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;إضافة حدث RMS&lt;/span&gt;&lt;/p&gt;&lt;p&gt;افتح محرر الأحداث الديناميكية مع تفضيل أحداث RMS&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12727"/>
+        <location filename="../Main/MainWindow.ui" line="12958"/>
         <source>Candidate investment generator</source>
         <translation>مولد الاستثمار المرشح</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12730"/>
+        <location filename="../Main/MainWindow.ui" line="12961"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Candidate investment generator&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Generate candidate reinforcements (new lines and upgrades) for N-1 violations via LODF/PTDF screening&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12790"/>
+        <location filename="../Main/MainWindow.ui" line="13021"/>
         <source>AI Chat</source>
         <translation>الدردشة بالذكاء الاصطناعي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12823"/>
+        <location filename="../Main/MainWindow.ui" line="13054"/>
         <source>Add EMT event</source>
         <translation>إضافة حدث EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12826"/>
+        <location filename="../Main/MainWindow.ui" line="13057"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add EMT event&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Open the Dynamic events editor preferring EMT events&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;إضافة حدث EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;افتح محرر الأحداث الديناميكية مع تفضيل أحداث EMT&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12865"/>
+        <location filename="../Main/MainWindow.ui" line="13096"/>
         <source>Dynamic models editor</source>
         <translation>محرر النماذج الديناميكية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12886"/>
+        <location filename="../Main/MainWindow.ui" line="13117"/>
         <source>Community chat</source>
         <translation>دردشة المجتمع</translation>
     </message>
@@ -16782,229 +17541,229 @@ You need to load or create a grid!</source>
         <translation type="vanished">مؤامرات EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2160"/>
+        <location filename="../Main/MainWindow.ui" line="2337"/>
         <source>Add new plot</source>
         <translation>إضافة مؤامرة جديدة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2174"/>
+        <location filename="../Main/MainWindow.ui" line="2354"/>
         <source>Remove selected plot</source>
         <translation>إزالة قطعة الأرض المحددة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2188"/>
+        <location filename="../Main/MainWindow.ui" line="2371"/>
         <source>Display selected plot</source>
         <translation>عرض المؤامرة المحددة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2233"/>
+        <location filename="../Main/MainWindow.ui" line="2419"/>
         <source>Drag and drop the Var to the desired plot. Double click to plot directly.</source>
         <translation>قم بسحب وإسقاط Var إلى المؤامرة المطلوبة. انقر مرتين للرسم مباشرة.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2304"/>
+        <location filename="../Main/MainWindow.ui" line="2501"/>
         <source>Logs</source>
         <translation>سجلات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2347"/>
+        <location filename="../Main/MainWindow.ui" line="2544"/>
         <source>Save the logs to a file</source>
         <translation>احفظ السجلات في ملف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2376"/>
+        <location filename="../Main/MainWindow.ui" line="2576"/>
         <source>Report</source>
         <translation>تقرير</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2401"/>
+        <location filename="../Main/MainWindow.ui" line="2601"/>
         <source>Scripting</source>
         <translation>البرمجة النصية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2486"/>
+        <location filename="../Main/MainWindow.ui" line="2686"/>
         <source>New script, will delete the existing code.</source>
         <translation>البرنامج النصي الجديد، سوف يحذف الكود الموجود.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2500"/>
+        <location filename="../Main/MainWindow.ui" line="2703"/>
         <source>Save the current source code</source>
         <translation>احفظ كود المصدر الحالي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2521"/>
+        <location filename="../Main/MainWindow.ui" line="2727"/>
         <source>Name of the source code file</source>
         <translation>اسم ملف التعليمات البرمجية المصدر</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2535"/>
+        <location filename="../Main/MainWindow.ui" line="2741"/>
         <source>Run the source code in the console</source>
         <translation>قم بتشغيل التعليمات البرمجية المصدر في وحدة التحكم</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2601"/>
+        <location filename="../Main/MainWindow.ui" line="2810"/>
         <source>Python console</source>
         <translation>وحدة تحكم بايثون</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2688"/>
+        <location filename="../Main/MainWindow.ui" line="2900"/>
         <source>Clear the console</source>
         <translation>امسح وحدة التحكم</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2716"/>
+        <location filename="../Main/MainWindow.ui" line="2931"/>
         <source>Source code</source>
         <translation>كود المصدر</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2758"/>
+        <location filename="../Main/MainWindow.ui" line="2973"/>
         <source>Settings</source>
         <translation>إعدادات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3097"/>
+        <location filename="../Main/MainWindow.ui" line="3312"/>
         <source>Frequency</source>
         <translation>تكرار</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2987"/>
+        <location filename="../Main/MainWindow.ui" line="3202"/>
         <source>Snapshot time</source>
         <translation>وقت اللقطة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3044"/>
+        <location filename="../Main/MainWindow.ui" line="3259"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;System frequency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This only has an effect in the program when computing lines&apos; per-unit impedance from ohm values.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تردد النظام&lt;/span&gt;&lt;/p&gt;&lt;p&gt;وهذا له تأثير فقط في البرنامج عند حساب مقاومة الخطوط لكل وحدة من قيم الأوم.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3047"/>
+        <location filename="../Main/MainWindow.ui" line="3262"/>
         <source> Hz</source>
         <translation>Hz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3015"/>
+        <location filename="../Main/MainWindow.ui" line="3230"/>
         <source>Base power</source>
         <translation>القوة الأساسية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3080"/>
+        <location filename="../Main/MainWindow.ui" line="3295"/>
         <source>Name of the grid model</source>
         <translation>اسم نموذج الشبكة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3001"/>
+        <location filename="../Main/MainWindow.ui" line="3216"/>
         <source>Grid name</source>
         <translation>اسم الشبكة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3022"/>
+        <location filename="../Main/MainWindow.ui" line="3237"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Base power&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Despite all the bibliography, changing this number to anything other than 100 MVA, might change the meaning of what sensible per-unit voltage are.&lt;/p&gt;&lt;p&gt;So, don&apos;t touch it. To have power in kW, use the option at the loads, geneerators, etc.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;القوة الأساسية&lt;/span&gt;&lt;/p&gt;&lt;p&gt;على الرغم من كل المراجع، فإن تغيير هذا الرقم إلى أي شيء آخر غير 100 MVA، قد يغير معنى الجهد المعقول لكل وحدة.&lt;/p&gt;&lt;p&gt;لذا، لا تلمسها. للحصول على الطاقة في kW، استخدم الخيار عند الأحمال والمولدات وما إلى ذلك.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3025"/>
+        <location filename="../Main/MainWindow.ui" line="3240"/>
         <source> MVA</source>
         <translation>MVA</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3131"/>
+        <location filename="../Main/MainWindow.ui" line="3346"/>
         <source>Engine to be used when available</source>
         <translation>المحرك الذي سيتم استخدامه عند توفره</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3066"/>
+        <location filename="../Main/MainWindow.ui" line="3281"/>
         <source>Engine</source>
         <translation>محرك</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3090"/>
+        <location filename="../Main/MainWindow.ui" line="3305"/>
         <source>Language</source>
         <translation>لغة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3073"/>
+        <location filename="../Main/MainWindow.ui" line="3288"/>
         <source>Dark mode</source>
         <translation>الوضع المظلم</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3160"/>
+        <location filename="../Main/MainWindow.ui" line="3375"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Settings for state estimation.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;إعدادات تقدير الحالة.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3197"/>
-        <location filename="../Main/MainWindow.ui" line="3207"/>
+        <location filename="../Main/MainWindow.ui" line="3412"/>
+        <location filename="../Main/MainWindow.ui" line="3422"/>
         <source>Power flow settings</source>
         <translation>إعدادات تدفق الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3204"/>
+        <location filename="../Main/MainWindow.ui" line="3419"/>
         <source>Pf</source>
         <translation>الجبهة الوطنية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3280"/>
+        <location filename="../Main/MainWindow.ui" line="3495"/>
         <source>Power flow</source>
         <translation>تدفق الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3420"/>
+        <location filename="../Main/MainWindow.ui" line="3635"/>
         <source>PTDF / LODF</source>
         <translation>بتف / لودف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3492"/>
+        <location filename="../Main/MainWindow.ui" line="3707"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Theoretically PTDF and LODF values should be in the range (-1, 1)&lt;br/&gt;However, this is not true in general for any grid due to the existence of antennas.&lt;br/&gt;With this option the values are truncated to the range (-1, 1)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;نظريًا، يجب أن تكون قيم PTDF وLODF في النطاق (-1، 1)&lt;br/&gt;إلا أن هذا لا ينطبق بشكل عام على أي شبكة بسبب وجود الهوائيات.&lt;br/&gt;باستخدام هذا الخيار، يتم اقتطاع القيم إلى النطاق (-1، 1)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3495"/>
+        <location filename="../Main/MainWindow.ui" line="3710"/>
         <source>Correct nonsense values</source>
         <translation>تصحيح القيم الهراء</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3505"/>
+        <location filename="../Main/MainWindow.ui" line="3720"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;With this option, the PTDF is computed such that the slack effects are distributed&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;باستخدام هذا الخيار، يتم حساب PTDF بحيث يتم توزيع تأثيرات الركود&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3508"/>
-        <location filename="../Main/MainWindow.ui" line="3750"/>
+        <location filename="../Main/MainWindow.ui" line="3723"/>
+        <location filename="../Main/MainWindow.ui" line="3968"/>
         <source>Distributed slack</source>
         <translation>الركود الموزع</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3518"/>
+        <location filename="../Main/MainWindow.ui" line="3733"/>
         <source>Threshold under which sensitivities are ignored when the PTDF is converted to sparse</source>
         <translation>العتبة التي يتم بموجبها تجاهل الحساسيات عندما يتم تحويل PTDF إلى متفرق</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3537"/>
+        <location filename="../Main/MainWindow.ui" line="3752"/>
         <source>LODF threshold</source>
         <translation>عتبة LODF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3581"/>
+        <location filename="../Main/MainWindow.ui" line="3796"/>
         <source>Threshold under which sensitivities are ignored when the LODF is converted to sparse</source>
         <translation>العتبة التي يتم بموجبها تجاهل الحساسيات عندما يتم تحويل LODF إلى متفرق</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3600"/>
+        <location filename="../Main/MainWindow.ui" line="3815"/>
         <source>PTDF threshold</source>
         <translation>عتبة PTDF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3639"/>
+        <location filename="../Main/MainWindow.ui" line="3854"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Maximum numberof iterations to use.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;Tipical values: &lt;/p&gt;&lt;p&gt;Newton Raphson: 5&lt;/p&gt;&lt;p&gt;Levenberg-Marquards: 20&lt;/p&gt;&lt;p&gt;Fast decoupled: 10&lt;/p&gt;&lt;p&gt;Others: 20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;الحد الأقصى لعدد التكرارات للاستخدام.&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;القيم النموذجية:&lt;/p&gt;&lt;p&gt;نيوتن رافسون: 5&lt;/p&gt;&lt;p&gt;ليفنبرج-ماركاردز: 20&lt;/p&gt;&lt;p&gt;فصل سريع: 10&lt;/p&gt;&lt;p&gt;أخرى: 20&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3642"/>
+        <location filename="../Main/MainWindow.ui" line="3857"/>
         <source> iterations</source>
         <translation>التكرارات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3664"/>
+        <location filename="../Main/MainWindow.ui" line="3879"/>
         <source>Find the tolerance that best represents the load values for power flow</source>
         <translation>ابحث عن التسامح الذي يمثل قيم الحمل لتدفق الطاقة بشكل أفضل</translation>
     </message>
@@ -17013,479 +17772,479 @@ You need to load or create a grid!</source>
         <translation type="vanished">يجد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3691"/>
+        <location filename="../Main/MainWindow.ui" line="3909"/>
         <source>Max. iterations</source>
         <translation>الأعلى. التكرارات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3707"/>
+        <location filename="../Main/MainWindow.ui" line="3925"/>
         <source>General switch for generators remote voltage control</source>
         <translation>مفتاح عام للمولدات للتحكم في الجهد عن بعد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3710"/>
+        <location filename="../Main/MainWindow.ui" line="3928"/>
         <source>Control remote voltage</source>
         <translation>التحكم في الجهد عن بعد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3717"/>
+        <location filename="../Main/MainWindow.ui" line="3935"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If the selected method does not converge, try a list of methods that may help&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;إذا لم تتقارب الطريقة المحددة، فجرب قائمة الطرق التي قد تساعد&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3720"/>
+        <location filename="../Main/MainWindow.ui" line="3938"/>
         <source>Retry with other methods</source>
         <translation>أعد المحاولة بطرق أخرى</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3730"/>
+        <location filename="../Main/MainWindow.ui" line="3948"/>
         <source>General switch for branches tap module control</source>
         <translation>مفتاح عام للفروع، اضغط على وحدة التحكم</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3733"/>
+        <location filename="../Main/MainWindow.ui" line="3951"/>
         <source>Control tap module</source>
         <translation>وحدة التحكم في الصنبور</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3740"/>
+        <location filename="../Main/MainWindow.ui" line="3958"/>
         <source>Apply impedance tolerances</source>
         <translation>تطبيق التحمل مقاومة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3747"/>
+        <location filename="../Main/MainWindow.ui" line="3965"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If active, the slack power is distributed among the generators according to their installed power &amp;quot;Snom&amp;quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;في حالة تفعيلها يتم توزيع الطاقة الراكدة بين المولدات حسب الطاقة المركبة لها &quot;سنوم&quot;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3757"/>
+        <location filename="../Main/MainWindow.ui" line="3975"/>
         <source>If checked, the power flow solution is initialized with a linear (so called DC) power flow first</source>
         <translation>في حالة تحديده، تتم تهيئة حل تدفق الطاقة بتدفق طاقة خطي (يسمى DC) أولاً</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3760"/>
+        <location filename="../Main/MainWindow.ui" line="3978"/>
         <source>Initialize angles</source>
         <translation>تهيئة الزوايا</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3767"/>
+        <location filename="../Main/MainWindow.ui" line="3985"/>
         <source>If active, the islands of a single node are ignored.</source>
         <translation>إذا كانت نشطة، فسيتم تجاهل جزر العقدة الواحدة.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3770"/>
+        <location filename="../Main/MainWindow.ui" line="3988"/>
         <source>Ignore single node islands</source>
         <translation>تجاهل جزر العقدة الواحدة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3780"/>
+        <location filename="../Main/MainWindow.ui" line="3998"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If active, the Vm0 and Va0 properties of the bus objects are used to initialize the power flow simulation.&lt;/p&gt;&lt;p&gt;If you need this it is a sign of grid ill conditioning by something else like incorrect impedances of too much loading, specially reactive power that cannot be transported.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;إذا كانت نشطة، يتم استخدام خصائص Vm0 وVa0 لكائنات الناقل لتهيئة محاكاة تدفق الطاقة.&lt;/p&gt;&lt;p&gt;إذا كنت بحاجة إلى ذلك، فهذه علامة على سوء تكييف الشبكة بسبب شيء آخر مثل الممانعات غير الصحيحة للتحميل الزائد، وخاصة الطاقة التفاعلية التي لا يمكن نقلها.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3783"/>
+        <location filename="../Main/MainWindow.ui" line="4001"/>
         <source>Use voltage guess</source>
         <translation>استخدام تخمين الجهد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3790"/>
-        <location filename="../Main/MainWindow.ui" line="5276"/>
+        <location filename="../Main/MainWindow.ui" line="4008"/>
+        <location filename="../Main/MainWindow.ui" line="5494"/>
         <source>Add a results report in the logs</source>
         <translation>إضافة تقرير النتائج في السجلات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3793"/>
-        <location filename="../Main/MainWindow.ui" line="5279"/>
+        <location filename="../Main/MainWindow.ui" line="4011"/>
+        <location filename="../Main/MainWindow.ui" line="5497"/>
         <source>Add report</source>
         <translation>إضافة تقرير</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3800"/>
+        <location filename="../Main/MainWindow.ui" line="4018"/>
         <source>General switch for reactive power limits control</source>
         <translation>مفتاح عام للتحكم في حدود الطاقة التفاعلية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3803"/>
-        <location filename="../Main/MainWindow.ui" line="5176"/>
+        <location filename="../Main/MainWindow.ui" line="4021"/>
+        <location filename="../Main/MainWindow.ui" line="5394"/>
         <source>Control Q limits</source>
         <translation>التحكم في حدود Q</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3810"/>
+        <location filename="../Main/MainWindow.ui" line="4028"/>
         <source>General switch for branches tap phase control</source>
         <translation>مفتاح عام للتحكم في مرحلة الحنفية للفروع</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3813"/>
+        <location filename="../Main/MainWindow.ui" line="4031"/>
         <source>Control tap phase</source>
         <translation>التحكم في مرحلة الصنبور</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3820"/>
+        <location filename="../Main/MainWindow.ui" line="4038"/>
         <source>If checked, the controls are adjusted to their closest tap</source>
         <translation>إذا تم تحديده، فسيتم ضبط عناصر التحكم على أقرب نقرة لها</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3823"/>
+        <location filename="../Main/MainWindow.ui" line="4041"/>
         <source>Orthogonalize controls</source>
         <translation>تعامد الضوابط</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3830"/>
+        <location filename="../Main/MainWindow.ui" line="4048"/>
         <source>Correct the branches resistance using the temperature</source>
         <translation>تصحيح مقاومة الفروع باستخدام درجة الحرارة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3833"/>
+        <location filename="../Main/MainWindow.ui" line="4051"/>
         <source>Apply temperature correction</source>
         <translation>تطبيق تصحيح درجة الحرارة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3843"/>
-        <location filename="../Main/MainWindow.ui" line="5135"/>
+        <location filename="../Main/MainWindow.ui" line="4061"/>
+        <location filename="../Main/MainWindow.ui" line="5353"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor that multiplies each increment solution. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;العامل الذي يضاعف كل حل الزيادة.&lt;/p&gt;&lt;p&gt;في الممارسة العملية، يتم استخدام هذا لإبطاء الحلول المزعجة.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3846"/>
-        <location filename="../Main/MainWindow.ui" line="3895"/>
-        <location filename="../Main/MainWindow.ui" line="3948"/>
+        <location filename="../Main/MainWindow.ui" line="4064"/>
+        <location filename="../Main/MainWindow.ui" line="4113"/>
+        <location filename="../Main/MainWindow.ui" line="4166"/>
         <source> p.u.</source>
         <translation>بو.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3868"/>
+        <location filename="../Main/MainWindow.ui" line="4086"/>
         <source>Level of console information. 0: None, 1: some information, 2: all the information</source>
         <translation>مستوى معلومات وحدة التحكم. 0: لا شيء، 1: بعض المعلومات، 2: جميع المعلومات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3878"/>
-        <location filename="../Main/MainWindow.ui" line="4420"/>
-        <location filename="../Main/MainWindow.ui" line="8655"/>
+        <location filename="../Main/MainWindow.ui" line="4096"/>
+        <location filename="../Main/MainWindow.ui" line="4638"/>
+        <location filename="../Main/MainWindow.ui" line="8873"/>
         <source>Solver</source>
         <translation>حلالا</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3885"/>
-        <location filename="../Main/MainWindow.ui" line="5160"/>
+        <location filename="../Main/MainWindow.ui" line="4103"/>
+        <location filename="../Main/MainWindow.ui" line="5378"/>
         <source>Trust radius</source>
         <translation>دائرة نصف قطرها الثقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3892"/>
-        <location filename="../Main/MainWindow.ui" line="4548"/>
-        <location filename="../Main/MainWindow.ui" line="5094"/>
-        <location filename="../Main/MainWindow.ui" line="8134"/>
-        <location filename="../Main/MainWindow.ui" line="8558"/>
+        <location filename="../Main/MainWindow.ui" line="4110"/>
+        <location filename="../Main/MainWindow.ui" line="4766"/>
+        <location filename="../Main/MainWindow.ui" line="5312"/>
+        <location filename="../Main/MainWindow.ui" line="8352"/>
+        <location filename="../Main/MainWindow.ui" line="8776"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Error tolerance of the method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;التسامح مع الخطأ في الطريقة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3898"/>
-        <location filename="../Main/MainWindow.ui" line="3951"/>
-        <location filename="../Main/MainWindow.ui" line="4551"/>
-        <location filename="../Main/MainWindow.ui" line="5097"/>
-        <location filename="../Main/MainWindow.ui" line="5898"/>
-        <location filename="../Main/MainWindow.ui" line="8137"/>
-        <location filename="../Main/MainWindow.ui" line="8561"/>
-        <location filename="../Main/MainWindow.ui" line="10093"/>
-        <location filename="../Main/MainWindow.ui" line="10355"/>
+        <location filename="../Main/MainWindow.ui" line="4116"/>
+        <location filename="../Main/MainWindow.ui" line="4169"/>
+        <location filename="../Main/MainWindow.ui" line="4769"/>
+        <location filename="../Main/MainWindow.ui" line="5315"/>
+        <location filename="../Main/MainWindow.ui" line="6116"/>
+        <location filename="../Main/MainWindow.ui" line="8355"/>
+        <location filename="../Main/MainWindow.ui" line="8779"/>
+        <location filename="../Main/MainWindow.ui" line="10311"/>
+        <location filename="../Main/MainWindow.ui" line="10573"/>
         <source>1e-</source>
         <translation>1ه-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3924"/>
+        <location filename="../Main/MainWindow.ui" line="4142"/>
         <source>Verbosity</source>
         <translation>الإسهاب</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3931"/>
-        <location filename="../Main/MainWindow.ui" line="4528"/>
-        <location filename="../Main/MainWindow.ui" line="5081"/>
-        <location filename="../Main/MainWindow.ui" line="8214"/>
-        <location filename="../Main/MainWindow.ui" line="8597"/>
+        <location filename="../Main/MainWindow.ui" line="4149"/>
+        <location filename="../Main/MainWindow.ui" line="4746"/>
+        <location filename="../Main/MainWindow.ui" line="5299"/>
+        <location filename="../Main/MainWindow.ui" line="8432"/>
+        <location filename="../Main/MainWindow.ui" line="8815"/>
         <source>Tolerance</source>
         <translation>تسامح</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3938"/>
+        <location filename="../Main/MainWindow.ui" line="4156"/>
         <source>Controls apply after</source>
         <translation>تنطبق الضوابط بعد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3945"/>
+        <location filename="../Main/MainWindow.ui" line="4163"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;VeraGrid does not have an &amp;quot;outer loop&amp;quot;&lt;br/&gt;Instead, in iterative numerical methods (Newton-Raphson, Levenberg-Marquardt, Powell Dog Leg) the controls apply after a certain error threshold has been reached.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;VeraGrid لا يحتوي على &quot;حلقة خارجية&quot;&lt;br/&gt;بدلاً من ذلك، في الطرق العددية التكرارية (نيوتن-رافسون، ليفينبيرج-ماركوارت، باول دوج ليج) يتم تطبيق الضوابط بعد الوصول إلى حد خطأ معين.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3971"/>
+        <location filename="../Main/MainWindow.ui" line="4189"/>
         <source>Continuation power flow settings</source>
         <translation>استمرار إعدادات تدفق الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3978"/>
+        <location filename="../Main/MainWindow.ui" line="4196"/>
         <source>Cpf</source>
         <translation>CPF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3981"/>
+        <location filename="../Main/MainWindow.ui" line="4199"/>
         <source>Continuation power flow related settings</source>
         <translation>استمرار الإعدادات المتعلقة بتدفق الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4012"/>
+        <location filename="../Main/MainWindow.ui" line="4230"/>
         <source>Stop at</source>
         <translation>توقف عند</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4019"/>
+        <location filename="../Main/MainWindow.ui" line="4237"/>
         <source>Refer to the NTC areas (Linear tab)</source>
         <translation>الرجوع إلى مناطق NTC (علامة التبويب الخطية)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4099"/>
+        <location filename="../Main/MainWindow.ui" line="4317"/>
         <source>Now</source>
         <translation>الآن</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4106"/>
+        <location filename="../Main/MainWindow.ui" line="4324"/>
         <source>Use departure and target points from time series</source>
         <translation>استخدم نقاط المغادرة والهدف من السلاسل الزمنية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4116"/>
+        <location filename="../Main/MainWindow.ui" line="4334"/>
         <source>Available transfer capacity</source>
         <translation>سعة النقل المتاحة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4130"/>
+        <location filename="../Main/MainWindow.ui" line="4348"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Lambda factor&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;عامل لامدا&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4137"/>
-        <location filename="../Main/MainWindow.ui" line="4333"/>
+        <location filename="../Main/MainWindow.ui" line="4355"/>
+        <location filename="../Main/MainWindow.ui" line="4551"/>
         <source>Max. Iterations</source>
         <translation>الأعلى. التكرارات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4144"/>
+        <location filename="../Main/MainWindow.ui" line="4362"/>
         <source>Target</source>
         <translation>هدف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4246"/>
-        <location filename="../Main/MainWindow.ui" line="11467"/>
+        <location filename="../Main/MainWindow.ui" line="4464"/>
+        <location filename="../Main/MainWindow.ui" line="11686"/>
         <source>Continuation power flow</source>
         <translation>استمرار تدفق الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4264"/>
+        <location filename="../Main/MainWindow.ui" line="4482"/>
         <source>Simulation mode</source>
         <translation>وضع المحاكاة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4271"/>
+        <location filename="../Main/MainWindow.ui" line="4489"/>
         <source>Increase system loading</source>
         <translation>زيادة تحميل النظام</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4315"/>
+        <location filename="../Main/MainWindow.ui" line="4533"/>
         <source>SE</source>
         <translation>SE</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4343"/>
+        <location filename="../Main/MainWindow.ui" line="4561"/>
         <source>Observability analysis</source>
         <translation>تحليل إمكانية الملاحظة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4413"/>
+        <location filename="../Main/MainWindow.ui" line="4631"/>
         <source>Fixed slack</source>
         <translation>الركود الثابت</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4515"/>
-        <location filename="../Main/MainWindow.ui" line="12532"/>
+        <location filename="../Main/MainWindow.ui" line="4733"/>
+        <location filename="../Main/MainWindow.ui" line="12763"/>
         <source>State estimation</source>
         <translation>تقدير الدولة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4567"/>
+        <location filename="../Main/MainWindow.ui" line="4785"/>
         <source>Prefer correct</source>
         <translation>تفضل الصحيح</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4574"/>
+        <location filename="../Main/MainWindow.ui" line="4792"/>
         <source>Add pseudo measurements</source>
         <translation>إضافة قياسات زائفة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4581"/>
+        <location filename="../Main/MainWindow.ui" line="4799"/>
         <source>Measurements profiling</source>
         <translation>قياسات التنميط</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4605"/>
-        <location filename="../Main/MainWindow.ui" line="4615"/>
+        <location filename="../Main/MainWindow.ui" line="4823"/>
+        <location filename="../Main/MainWindow.ui" line="4833"/>
         <source>Optimal power flow settings</source>
         <translation>إعدادات تدفق الطاقة الأمثل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4612"/>
+        <location filename="../Main/MainWindow.ui" line="4830"/>
         <source>Opf</source>
         <translation>مقابل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4627"/>
+        <location filename="../Main/MainWindow.ui" line="4845"/>
         <source>Linear settings</source>
         <translation>الإعدادات الخطية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4763"/>
+        <location filename="../Main/MainWindow.ui" line="4981"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choose the time grouping to possibly shorten the solution time.&lt;/p&gt;&lt;p&gt;This splits the time series by week, month, etc. and the subproblems are solved sequentially.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;اختر التجميع الزمني لتقصير وقت الحل.&lt;/p&gt;&lt;p&gt;يؤدي هذا إلى تقسيم السلسلة الزمنية حسب الأسبوع والشهر وما إلى ذلك ويتم حل المشكلات الفرعية بالتسلسل.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4797"/>
+        <location filename="../Main/MainWindow.ui" line="5015"/>
         <source>Consider per-area generation spinning reserve</source>
         <translation>ضع في اعتبارك احتياطي الغزل لكل منطقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4800"/>
+        <location filename="../Main/MainWindow.ui" line="5018"/>
         <source>Spinning reserve</source>
         <translation>احتياطي الغزل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4912"/>
+        <location filename="../Main/MainWindow.ui" line="5130"/>
         <source>Instead of using the generation, loads cost for dispatching, use the GLSK (Generation, Load Shift Keys)</source>
         <translation>بدلاً من استخدام التوليد، وتكلفة التحميل للإرسال، استخدم GLSK (التوليد، تحميل مفاتيح التحول)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4915"/>
+        <location filename="../Main/MainWindow.ui" line="5133"/>
         <source>Use GSLK as costs</source>
         <translation>استخدم GSLK كتكاليف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4678"/>
+        <location filename="../Main/MainWindow.ui" line="4896"/>
         <source>MIP framework</source>
         <translation>إطار عمل MIP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4896"/>
+        <location filename="../Main/MainWindow.ui" line="5114"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;When checked, the generation costs will use the quadratic coefficients cost, which will trigger a more complex formulation to approximate the quadratic thermal generation curve. Otherwise a linear model is used.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;عند التحديد، ستستخدم تكاليف التوليد معاملات التكلفة التربيعية، مما يؤدي إلى تفعيل صياغة أكثر تعقيدًا لتقريب منحنى التوليد الحراري التربيعي. وإلا فسيُستخدم نموذج خطي.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4899"/>
+        <location filename="../Main/MainWindow.ui" line="5117"/>
         <source>Use quadratic costs</source>
         <translation>استخدام التكاليف التربيعية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4724"/>
+        <location filename="../Main/MainWindow.ui" line="4942"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Choose the zonal grouping.&lt;br/&gt;When All (Copper plate) is selected, the branch restrictions are ignored&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;اختر التجمع المناطقي.&lt;br/&gt;عند تحديد الكل (لوحة نحاسية)، يتم تجاهل قيود الفروع&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4737"/>
+        <location filename="../Main/MainWindow.ui" line="4955"/>
         <source>Choose the external mixed integer framework</source>
         <translation>اختر الإطار الصحيح المختلط الخارجي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4704"/>
-        <location filename="../Main/MainWindow.ui" line="5968"/>
+        <location filename="../Main/MainWindow.ui" line="4922"/>
+        <location filename="../Main/MainWindow.ui" line="6186"/>
         <source>Time grouping</source>
         <translation>تجميع الوقت</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4813"/>
+        <location filename="../Main/MainWindow.ui" line="5031"/>
         <source>Consider generation minimum up/down time</source>
         <translation>ضع في اعتبارك الحد الأدنى من وقت التوليد لأعلى/لأسفل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4816"/>
+        <location filename="../Main/MainWindow.ui" line="5034"/>
         <source>Consider min up/down time</source>
         <translation>النظر في الحد الأدنى من الوقت لأعلى / لأسفل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4928"/>
+        <location filename="../Main/MainWindow.ui" line="5146"/>
         <source>When checked, the branch losses will be aproximated by a factor r * rate / (V^2)</source>
         <translation>عند تحديده، سيتم تقريب خسائر الفروع بعامل r * Rate / (V^2)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4931"/>
+        <location filename="../Main/MainWindow.ui" line="5149"/>
         <source>Approximate losses</source>
         <translation>خسائر تقريبية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4652"/>
+        <location filename="../Main/MainWindow.ui" line="4870"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Select how the generation dispatch should behave&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;حدد الطريقة التي يجب أن يتصرف بها إرسال الجيل&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4883"/>
+        <location filename="../Main/MainWindow.ui" line="5101"/>
         <source>Contingency tolerance</source>
         <translation>التسامح في حالات الطوارئ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4845"/>
+        <location filename="../Main/MainWindow.ui" line="5063"/>
         <source>LODF matrix tolerance choosing contingencies</source>
         <translation>LODF مصفوفة التسامح اختيار الحالات الطارئة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4829"/>
+        <location filename="../Main/MainWindow.ui" line="5047"/>
         <source>Consider the contingencies when dispatching</source>
         <translation>النظر في الحالات الطارئة عند الإرسال</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4832"/>
+        <location filename="../Main/MainWindow.ui" line="5050"/>
         <source>Compute contingencies</source>
         <translation>حساب الطوارئ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4960"/>
+        <location filename="../Main/MainWindow.ui" line="5178"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The program will save the MIP formulation and be displayed in the text tab of the results&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;سيقوم البرنامج بحفظ صيغة MIP وسيتم عرضها في علامة تبويب النص الخاصة بالنتائج&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4963"/>
+        <location filename="../Main/MainWindow.ui" line="5181"/>
         <source>Report MIP formulation</source>
         <translation>تقرير صياغة MIP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4944"/>
+        <location filename="../Main/MainWindow.ui" line="5162"/>
         <source>Fix infeasible problems and rey with the relaxed problem. Applies to OPF and NTC</source>
         <translation>أصلح المشاكل غير الممكنة وتخلص من المشكلة المريحة. ينطبق على OPF وNTC</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4947"/>
+        <location filename="../Main/MainWindow.ui" line="5165"/>
         <source>Fix infeasibilities and retry</source>
         <translation>إصلاح عدم الجدوى وإعادة المحاولة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4867"/>
+        <location filename="../Main/MainWindow.ui" line="5085"/>
         <source>Consider generation ramps</source>
         <translation>النظر في سلالم الجيل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4870"/>
+        <location filename="../Main/MainWindow.ui" line="5088"/>
         <source>Consider ramps</source>
         <translation>خذ بعين الاعتبار المنحدرات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4665"/>
-        <location filename="../Main/MainWindow.ui" line="6093"/>
+        <location filename="../Main/MainWindow.ui" line="4883"/>
+        <location filename="../Main/MainWindow.ui" line="6311"/>
         <source>Dispatch mode</source>
         <translation>وضع الإرسال</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4691"/>
+        <location filename="../Main/MainWindow.ui" line="4909"/>
         <source>Choose the external mixed integer programming solver</source>
         <translation>اختر حل برمجة الأعداد الصحيحة المختلطة الخارجية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4639"/>
-        <location filename="../Main/MainWindow.ui" line="6080"/>
+        <location filename="../Main/MainWindow.ui" line="4857"/>
+        <location filename="../Main/MainWindow.ui" line="6298"/>
         <source>Zone grouping</source>
         <translation>تجميع المنطقة</translation>
     </message>
@@ -17495,169 +18254,169 @@ You need to load or create a grid!</source>
         <translation>شجرة المخططات والفئات المتاحة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="1157"/>
+        <location filename="../Main/MainWindow.ui" line="1175"/>
         <source>Scenario selection</source>
         <translation>اختيار السيناريو</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3614"/>
+        <location filename="../Main/MainWindow.ui" line="3829"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, the PTDF will be computed using the Jacobian matricex instead of the Susceptance matrices, hence taking into account the initial voltage&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;إذا تم تحديد هذا الخيار، فسيتم حساب PTDF باستخدام مصفوفة جاكوبي بدلاً من مصفوفات التوصيلية، وبالتالي أخذ الجهد الأولي في الاعتبار&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="3617"/>
+        <location filename="../Main/MainWindow.ui" line="3832"/>
         <source>Use Jacobian based PTDF</source>
         <translation>استخدام PTDF المستند إلى جاكوبي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="4982"/>
+        <location filename="../Main/MainWindow.ui" line="5200"/>
         <source>Nonlinear settings</source>
         <translation>الإعدادات غير الخطية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5007"/>
+        <location filename="../Main/MainWindow.ui" line="5225"/>
         <source>Interior point solver maximum number of iterations</source>
         <translation>الحد الأقصى لعدد حلالا النقاط الداخلية من التكرارات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5010"/>
+        <location filename="../Main/MainWindow.ui" line="5228"/>
         <source>Iterations</source>
         <translation>التكرارات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5023"/>
+        <location filename="../Main/MainWindow.ui" line="5241"/>
         <source>Initialize the interior point OPF with the power flow solution</source>
         <translation>قم بتهيئة النقطة الداخلية OPF باستخدام حل تدفق الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5026"/>
+        <location filename="../Main/MainWindow.ui" line="5244"/>
         <source>Initialize with power flow</source>
         <translation>التهيئة مع تدفق الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5049"/>
+        <location filename="../Main/MainWindow.ui" line="5267"/>
         <source>Number of iterations of the method</source>
         <translation>عدد تكرارات الطريقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5078"/>
+        <location filename="../Main/MainWindow.ui" line="5296"/>
         <source>Interior point solver tolerance</source>
         <translation>التسامح حلالا نقطة الداخلية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5119"/>
+        <location filename="../Main/MainWindow.ui" line="5337"/>
         <source>Interior point solver method</source>
         <translation>طريقة حل النقاط الداخلية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5122"/>
+        <location filename="../Main/MainWindow.ui" line="5340"/>
         <source>IPS method</source>
         <translation>طريقة اي بي اس</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5157"/>
+        <location filename="../Main/MainWindow.ui" line="5375"/>
         <source>Interior point trust radius</source>
         <translation>نصف قطر الثقة للنقطة الداخلية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5173"/>
+        <location filename="../Main/MainWindow.ui" line="5391"/>
         <source>General switch for reactive power limits control in the nonlinear optimal power flow</source>
         <translation>التبديل العام للتحكم في حدود الطاقة التفاعلية في تدفق الطاقة الأمثل غير الخطي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5204"/>
+        <location filename="../Main/MainWindow.ui" line="5422"/>
         <source>Verbosity level</source>
         <translation>مستوى الإسهاب</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5217"/>
-        <location filename="../Main/MainWindow.ui" line="6259"/>
+        <location filename="../Main/MainWindow.ui" line="5435"/>
+        <location filename="../Main/MainWindow.ui" line="6477"/>
         <source>Skip generation limits</source>
         <translation>تخطي حدود الجيل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5230"/>
+        <location filename="../Main/MainWindow.ui" line="5448"/>
         <source>Verbose</source>
         <translation>مطول</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5250"/>
+        <location filename="../Main/MainWindow.ui" line="5468"/>
         <source>Choose the optimal power flow method</source>
         <translation>اختر الطريقة المثلى لتدفق الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5263"/>
-        <location filename="../Main/MainWindow.ui" line="6916"/>
-        <location filename="../Main/MainWindow.ui" line="9146"/>
-        <location filename="../Main/MainWindow.ui" line="10051"/>
-        <location filename="../Main/MainWindow.ui" line="10116"/>
+        <location filename="../Main/MainWindow.ui" line="5481"/>
+        <location filename="../Main/MainWindow.ui" line="7134"/>
+        <location filename="../Main/MainWindow.ui" line="9364"/>
+        <location filename="../Main/MainWindow.ui" line="10269"/>
+        <location filename="../Main/MainWindow.ui" line="10334"/>
         <source>Method</source>
         <translation>طريقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5432"/>
+        <location filename="../Main/MainWindow.ui" line="5650"/>
         <source>Optimal Power Flow</source>
         <translation>تدفق الطاقة الأمثل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5443"/>
-        <location filename="../Main/MainWindow.ui" line="5453"/>
+        <location filename="../Main/MainWindow.ui" line="5661"/>
+        <location filename="../Main/MainWindow.ui" line="5671"/>
         <source>Stochastic Dual Dynamic Programming settings</source>
         <translation>إعدادات البرمجة الديناميكية الثنائية العشوائية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5450"/>
+        <location filename="../Main/MainWindow.ui" line="5668"/>
         <source>Sddp</source>
         <translation>Sddp</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5854"/>
-        <location filename="../Main/MainWindow.ui" line="12913"/>
+        <location filename="../Main/MainWindow.ui" line="6072"/>
+        <location filename="../Main/MainWindow.ui" line="13144"/>
         <source>Stochastic Dual Dynamic Programming (SDDP)</source>
         <translation>البرمجة الديناميكية الثنائية العشوائية (SDDP)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5870"/>
+        <location filename="../Main/MainWindow.ui" line="6088"/>
         <source>Stage and solver settings</source>
         <translation>إعدادات المرحلة والمُحَلِّل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6067"/>
+        <location filename="../Main/MainWindow.ui" line="6285"/>
         <source>Calendar stage grouping (Daily, Weekly, Monthly, Hourly, or NoGrouping)</source>
         <translation>تجميع مراحل التقويم (يومي، أسبوعي، شهري، ساعي، أو لا تجميع)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5920"/>
+        <location filename="../Main/MainWindow.ui" line="6138"/>
         <source>Stage length (0=Auto)</source>
         <translation>طول المرحلة (0=تلقائي)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5994"/>
+        <location filename="../Main/MainWindow.ui" line="6212"/>
         <source>Fixed number of time steps per stage (0 uses Time grouping above)</source>
         <translation>عدد ثابت من الخطوات الزمنية لكل مرحلة (0 يستخدم التجميع الزمني أعلاه)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5997"/>
+        <location filename="../Main/MainWindow.ui" line="6215"/>
         <source> steps</source>
         <translation>خطوات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6119"/>
+        <location filename="../Main/MainWindow.ui" line="6337"/>
         <source>Network nodal/zonal representation for stage subproblems</source>
         <translation>تمثيل العقد/المناطق للشبكة للمشاكل الفرعية للمرحلة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5981"/>
+        <location filename="../Main/MainWindow.ui" line="6199"/>
         <source>Select how the generation dispatch should behave inside each SDDP stage</source>
         <translation>حدد كيفية سلوك توزيع التوليد داخل كل مرحلة SDDP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6132"/>
+        <location filename="../Main/MainWindow.ui" line="6350"/>
         <source>Inject learned SDDP Benders cuts into the terminal step of OPF Time Series runs</source>
         <translation>حقن قطع بيندرز لـ SDDP المُكتسبة في الخطوة النهائية لتشغيل سلسلة زمنية لـ OPF</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6135"/>
+        <location filename="../Main/MainWindow.ui" line="6353"/>
         <source>Use SDDP cuts in OPF TS</source>
         <translation>استخدام قطع SDDP في OPF TS</translation>
     </message>
@@ -17706,57 +18465,57 @@ You need to load or create a grid!</source>
         <translation type="vanished">الخوارزمية والتقارب</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6019"/>
+        <location filename="../Main/MainWindow.ui" line="6237"/>
         <source>Max iterations</source>
         <translation>الحد الأقصى للتكرارات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5946"/>
+        <location filename="../Main/MainWindow.ui" line="6164"/>
         <source>Maximum number of forward-backward SDDP iterations</source>
         <translation>الحد الأقصى لعدد تكرارات SDDP الأمامي-الخلفي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6106"/>
+        <location filename="../Main/MainWindow.ui" line="6324"/>
         <source>Forward samples</source>
         <translation>العينات الأمامية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6045"/>
+        <location filename="../Main/MainWindow.ui" line="6263"/>
         <source>Number of Monte Carlo scenario paths sampled per forward pass</source>
         <translation>عدد مسارات سيناريو مونت كارلو المأخوذة لكل تمريرة أمامية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5882"/>
+        <location filename="../Main/MainWindow.ui" line="6100"/>
         <source>Convergence tol.</source>
         <translation>تفاوت التقارب.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5895"/>
+        <location filename="../Main/MainWindow.ui" line="6113"/>
         <source>Relative convergence tolerance on lower bound stabilization</source>
         <translation>التفاوت النسبي للتقارب على استقرار الحد الأدنى</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6032"/>
+        <location filename="../Main/MainWindow.ui" line="6250"/>
         <source>Discount factor (γ)</source>
         <translation>عامل الخصم (γ)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6148"/>
+        <location filename="../Main/MainWindow.ui" line="6366"/>
         <source>Per-stage discount factor γ in (0, 1]</source>
         <translation>عامل الخصم لكل مرحلة γ في (0, 1]</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6176"/>
+        <location filename="../Main/MainWindow.ui" line="6394"/>
         <source>Random seed</source>
         <translation>البذرة العشوائية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6189"/>
+        <location filename="../Main/MainWindow.ui" line="6407"/>
         <source>Random number generator seed for reproducible Monte Carlo sampling</source>
         <translation>بذرة مُولّد الأرقام العشوائية لأخذ عينات مونت كارلو قابلة للتكرار</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5465"/>
+        <location filename="../Main/MainWindow.ui" line="5683"/>
         <source>Risk, boundary and cut pruning</source>
         <translation>تقليم المخاطر والحدود والقطع</translation>
     </message>
@@ -17771,659 +18530,669 @@ You need to load or create a grid!</source>
         <translation>اختلافات النتائج</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2009"/>
+        <location filename="../Main/MainWindow.ui" line="2072"/>
         <source>Protections</source>
         <translation>الحمايات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2019"/>
+        <location filename="../Main/MainWindow.ui" line="2082"/>
         <source>Select a case or report to inspect its results</source>
         <translation>اختر حالة أو تقريرًا لفحص نتائجه</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2032"/>
+        <location filename="../Main/MainWindow.ui" line="2114"/>
         <source>Save plot as PNG or SVG</source>
         <translation>حفظ الرسم البياني كصورة PNG أو SVG</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2035"/>
+        <location filename="../Main/MainWindow.ui" line="2147"/>
         <source>Reset zoom and show the full plot</source>
         <translation>إعادة تعيين التكبير وعرض الرسم البياني بالكامل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2043"/>
+        <location filename="../Main/MainWindow.ui" line="2214"/>
         <source>Details of the selected protection result</source>
         <translation>تفاصيل نتيجة الحماية المحددة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5477"/>
+        <location filename="../Main/MainWindow.ui" line="5695"/>
         <source>Risk aversion (λ)</source>
         <translation>النفور من المخاطر (λ)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5490"/>
+        <location filename="../Main/MainWindow.ui" line="5708"/>
         <source>Weight λ in [0, 1] blending Risk-Neutral expectation (0) and CVaR_α (1)</source>
         <translation>الوزن λ في [0, 1] لدمج التوقع المحايد للمخاطر (0) و CVaR_α (1)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5518"/>
+        <location filename="../Main/MainWindow.ui" line="5736"/>
         <source>CVaR quantile (α)</source>
         <translation>كمّي CVaR (α)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5531"/>
+        <location filename="../Main/MainWindow.ui" line="5749"/>
         <source>Tail probability quantile α in (0, 1] for Conditional Value-at-Risk</source>
         <translation>كمّي احتمال الذيل α في (0, 1] للقيمة المعرضة للخطر المشروطة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5559"/>
+        <location filename="../Main/MainWindow.ui" line="5777"/>
         <source>Terminal water value</source>
         <translation>القيمة النهائية للمياه</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5572"/>
+        <location filename="../Main/MainWindow.ui" line="5790"/>
         <source>Marginal terminal water value slope appended after the final stage</source>
         <translation>ميل القيمة النهائية الحدية للمياه الملحق بعد المرحلة النهائية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5575"/>
+        <location filename="../Main/MainWindow.ui" line="5793"/>
         <source> LP/m3</source>
         <translation>وحدة LP/m3</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5603"/>
+        <location filename="../Main/MainWindow.ui" line="5821"/>
         <source>Terminal battery value</source>
         <translation>قيمة البطارية الطرفية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5616"/>
+        <location filename="../Main/MainWindow.ui" line="5834"/>
         <source>Marginal terminal battery energy value slope appended after the final stage</source>
         <translation>ميل قيمة طاقة البطارية الطرفية الحدية المضافة بعد المرحلة النهائية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5619"/>
+        <location filename="../Main/MainWindow.ui" line="5837"/>
         <source> curr/MWh</source>
         <translation>تيار/ميغاواط ساعة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5647"/>
+        <location filename="../Main/MainWindow.ui" line="5865"/>
         <source>Max cuts/stage (0=All)</source>
         <translation>الحد الأقصى للقطع/المرحلة (0=الكل)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5660"/>
+        <location filename="../Main/MainWindow.ui" line="5878"/>
         <source>Maximum number of Benders cuts retained per stage after pruning (0 keeps all non-dominated cuts)</source>
         <translation>الحد الأقصى لعدد مقاطع بيندر المحتفظ بها لكل مرحلة بعد التقليم (0 يحتفظ بجميع المقاطع غير المهيمنة)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5682"/>
+        <location filename="../Main/MainWindow.ui" line="5900"/>
         <source>Wrap Stage-0 storage subgradients around to the final stage to prevent end-of-horizon storage depletion</source>
         <translation>لف تدرجات التخزين للمرحلة-0 حول المرحلة النهائية لمنع استنزاف التخزين في نهاية الأفق</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5685"/>
+        <location filename="../Main/MainWindow.ui" line="5903"/>
         <source>Cyclic horizon</source>
         <translation>الأفق الدوري</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5698"/>
+        <location filename="../Main/MainWindow.ui" line="5916"/>
         <source>Periodically prune dominated Benders cuts across visited trial states</source>
         <translation>تقليم مقاطع بيندر المهيمنة بشكل دوري عبر حالات المحاولة التي تمت زيارتها</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="5701"/>
+        <location filename="../Main/MainWindow.ui" line="5919"/>
         <source>Prune dominated cuts</source>
         <translation>تقليم المقاطع المهيمنة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6209"/>
+        <location filename="../Main/MainWindow.ui" line="6427"/>
         <source>Net transfer capacity settings</source>
         <translation>إعدادات سعة النقل الصافية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6216"/>
+        <location filename="../Main/MainWindow.ui" line="6434"/>
         <source>Ntc</source>
         <translation>إن تي سي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6219"/>
+        <location filename="../Main/MainWindow.ui" line="6437"/>
         <source>Network transfer capacity related settings</source>
         <translation>الإعدادات المتعلقة بسعة نقل الشبكة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6230"/>
+        <location filename="../Main/MainWindow.ui" line="6448"/>
         <source>Optimization</source>
         <translation>تحسين</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6241"/>
+        <location filename="../Main/MainWindow.ui" line="6459"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;This criteria springs from the ACER (Agency for the Cooperation for Energy Regulators).&lt;/p&gt;&lt;p&gt;It determines that a branch is only relevant to be considered in a NTC calculation if the flow due to the exchange is over a percentage (70%) &lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;A branch is monitored only if:&lt;/p&gt;&lt;p&gt;(branch_rate * 70%) / branch_alpha &amp;lt;= total exchange rating&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;تنبع هذه المعايير من ACER (وكالة التعاون لمنظمي الطاقة).&lt;/p&gt;&lt;p&gt;ويحدد أن الفرع مناسب فقط ليتم أخذه في الاعتبار في حساب NTC إذا كان التدفق الناتج عن التبادل يزيد عن نسبة مئوية (70%)&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;p&gt;تتم مراقبة الفرع فقط إذا:&lt;/p&gt;&lt;p&gt;(branch_rate * 70%) / Branch_alpha &lt;= إجمالي تصنيف الصرف&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6244"/>
+        <location filename="../Main/MainWindow.ui" line="6462"/>
         <source>Branch rating contribution (ACER)</source>
         <translation>مساهمة تصنيف الفرع (ACER)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6256"/>
+        <location filename="../Main/MainWindow.ui" line="6474"/>
         <source>If activated, the generation limits are not considered</source>
         <translation>في حالة تفعيلها، لا يتم أخذ حدود التوليد بعين الاعتبار</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6274"/>
-        <location filename="../Main/MainWindow.ui" line="7614"/>
+        <location filename="../Main/MainWindow.ui" line="6492"/>
+        <location filename="../Main/MainWindow.ui" line="7832"/>
         <source> MW</source>
         <translation>MW</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6298"/>
+        <location filename="../Main/MainWindow.ui" line="6516"/>
         <source>If checked, the NTC optimization will use the system declared contingencies</source>
         <translation>إذا تم تحديده، فإن تحسين NTC سيستخدم حالات الطوارئ المعلنة للنظام</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6301"/>
+        <location filename="../Main/MainWindow.ui" line="6519"/>
         <source>Consider constingencies</source>
         <translation>النظر في الحالات الطارئة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6313"/>
+        <location filename="../Main/MainWindow.ui" line="6531"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;A branch is monitored solely based on its contribution to the inter-area excahge sensitivity. Therefore a branch is selected if it&apos;s alpha value is greater than the set alpha %&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;تتم مراقبة الفرع فقط بناءً على مساهمته في حساسية الصرف بين المناطق. لذلك يتم تحديد الفرع إذا كانت قيمة ألفا أكبر من نسبة ألفا المحددة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6316"/>
+        <location filename="../Main/MainWindow.ui" line="6534"/>
         <source>Branch exchange sensitivity (α)</source>
         <translation>حساسية تبادل الفروع (α)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6331"/>
-        <location filename="../Main/MainWindow.ui" line="6481"/>
-        <location filename="../Main/MainWindow.ui" line="6580"/>
+        <location filename="../Main/MainWindow.ui" line="6549"/>
+        <location filename="../Main/MainWindow.ui" line="6699"/>
+        <location filename="../Main/MainWindow.ui" line="6798"/>
         <source>%</source>
         <translation>%</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6414"/>
+        <location filename="../Main/MainWindow.ui" line="6632"/>
         <source>Determine the branches that enter the optimization</source>
         <translation>تحديد الفروع التي تدخل في التحسين</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6417"/>
+        <location filename="../Main/MainWindow.ui" line="6635"/>
         <source>Branch monitoring selection criteria</source>
         <translation>معايير اختيار مراقبة الفروع</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6466"/>
-        <location filename="../Main/MainWindow.ui" line="7535"/>
-        <location filename="../Main/MainWindow.ui" line="12667"/>
-        <location filename="../Main/MainWindow.ui" line="12694"/>
+        <location filename="../Main/MainWindow.ui" line="6684"/>
+        <location filename="../Main/MainWindow.ui" line="7753"/>
+        <location filename="../Main/MainWindow.ui" line="12898"/>
+        <location filename="../Main/MainWindow.ui" line="12925"/>
         <source>Contingencies</source>
         <translation>الطوارئ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6478"/>
+        <location filename="../Main/MainWindow.ui" line="6696"/>
         <source>Minimum exchange contribution (Alpha)</source>
         <translation>الحد الأدنى لمساهمة الصرف (ألفا)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6499"/>
-        <location filename="../Main/MainWindow.ui" line="6502"/>
+        <location filename="../Main/MainWindow.ui" line="6717"/>
+        <location filename="../Main/MainWindow.ui" line="6720"/>
         <source>Transmission reliability margin (TRM)</source>
         <translation>هامش موثوقية الإرسال (TRM)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6514"/>
+        <location filename="../Main/MainWindow.ui" line="6732"/>
         <source>More strict NTC Formulation: No slacks of any type and specific monitoring criteria</source>
         <translation>صياغة NTC أكثر صرامة: لا يوجد أي تباطؤ من أي نوع ومعايير مراقبة محددة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6517"/>
+        <location filename="../Main/MainWindow.ui" line="6735"/>
         <source>Strict formulation</source>
         <translation>صياغة صارمة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6532"/>
-        <location filename="../Main/MainWindow.ui" line="6866"/>
+        <location filename="../Main/MainWindow.ui" line="6750"/>
+        <location filename="../Main/MainWindow.ui" line="7084"/>
         <source>General</source>
         <translation>عام</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6556"/>
+        <location filename="../Main/MainWindow.ui" line="6774"/>
         <source>Loading threshold to report</source>
         <translation>حد التحميل للإبلاغ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6568"/>
+        <location filename="../Main/MainWindow.ui" line="6786"/>
         <source>Transfer method</source>
         <translation>طريقة النقل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6698"/>
+        <location filename="../Main/MainWindow.ui" line="6916"/>
         <source>Linear</source>
         <translation>خطي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6715"/>
+        <location filename="../Main/MainWindow.ui" line="6933"/>
         <source>Transfer sensitivity threshold</source>
         <translation>نقل عتبة الحساسية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6727"/>
+        <location filename="../Main/MainWindow.ui" line="6945"/>
         <source>n-1 sensibility consideration</source>
         <translation>اعتبارات الحساسية n-1</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6755"/>
+        <location filename="../Main/MainWindow.ui" line="6973"/>
         <source>Threshold used to discard insensitive branches</source>
         <translation>العتبة المستخدمة للتخلص من الفروع غير الحساسة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6779"/>
+        <location filename="../Main/MainWindow.ui" line="6997"/>
         <source>Use existing power flow values for the contingency initialization in the net transfer capacity and contingency simulations</source>
         <translation>استخدم قيم تدفق الطاقة الحالية لتهيئة الطوارئ في صافي سعة النقل ومحاكاة الطوارئ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6782"/>
+        <location filename="../Main/MainWindow.ui" line="7000"/>
         <source>Use power flow values for initialization</source>
         <translation>استخدم قيم تدفق الطاقة للتهيئة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6834"/>
-        <location filename="../Main/MainWindow.ui" line="7078"/>
+        <location filename="../Main/MainWindow.ui" line="7052"/>
+        <location filename="../Main/MainWindow.ui" line="7296"/>
         <source>Select the solver in the OPF tab and the areas in the areas tab</source>
         <translation>حدد الحل في علامة التبويب OPF والمناطق الموجودة في علامة تبويب المناطق</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6837"/>
+        <location filename="../Main/MainWindow.ui" line="7055"/>
         <source>Net transfer capacity</source>
         <translation>صافي القدرة على النقل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6845"/>
+        <location filename="../Main/MainWindow.ui" line="7063"/>
         <source>Nodal capacity hosting options</source>
         <translation>خيارات استضافة السعة العقدية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6852"/>
+        <location filename="../Main/MainWindow.ui" line="7070"/>
         <source>Nhc</source>
         <translation>ان اتش سي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6855"/>
+        <location filename="../Main/MainWindow.ui" line="7073"/>
         <source>Nodal hosting capacity related settings</source>
         <translation>الإعدادات المتعلقة بسعة الاستضافة العقدية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6877"/>
-        <location filename="../Main/MainWindow.ui" line="6895"/>
+        <location filename="../Main/MainWindow.ui" line="7095"/>
+        <location filename="../Main/MainWindow.ui" line="7113"/>
         <source>If the sense is positive, the algorithm will assess the maximum generation capacity in the selected nodes. If it is negative it will asses the maximum loading capacity in the selected nodes.</source>
         <translation>إذا كان المعنى إيجابيًا، فستقوم الخوارزمية بتقييم قدرة التوليد القصوى في العقد المحددة. إذا كانت سلبية، فسيتم تقييم سعة التحميل القصوى في العقد المحددة.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6883"/>
+        <location filename="../Main/MainWindow.ui" line="7101"/>
         <source>Sense</source>
         <translation>حاسة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="6928"/>
+        <location filename="../Main/MainWindow.ui" line="7146"/>
         <source>Optimization method to use</source>
         <translation>طريقة الاستخدام الأمثل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7081"/>
+        <location filename="../Main/MainWindow.ui" line="7299"/>
         <source>Nodal hosting capacity</source>
         <translation>قدرة الاستضافة العقدية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7102"/>
+        <location filename="../Main/MainWindow.ui" line="7320"/>
         <source>Area transfer settings</source>
         <translation>إعدادات نقل المنطقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7109"/>
+        <location filename="../Main/MainWindow.ui" line="7327"/>
         <source>Txfr</source>
         <translation>Txfr</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7112"/>
+        <location filename="../Main/MainWindow.ui" line="7330"/>
         <source>Area, Zone, etc related settings</source>
         <translation>المنطقة والمنطقة وغيرها من الإعدادات ذات الصلة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7219"/>
+        <location filename="../Main/MainWindow.ui" line="7437"/>
         <source>Transfer configuration</source>
         <translation>نقل التكوين</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7264"/>
+        <location filename="../Main/MainWindow.ui" line="7482"/>
         <source>From</source>
         <translation>من</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7287"/>
+        <location filename="../Main/MainWindow.ui" line="7505"/>
         <source>To</source>
         <translation>ل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7308"/>
+        <location filename="../Main/MainWindow.ui" line="7526"/>
         <source>Contingencies settings</source>
         <translation>إعدادات الطوارئ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7315"/>
+        <location filename="../Main/MainWindow.ui" line="7533"/>
         <source>Con</source>
         <translation>يخدع</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7318"/>
+        <location filename="../Main/MainWindow.ui" line="7536"/>
         <source>Contingencies related settings</source>
         <translation>الإعدادات المتعلقة بالطوارئ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7345"/>
+        <location filename="../Main/MainWindow.ui" line="7563"/>
         <source>Contingency filter</source>
         <translation>مرشح الطوارئ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7358"/>
+        <location filename="../Main/MainWindow.ui" line="7576"/>
         <source>Filter by</source>
         <translation>تصفية حسب</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7374"/>
+        <location filename="../Main/MainWindow.ui" line="7592"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Filter contingencies&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This option allows you to only consider the contingencies that fall in ceratain groupings such as Area, Zone or Country. The filtering is performed based on the information stored in the Buses.&lt;/p&gt;&lt;p&gt;This is highly discouraged. We trully advise you to not to filter the contingencies and select All Contingencies. Use this feature at your own risk.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تصفية الطوارئ&lt;/span&gt;&lt;/p&gt;&lt;p&gt;يسمح لك هذا الخيار بالنظر فقط في الحالات الطارئة التي تقع في مجموعات معينة مثل المنطقة أو المنطقة أو البلد. يتم إجراء التصفية بناءً على المعلومات المخزنة في الحافلات.&lt;/p&gt;&lt;p&gt;هذا أمر محبط للغاية. ننصحك حقًا بعدم تصفية الحالات الطارئة واختيار كافة الحالات الطارئة. استخدم هذه الميزة على مسؤوليتك الخاصة.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7557"/>
+        <location filename="../Main/MainWindow.ui" line="7775"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Dead band over the SRAP rating.&lt;/p&gt;&lt;p&gt;If greater than zero, the SRAP is investigated for values over the branch protections rating until the specified value.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;الفرقة الميتة على تصنيف SRAP.&lt;/p&gt;&lt;p&gt;إذا كانت أكبر من الصفر، يتم فحص SRAP بحثًا عن قيم تتجاوز تصنيف حماية الفرع حتى القيمة المحددة.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7560"/>
+        <location filename="../Main/MainWindow.ui" line="7778"/>
         <source>SRAP dead band</source>
         <translation>SRAP الفرقة الميتة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7574"/>
+        <location filename="../Main/MainWindow.ui" line="7792"/>
         <source>SRAP limit</source>
         <translation>حد SRAP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7581"/>
+        <location filename="../Main/MainWindow.ui" line="7799"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked the SRAP objective solution is the branch nominal rate. Otherwise, the objective rating is the contingency rating.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;إذا تم تحديد الحل الهدف SRAP هو المعدل الاسمي للفرع. وبخلاف ذلك، فإن التصنيف الموضوعي هو تصنيف الطوارئ.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7584"/>
+        <location filename="../Main/MainWindow.ui" line="7802"/>
         <source>Revert to nominal rating</source>
         <translation>العودة إلى التصنيف الاسمي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7591"/>
+        <location filename="../Main/MainWindow.ui" line="7809"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Activate SRAP (Sistema de reducción automática de potencia)&lt;/p&gt;&lt;p&gt;It is a mechanism that helps avoiding considering a contingency if it would be eventually resolved by nearby generation shifting.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;تنشيط SRAP (نظام التخفيض التلقائي للطاقة)&lt;/p&gt;&lt;p&gt;إنها آلية تساعد على تجنب النظر في حالة الطوارئ إذا كان سيتم حلها في النهاية عن طريق تحويل الأجيال القريبة.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7594"/>
+        <location filename="../Main/MainWindow.ui" line="7812"/>
         <source>Use SRAP</source>
         <translation>استخدم سراب</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7601"/>
+        <location filename="../Main/MainWindow.ui" line="7819"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;If checked, a massive posibly intractable report is generated.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;إذا تم تحديده، فسيتم إنشاء تقرير ضخم قد يكون مستعصيًا على الحل.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7604"/>
+        <location filename="../Main/MainWindow.ui" line="7822"/>
         <source>Detailed report</source>
         <translation>تقرير مفصل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7611"/>
+        <location filename="../Main/MainWindow.ui" line="7829"/>
         <source>Maximum overload power that is solvable using the SRAP technique.</source>
         <translation>الحد الأقصى من قدرة التحميل الزائد التي يمكن حلها باستخدام تقنية SRAP.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7643"/>
-        <location filename="../Main/MainWindow.ui" line="7683"/>
-        <location filename="../Main/MainWindow.ui" line="9208"/>
+        <location filename="../Main/MainWindow.ui" line="7861"/>
+        <location filename="../Main/MainWindow.ui" line="7901"/>
+        <location filename="../Main/MainWindow.ui" line="9426"/>
         <source> %</source>
         <translation> %</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7656"/>
+        <location filename="../Main/MainWindow.ui" line="7874"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Amount of contingency loading with respect to the base situation loading that triggers the report of the contingency. This is specially useful when we want to avoig reporting contingencies that are not significant with respect to the base situation.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;مقدار تحميل الطوارئ فيما يتعلق بتحميل الحالة الأساسية الذي يؤدي إلى تشغيل تقرير الطوارئ. يعد هذا مفيدًا بشكل خاص عندما نريد تجنب الإبلاغ عن حالات الطوارئ التي ليست مهمة فيما يتعلق بالوضع الأساسي.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7659"/>
+        <location filename="../Main/MainWindow.ui" line="7877"/>
         <source>Contingency dead band</source>
         <translation>الفرقة الميتة للطوارئ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7666"/>
+        <location filename="../Main/MainWindow.ui" line="7884"/>
         <source>Maximum number of generation nodes to participate in the SRAP</source>
         <translation>الحد الأقصى لعدد عقد التوليد للمشاركة في برنامج SRAP</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7669"/>
+        <location filename="../Main/MainWindow.ui" line="7887"/>
         <source>SRAP top N</source>
         <translation>SRAP أعلى N</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7676"/>
+        <location filename="../Main/MainWindow.ui" line="7894"/>
         <source>Contingency engine</source>
         <translation>محرك الطوارئ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7726"/>
+        <location filename="../Main/MainWindow.ui" line="7944"/>
         <source>Dyn</source>
         <translation>داين</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7729"/>
+        <location filename="../Main/MainWindow.ui" line="7947"/>
         <source>Rms simulation settings</source>
         <translation>إعدادات محاكاة Rms</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7857"/>
+        <location filename="../Main/MainWindow.ui" line="8075"/>
         <source>RMS</source>
         <translation>RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7955"/>
-        <location filename="../Main/MainWindow.ui" line="8627"/>
+        <location filename="../Main/MainWindow.ui" line="8173"/>
+        <location filename="../Main/MainWindow.ui" line="8845"/>
         <source>bdf2</source>
         <translation>bdf2</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7960"/>
+        <location filename="../Main/MainWindow.ui" line="8178"/>
         <source>euler</source>
         <translation>euler</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7965"/>
+        <location filename="../Main/MainWindow.ui" line="8183"/>
         <source>adaptive bdf1-5</source>
         <translation>adaptive bdf1-5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7980"/>
-        <location filename="../Main/MainWindow.ui" line="8026"/>
-        <location filename="../Main/MainWindow.ui" line="8153"/>
-        <location filename="../Main/MainWindow.ui" line="8501"/>
-        <location filename="../Main/MainWindow.ui" line="8526"/>
-        <location filename="../Main/MainWindow.ui" line="8879"/>
+        <location filename="../Main/MainWindow.ui" line="8198"/>
+        <location filename="../Main/MainWindow.ui" line="8244"/>
+        <location filename="../Main/MainWindow.ui" line="8371"/>
+        <location filename="../Main/MainWindow.ui" line="8719"/>
+        <location filename="../Main/MainWindow.ui" line="8744"/>
+        <location filename="../Main/MainWindow.ui" line="9097"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Initial time for the simulation. &lt;/p&gt;&lt;p&gt;In practice this is used to slow down troublesome solutions.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;الوقت الأولي للمحاكاة.&lt;/p&gt;&lt;p&gt;في الممارسة العملية، يتم استخدام هذا لإبطاء الحلول المزعجة.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8029"/>
-        <location filename="../Main/MainWindow.ui" line="8156"/>
-        <location filename="../Main/MainWindow.ui" line="8504"/>
-        <location filename="../Main/MainWindow.ui" line="8529"/>
-        <location filename="../Main/MainWindow.ui" line="8866"/>
-        <location filename="../Main/MainWindow.ui" line="8882"/>
+        <location filename="../Main/MainWindow.ui" line="8247"/>
+        <location filename="../Main/MainWindow.ui" line="8374"/>
+        <location filename="../Main/MainWindow.ui" line="8722"/>
+        <location filename="../Main/MainWindow.ui" line="8747"/>
+        <location filename="../Main/MainWindow.ui" line="9084"/>
+        <location filename="../Main/MainWindow.ui" line="9100"/>
         <source> s</source>
         <translation>ق</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8127"/>
-        <location filename="../Main/MainWindow.ui" line="8726"/>
+        <location filename="../Main/MainWindow.ui" line="8345"/>
+        <location filename="../Main/MainWindow.ui" line="8944"/>
         <source>Assessment time</source>
         <translation>وقت التقييم</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11632"/>
+        <location filename="../Main/MainWindow.ui" line="11851"/>
         <source>Inspect compiled circuit arrays</source>
         <translation>فحص مصفوفات الدائرة المترجمة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11737"/>
+        <location filename="../Main/MainWindow.ui" line="11956"/>
         <source>Add circuit</source>
         <translation>إضافة دائرة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11863"/>
+        <location filename="../Main/MainWindow.ui" line="11986"/>
+        <source>Symbolic blocks...</source>
+        <translation>الكتل الرمزية...</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="11989"/>
+        <source>Import symbolic block templates from a .vgblock or .veragrid file</source>
+        <translation>استيراد قوالب الكتل الرمزية من ملف .vgblock أو .veragrid</translation>
+    </message>
+    <message>
+        <location filename="../Main/MainWindow.ui" line="12094"/>
         <source>Grid generator</source>
         <translation>مولد الشبكة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12337"/>
+        <location filename="../Main/MainWindow.ui" line="12568"/>
         <source>Scale wizard</source>
         <translation>معالج المقياس</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12898"/>
+        <location filename="../Main/MainWindow.ui" line="13129"/>
         <source>Operator View</source>
         <translation>عرض المشغل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12901"/>
+        <location filename="../Main/MainWindow.ui" line="13132"/>
         <source>Window to see information in a way familiar for Grid Operators</source>
         <translation>نافذة لرؤية المعلومات بطريقة مألوفة لمشغلي الشبكة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12916"/>
+        <location filename="../Main/MainWindow.ui" line="13147"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run multi-stage SDDP to compute water values, battery electricity values, and optimal hydrothermal-storage dispatch&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic Dual Dynamic Programming (SDDP)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;تشغيل SDDP متعدد المراحل لحساب قيم المياه وقيم كهرباء البطارية وتوزيع التخزين الحراري المائي الأمثل&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7973"/>
-        <location filename="../Main/MainWindow.ui" line="8904"/>
+        <location filename="../Main/MainWindow.ui" line="8191"/>
+        <location filename="../Main/MainWindow.ui" line="9122"/>
         <source>Initialization</source>
         <translation>التهيئة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8234"/>
-        <location filename="../Main/MainWindow.ui" line="8733"/>
+        <location filename="../Main/MainWindow.ui" line="8452"/>
+        <location filename="../Main/MainWindow.ui" line="8951"/>
         <source>Time step</source>
         <translation>خطوة زمنية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8005"/>
-        <location filename="../Main/MainWindow.ui" line="8662"/>
+        <location filename="../Main/MainWindow.ui" line="8223"/>
+        <location filename="../Main/MainWindow.ui" line="8880"/>
         <source>Integration</source>
         <translation>اندماج</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7983"/>
+        <location filename="../Main/MainWindow.ui" line="8201"/>
         <source>s</source>
         <translation>ق</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8188"/>
-        <location filename="../Main/MainWindow.ui" line="8669"/>
+        <location filename="../Main/MainWindow.ui" line="8406"/>
+        <location filename="../Main/MainWindow.ui" line="8887"/>
         <source>Simulation time</source>
         <translation>وقت المحاكاة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8290"/>
+        <location filename="../Main/MainWindow.ui" line="8508"/>
         <source>RMS Small-Signal</source>
         <translation>RMS إشارة صغيرة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7950"/>
-        <location filename="../Main/MainWindow.ui" line="8613"/>
-        <location filename="../Main/MainWindow.ui" line="8617"/>
+        <location filename="../Main/MainWindow.ui" line="8168"/>
+        <location filename="../Main/MainWindow.ui" line="8831"/>
+        <location filename="../Main/MainWindow.ui" line="8835"/>
         <source>trapezoid</source>
         <translation>شبه منحرف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="7945"/>
-        <location filename="../Main/MainWindow.ui" line="8622"/>
+        <location filename="../Main/MainWindow.ui" line="8163"/>
+        <location filename="../Main/MainWindow.ui" line="8840"/>
         <source>implicit euler</source>
         <translation>أويلر الضمني</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8181"/>
-        <location filename="../Main/MainWindow.ui" line="8638"/>
+        <location filename="../Main/MainWindow.ui" line="8399"/>
+        <location filename="../Main/MainWindow.ui" line="8856"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of modes.&lt;br/&gt;If zero, all modes are included and the calculation is done using dense matrices.&lt;br/&gt;If a number of modes greater than zero is given the calculation is sparse.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;عدد الأوضاع.&lt;br/&gt;إذا كان الصفر، يتم تضمين جميع الأوضاع ويتم الحساب باستخدام المصفوفات الكثيفة.&lt;br/&gt;إذا تم إعطاء عدد من الأوضاع أكبر من الصفر، فسيكون الحساب متناثرًا.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8051"/>
-        <location filename="../Main/MainWindow.ui" line="8759"/>
+        <location filename="../Main/MainWindow.ui" line="8269"/>
+        <location filename="../Main/MainWindow.ui" line="8977"/>
         <source>Modes</source>
         <translation>وسائط</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8013"/>
-        <location filename="../Main/MainWindow.ui" line="8850"/>
+        <location filename="../Main/MainWindow.ui" line="8231"/>
+        <location filename="../Main/MainWindow.ui" line="9068"/>
         <source>standard</source>
         <translation>قياسي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8018"/>
-        <location filename="../Main/MainWindow.ui" line="8855"/>
+        <location filename="../Main/MainWindow.ui" line="8236"/>
+        <location filename="../Main/MainWindow.ui" line="9073"/>
         <source>vectorized</source>
         <translation>مُتّجه</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8241"/>
-        <location filename="../Main/MainWindow.ui" line="8590"/>
+        <location filename="../Main/MainWindow.ui" line="8459"/>
+        <location filename="../Main/MainWindow.ui" line="8808"/>
         <source>Problem</source>
         <translation>مشكلة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8428"/>
+        <location filename="../Main/MainWindow.ui" line="8646"/>
         <source>EMT</source>
         <translation>EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8481"/>
+        <location filename="../Main/MainWindow.ui" line="8699"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Subspace build type. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;نوع بناء الفضاء الفرعي. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8484"/>
-        <location filename="../Main/MainWindow.ui" line="8488"/>
+        <location filename="../Main/MainWindow.ui" line="8702"/>
+        <location filename="../Main/MainWindow.ui" line="8706"/>
         <source>Arnoldi</source>
         <translation>أرنولدي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8493"/>
+        <location filename="../Main/MainWindow.ui" line="8711"/>
         <source>Hybrid Arnoldi</source>
         <translation>أرنولدي الهجين</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8551"/>
+        <location filename="../Main/MainWindow.ui" line="8769"/>
         <source>Build type</source>
         <translation>نوع البناء</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8648"/>
+        <location filename="../Main/MainWindow.ui" line="8866"/>
         <source>Target period</source>
         <translation>الفترة المستهدفة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8808"/>
+        <location filename="../Main/MainWindow.ui" line="9026"/>
         <source>EMT Small-Signal</source>
         <translation>EMT إشارة صغيرة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8863"/>
+        <location filename="../Main/MainWindow.ui" line="9081"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Period of the periodic orbit. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;فترة المدار الدوري. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -18432,342 +19201,342 @@ You need to load or create a grid!</source>
         <translation type="vanished">Hz</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8947"/>
+        <location filename="../Main/MainWindow.ui" line="9165"/>
         <source>Machine-learning related settings</source>
         <translation>الإعدادات المتعلقة بالتعلم الآلي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8954"/>
+        <location filename="../Main/MainWindow.ui" line="9172"/>
         <source>ML</source>
         <translation>مل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8957"/>
+        <location filename="../Main/MainWindow.ui" line="9175"/>
         <source>Machine learning related settings</source>
         <translation>الإعدادات المتعلقة بالتعلم الآلي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="8975"/>
+        <location filename="../Main/MainWindow.ui" line="9193"/>
         <source>Objective function</source>
         <translation>وظيفة موضوعية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9139"/>
+        <location filename="../Main/MainWindow.ui" line="9357"/>
         <source>Minimum form capacity</source>
         <translation>الحد الأدنى لسعة النموذج</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9195"/>
+        <location filename="../Main/MainWindow.ui" line="9413"/>
         <source>Node grouping</source>
         <translation>تجميع العقدة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9205"/>
+        <location filename="../Main/MainWindow.ui" line="9423"/>
         <source>In adequecy and simple dispatch indicated the minimum share of total firm capacity of the system to be in desirable, less is penalized</source>
         <translation>في الكفاية والإرسال البسيط، يُشار إلى الحد الأدنى من حصة إجمالي قدرة الشركة للنظام ليكون مرغوبًا فيه، ويتم معاقبة أقل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9224"/>
+        <location filename="../Main/MainWindow.ui" line="9442"/>
         <source>Number of maximum evaluations for the optimization methods</source>
         <translation>عدد التقييمات القصوى لطرق التحسين</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9227"/>
+        <location filename="../Main/MainWindow.ui" line="9445"/>
         <source> x number of investments</source>
         <translation>× عدد الاستثمارات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9306"/>
-        <location filename="../Main/MainWindow.ui" line="12187"/>
+        <location filename="../Main/MainWindow.ui" line="9524"/>
+        <location filename="../Main/MainWindow.ui" line="12418"/>
         <source>Clustering</source>
         <translation>التجميع</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9319"/>
+        <location filename="../Main/MainWindow.ui" line="9537"/>
         <source>Nodal distances</source>
         <translation>المسافات العقدية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9326"/>
+        <location filename="../Main/MainWindow.ui" line="9544"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Number of clusters, this affects all the simulations that deal with clustering&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;عدد العناقيد، وهذا يؤثر على جميع عمليات المحاكاة التي تتناول العنقدة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9329"/>
+        <location filename="../Main/MainWindow.ui" line="9547"/>
         <source> Clusters</source>
         <translation>مجموعات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9345"/>
+        <location filename="../Main/MainWindow.ui" line="9563"/>
         <source>Maximum evaluations</source>
         <translation>الحد الأقصى للتقييمات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9379"/>
+        <location filename="../Main/MainWindow.ui" line="9597"/>
         <source>Máximum standard deviation to determine the groups</source>
         <translation>الحد الأقصى للانحراف المعياري لتحديد المجموعات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9382"/>
+        <location filename="../Main/MainWindow.ui" line="9600"/>
         <source> σ</source>
         <translation> σ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9398"/>
+        <location filename="../Main/MainWindow.ui" line="9616"/>
         <source>Min. group size</source>
         <translation>دقيقة. حجم المجموعة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9405"/>
+        <location filename="../Main/MainWindow.ui" line="9623"/>
         <source>Select the investment evaluation method</source>
         <translation>اختيار طريقة تقييم الاستثمار</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9412"/>
+        <location filename="../Main/MainWindow.ui" line="9630"/>
         <source>Minimum size of the group</source>
         <translation>الحد الأدنى لحجم المجموعة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9418"/>
+        <location filename="../Main/MainWindow.ui" line="9636"/>
         <source> elements</source>
         <translation>عناصر</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9476"/>
+        <location filename="../Main/MainWindow.ui" line="9694"/>
         <source>Investment evaluation</source>
         <translation>تقييم الاستثمار</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9486"/>
+        <location filename="../Main/MainWindow.ui" line="9704"/>
         <source>Number of clusters</source>
         <translation>عدد المجموعات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9592"/>
+        <location filename="../Main/MainWindow.ui" line="9810"/>
         <source>Number of islands produced until the analysis stops</source>
         <translation>عدد الجزر المنتجة حتى يتوقف التحليل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9633"/>
+        <location filename="../Main/MainWindow.ui" line="9851"/>
         <source>Reliability evaluation method</source>
         <translation>طريقة تقييم الموثوقية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9640"/>
+        <location filename="../Main/MainWindow.ui" line="9858"/>
         <source>Maximum number of samples</source>
         <translation>الحد الأقصى لعدد العينات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9698"/>
+        <location filename="../Main/MainWindow.ui" line="9916"/>
         <source>Reliability</source>
         <translation>مصداقية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9708"/>
-        <location filename="../Main/MainWindow.ui" line="10044"/>
+        <location filename="../Main/MainWindow.ui" line="9926"/>
+        <location filename="../Main/MainWindow.ui" line="10262"/>
         <source>Samples</source>
         <translation>عينات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9757"/>
+        <location filename="../Main/MainWindow.ui" line="9975"/>
         <source>Cascading</source>
         <translation>المتتالية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9954"/>
-        <location filename="../Main/MainWindow.ui" line="11452"/>
+        <location filename="../Main/MainWindow.ui" line="10172"/>
+        <location filename="../Main/MainWindow.ui" line="11671"/>
         <source>Stochastic power flow</source>
         <translation>تدفق الطاقة العشوائية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9964"/>
+        <location filename="../Main/MainWindow.ui" line="10182"/>
         <source>Maximum number of Monte Carlo samples</source>
         <translation>الحد الأقصى لعدد عينات مونت كارلو</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9980"/>
+        <location filename="../Main/MainWindow.ui" line="10198"/>
         <source>Aditional islands until stop</source>
         <translation>جزر إضافية حتى التوقف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="9987"/>
+        <location filename="../Main/MainWindow.ui" line="10205"/>
         <source>Voltage variance</source>
         <translation>تباين الجهد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10058"/>
+        <location filename="../Main/MainWindow.ui" line="10276"/>
         <source>Stochastic power flow method</source>
         <translation>طريقة تدفق الطاقة العشوائية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10090"/>
+        <location filename="../Main/MainWindow.ui" line="10308"/>
         <source>Monte Carlo variance until stop</source>
         <translation>تباين مونت كارلو حتى التوقف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10140"/>
+        <location filename="../Main/MainWindow.ui" line="10358"/>
         <source>Topology settings</source>
         <translation>إعدادات الطوبولوجيا</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10147"/>
+        <location filename="../Main/MainWindow.ui" line="10365"/>
         <source>Tplgy</source>
         <translation>تبلجي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10150"/>
+        <location filename="../Main/MainWindow.ui" line="10368"/>
         <source>Topology related settings</source>
         <translation>الإعدادات المتعلقة بالطوبولوجيا</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10269"/>
-        <location filename="../Main/MainWindow.ui" line="12451"/>
+        <location filename="../Main/MainWindow.ui" line="10487"/>
+        <location filename="../Main/MainWindow.ui" line="12682"/>
         <source>Grid reduction</source>
         <translation>تخفيض الشبكة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10332"/>
+        <location filename="../Main/MainWindow.ui" line="10550"/>
         <source>Select branch types to reduce</source>
         <translation>حدد أنواع الفروع لتقليلها</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10342"/>
+        <location filename="../Main/MainWindow.ui" line="10560"/>
         <source>Filter by r+x under threshold</source>
         <translation>التصفية حسب r+x تحت العتبة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10352"/>
+        <location filename="../Main/MainWindow.ui" line="10570"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Exponent of the threshold to use.&lt;/p&gt;&lt;p&gt;threshold = 1x10^-factor&lt;/p&gt;&lt;p&gt;i.e.&lt;/p&gt;&lt;p&gt;factor=3&lt;/p&gt;&lt;p&gt;threshold = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;أس عتبة الاستخدام.&lt;/p&gt;&lt;p&gt;العتبة = 1x10^-عامل&lt;/p&gt;&lt;p&gt;أي.&lt;/p&gt;&lt;p&gt;العامل=3&lt;/p&gt;&lt;p&gt;العتبة = 1e-3&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10481"/>
+        <location filename="../Main/MainWindow.ui" line="10699"/>
         <source>Branch rating</source>
         <translation>تصنيف الفرع</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10553"/>
+        <location filename="../Main/MainWindow.ui" line="10771"/>
         <source>Branch rating factor</source>
         <translation>عامل تصنيف الفرع</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10560"/>
+        <location filename="../Main/MainWindow.ui" line="10778"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Factor to aply to the branch calculated power to use as rating&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;عامل ينطبق على الفرع المحسوب لاستخدامه كتصنيف&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10579"/>
+        <location filename="../Main/MainWindow.ui" line="10797"/>
         <source>override values</source>
         <translation>تجاوز القيم</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10606"/>
+        <location filename="../Main/MainWindow.ui" line="10824"/>
         <source>File settings</source>
         <translation>إعدادات الملف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10613"/>
-        <location filename="../Main/MainWindow.ui" line="11107"/>
+        <location filename="../Main/MainWindow.ui" line="10831"/>
+        <location filename="../Main/MainWindow.ui" line="11325"/>
         <source>File</source>
         <translation>ملف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10616"/>
+        <location filename="../Main/MainWindow.ui" line="10834"/>
         <source>File related settings</source>
         <translation>الإعدادات المتعلقة بالملف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10637"/>
+        <location filename="../Main/MainWindow.ui" line="10855"/>
         <source>If checked, the results are stored inside the VeraGrid file in a compressed format.</source>
         <translation>إذا تم تحديده، فسيتم تخزين النتائج داخل ملف VeraGrid بتنسيق مضغوط.</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10640"/>
+        <location filename="../Main/MainWindow.ui" line="10858"/>
         <source>Save results in .veragrid files</source>
         <translation>حفظ النتائج في ملفات .veragrid</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10679"/>
+        <location filename="../Main/MainWindow.ui" line="10897"/>
         <source>File path</source>
         <translation>مسار الملف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10805"/>
+        <location filename="../Main/MainWindow.ui" line="11023"/>
         <source>File Information</source>
         <translation>معلومات الملف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10853"/>
+        <location filename="../Main/MainWindow.ui" line="11071"/>
         <source>Server</source>
         <translation>الخادم</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10859"/>
+        <location filename="../Main/MainWindow.ui" line="11077"/>
         <source>Server jobs currently on cue</source>
         <translation>وظائف الخادم حاليا على جديلة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10887"/>
+        <location filename="../Main/MainWindow.ui" line="11105"/>
         <source>Url</source>
         <translation>عنوان URL</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10894"/>
+        <location filename="../Main/MainWindow.ui" line="11112"/>
         <source>Type here the VeraGrid server URL (ask your IT team)</source>
         <translation>اكتب هنا عنوان URL لخادم VeraGrid (اسأل فريق تكنولوجيا المعلومات لديك)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10901"/>
+        <location filename="../Main/MainWindow.ui" line="11119"/>
         <source>Port</source>
         <translation>ميناء</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10908"/>
+        <location filename="../Main/MainWindow.ui" line="11126"/>
         <source>Type here the VeraGrid server Port (ask your IT team)</source>
         <translation>اكتب هنا منفذ خادم VeraGrid (اسأل فريق تكنولوجيا المعلومات الخاص بك)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10921"/>
+        <location filename="../Main/MainWindow.ui" line="11139"/>
         <source>Password</source>
         <translation>كلمة المرور</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10928"/>
+        <location filename="../Main/MainWindow.ui" line="11146"/>
         <source>Type here the VeraGrid server password (ask your IT team)</source>
         <translation>اكتب هنا كلمة مرور خادم VeraGrid (اسأل فريق تكنولوجيا المعلومات الخاص بك)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="10938"/>
+        <location filename="../Main/MainWindow.ui" line="11156"/>
         <source>Secure</source>
         <translation>يؤمن</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11072"/>
+        <location filename="../Main/MainWindow.ui" line="11290"/>
         <source>Cancel process</source>
         <translation>إلغاء العملية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11111"/>
+        <location filename="../Main/MainWindow.ui" line="11329"/>
         <source>Export grid</source>
         <translation>شبكة التصدير</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11145"/>
+        <location filename="../Main/MainWindow.ui" line="11363"/>
         <source>Import data</source>
         <translation>استيراد البيانات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11171"/>
+        <location filename="../Main/MainWindow.ui" line="11390"/>
         <source>Help</source>
         <translation>يساعد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11180"/>
+        <location filename="../Main/MainWindow.ui" line="11399"/>
         <source>Actions</source>
         <translation>الإجراءات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11192"/>
+        <location filename="../Main/MainWindow.ui" line="11411"/>
         <source>Simulations</source>
         <translation>المحاكاة</translation>
     </message>
@@ -18780,42 +19549,42 @@ You need to load or create a grid!</source>
         <translation type="vanished">أسلوب رسم الفروع</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11263"/>
+        <location filename="../Main/MainWindow.ui" line="11482"/>
         <source>plugins</source>
         <translation>الإضافات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11268"/>
+        <location filename="../Main/MainWindow.ui" line="11487"/>
         <source>Events</source>
         <translation>الأحداث</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11280"/>
+        <location filename="../Main/MainWindow.ui" line="11499"/>
         <source>Utils</source>
         <translation>الأدوات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11306"/>
+        <location filename="../Main/MainWindow.ui" line="11525"/>
         <source>toolBar</source>
         <translation>toolBar</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11368"/>
+        <location filename="../Main/MainWindow.ui" line="11587"/>
         <source>Open file</source>
         <translation>افتح الملف</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11374"/>
+        <location filename="../Main/MainWindow.ui" line="11593"/>
         <source>Ctrl+O</source>
         <translation>السيطرة + O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11383"/>
+        <location filename="../Main/MainWindow.ui" line="11602"/>
         <source>Save</source>
         <translation>يحفظ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11389"/>
+        <location filename="../Main/MainWindow.ui" line="11608"/>
         <source>Ctrl+S</source>
         <translation>السيطرة + س</translation>
     </message>
@@ -18824,42 +19593,42 @@ You need to load or create a grid!</source>
         <translation type="vanished">التقاط صورة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11398"/>
+        <location filename="../Main/MainWindow.ui" line="11617"/>
         <source>New project</source>
         <translation>مشروع جديد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11404"/>
+        <location filename="../Main/MainWindow.ui" line="11623"/>
         <source>Ctrl+N</source>
         <translation>السيطرة + ن</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11413"/>
+        <location filename="../Main/MainWindow.ui" line="11632"/>
         <source>Power Flow</source>
         <translation>تدفق الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11416"/>
+        <location filename="../Main/MainWindow.ui" line="11635"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تدفق الطاقة&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بإجراء تحليل تدفق الطاقة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11422"/>
+        <location filename="../Main/MainWindow.ui" line="11641"/>
         <source>F5</source>
         <translation>F5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11434"/>
+        <location filename="../Main/MainWindow.ui" line="11653"/>
         <source>Power flow time series</source>
         <translation>سلسلة زمنية لتدفق الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11437"/>
+        <location filename="../Main/MainWindow.ui" line="11656"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the power flow study with time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تدفق الطاقة&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بإجراء دراسة تدفق الطاقة باستخدام بيانات السلاسل الزمنية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11443"/>
+        <location filename="../Main/MainWindow.ui" line="11662"/>
         <source>Ctrl+F5</source>
         <translation>السيطرة+F5</translation>
     </message>
@@ -18896,17 +19665,17 @@ You need to load or create a grid!</source>
         <translation type="vanished">Ctrl+Shift+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11455"/>
+        <location filename="../Main/MainWindow.ui" line="11674"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Stochastic power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a stochastic power flow over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تدفق الطاقة العشوائية&lt;/span&gt;&lt;/p&gt;&lt;p&gt;تنفيذ تدفق الطاقة العشوائية على بيانات السلاسل الزمنية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11470"/>
+        <location filename="../Main/MainWindow.ui" line="11689"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Continuation power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a continuation power flow over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;استمرار تدفق الطاقة&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل تدفق طاقة مستمر عبر بيانات اللقطة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11482"/>
+        <location filename="../Main/MainWindow.ui" line="11701"/>
         <source>About</source>
         <translation>عن</translation>
     </message>
@@ -18923,12 +19692,12 @@ You need to load or create a grid!</source>
         <translation type="vanished">السيطرة+E</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11494"/>
+        <location filename="../Main/MainWindow.ui" line="11713"/>
         <source>Short Circuit</source>
         <translation>ماس كهربائى</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11497"/>
+        <location filename="../Main/MainWindow.ui" line="11716"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Short Circuit&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a short circuit study over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;ماس كهربائى&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بإجراء دراسة ماس كهربائى على بيانات اللقطة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -18941,102 +19710,102 @@ You need to load or create a grid!</source>
         <translation type="vanished">التخطيط التلقائي للشبكة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11512"/>
+        <location filename="../Main/MainWindow.ui" line="11731"/>
         <source>Blackout cascade</source>
         <translation>سلسلة التعتيم</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11515"/>
+        <location filename="../Main/MainWindow.ui" line="11734"/>
         <source>Run a simulation or step by step blackout cascade</source>
         <translation>قم بإجراء محاكاة أو سلسلة من التعتيم خطوة بخطوة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11527"/>
+        <location filename="../Main/MainWindow.ui" line="11746"/>
         <source>Optimal power flow</source>
         <translation>تدفق الطاقة الأمثل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11530"/>
+        <location filename="../Main/MainWindow.ui" line="11749"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تدفق الطاقة الأمثل&lt;/span&gt;&lt;/p&gt;&lt;p&gt;يؤدي هذا إلى تشغيل تدفق الطاقة الأمثل&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11536"/>
+        <location filename="../Main/MainWindow.ui" line="11755"/>
         <source>F6</source>
         <translation>F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11545"/>
+        <location filename="../Main/MainWindow.ui" line="11764"/>
         <source>Optimal power flow time series</source>
         <translation>السلسلة الزمنية لتدفق الطاقة الأمثل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11548"/>
+        <location filename="../Main/MainWindow.ui" line="11767"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal power flow&lt;/span&gt;&lt;/p&gt;&lt;p&gt;This runs an optimal power flow for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تدفق الطاقة الأمثل&lt;/span&gt;&lt;/p&gt;&lt;p&gt;يؤدي هذا إلى تشغيل تدفق الطاقة الأمثل لبيانات السلاسل الزمنية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11554"/>
+        <location filename="../Main/MainWindow.ui" line="11773"/>
         <source>Ctrl+F6</source>
         <translation>السيطرة + F6</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11563"/>
+        <location filename="../Main/MainWindow.ui" line="11782"/>
         <source>Detect transformers</source>
         <translation>كشف المحولات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11566"/>
+        <location filename="../Main/MainWindow.ui" line="11785"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Detect transformers.&lt;/p&gt;&lt;p&gt;Use the nodes nominal voltage to determine which branches should be a transformer.&lt;/p&gt;&lt;p&gt;If a branch joins two nodes with different voltage levels, the branch should be a transformer.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;كشف المحولات.&lt;/p&gt;&lt;p&gt;استخدم الجهد الاسمي للعقد لتحديد الفروع التي يجب أن تكون محولاً.&lt;/p&gt;&lt;p&gt;إذا قام فرع بربط عقدتين بمستويات جهد مختلفة، فيجب أن يكون الفرع محولاً.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11578"/>
+        <location filename="../Main/MainWindow.ui" line="11797"/>
         <source>Auto rate branches</source>
         <translation>فروع معدل السيارات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11581"/>
+        <location filename="../Main/MainWindow.ui" line="11800"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Automatic rating of the branches.&lt;/p&gt;&lt;p&gt;Use the branches calculated power to establish a rate, if the branch rate is unknown. A factor is available in the settings.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;التصنيف التلقائي للفروع.&lt;/p&gt;&lt;p&gt;استخدم القوة المحسوبة للفروع لتحديد المعدل، إذا كان معدل الفرع غير معروف. هناك عامل متاح في الإعدادات.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11596"/>
+        <location filename="../Main/MainWindow.ui" line="11815"/>
         <source>Storage location suggestion</source>
         <translation>اقتراح موقع التخزين</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11599"/>
+        <location filename="../Main/MainWindow.ui" line="11818"/>
         <source>Suggest places where storage devices are useful</source>
         <translation>اقترح الأماكن التي تكون فيها أجهزة التخزين مفيدة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11611"/>
+        <location filename="../Main/MainWindow.ui" line="11830"/>
         <source>Launch data analysis tool</source>
         <translation>إطلاق أداة تحليل البيانات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11614"/>
+        <location filename="../Main/MainWindow.ui" line="11833"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Data analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the data analysis tool that finds and tries to repair common grid modelling issues&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تحليل البيانات&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل أداة تحليل البيانات التي تبحث عن مشكلات نمذجة الشبكة الشائعة وتحاول إصلاحها&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11620"/>
+        <location filename="../Main/MainWindow.ui" line="11839"/>
         <source>F12</source>
         <translation>F12</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11641"/>
+        <location filename="../Main/MainWindow.ui" line="11860"/>
         <source>Online documentation</source>
         <translation>التوثيق عبر الإنترنت</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11647"/>
+        <location filename="../Main/MainWindow.ui" line="11866"/>
         <source>F1</source>
         <translation>F1</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11656"/>
+        <location filename="../Main/MainWindow.ui" line="11875"/>
         <source>Save as</source>
         <translation>حفظ باسم</translation>
     </message>
@@ -19053,32 +19822,32 @@ You need to load or create a grid!</source>
         <translation type="vanished">ديل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11668"/>
+        <location filename="../Main/MainWindow.ui" line="11887"/>
         <source>Linear analysis</source>
         <translation>التحليل الخطي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11671"/>
+        <location filename="../Main/MainWindow.ui" line="11890"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform linear analysis with distribution factors (PTDF, LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;التحليل الخطي&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء تحليل خطي مع عوامل التوزيع (PTDF، LODF)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11677"/>
+        <location filename="../Main/MainWindow.ui" line="11896"/>
         <source>F7</source>
         <translation>F7</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2661"/>
+        <location filename="../Main/MainWindow.ui" line="2870"/>
         <source>Reset console</source>
         <translation>إعادة ضبط وحدة التحكم</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11689"/>
+        <location filename="../Main/MainWindow.ui" line="11908"/>
         <source>Set OPF results to power flow (non destructive)</source>
         <translation>اضبط نتائج OPF على تدفق الطاقة (غير مدمر)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11692"/>
+        <location filename="../Main/MainWindow.ui" line="11911"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Set the OPF results into the power flow or time series simulations (non destructive)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;انسخ بيانات OPF&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتعيين نتائج OPF في محاكاة تدفق الطاقة أو السلاسل الزمنية (غير مدمرة)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19091,27 +19860,27 @@ You need to load or create a grid!</source>
         <translation type="vanished">قم بتعيين موقع الحافلات المحددة بالقرب من جيرانهم</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11704"/>
+        <location filename="../Main/MainWindow.ui" line="11923"/>
         <source>Copy OPF generation to database (destructive)</source>
         <translation>نسخ جيل OPF إلى قاعدة البيانات (مدمر)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11707"/>
+        <location filename="../Main/MainWindow.ui" line="11926"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Copy OPF data&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Destructive copy of the OPF generation results to the input profiles&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;انسخ بيانات OPF&lt;/span&gt;&lt;/p&gt;&lt;p&gt;نسخة مدمرة من نتائج توليد OPF لملفات تعريف الإدخال&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11719"/>
+        <location filename="../Main/MainWindow.ui" line="11938"/>
         <source>Linear analysis time series power flow</source>
         <translation>التحليل الخطي لتدفق الطاقة للسلسلة الزمنية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11722"/>
+        <location filename="../Main/MainWindow.ui" line="11941"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Linear analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;PTDF based time series power flow&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;التحليل الخطي&lt;/span&gt;&lt;/p&gt;&lt;p&gt;تدفق الطاقة على أساس سلسلة زمنية PTDF&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11728"/>
+        <location filename="../Main/MainWindow.ui" line="11947"/>
         <source>Ctrl+F7</source>
         <translation>السيطرة+F7</translation>
     </message>
@@ -19120,57 +19889,57 @@ You need to load or create a grid!</source>
         <translation type="vanished">دائرة الاستيراد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11740"/>
+        <location filename="../Main/MainWindow.ui" line="11959"/>
         <source>Add circuit to the current circuit</source>
         <translation>إضافة الدائرة إلى الدائرة الحالية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11746"/>
+        <location filename="../Main/MainWindow.ui" line="11965"/>
         <source>Ctrl+N, Ctrl+O</source>
         <translation>السيطرة + N، السيطرة + O</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11755"/>
+        <location filename="../Main/MainWindow.ui" line="11974"/>
         <source>FMU</source>
         <translation>FMU</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11758"/>
+        <location filename="../Main/MainWindow.ui" line="11977"/>
         <source>Import a manufacturer FMU as a reusable dynamic model</source>
         <translation>استيراد وحدة FMU من المصنع كنموذج ديناميكي قابل لإعادة الاستخدام</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11767"/>
+        <location filename="../Main/MainWindow.ui" line="11998"/>
         <source>Native library (IEEE/CIGRE or IEC ESE)...</source>
         <translation>المكتبة الأصلية (IEEE/CIGRE أو IEC ESE)...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11770"/>
+        <location filename="../Main/MainWindow.ui" line="12001"/>
         <source>Import a manufacturer supplied native model library</source>
         <translation>استيراد مكتبة نموذج أصلية مقدمة من المصنع</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11782"/>
+        <location filename="../Main/MainWindow.ui" line="12013"/>
         <source>Sync</source>
         <translation>مزامنة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11785"/>
+        <location filename="../Main/MainWindow.ui" line="12016"/>
         <source>Sync with the file for colaborative editing of the grid</source>
         <translation>قم بالمزامنة مع الملف للتحرير التعاوني للشبكة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11794"/>
+        <location filename="../Main/MainWindow.ui" line="12025"/>
         <source>Draw schematic</source>
         <translation>رسم تخطيطي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11803"/>
+        <location filename="../Main/MainWindow.ui" line="12034"/>
         <source>Sigma analysis</source>
         <translation>تحليل سيجما</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11806"/>
+        <location filename="../Main/MainWindow.ui" line="12037"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Sigma analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform HELM-Sigma analysis over the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تحليل سيجما&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء تحليل HELM-Sigma على بيانات اللقطة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19179,17 +19948,17 @@ You need to load or create a grid!</source>
         <translation type="vanished">مسح &quot;الأشياء قيد التشغيل الآن&quot;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11833"/>
+        <location filename="../Main/MainWindow.ui" line="12064"/>
         <source>Add default catalogue</source>
         <translation>إضافة الكتالوج الافتراضي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11848"/>
+        <location filename="../Main/MainWindow.ui" line="12079"/>
         <source>Find node groups</source>
         <translation>ابحث عن مجموعات العقدة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11851"/>
+        <location filename="../Main/MainWindow.ui" line="12082"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Finds the electrically related nodes by using their electrical distance and the DBSCAN clustering method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;يبحث عن العقد المرتبطة كهربائيًا باستخدام المسافة الكهربائية الخاصة بها وطريقة التجميع DBSCAN&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19198,52 +19967,52 @@ You need to load or create a grid!</source>
         <translation type="vanished">مولد الشبكة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11869"/>
+        <location filename="../Main/MainWindow.ui" line="12100"/>
         <source>Ctrl+G</source>
         <translation>السيطرة+ز</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11878"/>
+        <location filename="../Main/MainWindow.ui" line="12109"/>
         <source>Node load</source>
         <translation>تحميل العقدة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11887"/>
+        <location filename="../Main/MainWindow.ui" line="12118"/>
         <source>Generator generation</source>
         <translation>جيل المولدات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11896"/>
+        <location filename="../Main/MainWindow.ui" line="12127"/>
         <source>Contingency analysis time series</source>
         <translation>سلسلة زمنية لتحليل الطوارئ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11899"/>
+        <location filename="../Main/MainWindow.ui" line="12130"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Per form a contingency analysis with the selected method over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تحليل الطوارئ&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بإجراء تحليل للطوارئ باستخدام الطريقة المحددة عبر بيانات السلاسل الزمنية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11905"/>
+        <location filename="../Main/MainWindow.ui" line="12136"/>
         <source>Ctrl+F8</source>
         <translation>السيطرة+F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11914"/>
+        <location filename="../Main/MainWindow.ui" line="12145"/>
         <source>Branch rates</source>
         <translation>أسعار الفروع</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11923"/>
+        <location filename="../Main/MainWindow.ui" line="12154"/>
         <source>Set selected buses&apos; Area</source>
         <translation>ضبط منطقة الحافلات المحددة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11935"/>
+        <location filename="../Main/MainWindow.ui" line="12166"/>
         <source>Set selected buses&apos; Zone</source>
         <translation>ضبط منطقة الحافلات المحددة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11947"/>
+        <location filename="../Main/MainWindow.ui" line="12178"/>
         <source>Set seleted buses&apos; Country</source>
         <translation>تعيين بلد الحافلات المختارة</translation>
     </message>
@@ -19252,58 +20021,58 @@ You need to load or create a grid!</source>
         <translation type="vanished">استيراد إحداثيات الحافلة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11818"/>
-        <location filename="../Main/MainWindow.ui" line="11821"/>
+        <location filename="../Main/MainWindow.ui" line="12049"/>
+        <location filename="../Main/MainWindow.ui" line="12052"/>
         <source>Stop &quot;stuff running right now&quot;</source>
         <translation>إيقاف &quot;العمليات الجارية حاليًا&quot;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11959"/>
+        <location filename="../Main/MainWindow.ui" line="12190"/>
         <source>Coordinates</source>
         <translation>الإحداثيات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11971"/>
+        <location filename="../Main/MainWindow.ui" line="12202"/>
         <source>Available Transfer Capacity</source>
         <translation>سعة النقل المتاحة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11974"/>
+        <location filename="../Main/MainWindow.ui" line="12205"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the snapshot data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;صافي سعة النقل&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء تقييم قدرة النقل الصافي الخطي لبيانات اللقطة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11986"/>
+        <location filename="../Main/MainWindow.ui" line="12217"/>
         <source>Available Transfer Capacity Time Series</source>
         <translation>السلسلة الزمنية لسعة النقل المتوفرة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="11989"/>
+        <location filename="../Main/MainWindow.ui" line="12220"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a linear net transfer capacity assesment for the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;صافي سعة النقل&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء تقييم قدرة النقل الصافي الخطي لبيانات السلاسل الزمنية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12001"/>
+        <location filename="../Main/MainWindow.ui" line="12232"/>
         <source>Contingency analysis</source>
         <translation>تحليل الطوارئ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12004"/>
+        <location filename="../Main/MainWindow.ui" line="12235"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingency analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a contingency analysis with the selected method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تحليل الطوارئ&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء تحليل للطوارئ بالطريقة المحددة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12010"/>
+        <location filename="../Main/MainWindow.ui" line="12241"/>
         <source>F8</source>
         <translation>F8</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12019"/>
+        <location filename="../Main/MainWindow.ui" line="12250"/>
         <source>Optimal net transfer capacity</source>
         <translation>قدرة النقل الصافية المثلى</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12022"/>
+        <location filename="../Main/MainWindow.ui" line="12253"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Optimal Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an optimal net transfer capacity optimization&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;سعة النقل الصافية المثالية&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء التحسين الأمثل لسعة النقل الصافي&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19312,104 +20081,104 @@ You need to load or create a grid!</source>
         <translation type="vanished">تعيين التخطيطي (x،y) من (lat،lon)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12034"/>
+        <location filename="../Main/MainWindow.ui" line="12265"/>
         <source>Inputs analysis</source>
         <translation>تحليل المدخلات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12037"/>
+        <location filename="../Main/MainWindow.ui" line="12268"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Inputs analysis&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform an analysis of the inputs for both the snapshot and time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تحليل المدخلات&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء تحليل للمدخلات لكل من بيانات اللقطة والسلاسل الزمنية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12043"/>
+        <location filename="../Main/MainWindow.ui" line="12274"/>
         <source>F11</source>
         <translation>F11</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12052"/>
+        <location filename="../Main/MainWindow.ui" line="12283"/>
         <source>Fuse devices</source>
         <translation>أجهزة الصمامات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12055"/>
+        <location filename="../Main/MainWindow.ui" line="12286"/>
         <source>Fuse devices into a single device of each category per node</source>
         <translation>دمج الأجهزة في جهاز واحد من كل فئة لكل عقدة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12067"/>
-        <location filename="../Main/MainWindow.ui" line="12070"/>
+        <location filename="../Main/MainWindow.ui" line="12298"/>
+        <location filename="../Main/MainWindow.ui" line="12301"/>
         <source>Delete inconsistencies</source>
         <translation>حذف التناقضات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12082"/>
+        <location filename="../Main/MainWindow.ui" line="12313"/>
         <source>Optimal NTC time series</source>
         <translation>السلسلة الزمنية الأمثل لـ NTC</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12085"/>
+        <location filename="../Main/MainWindow.ui" line="12316"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Net Transfer Capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a net transfer capacity optimization over the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;صافي سعة النقل&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء تحسين صافي قدرة النقل عبر بيانات السلاسل الزمنية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12097"/>
+        <location filename="../Main/MainWindow.ui" line="12328"/>
         <source>re-index time</source>
         <translation>إعادة فهرسة الوقت</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12109"/>
+        <location filename="../Main/MainWindow.ui" line="12340"/>
         <source>Fix generators active based on the power</source>
         <translation>إصلاح المولدات النشطة على أساس الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12121"/>
-        <location filename="../Main/MainWindow.ui" line="12124"/>
+        <location filename="../Main/MainWindow.ui" line="12352"/>
+        <location filename="../Main/MainWindow.ui" line="12355"/>
         <source>Fix loads active based on the power</source>
         <translation>إصلاح الأحمال النشطة على أساس الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12136"/>
+        <location filename="../Main/MainWindow.ui" line="12367"/>
         <source>Initialize contingencies</source>
         <translation>تهيئة الطوارئ</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12139"/>
+        <location filename="../Main/MainWindow.ui" line="12370"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Contingencies wizard&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Launch the contingencies wizard to automatically set up the contingency objects&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;معالج الطوارئ&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل معالج الحالات الطارئة لإعداد كائنات الطوارئ تلقائيًا&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12151"/>
+        <location filename="../Main/MainWindow.ui" line="12382"/>
         <source>Add selected as new contingency</source>
         <translation>إضافة المحدد كحالة طوارئ جديدة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12154"/>
+        <location filename="../Main/MainWindow.ui" line="12385"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add contingency&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new contingency from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;أضف الطوارئ&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إنشاء حالة طوارئ جديدة من التحديد التخطيطي&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12160"/>
+        <location filename="../Main/MainWindow.ui" line="12391"/>
         <source>Ctrl+A, Ctrl+C</source>
         <translation>السيطرة + أ، السيطرة + C</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12169"/>
+        <location filename="../Main/MainWindow.ui" line="12400"/>
         <source>Add selected as new investment</source>
         <translation>إضافة المحدد كاستثمار جديد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12172"/>
+        <location filename="../Main/MainWindow.ui" line="12403"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create new investment with the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;الاستثمارات&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بإنشاء استثمار جديد باستخدام التحديد التخطيطي&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12178"/>
+        <location filename="../Main/MainWindow.ui" line="12409"/>
         <source>Ctrl+A, Ctrl+I</source>
         <translation>السيطرة + أ، السيطرة + أنا</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2033"/>
+        <location filename="../Main/MainWindow.ui" line="2125"/>
         <source>Zoom in</source>
         <translation>تكبير</translation>
     </message>
@@ -19418,7 +20187,7 @@ You need to load or create a grid!</source>
         <translation type="vanished">السيطرة ++</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="2034"/>
+        <location filename="../Main/MainWindow.ui" line="2136"/>
         <source>Zoom out</source>
         <translation>تصغير</translation>
     </message>
@@ -19427,32 +20196,32 @@ You need to load or create a grid!</source>
         <translation type="vanished">السيطرة+-</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12190"/>
+        <location filename="../Main/MainWindow.ui" line="12421"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform a clustering study of the time series data&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;التجميع&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء دراسة تجميعية لبيانات السلاسل الزمنية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12208"/>
+        <location filename="../Main/MainWindow.ui" line="12439"/>
         <source>Use clustering</source>
         <translation>استخدم التجميع</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12211"/>
+        <location filename="../Main/MainWindow.ui" line="12442"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Clustering&lt;/span&gt;&lt;/p&gt;&lt;p&gt;If active, the available clustering results are used in all the simulations that handle time series data non-destructivelly&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;التجميع&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إذا كانت نشطة، يتم استخدام نتائج التجميع المتاحة في جميع عمليات المحاكاة التي تتعامل مع بيانات السلاسل الزمنية بشكل غير مدمر&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12223"/>
+        <location filename="../Main/MainWindow.ui" line="12454"/>
         <source>Investments evaluation</source>
         <translation>تقييم الاستثمارات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12226"/>
+        <location filename="../Main/MainWindow.ui" line="12457"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Investments&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Perform the investments evaluation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;الاستثمارات&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إجراء تقييم الاستثمارات&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12232"/>
+        <location filename="../Main/MainWindow.ui" line="12463"/>
         <source>Ctrl+I, Ctrl+E</source>
         <translation>السيطرة + أنا، السيطرة + E</translation>
     </message>
@@ -19469,57 +20238,57 @@ You need to load or create a grid!</source>
         <translation type="vanished">خريطة جديدة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12241"/>
+        <location filename="../Main/MainWindow.ui" line="12472"/>
         <source>Remove selected diagram</source>
         <translation>إزالة الرسم التخطيطي المحدد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12250"/>
+        <location filename="../Main/MainWindow.ui" line="12481"/>
         <source>Report a bug or feature</source>
         <translation>الإبلاغ عن خطأ أو ميزة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12262"/>
+        <location filename="../Main/MainWindow.ui" line="12493"/>
         <source>Search</source>
         <translation>يبحث</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12274"/>
+        <location filename="../Main/MainWindow.ui" line="12505"/>
         <source>Process topology</source>
         <translation>طوبولوجيا العملية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12286"/>
+        <location filename="../Main/MainWindow.ui" line="12517"/>
         <source>Edit simulation time limits</source>
         <translation>تعديل الحدود الزمنية للمحاكاة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12289"/>
+        <location filename="../Main/MainWindow.ui" line="12520"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Edit simulation time limits&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;سلسلة زمنية&lt;/span&gt;&lt;/p&gt;&lt;p&gt;تعديل الحدود الزمنية للمحاكاة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12304"/>
+        <location filename="../Main/MainWindow.ui" line="12535"/>
         <source>activate time series</source>
         <translation>تفعيل السلسلة الزمنية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12307"/>
+        <location filename="../Main/MainWindow.ui" line="12538"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Time series mode&lt;/span&gt;&lt;/p&gt;&lt;p&gt;When activated, the simulations run their time series version&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;وضع السلسلة الزمنية&lt;/span&gt;&lt;/p&gt;&lt;p&gt;عند تفعيلها، تقوم عمليات المحاكاة بتشغيل إصدار السلاسل الزمنية الخاصة بها&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12313"/>
+        <location filename="../Main/MainWindow.ui" line="12544"/>
         <source>Ctrl+T</source>
         <translation>السيطرة + T</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12322"/>
+        <location filename="../Main/MainWindow.ui" line="12553"/>
         <source>Clean database</source>
         <translation>قاعدة بيانات نظيفة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12328"/>
+        <location filename="../Main/MainWindow.ui" line="12559"/>
         <source>Ctrl+C, Ctrl+D</source>
         <translation>السيطرة+C، السيطرة+د</translation>
     </message>
@@ -19528,7 +20297,7 @@ You need to load or create a grid!</source>
         <translation type="vanished">حجم</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12340"/>
+        <location filename="../Main/MainWindow.ui" line="12571"/>
         <source>Scale the system load and or generation</source>
         <translation>قم بقياس تحميل النظام و/أو توليده</translation>
     </message>
@@ -19541,22 +20310,22 @@ You need to load or create a grid!</source>
         <translation type="vanished">تمكين جميع علامات النتائج</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12352"/>
+        <location filename="../Main/MainWindow.ui" line="12583"/>
         <source>Detect substations</source>
         <translation>كشف المحطات الفرعية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12364"/>
+        <location filename="../Main/MainWindow.ui" line="12595"/>
         <source>Optimal hosting capacity</source>
         <translation>سعة الاستضافة المثالية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12367"/>
+        <location filename="../Main/MainWindow.ui" line="12598"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Nodal hosting capacity&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the nodal hosting capacity calculation using the selected optimization method&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;قدرة الاستضافة العقدية&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل حساب سعة الاستضافة العقدية باستخدام طريقة التحسين المحددة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12382"/>
+        <location filename="../Main/MainWindow.ui" line="12613"/>
         <source>Enable server mode</source>
         <translation>تمكين وضع الخادم</translation>
     </message>
@@ -19569,7 +20338,7 @@ You need to load or create a grid!</source>
         <translation type="vanished">تسجيل فيديو للتخطيطي</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12394"/>
+        <location filename="../Main/MainWindow.ui" line="12625"/>
         <source>Save  differential</source>
         <translation>حفظ التفاضلية</translation>
     </message>
@@ -19578,22 +20347,22 @@ You need to load or create a grid!</source>
         <translation type="vanished">توحيد الإحداثيات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12406"/>
+        <location filename="../Main/MainWindow.ui" line="12637"/>
         <source>Add selected as new remedial action</source>
         <translation>إضافة المحدد كإجراء علاجي جديد</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12409"/>
+        <location filename="../Main/MainWindow.ui" line="12640"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Add remedial action&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Create a new remedial action from the schematic selection&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;أضف الإجراء العلاجي&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بإنشاء إجراء علاجي جديد من التحديد التخطيطي&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12415"/>
+        <location filename="../Main/MainWindow.ui" line="12646"/>
         <source>Ctrl+A, Ctrl+R</source>
         <translation>السيطرة + أ، السيطرة + ر</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12424"/>
+        <location filename="../Main/MainWindow.ui" line="12655"/>
         <source>Detect facilities</source>
         <translation>كشف المرافق</translation>
     </message>
@@ -19606,12 +20375,12 @@ You need to load or create a grid!</source>
         <translation type="vanished">إعادة تعيين إحداثيات الرسم البياني لقيم قاعدة البيانات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12433"/>
+        <location filename="../Main/MainWindow.ui" line="12664"/>
         <source>Reliability analysis</source>
         <translation>تحليل الموثوقية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12436"/>
+        <location filename="../Main/MainWindow.ui" line="12667"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Reliability study&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run the reliability calculation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;دراسة الموثوقية&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل حساب الموثوقية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19628,27 +20397,27 @@ You need to load or create a grid!</source>
         <translation type="vanished">اختر الحافلات حسب...</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12463"/>
+        <location filename="../Main/MainWindow.ui" line="12694"/>
         <source>Substation wizard</source>
         <translation>معالج المحطة الفرعية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12466"/>
+        <location filename="../Main/MainWindow.ui" line="12697"/>
         <source>Add substation with a wizard form</source>
         <translation>إضافة محطة فرعية مع نموذج المعالج</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12469"/>
+        <location filename="../Main/MainWindow.ui" line="12700"/>
         <source>Ctrl+A, Ctrl+S</source>
         <translation>السيطرة + أ، السيطرة + S</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12481"/>
+        <location filename="../Main/MainWindow.ui" line="12712"/>
         <source>Dynamic RMS Simulation</source>
         <translation>محاكاة ديناميكية RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12484"/>
+        <location filename="../Main/MainWindow.ui" line="12715"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;RMS Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic RMS simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;محاكاة RMS&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل محاكاة RMS الديناميكية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19661,13 +20430,13 @@ You need to load or create a grid!</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;إعداد المؤامرات الديناميكية RMS&lt;/span&gt;&lt;/p&gt;&lt;p&gt;افتح محرر الرسم الديناميكي RMS قبل تشغيل المحاكاة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12496"/>
-        <location filename="../Main/MainWindow.ui" line="12499"/>
+        <location filename="../Main/MainWindow.ui" line="12727"/>
+        <location filename="../Main/MainWindow.ui" line="12730"/>
         <source>Small-Signal RMS Simulation</source>
         <translation>محاكاة الإشارة الصغيرة RMS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12502"/>
+        <location filename="../Main/MainWindow.ui" line="12733"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an RMS Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;محاكاة الإشارة الصغيرة (RMS)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل محاكاة تحليل استقرار الإشارة الصغيرة RMS&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19684,108 +20453,108 @@ You need to load or create a grid!</source>
         <translation type="vanished">أبرز واضحة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12535"/>
+        <location filename="../Main/MainWindow.ui" line="12766"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;State estimation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a state estimation analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تقدير الدولة&lt;/span&gt;&lt;/p&gt;&lt;p&gt;تشغيل تحليل تقدير الحالة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12547"/>
+        <location filename="../Main/MainWindow.ui" line="12778"/>
         <source>Add short circuit events</source>
         <translation>إضافة أحداث الدائرة القصيرة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12559"/>
+        <location filename="../Main/MainWindow.ui" line="12790"/>
         <source>PSS/e Raw / Rawx</source>
         <translation>PSS/e الخام / الخام</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12568"/>
+        <location filename="../Main/MainWindow.ui" line="12799"/>
         <source>Power Factory DGS</source>
         <translation>مصنع الطاقة DGS</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12577"/>
+        <location filename="../Main/MainWindow.ui" line="12808"/>
         <source>Matpower</source>
         <translation>ماتبوور</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12586"/>
+        <location filename="../Main/MainWindow.ui" line="12817"/>
         <source>UCTE</source>
         <translation>UCTE</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12595"/>
+        <location filename="../Main/MainWindow.ui" line="12826"/>
         <source>CGMES</source>
         <translation>CGMES</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12604"/>
+        <location filename="../Main/MainWindow.ui" line="12835"/>
         <source>Power Grid Models</source>
         <translation>نماذج شبكات الطاقة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12613"/>
+        <location filename="../Main/MainWindow.ui" line="12844"/>
         <source>CIM</source>
         <translation>CIM</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12622"/>
+        <location filename="../Main/MainWindow.ui" line="12853"/>
         <source>H5</source>
         <translation>ح5</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12631"/>
+        <location filename="../Main/MainWindow.ui" line="12862"/>
         <source>JSON</source>
         <translation>JSON</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12640"/>
+        <location filename="../Main/MainWindow.ui" line="12871"/>
         <source>Microsoft Excel</source>
         <translation>مايكروسوفت اكسل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12649"/>
+        <location filename="../Main/MainWindow.ui" line="12880"/>
         <source>SQLite</source>
         <translation>SQLite</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12658"/>
+        <location filename="../Main/MainWindow.ui" line="12889"/>
         <source>Profiles</source>
         <translation>الملفات الشخصية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12685"/>
-        <location filename="../Main/MainWindow.ui" line="12703"/>
+        <location filename="../Main/MainWindow.ui" line="12916"/>
+        <location filename="../Main/MainWindow.ui" line="12934"/>
         <source>Catalogue</source>
         <translation>كتالوج</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12712"/>
+        <location filename="../Main/MainWindow.ui" line="12943"/>
         <source>Clean Room</source>
         <translation>غرفة نظيفة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12715"/>
+        <location filename="../Main/MainWindow.ui" line="12946"/>
         <source>Cleam room utility to produce an machine learning statistical representation of the static time series</source>
         <translation>أداة Cleam Room لإنتاج تمثيل إحصائي للتعلم الآلي للسلسلة الزمنية الثابتة</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12739"/>
+        <location filename="../Main/MainWindow.ui" line="12970"/>
         <source>Procedural grid expansion</source>
         <translation>توسيع الشبكة الإجرائية</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12748"/>
+        <location filename="../Main/MainWindow.ui" line="12979"/>
         <source>Catalogue element optimization</source>
         <translation>تحسين عنصر الكتالوج</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12757"/>
+        <location filename="../Main/MainWindow.ui" line="12988"/>
         <source>Dynamic EMT Simulation</source>
         <translation>محاكاة ديناميكية EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12760"/>
+        <location filename="../Main/MainWindow.ui" line="12991"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;EMT Simulation&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run a dynamic EMT simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;محاكاة EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل محاكاة EMT الديناميكية&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19798,13 +20567,13 @@ You need to load or create a grid!</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;إعداد المؤامرات الديناميكية EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;افتح محرر الرسم الديناميكي EMT قبل تشغيل المحاكاة&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12772"/>
-        <location filename="../Main/MainWindow.ui" line="12775"/>
+        <location filename="../Main/MainWindow.ui" line="13003"/>
+        <location filename="../Main/MainWindow.ui" line="13006"/>
         <source>Small-Signal EMT Simulation</source>
         <translation>محاكاة الإشارة الصغيرة EMT</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12778"/>
+        <location filename="../Main/MainWindow.ui" line="13009"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Small Signal Simulation (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an EMT Small Signal stability analysis simulation&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;محاكاة الإشارة الصغيرة (EMT)&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بتشغيل محاكاة تحليل استقرار الإشارة الصغيرة EMT&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19821,17 +20590,17 @@ You need to load or create a grid!</source>
         <translation type="vanished">ai_chat</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12793"/>
+        <location filename="../Main/MainWindow.ui" line="13024"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI &lt;/span&gt;&lt;/p&gt;&lt;p&gt;Show the VeraGrid AI chat&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;VeraGrid AI&lt;/span&gt;&lt;/p&gt;&lt;p&gt;إظهار الدردشة VeraGrid AI&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12805"/>
+        <location filename="../Main/MainWindow.ui" line="13036"/>
         <source>Power Flow 3-phase</source>
         <translation>تدفق الطاقة 3 مراحل</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12808"/>
+        <location filename="../Main/MainWindow.ui" line="13039"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;Power Flow 3-phase&lt;/span&gt;&lt;/p&gt;&lt;p&gt;Run an unbalanced 3-phase power flow analysis&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;تدفق الطاقة 3 مراحل&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بإجراء تحليل تدفق الطاقة غير المتوازن على ثلاث مراحل&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
@@ -19844,17 +20613,17 @@ You need to load or create a grid!</source>
         <translation type="vanished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700;&quot;&gt;إضافة حدث EMT&lt;/span&gt;&lt;/p&gt;&lt;p&gt;قم بإنشاء حدث EMT جديد للاختيار التخطيطي&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12835"/>
+        <location filename="../Main/MainWindow.ui" line="13066"/>
         <source>Set model (x,y) based on (lat, lon)</source>
         <translation>تعيين النموذج (x,y) بناءً على (خط العرض، خط الطول)</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12844"/>
+        <location filename="../Main/MainWindow.ui" line="13075"/>
         <source>Restore investments</source>
         <translation>استعادة الاستثمارات</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12856"/>
+        <location filename="../Main/MainWindow.ui" line="13087"/>
         <source>Veragrid Scenario</source>
         <translation>سيناريو فيراجريد</translation>
     </message>
@@ -19867,7 +20636,7 @@ You need to load or create a grid!</source>
         <translation type="vanished">مخطط الإصلاح</translation>
     </message>
     <message>
-        <location filename="../Main/MainWindow.ui" line="12877"/>
+        <location filename="../Main/MainWindow.ui" line="13108"/>
         <source>Clear cache</source>
         <translation>مسح ذاكرة التخزين المؤقت</translation>
     </message>
@@ -19892,459 +20661,129 @@ You need to load or create a grid!</source>
     </message>
 </context>
 <context>
-    <name>FuseDeviceEditor</name>
+    <name>SymbolicBlockTemplateEditorDialog</name>
     <message>
-        <source>Choose a preset.</source>
-        <translation>اختر إعدادًا مسبقًا.</translation>
+        <source>EMT</source>
+        <translation>EMT</translation>
     </message>
     <message>
-        <source>Time-current curves</source>
-        <translation>منحنيات الزمن-التيار</translation>
-    </message>
-</context>
-<context>
-    <name>ProtectionCoordinationDialog</name>
-    <message>
-        <source>Add at least one pair.</source>
-        <translation>أضف زوجًا واحدًا على الأقل.</translation>
+        <source>Every symbolic template requires a name.</source>
+        <translation>يتطلب كل قالب رمزي اسمًا.</translation>
     </message>
     <message>
-        <source>Choose different primary and backup relays.</source>
-        <translation>اختر المرحلات الأساسية والاحتياطية المختلفة.</translation>
+        <source>Import</source>
+        <translation>يستورد</translation>
     </message>
     <message>
-        <source>Select a pair to plot.</source>
-        <translation>اختر زوجًا للرسم البياني.</translation>
+        <source>Import symbolic block templates</source>
+        <translation>استيراد قوالب الكتل الرمزية</translation>
     </message>
     <message>
-        <source>Select a pair to update.</source>
-        <translation>اختر زوجًا للتحديث.</translation>
+        <source>No file selected</source>
+        <translation>لم يتم تحديد ملف</translation>
     </message>
     <message>
-        <source>Select two active protection devices.</source>
-        <translation>اختر جهازين حماية نشطين.</translation>
+        <source>No symbolic templates were imported.</source>
+        <translation>لم يتم استيراد أي قوالب رمزية.</translation>
     </message>
     <message>
-        <source>This pair is already in the study.</source>
-        <translation>هذا الزوج موجود بالفعل في الدراسة.</translation>
-    </message>
-</context>
-<context>
-    <name>ProtectionCurveDialog</name>
-    <message>
-        <source>All fault markers</source>
-        <translation>جميع علامات الأعطال</translation>
+        <source>Non-device</source>
+        <translation>غير جهاز</translation>
     </message>
     <message>
-        <source>Current referred to {voltage:g} kV (A)</source>
-        <translation>التيار المشار إليه بـ {voltage:g} كيلوفولت (A)</translation>
+        <source>Non-device templates remain available from the dynamic library. A device type also makes the template available to compatible device template selectors.</source>
+        <translation>تبقى القوالب غير المتعلقة بالأجهزة متاحة من المكتبة الديناميكية. كما أن نوع الجهاز يجعل القالب متاحًا لمحددات قوالب الأجهزة المتوافقة.</translation>
     </message>
     <message>
-        <source>Primary clearing and backup trip</source>
-        <translation>القطع الأساسي والقطع الاحتياطي</translation>
+        <source>RMS</source>
+        <translation>RMS</translation>
     </message>
     <message>
-        <source>Time (s)</source>
-        <translation>الزمن (ث)</translation>
-    </message>
-</context>
-<context>
-    <name>ProtectionDirectionalDialog</name>
-    <message>
-        <source>All fault markers</source>
-        <translation>جميع علامات الأعطال</translation>
+        <source>Select a .vgblock or .veragrid file.</source>
+        <translation>الرجاء تحديد ملف .vgblock أو .veragrid.</translation>
     </message>
     <message>
-        <source>Backup</source>
-        <translation>احتياطي</translation>
+        <source>Select a symbolic source before importing.</source>
+        <translation>الرجاء تحديد مصدر رمزي قبل الاستيراد.</translation>
     </message>
     <message>
-        <source>Current in phase with voltage (A)</source>
-        <translation>التيار في الطور مع الجهد (A)</translation>
+        <source>Select a valid domain and device type for every template.</source>
+        <translation>الرجاء تحديد نطاق ونوع جهاز صالح لكل قالب.</translation>
     </message>
     <message>
-        <source>High trip line</source>
-        <translation>خط الفصل العالي</translation>
+        <source>Symbolic block archive</source>
+        <translation>أرشيف الكتل الرمزية</translation>
     </message>
     <message>
-        <source>Low trip line</source>
-        <translation>خط الفصل المنخفض</translation>
+        <source>Symbolic template import</source>
+        <translation>استيراد القوالب الرمزية</translation>
     </message>
     <message>
-        <source>Magnitude boundary</source>
-        <translation>حد المقدار</translation>
+        <source>The VeraGrid project could not be loaded: {message}</source>
+        <translation>تعذر تحميل مشروع VeraGrid: {message}</translation>
     </message>
     <message>
-        <source>P1 blocking disabled</source>
-        <translation>تعطيل حظر P1</translation>
+        <source>The graphical importer requires one packaged root block per .vgblock file.</source>
+        <translation>يتطلب المستورد الرسومي كتلة جذر معبأة واحدة لكل ملف .vgblock.</translation>
     </message>
     <message>
-        <source>P1 blocking enabled</source>
-        <translation>تفعيل حظر P1</translation>
+        <source>The selected VeraGrid project contains no RMS or EMT templates.</source>
+        <translation>يحتوي مشروع VeraGrid المحدد على لا قوالب RMS أو EMT.</translation>
     </message>
     <message>
-        <source>Primary</source>
-        <translation>أساسي</translation>
+        <source>The symbolic template table contains an invalid row.</source>
+        <translation>يحتوي جدول القوالب الرمزية على صف غير صالح.</translation>
     </message>
     <message>
-        <source>Quadrature current (A)</source>
-        <translation>التيار التربيعي (A)</translation>
+        <source>The symbolic template table is inconsistent with its source.</source>
+        <translation>جدول القوالب الرمزية غير متسق مع مصدره.</translation>
     </message>
     <message>
-        <source>backup</source>
-        <translation>احتياطي</translation>
+        <source>Unsupported symbolic source</source>
+        <translation>مصدر رمزي غير مدعوم</translation>
     </message>
     <message>
-        <source>no trip</source>
-        <translation>لا فصل</translation>
+        <source>VeraGrid project templates</source>
+        <translation>قوالب مشروع VeraGrid</translation>
     </message>
     <message>
-        <source>primary</source>
-        <translation>أساسي</translation>
+        <source>VeraGrid symbolic sources (*.vgblock *.veragrid)</source>
+        <translation>مصادر VeraGrid الرمزية (*.vgblock *.veragrid)</translation>
     </message>
     <message>
-        <source>trip {time:g} s</source>
-        <translation>فصل {time:g} ث</translation>
+        <source>VeraGrid symbolic template archive</source>
+        <translation>أرشيف القوالب الرمزية لـ VeraGrid</translation>
+    </message>
+    <message>
+        <source>VeraGrid symbolic templates</source>
+        <translation>القوالب الرمزية لـ VeraGrid</translation>
+    </message>
+    <message>
+        <source>{rms_count} RMS templates and {emt_count} EMT templates will be imported.</source>
+        <translation>سيتم استيراد {rms_count} من قوالب RMS و {emt_count} من قوالب EMT.</translation>
     </message>
 </context>
 <context>
-    <name>ProtectionDistanceDialog</name>
+    <name>VirtualNodeGraphic</name>
     <message>
-        <source>All fault markers</source>
-        <translation>جميع علامات الأعطال</translation>
+        <source>Expand schematic</source>
+        <translation>قم بتوسيع التخطيطي</translation>
     </message>
     <message>
-        <source>Backup</source>
-        <translation>احتياطي</translation>
+        <source>New diagram from here</source>
+        <translation>مخطط جديد من هنا</translation>
     </message>
     <message>
-        <source>Ground</source>
-        <translation>الأرضي</translation>
+        <source>Open source diagram</source>
+        <translation>مخطط المصدر</translation>
     </message>
     <message>
-        <source>Phase</source>
-        <translation>الطور</translation>
+        <source>The represented bus is no longer available.</source>
+        <translation>لم يعد الباص الممثل متاحًا.</translation>
     </message>
     <message>
-        <source>Primary</source>
-        <translation>أساسي</translation>
-    </message>
-    <message>
-        <source>Reactance (Ω)</source>
-        <translation>المفاعلة (Ω)</translation>
-    </message>
-    <message>
-        <source>Resistance (Ω)</source>
-        <translation>المقاومة (Ω)</translation>
-    </message>
-    <message>
-        <source>Zone {zone} {label} reach</source>
-        <translation>مدى المنطقة {zone} {label}</translation>
-    </message>
-    <message>
-        <source>Z{zone}: {time:g} s</source>
-        <translation>Z{zone}: {time:g} ث</translation>
-    </message>
-    <message>
-        <source>backup</source>
-        <translation>احتياطي</translation>
-    </message>
-    <message>
-        <source>forward</source>
-        <translation>للأمام</translation>
-    </message>
-    <message>
-        <source>no trip</source>
-        <translation>لا فصل</translation>
-    </message>
-    <message>
-        <source>primary</source>
-        <translation>أساسي</translation>
-    </message>
-    <message>
-        <source>reverse</source>
-        <translation>عكسي</translation>
-    </message>
-</context>
-<context>
-    <name>ProtectionMarkerItem</name>
-    <message>
-        <source>Delete protection device</source>
-        <translation>حذف جهاز الحماية</translation>
-    </message>
-    <message>
-        <source>Edit protection device</source>
-        <translation>تعديل جهاز الحماية</translation>
-    </message>
-</context>
-<context>
-    <name>ProtectionResultsPlot</name>
-    <message>
-        <source> · no saved operating points</source>
-        <translation>· لا نقاط تشغيل محفوظة</translation>
-    </message>
-    <message>
-        <source>Backup</source>
-        <translation>احتياطي</translation>
-    </message>
-    <message>
-        <source>Current referred to {voltage:g} kV (A)</source>
-        <translation>التيار المشار إليه بـ {voltage:g} كيلوفولت (A)</translation>
-    </message>
-    <message>
-        <source>Device identifiers were not saved; rerun this study</source>
-        <translation>لم يتم حفظ معرفات الجهاز؛ أعد تشغيل هذه الدراسة</translation>
-    </message>
-    <message>
-        <source>Fault</source>
-        <translation>عطل</translation>
-    </message>
-    <message>
-        <source>Fault inception
-0 s</source>
-        <translation>بدء العطل
-0 ث</translation>
-    </message>
-    <message>
-        <source>No events recorded for this case</source>
-        <translation>لم يتم تسجيل أي أحداث لهذه الحالة</translation>
-    </message>
-    <message>
-        <source>No positive current and time values to plot</source>
-        <translation>لا توجد قيمتي تيار وزمن موجبتين للرسم البياني</translation>
-    </message>
-    <message>
-        <source>No unique successful result for this case; rerun the study</source>
-        <translation>لا توجد نتيجة ناجحة وفريدة لهذه الحالة؛ أعد تشغيل الدراسة</translation>
-    </message>
-    <message>
-        <source>Primary</source>
-        <translation>أساسي</translation>
-    </message>
-    <message>
-        <source>Protection operation sequence</source>
-        <translation>تسلسل تشغيل الحماية</translation>
-    </message>
-    <message>
-        <source>Select a protection case</source>
-        <translation>اختر حالة حماية</translation>
-    </message>
-    <message>
-        <source>Study curves were not saved and a device is no longer available</source>
-        <translation>لم يتم حفظ منحنيات الدراسة ولم يعد الجهاز متاحًا</translation>
-    </message>
-    <message>
-        <source>Time (s)</source>
-        <translation>الزمن (ث)</translation>
-    </message>
-    <message>
-        <source>Time from fault inception (s)</source>
-        <translation>الزمن من بدء العطل (ث)</translation>
-    </message>
-    <message>
-        <source>Time-current coordination · {margin} · {source}</source>
-        <translation>تنسيق الزمن-التيار · {margin} · {source}</translation>
-    </message>
-    <message>
-        <source>Unknown device</source>
-        <translation>جهاز غير معروف</translation>
-    </message>
-    <message>
-        <source>current device settings; study curves unavailable</source>
-        <translation>إعدادات الجهاز الحالية؛ منحنيات الدراسة غير متاحة</translation>
-    </message>
-    <message>
-        <source>fault inception</source>
-        <translation>بدء العطل</translation>
-    </message>
-    <message>
-        <source>margin not determined</source>
-        <translation>لم يتم تحديد الهامش</translation>
-    </message>
-    <message>
-        <source>margin {actual:.3g} s; required {required:.3g} s</source>
-        <translation>margin {actual:.3g} s; required {required:.3g} s</translation>
-    </message>
-    <message>
-        <source>saved study curves</source>
-        <translation>منحنيات الدراسة المحفوظة</translation>
-    </message>
-</context>
-<context>
-    <name>ProtectionSequenceDialog</name>
-    <message>
-        <source>All faults in a sequence must use the same calculation method.</source>
-        <translation>يجب أن تستخدم جميع الأعطال في التسلسل نفس طريقة الحساب.</translation>
-    </message>
-    <message>
-        <source>Each controlled switch needs finite impedance.</source>
-        <translation>يحتاج كل مفتاح متحكم به إلى ممانعة محدودة.</translation>
-    </message>
-    <message>
-        <source>Each fuse switch needs nonzero impedance and Reducible disabled.</source>
-        <translation>يحتاج كل مفتاح صهر إلى ممانعة غير صفرية وتعطيل خاصية Reducible.</translation>
-    </message>
-    <message>
-        <source>Every selected device needs a controlled breaker.</source>
-        <translation>يحتاج كل جهاز محدد إلى قاطع تيار متحكم به.</translation>
-    </message>
-    <message>
-        <source>Fuse pole operation requires a phase-domain fault study.</source>
-        <translation>يتطلب تشغيل قطب الصهر دراسة أعطال في مجال الطور.</translation>
-    </message>
-    <message>
-        <source>Select a fault.</source>
-        <translation>حدد عطلاً.</translation>
-    </message>
-    <message>
-        <source>Select at least one protection device.</source>
-        <translation>حدد جهاز حماية واحد على الأقل.</translation>
-    </message>
-</context>
-<context>
-    <name>ProtectionVoltageCurveDialog</name>
-    <message>
-        <source>All fault markers</source>
-        <translation>جميع علامات الأعطال</translation>
-    </message>
-    <message>
-        <source>Negative-sequence voltage</source>
-        <translation>جهد التسلسل السالب</translation>
-    </message>
-    <message>
-        <source>Negative-sequence voltage (p.u.)</source>
-        <translation>جهد التسلسل السالب (وحدة النظام)</translation>
-    </message>
-    <message>
-        <source>Negative-sequence voltage: primary clearing and backup trip</source>
-        <translation>جهد التسلسل السالب: الفصل الأولي والقطع الاحتياطي</translation>
-    </message>
-    <message>
-        <source>Phase voltage</source>
-        <translation>جهد الطور</translation>
-    </message>
-    <message>
-        <source>Phase voltage (p.u.)</source>
-        <translation>جهد الطور (وحدة النظام)</translation>
-    </message>
-    <message>
-        <source>Primary clearing and backup trip</source>
-        <translation>القطع الأساسي والقطع الاحتياطي</translation>
-    </message>
-    <message>
-        <source>Time (s)</source>
-        <translation>الزمن (ث)</translation>
-    </message>
-    <message>
-        <source>backup trip</source>
-        <translation>القطع الاحتياطي</translation>
-    </message>
-    <message>
-        <source>primary clearing</source>
-        <translation>الفصل الأولي</translation>
-    </message>
-</context>
-<context>
-    <name>RelayDeviceEditor</name>
-    <message>
-        <source>Choose a curve</source>
-        <translation>اختيار منحنى</translation>
-    </message>
-    <message>
-        <source>Choose a curve.</source>
-        <translation>اختيار منحنى.</translation>
-    </message>
-    <message>
-        <source>Choose a preset.</source>
-        <translation>اختر إعدادًا مسبقًا.</translation>
-    </message>
-    <message>
-        <source>Current / pickup</source>
-        <translation>التيار / نقطة الالتقاط</translation>
-    </message>
-    <message>
-        <source>Current presets cannot be applied to voltage curves.</source>
-        <translation>لا يمكن تطبيق الإعدادات المسبقة للتيار على منحنيات الجهد.</translation>
-    </message>
-    <message>
-        <source>Delayed curve tables are unavailable.</source>
-        <translation>جداول المنحنيات المتأخرة غير متاحة.</translation>
-    </message>
-    <message>
-        <source>Directional inner</source>
-        <translation>داخلي اتجاهي</translation>
-    </message>
-    <message>
-        <source>Enter valid curve points to preview</source>
-        <translation>أدخل نقاط منحنى صالحة لمعاينة</translation>
-    </message>
-    <message>
-        <source>Ground</source>
-        <translation>الأرضي</translation>
-    </message>
-    <message>
-        <source>Ground delayed</source>
-        <translation>تأريض متأخر</translation>
-    </message>
-    <message>
-        <source>Ground fast</source>
-        <translation>تأريض سريع</translation>
-    </message>
-    <message>
-        <source>Ground reset</source>
-        <translation>إعادة تعيين التأريض</translation>
-    </message>
-    <message>
-        <source>No curve points</source>
-        <translation>لا توجد نقاط منحنى</translation>
-    </message>
-    <message>
-        <source>Operating presets cannot be applied to reset curves.</source>
-        <translation>لا يمكن تطبيق الإعدادات التشغيلية المسبقة على منحنيات إعادة التعيين.</translation>
-    </message>
-    <message>
-        <source>Overvoltage</source>
-        <translation>زيادة الجهد</translation>
-    </message>
-    <message>
-        <source>Phase</source>
-        <translation>الطور</translation>
-    </message>
-    <message>
-        <source>Phase delayed</source>
-        <translation>طور متأخر</translation>
-    </message>
-    <message>
-        <source>Phase fast</source>
-        <translation>طور سريع</translation>
-    </message>
-    <message>
-        <source>Phase reset</source>
-        <translation>طور إعادة تعيين</translation>
-    </message>
-    <message>
-        <source>Preview of the selected table, including unapplied edits. Analytical timing modes are not shown.</source>
-        <translation>معاينة الجدول المحدد، بما في ذلك التعديلات غير المطبقة. لا يتم عرض أوضاع التوقيت التحليلية.</translation>
-    </message>
-    <message>
-        <source>Protection curves</source>
-        <translation>Protection curves</translation>
-    </message>
-    <message>
-        <source>Tabulated characteristic</source>
-        <translation>الخصائص الجدولية</translation>
-    </message>
-    <message>
-        <source>Time (s)</source>
-        <translation>الزمن (ث)</translation>
-    </message>
-    <message>
-        <source>Undervoltage</source>
-        <translation>انخفاض الجهد</translation>
-    </message>
-    <message>
-        <source>Voltage (p.u.)</source>
-        <translation>الجهد (وحدة النظام)</translation>
+        <source>The source diagram is no longer available.</source>
+        <translation>لم يعد المخطط المصدر متاحًا.</translation>
     </message>
 </context>
 </TS>

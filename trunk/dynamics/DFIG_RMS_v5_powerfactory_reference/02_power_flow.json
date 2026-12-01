@@ -1,0 +1,2007 @@
+{
+  "1": {
+    "ldf_code": 0,
+    "ldf_options": {
+      "iopt_net": 1,
+      "iopt_lim": 0,
+      "iopt_pq": 0,
+      "iopt_at": 0
+    },
+    "power_flow": {
+      "ElmTerm": [
+        {
+          "name": "CollectorGrid",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\CollectorGrid.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0454912118644577,
+            "m:phiu": -26.889852522655595,
+            "m:U": 39.83856575195196,
+            "m:u1": 1.0454912118335482,
+            "m:phiu1": -26.889852530532455,
+            "m:u:A": 1.0454912118644577,
+            "m:phiu:A": -26.889852522655595
+          },
+          "terminals": {}
+        },
+        {
+          "name": "DFIG_GSC_Bus",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\DFIG_GSC_Bus.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0515090896476367,
+            "m:phiu": 5.106496017102145,
+            "m:U": 0.3490761999418903,
+            "m:u1": 1.0515090895098846,
+            "m:phiu1": 5.106496014860664,
+            "m:u:A": 1.0515090896476367,
+            "m:phiu:A": 5.106496017102145
+          },
+          "terminals": {}
+        },
+        {
+          "name": "DFIG_Stator__Bus",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\DFIG_Stator__Bus.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0534184550269876,
+            "m:phiu": 6.232640963103815,
+            "m:U": 0.349710064182805,
+            "m:u1": 1.05341845488822,
+            "m:phiu1": 6.23264096101488,
+            "m:u:A": 1.0534184550269876,
+            "m:phiu:A": 6.232640963103815
+          },
+          "terminals": {}
+        },
+        {
+          "name": "LV",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\LV.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.051477152028865,
+            "m:phiu": 4.1736817547726845,
+            "m:U": 0.349065597406253,
+            "m:u1": 1.0514771518919253,
+            "m:phiu1": 4.173681752410065,
+            "m:u:A": 1.051477152028865,
+            "m:phiu:A": 4.1736817547726845
+          },
+          "terminals": {}
+        },
+        {
+          "name": "MV",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\MV.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0467114242032767,
+            "m:phiu": -26.856628942678128,
+            "m:U": 39.88506208682281,
+            "m:u1": 1.0467114241722209,
+            "m:phiu1": -26.856628950547446,
+            "m:u:A": 1.0467114242032767,
+            "m:phiu:A": -26.856628942678128
+          },
+          "terminals": {}
+        },
+        {
+          "name": "POI",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\POI.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.016931759314189,
+            "m:phiu": 0.571382909314565,
+            "m:U": 70.45509899850322,
+            "m:u1": 1.0169317591850253,
+            "m:phiu1": 0.571382906479685,
+            "m:u:A": 1.016931759314189,
+            "m:phiu:A": 0.571382909314565
+          },
+          "terminals": {}
+        },
+        {
+          "name": "SeriesReactor",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\SeriesReactor.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0514772356449298,
+            "m:phiu": 4.1736865869335675,
+            "m:U": 0.34906562516481293,
+            "m:u1": 1.0514772355079898,
+            "m:phiu1": 4.173686584570951,
+            "m:u:A": 1.0514772356449298,
+            "m:phiu:A": 4.1736865869335675
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS1",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS1.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0169317592848333,
+            "m:phiu": 0.5713829102427628,
+            "m:U": 70.45509899646939,
+            "m:u1": 1.0169317591556695,
+            "m:phiu1": 0.5713829074078816,
+            "m:u:A": 1.0169317592848333,
+            "m:phiu:A": 0.5713829102427628
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS2",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS2.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.000000000064449,
+            "m:phiu": 1.8025437600315502e-09,
+            "m:U": 69.28203230722025,
+            "m:u1": 1.0,
+            "m:phiu1": -2.0649005235346928e-16,
+            "m:u:A": 1.000000000064449,
+            "m:phiu:A": 1.8025437600315502e-09
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS3",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS3.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9793706715743475,
+            "m:phiu": -1.4708567390693221,
+            "m:U": 67.8527905043849,
+            "m:u1": 0.9793706714204851,
+            "m:phiu1": -1.4708567428755548,
+            "m:u:A": 0.9793706715743475,
+            "m:phiu:A": -1.4708567390693221
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS4",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS4.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9679373032779756,
+            "m:phiu": -2.002153811559096,
+            "m:U": 67.06066351274636,
+            "m:u1": 0.9679373031222236,
+            "m:phiu1": -2.002153815471157,
+            "m:u:A": 0.9679373032779756,
+            "m:phiu:A": -2.002153811559096
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS5",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS5.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.920188756471048,
+            "m:phiu": -37.429514835897976,
+            "m:U": 13.281780656345665,
+            "m:u1": 0.920188756461611,
+            "m:phiu1": -37.42951485458217,
+            "m:u:A": 0.920188756471048,
+            "m:phiu:A": -37.429514835897976
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS7",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS7.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9078104402296253,
+            "m:phiu": -38.11397845950953,
+            "m:U": 13.103115050993171,
+            "m:u1": 0.9078104402143166,
+            "m:phiu1": -38.1139784796796,
+            "m:u:A": 0.9078104402296253,
+            "m:phiu:A": -38.11397845950953
+          },
+          "terminals": {}
+        }
+      ],
+      "ElmLne": [
+        {
+          "name": "Line(6)",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\Line(6).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -9.966067806132425,
+            "m:Q:bus1": -6.1888049738246975,
+            "m:P:bus2": 9.975320608213584,
+            "m:Q:bus2": 2.0061894775280975,
+            "m:P:bus1:A": -9.966067806132425,
+            "m:P:bus1:B": -9.966067806716602,
+            "m:P:bus1:C": -9.966067804515351,
+            "m:Q:bus1:A": -6.1888049738246975,
+            "m:Q:bus1:B": -6.188804972473032,
+            "m:Q:bus1:C": -6.188804969956099,
+            "m:Psum:bus1": -29.89820341736438,
+            "m:Psum:bus1:A": -29.89820341736438,
+            "m:Psum:bus1:B": -29.89820341736438,
+            "m:Psum:bus1:C": -29.89820341736438,
+            "m:Qsum:bus1": -18.566414916253827,
+            "m:Qsum:bus1:A": -18.566414916253827,
+            "m:Qsum:bus1:B": -18.566414916253827,
+            "m:Qsum:bus1:C": -18.566414916253827,
+            "m:P:bus2:A": 9.975320608213584,
+            "m:P:bus2:B": 9.975320608798604,
+            "m:P:bus2:C": 9.97532060659632,
+            "m:Q:bus2:A": 2.0061894775280975,
+            "m:Q:bus2:B": 2.006189475601679,
+            "m:Q:bus2:C": 2.0061894749778033,
+            "m:Psum:bus2": 29.92596182360851,
+            "m:Psum:bus2:A": 29.92596182360851,
+            "m:Psum:bus2:B": 29.92596182360851,
+            "m:Psum:bus2:C": 29.92596182360851,
+            "m:Qsum:bus2": 6.01856842810758,
+            "m:Qsum:bus2:A": 6.01856842810758,
+            "m:Qsum:bus2:B": 6.01856842810758,
+            "m:Qsum:bus2:C": 6.01856842810758
+          },
+          "terminals": {
+            "bus1": "CollectorGrid",
+            "bus2": "MV"
+          }
+        },
+        {
+          "name": "Line",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line.ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 7.951159451784412,
+            "m:Q:bus1": 4.020720711299158,
+            "m:P:bus2": -7.8415424070127875,
+            "m:Q:bus2": -4.415763994935396,
+            "m:P:bus1:A": 7.951159451784412,
+            "m:P:bus1:B": 7.951159480740799,
+            "m:P:bus1:C": 7.951159451985335,
+            "m:Q:bus1:A": 4.020720711299158,
+            "m:Q:bus1:B": 4.020720725591146,
+            "m:Q:bus1:C": 4.02072074375873,
+            "m:Psum:bus1": 23.853478384510545,
+            "m:Psum:bus1:A": 23.853478384510545,
+            "m:Psum:bus1:B": 23.853478384510545,
+            "m:Psum:bus1:C": 23.853478384510545,
+            "m:Qsum:bus1": 12.062162180649034,
+            "m:Qsum:bus1:A": 12.062162180649034,
+            "m:Qsum:bus1:B": 12.062162180649034,
+            "m:Qsum:bus1:C": 12.062162180649034,
+            "m:P:bus2:A": -7.8415424070127875,
+            "m:P:bus2:B": -7.841542435178708,
+            "m:P:bus2:C": -7.841542406802974,
+            "m:Q:bus2:A": -4.415763994935396,
+            "m:Q:bus2:B": -4.415764006040619,
+            "m:Q:bus2:C": -4.415764025504105,
+            "m:Psum:bus2": -23.52462724899447,
+            "m:Psum:bus2:A": -23.52462724899447,
+            "m:Psum:bus2:B": -23.52462724899447,
+            "m:Psum:bus2:C": -23.52462724899447,
+            "m:Qsum:bus2": -13.24729202648012,
+            "m:Qsum:bus2:A": -13.24729202648012,
+            "m:Qsum:bus2:B": -13.24729202648012,
+            "m:Qsum:bus2:C": -13.24729202648012
+          },
+          "terminals": {
+            "bus1": "BUS2",
+            "bus2": "BUS4"
+          }
+        },
+        {
+          "name": "Line(1)",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(1).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -2.1925756705024444,
+            "m:Q:bus1": -2.0202217919718213,
+            "m:P:bus2": 2.2031690892343936,
+            "m:Q:bus2": 1.2681634464683407,
+            "m:P:bus1:A": -2.1925756705024444,
+            "m:P:bus1:B": -2.1925756709772717,
+            "m:P:bus1:C": -2.1925756694452314,
+            "m:Q:bus1:A": -2.0202217919718213,
+            "m:Q:bus1:B": -2.0202217916704908,
+            "m:Q:bus1:C": -2.020221792077155,
+            "m:Psum:bus1": -6.5777270109249475,
+            "m:Psum:bus1:A": -6.5777270109249475,
+            "m:Psum:bus1:B": -6.5777270109249475,
+            "m:Psum:bus1:C": -6.5777270109249475,
+            "m:Qsum:bus1": -6.060665375719466,
+            "m:Qsum:bus1:A": -6.060665375719466,
+            "m:Qsum:bus1:B": -6.060665375719466,
+            "m:Qsum:bus1:C": -6.060665375719466,
+            "m:P:bus2:A": 2.2031690892343936,
+            "m:P:bus2:B": 2.2031690897152734,
+            "m:P:bus2:C": 2.2031690881784107,
+            "m:Q:bus2:A": 1.2681634464683407,
+            "m:Q:bus2:B": 1.2681634464752691,
+            "m:Q:bus2:C": 1.2681634470490164,
+            "m:Psum:bus2": 6.609507267128079,
+            "m:Psum:bus2:A": 6.609507267128079,
+            "m:Psum:bus2:B": 6.609507267128079,
+            "m:Psum:bus2:C": 6.609507267128079,
+            "m:Qsum:bus2": 3.804490339992626,
+            "m:Qsum:bus2:A": 3.804490339992626,
+            "m:Qsum:bus2:B": 3.804490339992626,
+            "m:Qsum:bus2:C": 3.804490339992626
+          },
+          "terminals": {
+            "bus1": "BUS4",
+            "bus2": "BUS3"
+          }
+        },
+        {
+          "name": "Line(2)",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(2).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 3.833754670531407,
+            "m:Q:bus1": 1.1606132777301346,
+            "m:P:bus2": -3.798108465201011,
+            "m:Q:bus2": -2.2545515810642582,
+            "m:P:bus1:A": 3.833754670531407,
+            "m:P:bus1:B": 3.8337546895178067,
+            "m:P:bus1:C": 3.833754671104403,
+            "m:Q:bus1:A": 1.1606132777301346,
+            "m:Q:bus1:B": 1.160613287081161,
+            "m:Q:bus1:C": 1.1606132991021723,
+            "m:Psum:bus1": 11.501264031153617,
+            "m:Psum:bus1:A": 11.501264031153617,
+            "m:Psum:bus1:B": 11.501264031153617,
+            "m:Psum:bus1:C": 11.501264031153617,
+            "m:Qsum:bus1": 3.481839863913468,
+            "m:Qsum:bus1:A": 3.481839863913468,
+            "m:Qsum:bus1:B": 3.481839863913468,
+            "m:Qsum:bus1:C": 3.481839863913468,
+            "m:P:bus2:A": -3.798108465201011,
+            "m:P:bus2:B": -3.798108483828995,
+            "m:P:bus2:C": -3.798108465606574,
+            "m:Q:bus2:A": -2.2545515810642582,
+            "m:Q:bus2:B": -2.254551588759059,
+            "m:Q:bus2:C": -2.254551601295216,
+            "m:Psum:bus2": -11.39432541463658,
+            "m:Psum:bus2:A": -11.39432541463658,
+            "m:Psum:bus2:B": -11.39432541463658,
+            "m:Psum:bus2:C": -11.39432541463658,
+            "m:Qsum:bus2": -6.763654771118533,
+            "m:Qsum:bus2:A": -6.763654771118533,
+            "m:Qsum:bus2:B": -6.763654771118533,
+            "m:Qsum:bus2:C": -6.763654771118533
+          },
+          "terminals": {
+            "bus1": "BUS2",
+            "bus2": "BUS3"
+          }
+        },
+        {
+          "name": "Line(3)",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(3).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -8.438266827604,
+            "m:Q:bus1": -5.411237653908643,
+            "m:P:bus2": 8.570995776497996,
+            "m:Q:bus2": 5.079935249794338,
+            "m:P:bus1:A": -8.438266827604,
+            "m:P:bus1:B": -8.438266835803638,
+            "m:P:bus1:C": -8.438266825882168,
+            "m:Q:bus1:A": -5.411237653908643,
+            "m:Q:bus1:B": -5.4112376547282715,
+            "m:Q:bus1:C": -5.411237661808375,
+            "m:Psum:bus1": -25.31480048928981,
+            "m:Psum:bus1:A": -25.31480048928981,
+            "m:Psum:bus1:B": -25.31480048928981,
+            "m:Psum:bus1:C": -25.31480048928981,
+            "m:Qsum:bus1": -16.23371297044529,
+            "m:Qsum:bus1:A": -16.23371297044529,
+            "m:Qsum:bus1:B": -16.23371297044529,
+            "m:Qsum:bus1:C": -16.23371297044529,
+            "m:P:bus2:A": 8.570995776497996,
+            "m:P:bus2:B": 8.57099578494877,
+            "m:P:bus2:C": 8.570995774925912,
+            "m:Q:bus2:A": 5.079935249794338,
+            "m:Q:bus2:B": 5.079935251833258,
+            "m:Q:bus2:C": 5.079935258697745,
+            "m:Psum:bus2": 25.712987336372677,
+            "m:Psum:bus2:A": 25.712987336372677,
+            "m:Psum:bus2:B": 25.712987336372677,
+            "m:Psum:bus2:C": 25.712987336372677,
+            "m:Qsum:bus2": 15.239805760325341,
+            "m:Qsum:bus2:A": 15.239805760325341,
+            "m:Qsum:bus2:B": 15.239805760325341,
+            "m:Qsum:bus2:C": 15.239805760325341
+          },
+          "terminals": {
+            "bus1": "BUS3",
+            "bus2": "BUS1"
+          }
+        },
+        {
+          "name": "Line(4)",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(4).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -1.3697227755869703,
+            "m:Q:bus1": -2.168822246969742,
+            "m:P:bus2": 1.3799622468569153,
+            "m:Q:bus2": 0.5045139565652639,
+            "m:P:bus1:A": -1.3697227755869703,
+            "m:P:bus1:B": -1.3697227656196798,
+            "m:P:bus1:C": -1.3697227749661485,
+            "m:Q:bus1:A": -2.168822246969742,
+            "m:Q:bus1:B": -2.16882224134871,
+            "m:Q:bus1:C": -2.1688222353032285,
+            "m:Psum:bus1": -4.1091683161727985,
+            "m:Psum:bus1:A": -4.1091683161727985,
+            "m:Psum:bus1:B": -4.1091683161727985,
+            "m:Psum:bus1:C": -4.1091683161727985,
+            "m:Qsum:bus1": -6.5064667236216795,
+            "m:Qsum:bus1:A": -6.5064667236216795,
+            "m:Qsum:bus1:B": -6.5064667236216795,
+            "m:Qsum:bus1:C": -6.5064667236216795,
+            "m:P:bus2:A": 1.3799622468569153,
+            "m:P:bus2:B": 1.379962236780245,
+            "m:P:bus2:C": 1.3799622461535694,
+            "m:Q:bus2:A": 0.5045139565652639,
+            "m:Q:bus2:B": 0.5045139509025894,
+            "m:Q:bus2:C": 0.5045139451976254,
+            "m:Psum:bus2": 4.13988672979073,
+            "m:Psum:bus2:A": 4.13988672979073,
+            "m:Psum:bus2:B": 4.13988672979073,
+            "m:Psum:bus2:C": 4.13988672979073,
+            "m:Qsum:bus2": 1.5135418526654787,
+            "m:Qsum:bus2:A": 1.5135418526654787,
+            "m:Qsum:bus2:B": 1.5135418526654787,
+            "m:Qsum:bus2:C": 1.5135418526654787
+          },
+          "terminals": {
+            "bus1": "BUS2",
+            "bus2": "BUS1"
+          }
+        }
+      ],
+      "ElmSind": [
+        {
+          "name": "Series Reactor",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\Series Reactor.ElmSind",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -9.982883194966403,
+            "m:Q:bus1": 0.29332505301370765,
+            "m:P:bus2": 9.98288401356813,
+            "m:Q:bus2": -0.2933242344119817,
+            "m:P:bus1:A": -9.982883194966403,
+            "m:P:bus1:B": -9.982883193385346,
+            "m:P:bus1:C": -9.982883192583252,
+            "m:Q:bus1:A": 0.29332505301370765,
+            "m:Q:bus1:B": 0.2933250548413735,
+            "m:Q:bus1:C": 0.2933250525668753,
+            "m:Psum:bus1": -29.948649580935,
+            "m:Psum:bus1:A": -29.948649580935,
+            "m:Psum:bus1:B": -29.948649580935,
+            "m:Psum:bus1:C": -29.948649580935,
+            "m:Qsum:bus1": 0.8799751604219566,
+            "m:Qsum:bus1:A": 0.8799751604219566,
+            "m:Qsum:bus1:B": 0.8799751604219566,
+            "m:Qsum:bus1:C": 0.8799751604219566,
+            "m:P:bus2:A": 9.98288401356813,
+            "m:P:bus2:B": 9.982884011987073,
+            "m:P:bus2:C": 9.982884011184979,
+            "m:Q:bus2:A": -0.2933242344119817,
+            "m:Q:bus2:B": -0.29332423623964665,
+            "m:Q:bus2:C": -0.293324233965149,
+            "m:Psum:bus2": 29.94865203674018,
+            "m:Psum:bus2:A": 29.94865203674018,
+            "m:Psum:bus2:B": 29.94865203674018,
+            "m:Psum:bus2:C": 29.94865203674018,
+            "m:Qsum:bus2": -0.8799727046167773,
+            "m:Qsum:bus2:A": -0.8799727046167773,
+            "m:Qsum:bus2:B": -0.8799727046167773,
+            "m:Qsum:bus2:C": -0.8799727046167773
+          },
+          "terminals": {
+            "bus1": "LV",
+            "bus2": "SeriesReactor"
+          }
+        },
+        {
+          "name": "choke",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\choke.ElmSind",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -3.3327928080361167,
+            "m:Q:bus1": 0.05426019866341562,
+            "m:P:bus2": 3.3333354545191707,
+            "m:Q:bus2": 4.448148935594827e-06,
+            "m:P:bus1:A": -3.3327928080361167,
+            "m:P:bus1:B": -3.332792807511272,
+            "m:P:bus1:C": -3.3327928072423716,
+            "m:Q:bus1:A": 0.05426019866341562,
+            "m:Q:bus1:B": 0.05426019927410349,
+            "m:Q:bus1:C": 0.054260198516227355,
+            "m:Psum:bus1": -9.998378422789761,
+            "m:Psum:bus1:A": -9.998378422789761,
+            "m:Psum:bus1:B": -9.998378422789761,
+            "m:Psum:bus1:C": -9.998378422789761,
+            "m:Qsum:bus1": 0.16278059645374646,
+            "m:Qsum:bus1:A": 0.16278059645374646,
+            "m:Qsum:bus1:B": 0.16278059645374646,
+            "m:Qsum:bus1:C": 0.16278059645374646,
+            "m:P:bus2:A": 3.3333354545191707,
+            "m:P:bus2:B": 3.3333354539943287,
+            "m:P:bus2:C": 3.3333354537254243,
+            "m:Q:bus2:A": 4.448148935594827e-06,
+            "m:Q:bus2:B": 4.447538806129359e-06,
+            "m:Q:bus2:C": 4.448295271094101e-06,
+            "m:Psum:bus2": 10.000006362238924,
+            "m:Psum:bus2:A": 10.000006362238924,
+            "m:Psum:bus2:B": 10.000006362238924,
+            "m:Psum:bus2:C": 10.000006362238924,
+            "m:Qsum:bus2": 1.3343983012818285e-05,
+            "m:Qsum:bus2:A": 1.3343983012818285e-05,
+            "m:Qsum:bus2:B": 1.3343983012818285e-05,
+            "m:Qsum:bus2:C": 1.3343983012818285e-05
+          },
+          "terminals": {
+            "bus1": "SeriesReactor",
+            "bus2": "DFIG_GSC_Bus"
+          }
+        },
+        {
+          "name": "stator",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\stator.ElmSind",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -6.650091209585892,
+            "m:Q:bus1": 0.2390640357485605,
+            "m:P:bus2": 6.666672092833265,
+            "m:Q:bus2": 1.3473356562728375e-05,
+            "m:P:bus1:A": -6.650091209585892,
+            "m:P:bus1:B": -6.650091208529743,
+            "m:P:bus1:C": -6.650091207996423,
+            "m:Q:bus1:A": 0.2390640357485605,
+            "m:Q:bus1:B": 0.23906403696553133,
+            "m:Q:bus1:C": 0.23906403544896312,
+            "m:Psum:bus1": -19.950273626112057,
+            "m:Psum:bus1:A": -19.950273626112057,
+            "m:Psum:bus1:B": -19.950273626112057,
+            "m:Psum:bus1:C": -19.950273626112057,
+            "m:Qsum:bus1": 0.717192108163055,
+            "m:Qsum:bus1:A": 0.717192108163055,
+            "m:Qsum:bus1:B": 0.717192108163055,
+            "m:Qsum:bus1:C": 0.717192108163055,
+            "m:P:bus2:A": 6.666672092833265,
+            "m:P:bus2:B": 6.666672091777365,
+            "m:P:bus2:C": 6.666672091243491,
+            "m:Q:bus2:A": 1.3473356562728375e-05,
+            "m:Q:bus2:B": 1.3472143207238219e-05,
+            "m:Q:bus2:C": 1.347365174986237e-05,
+            "m:Psum:bus2": 20.000016275854122,
+            "m:Psum:bus2:A": 20.000016275854122,
+            "m:Psum:bus2:B": 20.000016275854122,
+            "m:Psum:bus2:C": 20.000016275854122,
+            "m:Qsum:bus2": 4.0419151519828965e-05,
+            "m:Qsum:bus2:A": 4.0419151519828965e-05,
+            "m:Qsum:bus2:B": 4.0419151519828965e-05,
+            "m:Qsum:bus2:C": 4.0419151519828965e-05
+          },
+          "terminals": {
+            "bus1": "SeriesReactor",
+            "bus2": "DFIG_Stator__Bus"
+          }
+        }
+      ],
+      "ElmTr2": [
+        {
+          "name": "WPTx",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\WPTx.ElmTr2",
+          "outserv": 0,
+          "values": {
+            "m:P:bushv": -9.950958008658283,
+            "m:Q:bushv": -5.584448979179257,
+            "m:P:buslv": 9.966066950643466,
+            "m:Q:buslv": 6.18880670130973,
+            "m:P:bushv:A": -9.950958008658283,
+            "m:P:bushv:B": -9.950958007029733,
+            "m:P:bushv:C": -9.95095800638245,
+            "m:Q:bushv:A": -5.584448979179257,
+            "m:Q:bushv:B": -5.5844489755566045,
+            "m:Q:bushv:C": -5.584448976717801,
+            "m:Psum:bushv": -29.852874022070466,
+            "m:Psum:bushv:A": -29.852874022070466,
+            "m:Psum:bushv:B": -29.852874022070466,
+            "m:Psum:bushv:C": -29.852874022070466,
+            "m:Qsum:bushv": -16.753346931453663,
+            "m:Qsum:bushv:A": -16.753346931453663,
+            "m:Qsum:bushv:B": -16.753346931453663,
+            "m:Qsum:bushv:C": -16.753346931453663,
+            "m:P:buslv:A": 9.966066950643466,
+            "m:P:buslv:B": 9.966066951233504,
+            "m:P:buslv:C": 9.966066949047915,
+            "m:Q:buslv:A": 6.18880670130973,
+            "m:Q:buslv:B": 6.188806699967707,
+            "m:Q:buslv:C": 6.188806697440083,
+            "m:Psum:buslv": 29.898200850924887,
+            "m:Psum:buslv:A": 29.898200850924887,
+            "m:Psum:buslv:B": 29.898200850924887,
+            "m:Psum:buslv:C": 29.898200850924887,
+            "m:Qsum:buslv": 18.56642009871752,
+            "m:Qsum:buslv:A": 18.56642009871752,
+            "m:Qsum:buslv:B": 18.56642009871752,
+            "m:Qsum:buslv:C": 18.56642009871752
+          },
+          "terminals": {
+            "bushv": "POI",
+            "buslv": "CollectorGrid"
+          }
+        },
+        {
+          "name": "WTTx",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\WTTx.ElmTr2",
+          "outserv": 0,
+          "values": {
+            "m:P:bushv": -9.975321466935304,
+            "m:Q:bushv": -2.006187688005701,
+            "m:P:buslv": 9.982881261846181,
+            "m:Q:buslv": 2.1951825003431313,
+            "m:P:bushv:A": -9.975321466935304,
+            "m:P:bushv:B": -9.975321467517583,
+            "m:P:bushv:C": -9.975321465296549,
+            "m:Q:bushv:A": -2.006187688005701,
+            "m:Q:bushv:B": -2.0061876860711596,
+            "m:Q:bushv:C": -2.006187685459042,
+            "m:Psum:bushv": -29.925964399749436,
+            "m:Psum:bushv:A": -29.925964399749436,
+            "m:Psum:bushv:B": -29.925964399749436,
+            "m:Psum:bushv:C": -29.925964399749436,
+            "m:Qsum:bushv": -6.018563059535903,
+            "m:Qsum:bushv:A": -6.018563059535903,
+            "m:Qsum:bushv:B": -6.018563059535903,
+            "m:Qsum:bushv:C": -6.018563059535903,
+            "m:P:buslv:A": 9.982881261846181,
+            "m:P:buslv:B": 9.982881260291549,
+            "m:P:buslv:C": 9.982881259481395,
+            "m:Q:buslv:A": 2.1951825003431313,
+            "m:Q:buslv:B": 2.195182497726453,
+            "m:Q:buslv:C": 2.195182499618999,
+            "m:Psum:buslv": 29.948643781619126,
+            "m:Psum:buslv:A": 29.948643781619126,
+            "m:Psum:buslv:B": 29.948643781619126,
+            "m:Psum:buslv:C": 29.948643781619126,
+            "m:Qsum:buslv": 6.585547497688584,
+            "m:Qsum:buslv:A": 6.585547497688584,
+            "m:Qsum:buslv:B": 6.585547497688584,
+            "m:Qsum:buslv:C": 6.585547497688584
+          },
+          "terminals": {
+            "bushv": "MV",
+            "buslv": "LV"
+          }
+        },
+        {
+          "name": "2-Winding Transformer",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\2-Winding Transformer.ElmTr2",
+          "outserv": 0,
+          "values": {
+            "m:P:bushv": 10.033206399888273,
+            "m:Q:bushv": 6.397625659662644,
+            "m:P:buslv": -9.999991278957772,
+            "m:Q:buslv": -4.999933538990102,
+            "m:P:bushv:A": 10.033206399888273,
+            "m:P:bushv:B": 10.033206426232592,
+            "m:P:bushv:C": 10.033206399625078,
+            "m:Q:bushv:A": 6.397625659662644,
+            "m:Q:bushv:B": 6.397625668168327,
+            "m:Q:bushv:C": 6.397625687213935,
+            "m:Psum:bushv": 30.099619225745947,
+            "m:Psum:bushv:A": 30.099619225745947,
+            "m:Psum:bushv:B": 30.099619225745947,
+            "m:Psum:bushv:C": 30.099619225745947,
+            "m:Qsum:bushv": 19.192877015044907,
+            "m:Qsum:bushv:A": 19.192877015044907,
+            "m:Qsum:bushv:B": 19.192877015044907,
+            "m:Qsum:bushv:C": 19.192877015044907,
+            "m:P:buslv:A": -9.999991278957772,
+            "m:P:buslv:B": -9.999991297909315,
+            "m:P:buslv:C": -9.999991303429802,
+            "m:Q:buslv:A": -4.999933538990102,
+            "m:Q:buslv:B": -4.999933521046439,
+            "m:Q:buslv:C": -4.999933547878255,
+            "m:Psum:buslv": -29.99997388029689,
+            "m:Psum:buslv:A": -29.99997388029689,
+            "m:Psum:buslv:B": -29.99997388029689,
+            "m:Psum:buslv:C": -29.99997388029689,
+            "m:Qsum:buslv": -14.999800607914796,
+            "m:Qsum:buslv:A": -14.999800607914796,
+            "m:Qsum:buslv:B": -14.999800607914796,
+            "m:Qsum:buslv:C": -14.999800607914796
+          },
+          "terminals": {
+            "bushv": "BUS3",
+            "buslv": "BUS5"
+          }
+        },
+        {
+          "name": "LoadTx1",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\LoadTx1.ElmTr2",
+          "outserv": 0,
+          "values": {
+            "m:P:bushv": 10.034118188224511,
+            "m:Q:bushv": 6.435985666375018,
+            "m:P:buslv": -9.999991130706922,
+            "m:Q:buslv": -4.999919301030488,
+            "m:P:bushv:A": 10.034118188224511,
+            "m:P:bushv:B": 10.034118216863122,
+            "m:P:bushv:C": 10.03411818695549,
+            "m:Q:bushv:A": 6.435985666375018,
+            "m:Q:bushv:B": 6.43598567717799,
+            "m:Q:bushv:C": 6.435985697050512,
+            "m:Psum:bushv": 30.10235459204312,
+            "m:Psum:bushv:A": 30.10235459204312,
+            "m:Psum:bushv:B": 30.10235459204312,
+            "m:Psum:bushv:C": 30.10235459204312,
+            "m:Qsum:bushv": 19.30795704060352,
+            "m:Qsum:bushv:A": 19.30795704060352,
+            "m:Qsum:bushv:B": 19.30795704060352,
+            "m:Qsum:bushv:C": 19.30795704060352,
+            "m:P:buslv:A": -9.999991130706922,
+            "m:P:buslv:B": -9.999991152269624,
+            "m:P:buslv:C": -9.999991157269333,
+            "m:Q:buslv:A": -4.999919301030488,
+            "m:Q:buslv:B": -4.999919281986935,
+            "m:Q:buslv:C": -4.999919311875674,
+            "m:Psum:buslv": -29.99997344024588,
+            "m:Psum:buslv:A": -29.99997344024588,
+            "m:Psum:buslv:B": -29.99997344024588,
+            "m:Psum:buslv:C": -29.99997344024588,
+            "m:Qsum:buslv": -14.999757894893097,
+            "m:Qsum:buslv:A": -14.999757894893097,
+            "m:Qsum:buslv:B": -14.999757894893097,
+            "m:Qsum:buslv:C": -14.999757894893097
+          },
+          "terminals": {
+            "bushv": "BUS4",
+            "buslv": "BUS7"
+          }
+        }
+      ],
+      "ElmGenstat": [
+        {
+          "name": "GSC",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\GSC.ElmGenstat",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 3.333331922254349,
+            "m:Q:bus1": 4.176485775368259e-07,
+            "m:P:bus1:A": 3.333331922254349,
+            "m:P:bus1:B": 3.3333319217124475,
+            "m:P:bus1:C": 3.333331921486368,
+            "m:Q:bus1:A": 4.176485775368259e-07,
+            "m:Q:bus1:B": 4.1707645159760887e-07,
+            "m:Q:bus1:C": 4.1782957834376094e-07,
+            "m:Psum:bus1": 9.999995765453164,
+            "m:Psum:bus1:A": 9.999995765453164,
+            "m:Psum:bus1:B": 9.999995765453164,
+            "m:Psum:bus1:C": 9.999995765453164,
+            "m:Qsum:bus1": 1.2525546074781957e-06,
+            "m:Qsum:bus1:A": 1.2525546074781957e-06,
+            "m:Qsum:bus1:B": 1.2525546074781957e-06,
+            "m:Qsum:bus1:C": 1.2525546074781957e-06
+          },
+          "terminals": {
+            "bus1": "DFIG_GSC_Bus"
+          }
+        },
+        {
+          "name": "Stator",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\Stator.ElmGenstat",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 6.666663229577129,
+            "m:Q:bus1": 9.536644275757548e-07,
+            "m:P:bus1:A": 6.666663229577129,
+            "m:P:bus1:B": 6.666663228470917,
+            "m:P:bus1:C": 6.6666632280488995,
+            "m:Q:bus1:A": 9.536644275757548e-07,
+            "m:Q:bus1:B": 9.52545193833032e-07,
+            "m:Q:bus1:C": 9.540545769700277e-07,
+            "m:Psum:bus1": 19.999989686096946,
+            "m:Psum:bus1:A": 19.999989686096946,
+            "m:Psum:bus1:B": 19.999989686096946,
+            "m:Psum:bus1:C": 19.999989686096946,
+            "m:Qsum:bus1": 2.8602641983788146e-06,
+            "m:Qsum:bus1:A": 2.8602641983788146e-06,
+            "m:Qsum:bus1:B": 2.8602641983788146e-06,
+            "m:Qsum:bus1:C": 2.8602641983788146e-06
+          },
+          "terminals": {
+            "bus1": "DFIG_Stator__Bus"
+          }
+        }
+      ],
+      "ElmXnet": [],
+      "ElmVac": [
+        {
+          "name": "AC Voltage Source",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\AC Voltage Source.ElmVac",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 10.415191350395496,
+            "m:Q:bus1": 3.0125117420595617,
+            "m:P:bus1:A": 10.415191350395496,
+            "m:P:bus1:B": 10.415191408305605,
+            "m:P:bus1:C": 10.415191351790297,
+            "m:Q:bus1:A": 3.0125117420595617,
+            "m:Q:bus1:B": 3.0125117713237004,
+            "m:Q:bus1:C": 3.0125118075575856,
+            "m:Psum:bus1": 31.245574110491397,
+            "m:Psum:bus1:A": 31.245574110491397,
+            "m:Psum:bus1:B": 31.245574110491397,
+            "m:Psum:bus1:C": 31.245574110491397,
+            "m:Qsum:bus1": 9.037535320940847,
+            "m:Qsum:bus1:A": 9.037535320940847,
+            "m:Qsum:bus1:B": 9.037535320940847,
+            "m:Qsum:bus1:C": 9.037535320940847
+          },
+          "terminals": {
+            "bus1": "BUS2"
+          }
+        }
+      ],
+      "ElmLod": [
+        {
+          "name": "General Load",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\General Load.ElmLod",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 9.999989533716741,
+            "m:Q:bus1": 4.999990306395534,
+            "m:P:bus1:A": 9.999989533716741,
+            "m:P:bus1:B": 9.999989552555387,
+            "m:P:bus1:C": 9.999989558129183,
+            "m:Q:bus1:A": 4.999990306395534,
+            "m:Q:bus1:B": 4.999990289291642,
+            "m:Q:bus1:C": 4.999990314728681,
+            "m:Psum:bus1": 29.99996864440131,
+            "m:Psum:bus1:A": 29.99996864440131,
+            "m:Psum:bus1:B": 29.99996864440131,
+            "m:Psum:bus1:C": 29.99996864440131,
+            "m:Qsum:bus1": 14.999970910415858,
+            "m:Qsum:bus1:A": 14.999970910415858,
+            "m:Qsum:bus1:B": 14.999970910415858,
+            "m:Qsum:bus1:C": 14.999970910415858
+          },
+          "terminals": {
+            "bus1": "BUS5"
+          }
+        },
+        {
+          "name": "Load1",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Load1.ElmLod",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 9.999988169169589,
+            "m:Q:bus1": 4.999988614686448,
+            "m:P:bus1:A": 9.999988169169589,
+            "m:P:bus1:B": 9.999988190621814,
+            "m:P:bus1:C": 9.999988195707541,
+            "m:Q:bus1:A": 4.999988614686448,
+            "m:Q:bus1:B": 4.999988596648535,
+            "m:Q:bus1:C": 4.999988624896225,
+            "m:Psum:bus1": 29.999964555498945,
+            "m:Psum:bus1:A": 29.999964555498945,
+            "m:Psum:bus1:B": 29.999964555498945,
+            "m:Psum:bus1:C": 29.999964555498945,
+            "m:Qsum:bus1": 14.999965836231208,
+            "m:Qsum:bus1:A": 14.999965836231208,
+            "m:Qsum:bus1:B": 14.999965836231208,
+            "m:Qsum:bus1:C": 14.999965836231208
+          },
+          "terminals": {
+            "bus1": "BUS7"
+          }
+        }
+      ],
+      "ElmShnt": [
+        {
+          "name": "Filter1",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\Filter1.ElmShnt",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 1.728873546176975e-08,
+            "m:Q:bus1": -1.244523008006644,
+            "m:P:bus1:A": 1.728873546176975e-08,
+            "m:P:bus1:B": 1.7289036054653668e-08,
+            "m:P:bus1:C": 1.7288593815815528e-08,
+            "m:Q:bus1:A": -1.244523008006644,
+            "m:Q:bus1:B": -1.2445230076096239,
+            "m:Q:bus1:C": -1.2445230074316656,
+            "m:Psum:bus1": 5.186636533223894e-08,
+            "m:Psum:bus1:A": 5.186636533223894e-08,
+            "m:Psum:bus1:B": 5.186636533223894e-08,
+            "m:Psum:bus1:C": 5.186636533223894e-08,
+            "m:Qsum:bus1": -3.7335690230479335,
+            "m:Qsum:bus1:A": -3.7335690230479335,
+            "m:Qsum:bus1:B": -3.7335690230479335,
+            "m:Qsum:bus1:C": -3.7335690230479335
+          },
+          "terminals": {
+            "bus1": "LV"
+          }
+        },
+        {
+          "name": "Filter2",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\Filter2.ElmShnt",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 2.1020017948458758e-09,
+            "m:Q:bus1": -1.243981739927659,
+            "m:P:bus1:A": 2.1020017948458758e-09,
+            "m:P:bus1:B": 2.102113224230114e-09,
+            "m:P:bus1:C": 2.101795626430203e-09,
+            "m:Q:bus1:A": -1.243981739927659,
+            "m:Q:bus1:B": -1.243981739530859,
+            "m:Q:bus1:C": -1.2439817393531016,
+            "m:Psum:bus1": 6.305910645506193e-09,
+            "m:Psum:bus1:A": 6.305910645506193e-09,
+            "m:Psum:bus1:B": 6.305910645506193e-09,
+            "m:Psum:bus1:C": 6.305910645506193e-09,
+            "m:Qsum:bus1": -3.7319452188116196,
+            "m:Qsum:bus1:A": -3.7319452188116196,
+            "m:Qsum:bus1:B": -3.7319452188116196,
+            "m:Qsum:bus1:C": -3.7319452188116196
+          },
+          "terminals": {
+            "bus1": "LV"
+          }
+        }
+      ],
+      "ElmCoup": [
+        {
+          "name": "Breaker/Switch",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\Breaker/Switch.ElmCoup",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -9.950958004488662,
+            "m:Q:bus1": -5.58444897917925,
+            "m:P:bus2": 9.950958004866386,
+            "m:Q:bus2": 5.584448979179249,
+            "m:P:bus1:A": -9.950958004488662,
+            "m:P:bus1:B": -9.950958002860176,
+            "m:P:bus1:C": -9.950958002212808,
+            "m:Q:bus1:A": -5.58444897917925,
+            "m:Q:bus1:B": -5.584448975556612,
+            "m:Q:bus1:C": -5.584448976717823,
+            "m:Psum:bus1": -29.852874009561646,
+            "m:Psum:bus1:A": -29.852874009561646,
+            "m:Psum:bus1:B": -29.852874009561646,
+            "m:Psum:bus1:C": -29.852874009561646,
+            "m:Qsum:bus1": -16.753346931453684,
+            "m:Qsum:bus1:A": -16.753346931453684,
+            "m:Qsum:bus1:B": -16.753346931453684,
+            "m:Qsum:bus1:C": -16.753346931453684,
+            "m:P:bus2:A": 9.950958004866386,
+            "m:P:bus2:B": 9.9509580032379,
+            "m:P:bus2:C": 9.950958002590532,
+            "m:Q:bus2:A": 5.584448979179249,
+            "m:Q:bus2:B": 5.584448975556612,
+            "m:Q:bus2:C": 5.584448976717825,
+            "m:Psum:bus2": 29.85287401069482,
+            "m:Psum:bus2:A": 29.85287401069482,
+            "m:Psum:bus2:B": 29.85287401069482,
+            "m:Psum:bus2:C": 29.85287401069482,
+            "m:Qsum:bus2": 16.753346931453684,
+            "m:Qsum:bus2:A": 16.753346931453684,
+            "m:Qsum:bus2:B": 16.753346931453684,
+            "m:Qsum:bus2:C": 16.753346931453684
+          },
+          "terminals": {
+            "bus1": "BUS1",
+            "bus2": "POI"
+          }
+        }
+      ]
+    }
+  },
+  "0": {
+    "ldf_code": 0,
+    "ldf_options": {
+      "iopt_net": 0,
+      "iopt_lim": 0,
+      "iopt_pq": 0,
+      "iopt_at": 0
+    },
+    "power_flow": {
+      "ElmTerm": [
+        {
+          "name": "CollectorGrid",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\CollectorGrid.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.045491211832422,
+            "m:phiu": -26.88985253056707,
+            "m:U": 39.838565750731235,
+            "m:u1": 1.045491211832422,
+            "m:u:A": 1.045491211832422,
+            "m:phiu:A": -26.88985253056707
+          },
+          "terminals": {}
+        },
+        {
+          "name": "DFIG_GSC_Bus",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\DFIG_GSC_Bus.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.051509089509673,
+            "m:phiu": 5.106496014827048,
+            "m:U": 0.3490761998960896,
+            "m:u1": 1.051509089509673,
+            "m:u:A": 1.051509089509673,
+            "m:phiu:A": 5.106496014827048
+          },
+          "terminals": {}
+        },
+        {
+          "name": "DFIG_Stator__Bus",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\DFIG_Stator__Bus.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0534184548880086,
+            "m:phiu": 6.232640960981729,
+            "m:U": 0.3497100641366673,
+            "m:u1": 1.0534184548880086,
+            "m:u:A": 1.0534184548880086,
+            "m:phiu:A": 6.232640960981729
+          },
+          "terminals": {}
+        },
+        {
+          "name": "LV",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\LV.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0514771518917134,
+            "m:phiu": 4.1736817523760825,
+            "m:U": 0.34906559736072185,
+            "m:u1": 1.0514771518917134,
+            "m:u:A": 1.0514771518917134,
+            "m:phiu:A": 4.1736817523760825
+          },
+          "terminals": {}
+        },
+        {
+          "name": "MV",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\MV.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.046711424171094,
+            "m:phiu": -26.856628950581975,
+            "m:U": 39.88506208559649,
+            "m:u1": 1.046711424171094,
+            "m:u:A": 1.046711424171094,
+            "m:phiu:A": -26.856628950581975
+          },
+          "terminals": {}
+        },
+        {
+          "name": "POI",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\POI.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0169317591850127,
+            "m:phiu": 0.5713829064797453,
+            "m:U": 70.4550989895536,
+            "m:u1": 1.0169317591850127,
+            "m:u:A": 1.0169317591850127,
+            "m:phiu:A": 0.5713829064797453
+          },
+          "terminals": {}
+        },
+        {
+          "name": "SeriesReactor",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\SeriesReactor.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.051477235507778,
+            "m:phiu": 4.1736865845369655,
+            "m:U": 0.34906562511928174,
+            "m:u1": 1.051477235507778,
+            "m:u:A": 1.051477235507778,
+            "m:phiu:A": 4.1736865845369655
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS1",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS1.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0169317591556566,
+            "m:phiu": 0.5713829074079433,
+            "m:U": 70.45509898751976,
+            "m:u1": 1.0169317591556566,
+            "m:u:A": 1.0169317591556566,
+            "m:phiu:A": 0.5713829074079433
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS2",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS2.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 1.0,
+            "m:phiu": 0.0,
+            "m:U": 69.2820323027551,
+            "m:u1": 1.0,
+            "m:u:A": 1.0,
+            "m:phiu:A": 0.0
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS3",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS3.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.979370671420475,
+            "m:phiu": -1.470856742875233,
+            "m:U": 67.8527904937243,
+            "m:u1": 0.979370671420475,
+            "m:u:A": 0.979370671420475,
+            "m:phiu:A": -1.470856742875233
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS4",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS4.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9679373031222146,
+            "m:phiu": -2.0021538154708862,
+            "m:U": 67.06066350195492,
+            "m:u1": 0.9679373031222146,
+            "m:u:A": 0.9679373031222146,
+            "m:phiu:A": -2.0021538154708862
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS5",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS5.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9201887564616246,
+            "m:phiu": -37.42951485458782,
+            "m:U": 13.28178065620965,
+            "m:u1": 0.9201887564616246,
+            "m:u:A": 0.9201887564616246,
+            "m:phiu:A": -37.42951485458782
+          },
+          "terminals": {}
+        },
+        {
+          "name": "BUS7",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\BUS7.ElmTerm",
+          "outserv": 0,
+          "values": {
+            "m:u": 0.9078104402143269,
+            "m:phiu": -38.11397847968507,
+            "m:U": 13.103115050772358,
+            "m:u1": 0.9078104402143269,
+            "m:u:A": 0.9078104402143269,
+            "m:phiu:A": -38.11397847968507
+          },
+          "terminals": {}
+        }
+      ],
+      "ElmLne": [
+        {
+          "name": "Line(6)",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\Line(6).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -29.89820341734002,
+            "m:Q:bus1": -18.56641491621338,
+            "m:P:bus2": 29.925961823584863,
+            "m:Q:bus2": 6.018568428101798,
+            "m:P:bus1:A": -29.89820341734002,
+            "m:P:bus1:B": -29.89820341734002,
+            "m:P:bus1:C": -29.89820341734002,
+            "m:Q:bus1:A": -18.56641491621338,
+            "m:Q:bus1:B": -18.56641491621338,
+            "m:Q:bus1:C": -18.56641491621338,
+            "m:Psum:bus1": -29.89820341734002,
+            "m:Psum:bus1:A": -29.89820341734002,
+            "m:Psum:bus1:B": -29.89820341734002,
+            "m:Psum:bus1:C": -29.89820341734002,
+            "m:Qsum:bus1": -18.56641491621338,
+            "m:Qsum:bus1:A": -18.56641491621338,
+            "m:Qsum:bus1:B": -18.56641491621338,
+            "m:Qsum:bus1:C": -18.56641491621338,
+            "m:P:bus2:A": 29.925961823584863,
+            "m:P:bus2:B": 29.925961823584863,
+            "m:P:bus2:C": 29.925961823584863,
+            "m:Q:bus2:A": 6.018568428101798,
+            "m:Q:bus2:B": 6.018568428101798,
+            "m:Q:bus2:C": 6.018568428101798,
+            "m:Psum:bus2": 29.925961823584863,
+            "m:Psum:bus2:A": 29.925961823584863,
+            "m:Psum:bus2:B": 29.925961823584863,
+            "m:Psum:bus2:C": 29.925961823584863,
+            "m:Qsum:bus2": 6.018568428101798,
+            "m:Qsum:bus2:A": 6.018568428101798,
+            "m:Qsum:bus2:B": 6.018568428101798,
+            "m:Qsum:bus2:C": 6.018568428101798
+          },
+          "terminals": {
+            "bus1": "CollectorGrid",
+            "bus2": "MV"
+          }
+        },
+        {
+          "name": "Line",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line.ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 23.85347838450833,
+            "m:Q:bus1": 12.062162180653583,
+            "m:P:bus2": -23.52462724899225,
+            "m:Q:bus2": -13.24729202648429,
+            "m:P:bus1:A": 23.85347838450833,
+            "m:P:bus1:B": 23.85347838450833,
+            "m:P:bus1:C": 23.85347838450833,
+            "m:Q:bus1:A": 12.062162180653583,
+            "m:Q:bus1:B": 12.062162180653583,
+            "m:Q:bus1:C": 12.062162180653583,
+            "m:Psum:bus1": 23.85347838450833,
+            "m:Psum:bus1:A": 23.85347838450833,
+            "m:Psum:bus1:B": 23.85347838450833,
+            "m:Psum:bus1:C": 23.85347838450833,
+            "m:Qsum:bus1": 12.062162180653583,
+            "m:Qsum:bus1:A": 12.062162180653583,
+            "m:Qsum:bus1:B": 12.062162180653583,
+            "m:Qsum:bus1:C": 12.062162180653583,
+            "m:P:bus2:A": -23.52462724899225,
+            "m:P:bus2:B": -23.52462724899225,
+            "m:P:bus2:C": -23.52462724899225,
+            "m:Q:bus2:A": -13.24729202648429,
+            "m:Q:bus2:B": -13.24729202648429,
+            "m:Q:bus2:C": -13.24729202648429,
+            "m:Psum:bus2": -23.52462724899225,
+            "m:Psum:bus2:A": -23.52462724899225,
+            "m:Psum:bus2:B": -23.52462724899225,
+            "m:Psum:bus2:C": -23.52462724899225,
+            "m:Qsum:bus2": -13.24729202648429,
+            "m:Qsum:bus2:A": -13.24729202648429,
+            "m:Qsum:bus2:B": -13.24729202648429,
+            "m:Qsum:bus2:C": -13.24729202648429
+          },
+          "terminals": {
+            "bus1": "BUS2",
+            "bus2": "BUS4"
+          }
+        },
+        {
+          "name": "Line(1)",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(1).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -6.577727010924664,
+            "m:Q:bus1": -6.060665375717739,
+            "m:P:bus2": 6.609507267127702,
+            "m:Q:bus2": 3.8044903399911907,
+            "m:P:bus1:A": -6.577727010924664,
+            "m:P:bus1:B": -6.577727010924664,
+            "m:P:bus1:C": -6.577727010924664,
+            "m:Q:bus1:A": -6.060665375717739,
+            "m:Q:bus1:B": -6.060665375717739,
+            "m:Q:bus1:C": -6.060665375717739,
+            "m:Psum:bus1": -6.577727010924664,
+            "m:Psum:bus1:A": -6.577727010924664,
+            "m:Psum:bus1:B": -6.577727010924664,
+            "m:Psum:bus1:C": -6.577727010924664,
+            "m:Qsum:bus1": -6.060665375717739,
+            "m:Qsum:bus1:A": -6.060665375717739,
+            "m:Qsum:bus1:B": -6.060665375717739,
+            "m:Qsum:bus1:C": -6.060665375717739,
+            "m:P:bus2:A": 6.609507267127702,
+            "m:P:bus2:B": 6.609507267127702,
+            "m:P:bus2:C": 6.609507267127702,
+            "m:Q:bus2:A": 3.8044903399911907,
+            "m:Q:bus2:B": 3.8044903399911907,
+            "m:Q:bus2:C": 3.8044903399911907,
+            "m:Psum:bus2": 6.609507267127702,
+            "m:Psum:bus2:A": 6.609507267127702,
+            "m:Psum:bus2:B": 6.609507267127702,
+            "m:Psum:bus2:C": 6.609507267127702,
+            "m:Qsum:bus2": 3.8044903399911907,
+            "m:Qsum:bus2:A": 3.8044903399911907,
+            "m:Qsum:bus2:B": 3.8044903399911907,
+            "m:Qsum:bus2:C": 3.8044903399911907
+          },
+          "terminals": {
+            "bus1": "BUS4",
+            "bus2": "BUS3"
+          }
+        },
+        {
+          "name": "Line(2)",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(2).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 11.501264031154891,
+            "m:Q:bus1": 3.481839863917402,
+            "m:P:bus2": -11.394325414637967,
+            "m:Q:bus2": -6.763654771122283,
+            "m:P:bus1:A": 11.501264031154891,
+            "m:P:bus1:B": 11.501264031154891,
+            "m:P:bus1:C": 11.501264031154891,
+            "m:Q:bus1:A": 3.481839863917402,
+            "m:Q:bus1:B": 3.481839863917402,
+            "m:Q:bus1:C": 3.481839863917402,
+            "m:Psum:bus1": 11.501264031154891,
+            "m:Psum:bus1:A": 11.501264031154891,
+            "m:Psum:bus1:B": 11.501264031154891,
+            "m:Psum:bus1:C": 11.501264031154891,
+            "m:Qsum:bus1": 3.481839863917402,
+            "m:Qsum:bus1:A": 3.481839863917402,
+            "m:Qsum:bus1:B": 3.481839863917402,
+            "m:Qsum:bus1:C": 3.481839863917402,
+            "m:P:bus2:A": -11.394325414637967,
+            "m:P:bus2:B": -11.394325414637967,
+            "m:P:bus2:C": -11.394325414637967,
+            "m:Q:bus2:A": -6.763654771122283,
+            "m:Q:bus2:B": -6.763654771122283,
+            "m:Q:bus2:C": -6.763654771122283,
+            "m:Psum:bus2": -11.394325414637967,
+            "m:Psum:bus2:A": -11.394325414637967,
+            "m:Psum:bus2:B": -11.394325414637967,
+            "m:Psum:bus2:C": -11.394325414637967,
+            "m:Qsum:bus2": -6.763654771122283,
+            "m:Qsum:bus2:A": -6.763654771122283,
+            "m:Qsum:bus2:B": -6.763654771122283,
+            "m:Qsum:bus2:C": -6.763654771122283
+          },
+          "terminals": {
+            "bus1": "BUS2",
+            "bus2": "BUS3"
+          }
+        },
+        {
+          "name": "Line(3)",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(3).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -25.31480048928524,
+            "m:Q:bus1": -16.233712970442685,
+            "m:P:bus2": 25.712987336367963,
+            "m:Q:bus2": 15.239805760322733,
+            "m:P:bus1:A": -25.31480048928524,
+            "m:P:bus1:B": -25.31480048928524,
+            "m:P:bus1:C": -25.31480048928524,
+            "m:Q:bus1:A": -16.233712970442685,
+            "m:Q:bus1:B": -16.233712970442685,
+            "m:Q:bus1:C": -16.233712970442685,
+            "m:Psum:bus1": -25.31480048928524,
+            "m:Psum:bus1:A": -25.31480048928524,
+            "m:Psum:bus1:B": -25.31480048928524,
+            "m:Psum:bus1:C": -25.31480048928524,
+            "m:Qsum:bus1": -16.233712970442685,
+            "m:Qsum:bus1:A": -16.233712970442685,
+            "m:Qsum:bus1:B": -16.233712970442685,
+            "m:Qsum:bus1:C": -16.233712970442685,
+            "m:P:bus2:A": 25.712987336367963,
+            "m:P:bus2:B": 25.712987336367963,
+            "m:P:bus2:C": 25.712987336367963,
+            "m:Q:bus2:A": 15.239805760322733,
+            "m:Q:bus2:B": 15.239805760322733,
+            "m:Q:bus2:C": 15.239805760322733,
+            "m:Psum:bus2": 25.712987336367963,
+            "m:Psum:bus2:A": 25.712987336367963,
+            "m:Psum:bus2:B": 25.712987336367963,
+            "m:Psum:bus2:C": 25.712987336367963,
+            "m:Qsum:bus2": 15.239805760322733,
+            "m:Qsum:bus2:A": 15.239805760322733,
+            "m:Qsum:bus2:B": 15.239805760322733,
+            "m:Qsum:bus2:C": 15.239805760322733
+          },
+          "terminals": {
+            "bus1": "BUS3",
+            "bus2": "BUS1"
+          }
+        },
+        {
+          "name": "Line(4)",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Line(4).ElmLne",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -4.109168316173026,
+            "m:Q:bus1": -6.506466723617507,
+            "m:P:bus2": 4.1398867297908115,
+            "m:Q:bus2": 1.5135418526628321,
+            "m:P:bus1:A": -4.109168316173026,
+            "m:P:bus1:B": -4.109168316173026,
+            "m:P:bus1:C": -4.109168316173026,
+            "m:Q:bus1:A": -6.506466723617507,
+            "m:Q:bus1:B": -6.506466723617507,
+            "m:Q:bus1:C": -6.506466723617507,
+            "m:Psum:bus1": -4.109168316173026,
+            "m:Psum:bus1:A": -4.109168316173026,
+            "m:Psum:bus1:B": -4.109168316173026,
+            "m:Psum:bus1:C": -4.109168316173026,
+            "m:Qsum:bus1": -6.506466723617507,
+            "m:Qsum:bus1:A": -6.506466723617507,
+            "m:Qsum:bus1:B": -6.506466723617507,
+            "m:Qsum:bus1:C": -6.506466723617507,
+            "m:P:bus2:A": 4.1398867297908115,
+            "m:P:bus2:B": 4.1398867297908115,
+            "m:P:bus2:C": 4.1398867297908115,
+            "m:Q:bus2:A": 1.5135418526628321,
+            "m:Q:bus2:B": 1.5135418526628321,
+            "m:Q:bus2:C": 1.5135418526628321,
+            "m:Psum:bus2": 4.1398867297908115,
+            "m:Psum:bus2:A": 4.1398867297908115,
+            "m:Psum:bus2:B": 4.1398867297908115,
+            "m:Psum:bus2:C": 4.1398867297908115,
+            "m:Qsum:bus2": 1.5135418526628321,
+            "m:Qsum:bus2:A": 1.5135418526628321,
+            "m:Qsum:bus2:B": 1.5135418526628321,
+            "m:Qsum:bus2:C": 1.5135418526628321
+          },
+          "terminals": {
+            "bus1": "BUS2",
+            "bus2": "BUS1"
+          }
+        }
+      ],
+      "ElmSind": [
+        {
+          "name": "Series Reactor",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\Series Reactor.ElmSind",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -29.94864958093499,
+            "m:Q:bus1": 0.8799751604221373,
+            "m:P:bus2": 29.94865203674017,
+            "m:Q:bus2": -0.8799727046169594,
+            "m:P:bus1:A": -29.94864958093499,
+            "m:P:bus1:B": -29.94864958093499,
+            "m:P:bus1:C": -29.94864958093499,
+            "m:Q:bus1:A": 0.8799751604221373,
+            "m:Q:bus1:B": 0.8799751604221373,
+            "m:Q:bus1:C": 0.8799751604221373,
+            "m:Psum:bus1": -29.94864958093499,
+            "m:Psum:bus1:A": -29.94864958093499,
+            "m:Psum:bus1:B": -29.94864958093499,
+            "m:Psum:bus1:C": -29.94864958093499,
+            "m:Qsum:bus1": 0.8799751604221373,
+            "m:Qsum:bus1:A": 0.8799751604221373,
+            "m:Qsum:bus1:B": 0.8799751604221373,
+            "m:Qsum:bus1:C": 0.8799751604221373,
+            "m:P:bus2:A": 29.94865203674017,
+            "m:P:bus2:B": 29.94865203674017,
+            "m:P:bus2:C": 29.94865203674017,
+            "m:Q:bus2:A": -0.8799727046169594,
+            "m:Q:bus2:B": -0.8799727046169594,
+            "m:Q:bus2:C": -0.8799727046169594,
+            "m:Psum:bus2": 29.94865203674017,
+            "m:Psum:bus2:A": 29.94865203674017,
+            "m:Psum:bus2:B": 29.94865203674017,
+            "m:Psum:bus2:C": 29.94865203674017,
+            "m:Qsum:bus2": -0.8799727046169594,
+            "m:Qsum:bus2:A": -0.8799727046169594,
+            "m:Qsum:bus2:B": -0.8799727046169594,
+            "m:Qsum:bus2:C": -0.8799727046169594
+          },
+          "terminals": {
+            "bus1": "LV",
+            "bus2": "SeriesReactor"
+          }
+        },
+        {
+          "name": "choke",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\choke.ElmSind",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -9.99837842278974,
+            "m:Q:bus1": 0.16278059645372878,
+            "m:P:bus2": 10.000006362238892,
+            "m:Q:bus2": 1.3343983110591928e-05,
+            "m:P:bus1:A": -9.99837842278974,
+            "m:P:bus1:B": -9.99837842278974,
+            "m:P:bus1:C": -9.99837842278974,
+            "m:Q:bus1:A": 0.16278059645372878,
+            "m:Q:bus1:B": 0.16278059645372878,
+            "m:Q:bus1:C": 0.16278059645372878,
+            "m:Psum:bus1": -9.99837842278974,
+            "m:Psum:bus1:A": -9.99837842278974,
+            "m:Psum:bus1:B": -9.99837842278974,
+            "m:Psum:bus1:C": -9.99837842278974,
+            "m:Qsum:bus1": 0.16278059645372878,
+            "m:Qsum:bus1:A": 0.16278059645372878,
+            "m:Qsum:bus1:B": 0.16278059645372878,
+            "m:Qsum:bus1:C": 0.16278059645372878,
+            "m:P:bus2:A": 10.000006362238892,
+            "m:P:bus2:B": 10.000006362238892,
+            "m:P:bus2:C": 10.000006362238892,
+            "m:Q:bus2:A": 1.3343983110591928e-05,
+            "m:Q:bus2:B": 1.3343983110591928e-05,
+            "m:Q:bus2:C": 1.3343983110591928e-05,
+            "m:Psum:bus2": 10.000006362238892,
+            "m:Psum:bus2:A": 10.000006362238892,
+            "m:Psum:bus2:B": 10.000006362238892,
+            "m:Psum:bus2:C": 10.000006362238892,
+            "m:Qsum:bus2": 1.3343983110591928e-05,
+            "m:Qsum:bus2:A": 1.3343983110591928e-05,
+            "m:Qsum:bus2:B": 1.3343983110591928e-05,
+            "m:Qsum:bus2:C": 1.3343983110591928e-05
+          },
+          "terminals": {
+            "bus1": "SeriesReactor",
+            "bus2": "DFIG_GSC_Bus"
+          }
+        },
+        {
+          "name": "stator",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\stator.ElmSind",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -19.95027362611208,
+            "m:Q:bus1": 0.7171921081633021,
+            "m:P:bus2": 20.00001627585417,
+            "m:Q:bus2": 4.041915156527409e-05,
+            "m:P:bus1:A": -19.95027362611208,
+            "m:P:bus1:B": -19.95027362611208,
+            "m:P:bus1:C": -19.95027362611208,
+            "m:Q:bus1:A": 0.7171921081633021,
+            "m:Q:bus1:B": 0.7171921081633021,
+            "m:Q:bus1:C": 0.7171921081633021,
+            "m:Psum:bus1": -19.95027362611208,
+            "m:Psum:bus1:A": -19.95027362611208,
+            "m:Psum:bus1:B": -19.95027362611208,
+            "m:Psum:bus1:C": -19.95027362611208,
+            "m:Qsum:bus1": 0.7171921081633021,
+            "m:Qsum:bus1:A": 0.7171921081633021,
+            "m:Qsum:bus1:B": 0.7171921081633021,
+            "m:Qsum:bus1:C": 0.7171921081633021,
+            "m:P:bus2:A": 20.00001627585417,
+            "m:P:bus2:B": 20.00001627585417,
+            "m:P:bus2:C": 20.00001627585417,
+            "m:Q:bus2:A": 4.041915156527409e-05,
+            "m:Q:bus2:B": 4.041915156527409e-05,
+            "m:Q:bus2:C": 4.041915156527409e-05,
+            "m:Psum:bus2": 20.00001627585417,
+            "m:Psum:bus2:A": 20.00001627585417,
+            "m:Psum:bus2:B": 20.00001627585417,
+            "m:Psum:bus2:C": 20.00001627585417,
+            "m:Qsum:bus2": 4.041915156527409e-05,
+            "m:Qsum:bus2:A": 4.041915156527409e-05,
+            "m:Qsum:bus2:B": 4.041915156527409e-05,
+            "m:Qsum:bus2:C": 4.041915156527409e-05
+          },
+          "terminals": {
+            "bus1": "SeriesReactor",
+            "bus2": "DFIG_Stator__Bus"
+          }
+        }
+      ],
+      "ElmTr2": [
+        {
+          "name": "WPTx",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\WPTx.ElmTr2",
+          "outserv": 0,
+          "values": {
+            "m:P:bushv": -29.852874022065915,
+            "m:Q:bushv": -16.753346931448217,
+            "m:P:buslv": 29.898200850899826,
+            "m:Q:buslv": 18.566420098673895,
+            "m:P:bushv:A": -29.852874022065915,
+            "m:P:bushv:B": -29.852874022065915,
+            "m:P:bushv:C": -29.852874022065915,
+            "m:Q:bushv:A": -16.753346931448217,
+            "m:Q:bushv:B": -16.753346931448217,
+            "m:Q:bushv:C": -16.753346931448217,
+            "m:Psum:bushv": -29.852874022065915,
+            "m:Psum:bushv:A": -29.852874022065915,
+            "m:Psum:bushv:B": -29.852874022065915,
+            "m:Psum:bushv:C": -29.852874022065915,
+            "m:Qsum:bushv": -16.753346931448217,
+            "m:Qsum:bushv:A": -16.753346931448217,
+            "m:Qsum:bushv:B": -16.753346931448217,
+            "m:Qsum:bushv:C": -16.753346931448217,
+            "m:P:buslv:A": 29.898200850899826,
+            "m:P:buslv:B": 29.898200850899826,
+            "m:P:buslv:C": 29.898200850899826,
+            "m:Q:buslv:A": 18.566420098673895,
+            "m:Q:buslv:B": 18.566420098673895,
+            "m:Q:buslv:C": 18.566420098673895,
+            "m:Psum:buslv": 29.898200850899826,
+            "m:Psum:buslv:A": 29.898200850899826,
+            "m:Psum:buslv:B": 29.898200850899826,
+            "m:Psum:buslv:C": 29.898200850899826,
+            "m:Qsum:buslv": 18.566420098673895,
+            "m:Qsum:buslv:A": 18.566420098673895,
+            "m:Qsum:buslv:B": 18.566420098673895,
+            "m:Qsum:buslv:C": 18.566420098673895
+          },
+          "terminals": {
+            "bushv": "POI",
+            "buslv": "CollectorGrid"
+          }
+        },
+        {
+          "name": "WTTx",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\WTTx.ElmTr2",
+          "outserv": 0,
+          "values": {
+            "m:P:bushv": -29.92596439972321,
+            "m:Q:bushv": -6.018563059527228,
+            "m:P:buslv": 29.948643781619158,
+            "m:Q:buslv": 6.585547497685258,
+            "m:P:bushv:A": -29.92596439972321,
+            "m:P:bushv:B": -29.92596439972321,
+            "m:P:bushv:C": -29.92596439972321,
+            "m:Q:bushv:A": -6.018563059527228,
+            "m:Q:bushv:B": -6.018563059527228,
+            "m:Q:bushv:C": -6.018563059527228,
+            "m:Psum:bushv": -29.92596439972321,
+            "m:Psum:bushv:A": -29.92596439972321,
+            "m:Psum:bushv:B": -29.92596439972321,
+            "m:Psum:bushv:C": -29.92596439972321,
+            "m:Qsum:bushv": -6.018563059527228,
+            "m:Qsum:bushv:A": -6.018563059527228,
+            "m:Qsum:bushv:B": -6.018563059527228,
+            "m:Qsum:bushv:C": -6.018563059527228,
+            "m:P:buslv:A": 29.948643781619158,
+            "m:P:buslv:B": 29.948643781619158,
+            "m:P:buslv:C": 29.948643781619158,
+            "m:Q:buslv:A": 6.585547497685258,
+            "m:Q:buslv:B": 6.585547497685258,
+            "m:Q:buslv:C": 6.585547497685258,
+            "m:Psum:buslv": 29.948643781619158,
+            "m:Psum:buslv:A": 29.948643781619158,
+            "m:Psum:buslv:B": 29.948643781619158,
+            "m:Psum:buslv:C": 29.948643781619158,
+            "m:Qsum:buslv": 6.585547497685258,
+            "m:Qsum:buslv:A": 6.585547497685258,
+            "m:Qsum:buslv:B": 6.585547497685258,
+            "m:Qsum:buslv:C": 6.585547497685258
+          },
+          "terminals": {
+            "bushv": "MV",
+            "buslv": "LV"
+          }
+        },
+        {
+          "name": "2-Winding Transformer",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\2-Winding Transformer.ElmTr2",
+          "outserv": 0,
+          "values": {
+            "m:P:bushv": 30.099619225743144,
+            "m:Q:bushv": 19.192877015047557,
+            "m:P:buslv": -29.999973880296814,
+            "m:Q:buslv": -14.99980060791481,
+            "m:P:bushv:A": 30.099619225743144,
+            "m:P:bushv:B": 30.099619225743144,
+            "m:P:bushv:C": 30.099619225743144,
+            "m:Q:bushv:A": 19.192877015047557,
+            "m:Q:bushv:B": 19.192877015047557,
+            "m:Q:bushv:C": 19.192877015047557,
+            "m:Psum:bushv": 30.099619225743144,
+            "m:Psum:bushv:A": 30.099619225743144,
+            "m:Psum:bushv:B": 30.099619225743144,
+            "m:Psum:bushv:C": 30.099619225743144,
+            "m:Qsum:bushv": 19.192877015047557,
+            "m:Qsum:bushv:A": 19.192877015047557,
+            "m:Qsum:bushv:B": 19.192877015047557,
+            "m:Qsum:bushv:C": 19.192877015047557,
+            "m:P:buslv:A": -29.999973880296814,
+            "m:P:buslv:B": -29.999973880296814,
+            "m:P:buslv:C": -29.999973880296814,
+            "m:Q:buslv:A": -14.99980060791481,
+            "m:Q:buslv:B": -14.99980060791481,
+            "m:Q:buslv:C": -14.99980060791481,
+            "m:Psum:buslv": -29.999973880296814,
+            "m:Psum:buslv:A": -29.999973880296814,
+            "m:Psum:buslv:B": -29.999973880296814,
+            "m:Psum:buslv:C": -29.999973880296814,
+            "m:Qsum:buslv": -14.99980060791481,
+            "m:Qsum:buslv:A": -14.99980060791481,
+            "m:Qsum:buslv:B": -14.99980060791481,
+            "m:Qsum:buslv:C": -14.99980060791481
+          },
+          "terminals": {
+            "bushv": "BUS3",
+            "buslv": "BUS5"
+          }
+        },
+        {
+          "name": "LoadTx1",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\LoadTx1.ElmTr2",
+          "outserv": 0,
+          "values": {
+            "m:P:bushv": 30.102354592040594,
+            "m:Q:bushv": 19.307957040606098,
+            "m:P:buslv": -29.999973440245846,
+            "m:Q:buslv": -14.999757894893026,
+            "m:P:bushv:A": 30.102354592040594,
+            "m:P:bushv:B": 30.102354592040594,
+            "m:P:bushv:C": 30.102354592040594,
+            "m:Q:bushv:A": 19.307957040606098,
+            "m:Q:bushv:B": 19.307957040606098,
+            "m:Q:bushv:C": 19.307957040606098,
+            "m:Psum:bushv": 30.102354592040594,
+            "m:Psum:bushv:A": 30.102354592040594,
+            "m:Psum:bushv:B": 30.102354592040594,
+            "m:Psum:bushv:C": 30.102354592040594,
+            "m:Qsum:bushv": 19.307957040606098,
+            "m:Qsum:bushv:A": 19.307957040606098,
+            "m:Qsum:bushv:B": 19.307957040606098,
+            "m:Qsum:bushv:C": 19.307957040606098,
+            "m:P:buslv:A": -29.999973440245846,
+            "m:P:buslv:B": -29.999973440245846,
+            "m:P:buslv:C": -29.999973440245846,
+            "m:Q:buslv:A": -14.999757894893026,
+            "m:Q:buslv:B": -14.999757894893026,
+            "m:Q:buslv:C": -14.999757894893026,
+            "m:Psum:buslv": -29.999973440245846,
+            "m:Psum:buslv:A": -29.999973440245846,
+            "m:Psum:buslv:B": -29.999973440245846,
+            "m:Psum:buslv:C": -29.999973440245846,
+            "m:Qsum:buslv": -14.999757894893026,
+            "m:Qsum:buslv:A": -14.999757894893026,
+            "m:Qsum:buslv:B": -14.999757894893026,
+            "m:Qsum:buslv:C": -14.999757894893026
+          },
+          "terminals": {
+            "bushv": "BUS4",
+            "buslv": "BUS7"
+          }
+        }
+      ],
+      "ElmGenstat": [
+        {
+          "name": "GSC",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\GSC.ElmGenstat",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 10.000000000000002,
+            "m:Q:bus1": 0.0,
+            "m:P:bus1:A": 10.000000000000002,
+            "m:P:bus1:B": 10.000000000000002,
+            "m:P:bus1:C": 10.000000000000002,
+            "m:Q:bus1:A": 0.0,
+            "m:Q:bus1:B": 0.0,
+            "m:Q:bus1:C": 0.0,
+            "m:Psum:bus1": 10.000000000000002,
+            "m:Psum:bus1:A": 10.000000000000002,
+            "m:Psum:bus1:B": 10.000000000000002,
+            "m:Psum:bus1:C": 10.000000000000002,
+            "m:Qsum:bus1": 0.0,
+            "m:Qsum:bus1:A": 0.0,
+            "m:Qsum:bus1:B": 0.0,
+            "m:Qsum:bus1:C": 0.0
+          },
+          "terminals": {
+            "bus1": "DFIG_GSC_Bus"
+          }
+        },
+        {
+          "name": "Stator",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\Stator.ElmGenstat",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 20.0,
+            "m:Q:bus1": 0.0,
+            "m:P:bus1:A": 20.0,
+            "m:P:bus1:B": 20.0,
+            "m:P:bus1:C": 20.0,
+            "m:Q:bus1:A": 0.0,
+            "m:Q:bus1:B": 0.0,
+            "m:Q:bus1:C": 0.0,
+            "m:Psum:bus1": 20.0,
+            "m:Psum:bus1:A": 20.0,
+            "m:Psum:bus1:B": 20.0,
+            "m:Psum:bus1:C": 20.0,
+            "m:Qsum:bus1": 0.0,
+            "m:Qsum:bus1:A": 0.0,
+            "m:Qsum:bus1:B": 0.0,
+            "m:Qsum:bus1:C": 0.0
+          },
+          "terminals": {
+            "bus1": "DFIG_Stator__Bus"
+          }
+        }
+      ],
+      "ElmXnet": [],
+      "ElmVac": [
+        {
+          "name": "AC Voltage Source",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\AC Voltage Source.ElmVac",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 31.2455741104902,
+            "m:Q:bus1": 9.037535320953424,
+            "m:P:bus1:A": 31.2455741104902,
+            "m:P:bus1:B": 31.2455741104902,
+            "m:P:bus1:C": 31.2455741104902,
+            "m:Q:bus1:A": 9.037535320953424,
+            "m:Q:bus1:B": 9.037535320953424,
+            "m:Q:bus1:C": 9.037535320953424,
+            "m:Psum:bus1": 31.2455741104902,
+            "m:Psum:bus1:A": 31.2455741104902,
+            "m:Psum:bus1:B": 31.2455741104902,
+            "m:Psum:bus1:C": 31.2455741104902,
+            "m:Qsum:bus1": 9.037535320953424,
+            "m:Qsum:bus1:A": 9.037535320953424,
+            "m:Qsum:bus1:B": 9.037535320953424,
+            "m:Qsum:bus1:C": 9.037535320953424
+          },
+          "terminals": {
+            "bus1": "BUS2"
+          }
+        }
+      ],
+      "ElmLod": [
+        {
+          "name": "General Load",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\General Load.ElmLod",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 29.999999999999996,
+            "m:Q:bus1": 14.999999999999998,
+            "m:P:bus1:A": 29.999999999999996,
+            "m:P:bus1:B": 29.999999999999996,
+            "m:P:bus1:C": 29.999999999999996,
+            "m:Q:bus1:A": 14.999999999999998,
+            "m:Q:bus1:B": 14.999999999999998,
+            "m:Q:bus1:C": 14.999999999999998,
+            "m:Psum:bus1": 29.999999999999996,
+            "m:Psum:bus1:A": 29.999999999999996,
+            "m:Psum:bus1:B": 29.999999999999996,
+            "m:Psum:bus1:C": 29.999999999999996,
+            "m:Qsum:bus1": 14.999999999999998,
+            "m:Qsum:bus1:A": 14.999999999999998,
+            "m:Qsum:bus1:B": 14.999999999999998,
+            "m:Qsum:bus1:C": 14.999999999999998
+          },
+          "terminals": {
+            "bus1": "BUS5"
+          }
+        },
+        {
+          "name": "Load1",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\Load1.ElmLod",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 30.0,
+            "m:Q:bus1": 14.999999999999996,
+            "m:P:bus1:A": 30.0,
+            "m:P:bus1:B": 30.0,
+            "m:P:bus1:C": 30.0,
+            "m:Q:bus1:A": 14.999999999999996,
+            "m:Q:bus1:B": 14.999999999999996,
+            "m:Q:bus1:C": 14.999999999999996,
+            "m:Psum:bus1": 30.0,
+            "m:Psum:bus1:A": 30.0,
+            "m:Psum:bus1:B": 30.0,
+            "m:Psum:bus1:C": 30.0,
+            "m:Qsum:bus1": 14.999999999999996,
+            "m:Qsum:bus1:A": 14.999999999999996,
+            "m:Qsum:bus1:B": 14.999999999999996,
+            "m:Qsum:bus1:C": 14.999999999999996
+          },
+          "terminals": {
+            "bus1": "BUS7"
+          }
+        }
+      ],
+      "ElmShnt": [
+        {
+          "name": "Filter1",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\Filter1.ElmShnt",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 5.1866269945577415e-08,
+            "m:Q:bus1": -3.7335690230463237,
+            "m:P:bus1:A": 5.1866269945577415e-08,
+            "m:P:bus1:B": 5.1866269945577415e-08,
+            "m:P:bus1:C": 5.1866269945577415e-08,
+            "m:Q:bus1:A": -3.7335690230463237,
+            "m:Q:bus1:B": -3.7335690230463237,
+            "m:Q:bus1:C": -3.7335690230463237,
+            "m:Psum:bus1": 5.1866269945577415e-08,
+            "m:Psum:bus1:A": 5.1866269945577415e-08,
+            "m:Psum:bus1:B": 5.1866269945577415e-08,
+            "m:Psum:bus1:C": 5.1866269945577415e-08,
+            "m:Qsum:bus1": -3.7335690230463237,
+            "m:Qsum:bus1:A": -3.7335690230463237,
+            "m:Qsum:bus1:B": -3.7335690230463237,
+            "m:Qsum:bus1:C": -3.7335690230463237
+          },
+          "terminals": {
+            "bus1": "LV"
+          }
+        },
+        {
+          "name": "Filter2",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\Filter2.ElmShnt",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": 6.306067890093914e-09,
+            "m:Q:bus1": -3.731945218809774,
+            "m:P:bus1:A": 6.306067890093914e-09,
+            "m:P:bus1:B": 6.306067890093914e-09,
+            "m:P:bus1:C": 6.306067890093914e-09,
+            "m:Q:bus1:A": -3.731945218809774,
+            "m:Q:bus1:B": -3.731945218809774,
+            "m:Q:bus1:C": -3.731945218809774,
+            "m:Psum:bus1": 6.306067890093914e-09,
+            "m:Psum:bus1:A": 6.306067890093914e-09,
+            "m:Psum:bus1:B": 6.306067890093914e-09,
+            "m:Psum:bus1:C": 6.306067890093914e-09,
+            "m:Qsum:bus1": -3.731945218809774,
+            "m:Qsum:bus1:A": -3.731945218809774,
+            "m:Qsum:bus1:B": -3.731945218809774,
+            "m:Qsum:bus1:C": -3.731945218809774
+          },
+          "terminals": {
+            "bus1": "LV"
+          }
+        }
+      ],
+      "ElmCoup": [
+        {
+          "name": "Breaker/Switch",
+          "path": "\\PC.IntUser\\VeraGrid DFIG audit 45ff6c9208\\DFIG_RMS_v5_Export.IntPrj\\Network Model.IntPrjfolder\\Network Data.IntPrjfolder\\Grid.ElmNet\\DFIG\\Breaker/Switch.ElmCoup",
+          "outserv": 0,
+          "values": {
+            "m:P:bus1": -29.852874009557095,
+            "m:Q:bus1": -16.75334693144826,
+            "m:P:bus2": 29.85287401069027,
+            "m:Q:bus2": 16.75334693144826,
+            "m:P:bus1:A": -29.852874009557095,
+            "m:P:bus1:B": -29.852874009557095,
+            "m:P:bus1:C": -29.852874009557095,
+            "m:Q:bus1:A": -16.75334693144826,
+            "m:Q:bus1:B": -16.75334693144826,
+            "m:Q:bus1:C": -16.75334693144826,
+            "m:Psum:bus1": -29.852874009557095,
+            "m:Psum:bus1:A": -29.852874009557095,
+            "m:Psum:bus1:B": -29.852874009557095,
+            "m:Psum:bus1:C": -29.852874009557095,
+            "m:Qsum:bus1": -16.75334693144826,
+            "m:Qsum:bus1:A": -16.75334693144826,
+            "m:Qsum:bus1:B": -16.75334693144826,
+            "m:Qsum:bus1:C": -16.75334693144826,
+            "m:P:bus2:A": 29.85287401069027,
+            "m:P:bus2:B": 29.85287401069027,
+            "m:P:bus2:C": 29.85287401069027,
+            "m:Q:bus2:A": 16.75334693144826,
+            "m:Q:bus2:B": 16.75334693144826,
+            "m:Q:bus2:C": 16.75334693144826,
+            "m:Psum:bus2": 29.85287401069027,
+            "m:Psum:bus2:A": 29.85287401069027,
+            "m:Psum:bus2:B": 29.85287401069027,
+            "m:Psum:bus2:C": 29.85287401069027,
+            "m:Qsum:bus2": 16.75334693144826,
+            "m:Qsum:bus2:A": 16.75334693144826,
+            "m:Qsum:bus2:B": 16.75334693144826,
+            "m:Qsum:bus2:C": 16.75334693144826
+          },
+          "terminals": {
+            "bus1": "BUS1",
+            "bus2": "POI"
+          }
+        }
+      ]
+    }
+  }
+}

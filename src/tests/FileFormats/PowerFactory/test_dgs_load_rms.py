@@ -1,20 +1,25 @@
 """Independent native-reference equations for general-load model selections."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_load import RMS_FIELDS, build_dgs_load_template
+
+
 import math
 import pytest
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.IO.dgs.dgs_objects import ElmLod, TypLod
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_load import build_dgs_load_template, RMS_FIELDS
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType as Ref
 from pathlib import Path
 import hashlib
 import json
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.enumerations import DynamicSimulationMode
 
 
 def settings(**options):
-    typ=TypLod()
+    typ=dgs_dev.TypLod()
     for key in RMS_FIELDS:setattr(typ,key,0.)
     typ.lodst=0.;typ.i_nln=1;typ.udmin=.8;typ.udmax=1.2
     for key,value in options.items():setattr(typ,key,value)
@@ -22,7 +27,7 @@ def settings(**options):
 
 
 def response(typ,voltage,initial_voltage=1.,frequency=1.,states=None):
-    source=ElmLod();source.loc_name='Test';source.phtech="3PH-'D'"
+    source=dgs_dev.ElmLod();source.loc_name='Test';source.phtech="3PH-'D'"
     b=build_dgs_load_template(VarFactory(),source,typ,50.).block
     values={v.uid:initial_voltage if v.name=='V0' else 2. if v.name=='P0' else 3. for v in b.event_dict}
     values.update({v.uid:voltage if v.name=='Vm' else 0. for v in b.in_vars})
@@ -73,7 +78,7 @@ def test_regulated_model_uses_limited_delayed_voltage():
 
 
 def test_missing_dynamic_fields_are_not_assumed_zero():
-    typ=TypLod();typ.lodst=0.
+    typ=dgs_dev.TypLod();typ.lodst=0.
     with pytest.raises(ValueError,match='Missing TypLod RMS settings'):response(typ,1.)
 
 

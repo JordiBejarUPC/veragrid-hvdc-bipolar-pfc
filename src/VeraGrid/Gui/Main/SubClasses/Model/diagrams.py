@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import os
 from time import perf_counter
-from typing import List, Tuple, Union, Callable, Iterable, Any
+from typing import List, Tuple, Union, Iterable, Any
 
 import networkx as nx
 import numpy as np
@@ -21,27 +21,25 @@ from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.IO.file_system import tiles_path
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
-from VeraGridEngine.Simulations import PowerFlowResults, ContinuationPowerFlowResults, PowerFlowTimeSeriesResults
-from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
-from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_ts_results_3ph import PowerFlowTimeSeriesResults3Ph
-from VeraGridEngine.Simulations.ProtectionCoordination.protection_sequence_driver import ProtectionSequenceResults
-from VeraGridEngine.Simulations.StateEstimation.state_estimation_results import StateEstimationResults
 from VeraGridEngine.Utils.progress_bar import print_progress_bar
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.enumerations import (SimulationTypes, Colormaps, DeviceType,
-                                         MethodShortCircuit, SchematicAutoRouteStyle, DynamicSimulationMode)
+from VeraGridEngine.enumerations import (SimulationTypes, DeviceType, SchematicAutoRouteStyle, DynamicSimulationMode)
 from VeraGridEngine.Devices.Diagrams.schematic_diagram import SchematicDiagram
+from VeraGridEngine.Devices.multi_circuit import MultiCircuit
+from VeraGridEngine.Devices.Diagrams.diagram_group import DiagramGroup
+from VeraGridEngine.Devices.Diagrams.grouped_schematic_graph import (create_schematic_groups,
+                                                                   get_bus_group_association)
 
 import VeraGridEngine.Devices as dev
 import VeraGridEngine.Simulations as sim
 import VeraGrid.Gui.gui_functions as gf
-import VeraGrid.Gui.Visualization.visualization as viz
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import (SchematicWidget,
                                                                     BusGraphicItem,
                                                                     generate_schematic_diagram,
                                                                     make_vicinity_diagram,
                                                                     make_diagram_from_buses)
-from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
+from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_auto_layout import (should_auto_layout_before_first_draw,
+                                                                         apply_initial_auto_layout_to_diagram)
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget, generate_map_diagram
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
 from VeraGrid.Gui.Diagrams.SchematicWidget.diagram_bus_selection_dialogue import DiagramBusSelectorDialogue
@@ -56,14 +54,15 @@ from VeraGrid.Gui.Diagrams.MapWidget.Substation.substation_graphic_item import S
 from VeraGrid.Gui.ShortCircuitEditor.short_circuit_selector import ShortCircuitSelector
 from VeraGrid.Gui.general_dialogues import (CheckListDialogue, StartEndSelectionDialogue,
                                             InputNumberDialogue)
-from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely
+from VeraGrid.Gui.dialog_lifecycle import delete_dialog_safely, exec_dialog_safely, is_dialog_available
+from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT, SIMULATION_ICONS_DICT
 
 ALL_EDITORS = Union[SchematicWidget, GridMapWidget, BaseDiagramWidget]
 ALL_EDITORS_NONE = Union[None, SchematicWidget, GridMapWidget]
 DIAGRAM_WIDGETS = Union[SchematicWidget, GridMapWidget]
 
 
-class VideoExportWorker(QtCore.QThread):
+class VideoExportWorker(QtCore.QObject):
     """
     VideoExportWorker
     """
@@ -72,8 +71,7 @@ class VideoExportWorker(QtCore.QThread):
     done_signal = QtCore.Signal()
 
     def __init__(self, filename, diagram: ALL_EDITORS,
-                 fps: int, start_idx: int, end_idx: int, current_study: SimulationTypes | str,
-                 grid_colour_function: Callable[[ALL_EDITORS, SimulationTypes | str, int, bool], None], ):
+                 fps: int, start_idx: int, end_idx: int, current_study: SimulationTypes | str):
         """
 
         :param filename:
@@ -82,9 +80,8 @@ class VideoExportWorker(QtCore.QThread):
         :param start_idx:
         :param end_idx:
         :param current_study:
-        :param grid_colour_function:
         """
-        QtCore.QThread.__init__(self)
+        QtCore.QObject.__init__(self)
 
         self.filename = filename
         self.diagram = diagram
@@ -92,9 +89,6 @@ class VideoExportWorker(QtCore.QThread):
         self.start_idx: int = start_idx
         self.end_idx: int = end_idx
         self.current_study: SimulationTypes | str = current_study
-        self.grid_colour_function: Callable[
-            [ALL_EDITORS, SimulationTypes | str, int, bool], None
-        ] = grid_colour_function
 
         self.logger: Logger = Logger()
 
@@ -119,8 +113,7 @@ class VideoExportWorker(QtCore.QThread):
             # Recolour the diagram for each simulation step and then capture it.
             for t_idx in range(self.start_idx, self.end_idx):
                 colour_start_time: float = perf_counter()
-                self.grid_colour_function(
-                    self.diagram,
+                self.diagram.grid_colour_function(
                     self.current_study,
                     t_idx,
                     False
@@ -208,6 +201,7 @@ class DiagramsMain(ServerMain):
 
         # map tile sources
         self.tile_sources: List[Tiles] = create_map_tile_sources(cache_dir=tiles_path())
+        self._retired_tile_sources: List[Tiles] = list()
         self.tile_index_dict = {tile.tile_set_name: i for i, tile in enumerate(self.tile_sources)}
         self.tile_name_dict = {tile.tile_set_name: tile for tile in self.tile_sources}
         # Restore the corresponding keyless palette for diagrams saved with CARTO.
@@ -269,11 +263,7 @@ class DiagramsMain(ServerMain):
         diagrams_view.clicked.connect(self.set_selected_diagram_on_click)
         diagrams_view.doubleClicked.connect(self.set_selected_diagram_on_click)
 
-        self.ui.available_results_to_color_comboBox.currentIndexChanged.connect(self._on_results_color_combo_changed)
-
         # sliders
-        self.ui.diagram_step_slider.sliderReleased.connect(self.colour_diagrams)
-        self.ui.diagram_step_slider.valueChanged.connect(self.diagrams_time_slider_change)
         self.ui.db_step_slider.valueChanged.connect(self.objects_time_slider_change)
 
         # spinbox change
@@ -318,7 +308,27 @@ class DiagramsMain(ServerMain):
             else:
                 all_stopped = False
 
+        remaining: List[Tiles] = list()
+        for tile_source in self._retired_tile_sources:
+            if tile_source.shutdown():
+                pass
+            else:
+                remaining.append(tile_source)
+                all_stopped = False
+        self._retired_tile_sources = remaining
+
         return all_stopped
+
+    def retain_stopping_tile_source(self, tile_source: Tiles) -> None:
+        """Keep a tile source alive until its network workers have stopped.
+
+        :param tile_source: Source whose shutdown timed out.
+        :return: None.
+        """
+        if tile_source not in self._retired_tile_sources:
+            self._retired_tile_sources.append(tile_source)
+        else:
+            pass
 
     def stop_all_threads(self) -> bool:
         """
@@ -516,1689 +526,57 @@ class DiagramsMain(ServerMain):
         else:
             self.show_error_toast("There are no time series :/")
 
-    def pf_colouring(self, diagram_widget: ALL_EDITORS,
-                     results: PowerFlowResults,
-                     cmap: Colormaps,
-                     use_flow_based_width: bool = False,
-                     min_branch_width: int = 2,
-                     max_branch_width: int = 5,
-                     min_bus_width: int = 2,
-                     max_bus_width: int = 5):
-        """
+    def _on_diagram_study_changed(self, diagram: BaseDiagramWidget) -> None:
+        """Update the selected study and colour only its diagram.
 
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-
-        return diagram_widget.colour_results(
-            Sbus=results.Sbus,
-            bus_active=bus_active,
-            Sf=results.Sf,
-            St=results.St,
-            voltages=results.voltage,
-            loadings=np.abs(results.loading),
-            types=results.bus_types,
-            losses=results.losses,
-            br_active=br_active,
-            hvdc_Pf=results.Pf_hvdc,
-            hvdc_Pt=results.Pt_hvdc,
-            hvdc_losses=results.losses_hvdc,
-            hvdc_loading=results.loading_hvdc,
-            hvdc_active=hvdc_active,
-            vsc_Pf=results.Pfp_vsc,
-            vsc_Pt=results.St_vsc.real,
-            vsc_Qt=results.St_vsc.imag,
-            vsc_losses=results.losses_vsc,
-            vsc_loading=results.loading_vsc,
-            vsc_active=vsc_active,
-            ma=results.tap_module,
-            tau=results.tap_angle,
-            use_flow_based_width=use_flow_based_width,
-            min_branch_width=min_branch_width,
-            max_branch_width=max_branch_width,
-            min_bus_width=min_bus_width,
-            max_bus_width=max_bus_width,
-            cmap=cmap,
-            gen_p=results.gen_p,
-            gen_q=results.gen_q,
-            gen_names=results.gen_names,
-            battery_p=results.battery_p,
-            battery_q=results.battery_q,
-            battery_names=results.batt_names,
-            shunt_q=results.shunt_q,
-            shunt_names=results.sh_names
-        )
-
-    def pf_3ph_colouring(self, diagram_widget: ALL_EDITORS,
-                         results: PowerFlowResults3Ph,
-                         cmap: Colormaps,
-                         use_flow_based_width: bool = False,
-                         min_branch_width: int = 2,
-                         max_branch_width: int = 5,
-                         min_bus_width: int = 2,
-                         max_bus_width: int = 5):
-        """
-
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-
-        return diagram_widget.colour_results_3ph(
-            SbusA=results.Sbus_A,
-            SbusB=results.Sbus_B,
-            SbusC=results.Sbus_C,
-            voltagesA=results.voltage_A,
-            voltagesB=results.voltage_B,
-            voltagesC=results.voltage_C,
-            bus_active=bus_active,
-            types=results.bus_types,
-            SfA=results.Sf_A,
-            SfB=results.Sf_B,
-            SfC=results.Sf_C,
-            StA=results.St_A,
-            StB=results.St_B,
-            StC=results.St_C,
-            loadingsA=results.loading_A,
-            loadingsB=results.loading_B,
-            loadingsC=results.loading_C,
-            lossesA=results.losses_A,
-            lossesB=results.losses_B,
-            lossesC=results.losses_C,
-            br_active=br_active,
-            ma=results.tap_module,
-            tau=results.tap_angle,
-            hvdc_PfA=results.Pf_hvdc_A,
-            hvdc_PfB=results.Pf_hvdc_B,
-            hvdc_PfC=results.Pf_hvdc_C,
-            hvdc_PtA=results.Pt_hvdc_A,
-            hvdc_PtB=results.Pt_hvdc_B,
-            hvdc_PtC=results.Pt_hvdc_C,
-            hvdc_losses=results.losses_hvdc,
-            hvdc_loading=results.loading_hvdc,
-            hvdc_active=hvdc_active,
-            vsc_Pf=results.Pfp_vsc,
-            vsc_PtA=results.St_vsc_A.real,
-            vsc_PtB=results.St_vsc_B.real,
-            vsc_PtC=results.St_vsc_C.real,
-            vsc_QtA=results.St_vsc_A.imag,
-            vsc_QtB=results.St_vsc_B.imag,
-            vsc_QtC=results.St_vsc_C.imag,
-            vsc_losses=results.losses_vsc,
-            vsc_loading=results.loading_vsc,
-            vsc_active=vsc_active,
-            loading_label='loading',
-            use_flow_based_width=use_flow_based_width,
-            min_branch_width=min_branch_width,
-            max_branch_width=max_branch_width,
-            min_bus_width=min_bus_width,
-            max_bus_width=max_bus_width,
-            cmap=cmap,
-            gen_q_a=results.gen_q_A,
-            gen_q_b=results.gen_q_B,
-            gen_q_c=results.gen_q_C,
-            gen_names=results.gen_names,
-            battery_q_a=results.battery_q_A,
-            battery_q_b=results.battery_q_B,
-            battery_q_c=results.battery_q_C,
-            battery_names=results.batt_names,
-            shunt_q_a=results.shunt_q_A,
-            shunt_q_b=results.shunt_q_B,
-            shunt_q_c=results.shunt_q_C,
-            shunt_names=results.sh_names)
-
-    def se_colouring(self, diagram_widget: ALL_EDITORS,
-                     results: StateEstimationResults,
-                     cmap: Colormaps,
-                     use_flow_based_width: bool = False,
-                     min_branch_width: int = 2,
-                     max_branch_width: int = 5,
-                     min_bus_width: int = 2,
-                     max_bus_width: int = 5):
-        """
-
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-
-        return diagram_widget.colour_results(
-            Sbus=results.Sbus,
-            bus_active=bus_active,
-            Sf=results.Sf,
-            St=results.St,
-            voltages=results.voltage,
-            loadings=np.abs(results.loading),
-            types=results.bus_types,
-            losses=results.losses,
-            br_active=br_active,
-            hvdc_Pf=results.Pf_hvdc,
-            hvdc_Pt=results.Pt_hvdc,
-            hvdc_losses=results.losses_hvdc,
-            hvdc_loading=results.loading_hvdc,
-            hvdc_active=hvdc_active,
-            vsc_Pf=results.Pf_vsc,
-            vsc_Pt=results.St_vsc.real,
-            vsc_Qt=results.St_vsc.imag,
-            vsc_losses=results.losses_vsc,
-            vsc_loading=results.loading_vsc,
-            vsc_active=vsc_active,
-            ma=results.tap_module,
-            tau=results.tap_angle,
-            use_flow_based_width=use_flow_based_width,
-            min_branch_width=min_branch_width,
-            max_branch_width=max_branch_width,
-            min_bus_width=min_bus_width,
-            max_bus_width=max_bus_width,
-            cmap=cmap,
-            gen_p=None,
-            gen_q=results.gen_q,
-            gen_names=results.gen_names,
-            battery_p=None,
-            battery_q=results.battery_q,
-            battery_names=results.batt_names,
-            shunt_q=results.shunt_q,
-            shunt_names=results.sh_names
-        )
-
-    def pf_ts_colouring(self, t_idx: int,
-                        diagram_widget: ALL_EDITORS,
-                        results: PowerFlowTimeSeriesResults, cmap: Colormaps,
-                        use_flow_based_width: bool = False,
-                        min_branch_width: int = 2,
-                        max_branch_width: int = 5,
-                        min_bus_width: int = 2,
-                        max_bus_width: int = 5):
-        """
-
-        :param t_idx:
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        bus_active = self.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-
-        return diagram_widget.colour_results(Sbus=results.S[t_idx, :],
-                                             bus_active=bus_active,
-                                             Sf=results.Sf[t_idx, :],
-                                             St=results.St[t_idx, :],
-                                             voltages=results.voltage[t_idx, :],
-                                             loadings=np.abs(results.loading[t_idx, :]),
-                                             types=results.bus_types,
-                                             losses=results.losses[t_idx, :],
-                                             br_active=br_active,
-                                             hvdc_Pf=results.hvdc_Pf[t_idx, :],
-                                             hvdc_Pt=results.hvdc_Pt[t_idx, :],
-                                             hvdc_losses=results.hvdc_losses[t_idx, :],
-                                             hvdc_loading=results.hvdc_loading[t_idx, :],
-                                             hvdc_active=hvdc_active,
-                                             use_flow_based_width=use_flow_based_width,
-                                             min_branch_width=min_branch_width,
-                                             max_branch_width=max_branch_width,
-                                             min_bus_width=min_bus_width,
-                                             max_bus_width=max_bus_width,
-                                             cmap=cmap,
-                                             gen_p=results.gen_p[t_idx, :],
-                                             gen_q=results.gen_q[t_idx, :],
-                                             gen_names=results.gen_names,
-                                             battery_p=results.battery_p[t_idx, :],
-                                             battery_q=results.battery_q[t_idx, :],
-                                             battery_names=results.batt_names,
-                                             shunt_q=results.shunt_q[t_idx, :],
-                                             shunt_names=results.sh_names,
-                                             t_idx=t_idx)
-
-    def pf_3ph_ts_colouring(self, t_idx: int,
-                            diagram_widget: ALL_EDITORS,
-                            results: PowerFlowTimeSeriesResults3Ph, cmap: Colormaps,
-                            use_flow_based_width: bool = False,
-                            min_branch_width: int = 2,
-                            max_branch_width: int = 5,
-                            min_bus_width: int = 2,
-                            max_bus_width: int = 5):
-        """
-
-        :param t_idx:
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        bus_active = self.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-
-        return diagram_widget.colour_results_3ph(
-            SbusA=results.Sbus_A[t_idx, :],
-            SbusB=results.Sbus_B[t_idx, :],
-            SbusC=results.Sbus_C[t_idx, :],
-            voltagesA=results.voltage_A[t_idx, :],
-            voltagesB=results.voltage_B[t_idx, :],
-            voltagesC=results.voltage_C[t_idx, :],
-            bus_active=bus_active,
-            types=results.bus_types,
-            SfA=results.Sf_A[t_idx, :],
-            SfB=results.Sf_B[t_idx, :],
-            SfC=results.Sf_C[t_idx, :],
-            StA=results.St_A[t_idx, :],
-            StB=results.St_B[t_idx, :],
-            StC=results.St_C[t_idx, :],
-            loadingsA=results.loading_A[t_idx, :],
-            loadingsB=results.loading_B[t_idx, :],
-            loadingsC=results.loading_C[t_idx, :],
-            lossesA=results.losses_A[t_idx, :],
-            lossesB=results.losses_B[t_idx, :],
-            lossesC=results.losses_C[t_idx, :],
-            br_active=br_active,
-            ma=results.tap_module[t_idx, :],
-            tau=results.tap_angle[t_idx, :],
-            hvdc_PfA=results.Pf_hvdc_A[t_idx, :],
-            hvdc_PfB=results.Pf_hvdc_B[t_idx, :],
-            hvdc_PfC=results.Pf_hvdc_C[t_idx, :],
-            hvdc_PtA=results.Pt_hvdc_A[t_idx, :],
-            hvdc_PtB=results.Pt_hvdc_B[t_idx, :],
-            hvdc_PtC=results.Pt_hvdc_C[t_idx, :],
-            hvdc_losses=results.losses_hvdc[t_idx, :],
-            hvdc_loading=results.loading_hvdc[t_idx, :],
-            hvdc_active=hvdc_active,
-            vsc_Pf=results.Pfp_vsc[t_idx, :],
-            vsc_PtA=results.St_vsc_A[t_idx, :].real,
-            vsc_PtB=results.St_vsc_B[t_idx, :].real,
-            vsc_PtC=results.St_vsc_C[t_idx, :].real,
-            vsc_QtA=results.St_vsc_A[t_idx, :].imag,
-            vsc_QtB=results.St_vsc_B[t_idx, :].imag,
-            vsc_QtC=results.St_vsc_C[t_idx, :].imag,
-            vsc_losses=results.losses_vsc[t_idx, :],
-            vsc_loading=results.loading_vsc[t_idx, :],
-            vsc_active=vsc_active,
-            loading_label='loading',
-            use_flow_based_width=use_flow_based_width,
-            min_branch_width=min_branch_width,
-            max_branch_width=max_branch_width,
-            min_bus_width=min_bus_width,
-            max_bus_width=max_bus_width,
-            cmap=cmap,
-            gen_q_a=results.gen_q_A[t_idx, :],
-            gen_q_b=results.gen_q_B[t_idx, :],
-            gen_q_c=results.gen_q_C[t_idx, :],
-            gen_names=results.gen_names,
-            battery_q_a=results.battery_q_A[t_idx, :],
-            battery_q_b=results.battery_q_B[t_idx, :],
-            battery_q_c=results.battery_q_C[t_idx, :],
-            battery_names=results.batt_names,
-            shunt_q_a=results.shunt_q_A[t_idx, :],
-            shunt_q_b=results.shunt_q_B[t_idx, :],
-            shunt_q_c=results.shunt_q_C[t_idx, :],
-            shunt_names=results.sh_names)
-
-    def cpf_colouring(self, diagram_widget: ALL_EDITORS,
-                      results: ContinuationPowerFlowResults, cmap: Colormaps,
-                      use_flow_based_width: bool = False,
-                      min_branch_width: int = 2,
-                      max_branch_width: int = 5,
-                      min_bus_width: int = 2,
-                      max_bus_width: int = 5):
-        """
-
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-
-        if results.Sbus.shape[0] > 0:
-            return diagram_widget.colour_results(Sbus=results.Sbus[-1, :],
-                                                 bus_active=bus_active,
-                                                 Sf=results.Sf[-1, :],
-                                                 St=results.St[-1, :],
-                                                 voltages=results.voltages[-1, :],
-                                                 types=results.bus_types,
-                                                 loadings=np.abs(results.loading[-1, :]),
-                                                 br_active=br_active,
-                                                 hvdc_Pf=None,
-                                                 hvdc_Pt=None,
-                                                 hvdc_losses=None,
-                                                 hvdc_loading=None,
-                                                 hvdc_active=hvdc_active,
-                                                 use_flow_based_width=use_flow_based_width,
-                                                 min_branch_width=min_branch_width,
-                                                 max_branch_width=max_branch_width,
-                                                 min_bus_width=min_bus_width,
-                                                 max_bus_width=max_bus_width,
-                                                 cmap=cmap)
-
-    def spf_colouring(self, diagram_widget: ALL_EDITORS,
-                      results: sim.StochasticPowerFlowResults, cmap: Colormaps,
-                      use_flow_based_width: bool = False,
-                      min_branch_width: int = 2,
-                      max_branch_width: int = 5,
-                      min_bus_width: int = 2,
-                      max_bus_width: int = 5):
-        """
-
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-
-        return diagram_widget.colour_results(Sbus=results.S_points.mean(axis=0),
-                                             types=results.bus_types,
-                                             voltages=results.V_points.mean(axis=0),
-                                             bus_active=bus_active,
-                                             loadings=np.abs(results.loading_points).mean(axis=0),
-                                             Sf=results.Sbr_points.mean(axis=0),
-                                             St=-results.Sbr_points.mean(axis=0),
-                                             br_active=br_active,
-                                             hvdc_Pf=None,
-                                             hvdc_Pt=None,
-                                             hvdc_losses=None,
-                                             hvdc_loading=None,
-                                             hvdc_active=None,
-                                             use_flow_based_width=use_flow_based_width,
-                                             min_branch_width=min_branch_width,
-                                             max_branch_width=max_branch_width,
-                                             min_bus_width=min_bus_width,
-                                             max_bus_width=max_bus_width,
-                                             cmap=cmap)
-
-    def sc_colouring(self, diagram_widget: ALL_EDITORS,
-                     results: sim.ShortCircuitResults,
-                     cmap: Colormaps,
-                     use_flow_based_width: bool = False,
-                     min_branch_width: int = 2,
-                     max_branch_width: int = 5,
-                     min_bus_width: int = 2,
-                     max_bus_width: int = 5,
-                     sc_index: int = 0):
-        """
-
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :param sc_index:
-        :return:
-        """
-        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        method = self.circuit.short_circuit_event[sc_index].method
-
-        if method == MethodShortCircuit.phases:
-            has_phase_results = (
-                np.any(np.abs(results.voltageA[:, sc_index]) > 0.0)
-                or np.any(np.abs(results.voltageB[:, sc_index]) > 0.0)
-                or np.any(np.abs(results.voltageC[:, sc_index]) > 0.0)
-            )
-            if not has_phase_results and np.any(np.abs(results.voltage1[:, sc_index]) > 0.0):
-                method = MethodShortCircuit.sequences
-            else:
-                return diagram_widget.colour_results_3ph(
-                    SbusA=results.SbusA[:, sc_index],
-                    SbusB=results.SbusB[:, sc_index],
-                    SbusC=results.SbusC[:, sc_index],
-                    bus_active=bus_active,
-                    SfA=results.SfA[:, sc_index],
-                    SfB=results.SfB[:, sc_index],
-                    SfC=results.SfC[:, sc_index],
-                    StA=results.StA[:, sc_index],
-                    StB=results.StB[:, sc_index],
-                    StC=results.StC[:, sc_index],
-                    voltagesA=results.voltageA[:, sc_index],
-                    voltagesB=results.voltageB[:, sc_index],
-                    voltagesC=results.voltageC[:, sc_index],
-                    types=results.bus_types,
-                    loadingsA=results.loadingA[:, sc_index],
-                    loadingsB=results.loadingB[:, sc_index],
-                    loadingsC=results.loadingC[:, sc_index],
-                    lossesA=results.lossesA[:, sc_index],
-                    lossesB=results.lossesB[:, sc_index],
-                    lossesC=results.lossesC[:, sc_index],
-                    br_active=br_active,
-                    hvdc_PfA=results.hvdc_Pf[:, sc_index],
-                    hvdc_PfB=results.hvdc_Pf[:, sc_index],
-                    hvdc_PfC=results.hvdc_Pf[:, sc_index],
-                    hvdc_PtA=results.hvdc_Pt[:, sc_index],
-                    hvdc_PtB=results.hvdc_Pt[:, sc_index],
-                    hvdc_PtC=results.hvdc_Pt[:, sc_index],
-                    hvdc_losses=results.hvdc_losses[:, sc_index],
-                    hvdc_loading=results.hvdc_loading[:, sc_index],
-                    hvdc_active=hvdc_active,
-                    vsc_Pf=results.vsc_Pfp[:, sc_index],
-                    vsc_PtA=results.vsc_St.real[:, sc_index],
-                    vsc_PtB=results.vsc_St.real[:, sc_index],
-                    vsc_PtC=results.vsc_St.real[:, sc_index],
-                    vsc_QtA=results.vsc_St.imag[:, sc_index],
-                    vsc_QtB=results.vsc_St.imag[:, sc_index],
-                    vsc_QtC=results.vsc_St.imag[:, sc_index],
-                    vsc_losses=results.vsc_losses[:, sc_index],
-                    vsc_loading=results.vsc_loading[:, sc_index],
-                    vsc_active=vsc_active,
-                    use_flow_based_width=use_flow_based_width,
-                    min_branch_width=min_branch_width,
-                    max_branch_width=max_branch_width,
-                    min_bus_width=min_bus_width,
-                    max_bus_width=max_bus_width,
-                    cmap=cmap,
-                )
-
-        if method in (MethodShortCircuit.sequences, MethodShortCircuit.sequences_vsc):
-            return diagram_widget.colour_results(Sbus=results.Sbus1[:, sc_index],
-                                                 bus_active=bus_active,
-                                                 Sf=results.Sf1[:, sc_index],
-                                                 St=results.St1[:, sc_index],
-                                                 voltages=results.voltage1[:, sc_index],
-                                                 types=results.bus_types,
-                                                 loadings=results.loading1[:, sc_index],
-                                                 br_active=br_active,
-                                                 hvdc_Pf=None,
-                                                 hvdc_Pt=None,
-                                                 hvdc_losses=None,
-                                                 hvdc_loading=None,
-                                                 hvdc_active=hvdc_active,
-                                                 vsc_Pf=results.vsc_Pfp[:, sc_index],
-                                                 vsc_Pt=results.vsc_St.real[:, sc_index],
-                                                 vsc_Qt=results.vsc_St.imag[:, sc_index],
-                                                 vsc_losses=results.vsc_losses[:, sc_index],
-                                                 vsc_loading=results.vsc_loading[:, sc_index],
-                                                 vsc_active=vsc_active,
-                                                 use_flow_based_width=use_flow_based_width,
-                                                 min_branch_width=min_branch_width,
-                                                 max_branch_width=max_branch_width,
-                                                 min_bus_width=min_bus_width,
-                                                 max_bus_width=max_bus_width,
-                                                 cmap=cmap)
-
-        return None
-
-    def opf_colouring(self, diagram_widget: ALL_EDITORS,
-                      results: sim.OptimalPowerFlowResults, cmap: Colormaps,
-                      use_flow_based_width: bool = False,
-                      min_branch_width: int = 2,
-                      max_branch_width: int = 5,
-                      min_bus_width: int = 2,
-                      max_bus_width: int = 5):
-        """
-
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-
-        return diagram_widget.colour_results(Sbus=results.Sbus,
-                                             voltages=results.voltage,
-                                             bus_active=bus_active,
-                                             loadings=results.loading,
-                                             types=results.bus_types,
-
-                                             Sf=results.Sf,
-                                             St=results.St,
-                                             br_active=br_active,
-
-                                             hvdc_Pf=results.hvdc_Pf,
-                                             hvdc_Pt=-results.hvdc_Pf,
-                                             hvdc_loading=results.hvdc_loading,
-                                             hvdc_active=hvdc_active,
-
-                                             vsc_Pf=results.vsc_Pf,
-                                             vsc_Pt=-results.vsc_Pf,
-                                             vsc_Qt=np.zeros_like(results.vsc_Pf),
-                                             vsc_loading=results.vsc_loading,
-                                             vsc_active=vsc_active,
-
-                                             fluid_node_p2x_flow=results.fluid_node_p2x_flow,
-                                             fluid_node_current_level=results.fluid_node_current_level,
-                                             fluid_node_spillage=results.fluid_node_spillage,
-                                             fluid_node_flow_in=results.fluid_node_flow_in,
-                                             fluid_node_flow_out=results.fluid_node_flow_out,
-                                             fluid_path_flow=results.fluid_path_flow,
-                                             fluid_injection_flow=results.fluid_injection_flow,
-                                             use_flow_based_width=use_flow_based_width,
-                                             min_branch_width=min_branch_width,
-                                             max_branch_width=max_branch_width,
-                                             min_bus_width=min_bus_width,
-                                             max_bus_width=max_bus_width,
-                                             cmap=cmap,
-                                             gen_p=results.generator_power,
-                                             gen_q=results.generator_reactive_power,
-                                             gen_names=results.generator_names,
-                                             battery_p=results.battery_power,
-                                             battery_q=None,
-                                             battery_names=results.battery_names,
-                                             shunt_q=results.shunt_like_reactive_power,
-                                             shunt_names=results.shunt_like_names)
-
-    def opf_ts_colouring(self, t_idx: int,
-                         diagram_widget: ALL_EDITORS,
-                         results: sim.OptimalPowerFlowTimeSeriesResults,
-                         cmap: Colormaps,
-                         use_flow_based_width: bool = False,
-                         min_branch_width: int = 2,
-                         max_branch_width: int = 5,
-                         min_bus_width: int = 2,
-                         max_bus_width: int = 5):
-        """
-
-        :param t_idx:
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        bus_active = self.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-
-        return diagram_widget.colour_results(voltages=results.voltage[t_idx, :],
-                                             Sbus=results.Sbus[t_idx, :],
-                                             types=results.bus_types,
-                                             bus_active=bus_active,
-                                             Sf=results.Sf[t_idx, :],
-                                             St=results.St[t_idx, :],
-                                             loadings=np.abs(results.loading[t_idx, :]),
-                                             br_active=br_active,
-                                             hvdc_Pf=results.hvdc_Pf[t_idx, :],
-                                             hvdc_Pt=-results.hvdc_Pf[t_idx, :],
-                                             hvdc_loading=results.hvdc_loading[t_idx, :],
-                                             hvdc_active=hvdc_active,
-                                             fluid_node_p2x_flow=results.fluid_node_p2x_flow[t_idx, :],
-                                             fluid_node_current_level=results.fluid_node_current_level[t_idx, :],
-                                             fluid_node_spillage=results.fluid_node_spillage[t_idx, :],
-                                             fluid_node_flow_in=results.fluid_node_flow_in[t_idx, :],
-                                             fluid_node_flow_out=results.fluid_node_flow_out[t_idx, :],
-                                             fluid_path_flow=results.fluid_path_flow[t_idx, :],
-                                             fluid_injection_flow=results.fluid_injection_flow[t_idx, :],
-                                             use_flow_based_width=use_flow_based_width,
-                                             min_branch_width=min_branch_width,
-                                             max_branch_width=max_branch_width,
-                                             min_bus_width=min_bus_width,
-                                             max_bus_width=max_bus_width,
-                                             cmap=cmap,
-                                             gen_p=results.generator_power[t_idx, :],
-                                             gen_q=results.generator_reactive_power[t_idx, :],
-                                             gen_names=results.generator_names,
-                                             battery_p=results.battery_power[t_idx, :],
-                                             battery_q=None,
-                                             battery_names=results.battery_names,
-                                             shunt_q=results.shunt_like_reactive_power[t_idx, :],
-                                             shunt_names=results.shunt_like_names,
-                                             t_idx=t_idx)
-
-    def ntc_colouring(self, diagram_widget: ALL_EDITORS,
-                      results: sim.OptimalNetTransferCapacityResults, cmap: Colormaps,
-                      use_flow_based_width: bool = False,
-                      min_branch_width: int = 2,
-                      max_branch_width: int = 5,
-                      min_bus_width: int = 2,
-                      max_bus_width: int = 5):
-        """
-
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-
-        return diagram_widget.colour_results(Sbus=results.Sbus,
-                                             voltages=results.voltage,
-                                             bus_active=bus_active,
-                                             loadings=results.loading,
-                                             types=results.bus_types,
-
-                                             Sf=results.Sf,
-                                             St=results.St,
-                                             br_active=br_active,
-
-                                             hvdc_Pf=results.hvdc_Pf,
-                                             hvdc_Pt=-results.hvdc_Pf,
-                                             hvdc_loading=results.hvdc_loading,
-                                             hvdc_active=hvdc_active,
-
-                                             vsc_Pf=results.vsc_Pf,
-                                             vsc_Pt=-results.vsc_Pf,
-                                             vsc_loading=results.vsc_loading,
-                                             vsc_active=vsc_active,
-
-                                             use_flow_based_width=use_flow_based_width,
-                                             min_branch_width=min_branch_width,
-                                             max_branch_width=max_branch_width,
-                                             min_bus_width=min_bus_width,
-                                             max_bus_width=max_bus_width,
-                                             cmap=cmap)
-
-    def ntc_ts_colouring(self, t_idx: int,
-                         diagram_widget: ALL_EDITORS,
-                         results: sim.OptimalNetTransferCapacityTimeSeriesResults,
-                         cmap: Colormaps,
-                         use_flow_based_width: bool = False,
-                         min_branch_width: int = 2,
-                         max_branch_width: int = 5,
-                         min_bus_width: int = 2,
-                         max_bus_width: int = 5):
-        """
-
-        :param t_idx:
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        bus_active = self.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-
-        return diagram_widget.colour_results(voltages=results.voltage[t_idx, :],
-                                             Sbus=results.Sbus[t_idx, :],
-                                             types=np.ones(self.circuit.get_bus_number(), dtype=int),
-                                             bus_active=bus_active,
-                                             Sf=results.Sf[t_idx, :],
-                                             St=results.St[t_idx, :],
-                                             loadings=np.abs(results.loading[t_idx, :]),
-                                             br_active=br_active,
-                                             hvdc_Pf=results.hvdc_Pf[t_idx, :],
-                                             hvdc_Pt=-results.hvdc_Pf[t_idx, :],
-                                             hvdc_loading=results.hvdc_loading[t_idx, :],
-                                             hvdc_active=hvdc_active,
-                                             vsc_Pf=results.vsc_Pf[t_idx, :],
-                                             vsc_Pt=-results.vsc_Pf[t_idx, :],
-                                             vsc_loading=results.vsc_loading[t_idx, :],
-                                             vsc_active=vsc_active,
-                                             use_flow_based_width=use_flow_based_width,
-                                             min_branch_width=min_branch_width,
-                                             max_branch_width=max_branch_width,
-                                             min_bus_width=min_bus_width,
-                                             max_bus_width=max_bus_width,
-                                             cmap=cmap)
-
-    def nc_ts_colouring(self, t_idx: int | None,
-                        diagram_widget: ALL_EDITORS,
-                        results: sim.NodalCapacityTimeSeriesResults,
-                        cmap: Colormaps,
-                        use_flow_based_width: bool = False,
-                        min_branch_width: int = 2,
-                        max_branch_width: int = 5,
-                        min_bus_width: int = 2,
-                        max_bus_width: int = 5):
-        """
-
-        :param t_idx:
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        t_idx2 = 0 if t_idx is None else t_idx
-        bus_active = self.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-
-        return diagram_widget.colour_results(voltages=results.voltage[t_idx2, :],
-                                             Sbus=results.Sbus[t_idx2, :],
-                                             types=results.bus_types,
-                                             bus_active=bus_active,
-                                             Sf=results.Sf[t_idx2, :],
-                                             St=results.St[t_idx2, :],
-                                             loadings=np.abs(results.loading[t_idx2, :]),
-                                             br_active=br_active,
-                                             hvdc_Pf=results.hvdc_Pf[t_idx2, :],
-                                             hvdc_Pt=-results.hvdc_Pf[t_idx2, :],
-                                             hvdc_loading=results.hvdc_loading[t_idx2, :],
-                                             hvdc_active=hvdc_active,
-                                             use_flow_based_width=use_flow_based_width,
-                                             min_branch_width=min_branch_width,
-                                             max_branch_width=max_branch_width,
-                                             min_bus_width=min_bus_width,
-                                             max_bus_width=max_bus_width,
-                                             cmap=cmap)
-
-    def nc_colouring(self, diagram_widget: ALL_EDITORS,
-                     results: sim.NodalCapacityResults,
-                     cmap: Colormaps,
-                     use_flow_based_width: bool = False,
-                     min_branch_width: int = 2,
-                     max_branch_width: int = 5,
-                     min_bus_width: int = 2,
-                     max_bus_width: int = 5):
-        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-
-        return diagram_widget.colour_results(voltages=results.voltage,
-                                             Sbus=results.Sbus,
-                                             types=results.bus_types,
-                                             bus_active=bus_active,
-                                             Sf=results.Sf,
-                                             St=results.St,
-                                             loadings=np.abs(results.loading),
-                                             br_active=br_active,
-                                             hvdc_Pf=results.hvdc_Pf,
-                                             hvdc_Pt=-results.hvdc_Pf,
-                                             hvdc_loading=results.hvdc_loading,
-                                             hvdc_active=hvdc_active,
-                                             use_flow_based_width=use_flow_based_width,
-                                             min_branch_width=min_branch_width,
-                                             max_branch_width=max_branch_width,
-                                             min_bus_width=min_bus_width,
-                                             max_bus_width=max_bus_width,
-                                             cmap=cmap)
-
-    def linpf_colouring(self, diagram_widget: ALL_EDITORS,
-                        results: sim.LinearAnalysisResults, cmap: Colormaps,
-                        use_flow_based_width: bool = False,
-                        min_branch_width: int = 2,
-                        max_branch_width: int = 5,
-                        min_bus_width: int = 2,
-                        max_bus_width: int = 5):
-        """
-
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-
-        voltage = np.ones(self.circuit.get_bus_number(), dtype=complex)
-
-        return diagram_widget.colour_results(voltages=voltage,
-                                             Sbus=results.Sbus.astype(complex),
-                                             types=results.bus_types.astype(int),
-                                             bus_active=bus_active,
-                                             Sf=results.Sf.astype(complex),
-                                             St=-results.Sf.astype(complex),
-                                             loadings=results.loading.astype(complex),
-                                             br_active=br_active,
-                                             hvdc_active=hvdc_active,
-                                             loading_label='Loading',
-                                             use_flow_based_width=use_flow_based_width,
-                                             min_branch_width=min_branch_width,
-                                             max_branch_width=max_branch_width,
-                                             min_bus_width=min_bus_width,
-                                             max_bus_width=max_bus_width,
-                                             cmap=cmap)
-
-    def linpf_ts_colouring(self, t_idx: int,
-                           diagram_widget: ALL_EDITORS,
-                           results: sim.LinearAnalysisTimeSeriesResults,
-                           cmap: Colormaps,
-                           use_flow_based_width: bool = False,
-                           min_branch_width: int = 2,
-                           max_branch_width: int = 5,
-                           min_bus_width: int = 2,
-                           max_bus_width: int = 5):
-        """
-
-        :param t_idx:
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        bus_active = self.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-
-        return diagram_widget.colour_results(Sbus=results.S[t_idx],
-                                             voltages=results.voltage[t_idx],
-                                             types=results.bus_types,
-                                             bus_active=bus_active,
-                                             Sf=results.Sf[t_idx],
-                                             St=-results.Sf[t_idx],
-                                             loadings=np.abs(results.loading[t_idx]),
-                                             br_active=br_active,
-                                             hvdc_active=hvdc_active,
-                                             use_flow_based_width=use_flow_based_width,
-                                             min_branch_width=min_branch_width,
-                                             max_branch_width=max_branch_width,
-                                             min_bus_width=min_bus_width,
-                                             max_bus_width=max_bus_width,
-                                             cmap=cmap)
-
-    def con_colouring(self, diagram_widget: ALL_EDITORS,
-                      results: sim.ContingencyAnalysisResults, cmap: Colormaps,
-                      use_flow_based_width: bool = False,
-                      min_branch_width: int = 2,
-                      max_branch_width: int = 5,
-                      min_bus_width: int = 2,
-                      max_bus_width: int = 5):
-        """
-
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        bus_active = self.circuit.get_bus_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=None, scn_idx=self.get_time_series_scn_idx())
-        con_idx = 0
-        return diagram_widget.colour_results(Sbus=results.Sbus[con_idx, :],
-                                             voltages=results.voltage[con_idx, :],
-                                             types=results.bus_types,
-                                             bus_active=bus_active,
-                                             Sf=results.Sf[con_idx, :],
-                                             St=-results.Sf[con_idx, :],
-                                             loadings=np.abs(results.loading[con_idx, :]),
-                                             br_active=br_active,
-                                             hvdc_active=hvdc_active,
-                                             use_flow_based_width=use_flow_based_width,
-                                             min_branch_width=min_branch_width,
-                                             max_branch_width=max_branch_width,
-                                             min_bus_width=min_bus_width,
-                                             max_bus_width=max_bus_width,
-                                             cmap=cmap)
-
-    def con_ts_colouring(self, t_idx: int,
-                         diagram_widget: ALL_EDITORS,
-                         results: sim.ContingencyAnalysisTimeSeriesResults,
-                         cmap: Colormaps,
-                         use_flow_based_width: bool = False,
-                         min_branch_width: int = 2,
-                         max_branch_width: int = 5,
-                         min_bus_width: int = 2,
-                         max_bus_width: int = 5):
-        """
-
-        :param t_idx:
-        :param diagram_widget:
-        :param results:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        bus_active = self.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-
-        return diagram_widget.colour_results(voltages=np.ones(results.nbus, dtype=complex),
-                                             Sbus=results.S[t_idx, :].astype(complex),
-                                             types=results.bus_types,
-                                             bus_active=bus_active,
-                                             Sf=results.max_flows[t_idx, :].astype(complex),
-                                             St=-results.max_flows[t_idx, :].astype(complex),
-                                             loadings=results.max_loading[t_idx].astype(complex),
-                                             br_active=br_active,
-                                             hvdc_active=hvdc_active,
-                                             use_flow_based_width=use_flow_based_width,
-                                             min_branch_width=min_branch_width,
-                                             max_branch_width=max_branch_width,
-                                             min_bus_width=min_bus_width,
-                                             max_bus_width=max_bus_width,
-                                             cmap=cmap)
-
-    def node_group_colouring(self,
-                             results: sim.NodeGroupsResults,
-                             diagram_widget: ALL_EDITORS):
-        """
-
-        :param results:
-        :param diagram_widget:
-        :return:
-        """
-        colours = viz.get_n_colours(n=len(results.groups_by_index))
-
-        bus_graphics_dict = diagram_widget.graphics_manager.get_device_type_dict(DeviceType.BusDevice)
-        for c, group in enumerate(results.groups_by_index):
-            for i in group:
-                bus = self.circuit.buses[i]
-                bus_graphic: BusGraphicItem = bus_graphics_dict.get(bus.idtag, None)
-                if bus_graphic is not None:
-                    r, g, b, a = colours[c]
-                    color = QtGui.QColor(r * 255, g * 255, b * 255, a * 255)
-                    bus_graphic.set_tile_color(brush=color)
-                    bus_graphic.setToolTip('Group ' + str(c))
-
-    def default_colouring(self, t_idx: int | None,
-                          diagram_widget: ALL_EDITORS,
-                          cmap: Colormaps,
-                          use_flow_based_width: bool = False,
-                          min_branch_width: int = 2,
-                          max_branch_width: int = 5,
-                          min_bus_width: int = 2,
-                          max_bus_width: int = 5):
-        """
-
-        :param t_idx:
-        :param diagram_widget:
-        :param cmap:
-        :param use_flow_based_width:
-        :param min_branch_width:
-        :param max_branch_width:
-        :param min_bus_width:
-        :param max_bus_width:
-        :return:
-        """
-        nbus = self.circuit.get_bus_number()
-        nbr = self.circuit.get_branch_number(add_vsc=False, add_hvdc=False, add_switch=True)
-        nhvdc = self.circuit.get_hvdc_number()
-        nvsc = self.circuit.get_vsc_number()
-
-        bus_active = self.circuit.get_bus_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-        br_active = self.circuit.get_branch_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx(), add_vsc=False, add_hvdc=False, add_switch=True)
-        hvdc_active = self.circuit.get_hvdc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-        vsc_active = self.circuit.get_vsc_actives(t_idx=t_idx, scn_idx=self.get_time_series_scn_idx())
-
-        if isinstance(diagram_widget, SchematicWidget):
-            return diagram_widget.colour_results(Sbus=np.zeros(nbus, dtype=complex),
-                                                 voltages=np.ones(nbus, dtype=complex),
-                                                 bus_active=bus_active,
-                                                 Sf=np.zeros(nbr, dtype=complex),
-                                                 St=np.zeros(nbr, dtype=complex),
-                                                 loadings=np.zeros(nbr, dtype=complex),
-                                                 br_active=br_active,
-                                                 hvdc_active=hvdc_active,
-                                                 hvdc_loading=np.zeros(nhvdc, dtype=float),
-                                                 hvdc_Pf=np.zeros(nhvdc, dtype=float),
-                                                 hvdc_Pt=np.zeros(nhvdc, dtype=float),
-                                                 vsc_active=vsc_active,
-                                                 vsc_loading=np.zeros(nvsc, dtype=float),
-                                                 vsc_Pf=np.zeros(nvsc, dtype=float),
-                                                 vsc_Pt=np.zeros(nvsc, dtype=float),
-                                                 vsc_Qt=np.zeros(nvsc, dtype=float),
-                                                 use_flow_based_width=use_flow_based_width,
-                                                 min_branch_width=min_branch_width,
-                                                 max_branch_width=max_branch_width,
-                                                 min_bus_width=min_bus_width,
-                                                 max_bus_width=max_bus_width,
-                                                 cmap=cmap,
-                                                 apply_bus_result_coloring=False)
-        else:
-            return diagram_widget.colour_results(Sbus=np.zeros(nbus, dtype=complex),
-                                                 voltages=np.ones(nbus, dtype=complex),
-                                                 bus_active=bus_active,
-                                                 Sf=np.zeros(nbr, dtype=complex),
-                                                 St=np.zeros(nbr, dtype=complex),
-                                                 loadings=np.zeros(nbr, dtype=complex),
-                                                 br_active=br_active,
-                                                 hvdc_active=hvdc_active,
-                                                 hvdc_loading=np.zeros(nhvdc, dtype=float),
-                                                 hvdc_Pf=np.zeros(nhvdc, dtype=float),
-                                                 hvdc_Pt=np.zeros(nhvdc, dtype=float),
-                                                 vsc_active=vsc_active,
-                                                 vsc_loading=np.zeros(nvsc, dtype=float),
-                                                 vsc_Pf=np.zeros(nvsc, dtype=float),
-                                                 vsc_Pt=np.zeros(nvsc, dtype=float),
-                                                 vsc_Qt=np.zeros(nvsc, dtype=float),
-                                                 use_flow_based_width=use_flow_based_width,
-                                                 min_branch_width=min_branch_width,
-                                                 max_branch_width=max_branch_width,
-                                                 min_bus_width=min_bus_width,
-                                                 max_bus_width=max_bus_width,
-                                                 cmap=cmap)
-
-    def grid_colour_function(self,
-                             diagram_widget: ALL_EDITORS,
-                             current_study: SimulationTypes | str | None,
-                             t_idx: Union[None, int],
-                             allow_popups: bool = True) -> None:
-        """
-        Colour the schematic or the map
-        :param diagram_widget: Diagram where the plotting is made
-        :param current_study: Simulation type or label; None uses design colouring.
-        :param t_idx: current time step (if None, the snapshot is taken)
-        :param allow_popups: if true, messages me pop up
-        """
-        use_flow_based_width = diagram_widget.diagram.use_flow_based_width
-        min_branch_width = diagram_widget.diagram.min_branch_width
-        max_branch_width = diagram_widget.diagram.max_branch_width
-        min_bus_width = diagram_widget.diagram.min_bus_width
-        max_bus_width = diagram_widget.diagram.max_bus_width
-        cmap = diagram_widget.diagram.palette
-        normalized_current_study: SimulationTypes | None = None
-        current_study_label: str
-        simulation_type_candidate: SimulationTypes
-
-        # Qt models in the source branch expose the enum value text, while the
-        # target branch passes the enum itself. Normalize both public forms at
-        # this GUI boundary so the dispatch below remains enum-based.
-        if current_study is None:
-            normalized_current_study = SimulationTypes.DesignView
-            current_study_label = str(SimulationTypes.DesignView.value)
-        elif isinstance(current_study, SimulationTypes):
-            normalized_current_study = current_study
-            current_study_label = str(current_study.value)
-        else:
-            current_study_label = current_study
-            for simulation_type_candidate in SimulationTypes:
-                if simulation_type_candidate.value == current_study:
-                    normalized_current_study = simulation_type_candidate
-                    break
-                else:
-                    pass
-
-        if normalized_current_study == sim.PowerFlowDriver.tpe:
-            if t_idx is None:
-                results: sim.PowerFlowResults = self.session.get_results(SimulationTypes.PowerFlow_run)
-                self.pf_colouring(diagram_widget=diagram_widget,
-                                  results=results,
-                                  cmap=cmap,
-                                  use_flow_based_width=use_flow_based_width,
-                                  min_branch_width=min_branch_width,
-                                  max_branch_width=max_branch_width,
-                                  min_bus_width=min_bus_width,
-                                  max_bus_width=max_bus_width)
-
-            else:
-                if allow_popups:
-                    self.show_warning_toast(f"{current_study_label} " + self.tr("only has values for the snapshot"))
-
-        elif normalized_current_study == sim.PowerFlowDriver3Ph.tpe:
-            if t_idx is None:
-                results: sim.PowerFlowResults3Ph = self.session.get_results(SimulationTypes.PowerFlow3ph_run)
-                self.pf_3ph_colouring(diagram_widget=diagram_widget,
-                                      results=results,
-                                      cmap=cmap,
-                                      use_flow_based_width=use_flow_based_width,
-                                      min_branch_width=min_branch_width,
-                                      max_branch_width=max_branch_width,
-                                      min_bus_width=min_bus_width,
-                                      max_bus_width=max_bus_width)
-
-            else:
-                if allow_popups:
-                    self.show_warning_toast(f"{current_study_label} " + self.tr("only has values for the snapshot"))
-
-        elif normalized_current_study == sim.PowerFlowTimeSeriesDriver.tpe:
-            if t_idx is not None:
-                drv, results = self.session.power_flow_ts
-                if results.S.shape[0] > 0:
-                    self.pf_ts_colouring(t_idx=t_idx,
-                                         diagram_widget=diagram_widget,
-                                         results=results,
-                                         cmap=cmap,
-                                         use_flow_based_width=use_flow_based_width,
-                                         min_branch_width=min_branch_width,
-                                         max_branch_width=max_branch_width,
-                                         min_bus_width=min_bus_width,
-                                         max_bus_width=max_bus_width)
-                else:
-                    if allow_popups:
-                        self.show_warning_toast(self.tr("No time series values to show :/"))
-                    else:
-                        pass
-
-            else:
-                if allow_popups:
-                    self.show_warning_toast(f"{current_study_label} " + self.tr("does not have values for the snapshot"))
-
-        elif normalized_current_study == sim.PowerFlowTimeSeriesDriver3Ph.tpe:
-            if t_idx is not None:
-                _, results = self.session.power_flow_3ph_ts
-                if results.Sbus_A.shape[0] > 0:
-                    self.pf_3ph_ts_colouring(t_idx=t_idx,
-                                             diagram_widget=diagram_widget,
-                                             results=results,
-                                             cmap=cmap,
-                                             use_flow_based_width=use_flow_based_width,
-                                             min_branch_width=min_branch_width,
-                                             max_branch_width=max_branch_width,
-                                             min_bus_width=min_bus_width,
-                                             max_bus_width=max_bus_width)
-                else:
-                    if allow_popups:
-                        self.show_warning_toast(self.tr("No time series values to show :/"))
-                    else:
-                        pass
-
-            else:
-                if allow_popups:
-                    self.show_warning_toast(f"{current_study_label} " + self.tr("does not have values for the snapshot"))
-
-        elif normalized_current_study == sim.StateEstimationDriver.tpe:
-            if t_idx is None:
-                results: sim.StateEstimationResults = self.session.get_results(SimulationTypes.StateEstimation_run)
-                self.se_colouring(diagram_widget=diagram_widget,
-                                  results=results,
-                                  cmap=cmap,
-                                  use_flow_based_width=use_flow_based_width,
-                                  min_branch_width=min_branch_width,
-                                  max_branch_width=max_branch_width,
-                                  min_bus_width=min_bus_width,
-                                  max_bus_width=max_bus_width)
-
-            else:
-                if allow_popups:
-                    self.show_warning_toast(f"{current_study_label} " + self.tr("only has values for the snapshot"))
-
-        elif normalized_current_study == sim.ContinuationPowerFlowDriver.tpe:
-            if t_idx is None:
-                results: sim.ContinuationPowerFlowResults = self.session.get_results(
-                    SimulationTypes.ContinuationPowerFlow_run
-                )
-                if results.Sbus.shape[0] > 0:
-                    self.cpf_colouring(diagram_widget=diagram_widget,
-                                       results=results,
-                                       cmap=cmap,
-                                       use_flow_based_width=use_flow_based_width,
-                                       min_branch_width=min_branch_width,
-                                       max_branch_width=max_branch_width,
-                                       min_bus_width=min_bus_width,
-                                       max_bus_width=max_bus_width)
-                else:
-                    if allow_popups:
-                        self.show_warning_toast(self.tr("No continuation power flow values to show :/"))
-                    else:
-                        pass
-            else:
-                if allow_popups:
-                    self.show_warning_toast(f"{current_study_label} " + self.tr("only has values for the snapshot"))
-
-        elif normalized_current_study == sim.StochasticPowerFlowDriver.tpe:
-
-            # the time is not relevant in this study
-            results: sim.StochasticPowerFlowResults = self.session.get_results(
-                SimulationTypes.StochasticPowerFlow
-            )
-            if results.S_points.shape[0] > 0:
-                self.spf_colouring(diagram_widget=diagram_widget,
-                                   results=results,
-                                   cmap=cmap,
-                                   use_flow_based_width=use_flow_based_width,
-                                   min_branch_width=min_branch_width,
-                                   max_branch_width=max_branch_width,
-                                   min_bus_width=min_bus_width,
-                                   max_bus_width=max_bus_width)
-            else:
-                if allow_popups:
-                    self.show_warning_toast(self.tr("No stochastic power flow values to show :/"))
-                else:
-                    pass
-
-        elif normalized_current_study == sim.ShortCircuitDriver.tpe:
-            if t_idx is None:
-                results: sim.ShortCircuitResults = self.session.get_results(SimulationTypes.ShortCircuit_run)
-                self.sc_colouring(diagram_widget=diagram_widget,
-                                  results=results,
-                                  cmap=cmap,
-                                  use_flow_based_width=use_flow_based_width,
-                                  min_branch_width=min_branch_width,
-                                  max_branch_width=max_branch_width,
-                                  min_bus_width=min_bus_width,
-                                  max_bus_width=max_bus_width)
-            else:
-                if allow_popups:
-                    self.show_warning_toast(f"{current_study_label} " + self.tr(" only has values for the snapshot"))
-
-        elif normalized_current_study == SimulationTypes.ProtectionSequence_run:
-            self.default_colouring(t_idx=None, diagram_widget=diagram_widget, cmap=cmap,
-                                   use_flow_based_width=False, min_branch_width=min_branch_width,
-                                   max_branch_width=max_branch_width, min_bus_width=min_bus_width,
-                                   max_bus_width=max_bus_width)
-            sequence_results = self.session.get_results(SimulationTypes.ProtectionSequence_run)
-            if isinstance(diagram_widget, SchematicWidget) and isinstance(sequence_results, ProtectionSequenceResults):
-                switches: dict[str, dev.Switch] = {switch.idtag: switch for switch in self.circuit.switch_devices}
-                selected_cases = self.ui.combinationsTreeView.selectedIndexes()
-                selected_id: str = selected_cases[0].data(QtCore.Qt.ItemDataRole.UserRole) if selected_cases else ''
-                case_matches: list[int] = [index for index, case_id in enumerate(sequence_results.case_idtags)
-                                           if case_id == selected_id]
-                case_index: int = (case_matches[0] if case_matches else
-                                   (0 if not selected_cases and len(sequence_results.case_names) <= 1 else -1))
-                for index, idtag in enumerate(sequence_results.switch_idtags):
-                    if (len(sequence_results.switch_case_indices) > index
-                            and sequence_results.switch_case_indices[index] != case_index):
-                        switch: dev.Switch | None = None
-                    else:
-                        switch = switches.get(idtag, None)
-                    if switch is not None and index < len(sequence_results.switch_states):
-                        graphic = diagram_widget.graphics_manager.query(switch)
-                        if isinstance(graphic, LineGraphicTemplateItem):
-                            states = sequence_results.switch_states[index]
-                            closed: int = int(np.count_nonzero(states))
-                            if closed == 3:
-                                color: QtGui.QColor = QtGui.QColor('#16833d')
-                                style: QtCore.Qt.PenStyle = QtCore.Qt.PenStyle.SolidLine
-                            elif closed == 0:
-                                color = QtGui.QColor('#c52a2a')
-                                style = QtCore.Qt.PenStyle.DotLine
-                            else:
-                                color = QtGui.QColor('#d07700')
-                                style = QtCore.Qt.PenStyle.DashLine
-                            graphic.set_colour(color, max(2, min_branch_width), style)
-                            phase_labels: list[str] = [self.tr('closed') if value else self.tr('open')
-                                                       for value in states]
-                            graphic.setToolTipText(self.tr('Final switch state: A {0}, B {1}, C {2}').format(
-                                phase_labels[0], phase_labels[1], phase_labels[2]))
-                        else:
-                            pass
-                    else:
-                        pass
-            else:
-                pass
-
-        elif normalized_current_study == sim.OptimalPowerFlowDriver.tpe:
-            if t_idx is None:
-                results: sim.OptimalPowerFlowResults = self.session.get_results(SimulationTypes.OPF_run)
-                self.opf_colouring(diagram_widget=diagram_widget,
-                                   results=results,
-                                   cmap=cmap,
-                                   use_flow_based_width=use_flow_based_width,
-                                   min_branch_width=min_branch_width,
-                                   max_branch_width=max_branch_width,
-                                   min_bus_width=min_bus_width,
-                                   max_bus_width=max_bus_width)
-            else:
-                if allow_popups:
-                    self.show_warning_toast(f"{current_study_label} " + self.tr(" only has values for the snapshot"))
-
-        elif normalized_current_study in (sim.OptimalPowerFlowTimeSeriesDriver.tpe, sim.SddpDriver.tpe):
-
-            if t_idx is not None:
-                results: sim.OptimalPowerFlowTimeSeriesResults = self.session.get_results(
-                    normalized_current_study
-                )
-                if results.Sbus.shape[0] > 0:
-                    self.opf_ts_colouring(t_idx=t_idx,
-                                          diagram_widget=diagram_widget,
-                                          results=results,
-                                          cmap=cmap,
-                                          use_flow_based_width=use_flow_based_width,
-                                          min_branch_width=min_branch_width,
-                                          max_branch_width=max_branch_width,
-                                          min_bus_width=min_bus_width,
-                                          max_bus_width=max_bus_width)
-                else:
-                    if allow_popups:
-                        self.show_warning_toast(self.tr("No OPF time series values to show :/"))
-                    else:
-                        pass
-            else:
-                if allow_popups:
-                    self.show_warning_toast(f"{current_study_label} " + self.tr("does not have values for the snapshot"))
-
-        elif normalized_current_study == sim.NodalCapacityDriver.tpe:
-
-            _, results = self.session.nodal_capacity_optimization
-            self.nc_colouring(diagram_widget=diagram_widget,
-                              results=results,
-                              cmap=cmap,
-                              use_flow_based_width=use_flow_based_width,
-                              min_branch_width=min_branch_width,
-                              max_branch_width=max_branch_width,
-                              min_bus_width=min_bus_width,
-                              max_bus_width=max_bus_width)
-
-        elif normalized_current_study == sim.NodalCapacityTimeSeriesDriver.tpe:
-
-            _, results = self.session.nodal_capacity_optimization_ts
-            if results.Sbus.shape[0] > 0:
-                self.nc_ts_colouring(t_idx=t_idx,
-                                     diagram_widget=diagram_widget,
-                                     results=results,
-                                     cmap=cmap,
-                                     use_flow_based_width=use_flow_based_width,
-                                     min_branch_width=min_branch_width,
-                                     max_branch_width=max_branch_width,
-                                     min_bus_width=min_bus_width,
-                                     max_bus_width=max_bus_width)
-            else:
-                if allow_popups:
-                    self.show_warning_toast(self.tr("No nodal capacity time series values to show :/"))
-                else:
-                    pass
-
-        elif normalized_current_study == sim.LinearAnalysisDriver.tpe:
-            if t_idx is None:
-                results: sim.LinearAnalysisResults = self.session.get_results(SimulationTypes.LinearAnalysis_run)
-                self.linpf_colouring(diagram_widget=diagram_widget,
-                                     results=results,
-                                     cmap=cmap,
-                                     use_flow_based_width=use_flow_based_width,
-                                     min_branch_width=min_branch_width,
-                                     max_branch_width=max_branch_width,
-                                     min_bus_width=min_bus_width,
-                                     max_bus_width=max_bus_width)
-            else:
-                if allow_popups:
-                    self.show_warning_toast(f"{current_study_label} " + self.tr("only has values for the snapshot"))
-
-        elif normalized_current_study == sim.LinearAnalysisTimeSeriesDriver.tpe:
-            if t_idx is not None:
-                results: sim.LinearAnalysisTimeSeriesResults = self.session.get_results(
-                    SimulationTypes.LinearAnalysis_TS_run
-                )
-                if results.S.shape[0] > 0:
-                    self.linpf_ts_colouring(t_idx=t_idx,
-                                            diagram_widget=diagram_widget,
-                                            results=results,
-                                            cmap=cmap,
-                                            use_flow_based_width=use_flow_based_width,
-                                            min_branch_width=min_branch_width,
-                                            max_branch_width=max_branch_width,
-                                            min_bus_width=min_bus_width,
-                                            max_bus_width=max_bus_width)
-                else:
-                    if allow_popups:
-                        self.show_warning_toast(self.tr("No linear analysis time series values to show :/"))
-                    else:
-                        pass
-            else:
-                if allow_popups:
-                    self.show_warning_toast(f"{current_study_label} " + self.tr("does not have values for the snapshot"))
-
-        elif normalized_current_study == sim.ContingencyAnalysisDriver.tpe:
-
-            if t_idx is None:
-                results: sim.ContingencyAnalysisResults = self.session.get_results(
-                    SimulationTypes.ContingencyAnalysis_run
-                )
-                if results.Sbus.shape[0] > 0:
-                    self.con_colouring(diagram_widget=diagram_widget,
-                                       results=results,
-                                       cmap=cmap,
-                                       use_flow_based_width=use_flow_based_width,
-                                       min_branch_width=min_branch_width,
-                                       max_branch_width=max_branch_width,
-                                       min_bus_width=min_bus_width,
-                                       max_bus_width=max_bus_width)
-                else:
-                    if allow_popups:
-                        self.show_warning_toast(self.tr("No contingencies to show :/"))
-                    else:
-                        pass
-
-            else:
-                if allow_popups:
-                    self.show_warning_toast(f"{current_study_label} " + self.tr("only has values for the snapshot"))
-
-        elif normalized_current_study == sim.ContingencyAnalysisTimeSeriesDriver.tpe:
-            if t_idx is not None:
-                results: sim.ContingencyAnalysisTimeSeriesResults = self.session.get_results(
-                    SimulationTypes.ContingencyAnalysisTS_run
-                )
-                if results.S.shape[0] > 0:
-                    self.con_ts_colouring(t_idx=t_idx,
-                                          diagram_widget=diagram_widget,
-                                          results=results,
-                                          cmap=cmap,
-                                          use_flow_based_width=use_flow_based_width,
-                                          min_branch_width=min_branch_width,
-                                          max_branch_width=max_branch_width,
-                                          min_bus_width=min_bus_width,
-                                          max_bus_width=max_bus_width)
-                else:
-                    if allow_popups:
-                        self.show_warning_toast(self.tr("No contingency time series values to show :/"))
-                    else:
-                        pass
-            else:
-                if allow_popups:
-                    self.show_warning_toast(f"{current_study_label} " + self.tr("does not have values for the snapshot"))
-
-        elif normalized_current_study == sim.AvailableTransferCapacityDriver.tpe:
-            self.default_colouring(t_idx=t_idx,
-                                   diagram_widget=diagram_widget,
-                                   cmap=cmap,
-                                   use_flow_based_width=use_flow_based_width,
-                                   min_branch_width=min_branch_width,
-                                   max_branch_width=max_branch_width,
-                                   min_bus_width=min_bus_width,
-                                   max_bus_width=max_bus_width)
-
-        elif normalized_current_study == sim.AvailableTransferCapacityTimeSeriesDriver.tpe:
-            self.default_colouring(t_idx=t_idx,
-                                   diagram_widget=diagram_widget,
-                                   cmap=cmap,
-                                   use_flow_based_width=use_flow_based_width,
-                                   min_branch_width=min_branch_width,
-                                   max_branch_width=max_branch_width,
-                                   min_bus_width=min_bus_width,
-                                   max_bus_width=max_bus_width)
-
-        elif normalized_current_study == sim.OptimalNetTransferCapacityDriver.tpe:
-            if t_idx is None:
-                results: sim.OptimalNetTransferCapacityResults = self.session.get_results(
-                    SimulationTypes.OPF_NTC_run
-                )
-                self.ntc_colouring(diagram_widget=diagram_widget,
-                                   results=results,
-                                   cmap=cmap,
-                                   use_flow_based_width=use_flow_based_width,
-                                   min_branch_width=min_branch_width,
-                                   max_branch_width=max_branch_width,
-                                   min_bus_width=min_bus_width,
-                                   max_bus_width=max_bus_width)
-            else:
-                if allow_popups:
-                    self.show_warning_toast(f"{current_study_label} " + self.tr("only has values for the snapshot"))
-
-        elif normalized_current_study == sim.OptimalNetTransferCapacityTimeSeriesDriver.tpe:
-            if t_idx is not None:
-                results: sim.OptimalNetTransferCapacityTimeSeriesResults = self.session.get_results(
-                    SimulationTypes.OPF_NTC_TS_run
-                )
-                if results.Sbus.shape[0] > 0:
-                    self.ntc_ts_colouring(t_idx=t_idx,
-                                          diagram_widget=diagram_widget,
-                                          results=results,
-                                          cmap=cmap,
-                                          use_flow_based_width=use_flow_based_width,
-                                          min_branch_width=min_branch_width,
-                                          max_branch_width=max_branch_width,
-                                          min_bus_width=min_bus_width,
-                                          max_bus_width=max_bus_width)
-                else:
-                    if allow_popups:
-                        self.show_warning_toast(self.tr("No NTC time series values to show :/"))
-                    else:
-                        pass
-            else:
-                if allow_popups:
-                    self.show_warning_toast(f"{current_study_label} " + self.tr("does not have values for the snapshot"))
-
-        elif normalized_current_study == sim.InputsAnalysisDriver.tpe:
-
-            self.default_colouring(t_idx=t_idx,
-                                   diagram_widget=diagram_widget,
-                                   cmap=cmap,
-                                   use_flow_based_width=use_flow_based_width,
-                                   min_branch_width=min_branch_width,
-                                   max_branch_width=max_branch_width,
-                                   min_bus_width=min_bus_width,
-                                   max_bus_width=max_bus_width)
-
-        elif normalized_current_study == SimulationTypes.DesignView:
-
-            self.default_colouring(t_idx=t_idx,
-                                   diagram_widget=diagram_widget,
-                                   cmap=cmap,
-                                   use_flow_based_width=use_flow_based_width,
-                                   min_branch_width=min_branch_width,
-                                   max_branch_width=max_branch_width,
-                                   min_bus_width=min_bus_width,
-                                   max_bus_width=max_bus_width)
-
-        elif normalized_current_study == SimulationTypes.RmsDynamic_run:
-
-            # RMS trajectories expose a typed variable catalogue rather than
-            # one network-flow snapshot. Keep the design colouring until a
-            # user selects a result-specific RMS projection.
-            self.default_colouring(t_idx=t_idx,
-                                   diagram_widget=diagram_widget,
-                                   cmap=cmap,
-                                   use_flow_based_width=use_flow_based_width,
-                                   min_branch_width=min_branch_width,
-                                   max_branch_width=max_branch_width,
-                                   min_bus_width=min_bus_width,
-                                   max_bus_width=max_bus_width)
-
-        elif normalized_current_study == SimulationTypes.NodeGrouping_run:
-            if t_idx is None:
-                results: sim.OptimalNetTransferCapacityResults = self.session.get_results(
-                    SimulationTypes.NodeGrouping_run
-                )
-                self.node_group_colouring(diagram_widget=diagram_widget,
-                                          results=results)
-            else:
-                if allow_popups:
-                    self.show_warning_toast(f"{current_study_label} " + self.tr("only has values for the snapshot"))
-
-        else:
-            print("grid_colour_function: <" + current_study_label + "> Not implemented :(")
-
-    def _on_results_color_combo_changed(self, _index: int) -> None:
-        """
-        Recolour diagrams when the selected result series changes.
-
-        :param _index: New combo box index.
+        :param diagram: Diagram whose study changed.
         :return: None.
         """
-        self.colour_diagrams(allow_popups=False)
+        self.changed_study(diagram)
+        diagram.colour_diagram(allow_popups=False)
+        self.refresh_ai_context_if_available()
+
+    def update_diagram_results(self, diagram: BaseDiagramWidget) -> None:
+        """Initialize the study selector before simulation controls exist.
+
+        :param diagram: Diagram to initialize.
+        :return: None.
+        """
+        blocker: QtCore.QSignalBlocker = QtCore.QSignalBlocker(diagram.results_combo)
+
+        diagram.results_combo.setModel(gf.ComboModel(
+            icon_enum_values=[(SimulationTypes.DesignView,
+                               SIMULATION_ICONS_DICT[SimulationTypes.DesignView])],
+            translate=self.tr)
+        )
+        diagram.results_combo.view().setMinimumWidth(diagram.results_combo.view().sizeHintForColumn(0) + 30)
+        del blocker
+        self.changed_study(diagram)
+
+    def changed_study(self, diagram: BaseDiagramWidget | None = None, reset_time: bool = True) -> None:
+        """Set a diagram's default time range.
+
+        :param diagram: Diagram to update.
+        :param reset_time: Whether to reset the time selection.
+        :return: None.
+        """
+        if diagram is not None and reset_time:
+            last: int = self.circuit.get_time_number() - 1 if self.circuit.has_time_series else -1
+            blocker: QtCore.QSignalBlocker = QtCore.QSignalBlocker(diagram.time_slider)
+            diagram.time_slider.setRange(-1, last)
+            diagram.time_slider.setValue(-1)
+            del blocker
+            diagram._time_slider_changed(diagram.time_slider.value(), recolour=False)
+        else:
+            pass
 
     def colour_diagrams(self, allow_popups: bool = True) -> None:
         """
         Color the grid now
         :param allow_popups:
         """
-        if self.ui.available_results_to_color_comboBox.currentIndex() > -1:
-
-            current_study = self.ui.available_results_to_color_comboBox.currentData()
-
-            offset = self.ui.diagram_step_slider.minimum()
-            if offset == -1:
-                offset = 0
-            val = self.ui.diagram_step_slider.value() - offset
-
-            t_idx = val if val > -1 else None
-
-            for diagram in self.diagram_widgets_list:
-
-                if isinstance(diagram, (SchematicWidget, GridMapWidget)):
-                    self.grid_colour_function(diagram_widget=diagram,
-                                              current_study=current_study,
-                                              t_idx=t_idx,
-                                              allow_popups=allow_popups)
+        for diagram in self.diagram_widgets_list:
+            diagram.colour_diagram(allow_popups=allow_popups)
 
     def re_colour_schematic(self):
         """
@@ -2344,7 +722,18 @@ class DiagramsMain(ServerMain):
         """
         widget = self._validate_diagram_widget_entry(diagram_widget=diagram_widget)
         self.diagram_widgets_list.append(widget)
+        self.configure_diagram_controls(widget)
         return widget
+
+    def configure_diagram_controls(self, diagram: BaseDiagramWidget) -> None:
+        """Connect a diagram's controls to its result data and colouring.
+
+        :param diagram: Diagram whose controls should be configured.
+        :return: None.
+        """
+        diagram.study_changed.connect(self._on_diagram_study_changed)
+        diagram.colour_requested.connect(diagram.colour_diagram)
+        self.update_diagram_results(diagram)
 
     def dispose_diagram_widget(self, widget: DIAGRAM_WIDGETS) -> None:
         """
@@ -2479,6 +868,9 @@ class DiagramsMain(ServerMain):
                                                      hvdc_lines=self.circuit.get_hvdc(),
                                                      vsc_devices=self.circuit.get_vsc(),
                                                      upfc_devices=self.circuit.get_upfc(),
+                                                     tcsc_devices=self.circuit.get_tcsc(),
+                                                     sssc_devices=self.circuit.get_sssc(),
+                                                     ipfc_devices=self.circuit.get_ipfc(),
                                                      series_reactances=self.circuit.get_series_reactances(),
                                                      switches=self.circuit.get_switches(),
                                                      fluid_nodes=self.circuit.get_fluid_nodes(),
@@ -2520,11 +912,15 @@ class DiagramsMain(ServerMain):
         if diagram:
             self.set_diagram_widget(diagram)
 
-    def add_complete_bus_branch_diagram_now(self, name='All bus branches') -> SchematicWidget:
+    def add_complete_bus_branch_diagram_now(self, name: str = 'All bus branches',
+                                            group_by: DeviceType | None = None,
+                                            subgroup_by: DeviceType | None = None) -> SchematicWidget:
         """
         Add a general bus-branch diagram
         :param name: Name of the diagram
-        :return DiagramEditorWidget
+        :param group_by: Association used to create groups before drawing, or None.
+        :param subgroup_by: Optional association for nested groups.
+        :return: DiagramEditorWidget.
         """
         diagram = generate_schematic_diagram(buses=self.circuit.get_buses(),
                                              lines=self.circuit.get_lines(),
@@ -2536,6 +932,9 @@ class DiagramsMain(ServerMain):
                                              hvdc_lines=self.circuit.get_hvdc(),
                                              vsc_devices=self.circuit.get_vsc(),
                                              upfc_devices=self.circuit.get_upfc(),
+                                             tcsc_devices=self.circuit.get_tcsc(),
+                                             sssc_devices=self.circuit.get_sssc(),
+                                             ipfc_devices=self.circuit.get_ipfc(),
                                              series_reactances=self.circuit.get_series_reactances(),
                                              switches=self.circuit.get_switches(),
                                              fluid_nodes=self.circuit.get_fluid_nodes(),
@@ -2544,6 +943,22 @@ class DiagramsMain(ServerMain):
                                              prog_func=None,
                                              text_func=None,
                                              name=name)
+
+        # Lay out the stored network before calculating group positions and creating graphics.
+        if group_by is not None:
+            if should_auto_layout_before_first_draw(diagram=diagram):
+                apply_initial_auto_layout_to_diagram(diagram=diagram, layout_name='power_system_layout')
+            else:
+                pass
+            created_groups: list[DiagramGroup] = create_schematic_groups(diagram=diagram, group_by=group_by,
+                                                                         subgroup_by=subgroup_by)
+            if not created_groups:
+                self.show_warning_toast(self.tr('No buses have the selected grouping association.'))
+            else:
+                pass
+            diagram.grouped_overview = True
+        else:
+            pass
 
         diagram_widget = SchematicWidget(
             gui=self,
@@ -2565,6 +980,70 @@ class DiagramsMain(ServerMain):
         Add a general bus-branch diagram
         """
         self.add_complete_bus_branch_diagram_now(name='All bus-branch')
+
+    def create_schematic_with_options(self) -> None:
+        """Choose grouping options and create a schematic.
+
+        :return: None.
+        """
+        circuit: dev.MultiCircuit = self.circuit
+        # The choice is made before building the scene to avoid drawing group members.
+        available_types: list[DeviceType] = [DeviceType.AreaDevice, DeviceType.ZoneDevice,
+                                             DeviceType.CountryDevice, DeviceType.RegionDevice,
+                                             DeviceType.SubstationDevice, DeviceType.VoltageLevelDevice]
+        choices: list[DeviceType | None] = [None]
+        labels: list[str] = [self.tr('No grouping')]
+        for choice in available_types:
+            if len(self.circuit.get_elements_by_type(device_type=choice)) > 0:
+                choices.append(choice)
+                labels.append(self.tr(choice.value))
+            else:
+                pass
+        selected: str
+        accepted: bool
+        dialog: QtWidgets.QInputDialog = QtWidgets.QInputDialog(self)
+        dialog.setWindowTitle(self.tr('New schematic'))
+        dialog.setLabelText(self.tr('Group buses by:'))
+        dialog.setComboBoxItems(labels)
+        dialog.setComboBoxEditable(False)
+        # Reuse the database icons so the same categories are recognizable here.
+        combo: QtWidgets.QComboBox | None = dialog.findChild(QtWidgets.QComboBox)
+        if combo is not None:
+            for index, choice in enumerate(choices):
+                if choice is not None:
+                    icon_path: str | None = DEV_ICONS_DICT.get(choice, None)
+                    if icon_path is not None:
+                        combo.setItemIcon(index, QtGui.QIcon(icon_path))
+                    else:
+                        pass
+                else:
+                    pass
+        else:
+            pass
+        try:
+            accepted = bool(exec_dialog_safely(dialog=dialog))
+            if is_dialog_available(dialog) and is_dialog_available(self):
+                selected = dialog.textValue()
+            else:
+                accepted = False
+                selected = ''
+        finally:
+            delete_dialog_safely(dialog=dialog)
+        if accepted and is_dialog_available(self) and self.circuit is circuit and selected in labels:
+            group_by: DeviceType | None = choices[labels.index(selected)]
+            if group_by is None:
+                self.add_complete_bus_branch_diagram()
+            else:
+                # Check the database before constructing a diagram or any graphics.
+                entries: List[ALL_DEV_TYPES] = list(self.circuit.get_elements_by_type(device_type=group_by))
+                if not entries:
+                    self.show_warning_toast(self.tr('Cannot group: the selected category has no database entries.'))
+                elif not any(get_bus_group_association(bus, group_by) is not None for bus in self.circuit.get_buses()):
+                    self.show_warning_toast(self.tr('Cannot group: no buses have the selected association.'))
+                else:
+                    self.add_complete_bus_branch_diagram_now(name=self.tr('Grouped schematic'), group_by=group_by)
+        else:
+            pass
 
     def add_bus_vicinity_diagram_from_model(self):
         """
@@ -2641,6 +1120,7 @@ class DiagramsMain(ServerMain):
         """
         Add a bus-branch diagram of a particular selection of objects
         """
+        circuit: dev.MultiCircuit = self.circuit
         dlg = InputNumberDialogue(min_value=1, max_value=99,
                                   default_value=1, is_int=True,
                                   title=self.tr('Vicinity diagram'),
@@ -2648,8 +1128,9 @@ class DiagramsMain(ServerMain):
                                       bus_name=root_bus.name,
                                   ))
 
-        if exec_dialog_safely(dialog=dlg):
-            diagram = make_vicinity_diagram(circuit=self.circuit,
+        if (exec_dialog_safely(dialog=dlg) and is_dialog_available(self) and is_dialog_available(dlg)
+                and self.circuit is circuit and root_bus in circuit.get_buses()):
+            diagram = make_vicinity_diagram(circuit=circuit,
                                             root_bus=root_bus,
                                             max_level=dlg.value)
 
@@ -2663,6 +1144,7 @@ class DiagramsMain(ServerMain):
             diagram_widget.center_nodes()
             self.add_diagram_widget_and_diagram(diagram_widget=diagram_widget, diagram=diagram)
             self.set_diagrams_list_view()
+            self.set_diagram_widget(diagram_widget)
             self.show_info_toast(f"{diagram.name} added")
 
     def new_bus_branch_diagram_from_substation(self, substations: List[dev.Substation]):
@@ -3039,39 +1521,24 @@ class DiagramsMain(ServerMain):
                 except (ValueError, Exception):
                     index = QtCore.QModelIndex()
             if index.isValid():
-                diagrams_view.setCurrentIndex(index)
+                selection_model = diagrams_view.selectionModel()
+                if selection_model is not None:
+                    selection_model.setCurrentIndex(
+                        index,
+                        QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect
+                        | QtCore.QItemSelectionModel.SelectionFlag.Rows,
+                    )
+                else:
+                    diagrams_view.setCurrentIndex(index)
                 diagrams_view.scrollTo(index)
+            else:
+                pass
 
-
-    def diagrams_time_slider_change(self) -> None:
-        """
-        After releasing the time slider, do something
-        """
-        self.update_diagram_time_slider_texts()
-        idx = self.ui.diagram_step_slider.value()
-
-        # correct to interpret -1 as None
-        idx2 = idx if idx > -1 else None
-
-        # modify the time index in all the bus-branch diagrams
-        for diagram in self.diagram_widgets_list:
-            if isinstance(diagram, SchematicWidget):
-                diagram.set_time_index(time_index=idx2)
-            if isinstance(diagram, GridMapWidget):
-                diagram.set_time_index(time_index=idx2)
-
-    def update_diagram_time_slider_texts(self):
-        """
-        Update the slider text label as it is moved
-        :return:
-        """
-        idx = self.ui.diagram_step_slider.value()
-
-        if idx > -1:
-            val = f"[{idx}] {self.circuit.time_profile[idx]}"
-            self.ui.schematic_step_label.setText(val)
+        if isinstance(widget, (SchematicWidget, GridMapWidget)):
+            self.changed_study(widget, reset_time=False)
         else:
-            self.ui.schematic_step_label.setText(f"Snapshot [{self.circuit.get_snapshot_time_str()}]")
+            pass
+
 
     def objects_time_slider_change(self) -> None:
         """
@@ -3142,7 +1609,7 @@ class DiagramsMain(ServerMain):
 
         :return: True when the selected result can provide video frames.
         """
-        selected_study: SimulationTypes | None = self.ui.available_results_to_color_comboBox.currentData()
+        selected_study: SimulationTypes | None = self.get_current_diagram_study()
         has_time_series_results: bool = False
 
         if isinstance(selected_study, SimulationTypes):
@@ -3199,8 +1666,7 @@ class DiagramsMain(ServerMain):
                             fps=diagram.get_video_settings_window().ui.fps_spinBox.value(),
                             start_idx=self.get_simulation_start(),
                             end_idx=self.get_simulation_end(),
-                            current_study=self.ui.available_results_to_color_comboBox.currentData(),
-                            grid_colour_function=self.grid_colour_function
+                            current_study=self.get_current_diagram_study()
                         )
                         self.video_thread.progress_signal.connect(self.ui.progressBar.setValue)
                         self.video_thread.progress_text.connect(self.ui.progress_label.setText)
@@ -3552,11 +2018,15 @@ class DiagramsMain(ServerMain):
             else:
                 self.show_warning_toast("Select some buses in the diagram!")
 
-    def select_buses_by_property(self, prop: str):
+    def select_buses_by_property(self, prop: str, diagram_widget: SchematicWidget | None = None) -> None:
         """
         Select the current diagram buses by prop
         :param prop: area, zone, country
+        :param diagram_widget: Schematic to select in, or None for the active schematic.
+        :return: None.
         """
+        circuit: MultiCircuit = self.circuit
+        diagram: SchematicDiagram | None = diagram_widget.diagram if diagram_widget is not None else None
         if prop == 'area':
             object_select_window: ObjectSelectWindow = ObjectSelectWindow(title='Area',
                                                                           object_list=self.circuit.areas,
@@ -3564,13 +2034,19 @@ class DiagramsMain(ServerMain):
             object_select_window.setModal(True)
             try:
                 exec_dialog_safely(dialog=object_select_window)
-                selected_object: object | None = object_select_window.selected_object
+                selected_object: object | None = object_select_window.selected_object if is_dialog_available(object_select_window) else None
             finally:
                 delete_dialog_safely(dialog=object_select_window)
 
-            if selected_object is not None:
+            if not is_dialog_available(self) or self.circuit is not circuit:
+                return
+            else:
+                pass
 
-                for k, bus, graphic_obj in self.get_current_diagram_buses():
+            if (selected_object is not None and (diagram_widget is None or
+                    (is_dialog_available(diagram_widget) and diagram_widget.diagram is diagram))):
+
+                for k, bus, graphic_obj in (diagram_widget.get_buses() if diagram_widget is not None else self.get_current_diagram_buses()):
                     if bus.area == selected_object:
                         graphic_obj.setSelected(True)
                     else:
@@ -3585,12 +2061,18 @@ class DiagramsMain(ServerMain):
             object_select_window.setModal(True)
             try:
                 exec_dialog_safely(dialog=object_select_window)
-                selected_object = object_select_window.selected_object
+                selected_object = object_select_window.selected_object if is_dialog_available(object_select_window) else None
             finally:
                 delete_dialog_safely(dialog=object_select_window)
 
-            if selected_object is not None:
-                for k, bus, graphic_obj in self.get_current_diagram_buses():
+            if not is_dialog_available(self) or self.circuit is not circuit:
+                return
+            else:
+                pass
+
+            if (selected_object is not None and (diagram_widget is None or
+                    (is_dialog_available(diagram_widget) and diagram_widget.diagram is diagram))):
+                for k, bus, graphic_obj in (diagram_widget.get_buses() if diagram_widget is not None else self.get_current_diagram_buses()):
                     if bus.country == selected_object:
                         graphic_obj.setSelected(True)
                     else:
@@ -3605,12 +2087,18 @@ class DiagramsMain(ServerMain):
             object_select_window.setModal(True)
             try:
                 exec_dialog_safely(dialog=object_select_window)
-                selected_object = object_select_window.selected_object
+                selected_object = object_select_window.selected_object if is_dialog_available(object_select_window) else None
             finally:
                 delete_dialog_safely(dialog=object_select_window)
 
-            if selected_object is not None:
-                for k, bus, graphic_obj in self.get_current_diagram_buses():
+            if not is_dialog_available(self) or self.circuit is not circuit:
+                return
+            else:
+                pass
+
+            if (selected_object is not None and (diagram_widget is None or
+                    (is_dialog_available(diagram_widget) and diagram_widget.diagram is diagram))):
+                for k, bus, graphic_obj in (diagram_widget.get_buses() if diagram_widget is not None else self.get_current_diagram_buses()):
                     if bus.zone == selected_object:
                         graphic_obj.setSelected(True)
                     else:
@@ -3621,23 +2109,29 @@ class DiagramsMain(ServerMain):
             error_msg(self.tr("Unrecognized option {option_name}").format(option_name=str(prop)))
             return
 
-    def select_buses_by(self):
+    def select_buses_by(self, diagram_widget: SchematicWidget | None = None) -> None:
         """
         Select buses by...
         launched a dialogue to select the category, and then another to select the element
+
+        :param diagram_widget: Schematic to select in, or None for the active schematic.
+        :return: None.
         """
+        circuit: MultiCircuit = self.circuit
+        diagram: SchematicDiagram | None = diagram_widget.diagram if diagram_widget is not None else None
         object_select_window: ListSelectWindow = ListSelectWindow(title='Area',
                                                                   elements=["area", "zone", "country"],
                                                                   parent=self)
         object_select_window.setModal(True)
         try:
             exec_dialog_safely(dialog=object_select_window)
-            selected_object: object | None = object_select_window.selected_object
+            selected_object: object | None = object_select_window.selected_object if is_dialog_available(object_select_window) else None
         finally:
             delete_dialog_safely(dialog=object_select_window)
 
-        if selected_object is not None:
-            self.select_buses_by_property(str(selected_object))
+        if (is_dialog_available(self) and self.circuit is circuit and selected_object is not None and (diagram_widget is None or
+                (is_dialog_available(diagram_widget) and diagram_widget.diagram is diagram))):
+            self.select_buses_by_property(str(selected_object), diagram_widget=diagram_widget)
         else:
             pass
 
@@ -3703,139 +2197,6 @@ class DiagramsMain(ServerMain):
         else:
             error_msg(self.tr("Unrecognized option {option_name}").format(option_name=str(prop)))
             return
-
-    def color_buses_by(self):
-        """
-        Launch the bus coloring
-        """
-        object_select_window = ListSelectWindow(title='Select association',
-                                                elements=["area", "zone", "country", "substation", "voltage level"],
-                                                parent=self)
-        object_select_window.setModal(True)
-        try:
-            exec_dialog_safely(dialog=object_select_window)
-            selected_object = object_select_window.selected_object
-        finally:
-            delete_dialog_safely(dialog=object_select_window)
-        if selected_object is None:
-            return
-        if selected_object == "voltage level":
-            diagram = self.get_selected_diagram_widget()
-            if isinstance(diagram, SchematicWidget):
-                diagram.colour_by_voltage(colour_buses=True, colour_lines=False)
-            else:
-                self.show_warning_toast(self.tr("Voltage-level colouring is available for schematic diagrams."))
-            return
-        any_op = False
-
-        for k, bus, graphic_obj in self.get_current_diagram_buses():
-
-            if selected_object == "area":
-                hex_color = bus.area.color if bus.area is not None else None
-
-            elif selected_object == "zone":
-                hex_color = bus.zone.color if bus.zone is not None else None
-
-            elif selected_object == "country":
-                hex_color = bus.country.color if bus.country is not None else None
-
-            elif selected_object == "substation":
-                hex_color = bus.substation.color if bus.substation is not None else None
-
-            else:
-                hex_color = None
-
-            if hex_color is not None:
-                graphic_obj.color = QtGui.QBrush(QtGui.QColor(hex_color))
-                graphic_obj.set_tile_color(graphic_obj.color)
-                any_op = True
-
-        if not any_op:
-            self.show_warning_toast(
-                f"Nothing coloured, check the buses {selected_object} property."
-            )
-        else:
-            pass
-
-    def color_lines_by(self):
-        """Apply an explicitly selected line colour scheme to the current schematic."""
-        dialog = ListSelectWindow(title='Color lines by', elements=["voltage level"], parent=self)
-        dialog.setModal(True)
-        try:
-            exec_dialog_safely(dialog=dialog)
-            selected_object = dialog.selected_object
-        finally:
-            delete_dialog_safely(dialog=dialog)
-        if selected_object == "voltage level":
-            diagram = self.get_selected_diagram_widget()
-            if isinstance(diagram, SchematicWidget):
-                diagram.colour_by_voltage(colour_buses=False, colour_lines=True)
-            else:
-                self.show_warning_toast(self.tr("Voltage-level colouring is available for schematic diagrams."))
-
-    def color_substations_by(self):
-        """
-        Launch substation coloring
-        """
-
-        object_select_window = ListSelectWindow(title='Select association',
-                                                elements=["area", "zone", "country",
-                                                          "community", "region", "municipality",
-                                                          "substation"],
-                                                parent=self)
-        object_select_window.setModal(True)
-        try:
-            exec_dialog_safely(dialog=object_select_window)
-            selected_object = object_select_window.selected_object
-        finally:
-            delete_dialog_safely(dialog=object_select_window)
-
-        if selected_object is not None:
-            any_op = False
-
-            for k, substation, graphic_obj in self.get_current_diagram_substations():
-
-                if selected_object == "area":
-                    hex_color = substation.area.color if substation.area is not None else None
-
-                elif selected_object == "zone":
-                    hex_color = substation.zone.color if substation.zone is not None else None
-
-                elif selected_object == "country":
-                    hex_color = substation.country.color if substation.country is not None else None
-
-                elif selected_object == "community":
-                    hex_color = substation.community.color if substation.community is not None else None
-
-                elif selected_object == "region":
-                    hex_color = substation.region.color if substation.region is not None else None
-
-                elif selected_object == "municipality":
-                    hex_color = substation.municipality.color if substation.municipality is not None else None
-
-                elif selected_object == "substation":
-                    hex_color = substation.color
-                else:
-                    hex_color = None
-
-                if hex_color is not None:
-                    color = QtGui.QColor(hex_color)
-                    graphic_obj.color = color
-                    graphic_obj.border_color = color
-                    graphic_obj.color_widget(
-                        inner_color=color,
-                        border_color=color
-                    )
-                    any_op = True
-
-            if not any_op:
-                self.show_warning_toast(
-                    f"Nothing coloured, check the substations {selected_object} property."
-                )
-            else:
-                pass
-        else:
-            pass
 
     def delete_from_all_diagrams(self, elements: List[ALL_DEV_TYPES]) -> None:
         """
@@ -3932,7 +2293,7 @@ class DiagramsMain(ServerMain):
         gf.add_menu_entry(menu=context_menu,
                           text=self.tr("New schematic"),
                           icon_path=":/Icons/icons/schematic.png",
-                          function_ptr=self.add_complete_bus_branch_diagram)
+                          function_ptr=self.create_schematic_with_options)
 
         diagram_widget: SchematicWidget | GridMapWidget | None = self.get_selected_diagram_widget()
         if isinstance(diagram_widget, SchematicWidget) or isinstance(diagram_widget, GridMapWidget):
@@ -4027,19 +2388,30 @@ class DiagramsMain(ServerMain):
         except ValueError as e:
             print(e)
 
-    def consolidate_diagram_coordinates(self):
+    def consolidate_diagram_coordinates(self, diagram_widget: ALL_EDITORS | None = None) -> None:
         """
         Consolidate the diagram coordinates into the DB
-        :return:
+        :param diagram_widget: Diagram to update, or None for the active diagram.
+        :return: None.
         """
-        diagram_widget = self.get_selected_diagram_widget()
+        if not isinstance(diagram_widget, (SchematicWidget, GridMapWidget, BaseDiagramWidget)):
+            diagram_widget = self.get_selected_diagram_widget()
+        else:
+            pass
 
         if diagram_widget is not None:
+            circuit: MultiCircuit = self.circuit
+            diagram: dev.BaseDiagram = diagram_widget.diagram
             ok = yes_no_question(text=self.tr("The diagram coordinates will be saved into the corresponding properties "
                                       "of the database, overwriting the existing ones. Do you want to do this?"),
-                                 title=self.tr("Consolidate diagram coordinates into the DB"))
-            if ok:
+                                 title=self.tr("Consolidate diagram coordinates into the DB"), parent=self)
+            if (ok and is_dialog_available(self) and is_dialog_available(diagram_widget)
+                    and self.circuit is circuit and diagram_widget.diagram is diagram):
                 diagram_widget.consolidate_coordinates()
+            else:
+                pass
+        else:
+            pass
 
     def select_buses_from_substation(self, substation: dev.Substation) -> List[dev.Bus]:
         """
@@ -4088,12 +2460,12 @@ class DiagramsMain(ServerMain):
 
             text = indices[0].data(role=QtCore.Qt.ItemDataRole.DisplayRole)
             sel_idx = indices[0].row()
-            if self.ui.available_results_to_color_comboBox.currentIndex() > -1 and sel_idx > -1:
-                current_study = self.ui.available_results_to_color_comboBox.currentData()
+            if diagram_widget.results_combo.currentIndex() > -1 and sel_idx > -1:
+                current_study = diagram_widget.results_combo.currentData()
 
                 if current_study == sim.ShortCircuitDriver.tpe:
                     results: sim.ShortCircuitResults = self.session.get_results(SimulationTypes.ShortCircuit_run)
-                    self.sc_colouring(diagram_widget=diagram_widget,
+                    diagram_widget.sc_colouring(
                                       results=results,
                                       cmap=cmap,
                                       use_flow_based_width=use_flow_based_width,
@@ -4305,21 +2677,32 @@ class DiagramsMain(ServerMain):
                              f"{len(x_vec)} branches updated")
         return None
 
-    def reset_diagram_coordinates(self):
+    def reset_diagram_coordinates(self, diagram_widget: ALL_EDITORS | None = None) -> None:
         """
         Reset the diagram coordinates using the DB
-        :return:
+        :param diagram_widget: Diagram to reset, or None for the active diagram.
+        :return: None.
         """
-        diagram_widget = self.get_selected_diagram_widget()
+        if not isinstance(diagram_widget, (SchematicWidget, GridMapWidget, BaseDiagramWidget)):
+            diagram_widget = self.get_selected_diagram_widget()
+        else:
+            pass
 
         if diagram_widget is not None:
+            circuit: MultiCircuit = self.circuit
+            diagram: dev.BaseDiagram = diagram_widget.diagram
             ok = yes_no_question(text=self.tr("The diagram coordinates will be reset to its database values. "
                                       "Do you want to do this?"),
-                                 title=self.tr("Reset diagram coordinates using the DB"))
-            if ok:
+                                 title=self.tr("Reset diagram coordinates using the DB"), parent=self)
+            if (ok and is_dialog_available(self) and is_dialog_available(diagram_widget)
+                    and self.circuit is circuit and diagram_widget.diagram is diagram):
                 diagram_widget.reset_coordinates()
                 self.show_info_toast(message='Coordinates of substations and line '
                                              'locations set to its database values.')
+            else:
+                pass
+        else:
+            pass
 
     def rotate(self):
         """

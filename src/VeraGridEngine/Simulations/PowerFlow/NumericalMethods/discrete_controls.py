@@ -8,7 +8,7 @@ from typing import List, Optional, Tuple, Union
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Topology.admittance_matrices import AdmittanceMatrices, AdmittanceMatricesFast
 from VeraGridEngine.enumerations import BusMode, ShuntControlMode, GeneratorControlMode
-from VeraGridEngine.basic_structures import Vec, IntVec, CxVec
+from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, BoolVec
 from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions import generator_qv_droop
 
 
@@ -271,7 +271,7 @@ def get_reactive_power_control_contributions(
     return fixed_q, voltage_q
 
 
-@nb.jit()
+@nb.jit(cache=True)
 def control_q_for_generalized_method(
         Scalc: CxVec, S0: CxVec, pv: IntVec, i_u_vm: IntVec, i_k_q: IntVec,
         Qmin: Vec, Qmax: Vec, Qfixed: Vec, Qvoltage: Vec, voltage_control_bus: IntVec,
@@ -339,7 +339,7 @@ def control_q_for_generalized_method(
     return changed, i_u_vm, i_k_q
 
 
-@nb.jit()
+@nb.jit(cache=True)
 def control_q_inside_method(
         Scalc: CxVec, S0: CxVec, pv: IntVec, pq: IntVec, pqv: IntVec, p: IntVec,
         Qmin: Vec, Qmax: Vec, Qfixed: Vec, Qvoltage: Vec, voltage_control_bus: IntVec,
@@ -696,3 +696,389 @@ def compute_slack_distribution(Scalc: CxVec, vd: IntVec, bus_installed_power: Ve
         ok = False
 
     return ok, delta
+
+
+@nb.njit()
+def switch_lcc_power_orders(group_members: IntVec, group_ptr: IntVec, modes: IntVec, controls: IntVec,
+                            setpoints: Vec, thresholds: Vec, scheduled_voltage: Vec,
+                            positive_bus: IntVec, negative_bus: IntVec, voltage_base: Vec,
+                            vm: Vec, va: Vec, power_code: int, current_code: int) -> BoolVec:
+    """Switch affected group orders to current control using numerical arrays.
+
+    :param group_members: Active grouped LCC indices ordered by control group.
+    :param group_ptr: Control group start offsets into the member array.
+    :param modes: Rectifier or inverter modes.
+    :param controls: Control codes, updated in place.
+    :param setpoints: Control orders, updated in place.
+    :param thresholds: DC undervoltage thresholds in kV.
+    :param scheduled_voltage: Scheduled DC voltage magnitudes in kV.
+    :param positive_bus: Active pole bus indices.
+    :param negative_bus: Return bus indices, or -1.
+    :param voltage_base: Bus voltage bases in kV.
+    :param vm: Bus voltage magnitudes.
+    :param va: Bus voltage angles.
+    :param power_code: DC power control code.
+    :param current_code: DC current control code.
+    :return: Mask of changed converters.
+    """
+    changed: BoolVec = np.zeros(len(modes), dtype=np.bool_)
+    for group_index in range(len(group_ptr) - 1):
+        members: IntVec = group_members[group_ptr[group_index]:group_ptr[group_index + 1]]
+        undervoltage: bool = False
+        for index in members:
+            if modes[index] < 0 and thresholds[index] > 0.0:
+                positive: int = positive_bus[index]
+                negative: int = negative_bus[index]
+                voltage: float = vm[positive] * np.cos(va[positive]) * voltage_base[positive]
+                if negative >= 0:
+                    voltage -= vm[negative] * np.cos(va[negative]) * voltage_base[negative]
+                else:
+                    pass
+                undervoltage = undervoltage or abs(voltage) < thresholds[index]
+            else:
+                pass
+        if undervoltage:
+            for target in members:
+                if controls[target] == power_code:
+                    setpoints[target] = abs(setpoints[target]) / scheduled_voltage[target]
+                    controls[target] = current_code
+                    changed[target] = True
+                else:
+                    pass
+        else:
+            pass
+    return changed
+
+
+@nb.njit()
+def redistribute_lcc_orders(group_members: IntVec, group_ptr: IntVec, modes: IntVec, poles: IntVec,
+                            controls: IntVec, setpoints: Vec, margins: Vec, participation: Vec,
+                            positive_bus: IntVec, negative_bus: IntVec, voltage_base: Vec,
+                            sbase: float, vm: Vec, va: Vec, current: Vec,
+                            original_control: IntVec, original_order: Vec,
+                            angle_code: int, power_code: int, current_code: int) -> bool:
+    """Redistribute feasible rectifier reductions using numerical arrays.
+
+    :param group_members: Converter indices ordered by group and pole.
+    :param group_ptr: Group start offsets into the member array.
+    :param modes: Rectifier or inverter modes.
+    :param poles: DC pole signs.
+    :param controls: Active control codes.
+    :param setpoints: Control orders, updated in place.
+    :param margins: Rectifier margin fractions.
+    :param participation: Order redistribution weights.
+    :param positive_bus: Active pole bus indices.
+    :param negative_bus: Return bus indices.
+    :param voltage_base: Bus voltage bases in kV.
+    :param sbase: Circuit base power in MVA.
+    :param vm: Bus voltage magnitudes.
+    :param va: Bus voltage angles.
+    :param current: Converter pole currents in per unit.
+    :param original_control: Scheduled control codes.
+    :param original_order: Scheduled control orders.
+    :param angle_code: Firing-angle control code.
+    :param power_code: DC power control code.
+    :param current_code: DC current control code.
+    :return: Whether any order changed.
+    """
+    changed: bool = False
+    for group_index in range(len(group_ptr) - 1):
+        indices: IntVec = group_members[group_ptr[group_index]:group_ptr[group_index + 1]]
+        pole: int = poles[indices[0]]
+        reduction: float = 0.0
+        weights: float = 0.0
+        feasible: bool = True
+        control: int = -1
+        for index in indices:
+            if (modes[index] > 0 and controls[index] == angle_code
+                    and original_control[index] in (power_code, current_code)):
+                scheduled_control: int = original_control[index]
+                if control < 0:
+                    control = scheduled_control
+                elif control != scheduled_control:
+                    feasible = False
+                else:
+                    pass
+                positive: int = positive_bus[index]
+                negative: int = negative_bus[index]
+                voltage: float = vm[positive] * np.cos(va[positive]) * voltage_base[positive]
+                if negative >= 0:
+                    voltage -= vm[negative] * np.cos(va[negative]) * voltage_base[negative]
+                else:
+                    pass
+                valve_current: float = -modes[index] * pole * current[index] * sbase / voltage_base[positive]
+                actual: float = (valve_current if scheduled_control == current_code
+                                 else pole * voltage * valve_current)
+                lost: float = max(0.0, original_order[index] - actual)
+                # Exhausted margins require an inverter control exchange before redistribution.
+                if lost > original_order[index] * margins[index] + 1e-6:
+                    feasible = False
+                else:
+                    reduction += lost
+            else:
+                pass
+        for index in indices:
+            if controls[index] == control and original_control[index] == control:
+                weights += participation[index]
+            else:
+                pass
+        if feasible and weights > 0.0:
+            for index in indices:
+                if controls[index] == control and original_control[index] == control:
+                    offset: float = reduction * participation[index] / weights
+                    target: float = (original_order[index] + offset if control == power_code
+                                     else original_order[index] + modes[index] * offset)
+                    if modes[index] * target < 0.0 and control == power_code:
+                        feasible = False
+                    elif target < 0.0 and control == current_code:
+                        feasible = False
+                    else:
+                        pass
+                else:
+                    pass
+        else:
+            feasible = False
+        if feasible:
+            for index in indices:
+                if controls[index] == control and original_control[index] == control:
+                    offset = reduction * participation[index] / weights
+                    target = (original_order[index] + offset if control == power_code
+                              else original_order[index] + modes[index] * offset)
+                    if abs(setpoints[index] - target) > 1e-6:
+                        setpoints[index] = target
+                        changed = True
+                    else:
+                        pass
+                else:
+                    pass
+        else:
+            pass
+    return changed
+
+
+@nb.njit()
+def select_lcc_margin_source(group_members: IntVec, group_ptr: IntVec, modes: IntVec, poles: IntVec,
+                             controls: IntVec, original_control: IntVec, original_order: Vec, margins: Vec,
+                             positive_bus: IntVec, negative_bus: IntVec, voltage_base: Vec, sbase: float,
+                             vm: Vec, va: Vec, current: Vec, margin_source: IntVec, blocked_groups: BoolVec,
+                             firing_code: int, current_code: int, power_code: int, voltage_code: int) -> BoolVec:
+    """Select a constrained rectifier for each eligible inverter control row.
+
+    :param group_members: LCC indices grouped by control group and pole.
+    :param group_ptr: Group start offsets in the member array.
+    :param modes: Converter operating signs.
+    :param poles: Converter pole signs.
+    :param controls: Active converter controls.
+    :param original_control: Scheduled converter controls.
+    :param original_order: Scheduled converter orders.
+    :param margins: Rectifier margin fractions.
+    :param positive_bus: Active-pole bus indices.
+    :param negative_bus: Return-bus indices.
+    :param voltage_base: Bus voltage bases in kV.
+    :param sbase: System power base in MVA.
+    :param vm: Bus voltage magnitudes.
+    :param va: Bus voltage angles.
+    :param current: Converter pole currents.
+    :param margin_source: Remote rectifier indices, modified in place.
+    :param blocked_groups: Groups with incompatible shared-bus margin constraints.
+    :param firing_code: Firing-angle control code.
+    :param current_code: DC current control code.
+    :param power_code: DC power control code.
+    :param voltage_code: DC voltage control code.
+    :return: Mask of changed inverters.
+    """
+    changed: BoolVec = np.zeros(len(modes), dtype=np.bool_)
+    for group_index in range(len(group_ptr) - 1):
+        members: IntVec = group_members[group_ptr[group_index]:group_ptr[group_index + 1]]
+        inverter: int = -1
+        inverter_count: int = 0
+        candidate: int = -1
+        greatest_deficit: float = 0.0
+        for index in members:
+            if modes[index] < 0 and original_control[index] == voltage_code and controls[index] == voltage_code:
+                inverter = index
+                inverter_count += 1
+            elif (modes[index] > 0 and controls[index] == firing_code
+                  and original_control[index] in (current_code, power_code)):
+                positive: int = positive_bus[index]
+                negative: int = negative_bus[index]
+                valve_current: float = -poles[index] * current[index] * sbase / voltage_base[positive]
+                voltage: float = vm[positive] * np.cos(va[positive]) * voltage_base[positive]
+                if negative >= 0:
+                    voltage -= vm[negative] * np.cos(va[negative]) * voltage_base[negative]
+                else:
+                    pass
+                minimum: float = original_order[index] * (1.0 - margins[index])
+                actual: float = (valve_current if original_control[index] == current_code
+                                 else poles[index] * voltage * valve_current)
+                if minimum > 0.0 and 0.0 <= actual < minimum - 1e-6:
+                    deficit: float = (minimum - actual) / minimum
+                    if deficit > greatest_deficit:
+                        candidate = index
+                        greatest_deficit = deficit
+                    else:
+                        pass
+                else:
+                    pass
+            else:
+                pass
+        if (inverter_count == 1 and candidate >= 0 and not blocked_groups[group_index]
+                and margin_source[inverter] != candidate):
+            margin_source[inverter] = candidate
+            changed[inverter] = True
+        else:
+            pass
+    return changed
+
+
+@nb.njit()
+def select_shared_bus_lcc_margin(group_members: IntVec, group_ptr: IntVec, group_inverter: IntVec, modes: IntVec, poles: IntVec,
+                                 controls: IntVec, margin_source: IntVec, margins: Vec, ratios: Vec, taps: Vec,
+                                 reactance: Vec, resistance_arr: Vec, bridges: Vec, angle_min: Vec,
+                                 positive_bus: IntVec, negative_bus: IntVec, ac_bus: IntVec,
+                                 voltage_base: Vec, sbase: float, vm: Vec, va: Vec, current: Vec,
+                                 original_control: IntVec, original_order: Vec, s0: CxVec, i0: CxVec,
+                                 y0: CxVec, shunt: CxVec, blocked_groups: BoolVec, firing_code: int, current_code: int,
+                                 power_code: int, voltage_code: int) -> BoolVec:
+    """Coordinate exhausted power or current margins on an isolated shared DC bus.
+
+    All device and network inputs are numerical arrays. The returned mask
+    identifies inverters whose remote margin source changed.
+
+    :param group_members: Converter indices ordered by group and pole.
+    :param group_ptr: Group start offsets into the member array.
+    :param group_inverter: Voltage-control inverter for each isolated shared-bus group, or -1.
+    :param modes: Rectifier or inverter signs.
+    :param poles: DC pole signs.
+    :param controls: Active control codes.
+    :param margin_source: Selected remote rectifiers, updated in place.
+    :param margins: Rectifier margin fractions.
+    :param ratios: Transformer ratios.
+    :param taps: Transformer tap divisors.
+    :param reactance: Per-bridge commutation reactances.
+    :param resistance_arr: Per-bridge commutation resistances.
+    :param bridges: Series bridge counts.
+    :param angle_min: Minimum firing angles in radians.
+    :param positive_bus: Active pole bus indices.
+    :param negative_bus: Return bus indices.
+    :param ac_bus: AC bus indices.
+    :param voltage_base: Bus voltage bases in kV.
+    :param sbase: System power base in MVA.
+    :param vm: Bus voltage magnitudes.
+    :param va: Bus voltage angles.
+    :param current: Converter pole currents in per unit.
+    :param original_control: Scheduled control codes.
+    :param original_order: Scheduled control orders.
+    :param s0: Constant-power bus injections.
+    :param i0: Constant-current bus injections.
+    :param y0: Constant-admittance bus injections.
+    :param shunt: Bus shunt admittances.
+    :param blocked_groups: Incompatible group mask, modified in place.
+    :param firing_code: Firing-angle control code.
+    :param current_code: DC current control code.
+    :param power_code: DC power control code.
+    :param voltage_code: DC voltage control code.
+    :return: Mask of updated inverters.
+    """
+    changed: BoolVec = np.zeros(len(modes), dtype=np.bool_)
+    for group_index in range(len(group_ptr) - 1):
+        members: IntVec = group_members[group_ptr[group_index]:group_ptr[group_index + 1]]
+        pole: int = poles[members[0]]
+        positive: int = positive_bus[members[0]]
+        negative: int = negative_bus[members[0]]
+        inverter: int = group_inverter[group_index]
+        clean: bool = inverter >= 0
+        for bus in (positive, negative):
+            if bus >= 0 and (abs(s0[bus]) >= 1e-12 or abs(i0[bus]) >= 1e-12
+                             or abs(y0[bus]) >= 1e-12 or abs(shunt[bus]) >= 1e-12):
+                clean = False
+            else:
+                pass
+        if clean:
+            valid_orders: bool = True
+            exhausted: bool = False
+            target_voltage: float = np.inf
+            target_source: int = -1
+            voltage: float = vm[positive] * np.cos(va[positive]) * voltage_base[positive]
+            if negative >= 0:
+                voltage -= vm[negative] * np.cos(va[negative]) * voltage_base[negative]
+            else:
+                pass
+            voltage *= pole
+            for index in members:
+                if index == inverter:
+                    pass
+                elif original_control[index] not in (current_code, power_code):
+                    valid_orders = False
+                elif modes[index] > 0 and controls[index] == firing_code:
+                    valve_current: float = -pole * current[index] * sbase / voltage_base[positive]
+                    minimum: float = original_order[index] * (1.0 - margins[index])
+                    if valve_current < 0.0 or minimum <= 0.0 or voltage <= 0.0:
+                        valid_orders = False
+                    else:
+                        vac: float = (vm[ac_bus[index]] * voltage_base[ac_bus[index]]
+                                      * ratios[index] / taps[index])
+                        resistance: float = 3.0 / np.pi * reactance[index] + 2.0 * resistance_arr[index]
+                        emf: float = bridges[index] * 3.0 * np.sqrt(2.0) / np.pi * vac * np.cos(angle_min[index])
+                        if original_control[index] == power_code:
+                            exhausted = exhausted or voltage * valve_current < minimum - 1e-6
+                            discriminant: float = emf * emf - 4.0 * bridges[index] * resistance * minimum
+                            if discriminant >= 0.0:
+                                threshold: float = (emf + np.sqrt(discriminant)) / 2.0
+                                if threshold < target_voltage:
+                                    target_voltage = threshold
+                                    target_source = index
+                                else:
+                                    pass
+                            else:
+                                valid_orders = False
+                                blocked_groups[group_index] = True
+                        else:
+                            exhausted = exhausted or valve_current < minimum - 1e-6
+                            threshold = emf - bridges[index] * resistance * minimum
+                            if threshold < target_voltage:
+                                target_voltage = threshold
+                                target_source = index
+                            else:
+                                pass
+                elif controls[index] != original_control[index]:
+                    valid_orders = False
+                else:
+                    pass
+            exchanged: bool = margin_source[inverter] >= 0
+            if (valid_orders and np.isfinite(target_voltage) and target_voltage > 0.0
+                    and (exhausted or exchanged)
+                    and controls[inverter] == voltage_code):
+                for index in members:
+                    if index == inverter:
+                        pass
+                    elif modes[index] > 0 and controls[index] == firing_code:
+                        vac = (vm[ac_bus[index]] * voltage_base[ac_bus[index]]
+                               * ratios[index] / taps[index])
+                        resistance = 3.0 / np.pi * reactance[index] + 2.0 * resistance_arr[index]
+                        limited_current: float = (3.0 * np.sqrt(2.0) / np.pi * vac * np.cos(angle_min[index])
+                                                  - target_voltage / bridges[index]) / resistance
+                        minimum = original_order[index] * (1.0 - margins[index])
+                        actual: float = (limited_current * target_voltage if original_control[index] == power_code
+                                         else limited_current)
+                        if actual < minimum - 1e-6:
+                            valid_orders = False
+                            blocked_groups[group_index] = True
+                        else:
+                            pass
+                    else:
+                        pass
+                if valid_orders and margin_source[inverter] != target_source:
+                    margin_source[inverter] = target_source
+                    changed[inverter] = True
+                else:
+                    pass
+            else:
+                pass
+        else:
+            pass
+    return changed
+
+
+# Two series six-pulse bridges represent a twelve-pulse station. Equations follow
+# Xiao et al., Energies 11 (2018), 2102, equations 2, 3 and 6.

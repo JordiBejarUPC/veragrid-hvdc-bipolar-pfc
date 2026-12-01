@@ -296,6 +296,7 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
                 (PrpCat.TP,":/Icons/icons/automatic_layout.png"),
                 (PrpCat.PF,":/Icons/icons/pf.png"),
                 (PrpCat.PF3,":/Icons/icons/pf3.png"),
+                (PrpCat.Harmonics,":/Icons/icons/harmonics_3ph.png"),
                 (PrpCat.SC,":/Icons/icons/short_circuit.png"),
                 (PrpCat.OPF,":/Icons/icons/dcopf.png"),
                 (PrpCat.CON,":/Icons/icons/otdf.png"),
@@ -590,12 +591,28 @@ class TemplateDeviceEditor(QtWidgets.QDialog):
             pass
 
         selected_index: int = self.scenario_combo_box.findData(selected_idtag)
+        selection_lost: bool = selected_index == -1 and selected_idtag is not None
         if selected_index > -1:
             self.scenario_combo_box.setCurrentIndex(selected_index)
         else:
             self.scenario_combo_box.setCurrentIndex(0)
 
         del signal_blocker
+
+        # Refresh profile-backed views when the previously selected scenario was removed.
+        if selection_lost:
+            self.time_series_scenario_changed(self.scenario_combo_box.currentIndex())
+        else:
+            pass
+
+    def showEvent(self, event: QtGui.QShowEvent) -> None:
+        """Refresh the scenario selector when the editor is shown.
+
+        :param event: Qt show event.
+        :return: None.
+        """
+        QtWidgets.QDialog.showEvent(self, event)
+        self.update_time_series_scenario_combo_box()
 
     def time_series_scenario_changed(self, scn_idx: int) -> None:
         """Refresh profile-backed views after the displayed scenario changes.

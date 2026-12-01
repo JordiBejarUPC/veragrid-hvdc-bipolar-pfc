@@ -89,3 +89,49 @@ def test_permuted_template_bindings_never_reuse_cached_source(tmp_path: Path) ->
     # Same variable set, different slots: the cached source must match a fresh render.
     np.testing.assert_array_equal(cached_rhs, fresh_rhs)
     np.testing.assert_array_equal(cached_jacobian, fresh_jacobian)
+
+
+def _binding_digest(names_dict: Dict[int, str], expression: sym.Expr,
+                    binding_names_memo: Dict[str, tuple[str, ...]] | None) -> str:
+    """
+    Build one RMS compiler over the given bindings and return the bound identity of an expression.
+
+    :param names_dict: Compiler bindings; the compiler adds its own time-step binding to it.
+    :param expression: Expression whose source-binding digest is requested.
+    :param binding_names_memo: Optional memo shared between compilers of one problem build.
+    :return: Source-binding digest, which includes the reserved binding names.
+    """
+    compiler: RMSCompiler = RMSCompiler(
+        variables=list(),
+        diff_vars=list(),
+        v_params=list(),
+        c_params=list(),
+        compiler_names_dict=names_dict,
+        binding_names_memo=binding_names_memo,
+    )
+    return compiler.get_expression_binding_digest(expression)
+
+
+def test_shared_binding_names_memo_keeps_every_binding_name_reserved() -> None:
+    """
+    Verify that a compiler reusing a problem-wide binding memo reserves the same names as a fresh compiler.
+
+    Generated temporaries must never overwrite a name read by any binding, such as
+    an alias of another variable, even when the memo was filled by an earlier device.
+
+    :return: None.
+    """
+    v: sym.Var = sym.Var("v")
+    alias_owner: sym.Var = sym.Var("alias_owner")
+    expression: sym.Expr = v * v + v
+    memo: Dict[str, tuple[str, ...]] = dict()
+
+    # The first device fills the memo; the second reuses every parsed binding.
+    _binding_digest({v.uid: "vrs[0]", alias_owner.uid: "alias_0"}, expression, memo)
+    shared_digest: str = _binding_digest({v.uid: "vrs[0]", alias_owner.uid: "alias_0"}, expression, memo)
+    fresh_digest: str = _binding_digest({v.uid: "vrs[0]", alias_owner.uid: "alias_0"}, expression, None)
+    plain_digest: str = _binding_digest({v.uid: "vrs[0]"}, expression, None)
+
+    # Reuse is invisible, and the alias name really takes part in the reserved namespace.
+    assert shared_digest == fresh_digest
+    assert fresh_digest != plain_digest

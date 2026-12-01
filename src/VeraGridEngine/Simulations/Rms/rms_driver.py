@@ -70,6 +70,8 @@ def _collect_rms_group_parameter_values(problem: RmsProblemDae | RmsProblemDaeVe
 
 class RmsSimulationDriver(DriverTemplate):
     __slots__ = (
+        "t_idx",
+        "scn_idx",
         "pf_results",
         "options",
         "simulation_mode",
@@ -87,16 +89,22 @@ class RmsSimulationDriver(DriverTemplate):
                  grid: MultiCircuit,
                  options: RmsOptions,
                  pf_results: PowerFlowResults,
-                 engine: EngineType = EngineType.VeraGrid):
+                 engine: EngineType = EngineType.VeraGrid,
+                 t_idx: int | None = None,
+                 scn_idx: int = 0):
         """
         DynamicDriver class constructor
         :param grid: MultiCircuit instance
         :param options: RmsOptions instance
         :param pf_results: PowerFlowResults
+        :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
+        :param scn_idx: Scenario column matching the power-flow result.
         :param engine: EngineType (i.e., EngineType.VeraGrid) (optional)
         """
 
         DriverTemplate.__init__(self, grid=grid, engine=engine)
+        self.t_idx: int | None = t_idx
+        self.scn_idx: int = scn_idx
 
         self.simulation_mode: DynamicSimulationMode = DynamicSimulationMode.RMS
 
@@ -177,6 +185,8 @@ class RmsSimulationDriver(DriverTemplate):
             pf_results=self.pf_results,
             progress_signal=self.progress_signal,
             logger=self.logger,
+            t_idx=self.t_idx,
+            scn_idx=self.scn_idx,
         )
         self.problem = problem
 

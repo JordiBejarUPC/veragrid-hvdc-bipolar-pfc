@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import Tuple, Sequence, List
 
+from VeraGridEngine.Devices.Dynamic.model_interconnections import build_interconnection_input_block
 from VeraGridEngine.Devices.Dynamic.emt_template import EmtModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.template_types import TemplateDefinition, TemplateProp
@@ -264,6 +265,43 @@ class MaximumTemplate(TemplateDefinition):
             var_factory=self.vf,
             input_count=input_count,
             block_type=BlockType.MAX,
+        )
+
+
+class InterconnectionInputTemplate(TemplateDefinition):
+    """Structural definition of an interconnection input block."""
+
+    __slots__ = ()
+
+    def __init__(self, vf: VarFactory) -> None:
+        """Create a publisher definition with one input by default.
+
+        :param vf: Variable factory receiving the generated block variables.
+        :return: None.
+        """
+        TemplateDefinition.__init__(
+            self,
+            vf,
+            list((
+                TemplateProp(
+                    name="input_count",
+                    units="",
+                    descr="Number of local signals published for other dynamic models.",
+                    tpe=int,
+                    value=1,
+                ),
+            )),
+        )
+
+    def eval(self) -> Block:
+        """Build the ordinary algebraic publisher with the configured size.
+
+        :return: Interconnection input block containing one equation per port.
+        """
+        input_count: int = int(self.get_value("input_count"))
+        return build_interconnection_input_block(
+            var_factory=self.vf,
+            input_count=input_count,
         )
 
 

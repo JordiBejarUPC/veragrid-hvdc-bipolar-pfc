@@ -1,0 +1,5 @@
+{
+  "status": "optimal",
+  "message": "10:38:55 Information: Elapsed total (s)   \n10:38:55 Information: MIP Framework  PuLP \n10:38:55 Information: MIP Solver  HIGHS \n10:38:55 Information: PuLP solver  HiGHS \n10:38:55 Information: Status  Optimal \n10:38:55 Information: Objective function  780.2518748268698 \n10:38:55 Information: Elapsed total (s)  0.0063 \n",
+  "seconds": 0.007661499999812804
+}

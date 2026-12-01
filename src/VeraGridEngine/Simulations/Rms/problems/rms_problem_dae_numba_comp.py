@@ -260,7 +260,9 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                  pf_results: PowerFlowResults,
                  progress_signal: DummySignal | None = None,
                  progress_text: DummySignal | None = None,
-                 logger: Logger | None = None):
+                 logger: Logger | None = None,
+                 t_idx: int | None = None,
+                 scn_idx: int = 0):
         """
 
         :param grid: MultiCircuit
@@ -269,11 +271,15 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         :progress_signal: DummySignal
         :progress_text: DummySignal
         :param logger: Optional logger owned by the simulation driver.
+        :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
+        :param scn_idx: Scenario column matching the power-flow result.
         """
         super().__init__(progress_signal=progress_signal,
                          progress_text=progress_text,
                          sparse_solver=options.sparse_solver,
-                         logger=logger)
+                         logger=logger,
+                         t_idx=t_idx,
+                         scn_idx=scn_idx)
 
         # The driver owns the logger. Direct problem construction may remain
         # silent without changing any numerical mapping behavior.
@@ -423,16 +429,30 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
             self.add_variables_to_compilation_dicts(elm, elm.rms_model)
 
             # add init values from powerflow to initial guess
+            power_flow_voltage: complex = complex(self.power_flow_results.voltage[bus_num])
+            if (
+                    not np.isfinite(power_flow_voltage.real)
+                    or not np.isfinite(power_flow_voltage.imag)
+                    or abs(power_flow_voltage) <= 1.0e-12
+            ):
+                # As in RmsProblemDae: a zero-filled power-flow placeholder (an island left out of the
+                # power flow) is not an operating point, so seed from the bus's stored voltage guess.
+                operating_voltage: complex = complex(
+                    elm.get_voltage_guess_at(t_idx=self.t_idx, scn_idx=self.scn_idx, use_stored_guess=True)
+                )
+            else:
+                operating_voltage = power_flow_voltage
+
             if elm.is_dc:
                 # DC bus: use Vdc (magnitude) - angle is not applicable for DC
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Vdc,
-                                    float(np.abs(self.power_flow_results.voltage[bus_num])))
+                                    float(np.abs(operating_voltage)))
             else:
                 # AC bus: use Vm and Va
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Vm,
-                                    float(np.abs(self.power_flow_results.voltage[bus_num])))
+                                    float(np.abs(operating_voltage)))
                 self.set_init_guess(elm.rms_model, VarPowerFlowReferenceType.Va,
-                                    float(np.angle(self.power_flow_results.voltage[bus_num])))
+                                    float(np.angle(operating_voltage)))
 
             # add model to system block
             self.sys_block.add(elm.rms_model)
@@ -453,7 +473,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                                                             device=elm,
                                                             mdl=elm.rms_model,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self.logger)
+                                                            logger=self.logger, t_idx=self.t_idx, scn_idx=self.scn_idx)
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
                 register_rms_fmu_cs_device(self, elm, elm.rms_model)
@@ -606,7 +626,7 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                                                             device=elm,
                                                             mdl=mdl,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self.logger)
+                                                            logger=self.logger, t_idx=self.t_idx, scn_idx=self.scn_idx)
 
 
                 St_vsc = self.power_flow_results.St_vsc / self.grid.Sbase
@@ -860,6 +880,8 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
         injection_init_data = self.get_injection_init_data(bus_dict=bus_dict)
 
         for elm in grid.get_injection_devices_iter():
+            if not self.injection_takes_part(elm):
+                continue
             Sdev: complex = injection_init_data[elm.idtag]
 
             if elm.rms_model.empty():
@@ -881,6 +903,8 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                     mdl=elm.rms_model,
                     problem_mapping=self._static_parameters_values_mapping,
                     logger=self.logger,
+                    t_idx=self.t_idx,
+                    scn_idx=self.scn_idx,
                 )
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
@@ -1125,9 +1149,9 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                             nodal_power_balance=Const(0.0),
                         )
                     )
-                    if elm.active:
+                    if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
                         if self.logger is not None:
-                            self.logger.add_error("Isolated active bus", device=elm.name, value=i)
+                            self.logger.add_warning("Isolated active bus", device=elm.name, value=i)
                         else:
                             pass
                     else:
@@ -1139,32 +1163,29 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                         else:
                             pass
                 else:
-                    if elm.active:
+                    # An isolated bus, active (de-energized by topology) or not, retains voltage
+                    # variables that need fixed-value residuals to keep the system square (as RmsProblemDae).
+                    boundary_equations: List[Expr] = build_inactive_bus_boundary_equations(
+                        bus=elm,
+                        init_guess=self.init_guess,
+                    )
+                    if len(boundary_equations) > 0:
+                        self._algebraic_eqs.extend(boundary_equations)
                         if self.logger is not None:
-                            self.logger.add_error("Isolated active bus", device=elm.name, value=i)
+                            if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
+                                self.logger.add_warning("Isolated active bus", device=elm.name, value=i)
+                            else:
+                                self.logger.add_info("Inactive isolated bus fixed at its initial voltage",
+                                                     device=elm.name)
                         else:
                             pass
                     else:
-                        # Detached out-of-service buses must not leave free algebraic
-                        # voltage variables in an otherwise square RMS system.
-                        boundary_equations: List[Expr] = build_inactive_bus_boundary_equations(
-                            bus=elm,
-                            init_guess=self.init_guess,
-                        )
-                        if len(boundary_equations) > 0:
-                            self._algebraic_eqs.extend(boundary_equations)
-                            if self.logger is not None:
-                                self.logger.add_info("Inactive isolated bus fixed at its initial voltage",
-                                                     device=elm.name)
-                            else:
-                                pass
+                        if self.logger is not None:
+                            self.logger.add_error("Invalid RMS model for isolated bus",
+                                                  device=elm.name,
+                                                  value=i)
                         else:
-                            if self.logger is not None:
-                                self.logger.add_error("Invalid RMS model for inactive isolated bus",
-                                                      device=elm.name,
-                                                      value=i)
-                            else:
-                                pass
+                            pass
             else:
                 if elm.is_dc:
                     self._algebraic_eqs.append(

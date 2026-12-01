@@ -1,4 +1,8 @@
 """Native ElmVac source impedance and disturbed RMS trajectory parity."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 import hashlib
 import json
 import math
@@ -10,10 +14,11 @@ import pytest
 
 import VeraGridEngine.api as gce
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.enumerations import DynamicSimulationMode
-from trunk.power_factory_validation.dgs_contract_variants.compare_elmlod import read_trace, run
+from tests.FileFormats.PowerFactory.dgs_load_fault_run import run
+from tests.FileFormats.PowerFactory.dgs_synchronous_parity import read_trace
 
 
 @pytest.mark.parametrize('label', ('ideal', 'reactive', 'resistive_reactive'))
@@ -52,7 +57,7 @@ def test_native_elmvac_source_fault_trajectory(label: str) -> None:
     trace, evidence = run(path, 0.001)
     assert evidence['initialized'] and evidence['converged']
     assert trace['time_s'][-1] == pytest.approx(0.4)
-    native: dict[str, np.ndarray] = read_trace(reference_path)
+    native: np.ndarray = read_trace(reference_path)
     assert np.ptp(native['voltage_pu']) > 0.1
     selected: np.ndarray = ((trace['time_s'] > 0.003)
                             & (np.abs(trace['time_s'] - 0.1) > 0.005)
@@ -131,7 +136,7 @@ def test_native_elmvac_source_options_fault_trajectory(label: str) -> None:
     assert impedance.X0 == pytest.approx(record['X0_ohm'] / 121.0)
     assert impedance.R2 == pytest.approx(record['R2_ohm'] / 121.0)
     assert impedance.X2 == pytest.approx(record['X2_ohm'] / 121.0)
-    native: dict[str, np.ndarray] = read_trace(reference_path)
+    native: np.ndarray = read_trace(reference_path)
     # The imported internal source bus carries the native phase in Va0.
     # Request stored bus guesses because the default compiler seed is 1∠0.
     result: gce.PowerFlowResults = gce.power_flow(grid, options=gce.PowerFlowOptions(

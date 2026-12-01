@@ -163,14 +163,6 @@ class _RefreshScheduleStub:
         return None
 
 
-class _WindingTerminalGraphicStub:
-    __slots__ = tuple()
-
-    @staticmethod
-    def get_terminal():
-        return "terminal"
-
-
 class _WindingWidgetStub:
     __slots__ = ("queried_buses", "add_api_branch_call")
 
@@ -178,9 +170,14 @@ class _WindingWidgetStub:
         self.queried_buses: list[Bus | None] = list()
         self.add_api_branch_call: tuple | None = None
 
-    def _query_bus_graphic(self, bus: Bus | None):
+    def find_port(self, bus: Bus | None) -> str:
+        """Return the visible bus terminal for the winding.
+
+        :param bus: Bus whose terminal is requested.
+        :return: Stub terminal.
+        """
         self.queried_buses.append(bus)
-        return _WindingTerminalGraphicStub()
+        return "terminal"
 
     def add_api_branch(self, **kwargs):
         self.add_api_branch_call = kwargs

@@ -32,7 +32,7 @@ class PictureSettingsWindow(QDialog):
 
         :return: None.
         """
-        self.editor.gui.colour_diagrams()
+        self.editor.colour_diagram()
 
     def take_picture(self) -> None:
         """Open the picture export workflow for the owned diagram.

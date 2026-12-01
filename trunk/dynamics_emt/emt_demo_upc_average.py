@@ -16,13 +16,12 @@ import numpy as np
 
 REPO_ROOT: Path = Path(__file__).resolve().parents[2]
 SRC_ROOT: Path = REPO_ROOT / "src"
-TRUNK_ROOT: Path = REPO_ROOT / "trunk"
-for import_root in (SRC_ROOT, TRUNK_ROOT, REPO_ROOT):
+for import_root in (SRC_ROOT, REPO_ROOT):
     import_root_text: str = str(import_root)
     if import_root_text not in sys.path:
         sys.path.insert(0, import_root_text)
 
-from dynamics_emt import scripting_hvdc_vdc_control as hvdc_case
+from trunk.dynamics_emt.scripting_hvdc_vdc_control import run_hvdc_vdc_control_simulation
 
 
 PLOT_DIRECTORY: Path = Path(__file__).with_name("hvdc_vdc_control_plots")
@@ -43,7 +42,6 @@ def plot_average_hvdc_results(results: dict[str, object]) -> None:
     axes[0].set_ylabel("Voltage [pu]")
     axes[1].plot(time_s, signals["pdc_ref_vsc2"], "--", label="VSC2 Pdc ref")
     axes[1].plot(time_s, signals["p_vsc2"], label="P VSC2")
-    axes[1].plot(time_s, signals["p_ctrl"], label="Line PI Pctrl")
     axes[1].set_ylabel("Power [pu]")
     axes[2].plot(time_s, signals["i_f_dc"], label="If dc")
     axes[2].plot(time_s, signals["i_t_dc"], label="It dc")
@@ -77,11 +75,11 @@ def run_emt_demo_upc_average(
         plot: bool = True,
         power_event_time_s: float = 0.04,
         vdc_event_time_s: float = 0.08,
-        transfer_power_pu: float = 0.20,
-        vdc_event_value_pu: float = 1.02,
+        transfer_power_pu: float = 0.02,
+        vdc_event_value_pu: float = 1.005,
 ) -> dict[str, object]:
     """Run the full averaged-GFL HVDC case with its configured control events."""
-    results = hvdc_case.run_hvdc_vdc_control_simulation(
+    results: dict[str, object] = run_hvdc_vdc_control_simulation(
         simulation_time_s=simulation_time_s,
         time_step_s=time_step_s,
         enable_vdc_reference_event=True,
@@ -96,6 +94,11 @@ def run_emt_demo_upc_average(
     trajectory = np.asarray(results["trajectory"])
     if not np.all(np.isfinite(trajectory)):
         raise RuntimeError("The averaged-GFL HVDC simulation produced a non-finite trajectory.")
+    if not results["well_initialized"] or not results["converged"]:
+        time_s: np.ndarray = np.asarray(results["time"])
+        raise RuntimeError(f"The averaged-GFL HVDC simulation did not converge (last time: {time_s[-1]:g} s).")
+    else:
+        pass
     if plot:
         plot_average_hvdc_results(results)
     return results

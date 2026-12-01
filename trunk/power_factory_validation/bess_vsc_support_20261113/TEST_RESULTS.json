@@ -1,6 +1,6 @@
 {
   "final_gate": {
-    "command": "/home/pablo/Desktop/eroots/VeraGrid/.venv/bin/python -m pytest -q src/tests/FileFormats/PowerFactory src/tests/Base/test_symbolic.py src/tests/Base/test_symbolic_atan2_boundary.py src/tests/RMS/test_dgs_native_initialization.py src/tests/RMS/test_dgs_elmsym_disturbances.py src/tests/RMS/test_dgs_vsc_event_response.py src/tests/RMS/test_dgs_vsc_current_controller.py --deselect src/tests/FileFormats/PowerFactory/test_dgs_gb_import.py::test_gb_dgs_activates_its_controllers_when_opened",
+    "command": "python -m pytest -q src/tests/FileFormats/PowerFactory src/tests/Base/test_symbolic.py src/tests/Base/test_symbolic_atan2_boundary.py src/tests/RMS/test_dgs_native_initialization.py src/tests/RMS/test_dgs_elmsym_disturbances.py src/tests/RMS/test_dgs_vsc_event_response.py src/tests/RMS/test_dgs_vsc_current_controller.py --deselect src/tests/FileFormats/PowerFactory/test_dgs_gb_import.py::test_gb_dgs_activates_its_controllers_when_opened",
     "passed": 1397,
     "skipped": 9,
     "deselected": 1,
@@ -8,7 +8,7 @@
     "seconds": 190.82
   },
   "physical_battery_gate": {
-    "command": "/home/pablo/Desktop/eroots/VeraGrid/.venv/bin/python -m pytest -q src/tests/FileFormats/PowerFactory/test_dgs_native_battery.py src/tests/RMS/test_dgs_vsc_current_controller.py",
+    "command": "python -m pytest -q src/tests/FileFormats/PowerFactory/test_dgs_native_battery.py src/tests/RMS/test_dgs_vsc_current_controller.py",
     "passed": 4,
     "warnings": 1,
     "seconds": 28.49

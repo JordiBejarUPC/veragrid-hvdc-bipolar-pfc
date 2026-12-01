@@ -46,7 +46,7 @@ def evaluate_losses(rating_mva, system_mva, connection):
 
 
 def audit_equivalents():
-    grid,_,branch,actual=experiment.build_case('xfmr',5e-6)
+    grid,_,branch,actual,_=experiment.build_case('xfmr',5e-6)
     pf=experiment.power_flow(grid)
     z=branch.R+1j*branch.X;shunt=branch.G+1j*branch.B
     static=np.array([[1/z+shunt/2,-1/z],[-1/z,1/z+shunt/2]])

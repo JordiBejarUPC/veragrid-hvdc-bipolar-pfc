@@ -147,6 +147,12 @@ def to_gslv(circuit: MultiCircuit,
     :return: pg.MultiCircuit instance
     """
 
+    # The external converter export has no LCC bridge representation.
+    if circuit.get_lcc_number() > 0:
+        raise NotImplementedError("GSLV conversion does not support LCC converters")
+    else:
+        pass
+
     dicts = GslvDicts()
 
     if time_indices is None:

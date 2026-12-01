@@ -1134,7 +1134,7 @@ def build_holistic_overview_lines(
     selected_labels: list[str] = list()
     driver_index: int = 0
     selected_index: int = 0
-    active_study_data: object = app.ui.available_results_to_color_comboBox.currentData()
+    active_study_data: object = app.get_current_diagram_study()
     if isinstance(active_study_data, SimulationTypes):
         active_study_name: str = active_study_data.value
     else:
@@ -1269,7 +1269,7 @@ def build_runtime_knowledge_snapshot(app: "SimulationsMain") -> RuntimeKnowledge
     index: int = 0
 
     summary_lines.append(f"project_name: {app.circuit.name}")
-    active_study_data: object = app.ui.available_results_to_color_comboBox.currentData()
+    active_study_data: object = app.get_current_diagram_study()
     if isinstance(active_study_data, SimulationTypes):
         active_study_name: str = active_study_data.value
     else:

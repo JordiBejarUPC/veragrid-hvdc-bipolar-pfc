@@ -1,4 +1,13 @@
 """Regressions for failures encountered by native BESS/VSC initialization."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_rms_measurement_binding import build_voltage_alias_expressions
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import DgsSlotSignalDirection, extract_elmcomp_direct_instances
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import build_dgs_elmvsc_block
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_model_workflow import dgs_controller_slot_is_empty_or_disabled, dgs_machine_can_hold_mechanical_power, remove_equipment_owned_control_aliases
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import DynamicModelImport, _DgsRmsMeasurementSpec
+
+
 from pathlib import Path
 
 import math
@@ -6,28 +15,24 @@ import math
 import numpy as np
 import pytest
 
-from VeraGridEngine.DataStructures.vsc_data import VscData
+from VeraGridEngine.DataStructures.converter_data import ConverterData
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmvsc_block
-from VeraGridEngine.IO.dgs.dgs_objects import StaVmea, BlkSig, ElmSym, TypSym
-from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import _build_voltage_alias_expressions
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport, _DgsRmsMeasurementSpec
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
-    _dgs_controller_slot_is_empty_or_disabled,
-    _dgs_machine_can_hold_mechanical_power,
-    _remove_equipment_owned_control_aliases,
-)
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
+
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const
 from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import build_explicit_init_graph
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
-from VeraGridEngine.IO.dgs.dgs_to_blocks import DgsSlotSignalDirection, extract_elmcomp_direct_instances
+
 from VeraGridEngine.Templates.Rms.buses.shunt_template import get_dc_shunt_template
 from VeraGridEngine.Simulations.Rms.problems.rms_terminal_power_assembly import resolve_rms_mapped_power_references
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, DynamicSimulationMode, RmsPhysicalMeterKind
@@ -48,7 +53,7 @@ def test_native_equipment_initialization_replaces_connected_controller_defaults(
     control = Block(children=[child])
     equipment = Block(init_eqs={voltage: bus_voltage, bus_voltage: Const(1.0)})
 
-    _remove_equipment_owned_control_aliases(control, equipment)
+    remove_equipment_owned_control_aliases(control, equipment)
     equipment.children = [control]
 
     assert voltage not in child.init_eqs
@@ -62,7 +67,7 @@ def test_native_equipment_initialization_replaces_connected_controller_defaults(
 
 
 def test_sliced_vsc_uses_local_converter_and_negative_pole_indices():
-    source = VscData(nelm=3, nbus=6)
+    source = ConverterData(nelm=3, nbus=6)
     source.F[:] = [1, 1, 3]
     source.T[:] = [3, 3, 5]
     source.F_dcn[:] = [-1, 3, 1]
@@ -126,7 +131,7 @@ def test_native_command_fallback_requires_explicit_absence_of_controller(state, 
     elif state == 'missing':
         entry.element_id = 'MISSING'
 
-    assert _dgs_controller_slot_is_empty_or_disabled(entry, source) is expected
+    assert dgs_controller_slot_is_empty_or_disabled(entry, source) is expected
 
 
 @pytest.mark.parametrize('broken_wire', [False, True])
@@ -145,7 +150,7 @@ def test_native_machine_without_mechanical_input_holds_equilibrium_but_rejects_b
                       if not (str(wire.pnodto).lstrip('#') == machine.slot_id
                               and wire.inodto == mechanical_port)]
     if broken_wire:
-        wire = BlkSig()
+        wire = dgs_dev.BlkSig()
         wire.ID = 'BROKEN_MECHANICAL_INPUT'
         wire.loc_name = 'pt'
         wire.pnodfrom = 'MISSING_PRODUCER'
@@ -177,14 +182,14 @@ def test_native_machine_without_mechanical_input_holds_equilibrium_but_rejects_b
 ])
 def test_uncontrolled_mechanical_power_preserves_the_synchronous_condenser_case(
         motor, active_power, power_factor, expected):
-    source = ElmSym()
+    source = dgs_dev.ElmSym()
     source.i_mot, source.pgini, source.typ_id = motor, active_power, 'TYPE'
-    machine_type = TypSym()
+    machine_type = dgs_dev.TypSym()
     machine_type.ID, machine_type.cosn = 'TYPE', power_factor
     circuit = DgsCircuit()
     circuit.typsyms = [machine_type]
 
-    assert _dgs_machine_can_hold_mechanical_power(source, circuit) is expected
+    assert dgs_machine_can_hold_mechanical_power(source, circuit) is expected
 
 
 def test_dc_shunt_exposes_conductive_power_without_reactive_power_or_angle():
@@ -203,7 +208,7 @@ def test_remote_phase_voltage_meter_keeps_its_bus_identity_when_duplicated():
     bus = Bus(name='Measured PCC', Vnom=33.)
     circuit.add_bus(bus)
     initialize_bus_rms(bus, circuit.var_factory)
-    meter = StaVmea()
+    meter = dgs_dev.StaVmea()
     meter.ID, meter.pbusbar, meter.nominalFreq = 'voltage', bus.idtag, 50.
     importer = DynamicModelImport(DgsCircuit(), circuit, DynamicSimulationMode.RMS, Logger())
     spec = _DgsRmsMeasurementSpec('voltage', 'PCC voltage', RmsPhysicalMeterKind.VOLTAGE,
@@ -221,7 +226,7 @@ def test_remote_phase_voltage_meter_keeps_its_bus_identity_when_duplicated():
     values = dict(bus_values)
     values[cloned.out_vars[0].uid] = -math.sqrt(3.)/2.
     assert cloned.algebraic_eqs[0].eval_uid(values) == pytest.approx(0.)
-    aliases = _build_voltage_alias_expressions(meter, ['fe', 'fref'], bus)
+    aliases = build_voltage_alias_expressions(meter, ['fe', 'fref'], bus)
     assert aliases['fe'].eval_uid({}) == aliases['fref'].eval_uid({}) == 1.
 
 

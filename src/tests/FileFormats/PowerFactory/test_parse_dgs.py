@@ -2,6 +2,12 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.dynamics.dgs_rms_preparation import prepare_dgs_circuit_for_rms
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_circuit_construction import apply_elmtow_tower_coupling
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_injection_conversions import add_elmgenstat_devices, add_elmlod_loads, add_elmshnt_devices, add_elmsvs_devices, add_elmsym_generators, bind_dgs_station_voltage_controls, convert_dgs_svs_to_droop_shunt
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_network_conversions import build_switch_by_cubic_id, convert_dgs_to_line, get_tap_dependent_impedance_factors
 import os
 
 import pytest
@@ -12,20 +18,15 @@ from types import SimpleNamespace
 
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.Devices.Dynamic.static_parameter_mapping_unified import assign_static_api_object_mapping_for_device
-from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.IO.file_open import FileOpen
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import (DGSElement, ElmGenstat, ElmLod, ElmShnt, ElmSind, ElmLne, ElmLnesec,
-                                               ElmStactrl, ElmSvs, ElmSym, ElmTerm, StaCubic, StaSwitch, TypTr2)
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import (_add_elmgenstat_devices, _add_elmlod_loads, _add_elmshnt_devices,
-                                                  _add_elmsvs_devices, _add_elmsym_generators,
-                                                  _bind_dgs_station_voltage_controls,
-                                                  _apply_elmtow_tower_coupling, build_switch_by_cubic_id,
-                                                  convert_dgs_svs_to_droop_shunt, convert_dgs_to_line,
-                                                  get_tap_dependent_impedance_factors)
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
+
 from VeraGridEngine.enumerations import (DeviceType, GeneratorControlMode, ShuntConnectionType, ShuntControlMode,
-                                         StaticGeneratorControlMode, ConverterControlType, TapChangerTypes, VarPowerFlowReferenceType,
+                                         StaticGeneratorControlMode, ConverterControlType, TapChangerTypes,
                                          TapModuleControl)
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
@@ -34,7 +35,7 @@ from VeraGridEngine.Simulations.PowerFlow.power_flow_worker import PowerFlowOpti
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import SolverType
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver
 from VeraGridEngine.IO.dgs.veragrid_to_dgs import circuit_to_dgs
-from VeraGridEngine.IO.dgs.dgs_rms_preparation import prepare_dgs_circuit_for_rms
+
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
@@ -73,7 +74,7 @@ def test_dgs_static_generator_voltage_control_mapping(
     """
     # Exercise real DGS objects and existing converters, with synthetic public data.
     dgs_grid: DgsCircuit = DgsCircuit()
-    source: ElmGenstat = ElmGenstat()
+    source: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     source.ID = "wind-generator"
     source.loc_name = "Wind generator"
     source.cCategory = category
@@ -90,7 +91,7 @@ def test_dgs_static_generator_voltage_control_mapping(
     dgs_grid.elmgenstats.append(source)
     grid: dev.MultiCircuit = dev.MultiCircuit()
     bus: dev.Bus = grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
-    _add_elmgenstat_devices(
+    add_elmgenstat_devices(
         dgs_grid=dgs_grid, grid=grid,
         stacubic_dict=dict(((source.ID, list((0,))),)),
         use_vsc_for_injections=use_vsc, logger=Logger(),
@@ -182,7 +183,7 @@ def test_dgs_station_controller_sets_the_voltage_control_of_a_static_generator(
     :return: None.
     """
     dgs_grid: DgsCircuit = DgsCircuit()
-    source: ElmGenstat = ElmGenstat()
+    source: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     source.ID = "controlled-source"
     source.loc_name = "Controlled source"
     source.cCategory = category
@@ -191,14 +192,14 @@ def test_dgs_station_controller_sets_the_voltage_control_of_a_static_generator(
     source.ngnum = parallel_count
     source.pgini, source.qgini, source.sgn, source.usetp = 19.2, 0.0, 50.0, 1.02
     dgs_grid.elmgenstats.append(source)
-    free: ElmGenstat = ElmGenstat()
+    free: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     free.ID = "free-source"
     free.loc_name = "Free source"
     free.cCategory = category
     free.av_mode = control_mode
     free.pgini, free.qgini, free.sgn, free.usetp = 10.0, 0.0, 20.0, 1.0
     dgs_grid.elmgenstats.append(free)
-    controller: ElmStactrl = ElmStactrl()
+    controller: dgs_dev.ElmStactrl = dgs_dev.ElmStactrl()
     controller.ID = "station-controller"
     controller.outserv = controller_outserv
     controller.i_ctrl = i_ctrl
@@ -206,7 +207,7 @@ def test_dgs_station_controller_sets_the_voltage_control_of_a_static_generator(
     dgs_grid.elmstactrls.append(controller)
     grid: dev.MultiCircuit = dev.MultiCircuit()
     grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
-    _add_elmgenstat_devices(
+    add_elmgenstat_devices(
         dgs_grid=dgs_grid, grid=grid,
         stacubic_dict=dict(((source.ID, list((0,))), (free.ID, list((0,))))),
         use_vsc_for_injections=option == "vsc", logger=Logger(),
@@ -234,7 +235,7 @@ def test_dgs_station_controller_sets_the_voltage_control_of_a_static_generator(
     reference.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
     alone: DgsCircuit = DgsCircuit()
     alone.elmgenstats.append(free)
-    _add_elmgenstat_devices(
+    add_elmgenstat_devices(
         dgs_grid=alone, grid=reference,
         stacubic_dict=dict(((free.ID, list((0,))),)),
         use_vsc_for_injections=option == "vsc", logger=Logger(),
@@ -248,24 +249,34 @@ def test_dgs_station_controller_sets_the_voltage_control_of_a_static_generator(
     assert actual_free == expected_free
 
 
-def test_dgs_station_controller_reads_the_sources_it_acts_on() -> None:
-    """Only the declared, non-empty source pointers of a station controller are kept.
+def test_dgs_station_controller_reads_the_sources_it_acts_on(tmp_path: Path) -> None:
+    """Retain declared source slots and their positions through a DGS round trip.
 
+    :param tmp_path: Isolated DGS output directory.
     :return: None.
     """
     header: list[str] = ["FID", "loc_name", "outserv", "psym:SIZEROW", "psym:0", "psym:1", "psym:2", "i_ctrl", "imode", "cpCtrlNode"]
     header_map: dict[str, int] = dict((name, index) for index, name in enumerate(header))
-    controller: ElmStactrl = ElmStactrl.parse_line("  4134;Zone 1;0;2;3898;;3896;0;1;remote-bus", header_map)
+    controller: dgs_dev.ElmStactrl = dgs_dev.ElmStactrl.parse_line("  4134;Zone 1;0;2;3898;;3896;0;1;remote-bus", header_map)
     assert controller.ID == "4134" and controller.loc_name == "Zone 1"
     assert controller.outserv == 0 and controller.i_ctrl == 0
-    assert controller.psym == ["3898"]
+    assert controller.psym == ["3898", None]
     assert controller.imode == 1 and controller.cpCtrlNode == "remote-bus"
+
+    controller.psym = [None, "3898"]
+    circuit: DgsCircuit = DgsCircuit()
+    circuit.elmstactrls.append(controller)
+    path: Path = tmp_path / "station_slots.dgs"
+    circuit.write_dgs(path=str(path))
+    restored: DgsCircuit = DgsCircuit()
+    restored.parse_dgs(str(path))
+    assert restored.elmstactrls[0].psym == [None, "3898"]
 
 
 @pytest.mark.parametrize(
     "element_class,variant",
-    ((ElmSym, ""), (ElmSym, "parallel"), (ElmGenstat, ""), (ElmGenstat, "vsc"), (ElmGenstat, "battery"),
-     (ElmLod, ""), (ElmShnt, ""), (ElmShnt, "controllable"), (ElmSvs, ""), (ElmSvs, "droop")),
+    ((dgs_dev.ElmSym, ""), (dgs_dev.ElmSym, "parallel"), (dgs_dev.ElmGenstat, ""), (dgs_dev.ElmGenstat, "vsc"), (dgs_dev.ElmGenstat, "battery"),
+     (dgs_dev.ElmLod, ""), (dgs_dev.ElmShnt, ""), (dgs_dev.ElmShnt, "controllable"), (dgs_dev.ElmSvs, ""), (dgs_dev.ElmSvs, "droop")),
 )
 def test_dgs_open_cubicle_breaker_takes_the_injection_out_of_service(element_class: type, variant: str) -> None:
     """An open StaSwitch in the cubicle of an injection disconnects it, as it does for branches.
@@ -277,28 +288,28 @@ def test_dgs_open_cubicle_breaker_takes_the_injection_out_of_service(element_cla
     dgs_grid: DgsCircuit = DgsCircuit()
     grid: dev.MultiCircuit = dev.MultiCircuit()
     bus: dev.Bus = grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
-    sources: dict[str, DGSElement] = dict()
-    cubics_by_objid: dict[str, list[StaCubic]] = dict()
-    staswitches: list[StaSwitch] = list()
+    sources: dict[str, dgs_dev.DGSElement] = dict()
+    cubics_by_objid: dict[str, list[dgs_dev.StaCubic]] = dict()
+    staswitches: list[dgs_dev.StaSwitch] = list()
     state: str
     for state in ("open", "closed"):
-        source: DGSElement = element_class()
+        source: dgs_dev.DGSElement = element_class()
         source.ID = f"{state}-source"
         source.loc_name = f"{state} source"
         sources[state] = source
-        cubicle: StaCubic = StaCubic()
+        cubicle: dgs_dev.StaCubic = dgs_dev.StaCubic()
         cubicle.ID = f"{state}-cubicle"
         cubicle.fold_id = "terminal"
         cubicle.obj_id = source.ID
         cubics_by_objid[source.ID] = list((cubicle,))
-        breaker: StaSwitch = StaSwitch()
+        breaker: dgs_dev.StaSwitch = dgs_dev.StaSwitch()
         breaker.fold_id = cubicle.ID
         breaker.on_off = 0 if state == "open" else 1
         staswitches.append(breaker)
     for source in sources.values():
-        if element_class is ElmSym:
+        if element_class is dgs_dev.ElmSym:
             source.ngnum = 2 if variant == "parallel" else 1
-        elif element_class is ElmGenstat:
+        elif element_class is dgs_dev.ElmGenstat:
             source.sgn = 10.0
             if variant == "battery":
                 source.cCategory, source.av_mode = "Storage", "constq"
@@ -306,10 +317,10 @@ def test_dgs_open_cubicle_breaker_takes_the_injection_out_of_service(element_cla
                 source.cCategory, source.av_mode = "Wind", "constq"
             else:
                 source.av_mode = "constv"
-        elif element_class is ElmShnt:
+        elif element_class is dgs_dev.ElmShnt:
             source.shtype, source.qtotn, source.ushnm, source.ncapa = 2, 10.0, 33.0, 1
             source.ncapx = 2 if variant == "controllable" else 1
-        elif element_class is ElmSvs:
+        elif element_class is dgs_dev.ElmSvs:
             source.usetp = 1.0
             if variant == "droop":
                 source.i_ctrl, source.i_droop, source.Srated, source.ddroop = 1, 1, 10.0, 4.0
@@ -317,25 +328,25 @@ def test_dgs_open_cubicle_breaker_takes_the_injection_out_of_service(element_cla
                 pass
         else:
             pass
-    dgs_grid.elmsyms = list(sources.values()) if element_class is ElmSym else list()
-    dgs_grid.elmgenstats = list(sources.values()) if element_class is ElmGenstat else list()
-    dgs_grid.elmlods = list(sources.values()) if element_class is ElmLod else list()
-    dgs_grid.elmshnts = list(sources.values()) if element_class is ElmShnt else list()
-    dgs_grid.elmsvss = list(sources.values()) if element_class is ElmSvs else list()
+    dgs_grid.elmsyms = list(sources.values()) if element_class is dgs_dev.ElmSym else list()
+    dgs_grid.elmgenstats = list(sources.values()) if element_class is dgs_dev.ElmGenstat else list()
+    dgs_grid.elmlods = list(sources.values()) if element_class is dgs_dev.ElmLod else list()
+    dgs_grid.elmshnts = list(sources.values()) if element_class is dgs_dev.ElmShnt else list()
+    dgs_grid.elmsvss = list(sources.values()) if element_class is dgs_dev.ElmSvs else list()
     arguments: dict = dict(dgs_grid=dgs_grid, grid=grid, logger=Logger(),
                            stacubic_dict=dict((source.ID, list((0,))) for source in sources.values()),
                            cubics_by_objid=cubics_by_objid, bus_by_term_id=dict((("terminal", bus),)),
                            switch_by_cubic_id=build_switch_by_cubic_id(staswitchs=staswitches))
-    if element_class is ElmSym:
-        _add_elmsym_generators(typsym_dict=dict(), baseMVA=100.0, **arguments)
-    elif element_class is ElmGenstat:
-        _add_elmgenstat_devices(use_vsc_for_injections=variant == "vsc", **arguments)
-    elif element_class is ElmLod:
-        _add_elmlod_loads(phase_map=dict(), **arguments)
-    elif element_class is ElmShnt:
-        _add_elmshnt_devices(phase_map=dict(), frequency=50.0, **arguments)
+    if element_class is dgs_dev.ElmSym:
+        add_elmsym_generators(typsym_dict=dict(), baseMVA=100.0, **arguments)
+    elif element_class is dgs_dev.ElmGenstat:
+        add_elmgenstat_devices(use_vsc_for_injections=variant == "vsc", **arguments)
+    elif element_class is dgs_dev.ElmLod:
+        add_elmlod_loads(phase_map=dict(), **arguments)
+    elif element_class is dgs_dev.ElmShnt:
+        add_elmshnt_devices(phase_map=dict(), frequency=50.0, **arguments)
     else:
-        _add_elmsvs_devices(use_vsc_for_injections=False, use_dynamic_information=False, **arguments)
+        add_elmsvs_devices(use_vsc_for_injections=False, **arguments)
 
     devices: list = (list(grid.generators) + list(grid.static_generators) + list(grid.batteries) + list(grid.loads)
                      + list(grid.shunts) + list(grid.controllable_shunts) + list(grid.vsc_devices))
@@ -364,7 +375,7 @@ def test_dgs_tap_dependent_impedance_reproduces_powerfactory(strn: float, pcutr:
     :param impedance_factor: |z| at that tap over |z| at the neutral tap, fitted to the GB PF results.
     :return: None.
     """
-    typtr2: TypTr2 = TypTr2()
+    typtr2: dgs_dev.TypTr2 = dgs_dev.TypTr2()
     typtr2.strn, typtr2.uktr, typtr2.pcutr = strn, 17.0, pcutr
     typtr2.uktmn, typtr2.uktmx, typtr2.pcutmn, typtr2.pcutmx = 20.5118, 22.423, pcutmn, pcutmx
     typtr2.ntpmn, typtr2.nntap0, typtr2.ntpmx, typtr2.itapzdep = 1, 8, 19, 1
@@ -388,10 +399,10 @@ def test_dgs_transformer_type_reads_its_tap_dependent_impedance() -> None:
     """
     header: list[str] = ["FID", "loc_name", "uktr", "pcutr", "itapzdep", "uktmn", "uktmx", "pcutmn", "pcutmx"]
     header_map: dict[str, int] = dict((name, index) for index, name in enumerate(header))
-    typtr2: TypTr2 = TypTr2.parse_line("  20945;GAS ZONE 23;17;628.9542;1;20.5118;22.423;636.4;758.9", header_map)
+    typtr2: dgs_dev.TypTr2 = dgs_dev.TypTr2.parse_line("  20945;GAS ZONE 23;17;628.9542;1;20.5118;22.423;636.4;758.9", header_map)
     assert typtr2.itapzdep == 1
     assert (typtr2.uktmn, typtr2.uktmx, typtr2.pcutmn, typtr2.pcutmx) == (20.5118, 22.423, 636.4, 758.9)
-    legacy: TypTr2 = TypTr2.parse_line("  20945;GAS ZONE 23", dict((("FID", 0), ("loc_name", 1))))
+    legacy: dgs_dev.TypTr2 = dgs_dev.TypTr2.parse_line("  20945;GAS ZONE 23", dict((("FID", 0), ("loc_name", 1))))
     assert legacy.itapzdep == 0 and legacy.uktmn == 0.0
 
 
@@ -416,7 +427,7 @@ def test_dgs_generator_sequence_connection_and_bases(
     :param connection: Expected physical connection, or missing/unsupported source data.
     :return: None.
     """
-    source: ElmGenstat = ElmGenstat()
+    source: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     source.ID = "sequence-generator"
     source.loc_name = "Sequence generator"
     source.cCategory = "Wind"
@@ -440,7 +451,7 @@ def test_dgs_generator_sequence_connection_and_bases(
     grid: dev.MultiCircuit = dev.MultiCircuit(Sbase=Sbase)
     grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
     logger: Logger = Logger()
-    _add_elmgenstat_devices(
+    add_elmgenstat_devices(
         dgs_grid=imported, grid=grid,
         stacubic_dict=dict(((source.ID, list((0,))),)),
         use_vsc_for_injections=False, logger=logger,
@@ -455,15 +466,18 @@ def test_dgs_generator_sequence_connection_and_bases(
             # A blocked connection retains its data without activating a return path.
             assert complex(gen.R0, gen.X0) == pytest.approx(0.10j * Sbase / 50.0)
         else:
-            assert len(logger.entries) > 0
-    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=0, fill_three_phase=True)
-    if connection is None or connection == ShuntConnectionType.NeutralStar:
-        # Invalid source data or an explicit neutral must never become an implicit ground.
-        with pytest.raises(ValueError, match='finite and nonzero|explicit neutral'):
-            PositiveSequenceControl(numerical, np.arange(4))
+            assert any('Generator sequence response not imported' in entry.msg for entry in logger.entries)
+    if connection is not None:
+        numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=0, fill_three_phase=True)
+        if connection == ShuntConnectionType.NeutralStar:
+            # A declared explicit neutral remains unsupported by the sequence solver.
+            with pytest.raises(ValueError, match='explicit neutral'):
+                PositiveSequenceControl(numerical, np.arange(4))
+        else:
+            controls: PositiveSequenceControl = PositiveSequenceControl(numerical, np.arange(4))
+            assert len(controls.bus_idx) == 1
     else:
-        controls: PositiveSequenceControl = PositiveSequenceControl(numerical, np.arange(4))
-        assert len(controls.bus_idx) == 1
+        pass
 
 
 @pytest.mark.parametrize("r0,x0,r2,x2,sgn,valid_zero,valid_negative",
@@ -478,7 +492,7 @@ def test_dgs_missing_or_invalid_generator_sequences(
         r0: float | None, x0: float | None, r2: float | None, x2: float | None,
         sgn: float, valid_zero: bool, valid_negative: bool,
 ) -> None:
-    """Report missing data and reject an incomplete U1 model before solving.
+    """Report missing or invalid source fields while preserving valid sequence values.
 
     :param r0: Optional zero-sequence resistance.
     :param x0: Optional zero-sequence reactance.
@@ -489,7 +503,7 @@ def test_dgs_missing_or_invalid_generator_sequences(
     :param valid_negative: Whether usable Z2 data were exported.
     :return: None.
     """
-    source: ElmGenstat = ElmGenstat()
+    source: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     source.ID = "incomplete-generator"
     source.av_mode = "constv"
     source.phtech, source.nneutral = 1, 0
@@ -500,7 +514,7 @@ def test_dgs_missing_or_invalid_generator_sequences(
     grid: dev.MultiCircuit = dev.MultiCircuit()
     grid.add_bus(dev.Bus(name="Terminal", Vnom=33.0))
     logger: Logger = Logger()
-    _add_elmgenstat_devices(
+    add_elmgenstat_devices(
         dgs_grid=dgs_grid, grid=grid,
         stacubic_dict=dict(((source.ID, list((0,))),)),
         use_vsc_for_injections=False, logger=logger,
@@ -509,10 +523,12 @@ def test_dgs_missing_or_invalid_generator_sequences(
     gen: dev.Generator = grid.generators[0]
     assert bool(abs(complex(gen.R0, gen.X0)) >= 1e-12) == valid_zero
     assert bool(abs(complex(gen.R2, gen.X2)) >= 1e-12) == valid_negative
-    assert len(logger.entries) > 0
-    numerical: NumericalCircuit = compile_numerical_circuit_at(circuit=grid, scn_idx=0, fill_three_phase=True)
-    with pytest.raises(ValueError, match='finite and nonzero'):
-        PositiveSequenceControl(numerical, np.arange(4))
+    warnings: str = '\n'.join(entry.msg for entry in logger.entries)
+    if sgn <= 0.0:
+        assert 'invalid power base' in warnings
+    else:
+        assert ('Generator Z0' in warnings) == (not valid_zero)
+        assert ('Generator Z2' in warnings) == (not valid_negative)
 
 
 def test_elm_sind_writer_preserves_resistance_envelope(
@@ -524,7 +540,7 @@ def test_elm_sind_writer_preserves_resistance_envelope(
     :return: None.
     """
     legacy_circuit: DgsCircuit = DgsCircuit()
-    legacy_element: ElmSind = ElmSind()
+    legacy_element: dgs_dev.ElmSind = dgs_dev.ElmSind()
     legacy_element.ID = "legacy-series-impedance"
     legacy_circuit.elmsinds.append(legacy_element)
     legacy_path: Path = tmp_path / "legacy_elm_sind.dgs"
@@ -539,7 +555,7 @@ def test_elm_sind_writer_preserves_resistance_envelope(
     assert legacy_roundtrip.elmsinds[0].Rin is None
 
     enriched_circuit: DgsCircuit = DgsCircuit()
-    enriched_element: ElmSind = ElmSind()
+    enriched_element: dgs_dev.ElmSind = dgs_dev.ElmSind()
     enriched_element.ID = "enriched-series-impedance"
     enriched_element.Rin = 99999.0
     enriched_element.initial_resistance_column_declared = True
@@ -556,9 +572,9 @@ def test_elm_sind_writer_preserves_resistance_envelope(
     assert enriched_roundtrip.elmsinds[0].Rin == 99999.0
 
     mixed_circuit: DgsCircuit = DgsCircuit()
-    mixed_legacy_element: ElmSind = ElmSind()
+    mixed_legacy_element: dgs_dev.ElmSind = dgs_dev.ElmSind()
     mixed_legacy_element.ID = "mixed-legacy-series-impedance"
-    mixed_enriched_element: ElmSind = ElmSind()
+    mixed_enriched_element: dgs_dev.ElmSind = dgs_dev.ElmSind()
     mixed_enriched_element.ID = "mixed-enriched-series-impedance"
     mixed_enriched_element.Rin = 99999.0
     mixed_enriched_element.initial_resistance_column_declared = True
@@ -678,7 +694,7 @@ def test_roundtrip_raw_to_dgs_to_dgs_ieee_grids(tmp_path: Path) -> None:
                 '.raw',
                 f'__{solver_type.name}.dgs',
             )
-            dgs: DgsCircuit = circuit_to_dgs(grid=main_circuit, scn_idx=0)
+            dgs: DgsCircuit = circuit_to_dgs(grid=main_circuit, scn_idx=0, t_idx=None, convert_gen_to_elmgenstat=False, t=None)
             dgs.write_dgs(path=str(dgs_path))
 
             # import the same dgs and run again
@@ -741,8 +757,8 @@ def test_circuit_to_dgs_uses_profile_values_when_t_idx_is_provided() -> None:
     switch.active_prof = np.array([True, False])
     grid.add_switch(switch)
 
-    snapshot_export = circuit_to_dgs(grid=grid, t_idx=None, scn_idx=0)
-    profile_export = circuit_to_dgs(grid=grid, t_idx=1, scn_idx=0)
+    snapshot_export = circuit_to_dgs(grid=grid, t_idx=None, scn_idx=0, convert_gen_to_elmgenstat=False, t=None)
+    profile_export = circuit_to_dgs(grid=grid, t_idx=1, scn_idx=0, convert_gen_to_elmgenstat=False, t=None)
 
     snapshot_line_current: float = 100.0 / (np.sqrt(3.0) * 110.0)
     profile_line_current: float = 220.0 / (np.sqrt(3.0) * 110.0)
@@ -782,7 +798,7 @@ def test_circuit_to_dgs_uses_selected_stochastic_scenario() -> None:
     load.Q_prof = np.array([[3.0, 13.0]])
     grid.add_load(bus=bus, api_obj=load)
 
-    dgs = circuit_to_dgs(grid=grid, t_idx=0, scn_idx=1)
+    dgs = circuit_to_dgs(grid=grid, t_idx=0, scn_idx=1, convert_gen_to_elmgenstat=False, t=None)
 
     assert dgs.elmlods[0].plini == 101.0
     assert dgs.elmlods[0].qlini == 13.0
@@ -814,7 +830,7 @@ def test_dgs_tower_coupling_logs_non_empty_message_for_blank_value_error() -> No
         ]
     )
 
-    _apply_elmtow_tower_coupling(
+    apply_elmtow_tower_coupling(
         dgs_grid=dgs_grid,
         line_by_dgs_id={"line-1": [FakeLine()]},
         overhead_line_type_dict={"tower-1": SimpleNamespace(n_circuits=1)},
@@ -876,19 +892,19 @@ def test_dgs_sequence_sections_preserve_parameter_contract(
         R0=0.36, X0=0.81, B0=1.5, G0=0.8,
         CnF=11.0, CnF0=5.0, use_conductance=use_capacitance,
     )
-    first_section: ElmLnesec = ElmLnesec()
+    first_section: dgs_dev.ElmLnesec = dgs_dev.ElmLnesec()
     first_section.ID = "first-section"
     first_section.typ_id = "first-type"
     first_section.index = 1.0
     first_section.dline = 0.5
     first_section.fline = 0.8
-    second_section: ElmLnesec = ElmLnesec()
+    second_section: dgs_dev.ElmLnesec = dgs_dev.ElmLnesec()
     second_section.ID = "second-section"
     second_section.typ_id = "second-type"
     second_section.index = 2.0
     second_section.dline = 2.0
     second_section.fline = 0.6
-    source: ElmLne = ElmLne()
+    source: dgs_dev.ElmLne = dgs_dev.ElmLne()
     source.ID = "sectioned-line"
     source.loc_name = "Sectioned line"
     source.dline = 2.5
@@ -905,7 +921,7 @@ def test_dgs_sequence_sections_preserve_parameter_contract(
         (first_section.typ_id, first_template),
         (second_section.typ_id, second_template),
     ))
-    sections_by_line: dict[str, list[ElmLnesec]] = dict((
+    sections_by_line: dict[str, list[dgs_dev.ElmLnesec]] = dict((
         (source.ID, list((second_section, first_section))),
     ))
 
@@ -1015,7 +1031,7 @@ def _assert_the_table_survives_a_dgs_file(tmp_path: Path, grid: dev.MultiCircuit
     :return: None.
     """
     path: Path = tmp_path / "signed_tap.dgs"
-    dgs: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0)
+    dgs: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0, t_idx=None, convert_gen_to_elmgenstat=False, t=None)
     dgs.write_dgs(path=str(path))
     imported: dev.Transformer2W = FileOpen(str(path)).open().transformers2w[0]
 
@@ -1069,7 +1085,7 @@ def test_exported_dgs_keeps_the_module_of_a_table_without_a_tap_law(tmp_path: Pa
     """
     table: np.ndarray = _table(shape=shape, neutral=8) + amplitude * np.sin(np.arange(17))
     path: Path = tmp_path / "signed_tap.dgs"
-    dgs: DgsCircuit = circuit_to_dgs(grid=_grid_with_an_exact_tap_table(table=table), scn_idx=0)
+    dgs: DgsCircuit = circuit_to_dgs(grid=_grid_with_an_exact_tap_table(table=table), scn_idx=0, t_idx=None, convert_gen_to_elmgenstat=False, t=None)
     dgs.write_dgs(path=str(path))
 
     assert dgs.logger.has_logs()
@@ -1096,9 +1112,9 @@ def test_exported_dgs_keeps_the_module_of_a_table_without_a_tap_law_at_its_neutr
     grid.transformers2w[0].tap_changer.tap_position = neutral
     grid.transformers2w[0].tap_module = table[neutral]
     path: Path = tmp_path / "signed_tap.dgs"
-    dgs: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0)
+    dgs: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0, t_idx=None, convert_gen_to_elmgenstat=False, t=None)
     dgs.write_dgs(path=str(path))
-    tap_type: TypTr2 = dgs.typtr2s[0]
+    tap_type: dgs_dev.TypTr2 = dgs.typtr2s[0]
     imported: dev.Transformer2W = FileOpen(str(path)).open().transformers2w[0]
 
     assert dgs.logger.has_logs()
@@ -1117,7 +1133,7 @@ def test_exported_dgs_warns_about_a_module_off_its_table_position() -> None:
     grid: dev.MultiCircuit = _grid_with_an_exact_tap_table(table=_table(shape="rising", neutral=8))
     grid.transformers2w[0].tap_module = 1.043
 
-    assert circuit_to_dgs(grid=grid, scn_idx=0).logger.has_logs()
+    assert circuit_to_dgs(grid=grid, scn_idx=0, t_idx=None, convert_gen_to_elmgenstat=False, t=None).logger.has_logs()
 
 
 def test_exported_dgs_writes_a_flat_table_at_zero_degrees() -> None:
@@ -1125,7 +1141,7 @@ def test_exported_dgs_writes_a_flat_table_at_zero_degrees() -> None:
 
     :return: None.
     """
-    tap_type: TypTr2 = circuit_to_dgs(grid=_grid_with_an_exact_tap_table(table=np.ones(17)), scn_idx=0).typtr2s[0]
+    tap_type: dgs_dev.TypTr2 = circuit_to_dgs(grid=_grid_with_an_exact_tap_table(table=np.ones(17)), scn_idx=0, t_idx=None, convert_gen_to_elmgenstat=False, t=None).typtr2s[0]
 
     assert tap_type.phitr == 0.0
     assert tap_type.dutap == 0.0
@@ -1146,7 +1162,7 @@ def test_exported_dgs_writes_a_generic_tap_as_a_positive_step(dv: float, phase: 
     grid: dev.MultiCircuit = _grid_with_an_exact_tap_table(table=np.ones(17), tc_type=tc_type)
     grid.transformers2w[0].tap_changer.dV = dv
 
-    tap_type: TypTr2 = circuit_to_dgs(grid=grid, scn_idx=0).typtr2s[0]
+    tap_type: dgs_dev.TypTr2 = circuit_to_dgs(grid=grid, scn_idx=0, t_idx=None, convert_gen_to_elmgenstat=False, t=None).typtr2s[0]
 
     assert tap_type.dutap == pytest.approx(1.25)
     assert tap_type.phitr == phase
@@ -1164,7 +1180,7 @@ def test_exported_dgs_takes_an_exact_table_of_one_position() -> None:
     tap_changer.neutral_position = 0
     assert tap_changer.set_tap_module_phase_values(tap_modules=np.array([1.0]), tap_phases=np.zeros(1))
 
-    tap_type: TypTr2 = circuit_to_dgs(grid=grid, scn_idx=0).typtr2s[0]
+    tap_type: dgs_dev.TypTr2 = circuit_to_dgs(grid=grid, scn_idx=0, t_idx=None, convert_gen_to_elmgenstat=False, t=None).typtr2s[0]
 
     assert tap_type.dutap == pytest.approx(1.25)
 
@@ -1177,7 +1193,7 @@ def test_exported_dgs_reads_the_table_of_voltage_regulating_taps_only() -> None:
     grid: dev.MultiCircuit = _grid_with_an_exact_tap_table(table=1.0 + 0.02 * (np.arange(17) - 8),
                                                            tc_type=TapChangerTypes.NoRegulation)
 
-    tap_type: TypTr2 = circuit_to_dgs(grid=grid, scn_idx=0).typtr2s[0]
+    tap_type: dgs_dev.TypTr2 = circuit_to_dgs(grid=grid, scn_idx=0, t_idx=None, convert_gen_to_elmgenstat=False, t=None).typtr2s[0]
 
     assert tap_type.dutap == pytest.approx(1.25)
 
@@ -1193,7 +1209,7 @@ def test_exported_dgs_keeps_the_angle_of_a_phase_shifting_tap(tc_type: TapChange
     grid: dev.MultiCircuit = _grid_with_an_exact_tap_table(table=np.ones(17), tc_type=tc_type)
     grid.transformers2w[0].tap_changer.asymmetry_angle = 30.0
 
-    tap_type: TypTr2 = circuit_to_dgs(grid=grid, scn_idx=0).typtr2s[0]
+    tap_type: dgs_dev.TypTr2 = circuit_to_dgs(grid=grid, scn_idx=0, t_idx=None, convert_gen_to_elmgenstat=False, t=None).typtr2s[0]
 
     assert tap_type.dutap == pytest.approx(1.25)
     assert tap_type.phitr == phase
@@ -1212,7 +1228,7 @@ def test_circuit_to_dgs_exports_static_generators_and_batteries(tmp_path: Path) 
     grid.add_battery(bus, dev.Battery(name="BESS1", P=5.0))
 
     path: Path = tmp_path / "genstat.dgs"
-    dgs: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0)
+    dgs: DgsCircuit = circuit_to_dgs(grid=grid, scn_idx=0, t_idx=None, convert_gen_to_elmgenstat=False, t=None)
     dgs.write_dgs(path=str(path))
 
     assert sorted(genstat.loc_name for genstat in dgs.elmgenstats) == ["BESS1", "G1"]
@@ -1220,7 +1236,7 @@ def test_circuit_to_dgs_exports_static_generators_and_batteries(tmp_path: Path) 
     lines: list[str] = path.read_text(encoding="utf-8").splitlines()
     header: str = next(line for line in lines if line.startswith("$$ElmGenstat"))
     assert "scale0" in header
-    assert ElmGenstat().scale0 == 1.0
+    assert dgs_dev.ElmGenstat().scale0 == 1.0
 
 
 @pytest.mark.parametrize("uset_mode, node, expected_vset, controls_node", [
@@ -1237,7 +1253,7 @@ def test_droop_svs_imports_as_a_qv_droop_shunt(uset_mode: int, node: str, expect
     :param expected_vset: Setpoint the shunt must take
     :param controls_node: Whether the shunt must control the node bus
     """
-    elmsvs = ElmSvs()
+    elmsvs = dgs_dev.ElmSvs()
     elmsvs.ID, elmsvs.loc_name = "svs", "SVS"
     elmsvs.i_ctrl, elmsvs.i_droop = 1, 1
     elmsvs.qmin, elmsvs.nxcap, elmsvs.nncap = -100.0, 4, 2
@@ -1245,7 +1261,7 @@ def test_droop_svs_imports_as_a_qv_droop_shunt(uset_mode: int, node: str, expect
     elmsvs.Qfixcap, elmsvs.nfixcap = -10.0, 1
     elmsvs.Srated, elmsvs.ddroop, elmsvs.usetp = 400.0, 4.0, 1.03
     elmsvs.uset_mode, elmsvs.cpCtrlNode = uset_mode, node
-    terminal = ElmTerm()
+    terminal = dgs_dev.ElmTerm()
     terminal.ID, terminal.vtarget = "node", 1.0
     own_bus, node_bus = dev.Bus(name="own"), dev.Bus(name="node")
 
@@ -1262,61 +1278,38 @@ def test_droop_svs_imports_as_a_qv_droop_shunt(uset_mode: int, node: str, expect
     assert shunt.conn == ShuntConnectionType.Delta
 
 
-@pytest.mark.parametrize("qset", (-15.0, 15.0))
+@pytest.mark.parametrize("susceptance", (-15.0, 15.0))
 @pytest.mark.parametrize("dynamic", (False, True))
-def test_fixed_q_svc_keeps_load_power_in_rms(qset: float, dynamic: bool) -> None:
-    """Import native fixed-Q SVCs with the same power at different voltages.
+def test_locked_svc_preserves_susceptance_in_rms(susceptance: float, dynamic: bool) -> None:
+    """Preserve a native SVC bank in power flow and at RMS startup.
 
-    :param qset: Native consumption-positive reactive-power setpoint in MVAr.
-    :param dynamic: Whether the importer must install its RMS fallback.
+    :param susceptance: Signed bank susceptance in MVAr at nominal voltage.
+    :param dynamic: Whether to run RMS preparation and integration.
     :return: None.
     """
     grid: dev.MultiCircuit = dev.MultiCircuit(Sbase=100.0)
     bus: dev.Bus = dev.Bus(name="SVC bus", Vnom=33.0)
     grid.add_bus(bus)
     dgs: DgsCircuit = DgsCircuit()
-    source: ElmSvs = ElmSvs()
-    source.ID, source.loc_name = "fixed_svc", "Fixed Q SVC"
-    source.i_ctrl, source.qsetp, source.outserv = 2, qset, 0
+    source: dgs_dev.ElmSvs = dgs_dev.ElmSvs()
+    source.ID, source.loc_name = "locked_svc", "Locked SVC"
+    source.i_ctrl, source.outserv = 0, 0
+    source.Qfixcap, source.nfixcap = susceptance, 1
     dgs.elmsvss.append(source)
 
-    # Preserve native consumption-positive Q on the imported load.
-    _add_elmsvs_devices(
-        dgs_grid=dgs, grid=grid, stacubic_dict=dict((("fixed_svc", list((0,))),)),
+    # Static conversion preserves the native bank and the locked control mode.
+    add_elmsvs_devices(
+        dgs_grid=dgs, grid=grid, stacubic_dict=dict(((source.ID, list((0,))),)),
         use_vsc_for_injections=False, logger=Logger(), cubics_by_objid=dict(),
-        bus_by_term_id=dict(), use_dynamic_information=dynamic)
-    assert len(grid.static_generators) == 0
-    assert len(grid.loads) == 1
-    assert len(grid.controllable_shunts) == 0
-    injection: dev.Load = grid.loads[0]
-    assert injection.P == 0.0
-    assert injection.Q == pytest.approx(qset)
-    assert injection.idtag == "fixed_svc"
-    if dynamic:
-        assert injection.rms_template is not None
-        assert injection.rms_template.tpe == DeviceType.LoadDevice
-        mapping: dict[Var, Const] = dict()
-        assign_static_api_object_mapping_for_device(
-            grid=grid, device=injection, mdl=injection.rms_template.block,
-            problem_mapping=mapping, logger=None)
-        bindings: dict[int, float] = dict()
-        parameter: Var
-        value: Const
-        for parameter, value in mapping.items():
-            bindings[parameter.uid] = float(value.value)
-        # The physical law must retain Q even away from nominal voltage.
-        voltage: float
-        for voltage in (0.9, 1.0, 1.1):
-            bindings[injection.rms_template.block.E(VarPowerFlowReferenceType.Vm).uid] = voltage
-            bindings[injection.rms_template.block.E(VarPowerFlowReferenceType.Va).uid] = 0.0
-            bindings[injection.rms_template.block.E(VarPowerFlowReferenceType.P).uid] = 0.0
-            bindings[injection.rms_template.block.E(VarPowerFlowReferenceType.Q).uid] = -qset / grid.Sbase
-            residuals: list[float] = list(
-                float(equation.eval_uid(bindings))
-                for equation in injection.rms_template.block.children[0].algebraic_eqs)
-            np.testing.assert_allclose(residuals, 0.0, atol=1e-12)
-    else:
-        assert injection.rms_template is None
+        bus_by_term_id=dict())
+    assert not grid.static_generators
+    assert not grid.loads
+    assert len(grid.controllable_shunts) == 1
+    injection: dev.ControllableShunt = grid.controllable_shunts[0]
+    assert injection.idtag == source.ID
+    assert injection.control_mode == ShuntControlMode.Locked
+    assert injection.B == pytest.approx(susceptance)
+    assert injection.rms_model.empty()
 
     # Verify the imported host in an electrical network, then preserve that
     # solved operating point through RMS initialization and a backward Euler step.
@@ -1326,10 +1319,13 @@ def test_fixed_q_svc_keeps_load_power_in_rms(qset: float, dynamic: bool) -> None
     power_flow: PowerFlowDriver = PowerFlowDriver(grid, PowerFlowOptions(tolerance=1e-10))
     power_flow.run()
     assert power_flow.results.converged
-    assert power_flow.results.Sbus[0].imag == pytest.approx(-qset, abs=1e-6)
+    terminal_voltage: float = abs(power_flow.results.voltage[0])
+    assert power_flow.results.Sbus[0].imag == pytest.approx(-susceptance * terminal_voltage ** 2, abs=1e-6)
     if dynamic:
         prepare_dgs_circuit_for_rms(
-            circuit=grid, external_grid_source_ids=set((generator.idtag,)), logger=Logger())
+            circuit=grid, external_grid_source_ids=set((generator.idtag,)),
+            logger=Logger(), dgs_circuit=dgs)
+        assert not injection.rms_model.empty()
         problem: RmsProblemDae = RmsProblemDae(grid, RmsOptions(), power_flow.results)
         problem.set_events_group(RmsEventsGroup())
         initial: np.ndarray = problem.get_x0()
@@ -1373,7 +1369,7 @@ def test_dgs_hvdc_terminal_configured_power_flow(
 
     # Use the real native-object converter; each parallel terminal owns its setpoint.
     native: DgsCircuit = DgsCircuit()
-    source: ElmGenstat = ElmGenstat()
+    source: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     source.ID = "hvdc-terminal"
     source.loc_name = "HVDC terminal"
     source.cCategory = "HVDC Terminal"
@@ -1391,7 +1387,7 @@ def test_dgs_hvdc_terminal_configured_power_flow(
     else:
         pass
     native.elmgenstats.append(source)
-    _add_elmgenstat_devices(
+    add_elmgenstat_devices(
         dgs_grid=native, grid=grid,
         stacubic_dict=dict(((source.ID, list((1,))),)),
         use_vsc_for_injections=False, logger=Logger(),
@@ -1428,13 +1424,13 @@ def test_station_voltage_control_is_preserved_by_dynamic_host_power_flow(complet
     :return: None.
     """
     native: DgsCircuit = DgsCircuit()
-    source: ElmGenstat = ElmGenstat()
+    source: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     source.ID, source.loc_name = "wind", "Wind"
     source.cCategory, source.av_mode = "Wind", "vdroop"
     source.pgini, source.qgini, source.sgn = 20.0, 0.0, 50.0
     source.usetp, source.ddroop = 1.02, 4.0
     native.elmgenstats.append(source)
-    controller: ElmStactrl = ElmStactrl()
+    controller: dgs_dev.ElmStactrl = dgs_dev.ElmStactrl()
     controller.i_ctrl = 0
     controller.psym = list((source.ID,))
     native.elmstactrls.append(controller)
@@ -1446,7 +1442,7 @@ def test_station_voltage_control_is_preserved_by_dynamic_host_power_flow(complet
     grid.add_generator(bus=slack, api_obj=dev.Generator(vset=1.0))
     grid.add_line(dev.Line(bus_from=slack, bus_to=terminal, r=0.02, x=0.15))
     grid.add_load(bus=terminal, api_obj=dev.Load(P=50.0, Q=20.0))
-    _add_elmgenstat_devices(
+    add_elmgenstat_devices(
         dgs_grid=native, grid=grid, stacubic_dict=dict(((source.ID, list((1,))),)),
         use_vsc_for_injections=False, logger=Logger(), cubics_by_objid=dict(),
         bus_by_term_id=dict(), use_complete_models_for_injections=complete_model,
@@ -1493,7 +1489,7 @@ def test_dgs_station_binds_shared_remote_voltage(tmp_path: Path, node_target: bo
     grid.add_load(target_bus, dev.Load(P=100.0, Q=70.0))
     grid.add_load(first, dev.Load(P=5.0, Q=10.0))
 
-    _bind_dgs_station_voltage_controls(
+    bind_dgs_station_voltage_controls(
         dgs_grid=native, grid=grid,
         bus_by_term_id=dict((('load', target_bus),)), logger=Logger())
     driver: PowerFlowDriver = PowerFlowDriver(

@@ -3,6 +3,13 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 """Exercise scheduled and DSL value events with exact source ownership."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import DgsExpressionParser, build_blkdef_statement_support_report, get_dgs_event_declarations
+from VeraGridEngine.IO.dgs.parser.events.dgs_event_import import DgsEventScope, import_dgs_events
+from VeraGridEngine.IO.dgs.devices.dgs_events import DgsEventAdapter, DgsEventDeclaration, DgsEventKind, DgsEventOrigin, read_dgs_event
+
+
 from pathlib import Path
 import csv
 from io import StringIO
@@ -14,16 +21,15 @@ from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit, parse_header
-from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, ElmDsl, _split_dgs_line
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import parse_header
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
 from VeraGridEngine.IO.file_save import FileSave
-from VeraGridEngine.IO.dgs.dgs_event_import import DgsEventScope, import_dgs_events
-from VeraGridEngine.IO.dgs.dgs_events import DgsEventKind, DgsEventDeclaration
-from VeraGridEngine.IO.dgs.dgs_events import DgsEventAdapter, DgsEventOrigin, read_dgs_event
-from VeraGridEngine.IO.dgs.dgs_to_blocks import (
-    DgsExpressionParser, get_dgs_event_declarations, build_blkdef_statement_support_report,
-)
+
+
+
+
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.Utils.procedural_logic import ResetOnRisingEdgeLogic, procedural_logic_from_dict, ProceduralLogicBase
@@ -76,6 +82,10 @@ def test_all_scheduled_value_event_tables(tmp_path: Path) -> None:
         "e4;C;Torque;queue;101;4;0.1\n", encoding="utf-8")
     dgs: DgsCircuit = DgsCircuit()
     dgs.parse_dgs(str(path))
+    round_trip: Path = tmp_path / "events_round_trip.dgs"
+    dgs.write_dgs(str(round_trip))
+    dgs = DgsCircuit()
+    dgs.parse_dgs(str(round_trip))
     grid: MultiCircuit
     generator: Generator
     load: Load
@@ -96,6 +106,29 @@ def test_all_scheduled_value_event_tables(tmp_path: Path) -> None:
     assert len(grid.rms_events_groups) == 1
 
 
+def test_unsupported_fault_and_outage_are_not_scheduled() -> None:
+    """Retain unsupported event families without creating misleading RMS events.
+
+    :return: None.
+    """
+    dgs: DgsCircuit = DgsCircuit()
+    dgs.simulation_event_folders.add("queue")
+    dgs.events.append(DgsEventDeclaration(DgsEventKind.Outage,
+                                           {"ID": "outage", "fold_id": "queue", "p_target": "101", "time": "1"}))
+    dgs.events.append(DgsEventDeclaration(DgsEventKind.ShortCircuit,
+                                           {"ID": "fault", "fold_id": "queue", "p_target": "101", "time": "2"}))
+    grid: MultiCircuit
+    generator: Generator
+    load: Load
+    gain: Var
+    grid, generator, load, gain = build_event_grid()
+    logger: Logger = Logger()
+    assert import_dgs_events(dgs, grid, list(), logger) == 0
+    assert len(grid.rms_events) == 0
+    assert len(logger.entries) == 2
+    assert all(event.adapter == DgsEventAdapter.Unsupported for event in dgs.events)
+
+
 def build_source(dgs: DgsCircuit, generator: Generator, gain: Var,
                  statement: str) -> DgsEventScope:
     """Construct one exact calling DSL instance for relation tests.
@@ -106,11 +139,11 @@ def build_source(dgs: DgsCircuit, generator: Generator, gain: Var,
     :param statement: Source event instruction.
     :return: Activated source context.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = "type"
     definition.equations_raw = list((statement,))
     dgs.blkdefs.append(definition)
-    source: ElmDsl = ElmDsl()
+    source: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
     source.ID = "controller"
     source.typ_id = definition.ID
     dgs.elmdsls.append(source)
@@ -282,7 +315,7 @@ def test_file_open_constructs_created_event_on_final_dsl_instance(tmp_path: Path
             table, header = parse_header(line)
             stream.write(line + "\n")
         elif table == "BlkDef" and line.strip() != "" and not line.startswith("*"):
-            parts: list[str] = _split_dgs_line(line)
+            parts: list[str] = dgs_dev.split_dgs_line(line)
             if parts[header["ID"]].strip() == "2":
                 count: int = int(parts[header["sAddEquat:SIZEROW"]])
                 parts[header["sAddEquat:SIZEROW"]] = str(count + 1)
@@ -352,7 +385,7 @@ def test_normalized_calls_are_cached_until_source_changes() -> None:
 
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.equations_raw = list(("event(1,time()>1,'create=EvtParam target=this name=Change variable=gain value=2')",))
     declarations: list[DgsEventDeclaration] = get_dgs_event_declarations(definition)
     assert get_dgs_event_declarations(definition) is declarations
@@ -414,7 +447,7 @@ def test_support_report_uses_the_common_event_interpreter() -> None:
 
     :return: None.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.params = list(("gain",))
     definition.equations_raw = list((
         "event(1,time()>=1,'name=this value=2 variable=gain')",

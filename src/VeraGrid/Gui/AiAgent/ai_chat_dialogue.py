@@ -3212,6 +3212,13 @@ class AiTurnWorker(QtCore.QObject):
         """
         self._cancel_requested = True
 
+    def prepare_request(self) -> None:
+        """Reset cancellation before the GUI queues a new request.
+
+        :return: None.
+        """
+        self._cancel_requested = False
+
     def _is_cancellation_requested(self) -> bool:
         """
         Check whether cancellation was requested for the current task.
@@ -3228,7 +3235,13 @@ class AiTurnWorker(QtCore.QObject):
         :param request: Execution request.
         :returns: Nothing.
         """
-        self._cancel_requested = False
+        if self._is_cancellation_requested():
+            self.completed.emit(AiTurnExecutionResponse(
+                success=False, request=request, result=build_turn_failure_result(request, "Generation stopped."),
+                error_message="Generation stopped."))
+            return
+        else:
+            pass
 
         try:
             provider: Any = self._get_or_create_provider(request.provider_config)
@@ -3279,8 +3292,6 @@ class AiTurnWorker(QtCore.QObject):
         run_payload_obj: object
         study_summary_obj: object
         assistant_text: str
-
-        self._cancel_requested = False
 
         try:
             if self._cancel_requested:
@@ -3963,7 +3974,7 @@ def get_current_study_name_from_app(app: "SimulationsMain") -> Optional[str]:
     :param app: VeraGrid main window.
     :returns: Study name or None.
     """
-    study_name_data: object = app.ui.available_results_to_color_comboBox.currentData()
+    study_name_data: object = app.get_current_diagram_study()
     if isinstance(study_name_data, SimulationTypes):
         study_name_text: str = study_name_data.value
     else:
@@ -6074,6 +6085,7 @@ class AiChatDialogue(QtWidgets.QDialog):
         self._pending_stream_text_delta = ""
         self._stream_update_timer.stop()
         self._turn_cancel_requested = False
+        self._turn_worker.prepare_request()
         self._set_turn_running(True)
         self._show_pending_turn_preview(base_history=base_history, user_message=user_message)
         self._set_status_message(self.tr("Running simulation and analyzing the results..."))
@@ -6177,6 +6189,7 @@ class AiChatDialogue(QtWidgets.QDialog):
                 self._pending_stream_text_delta = ""
                 self._stream_update_timer.stop()
                 self._turn_cancel_requested = False
+                self._turn_worker.prepare_request()
                 self._set_turn_running(True)
                 self._show_pending_turn_preview(base_history=base_history, user_message=user_message)
                 self._set_status_message(self.tr("Running AI turn..."))
@@ -6268,6 +6281,13 @@ class AiChatDialogue(QtWidgets.QDialog):
 
         self._pending_stream_text_delta = ""
         self._render_transcript()
+
+    def is_turn_running(self) -> bool:
+        """Report whether an AI request still owns project state.
+
+        :return: Whether a turn is active.
+        """
+        return self._turn_running
 
     def _set_turn_running(self, running: bool) -> None:
         """

@@ -6,6 +6,13 @@
 from enum import Enum, IntEnum
 
 
+class IslandReferencePolicy(Enum):
+    """Choose whether an AC island needs a reference declared by the case."""
+
+    PromotePv = "PromotePv"
+    DeclaredReference = "DeclaredReference"
+
+
 class BusMode(Enum):
     """
     Bus modes
@@ -1852,8 +1859,33 @@ class ZonalGrouping(Enum):
     Zonal groupings enumeration
     """
     NoGrouping = 'No grouping'
+    BiddingZone = 'Bidding zone'
     Area = 'Area'
+    Zone = 'Zone'
+    Country = 'Country'
+    Region = 'Region'
+    Community = 'Community'
+    Municipality = 'Municipality'
+    Substation = 'Substation'
+    VoltageLevel = 'Voltage level'
     All = 'All (copper plate)'
+
+    def __str__(self) -> str:
+        """Return the enum value as text."""
+        return str(self.value)
+
+    def __repr__(self) -> str:
+        """Return the enum value representation."""
+        return str(self)
+
+
+class AncillaryServiceDirection(Enum):
+    """
+    Direction of an ancillary service reserve product.
+    """
+    Up = 'Up'
+    Down = 'Down'
+    Symmetric = 'Symmetric'
 
     def __str__(self) -> str:
         """Return the enum value as text."""
@@ -2261,6 +2293,175 @@ class ConverterControlType(str, Enum):
         :return:
         """
         return list(enum_item.value for enum_item in cls)
+
+
+class UpfcControlMode(str, Enum):
+    """Steady-state series control mode for a UPFC."""
+
+    PowerFlow = ("Power flow", 0)
+    SeriesVoltage = ("Series voltage", 1)
+
+    def __new__(cls: type, value: str, code: int) -> "UpfcControlMode":
+        """Create a named control mode with a stable numerical compiler code.
+
+        :param value: Display and serialization name.
+        :param code: Numerical control code.
+        :return: Enum member.
+        """
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj._code = code
+        return obj
+
+    def idx(self) -> int:
+        """Return the numerical compiler code for this control mode."""
+        return self._code
+
+    def __str__(self) -> str:
+        return self.value
+
+    def __repr__(self) -> str:
+        return str(self)
+
+    @classmethod
+    def list(cls) -> list[str]:
+        return [c.value for c in cls]
+
+
+class TcscControlMode(str, Enum):
+    """Steady-state control mode for a TCSC."""
+
+    ActivePower = ("Active power", 0)
+    FixedReactance = ("Fixed reactance", 1)
+
+    def __new__(cls: type, value: str, code: int) -> "TcscControlMode":
+        """Create a named control mode with a stable numerical compiler code.
+
+        :param value: Display and serialization name.
+        :param code: Numerical control code.
+        :return: Enum member.
+        """
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj._code = code
+        return obj
+
+    def idx(self) -> int:
+        """Return the numerical compiler code for this control mode."""
+        return self._code
+
+    def __str__(self) -> str:
+        return self.value
+
+    def __repr__(self) -> str:
+        return str(self)
+
+    @classmethod
+    def list(cls) -> list[str]:
+        return [c.value for c in cls]
+
+
+class LccControlType(str, Enum):
+    """Steady-state control applied to an LCC station."""
+
+    DcVoltage = ("DC voltage", 1)
+    DcCurrent = ("DC current", 2)
+    DcPower = ("DC power", 3)
+    FiringAngle = ("Firing angle", 4)
+    ExtinctionAngle = ("Extinction angle", 5)
+    DcPowerAngleDroop = ("DC power angle droop", 6)
+
+    def __new__(cls: type, value: str, code: int) -> "LccControlType":
+        """Create a named control with a stable numerical compiler code.
+
+        :param value: Display and serialization name.
+        :param code: Numerical control code.
+        :return: Enum member.
+        """
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj.code = code
+        return obj
+
+    def idx(self) -> int:
+        """Return the numerical control code.
+
+        :return: Stable compiler code.
+        """
+        return self.code
+
+    def __str__(self) -> str:
+        """Return the user-facing control name.
+
+        :return: Control name.
+        """
+        return self.value
+
+
+class LccOperatingMode(str, Enum):
+    """Converter bridge orientation relative to the DC grid."""
+
+    Rectifier = ("Rectifier", 1)
+    Inverter = ("Inverter", -1)
+
+    def __new__(cls: type, value: str, code: int) -> "LccOperatingMode":
+        """Create an operation mode with its bridge-voltage orientation.
+
+        :param value: Display and serialization name.
+        :param code: Bridge orientation.
+        :return: Enum member.
+        """
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj.code = code
+        return obj
+
+    def idx(self) -> int:
+        """Return the bridge-voltage orientation.
+
+        :return: One for rectifier or minus one for inverter.
+        """
+        return self.code
+
+    def __str__(self) -> str:
+        """Return the user-facing operation name.
+
+        :return: Operation name.
+        """
+        return self.value
+
+
+class LccPole(str, Enum):
+    """DC pole connected to the active LCC bridge terminal."""
+
+    Positive = ("Positive", 1)
+    Negative = ("Negative", -1)
+
+    def __new__(cls: type, value: str, code: int) -> "LccPole":
+        """Create a named pole with its voltage sign.
+
+        :param value: Display and serialization name.
+        :param code: Pole sign.
+        :return: Enum member.
+        """
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj.code = code
+        return obj
+
+    def idx(self) -> int:
+        """Return the pole sign.
+
+        :return: One for positive or minus one for negative.
+        """
+        return self.code
+
+    def __str__(self) -> str:
+        """Return the user-facing pole name.
+
+        :return: Pole name.
+        """
+        return self.value
 
 
 class ValveEmtType(Enum):
@@ -2855,6 +3056,102 @@ class ShuntConnectionType(str, Enum):
         return list(enum_item.value for enum_item in cls)
 
 
+class RlcTopology(str, Enum):
+    """
+    Arrangement of the resistor, inductor and capacitor of one EMT impedance branch.
+
+    ``Parallel`` connects every selected component between the same two nodes.
+    ``Series`` connects the selected components one after the other.
+    """
+    Parallel = "Parallel"
+    Series = "Series"
+
+
+class LoadModelType(str, Enum):
+    """
+    Static load voltage-dependency model.
+    """
+    ZIP = "ZIP"
+    EXPONENTIAL = "Exponential"
+
+    def __str__(self) -> str:
+        """
+        Return the enum value as text.
+
+        :return: String representation.
+        """
+        return str(self.value)
+
+
+class EmtImpedanceEquivalent(str, Enum):
+    """
+    EMT model source of a static Load, Shunt or ControllableShunt.
+
+    ``Template`` uses the EMT template assigned to the device. The constant
+    impedance options derive the EMT model from the device's own static data
+    (Load P/Q at the PF voltage, shunt G/B), connection and PF operating point
+    at every EMT problem build, like the built-in EMT models of two-interface
+    programs such as PowerFactory ElmLod and ElmShnt. The value strings are
+    persisted, so they must not change.
+    """
+    Template = "Template"
+    ConstantZParallel = "Constant Z parallel"
+    ConstantZSeries = "Constant Z series"
+
+    def __str__(self) -> str:
+        """Return the enum value as text.
+
+        Required by the native archive: enum device properties are written
+        with ``str(value)`` and read back with ``EmtImpedanceEquivalent(text)``.
+        """
+        return str(self.value)
+
+
+class ShuntFilterLayout(str, Enum):
+    """
+    Passive network of one branch of a fixed shunt, like the layouts of PowerFactory ElmShnt.
+
+    ``NoLayout`` keeps the directly entered G/B. ``RL`` is a series R-L
+    reactor, ``C`` a capacitor, ``RLC`` a series tuned filter and ``RLCRp``
+    the series filter with ``Rp`` in parallel to its R-L part. With a layout,
+    G/B are derived from the layout at fnom. The value strings are persisted,
+    so they must not change.
+    """
+    NoLayout = "None"
+    RL = "R-L"
+    C = "C"
+    RLC = "R-L-C"
+    RLCRp = "R-L-C-Rp"
+
+    def __str__(self) -> str:
+        """
+        Return the enum value as text, as the native archive writes it.
+
+        :return: Persisted value string.
+        """
+        return str(self.value)
+
+
+class ShuntFilterInput(str, Enum):
+    """
+    Input data that sizes a shunt filter layout, like the input modes of PowerFactory ElmShnt.
+
+    ``Design`` uses the rated reactive power at Unom, the tuning order and the
+    quality factor at fnom. ``Layout`` uses the branch R, X and B at fnom.
+    The value strings are persisted, so they must not change.
+    """
+    Design = "Design"
+    Layout = "Layout"
+
+    def __str__(self) -> str:
+        """
+        Return the enum value as text, as the native archive writes it.
+
+        :return: Persisted value string.
+        """
+        return str(self.value)
+
+
 class ActionType(Enum):
     """
     ActionType
@@ -2902,6 +3199,7 @@ class PrpCat(Enum):
     TP = 'Topology'
     PF = 'Power flow'
     PF3 = 'Power flow (unbalanced)'
+    Harmonics = 'Harmonics'
     SC = "Short Circuit"
     OPF = 'Optimal Power flow'
     CON = "Contingencies"
@@ -3045,6 +3343,7 @@ class DeviceType(Enum):
     HVDCLineDevice = 'HVDC Line'
     DCLineDevice = 'DC line'
     VscDevice = 'VSC'
+    LccDevice = 'LCC'
     BatteryDevice = 'Battery'
     LoadDevice = 'Load'
     CurrentInjectionDevice = 'Current injection'
@@ -3054,7 +3353,14 @@ class DeviceType(Enum):
     ShuntDevice = 'Shunt'
     ShuntLikeDevice = 'Shunt like devices'
     UpfcDevice = 'UPFC'  # unified power flow controller
+    StatcomDevice = 'STATCOM'  # static synchronous compensator
+    SvcDevice = 'SVC'  # static var compensator
+    SynchronousCompensatorDevice = 'Synchronous compensator'  # rotating synchronous condenser
+    TcscDevice = 'TCSC'  # thyristor-controlled series capacitor
+    SsscDevice = 'SSSC'  # static synchronous series compensator
+    IpfcDevice = 'IPFC'  # interline power flow controller
     ExternalGridDevice = 'External grid'
+    BoundaryEquivalentDevice = 'Boundary equivalent'
     LoadLikeDevice = 'Load like'
     BranchGroupDevice = 'Branch group'
     LambdaDevice = r"Loading from the base situation ($\lambda$)"
@@ -3075,6 +3381,7 @@ class DeviceType(Enum):
     IfMeasurementDevice = 'If Measurement'
     ItMeasurementDevice = 'It Measurement'
 
+    HarmonicSpectrumDevice = 'Harmonic spectrum'
     WireDevice = 'Wire'
     UndergroundCableTypeDevice = 'Underground cable'
     DcCableTypeDevice = 'DC cable type'
@@ -3089,6 +3396,7 @@ class DeviceType(Enum):
     SubstationDevice = 'Substation'
     AreaDevice = 'Area'
     ZoneDevice = 'Zone'
+    BiddingZoneDevice = 'Bidding zone'
     CountryDevice = 'Country'
     CommunityDevice = 'Community'
     RegionDevice = 'Region'
@@ -3100,6 +3408,8 @@ class DeviceType(Enum):
     Technology = 'Technology'
     TechnologyGroup = 'Technology Group'
     TechnologyCategory = 'Technology Category'
+    AncillaryServiceDevice = 'Ancillary service'
+    AncillaryServiceOfferDevice = 'Ancillary service offer'
     Owner = 'Owner'
 
     ContingencyDevice = 'Contingency'
@@ -3406,6 +3716,7 @@ class StudyResultsType(Enum):
     Types of simulation results
     """
     PowerFlow = 'PowerFlow'
+    Harmonics3phase = 'Harmonics3phase'
     PowerFlowTimeSeries = 'PowerFlowTimeSeries'
     OptimalPowerFlow = 'PowerFlow'
     OptimalPowerFlowTimeSeries = 'PowerFlowTimeSeries'
@@ -3957,6 +4268,50 @@ class ResultTypes(Enum):
     """
     ResultTypes
     """
+    HarmonicVoltageMagnitude = 'Harmonic voltage magnitude'
+    HarmonicVoltageAngle = 'Harmonic voltage angle'
+    HarmonicCurrentFromMagnitude = 'Harmonic branch current from'
+    HarmonicCurrentToMagnitude = 'Harmonic branch current to'
+    HarmonicCurrentFromAngle = 'Harmonic branch current angle from'
+    HarmonicCurrentToAngle = 'Harmonic branch current angle to'
+    HarmonicCurrentFromTHD = 'Harmonic branch current THD from'
+    HarmonicCurrentToTHD = 'Harmonic branch current THD to'
+    HarmonicVoltageTHD = 'Harmonic voltage THD'
+    HarmonicVoltageMagnitudeN = 'Harmonic voltage magnitude (N)'
+    HarmonicVoltageMagnitudeA = 'Harmonic voltage magnitude (A)'
+    HarmonicVoltageMagnitudeB = 'Harmonic voltage magnitude (B)'
+    HarmonicVoltageMagnitudeC = 'Harmonic voltage magnitude (C)'
+    HarmonicVoltageAngleN = 'Harmonic voltage angle (N)'
+    HarmonicVoltageAngleA = 'Harmonic voltage angle (A)'
+    HarmonicVoltageAngleB = 'Harmonic voltage angle (B)'
+    HarmonicVoltageAngleC = 'Harmonic voltage angle (C)'
+    HarmonicCurrentFromMagnitudeN = 'Harmonic branch current from (N)'
+    HarmonicCurrentFromMagnitudeA = 'Harmonic branch current from (A)'
+    HarmonicCurrentFromMagnitudeB = 'Harmonic branch current from (B)'
+    HarmonicCurrentFromMagnitudeC = 'Harmonic branch current from (C)'
+    HarmonicCurrentToMagnitudeN = 'Harmonic branch current to (N)'
+    HarmonicCurrentToMagnitudeA = 'Harmonic branch current to (A)'
+    HarmonicCurrentToMagnitudeB = 'Harmonic branch current to (B)'
+    HarmonicCurrentToMagnitudeC = 'Harmonic branch current to (C)'
+    HarmonicCurrentFromAngleN = 'Harmonic branch current angle from (N)'
+    HarmonicCurrentFromAngleA = 'Harmonic branch current angle from (A)'
+    HarmonicCurrentFromAngleB = 'Harmonic branch current angle from (B)'
+    HarmonicCurrentFromAngleC = 'Harmonic branch current angle from (C)'
+    HarmonicCurrentToAngleN = 'Harmonic branch current angle to (N)'
+    HarmonicCurrentToAngleA = 'Harmonic branch current angle to (A)'
+    HarmonicCurrentToAngleB = 'Harmonic branch current angle to (B)'
+    HarmonicCurrentToAngleC = 'Harmonic branch current angle to (C)'
+    HarmonicCurrentFromTHDN = 'Harmonic branch current THD from (N)'
+    HarmonicCurrentFromTHDA = 'Harmonic branch current THD from (A)'
+    HarmonicCurrentFromTHDB = 'Harmonic branch current THD from (B)'
+    HarmonicCurrentFromTHDC = 'Harmonic branch current THD from (C)'
+    HarmonicCurrentToTHDN = 'Harmonic branch current THD to (N)'
+    HarmonicCurrentToTHDA = 'Harmonic branch current THD to (A)'
+    HarmonicCurrentToTHDB = 'Harmonic branch current THD to (B)'
+    HarmonicCurrentToTHDC = 'Harmonic branch current THD to (C)'
+    HarmonicVoltageTHDA = 'Harmonic voltage THD (A)'
+    HarmonicVoltageTHDB = 'Harmonic voltage THD (B)'
+    HarmonicVoltageTHDC = 'Harmonic voltage THD (C)'
     # Power flow
     BusActivePower = 'P: Active power'
 
@@ -4071,6 +4426,17 @@ class ResultTypes(Enum):
     VscPdc = 'Vsc Pdc'
     VscVdc = 'Vsc Vdc'
     VscLoading = 'Vsc loading'
+    LccLosses = 'LCC losses'
+    LccPowerFromPositive = 'LCC power "from" positive pole'
+    LccPowerFromNegative = 'LCC power "from" negative pole'
+    LccPdc = 'LCC Pdc'
+    LccVdc = 'LCC Vdc'
+    LccPowerTo = 'LCC power "to"'
+    LccLoading = 'LCC loading'
+    LccFiringAngle = 'LCC firing angle'
+    LccOverlapAngle = 'LCC overlap angle'
+    LccExtinctionAngle = 'LCC extinction angle'
+    LccTransformerTap = 'LCC transformer tap'
 
     VscPowerTo = 'Vsc power "to"'
     VscPowerToA = 'Vsc power "to" A'
@@ -4156,6 +4522,10 @@ class ResultTypes(Enum):
     GenerationDelta = 'Generation deltas'
     GenerationDeltaSlacks = 'Generation delta slacks'
     InterAreaExchange = 'Inter-Area exchange'
+    InterSpatialGroupingExchange = 'Inter-Spatial grouping exchange'
+    AncillaryServiceAllocation = 'Ancillary service allocation'
+    AncillaryServicePrices = 'Ancillary service prices'
+    AncillaryServiceShortage = 'Ancillary service shortage'
     LossesPercentPerArea = 'Losses % per area'
     LossesPerArea = 'Losses per area'
     ActivePowerFlowPerArea = 'Active power flow per area'
@@ -4244,9 +4614,18 @@ class ResultTypes(Enum):
     SddpStageWaterValue = 'SDDP stage water value'
     SddpStageBatteryValue = 'SDDP stage battery value'
     SddpBidCurves = 'SDDP bid curves'
-    SddpScenarioFluidLevelFan = 'SDDP scenario fluid level fan (P10/P50/P90)'
-    SddpScenarioWaterValueFan = 'SDDP scenario water value fan (P10/P50/P90)'
-    SddpScenarioBatteryEnergyFan = 'SDDP scenario battery energy fan (P10/P50/P90)'
+    SddpScenarioFluidLevelP10 = 'SDDP scenario fluid level P10'
+    SddpScenarioFluidLevelP50 = 'SDDP scenario fluid level P50'
+    SddpScenarioFluidLevelP90 = 'SDDP scenario fluid level P90'
+    SddpScenarioFluidLevelMean = 'SDDP scenario fluid level Mean'
+    SddpScenarioWaterValueP10 = 'SDDP scenario water value P10'
+    SddpScenarioWaterValueP50 = 'SDDP scenario water value P50'
+    SddpScenarioWaterValueP90 = 'SDDP scenario water value P90'
+    SddpScenarioWaterValueMean = 'SDDP scenario water value Mean'
+    SddpScenarioBatteryEnergyP10 = 'SDDP scenario battery energy P10'
+    SddpScenarioBatteryEnergyP50 = 'SDDP scenario battery energy P50'
+    SddpScenarioBatteryEnergyP90 = 'SDDP scenario battery energy P90'
+    SddpScenarioBatteryEnergyMean = 'SDDP scenario battery energy Mean'
 
     # OPF plots
     OpfBalancePlot = "Balance plot"
@@ -4444,6 +4823,7 @@ class ResultTypes(Enum):
     BranchResults = 'Branch'
     HvdcResults = 'Hvdc'
     VscResults = 'Vsc'
+    LccResults = 'LCC'
     AreaResults = 'Area'
     ZoneResults = 'Zone'
     SubstationResults = 'Substation'
@@ -4531,6 +4911,7 @@ class SimulationTypes(Enum):
     TemplateDriver = 'Template'
     PowerFlow_run = 'Power flow'
     PowerFlow3ph_run = 'Power flow 3ph'
+    Harmonics3phase_run = 'Harmonics 3ph'
     PowerFlowTimeSeries3ph_run = 'Power flow time series 3ph'
     StateEstimation_run = 'State estimation'
     ShortCircuit_run = 'Short circuit'
@@ -5742,6 +6123,7 @@ class ParamPowerFlowReferenceType(Enum):
     transformer_winding1_rated_voltage_ll_kv = "transformer_winding1_rated_voltage_ll_kv"
     transformer_winding2_rated_voltage_ll_kv = "transformer_winding2_rated_voltage_ll_kv"
     transformer_connection_clock = "transformer_connection_clock"
+    transformer_clock_phase = "transformer_clock_phase"
     transformer_open_circuit_current_pct = "transformer_open_circuit_current_pct"
     transformer_open_circuit_loss_kw = "transformer_open_circuit_loss_kw"
     transformer_short_circuit_voltage_pct = "transformer_short_circuit_voltage_pct"
@@ -6809,6 +7191,7 @@ class BlockType(Enum):
     EXCITER_RMS = "EXCITER_RMS"
     LINE_RMS = "Line_RMS"
     LOAD_RMS = "Load_RMS"
+    CONSTANT_IMPEDANCE_LOAD_RMS = "Constant_impedance_load_RMS"
     GFL_VSC_RMS = "GFL_VSC_RMS"
     DC_PV_SOURCE_RMS = "DC_PV_SOURCE_RMS"
     PLL_TRANSFORM_RMS = "Pll_transform_rms"
@@ -6979,6 +7362,8 @@ class BlockType(Enum):
     MEASUREMENTS_CURRENT_FROM_DC = "MEASUREMENTS_CURRENT_FROM_DC"
     MEASUREMENTS_CURRENT_PARK = "MEASUREMENTS_CURRENT_PARK"
     INTERCONNECTION = "INTERCONNECTION"
+    INTERCONNECTION_IN = "INTERCONNECTION_IN"
+    INTERCONNECTION_OUT = "INTERCONNECTION_OUT"
     MEASUREMENTS_PLL = "MEASUREMENTS_PLL"
 
     def __str__(self) -> str:

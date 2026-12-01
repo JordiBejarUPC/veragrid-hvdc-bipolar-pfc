@@ -1,0 +1,21 @@
+{
+  "version": "8.1",
+  "release_url": "https://github.com/MATPOWER/matpower/releases/download/8.1/matpower8.1.zip",
+  "archive_sha256": "7f13b1441669a64e312d14a60e564cd91977ff1676ff77d25538e94ff313dd56",
+  "archive_bytes": 47268554,
+  "directory": ".venv/share/matpower8.1",
+  "activation_helper": "activate_matpower.m",
+  "runtime": "MATLAB R2025b Update 5",
+  "activation_scope": "Current MATLAB session only; no saved global path or OS environment changes",
+  "validation": {
+    "official_suite": "test_matpower(0, 1)",
+    "passed": 16604,
+    "skipped": 5606,
+    "total": 22210,
+    "suite_elapsed_seconds": 168.41,
+    "case9_dc_opf_success": true,
+    "case9_ac_opf_success": true,
+    "case9_dc_objective": 5216.026607747,
+    "case9_ac_objective": 5296.686523630
+  }
+}

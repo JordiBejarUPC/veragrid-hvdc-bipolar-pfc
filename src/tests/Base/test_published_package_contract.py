@@ -27,10 +27,12 @@ def test_published_package_release_checks() -> None:
     package_rule: tuple[str, tuple[str, ...]]
     package_name: str
     exceptions: tuple[str, ...]
+    lab_folder: str = "trunk"
+    lab_text: list[str] = list()
 
     # Keep the published code independent of development modules before building a release.
-    forbidden_text.append("from trunk")
-    forbidden_text.append("import trunk")
+    forbidden_text.append(f"from {lab_folder}")
+    forbidden_text.append(f"import {lab_folder}")
     forbidden_text.append("from tests")
     forbidden_text.append("from matplotlib")
     forbidden_text.append("import matplotlib")
@@ -41,6 +43,16 @@ def test_published_package_release_checks() -> None:
             directory=str(source_root / package_name),
             search_terms=forbidden_text,
         )
+
+    # Tests must run without the lab folder: they never import it or open files under it.
+    lab_text.append(f"from {lab_folder}")
+    lab_text.append(f"import {lab_folder}")
+    lab_text.append(f"'{lab_folder}/")
+    lab_text.append(f'"{lab_folder}/')
+    search_text_in_python_files(
+        directory=str(source_root / "tests"),
+        search_terms=lab_text,
+    )
 
     # Reuse the package builder's exact initializer checks and resource exclusions.
     for package_rule in package_rules:

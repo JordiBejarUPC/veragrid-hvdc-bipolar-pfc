@@ -9,6 +9,14 @@ test_dgs_additional_runtime.py (the bess_coupled_converter parametrization of
 test_other_native_models_do_not_hold_solved_control_signals); only the data path now points at this folder.
 Run explicitly, like the other tests of this folder.
 """
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import DgsRelationKind, DgsVariableCategory, build_dynamic_connection_map
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_rms_measurement_binding import build_current_alias_expressions
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import DgsGraphicalInitialization, DgsSlotSignalDirection, build_standalone_blkdef_block_from_parsed_block, extract_elmcomp_direct_instances, extract_root_slot_block_graphical_tree, internalize_initialized_dgs_slot_inputs, parse_dgs_block_definitions_from_circuit
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import DynamicModelImport, _DgsRmsMeasurementSpec, native_meter_output_aliases
+
+
 import math
 from pathlib import Path
 
@@ -16,17 +24,17 @@ import pytest
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_dynamic_connections import build_dynamic_connection_map, DgsVariableCategory, DgsRelationKind
-from VeraGridEngine.IO.dgs.dgs_to_blocks import DgsGraphicalInitialization
+
+
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
-from VeraGridEngine.IO.dgs.dgs_objects import StaImea, BlkSig
-from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import _build_current_alias_expressions, _native_meter_output_aliases
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport, _DgsRmsMeasurementSpec
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
 from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_rms
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
-from VeraGridEngine.IO.dgs.dgs_to_blocks import DgsSlotSignalDirection, extract_elmcomp_direct_instances, parse_dgs_block_definitions_from_circuit, build_standalone_blkdef_block_from_parsed_block, _internalize_initialized_dgs_slot_inputs, extract_root_slot_block_graphical_tree
+
 from VeraGridEngine.enumerations import VarPowerFlowReferenceType, DynamicSimulationMode, RmsPhysicalMeterKind
 from VeraGridEngine.basic_structures import Logger
 
@@ -51,7 +59,7 @@ def test_native_scalar_ordinals_normalize_semicolon_cell_without_losing_pins():
 def test_native_bess_phase_current_channels_follow_pin_ordinals_and_converter_sign():
     source = DgsCircuit()
     source.parse_dgs(str(DATA / 'bess_coupled_converter.dgs'))
-    channels = _native_meter_output_aliases(source, '951')
+    channels = native_meter_output_aliases(source, '951')
     assert channels == {'iar': 'ir_A', 'iai': 'ii_A', 'ibr': 'ir_B',
                         'ibi': 'ii_B', 'icr': 'ir_C', 'ici': 'ii_C'}
     circuit = MultiCircuit()
@@ -62,9 +70,9 @@ def test_native_bess_phase_current_channels_follow_pin_ordinals_and_converter_si
     reactive = circuit.var_factory.add_var('Qt')
     converter.rms_model.external_mapping.update({VarPowerFlowReferenceType.Pt: active,
                                                  VarPowerFlowReferenceType.Qt: reactive})
-    meter = StaImea()
+    meter = dgs_dev.StaImea()
     meter.i_mode = 0
-    expressions = _build_current_alias_expressions(
+    expressions = build_current_alias_expressions(
         meter, list(channels), bus, converter, 0, 100., output_channels=channels)
     values = {active.uid: .8, reactive.uid: .3,
               bus.rms_model.external_mapping[VarPowerFlowReferenceType.Vm].uid: 1.,
@@ -106,7 +114,7 @@ def test_native_setpoint_inc_is_held_only_when_no_live_wire_addresses_it(wired_p
                     supplied_by.update(relation.source_ids)
     source.blksigs = [wire for wire in source.blksigs if wire.ID not in supplied_by]
     if wired_port is not None:
-        wire = BlkSig()
+        wire = dgs_dev.BlkSig()
         wire.ID = 'BROKEN_SETPOINT_WIRE'
         wire.loc_name = 'Vref'
         wire.pnodfrom, wire.pnodto = 'producer', entry.slot_id
@@ -119,7 +127,7 @@ def test_native_setpoint_inc_is_held_only_when_no_live_wire_addresses_it(wired_p
         with pytest.raises(ValueError, match='missing source FID'):
             initialization.bindings.connection_map.get_graphical_nodes((root.ID,))
         return
-    _internalize_initialized_dgs_slot_inputs(block, parsed, entry, initialization)
+    internalize_initialized_dgs_slot_inputs(block, parsed, entry, initialization)
     assert (reference in block.event_dict) is held
     assert (reference in block.in_vars) is not held
     if held:

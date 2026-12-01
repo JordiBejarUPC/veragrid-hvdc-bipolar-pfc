@@ -1,14 +1,19 @@
 """Bounded DGS integral states must stop windup and release on input reversal."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import build_block_from_parsed, parse_dgs_block_definitions_from_circuit
+
+
 from pathlib import Path
 import numpy as np
 import pytest
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import BlkDef
-from VeraGridEngine.IO.dgs.dgs_to_blocks import _build_block_from_parsed, parse_dgs_block_definitions_from_circuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 
 
 def limited_definition(function='limstate', initial=0.):
-    definition = BlkDef()
+    definition = dgs_dev.BlkDef()
     definition.ID = 'bounded_integrator'
     definition.loc_name = 'bounded_integrator'
     definition.states = ['x']
@@ -36,7 +41,7 @@ def test_limited_integrator_hits_bound_and_releases_without_hidden_windup(functi
     host = grid.static_generators[0]
     parsed = limited_definition(function, initial)
     assert not parsed.unsupported_lines
-    block = _build_block_from_parsed(parsed, {}, {'drive': direction, 'lower': -.095, 'upper': .095})
+    block = build_block_from_parsed(parsed, {}, {'drive': direction, 'lower': -.095, 'upper': .095})
     host.rms_model.children.append(block)
     drive = next(v for v in block.event_dict if v.name.endswith('__drive'))
     group = RmsEventsGroup(name='integrator reversal')

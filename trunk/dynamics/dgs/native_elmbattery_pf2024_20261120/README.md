@@ -1,6 +1,6 @@
 # Native ElmBattery R/L exports
 
-Collected on 20 November 2026 from PowerFactory 2024 through VM100 job `1f79e88514e04c3495a7e5a59113d751` under Pablo's personal compute account. `export_matrix.py` ran on a dedicated copy of `VeraGrid DGS Fixtures bess 20261109` and a copied export definition. It restored the previously active project and study case. The job's `manifest.json` records native load-flow, RMS initialization, and export return codes. All four returned zero.
+Collected on 20 November 2026 from PowerFactory 2024 through VM100 job `1f79e88514e04c3495a7e5a59113d751`. `export_matrix.py` ran on a dedicated copy of `VeraGrid DGS Fixtures bess 20261109` and a copied export definition. It restored the previously active project and study case. The job's `manifest.json` records native load-flow, RMS initialization, and export return codes. All four returned zero.
 
 | Case | Ri (ohm) | Li (mH) |
 | --- | ---: | ---: |
@@ -29,7 +29,7 @@ parity; a full-controller VeraGrid simulation is still needed.
 
 ## VeraGrid initialization benchmark
 
-Run `src/tests/RMS/compare_native_battery_uset.py` as a module from `src` with the
+Run `trunk/native_options_pf2024/bess_validation/compare_native_battery_uset.py` as a module from the repository root with the
 repository virtual environment, then run `rms_reference/plot_comparison.py` to
 rebuild `rms_reference/powerfactory_vs_veragrid_uset_step.png`. These earlier
 battery DGS exports omit the converter's separate `Rdc`/`Ldc` fields, so VeraGrid

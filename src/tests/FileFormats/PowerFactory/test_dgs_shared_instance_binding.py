@@ -5,6 +5,12 @@
 """A DSL instance in slots of several composites is built once, in its owner, and read by the others."""
 from __future__ import annotations
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_shared_instance_binding import DgsSharedInstanceRole, bind_dgs_shared_instances, build_dgs_shared_instances
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import get_dgs_inputs_without_source
+
+
+
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -15,15 +21,11 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import DynamicSimulationMode
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import BlkSig, ElmComp, ElmDsl
-from VeraGridEngine.IO.dgs.dgs_shared_instance_binding import (
-    DgsSharedInstanceRole,
-    bind_dgs_shared_instances,
-    build_dgs_shared_instances,
-)
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import get_dgs_inputs_without_source
+
 from VeraGridEngine.Utils.Symbolic.block import Block
 
 HVDC: Path = Path(__file__).parents[2] / 'data' / 'grids' / 'DGS' / 'hvdc_vsc_v3_complete_static_dynamic.dgs'
@@ -40,7 +42,7 @@ def _shared_source(owner: str, cabled: Tuple[str, ...], out_of_service: Tuple[st
     source: DgsCircuit = DgsCircuit()
     name: str
     for name in ('first', 'second'):
-        composite: ElmComp = ElmComp()
+        composite: dgs_dev.ElmComp = dgs_dev.ElmComp()
         composite.ID = name
         composite.loc_name = name
         composite.outserv = 1 if name in out_of_service else 0
@@ -48,14 +50,14 @@ def _shared_source(owner: str, cabled: Tuple[str, ...], out_of_service: Tuple[st
         composite.pelm = ['shared']
         source.elmcomps.append(composite)
         if name in cabled:
-            cable: BlkSig = BlkSig()
+            cable: dgs_dev.BlkSig = dgs_dev.BlkSig()
             cable.ID = f'{name}_cable'
             cable.pnodfrom = f'{name}_source'
             cable.pnodto = f'{name}_slot'
             source.blksigs.append(cable)
         else:
             pass
-    element: ElmDsl = ElmDsl()
+    element: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
     element.ID = 'shared'
     element.loc_name = 'shared'
     element.fold_id = owner

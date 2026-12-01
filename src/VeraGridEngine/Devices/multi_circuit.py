@@ -17,6 +17,7 @@ from scipy.sparse import csc_matrix, lil_matrix
 
 from VeraGridEngine.Devices.assets import Assets
 from VeraGridEngine.Devices.Parents.editable_device import EditableDevice
+from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.Devices.Parents.dynamic_bus_parent import DynamicBusDevice
@@ -29,7 +30,7 @@ from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES, 
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Topology.topology import find_different_states
 from VeraGridEngine.enumerations import (DeviceType, ActionType, SubObjectType, ConverterControlType, ExternalGridMode,
-                                         BusGraphicType, VarPowerFlowReferenceType)
+                                         BusGraphicType, IslandReferencePolicy, VarPowerFlowReferenceType)
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic_io import compare_blocks
 
@@ -608,6 +609,32 @@ def _validate_vsc_emt_model_phases_present_in_static_object(logger: Logger,
             pass
 
 
+def copy_converter_common_data(source: BranchParent, target: BranchParent) -> None:
+    """Preserve shared operational properties when changing converter technology.
+
+    :param source: Existing line or converter.
+    :param target: Replacement converter.
+    :return: None.
+    """
+    target.design_rate = source.design_rate
+    target.contingency_factor = source.contingency_factor
+    target.protection_rating_factor = source.protection_rating_factor
+    target.contingency_enabled = source.contingency_enabled
+    target.monitor_loading = source.monitor_loading
+    target.mttf = source.mttf
+    target.mttr = source.mttr
+    target.Cost = source.Cost
+    target.capex = source.capex
+    target.opex = source.opex
+    target.build_status = source.build_status
+    target.color = source.color
+    target.active_prof = source.active_prof
+    target.rate_prof = source.rate_prof
+    target.contingency_factor_prof = source.contingency_factor_prof
+    target.protection_rating_factor_prof = source.protection_rating_factor_prof
+    target.Cost_prof = source.Cost_prof
+
+
 class MultiCircuit(Assets):
     """
     The concept of circuit should be easy enough to understand. It represents a set of
@@ -643,6 +670,7 @@ class MultiCircuit(Assets):
         'user_name',
         'Sbase',
         'fBase',
+        'island_reference_policy',
         'logger',
         'parent',
     )
@@ -681,9 +709,27 @@ class MultiCircuit(Assets):
 
         # Base frequency in Hz
         self.fBase: float = fbase
+        self.island_reference_policy: IslandReferencePolicy = IslandReferencePolicy.PromotePv
 
         # logger of events
         self.logger: Logger = Logger()
+
+    def get_declared_ac_reference_buses(self, t_idx: int | None, scn_idx: int) -> set[dev.Bus]:
+        """Get active AC buses with explicit angle references before any solver promotion.
+
+        :param t_idx: Profile time index, or None for the snapshot.
+        :param scn_idx: Scenario index used for bus and source state.
+        :return: Original buses with a slack flag or an active voltage-angle external grid.
+        """
+        active_ac_buses: set[dev.Bus] = set(bus for bus in self.buses
+                                       if not bus.is_dc and bus.get_active_at(t_idx, scn_idx=scn_idx))
+        references: set[dev.Bus] = set(bus for bus in active_ac_buses
+                                   if bus.get_is_slack_at(t=t_idx, scn_idx=scn_idx))
+        # An ideal voltage-angle external grid can anchor the bus without a bus slack flag.
+        references.update(source.bus for source in self.external_grids
+                          if source.bus in active_ac_buses and source.mode == ExternalGridMode.VD
+                          and source.get_active_at(t_idx, scn_idx=scn_idx))
+        return references
 
     def to_dict(self):
         """
@@ -698,6 +744,7 @@ class MultiCircuit(Assets):
             'Sbase': self.Sbase,
             'fBase': self.fBase,
             'idtag': self.idtag,
+            'island_reference_policy': self.island_reference_policy.value,
         }
 
     def parse(self, data: Dict[str, str | int | float]):
@@ -713,6 +760,10 @@ class MultiCircuit(Assets):
         self.Sbase = data.get("Sbase", self.Sbase)
         self.fBase = data.get("fBase", self.fBase)
         self.idtag = data.get("idtag", self.idtag)
+        # Files written before the policy was recorded retain legacy PV promotion.
+        self.island_reference_policy = IslandReferencePolicy(
+            data.get("island_reference_policy", IslandReferencePolicy.PromotePv.value)
+        )
 
     def __str__(self):
         return str(self.name)
@@ -805,96 +856,13 @@ class MultiCircuit(Assets):
         """
         Returns a deep (true) copy of this circuit.
         """
-        cpy = MultiCircuit(name=self.name, Sbase=self.Sbase, fbase=self.fBase, idtag=self.idtag)
+        # Copy the complete asset graph with one memo so shared references stay shared.
+        cpy: MultiCircuit = copy.deepcopy(self)
 
-        # TODO: make this list automatic
-        ppts = ['branch_groups',
-                'lines',
-                'dc_lines',
-                'transformers2w',
-                'hvdc_lines',
-                'vsc_devices',
-                'upfc_devices',
-                'switch_devices',
-                'transformers3w',
-                'windings',
-                'series_reactances',
-                'buses',
-                'loads',
-                'generators',
-                'external_grids',
-                'shunts',
-                'batteries',
-                'static_generators',
-                'current_injections',
-                'controllable_shunts',
-                # 'connectivity_nodes',
-                'bus_bars',
-                'overhead_line_types',
-                'wire_types',
-                'underground_cable_constructions',
-                'underground_cable_types',
-                'sequence_line_types',
-                'transformer_types',
-                'substations',
-                'voltage_levels',
-                'areas',
-                'zones',
-                'countries',
-                'communities',
-                'regions',
-                'municipalities',
-                'time_profile',
-                'contingencies',
-                'contingency_groups',
-                'short_circuit_event',
-                'investments',
-                'investments_groups',
-                'technologies',
-                'fuels',
-                'emission_gases',
-                # 'generators_technologies',
-                # 'generators_fuels',
-                # 'generators_emissions',
-                'fluid_nodes',
-                'fluid_paths',
-                'pi_measurements',
-                'qi_measurements',
-                'vm_measurements',
-                'pf_measurements',
-                'qf_measurements',
-                'if_measurements',
-                'modelling_authorities',
-                'diagrams',
-                'var_factory',
-                'manufacturer_native_models',
-                'rms_models',
-                'emt_models',
-                'fmu_templates',
-                'rms_events',
-                'emt_events',
-                'rms_events_groups',
-                'emt_events_groups',
-                ]
-
-        copy_memo = dict()
-        for pr in ppts:
-            if pr != 'diagrams':
-                setattr(cpy, pr, copy.deepcopy(getattr(self, pr), copy_memo))
-
-        cpy._scenarios = [scenario.copy() for scenario in self._scenarios]
-        cpy._overcurrent_relays = copy.deepcopy(self._overcurrent_relays, copy_memo)
-        cpy._fuses = copy.deepcopy(self._fuses, copy_memo)
-        cpy._reclosers = copy.deepcopy(self._reclosers, copy_memo)
-        cpy._protection_coordination_pairs = copy.deepcopy(self._protection_coordination_pairs, copy_memo)
-        cpy._protection_device_groups = copy.deepcopy(self._protection_device_groups, copy_memo)
-        cpy._protection_group_members = copy.deepcopy(self._protection_group_members, copy_memo)
-        cpy._protection_sequence_cases = copy.deepcopy(self._protection_sequence_cases, copy_memo)
-
+        # Rebind device and diagram references to the canonical copied assets.
         cpy.rebind_internal_device_references()
-
-        obj_dict = cpy.get_all_elements_dict_by_type(add_locations=True)
-        cpy.diagrams = dev.copy_diagrams(self.diagrams, obj_dict=obj_dict)
+        cpy.diagrams = dev.copy_diagrams(
+            self.diagrams, obj_dict=cpy.get_all_elements_dict_by_type(add_locations=True))
 
         return cpy
 
@@ -902,9 +870,7 @@ class MultiCircuit(Assets):
         """
         Rebind copied device-pointer properties to the canonical objects in this circuit.
 
-        ``MultiCircuit.copy()`` copies device lists independently for historical compatibility.
-        Any pointer crossing from one list to another must therefore be repaired by idtag after
-        all lists have been copied.
+        Resolve device pointers by idtag after copying or importing the complete circuit.
         """
         objects_by_idtag, _ = self.get_all_elements_dict()
 
@@ -1136,6 +1102,63 @@ class MultiCircuit(Assets):
 
         return vsc
 
+    def convert_line_to_lcc(self, line: dev.Line) -> dev.LCC | None:
+        """Replace an AC/DC line with an LCC using default bridge parameters.
+
+        :param line: Existing line with one AC and one DC terminal.
+        :return: New station, or None if the line cannot be replaced.
+        """
+        if line not in self.lines or self.get_element_deletion_blockers(line) or not line.convertible_to_vsc():
+            return None
+        else:
+            pass
+        station: dev.LCC = dev.LCC(bus_from=line.bus_from, bus_to=line.bus_to, name=line.name, code=line.code,
+                                    active=line.active, rate=line.rate)
+        copy_converter_common_data(line, station)
+        self.add_lcc(station)
+        self.delete_line(line)
+        return station
+
+    def convert_vsc_to_lcc(self, converter: dev.VSC) -> dev.LCC | None:
+        """Replace a VSC with an LCC while preserving its terminals and profiles.
+
+        :param converter: Existing VSC station.
+        :return: New LCC, or None if the VSC cannot be replaced.
+        """
+        if converter not in self.vsc_devices or self.get_element_deletion_blockers(converter):
+            return None
+        else:
+            pass
+        station: dev.LCC = dev.LCC(bus_from=converter.bus_from, bus_to=converter.bus_to,
+                                    bus_dc_n=converter.bus_dc_n, name=converter.name, code=converter.code,
+                                    active=converter.active, rate=converter.rate)
+        copy_converter_common_data(converter, station)
+        station.x = converter.x
+        station.y = converter.y
+        self.add_lcc(station)
+        self.delete_vsc_converter(converter)
+        return station
+
+    def convert_lcc_to_vsc(self, converter: dev.LCC) -> dev.VSC | None:
+        """Replace an LCC with a VSC while preserving its terminals and profiles.
+
+        :param converter: Existing LCC station.
+        :return: New VSC, or None if the LCC cannot be replaced.
+        """
+        if converter not in self.lcc_devices or self.get_element_deletion_blockers(converter):
+            return None
+        else:
+            pass
+        station: dev.VSC = dev.VSC(bus_from=converter.bus_from, bus_to=converter.bus_to,
+                                    bus_dc_n=converter.bus_dc_n, name=converter.name, code=converter.code,
+                                    active=converter.active, rate=converter.rate)
+        copy_converter_common_data(converter, station)
+        station.x = converter.x
+        station.y = converter.y
+        self.add_vsc(station)
+        self.delete_lcc_converter(converter)
+        return station
+
     def convert_line_to_upfc(self, line: dev.Line) -> dev.UPFC | None:
         """
         Convert a line to voltage source converter
@@ -1164,6 +1187,84 @@ class MultiCircuit(Assets):
         self.delete_line(line)
 
         return upfc
+
+    def convert_line_to_tcsc(self, line: dev.Line) -> dev.TCSC | None:
+        """
+        Convert a line to a TCSC branch device.
+
+        :param line: Line instance
+        :return: TCSC or None
+        """
+        if line not in self.lines or self.get_element_deletion_blockers(line):
+            return None
+        else:
+            pass
+        tcsc = dev.TCSC(
+            bus_from=line.bus_from,
+            bus_to=line.bus_to,
+            name="TCSC",
+            active=line.active,
+            rate=line.rate,
+            r=line.R,
+            x=line.X,
+        )
+        tcsc.active_prof = line.active_prof
+        tcsc.rate_prof = line.rate_prof
+        self.add_tcsc(tcsc)
+        self.delete_line(line)
+        return tcsc
+
+    def convert_line_to_sssc(self, line: dev.Line) -> dev.SSSC | None:
+        """
+        Convert a line to an SSSC branch device.
+
+        :param line: Line instance
+        :return: SSSC or None
+        """
+        if line not in self.lines or self.get_element_deletion_blockers(line):
+            return None
+        else:
+            pass
+        sssc = dev.SSSC(
+            bus_from=line.bus_from,
+            bus_to=line.bus_to,
+            name="SSSC",
+            active=line.active,
+            rate=line.rate,
+            r=line.R,
+            x=line.X,
+        )
+        sssc.active_prof = line.active_prof
+        sssc.rate_prof = line.rate_prof
+        self.add_sssc(sssc)
+        self.delete_line(line)
+        return sssc
+
+    def convert_line_to_ipfc(self, line: dev.Line) -> dev.IPFC | None:
+        """
+        Convert a line to an IPFC branch device.
+
+        :param line: Line instance
+        :return: IPFC or None
+        """
+        if line not in self.lines or self.get_element_deletion_blockers(line):
+            return None
+        else:
+            pass
+        ipfc = dev.IPFC(
+            bus_from=line.bus_from,
+            bus_to=line.bus_to,
+            name="IPFC",
+            active=line.active,
+            rate=line.rate,
+            r=line.R,
+            x=line.X,
+        )
+        ipfc.active_prof = line.active_prof
+        ipfc.rate_prof = line.rate_prof
+        self.add_ipfc(ipfc)
+        self.delete_line(line)
+        return ipfc
 
     def convert_line_to_series_reactance(self, line: dev.Line) -> dev.SeriesReactance | None:
         """
@@ -2302,30 +2403,30 @@ class MultiCircuit(Assets):
         :param selected_objects: Regions, Areas, country, etc...
         :return: Set of substations
         """
-        elm2se: Dict[ALL_DEV_TYPES, List[dev.Substation]] = dict()
+        elm2se: Dict[str, List[dev.Substation]] = dict()
 
         # Associate country, community, region and municipality to substation
         for se in self.substations:
             for elm in [se.country, se.community, se.region, se.municipality]:
                 if elm is not None:
                     if elm in elm2se:
-                        elm2se[elm].append(se)
+                        elm2se[elm.idtag].append(se)
                     else:
-                        elm2se[elm] = [se]
+                        elm2se[elm.idtag] = [se]
 
         # associate voltage levels to substations
         for vl in self.voltage_levels:
             if vl.substation is not None:
-                elm2se[vl] = [vl.substation]
+                elm2se[vl.idtag] = [vl.substation]
 
         # associate buses to substations
         for bus in self.buses:
             if bus.substation is not None:
-                elm2se[bus] = [bus.substation]
+                elm2se[bus.idtag] = [bus.substation]
 
-        substations = set()
+        substations: Set[dev.Substation] = set()
         for sel_obj in selected_objects:
-            se_list = elm2se.get(sel_obj, None)
+            se_list = elm2se.get(sel_obj.idtag, None)
             if se_list is not None:
                 for se in se_list:
                     substations.add(se)
@@ -2481,6 +2582,11 @@ class MultiCircuit(Assets):
                 if elm.bus is not None:
                     k = bus_dict[elm.bus]
                     val[k] += elm.P * elm.active if apply_active else elm.P
+
+        for elm in self.boundary_equivalents:
+            if elm.bus is not None:
+                k = bus_dict[elm.bus]
+                val[k] += elm.P * elm.active if apply_active else elm.P
 
         return val
 
@@ -3359,6 +3465,12 @@ class MultiCircuit(Assets):
         """
         Clean the technology associations to deleted technologies
         """
+        technology_groups_set = set(self.technology_groups)
+        for tech in self.technologies:
+            if tech.group is not None and tech.group not in technology_groups_set:
+                tech.group = None
+            else:
+                pass
 
         for elm_list in self.get_injection_devices_lists():
             for elm in elm_list:
@@ -3829,6 +3941,7 @@ class MultiCircuit(Assets):
                        DeviceType.CurrentInjectionDevice,
                        DeviceType.ControllableShuntDevice,
                        DeviceType.ExternalGridDevice,
+                       DeviceType.BoundaryEquivalentDevice,
                        DeviceType.StaticGeneratorDevice]:
 
             return {sel_obj.bus for sel_obj in elements}
@@ -3838,6 +3951,7 @@ class MultiCircuit(Assets):
                        DeviceType.Transformer2WDevice,
                        DeviceType.HVDCLineDevice,
                        DeviceType.VscDevice,
+                       DeviceType.LccDevice,
                        DeviceType.SeriesReactanceDevice,
                        DeviceType.UpfcDevice,
                        DeviceType.SwitchDevice]:

@@ -3,21 +3,23 @@
 Reports parsing, model assembly and diagnostics separately. Does not run a
 simulation or claim PowerFactory trajectory equivalence.
 """
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
 import argparse
 import json
 from pathlib import Path
 
 from compare_exports import read_rows_by_path
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmVsc, ElmGenstat
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DynamicSimulationMode
 
 
-def source_options(source: ElmVsc | ElmGenstat):
+def source_options(source: dgs_dev.ElmVsc | dgs_dev.ElmGenstat):
     """Read the declared source schema explicitly."""
-    if isinstance(source, ElmVsc):
+    if isinstance(source, dgs_dev.ElmVsc):
         return {'vsctype': source.vsctype, 'i_ctrl': source.i_ctrl, 'i_mod': source.i_mod,
                 'iVIsource': source.iVIsource, 'iVacMax': source.iVacMax,
                 'iZarmDCside': source.iZarmDCside, 'Cdc': source.Cdc,

@@ -4,14 +4,18 @@
 # SPDX-License-Identifier: MPL-2.0
 """PowerFactory BESS current-reference behavior with the controller disabled."""
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import ElmCompInstanceEntry
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_model_workflow import NativeDgsEquipmentKind, NativeDgsEquipmentPlan, native_vsc_holds_initial_modulation
+
+
+
 import pytest
 
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmVscmono
-from VeraGridEngine.IO.dgs.dgs_to_blocks import ElmCompInstanceEntry
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
-    NativeDgsEquipmentKind, NativeDgsEquipmentPlan, _native_vsc_holds_initial_modulation,
-)
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
 
 
 @pytest.mark.parametrize('selector,inputs,expected', [
@@ -23,13 +27,13 @@ from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
 ])
 def test_modulation_hold_requires_explicit_source_and_current_pair(selector, inputs, expected):
     circuit = DgsCircuit()
-    source = ElmVscmono()
+    source = dgs_dev.ElmVscmono()
     source.ID = 'converter'
     source.i_ctrl = selector
     circuit.elmvscmonos.append(source)
     entry = ElmCompInstanceEntry('slot', 'VSC', 'converter', 'VSC', 'ElmVscmono', 0,
                                 None, None, connected_inputs=inputs)
     plan = NativeDgsEquipmentPlan(NativeDgsEquipmentKind.MonopolarVsc, entry)
-    assert _native_vsc_holds_initial_modulation(plan, circuit) is expected
+    assert native_vsc_holds_initial_modulation(plan, circuit) is expected
     circuit.elmvscmonos.append(source)
-    assert not _native_vsc_holds_initial_modulation(plan, circuit)
+    assert not native_vsc_holds_initial_modulation(plan, circuit)

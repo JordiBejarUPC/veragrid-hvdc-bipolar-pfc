@@ -253,6 +253,7 @@ class ScenariosMain(ConfigurationMain):
             self.ui.activeScenarioLabel.setText(f"Current: {circuit.name}")
             self.reload_diagrams_for_active_scenario()
             self.update_date_dependent_combos()
+            self.update_time_series_scenario_combo_box()
             self.view_objects_data()
             self.update_available_results()
 
@@ -338,6 +339,7 @@ class ScenariosMain(ConfigurationMain):
                 self.ui.activeScenarioLabel.setText(f"Current: {self.multiverse.current_model.name}")
                 self.reload_diagrams_for_active_scenario()
                 self.update_date_dependent_combos()
+                self.update_time_series_scenario_combo_box()
                 self.view_objects_data()
                 self.update_available_results()
                 self.show_info_toast(f"Scenario '{circuit.name}' removed")
@@ -393,6 +395,7 @@ class ScenariosMain(ConfigurationMain):
         self.ui.activeScenarioLabel.setText(f"Current: {merged_circuit.name}")
         self.reload_diagrams_for_active_scenario()
         self.update_date_dependent_combos()
+        self.update_time_series_scenario_combo_box()
         self.view_objects_data()
         self.update_available_results()
         parent_index = self.scenario_tree_model.index_for_node(self.multiverse.current_node)
@@ -482,7 +485,7 @@ class ScenariosMain(ConfigurationMain):
             self.show_warning_toast(f"'{node.circuit.name}' is already the active scenario")
             return
 
-        if self.session.is_anything_running() or self.any_thread_running():
+        if self.session.is_anything_running() or self.any_thread_running() or self.is_ai_turn_running():
             self.show_warning_toast(self.tr("Wait until the running operations finish before changing scenario."))
             return
         else:
@@ -503,6 +506,7 @@ class ScenariosMain(ConfigurationMain):
 
         # Update other UI elements that depend on the circuit
         self.update_date_dependent_combos()
+        self.update_time_series_scenario_combo_box()
         self.view_objects_data()
         self.update_available_results()
 

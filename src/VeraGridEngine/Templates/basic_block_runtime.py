@@ -1077,7 +1077,7 @@ def _build_segment_expression(
     return slope_expr * yi_var + intercept_expr
 
 
-def _build_clipped_lookup_expression(yi_var: Var, x_vars: Sequence[Var], y_vars: Sequence[Var]) -> Expr:
+def build_clipped_lookup_expression(yi_var: Var, x_vars: Sequence[Var], y_vars: Sequence[Var]) -> Expr:
     """
     Build the clipped lookup expression for one strictly increasing table.
 
@@ -1351,7 +1351,7 @@ def build_lookup_array_linear_runtime_template(
 
     # Retain the boundary rule as an ordinary mode parameter so reopening
     # General Options can recover it after a save/load round trip.
-    clipped_lookup_expr = _build_clipped_lookup_expression(yi_var=yi_var, x_vars=x_vars, y_vars=y_vars)
+    clipped_lookup_expr = build_clipped_lookup_expression(yi_var=yi_var, x_vars=x_vars, y_vars=y_vars)
     extrapolated_lookup_expr = _build_unclipped_lookup_expression(yi_var=yi_var, x_vars=x_vars, y_vars=y_vars)
     clip_mode_var = vf.add_var("lookup_clip_" + template_name)
     lookup_expr = (
@@ -1470,7 +1470,7 @@ def build_lookup_array_linear_variable_runtime_template(
 
     # Store the boundary choice in the symbolic model so General Options can
     # reconstruct it after persistence without relying on Python-only state.
-    clipped_lookup_expression: Expr = _build_clipped_lookup_expression(
+    clipped_lookup_expression: Expr = build_clipped_lookup_expression(
         yi_var=lookup_input,
         x_vars=x_variables,
         y_vars=y_variables,
@@ -1591,7 +1591,7 @@ def build_inverse_lookup_array_linear_runtime_template(
         template.block.event_dict[parameter_var] = vf.add_const(float(normalized_y_points[point_index]), name="arr_y" + str(point_index + 1))
         y_vars.append(parameter_var)
 
-    lookup_expr = _build_clipped_lookup_expression(yi_var=yi_var, x_vars=y_vars, y_vars=x_vars)
+    lookup_expr = build_clipped_lookup_expression(yi_var=yi_var, x_vars=y_vars, y_vars=x_vars)
     template.block = Block(
         algebraic_vars=list([yo_var]),
         algebraic_eqs=list([yo_var - lookup_expr]),

@@ -9,12 +9,15 @@ import numpy as np
 import cv2
 
 from PySide6 import QtCore
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QIcon, QImage
-from PySide6.QtWidgets import (QListView, QTableView, QVBoxLayout, QHBoxLayout, QFrame, QSplitter, QAbstractItemView,
-                               QGraphicsItem, QToolBox, QComboBox, QDialog, QLabel, QGraphicsView, QMenu)
+from PySide6.QtCore import Qt, QSize
+from PySide6.QtGui import QFont, QIcon, QImage
+from PySide6.QtWidgets import (QListView, QTreeView, QTableView, QVBoxLayout, QFrame, QSplitter, QAbstractItemView,
+                               QGraphicsItem, QToolBox, QComboBox, QDialog, QLabel, QGraphicsView, QMenu,
+                               QSlider, QPushButton, QWidget, QStyledItemDelegate, QStyleOptionViewItem,
+                               QStyleOptionComboBox, QStyle)
 
 from VeraGrid.Gui.Diagrams.generic_graphics import GenericDiagramWidget
+from VeraGrid.Gui.Diagrams.diagram_colouring import DiagramColouring
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Branches.line import Line
@@ -31,10 +34,12 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DeviceType, SimulationTypes, ResultTypes, PrpCat
 import VeraGridEngine.Devices.Diagrams.palettes as palettes
 
+from VeraGrid.Gui.Diagrams.MapWidget.ui_grid_map_widget import Ui_GridMapWidget
+from VeraGrid.Gui.Diagrams.SchematicWidget.ui_schematic_widget import Ui_SchematicWidget
 from VeraGrid.Gui.Diagrams.graphics_manager import GraphicsManager, ALL_GRAPHICS
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.injections_template_graphics import InjectionNexusPathItem
 from VeraGrid.Gui.DeviceEditors.device_editor_factory import build_device_editor_dialog
-from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
+from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely, is_dialog_available
 from VeraGrid.Gui.general_dialogues import DeleteDialogue
 from VeraGrid.Gui.messages import yes_no_question, info_msg, warning_msg
 from VeraGrid.Gui.object_model import ObjectsModel
@@ -144,11 +149,34 @@ def qimage_to_cv(qimage: QImage, logger: Logger, force_disk=False) -> np.ndarray
                 return opencv_image
 
 
-class BaseDiagramWidget(QSplitter):
+class ResultsIconDelegate(QStyledItemDelegate):
+    """Hide the current label while leaving popup entries unchanged."""
+
+    __slots__ = ()
+
+    def initStyleOption(self, option: QStyleOptionViewItem, index: QtCore.QModelIndex) -> None:
+        """Prepare the selected icon or a complete dropdown entry.
+
+        :param option: Drawing options identifying the combo or popup.
+        :param index: Selected model item.
+        :return: None.
+        """
+        QStyledItemDelegate.initStyleOption(self, option, index)
+        # Only the closed combo uses itself as the delegate's drawing widget.
+        if option.widget is self.parent():
+            option.text = ''
+        else:
+            pass
+
+
+class BaseDiagramWidget(QSplitter, DiagramColouring):
     """
     Common diagram widget to host common functions
     for the schematic and the map
     """
+
+    study_changed = QtCore.Signal(object)
+    colour_requested = QtCore.Signal()
 
     LIBRARY_TRANSLATION_CONTEXT: str = "BlockEditorWindow"
     PROPERTIES_TRANSLATION_CONTEXT: str = "TemplateDeviceEditorDialog"
@@ -157,39 +185,41 @@ class BaseDiagramWidget(QSplitter):
                  gui: VeraGridMainGUI | DiagramsMain,
                  diagram: Union[SchematicDiagram, MapDiagram],
                  library_model: Union[MapLibraryModel, SchematicLibraryModel],
-                 time_index: Union[None, int] = None):
+                 time_index: Union[None, int] = None,
+                 ui: Ui_GridMapWidget | Ui_SchematicWidget | None = None):
         """
         Constructor
         :param gui:
         :param diagram:
         :param library_model:
+        :param ui: Designer-generated view for this diagram type.
         :param time_index:
         """
         QSplitter.__init__(self)
+        if ui is None:
+            ui = Ui_GridMapWidget() if isinstance(diagram, MapDiagram) else Ui_SchematicWidget()
+        else:
+            pass
+        self.ui: Ui_GridMapWidget | Ui_SchematicWidget = ui
+        self.ui.setupUi(self)
 
         self.gui = gui
 
         # --------------------------------------------------------------------------------------------------------------
         # Widget creation
         # --------------------------------------------------------------------------------------------------------------
-        # Widget layout and child widgets:
-        self.horizontal_layout = QHBoxLayout(self)
-
-        # Table to display object's properties
-        self.object_editor_table = QTableView(self)
+        # The Designer view owns the shared library and property controls.
+        self.object_editor_table: QTableView = self.ui.object_editor_table
         self.object_editor_table.setContextMenuPolicy(QtCore.Qt.ContextMenuPolicy.CustomContextMenu)
         self.object_editor_table.customContextMenuRequested.connect(self.show_object_editor_table_context_menu)
-        # change_font_size(self.object_editor_table, 9)
-        # change_font_size(self.object_editor_table.verticalHeader(), 9)
-        # change_font_size(self.object_editor_table.horizontalHeader(), 9)
-
-        self.filter_combo = QComboBox()
+        self.filter_combo: QComboBox = self.ui.filter_combo
         prop_filter_mdl = gf.ComboModel(
             icon_enum_values=[
                 (PrpCat.All,":/Icons/icons/edit.png"),
                 (PrpCat.TP,":/Icons/icons/automatic_layout.png"),
                 (PrpCat.PF,":/Icons/icons/pf.png"),
                 (PrpCat.PF3,":/Icons/icons/pf3.png"),
+                (PrpCat.Harmonics,":/Icons/icons/harmonics_3ph.png"),
                 (PrpCat.SC,":/Icons/icons/short_circuit.png"),
                 (PrpCat.OPF,":/Icons/icons/dcopf.png"),
                 (PrpCat.CON,":/Icons/icons/otdf.png"),
@@ -203,52 +233,29 @@ class BaseDiagramWidget(QSplitter):
         )
         self.filter_combo.setModel(prop_filter_mdl)
 
-        # Actual libraryView object
-        self.library_view = QListView(self)
-        self.library_view.setViewMode(self.library_view.ViewMode.ListMode)
-        # Palette entries create new devices, so a drag must copy them to a diagram rather than move palette rows.
+        self.library_view: Union[QListView, QTreeView] = self.ui.library_view
+        if isinstance(self.library_view, QListView):
+            self.library_view.setViewMode(self.library_view.ViewMode.ListMode)
+        elif isinstance(self.library_view, QTreeView):
+            self.library_view.setHeaderHidden(True)
+            self.library_view.setDragEnabled(True)
+        else:
+            pass
         self.library_view.setDragDropMode(QAbstractItemView.DragDropMode.DragOnly)
         self.library_view.setDefaultDropAction(Qt.DropAction.CopyAction)
-        # change_font_size(self.library_view, 9)
-
-        # library model
         self.library_model = library_model
         self.library_view.setModel(self.library_model)
-
-        # create library frame
-        self.frame1 = QFrame()
-        self.frame1_layout = QVBoxLayout()
-        self.frame1_layout.setContentsMargins(0, 0, 0, 0)
-
-        self.frame1_layout.addWidget(self.library_view)
-        self.frame1.setLayout(self.frame1_layout)
-
-        # create properties frame
-        self.frame2 = QFrame()
-        self.frame2_layout = QVBoxLayout()
-        self.frame2_layout.setContentsMargins(0, 0, 0, 0)
-
-        self.frame2.setLayout(self.frame2_layout)
-        self.frame2_layout.addWidget(self.filter_combo)
-        self.frame2_layout.addWidget(self.object_editor_table)
-
-        # Add the library and properties views as toolbox pages.
-        self.left_panel_toolbox: QToolBox = QToolBox(self)
-        self.left_panel_toolbox.addItem(
-            self.frame1,
-            QIcon(":/Icons/icons/Catalogue.png"),
-            self._translate_library_label(),
-        )
-        self.left_panel_toolbox.addItem(
-            self.frame2,
-            QIcon(":/Icons/icons/data.png"),
-            self._translate_properties_label(),
-        )
-        self.addWidget(self.left_panel_toolbox)
-        # self.addWidget(self.editor_graphics_view)
-
-        # self.setStretchFactor(0, 0)
-        # self.setStretchFactor(1, 2000)
+        if isinstance(self.library_view, QTreeView):
+            self.library_view.expandAll()
+        else:
+            pass
+        self.frame1 = self.ui.frame1
+        self.frame1_layout: QVBoxLayout = self.ui.frame1_layout
+        self.frame2 = self.ui.frame2
+        self.frame2_layout: QVBoxLayout = self.ui.frame2_layout
+        self.left_panel_toolbox: QToolBox = self.ui.left_panel_toolbox
+        self.left_panel_toolbox.setItemText(0, self._translate_library_label())
+        self.left_panel_toolbox.setItemText(1, self._translate_properties_label())
 
         self.api_object: ALL_DEV_TYPES | None = None
         # --------------------------------------------------------------------------------------------------------------
@@ -265,6 +272,35 @@ class BaseDiagramWidget(QSplitter):
         # current time index from the GUI (None or 0, 1, 2, ..., n-1)
         self._time_index: Union[None, int] = time_index
 
+        # The same results controls are laid out in each editable diagram form.
+        self.time_frame: QFrame = self.ui.time_frame
+        self.results_combo: QComboBox = self.ui.results_combo
+        self.results_combo.setItemDelegate(ResultsIconDelegate(self.results_combo))
+        self.results_combo.setLabelDrawingMode(QComboBox.LabelDrawingMode.UseDelegate)
+        self.results_combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        combo_option: QStyleOptionComboBox = QStyleOptionComboBox()
+        self.results_combo.initStyleOption(combo_option)
+        icon_size: QSize = self.results_combo.iconSize()
+        combo_size: QSize = self.results_combo.style().sizeFromContents(
+            QStyle.ContentsType.CT_ComboBox, combo_option, QSize(icon_size.width() + 8, icon_size.height()),
+            self.results_combo)
+        self.results_combo.setFixedWidth(combo_size.width())
+        if isinstance(self.gui, QWidget):
+            results_font: QFont = self.gui.font()
+        else:
+            results_font = self.results_combo.font()
+        results_font.setPointSizeF(max(1.0, results_font.pointSizeF() - 2.0))
+        self.results_combo.setFont(results_font)
+        self.colour_button: QPushButton = self.ui.colour_button
+        self.time_label: QLabel = self.ui.time_label
+        self.time_slider: QSlider = self.ui.time_slider
+        last_time: int = self.gui.circuit.get_time_number() - 1 if self.gui.circuit.has_time_series else -1
+        self.time_slider.setRange(-1, last_time)
+        self.time_slider.setValue(time_index if time_index is not None else -1)
+        self.results_combo.currentIndexChanged.connect(self._study_selection_changed)
+        self.colour_button.clicked.connect(self._request_colour)
+        self.time_slider.valueChanged.connect(self._time_slider_changed)
+
         # logger
         self.logger: Logger = Logger()
 
@@ -278,6 +314,40 @@ class BaseDiagramWidget(QSplitter):
         self._video_time_label_position: QtCore.Qt.AlignmentFlag = QtCore.Qt.AlignmentFlag.AlignBottom | QtCore.Qt.AlignmentFlag.AlignRight
         self._picture_settings_window: PictureSettingsWindow | None = None
         self._video_settings_window: VideoSettingsWindow | None = None
+        self._time_slider_changed(self.time_slider.value())
+
+    def _study_selection_changed(self, index: int) -> None:
+        """Notify the owner that this diagram selected a study.
+
+        :param index: Selected combo index.
+        :return: None.
+        """
+        self.study_changed.emit(self)
+
+    def _request_colour(self) -> None:
+        """Request colouring of this diagram.
+
+        :return: None.
+        """
+        self.colour_requested.emit()
+
+    def _time_slider_changed(self, index: int, recolour: bool = True) -> None:
+        """Apply this diagram's selected time and update its label.
+
+        :param index: Time index, or -1 for snapshot.
+        :param recolour: Whether to request a redraw.
+        :return: None.
+        """
+        if index >= 0 and self.gui.circuit.time_profile is not None and index < len(self.gui.circuit.time_profile):
+            self.time_label.setText(f"[{index}] {self.gui.circuit.time_profile[index]}")
+            self.set_time_index(index)
+        else:
+            self.time_label.setText(f"Snapshot [{self.gui.circuit.get_snapshot_time_str()}]")
+            self.set_time_index(None)
+        if recolour:
+            self.colour_requested.emit()
+        else:
+            pass
 
     def register_video_time_label_canvas(self, view: QGraphicsView) -> None:
         """
@@ -809,7 +879,7 @@ class BaseDiagramWidget(QSplitter):
 
         :return: None.
         """
-        if self._picture_settings_window is None:
+        if not is_dialog_available(self._picture_settings_window):
             self._picture_settings_window = PictureSettingsWindow(editor=self)
         else:
             pass
@@ -822,7 +892,7 @@ class BaseDiagramWidget(QSplitter):
 
         :return: None.
         """
-        if self._video_settings_window is None:
+        if not is_dialog_available(self._video_settings_window):
             self._video_settings_window = VideoSettingsWindow(editor=self)
         else:
             pass
@@ -835,7 +905,7 @@ class BaseDiagramWidget(QSplitter):
 
         :return: Diagram-owned video-export settings window.
         """
-        if self._video_settings_window is None:
+        if not is_dialog_available(self._video_settings_window):
             self._video_settings_window = VideoSettingsWindow(editor=self)
         else:
             pass
@@ -1236,7 +1306,8 @@ class BaseDiagramWidget(QSplitter):
                        min_bus_width=20,
                        max_bus_width=20,
                        cmap: palettes.Colormaps = None,
-                       is_three_phase: bool = False):
+                       is_three_phase: bool = False,
+                       vsc_Pfn: Vec | None = None):
         """
 
         :param Sbus:

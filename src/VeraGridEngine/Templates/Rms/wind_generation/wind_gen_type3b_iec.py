@@ -11,7 +11,7 @@ from typing import Sequence
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.template_catalogue import (
-    _build_clipped_lookup_expression,
+    build_clipped_lookup_expression,
 )
 from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
 from VeraGridEngine.Utils.procedural_logic import reset
@@ -165,7 +165,7 @@ def build_wind_gen_type3b_i_e_c_template(
             lookup_outputs.append(model.parameter(
                 f'WindGenType3bIEC.tcwdu_output_{point_index}', curve_outputs[point_index],
             ))
-        crowbar_duration = _build_clipped_lookup_expression(
+        crowbar_duration = build_clipped_lookup_expression(
             voltage_change, lookup_inputs, lookup_outputs,
         )
         crowbar_expiry: Var = vfactory.add_var(name=f'CrowbarExpiryTime_{template_name}')

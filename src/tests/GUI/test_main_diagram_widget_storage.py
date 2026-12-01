@@ -54,6 +54,15 @@ def test_create_circuit_stored_diagrams_keeps_only_widgets(tmp_path: Path) -> No
     _run_gui_scenario(tmp_path=tmp_path, scenario="create_stored_diagrams")
 
 
+def test_diagram_time_and_study_controls_are_independent(tmp_path: Path) -> None:
+    """Verify schematic and map controls retain separate selections.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="independent_diagram_controls")
+
+
 def test_remove_diagram_deletes_selected_non_active_stored_diagram(tmp_path: Path) -> None:
     """
     Verify removing a selected non-active stored diagram updates both the widget list and the circuit.
@@ -73,3 +82,75 @@ def test_activate_scenario_does_not_create_schematic_when_scenario_has_no_diagra
     Verify activating a scenario with no stored diagrams leaves the GUI diagram-free.
     """
     _run_gui_scenario(tmp_path=tmp_path, scenario="activate_scenario_without_diagrams")
+
+
+def test_map_sources_survive_project_replacement(tmp_path: Path) -> None:
+    """New projects keep the shared map tile workers alive.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="map_sources_survive_project_replacement")
+
+
+def test_toolbar_selection_stays_with_original_diagram(tmp_path: Path) -> None:
+    """A diagram switch during selection cannot retarget the toolbar action.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="toolbar_selects_original_diagram")
+
+
+def test_map_toolbar_stays_with_original_diagram(tmp_path: Path) -> None:
+    """Map toolbar actions target their own map and persist label visibility.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="map_toolbar")
+
+
+def test_designer_preserves_diagram_toolbar_actions(tmp_path: Path) -> None:
+    """Save both forms through Qt and retain their toolbar action declarations.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="designer_action_roundtrip")
+
+
+def test_imported_power_lines_draw_on_map(tmp_path: Path) -> None:
+    """Render imported line waypoints in the real map editor.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="imported_power_map")
+
+
+def test_merge_substations_requests_missing_voltages(tmp_path: Path) -> None:
+    """A cancelled merge leaves voltages untouched; an accepted one repairs them.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="merge_zero_voltage")
+
+
+def test_map_colours_substations_and_lines_by_voltage(tmp_path: Path) -> None:
+    """Use the map actions to colour known AC, DC and station voltages.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="map_voltage_colouring")
+
+
+def test_map_connects_islands_and_displays_repair_log(tmp_path: Path) -> None:
+    """Connect mapped islands and display the resulting repair log.
+
+    :param tmp_path: Temporary workspace for the GUI subprocess.
+    :return: None.
+    """
+    _run_gui_scenario(tmp_path=tmp_path, scenario="connect_islands")

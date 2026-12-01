@@ -250,7 +250,7 @@ class Generator(InjectionParent):
             units='p.u.',
             tpe=float,
             definition='Total positive sequence resistance.',
-            cat=[PrpCat.SC],
+            cat=[PrpCat.SC, PrpCat.Harmonics],
             dyn_ref=ParamPowerFlowReferenceType.R1,
         ),
         GCProp(
@@ -258,7 +258,7 @@ class Generator(InjectionParent):
             units='p.u.',
             tpe=float,
             definition='Total positive sequence reactance.',
-            cat=[PrpCat.SC],
+            cat=[PrpCat.SC, PrpCat.Harmonics],
             dyn_ref=ParamPowerFlowReferenceType.X1,
         ),
         GCProp(
@@ -266,7 +266,7 @@ class Generator(InjectionParent):
             units='p.u.',
             tpe=float,
             definition='Total zero sequence resistance on system base; used in U1 power flow for a grounded connection.',
-            cat=[PrpCat.SC, PrpCat.PF],
+            cat=[PrpCat.SC, PrpCat.PF, PrpCat.Harmonics],
             dyn_ref=ParamPowerFlowReferenceType.generator_r0_pu,
         ),
         GCProp(
@@ -274,7 +274,7 @@ class Generator(InjectionParent):
             units='p.u.',
             tpe=float,
             definition='Total zero sequence reactance on system base; used in U1 power flow for a grounded connection.',
-            cat=[PrpCat.SC, PrpCat.PF],
+            cat=[PrpCat.SC, PrpCat.PF, PrpCat.Harmonics],
             dyn_ref=ParamPowerFlowReferenceType.X0,
         ),
         GCProp(
@@ -282,7 +282,7 @@ class Generator(InjectionParent):
             units='p.u.',
             tpe=float,
             definition='Total negative sequence resistance on system base; used automatically in U1 power flow.',
-            cat=[PrpCat.SC, PrpCat.PF],
+            cat=[PrpCat.SC, PrpCat.PF, PrpCat.Harmonics],
             dyn_ref=ParamPowerFlowReferenceType.generator_r2_pu,
         ),
         GCProp(
@@ -290,7 +290,7 @@ class Generator(InjectionParent):
             units='p.u.',
             tpe=float,
             definition='Total negative sequence reactance on system base; used automatically in U1 power flow.',
-            cat=[PrpCat.SC, PrpCat.PF],
+            cat=[PrpCat.SC, PrpCat.PF, PrpCat.Harmonics],
             dyn_ref=ParamPowerFlowReferenceType.generator_x2_pu,
         ),
         GCProp(

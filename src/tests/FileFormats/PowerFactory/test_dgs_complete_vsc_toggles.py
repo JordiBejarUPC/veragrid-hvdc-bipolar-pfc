@@ -1,15 +1,19 @@
 """Complete native VSC exports distinguish connected commands from menu toggles."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import get_unsupported_dgs_vsc_options, native_vsc_connected_input_names
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 import hashlib
 import json
 from pathlib import Path
 
 import pytest
 
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
-    _native_vsc_connected_input_names, get_unsupported_dgs_vsc_options,
-)
+
 from VeraGridEngine.Utils.Symbolic.symbolic import Const
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DynamicSimulationMode
@@ -58,13 +62,13 @@ def test_native_controller_toggle_is_selected_from_actual_wires():
     source.parse_dgs(str(DATA / 'vsc_current_controller.dgs'))
     root = next(root for root in source.elmcomps if root.loc_name == 'Onshore Controller')
     converter = next(device for device in source.elmvscs if device.loc_name == 'Conv_Onshore')
-    assert _native_vsc_connected_input_names(source, root, converter.ID) == {'cosref', 'sinref', 'Pmd', 'Pmq'}
+    assert native_vsc_connected_input_names(source, root, converter.ID) == {'cosref', 'sinref', 'Pmd', 'Pmq'}
     # An unresolved source cannot establish an implemented modulation contract.
     for cable in source.blksigs:
         if cable.fold_id == root.typ_id and cable.loc_name == 'Pmq':
             cable.pnodfrom = 'missing'
     assert get_unsupported_dgs_vsc_options(
-        converter, _native_vsc_connected_input_names(source, root, converter.ID))
+        converter, native_vsc_connected_input_names(source, root, converter.ID))
 
 
 @pytest.mark.parametrize('filename,default_bias', [('vsc_baseline.dgs', True),

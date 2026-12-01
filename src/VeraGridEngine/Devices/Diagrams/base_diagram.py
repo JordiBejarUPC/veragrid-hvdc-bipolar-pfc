@@ -363,6 +363,8 @@ class PointsGroup:
                                                         longitude=location['longitude'],
                                                         altitude=location['altitude'],
                                                         draw_labels=location.get('draw_labels', True),
+                                                        label_offset_x=location.get('label_offset_x', 0.0),
+                                                        label_offset_y=location.get('label_offset_y', 0.0),
                                                         api_object=api_object)
 
 
@@ -826,6 +828,7 @@ class BaseDiagram:
         for dev_type in [DeviceType.LineDevice,
                          DeviceType.Transformer2WDevice,
                          DeviceType.WindingDevice,
+                         DeviceType.SeriesReactanceDevice,
                          DeviceType.UpfcDevice]:
 
             groups = self.data.get(dev_type.value, None)
@@ -862,8 +865,8 @@ class BaseDiagram:
             if groups:
                 for i, (idtag, location) in enumerate(groups.locations.items()):
                     branch = location.api_object
-                    f = graph_node_dictionary.get(branch.bus_from.idtag, None)
-                    t = graph_node_dictionary.get(branch.bus_to.idtag, None)
+                    f = graph_node_dictionary.get(branch.bus_from.idtag, None) if branch is not None and branch.bus_from is not None else None
+                    t = graph_node_dictionary.get(branch.bus_to.idtag, None) if branch is not None and branch.bus_to is not None else None
 
                     if f is not None and t is not None:
                         add_branch_layout_edge(graph=graph,
@@ -880,8 +883,8 @@ class BaseDiagram:
             if groups:
                 for i, (idtag, location) in enumerate(groups.locations.items()):
                     branch = location.api_object
-                    f = graph_node_dictionary.get(branch.bus_from.idtag, None)
-                    t = graph_node_dictionary.get(branch.bus_to.idtag, None)
+                    f = graph_node_dictionary.get(branch.bus_from.idtag, None) if branch is not None and branch.bus_from is not None else None
+                    t = graph_node_dictionary.get(branch.bus_to.idtag, None) if branch is not None and branch.bus_to is not None else None
 
                     if f is not None and t is not None:
                         add_branch_layout_edge(graph=graph,
@@ -891,15 +894,15 @@ class BaseDiagram:
                                                dev_tpe=dev_type,
                                                raw_impedance=max(branch.get_weight(), 0.01))
 
-        for dev_type in [DeviceType.VscDevice]:
+        for dev_type in (DeviceType.VscDevice, DeviceType.LccDevice):
 
             groups = self.data.get(dev_type.value, None)
 
             if groups:
                 for i, (idtag, location) in enumerate(groups.locations.items()):
                     branch = location.api_object
-                    f = graph_node_dictionary.get(branch.bus_from.idtag, None)
-                    t = graph_node_dictionary.get(branch.bus_to.idtag, None)
+                    f = graph_node_dictionary.get(branch.bus_from.idtag, None) if branch is not None and branch.bus_from is not None else None
+                    t = graph_node_dictionary.get(branch.bus_to.idtag, None) if branch is not None and branch.bus_to is not None else None
 
                     if f is not None and t is not None:
                         add_branch_layout_edge(graph=graph,
@@ -916,8 +919,8 @@ class BaseDiagram:
             if groups:
                 for i, (idtag, location) in enumerate(groups.locations.items()):
                     branch = location.api_object
-                    f = graph_node_dictionary.get(branch.bus_from.idtag, None)
-                    t = graph_node_dictionary.get(branch.bus_to.idtag, None)
+                    f = graph_node_dictionary.get(branch.bus_from.idtag, None) if branch is not None and branch.bus_from is not None else None
+                    t = graph_node_dictionary.get(branch.bus_to.idtag, None) if branch is not None and branch.bus_to is not None else None
 
                     if f is not None and t is not None:
                         add_branch_layout_edge(graph=graph,
@@ -935,8 +938,8 @@ class BaseDiagram:
             if groups:
                 for i, (idtag, location) in enumerate(groups.locations.items()):
                     branch = location.api_object
-                    f = graph_node_dictionary.get(branch.source.idtag, None)
-                    t = graph_node_dictionary.get(branch.target.idtag, None)
+                    f = graph_node_dictionary.get(branch.source.idtag, None) if branch is not None and branch.source is not None else None
+                    t = graph_node_dictionary.get(branch.target.idtag, None) if branch is not None and branch.target is not None else None
 
                     if f is not None and t is not None:
                         add_branch_layout_edge(graph=graph,

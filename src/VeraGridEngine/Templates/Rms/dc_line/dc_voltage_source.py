@@ -7,6 +7,49 @@ from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Utils.Symbolic.block import (Block, VarPowerFlowReferenceType)
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Utils.Symbolic import symbolic as sym
+from VeraGridEngine.enumerations import DeviceType, ParamPowerFlowReferenceType
+
+
+def build_dc_constant_current_rms_template(vfactory: VarFactory) -> RmsModelTemplate:
+    """Build the algebraic RMS model for one terminal of an ideal DC current source.
+
+    :param vfactory: Variable factory for the model and terminal variables.
+    :return: Current injection template exposing DC voltage and active power.
+    """
+    # Bind the terminal voltage and power to the DC network interface.
+    name: str = "DC constant-current injection"
+    vdc: sym.Var = vfactory.add_var("Vdc", reference=VarPowerFlowReferenceType.Vdc)
+    power: sym.Var = vfactory.add_var("P", reference=VarPowerFlowReferenceType.P)
+    ir_pu: sym.Var = vfactory.add_var("Ir_pu")
+
+    # The static current uses the consumption sign convention. Convert it
+    # to generation-positive power using the instantaneous DC voltage.
+    equations: Block = Block(
+        name=name,
+        in_vars=list((vdc,)),
+        out_vars=list((power,)),
+        algebraic_vars=list((power,)),
+        algebraic_eqs=list((power + vdc * ir_pu,)),
+        parameters=dict(((ir_pu, vfactory.add_const(None)),)),
+        api_obj_mapping=dict((
+            (ParamPowerFlowReferenceType.current_injection_ir_pu, ir_pu),
+        )),
+    )
+
+    # Expose only the electrical signals used by the network coupling.
+    template: RmsModelTemplate = RmsModelTemplate(name=name)
+    template.tpe = DeviceType.CurrentInjectionDevice
+    template.block = Block(
+        name=name,
+        children=list((equations,)),
+        in_vars=list((vdc,)),
+        out_vars=list((power,)),
+        external_mapping=dict((
+            (VarPowerFlowReferenceType.Vdc, vdc),
+            (VarPowerFlowReferenceType.P, power),
+        )),
+    )
+    return template
 
 
 def DCVoltageSource(vfactory: VarFactory, Vdc: sym.Var,

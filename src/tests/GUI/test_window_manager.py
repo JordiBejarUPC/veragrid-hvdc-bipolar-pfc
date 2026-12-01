@@ -4,9 +4,43 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from PySide6 import QtCore, QtWidgets
+from PySide6 import QtCore, QtGui, QtWidgets
 
 from VeraGrid.Gui.Main.SubClasses.window_manager import WindowManager
+
+
+class RefusingDialog(QtWidgets.QDialog):
+    """Dialog that keeps its window open when shutdown is requested."""
+
+    __slots__ = ()
+
+    def closeEvent(self, event: QtGui.QCloseEvent) -> None:
+        """Reject the close request.
+
+        :param event: Qt close request.
+        :return: None.
+        """
+        event.ignore()
+
+
+def test_window_manager_respects_refused_close(qt_app: QtWidgets.QApplication) -> None:
+    """A managed window can prevent shutdown without closing an excluded window.
+
+    :param qt_app: Shared Qt application.
+    :return: None.
+    """
+    parent: QtWidgets.QMainWindow = QtWidgets.QMainWindow()
+    manager: WindowManager = WindowManager(main_window=parent)
+    refusing: RefusingDialog = RefusingDialog(parent)
+    excluded: QtWidgets.QDialog = QtWidgets.QDialog(parent)
+    manager.show(refusing, key='refusing')
+    manager.show(excluded, key='excluded', delete_on_close=False)
+    assert not manager.close_all(exclude=excluded)
+    assert refusing.isVisible()
+    assert excluded.isVisible()
+    refusing.deleteLater()
+    excluded.close()
+    parent.close()
 
 
 def test_window_manager_reuses_and_replaces_closed_keyed_windows(qt_app: QtWidgets.QApplication) -> None:

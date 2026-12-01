@@ -11,11 +11,13 @@ from typing import List, Tuple, Dict, Union
 from PySide6 import QtGui, QtCore, QtWidgets
 
 import VeraGrid.Gui.gui_functions as gf
+from VeraGrid.Gui.Icons.icon_associations import SIMULATION_ICONS_DICT
 from VeraGrid.Gui.Visualization.visualization import NativeColorMap
 from VeraGrid.Gui.i18n import translate_tree_label
 from VeraGrid.Gui.general_dialogues import LogsDialogue
 from VeraGrid.Gui.DeviceEditors.ProtectionCoordination.protection_coordination_dialog import ProtectionCoordinationDialog
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
+from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import MapWidget
 from VeraGrid.Gui.messages import yes_no_question, error_msg, warning_msg, info_msg
 from VeraGrid.Gui.Main.SubClasses.Model.time_events import TimeEventsMain
@@ -214,9 +216,21 @@ class SimulationsMain(TimeEventsMain):
         )
 
         # zonal opf grouping
+        zonal_grouping_values = [
+            ZonalGrouping.NoGrouping,
+            ZonalGrouping.All,
+            ZonalGrouping.BiddingZone,
+            ZonalGrouping.Area,
+            ZonalGrouping.Zone,
+            ZonalGrouping.Country,
+            ZonalGrouping.Region,
+            ZonalGrouping.Community,
+            ZonalGrouping.Municipality,
+            ZonalGrouping.Substation,
+            ZonalGrouping.VoltageLevel,
+        ]
         self.ui.opfZonalGroupByComboBox.setModel(
-            gf.ComboModel(enum_values=[ZonalGrouping.NoGrouping,
-                                       ZonalGrouping.All],
+            gf.ComboModel(enum_values=zonal_grouping_values,
                           translate=self.tr)
         )
 
@@ -232,8 +246,7 @@ class SimulationsMain(TimeEventsMain):
         self.ui.sddp_time_grouping_comboBox.setCurrentIndex(3)
 
         self.ui.sddp_zonal_grouping_comboBox.setModel(
-            gf.ComboModel(enum_values=[ZonalGrouping.NoGrouping,
-                                       ZonalGrouping.All],
+            gf.ComboModel(enum_values=zonal_grouping_values,
                           translate=self.tr)
         )
         self.ui.sddp_zonal_grouping_comboBox.setCurrentIndex(0)
@@ -375,6 +388,14 @@ class SimulationsMain(TimeEventsMain):
 
         self.ui.actionPower_flow.triggered.connect(self.power_flow_dispatcher)
         self.ui.actionPower_flow_3ph.triggered.connect(self.power_flow_3ph_dispatcher)
+        self.harmonics_3ph_action.triggered.connect(self.run_harmonics_3ph)
+        self.ui.harmonics_use_spectra_checkBox.toggled.connect(self.ui.harmonics_selection_widget.setDisabled)
+        self.ui.harmonics_add_order_pushButton.clicked.connect(self.add_harmonic_order)
+        self.ui.harmonics_remove_order_pushButton.clicked.connect(self.remove_harmonic_orders)
+        for order in (3.0, 5.0, 7.0, 11.0, 13.0):
+            self.ui.harmonics_order_doubleSpinBox.setValue(order)
+            self.add_harmonic_order()
+        self.ui.harmonics_order_doubleSpinBox.setValue(3.0)
         self.ui.actionShort_Circuit.triggered.connect(self.run_short_circuit)
         self.protection_coordination_action: QtGui.QAction = QtGui.QAction(self.tr('Protection coordination'), self)
         self.protection_coordination_action.setIcon(QtGui.QIcon(':/Icons/icons/protection.png'))
@@ -426,7 +447,6 @@ class SimulationsMain(TimeEventsMain):
         # combobox change
         self.ui.engineComboBox.currentIndexChanged.connect(self.modify_ui_options_according_to_the_engine)
         self.ui.contingency_filter_by_comboBox.currentTextChanged.connect(self.modify_contingency_filter_mode)
-        self.ui.available_results_to_color_comboBox.currentIndexChanged.connect(self.changed_study)
         self.ui.mip_framework_comboBox.currentIndexChanged.connect(self.update_available_mip_solvers)
         self.ui.tolerance_spinBox.valueChanged.connect(self.adjust_controls_start_tolerance)
         self.ui.controls_start_tolerance_spinBox.valueChanged.connect(self.adjust_controls_start_tolerance)
@@ -750,7 +770,8 @@ class SimulationsMain(TimeEventsMain):
 
         self.available_results_dict = dict()
         self.ui.resultsTableView.setModel(None)
-        self.ui.available_results_to_color_comboBox.model().clear()
+        for diagram in self.diagram_widgets_list:
+            self.update_diagram_results(diagram)
         self.ui.results_treeView.setModel(None)
 
         self.setup_time_sliders()
@@ -932,36 +953,80 @@ class SimulationsMain(TimeEventsMain):
             else:
                 self.ui.combinationsTreeView.setModel(None)
 
-    def changed_study(self):
-        """
+    def changed_study(self, diagram: BaseDiagramWidget | None = None, reset_time: bool = True) -> None:
+        """Update a diagram's time range and the selected study's cases.
 
-        :return:
+        :param diagram: Diagram whose study changed, or the selected diagram.
+        :param reset_time: Whether to reset the diagram's time selection.
+        :return: None.
         """
-        current_study = self.ui.available_results_to_color_comboBox.currentData()
+        if diagram is None:
+            diagram = self.get_selected_diagram_widget()
+        else:
+            pass
+        if diagram is None:
+            self.fill_combinations_tree(drv=None)
+            return
+        else:
+            pass
+        current_study = diagram.results_combo.currentData()
         drv_dict: Dict[SimulationTypes, DRIVER_OBJECTS] = {driver.tpe: driver for driver in
                                                            self.get_available_drivers()}
         if isinstance(current_study, SimulationTypes):
             drv = drv_dict.get(current_study, None)
         else:
             drv = None
-        if drv is not None:
-            if drv.results is not None:
-                if drv.results.time_indices is not None:
-                    if len(drv.results.time_indices):
-                        a = drv.results.time_indices[0]
-                        b = drv.results.time_indices[-1]
-                        self.ui.diagram_step_slider.setRange(a, b)
-                        self.ui.diagram_step_slider.setValue(a)
-                    else:
-                        self.setup_time_sliders()
-                else:
-                    self.setup_time_sliders()
-            else:
-                self.setup_time_sliders()
+        if drv is not None and drv.results is not None and drv.results.time_indices is not None and len(drv.results.time_indices):
+            first: int = int(drv.results.time_indices[0])
+            last: int = int(drv.results.time_indices[-1])
         else:
-            self.setup_time_sliders()
+            first = -1
+            last = self.circuit.get_time_number() - 1 if self.circuit.has_time_series else -1
+        blocker: QtCore.QSignalBlocker = QtCore.QSignalBlocker(diagram.time_slider)
+        diagram.time_slider.setRange(first, last)
+        if reset_time:
+            diagram.time_slider.setValue(first)
+        else:
+            pass
+        del blocker
+        diagram._time_slider_changed(diagram.time_slider.value(), recolour=False)
 
-        self.fill_combinations_tree(drv=drv)
+        if diagram is self.get_selected_diagram_widget():
+            self.fill_combinations_tree(drv=drv)
+        else:
+            pass
+
+    def update_diagram_results(self, diagram: BaseDiagramWidget, selected_study: SimulationTypes | None = None) -> None:
+        """Refresh one diagram's study list while preserving its selection.
+
+        :param diagram: Diagram whose selector should be refreshed.
+        :param selected_study: Study to select, or None to retain the current selection.
+        :return: None.
+        """
+        selected: SimulationTypes | None = diagram.results_combo.currentData()
+        studies: List[SimulationTypes] = [SimulationTypes.DesignView]
+        for driver in self.get_available_drivers():
+            studies.append(driver.tpe)
+        studies.reverse()
+        # Use the same simulation icons as the results trees and operator view.
+
+        icon_studies: list[tuple[SimulationTypes, str]] = [
+            (study, SIMULATION_ICONS_DICT.get(study, ':/Icons/icons/grid_icon.png')) for study in studies
+        ]
+        blocker: QtCore.QSignalBlocker = QtCore.QSignalBlocker(diagram.results_combo)
+        diagram.results_combo.setModel(gf.ComboModel(icon_enum_values=icon_studies, translate=translate_tree_label))
+        diagram.results_combo.view().setMinimumWidth(diagram.results_combo.view().sizeHintForColumn(0) + 30)
+        index: int = diagram.results_combo.findData(selected_study if selected_study is not None else selected)
+        if index < 0:
+            index = diagram.results_combo.findData(selected)
+        else:
+            pass
+        if index >= 0:
+            diagram.results_combo.setCurrentIndex(index)
+        else:
+            pass
+        del blocker
+        self.changed_study(diagram, reset_time=selected != diagram.results_combo.currentData())
 
     def build_results_tree_model(self, available_results: List[DRIVER_OBJECTS]) -> QtGui.QStandardItemModel:
         """
@@ -973,7 +1038,6 @@ class SimulationsMain(TimeEventsMain):
         model: QtGui.QStandardItemModel = QtGui.QStandardItemModel()
         model.setHorizontalHeaderLabels([translate_tree_label('Results')])
         root_item: QtGui.QStandardItem = model.invisibleRootItem()
-        icons: Dict[SimulationTypes, str] = gf.get_simulation_tree_icons()
 
         for driver in available_results:
             # Study rows carry the simulation enum. The label can be translated independently.
@@ -981,7 +1045,7 @@ class SimulationsMain(TimeEventsMain):
             study_item.setEditable(False)
             study_item.setData(driver.tpe, QtCore.Qt.ItemDataRole.UserRole)
 
-            icon_path: str | None = icons.get(driver.tpe, None)
+            icon_path: str | None = SIMULATION_ICONS_DICT.get(driver.tpe, None)
             if icon_path is not None:
                 icon: QtGui.QIcon = QtGui.QIcon()
                 icon.addPixmap(QtGui.QPixmap(icon_path))
@@ -1031,9 +1095,12 @@ class SimulationsMain(TimeEventsMain):
         else:
             pass
 
-    def update_available_results(self) -> None:
+    def update_available_results(self, completed_study: SimulationTypes | None = None) -> None:
         """
-        Update the results that are displayed in the results tab
+        Update the results that are displayed in the results tab.
+
+        :param completed_study: Completed study to show on the current diagram, if any.
+        :return: None.
         """
 
         self.available_results_dict = dict()
@@ -1044,9 +1111,7 @@ class SimulationsMain(TimeEventsMain):
 
         available_results = self.get_available_drivers()
         max_steps = 0
-        lst: List[SimulationTypes] = [SimulationTypes.DesignView]
         for driver in available_results:
-            lst.append(driver.tpe)
             self.available_results_dict[driver.tpe] = driver.results.get_results_type_dict()
             steps = driver.get_steps()
             self.available_results_steps_dict[driver.tpe] = steps
@@ -1054,12 +1119,19 @@ class SimulationsMain(TimeEventsMain):
                 max_steps = len(steps)
 
         self.ui.results_treeView.setModel(self.build_results_tree_model(available_results=available_results))
-        lst.reverse()  # this is to show the latest simulation first
-        mdl = gf.ComboModel(enum_values=lst, translate=translate_tree_label)
-        self.ui.available_results_to_color_comboBox.setModel(mdl)
+        current_diagram: BaseDiagramWidget | None = self.get_selected_diagram_widget()
+        for diagram in self.diagram_widgets_list:
+            if diagram is current_diagram:
+                self.update_diagram_results(diagram, selected_study=completed_study)
+            else:
+                self.update_diagram_results(diagram)
         self.ui.resultsTableView.setModel(None)
         self.ui.resultsLogsTreeView.setModel(None)
-        self.changed_study()
+        if current_diagram is not None and completed_study is not None and current_diagram.results_combo.currentData() == completed_study:
+            current_diagram.colour_diagram(allow_popups=False)
+            self.refresh_ai_context_if_available()
+        else:
+            pass
 
         # Update the operator if existing
         operator_view_window = self.window_manager.get(key='operator_view')
@@ -1077,27 +1149,9 @@ class SimulationsMain(TimeEventsMain):
         super().refresh_runtime_translations()
 
         available_results: List[DRIVER_OBJECTS] = self.get_available_drivers()
-        selected_simulation_type: SimulationTypes | None = self.ui.available_results_to_color_comboBox.currentData()
-        combo_values: List[SimulationTypes] = [SimulationTypes.DesignView]
-        driver: DRIVER_OBJECTS
-
         self.ui.results_treeView.setModel(self.build_results_tree_model(available_results=available_results))
-
-        for driver in available_results:
-            combo_values.append(driver.tpe)
-
-        combo_values.reverse()
-        model: gf.ComboModel = gf.ComboModel(enum_values=combo_values, translate=translate_tree_label)
-        self.ui.available_results_to_color_comboBox.setModel(model)
-
-        if selected_simulation_type is not None:
-            index: int = self.ui.available_results_to_color_comboBox.findData(selected_simulation_type)
-            if index >= 0:
-                self.ui.available_results_to_color_comboBox.setCurrentIndex(index)
-            else:
-                pass
-        else:
-            pass
+        for diagram in self.diagram_widgets_list:
+            self.update_diagram_results(diagram)
 
     def get_compatible_from_to_buses_and_inter_branches(self) -> dev.InterAggregationInfo:
         """
@@ -1802,8 +1856,7 @@ class SimulationsMain(TimeEventsMain):
         if results is not None:
             self.ui.progress_label.setText('Colouring power flow results in the grid...')
             self.remove_simulation(SimulationTypes.PowerFlow_run)
-            self.update_available_results()
-            self.colour_diagrams()
+            self.update_available_results(completed_study=SimulationTypes.PowerFlow_run)
 
             if results.converged:
                 self.show_info_toast(self.tr("Power flow converged :)"))
@@ -1873,8 +1926,7 @@ class SimulationsMain(TimeEventsMain):
         try:
             if results is not None:
                 self.ui.progress_label.setText('Colouring power flow results in the grid...')
-                self.update_available_results()
-                self.colour_diagrams()
+                self.update_available_results(completed_study=SimulationTypes.PowerFlow3ph_run)
 
                 if results.converged:
                     self.show_info_toast(self.tr("Power flow 3ph converged :)"))
@@ -1890,6 +1942,90 @@ class SimulationsMain(TimeEventsMain):
         finally:
             if not self.session.is_anything_running():
                 self.UNLOCK()
+
+    def add_harmonic_order(self) -> None:
+        """Add a checked order, preserving the numeric value independently of its label.
+
+        :return: None.
+        """
+        order: float = self.ui.harmonics_order_doubleSpinBox.value()
+        orders_list: QtWidgets.QListWidget = self.ui.harmonics_orders_listWidget
+        existing: list[float] = [float(orders_list.item(index).data(QtCore.Qt.ItemDataRole.UserRole))
+                                 for index in range(orders_list.count())]
+        if order not in existing:
+            item: QtWidgets.QListWidgetItem = QtWidgets.QListWidgetItem(f'{order:g}')
+            item.setData(QtCore.Qt.ItemDataRole.UserRole, order)
+            item.setFlags(item.flags() | QtCore.Qt.ItemFlag.ItemIsUserCheckable)
+            item.setCheckState(QtCore.Qt.CheckState.Checked)
+            orders_list.addItem(item)
+        else:
+            pass
+
+    def remove_harmonic_orders(self) -> None:
+        """Remove highlighted orders from the list.
+
+        :return: None.
+        """
+        orders_list: QtWidgets.QListWidget = self.ui.harmonics_orders_listWidget
+        for item in orders_list.selectedItems():
+            orders_list.takeItem(orders_list.row(item))
+
+    def run_harmonics_3ph(self) -> None:
+        """Start a harmonic study with an internally computed three-phase power flow.
+
+        :return: None.
+        """
+        if self.circuit.valid_for_simulation():
+            if not self.session.is_this_running(SimulationTypes.Harmonics3phase_run):
+                selected_orders: np.ndarray | None = None
+                if not self.ui.harmonics_use_spectra_checkBox.isChecked():
+                    orders_list: QtWidgets.QListWidget = self.ui.harmonics_orders_listWidget
+                    selected_orders = np.array([float(orders_list.item(index).data(QtCore.Qt.ItemDataRole.UserRole))
+                                                for index in range(orders_list.count())
+                                                if orders_list.item(index).checkState() == QtCore.Qt.CheckState.Checked])
+                    if selected_orders.size == 0:
+                        self.show_warning_toast(self.tr('Select at least one harmonic order.'))
+                        return
+                    else:
+                        pass
+                else:
+                    pass
+                self.LOCK()
+                self.add_simulation(SimulationTypes.Harmonics3phase_run)
+                driver: sim.Harmonics3phaseDriver = sim.Harmonics3phaseDriver(
+                    grid=self.circuit, options=self.get_selected_power_flow_options(), selected_orders=selected_orders)
+                self.session.run(driver, post_func=self.post_harmonics_3ph,
+                                 prog_func=self.ui.progressBar.setValue,
+                                 text_func=self.ui.progress_label.setText)
+            else:
+                self.show_warning_toast(self.tr('Another harmonics study is running.'))
+        else:
+            pass
+
+    def post_harmonics_3ph(self) -> None:
+        """Publish harmonic results or show the study failure diagnostics.
+
+        :return: None.
+        """
+        driver, results = self.session.get_driver_results(SimulationTypes.Harmonics3phase_run)
+        self.remove_simulation(SimulationTypes.Harmonics3phase_run)
+        try:
+            if results is not None:
+                self.update_available_results(completed_study=SimulationTypes.Harmonics3phase_run)
+                if driver is not None and any('Harmonic spectrum on slack generator ignored' in entry.msg
+                                              for entry in driver.logger.entries):
+                    self.show_warning_toast(self.tr('The spectrum on a slack generator was ignored.'))
+                else:
+                    pass
+            elif driver is not None and driver.logger.has_errors():
+                self.show_logs(logger=driver.logger, name=self.tr('Harmonics 3ph failed'))
+            else:
+                self.show_warning_toast(self.tr('No harmonic results are available.'))
+        finally:
+            if not self.session.is_anything_running():
+                self.UNLOCK()
+            else:
+                pass
 
     def run_power_flow_time_series_3ph(self):
         """
@@ -1946,8 +2082,7 @@ class SimulationsMain(TimeEventsMain):
         try:
             if results is not None:
                 results.expand_clustered_results()
-                self.update_available_results()
-                self.colour_diagrams()
+                self.update_available_results(completed_study=SimulationTypes.PowerFlowTimeSeries3ph_run)
             else:
                 self.show_warning_toast(self.tr('No results for the three-phase time series simulation.'))
         finally:
@@ -2023,8 +2158,7 @@ class SimulationsMain(TimeEventsMain):
         if results is not None:
             self.ui.progress_label.setText('Colouring state estimation results in the grid...')
             self.remove_simulation(SimulationTypes.StateEstimation_run)
-            self.update_available_results()
-            self.colour_diagrams()
+            self.update_available_results(completed_study=SimulationTypes.StateEstimation_run)
 
             if results.converged:
                 self.show_info_toast(self.tr("State estimation converged :)"))
@@ -2116,7 +2250,7 @@ class SimulationsMain(TimeEventsMain):
                     self.session.register(driver.short_circuit)
                 else:
                     pass
-                self.update_available_results()
+                self.update_available_results(completed_study=SimulationTypes.ProtectionSequence_run)
                 if driver is not None and driver.logger.has_errors():
                     self.show_warning_toast(self.tr('Some protection sequence cases failed. Check the case report and simulation log.'))
                 else:
@@ -2164,7 +2298,7 @@ class SimulationsMain(TimeEventsMain):
                     self.session.register(driver.short_circuit)
                 else:
                     pass
-                self.update_available_results()
+                self.update_available_results(completed_study=SimulationTypes.ProtectionCoordination_run)
                 if driver is not None and driver.logger.has_errors():
                     self.show_warning_toast(self.tr('Some coordination cases could not be evaluated. Check the case report and simulation log.'))
                 else:
@@ -2275,8 +2409,7 @@ class SimulationsMain(TimeEventsMain):
         try:
             if results is not None and not worker_failed:
                 self.ui.progress_label.setText('Colouring short circuit results in the grid...')
-                self.update_available_results()
-                self.colour_diagrams()
+                self.update_available_results(completed_study=SimulationTypes.ShortCircuit_run)
 
             else:
                 error_msg(self.tr('Short circuit failed:\n') + error_text)
@@ -2343,8 +2476,7 @@ class SimulationsMain(TimeEventsMain):
 
             self.ui.progress_label.setText('Colouring PTDF results in the grid...')
 
-            self.update_available_results()
-            self.colour_diagrams()
+            self.update_available_results(completed_study=SimulationTypes.LinearAnalysis_run)
         else:
             self.show_warning_toast(self.tr('Something went wrong, There are no PTDF results.'))
 
@@ -2399,11 +2531,10 @@ class SimulationsMain(TimeEventsMain):
 
             self.ui.progress_label.setText('Colouring PTDF results in the grid...')
 
-            self.update_available_results()
-
             if results.S.shape[0] > 0:
-                self.colour_diagrams()
+                self.update_available_results(completed_study=SimulationTypes.LinearAnalysis_TS_run)
             else:
+                self.update_available_results()
                 self.show_warning_toast(self.tr('Cannot colour because the PTDF results have zero time steps :/'))
 
         else:
@@ -2485,9 +2616,8 @@ class SimulationsMain(TimeEventsMain):
 
             self.ui.progress_label.setText('Colouring contingency analysis results in the grid...')
 
-            self.update_available_results()
+            self.update_available_results(completed_study=SimulationTypes.ContingencyAnalysis_run)
 
-            self.colour_diagrams()
         else:
             self.show_error_toast(self.tr('Something went wrong, There are no contingency analysis results.'))
 
@@ -2552,9 +2682,8 @@ class SimulationsMain(TimeEventsMain):
 
             self.ui.progress_label.setText('Colouring results in the grid...')
 
-            self.update_available_results()
+            self.update_available_results(completed_study=SimulationTypes.ContingencyAnalysisTS_run)
 
-            self.colour_diagrams()
         else:
             self.show_error_toast(self.tr('Something went wrong, There are no contingency time series results.'))
 
@@ -2665,8 +2794,7 @@ class SimulationsMain(TimeEventsMain):
 
             self.ui.progress_label.setText('Colouring ATC results in the grid...')
 
-            self.update_available_results()
-            self.colour_diagrams()
+            self.update_available_results(completed_study=SimulationTypes.NetTransferCapacity_run)
         else:
             self.show_error_toast(self.tr('Something went wrong, There are no ATC results.'))
 
@@ -2790,8 +2918,7 @@ class SimulationsMain(TimeEventsMain):
 
             self.ui.progress_label.setText('Colouring ATC time series results in the grid...')
 
-            self.update_available_results()
-            self.colour_diagrams()
+            self.update_available_results(completed_study=SimulationTypes.NetTransferCapacityTS_run)
         else:
             self.show_error_toast(self.tr('Something went wrong, There are no ATC time series results.'))
 
@@ -3006,8 +3133,7 @@ class SimulationsMain(TimeEventsMain):
         if results is not None:
 
             if results.voltages is not None and len(results.voltages) > 0:
-                self.update_available_results()
-                self.colour_diagrams()
+                self.update_available_results(completed_study=SimulationTypes.ContinuationPowerFlow_run)
             else:
                 self.session.delete_driver(SimulationTypes.ContinuationPowerFlow_run)
                 self.show_warning_toast(self.tr('The voltage stability did not converge.\n'
@@ -3097,9 +3223,8 @@ class SimulationsMain(TimeEventsMain):
 
             self.remove_simulation(SimulationTypes.PowerFlowTimeSeries_run)
 
-            self.update_available_results()
+            self.update_available_results(completed_study=SimulationTypes.PowerFlowTimeSeries_run)
 
-            self.colour_diagrams()
 
         else:
             self.show_warning_toast(self.tr('No results for the time series simulation.'))
@@ -3164,9 +3289,8 @@ class SimulationsMain(TimeEventsMain):
 
             self.remove_simulation(SimulationTypes.StochasticPowerFlow)
 
-            self.update_available_results()
+            self.update_available_results(completed_study=SimulationTypes.StochasticPowerFlow)
 
-            self.colour_diagrams()
 
         else:
             pass
@@ -3200,10 +3324,9 @@ class SimulationsMain(TimeEventsMain):
             # results = results.events[idx].pf_results  # StochasticPowerFlowResults object
 
             # Update results
-            self.update_available_results()
+            self.update_available_results(completed_study=SimulationTypes.Cascade_run)
 
             # print grid
-            self.colour_diagrams()
 
         if not self.session.is_anything_running():
             self.UNLOCK()
@@ -3231,6 +3354,9 @@ class SimulationsMain(TimeEventsMain):
         use_glsk_as_cost = self.ui.useGslkAsCostsOpfCheckBox.isChecked()
         quadratic_costs = self.ui.quadraticCostsOpfCheckBox.isChecked()
         add_losses_approximation = self.ui.approximateLossesOpfCheckBox.isChecked()
+        consider_tap_module: bool = self.ui.considerTapModuleOpfCheckBox.isChecked()
+        consider_branch_angle_limits: bool = self.ui.considerBranchAngleLimitsOpfCheckBox.isChecked()
+        consider_ancillary_services: bool = self.ui.considerAncillaryServicesOpfCheckBox.isChecked()
         _, pf_results = self.session.power_flow
 
         report_formulation = self.ui.save_mip_checkBox.isChecked()
@@ -3306,6 +3432,9 @@ class SimulationsMain(TimeEventsMain):
             use_glsk_as_cost=use_glsk_as_cost,
             quadratic_costs=quadratic_costs,
             add_losses_approximation=add_losses_approximation,
+            consider_tap_module=consider_tap_module,
+            consider_branch_angle_limits=consider_branch_angle_limits,
+            consider_ancillary_services=consider_ancillary_services,
             ips_method=ips_method,
             ips_tolerance=ips_tolerance,
             ips_iterations=ips_iterations,
@@ -3396,9 +3525,8 @@ class SimulationsMain(TimeEventsMain):
                                                 'You may also use the diagnostic tool (F8)'),
                                         duration=4000)
 
-            self.update_available_results()
+            self.update_available_results(completed_study=SimulationTypes.OPF_run)
 
-            self.colour_diagrams()
 
         else:
             self.show_error_toast(self.tr('Something went wrong, there are no OPF results.'), duration=4000)
@@ -3507,9 +3635,8 @@ class SimulationsMain(TimeEventsMain):
             # expand the clusters
             results.expand_clustered_results()
 
-            self.update_available_results()
+            self.update_available_results(completed_study=SimulationTypes.OPFTimeSeries_run)
 
-            self.colour_diagrams()
 
         else:
             self.show_error_toast(self.tr('Something went wrong, there are no OPF time series results.'), duration=4000)
@@ -3659,8 +3786,7 @@ class SimulationsMain(TimeEventsMain):
         self.remove_simulation(SimulationTypes.SDDP_run)
 
         if results is not None:
-            self.update_available_results()
-            self.colour_diagrams()
+            self.update_available_results(completed_study=SimulationTypes.SDDP_run)
             if results.converged:
                 self.show_info_toast(self.tr("SDDP converged :)"))
             else:
@@ -3723,7 +3849,9 @@ class SimulationsMain(TimeEventsMain):
             branch_rating_contribution=self.ui.ntcLoadRuleSpinBox.value() / 100.0,
             monitor_only_ntc_load_rule_branches=self.ui.ntcSelectBasedOnAcerCriteriaCheckBox.isChecked(),
             consider_contingencies=self.ui.consider_ntc_contingencies_checkBox.isChecked(),
+            corrective_contingencies=self.ui.corrective_ntc_contingencies_checkBox.isChecked(),
             consider_slacks=not self.ui.strict_ntc_formulation_checkBox.isChecked(),
+            include_hvdc_exchange_sensitivity=self.ui.include_hvdc_exchange_sensitivity_checkBox.isChecked(),
             opf_options=self.get_opf_options(),
             lin_options=self.get_linear_options()
         )
@@ -3773,8 +3901,7 @@ class SimulationsMain(TimeEventsMain):
 
         if results is not None:
             self.remove_simulation(SimulationTypes.OPF_NTC_run)
-            self.update_available_results()
-            self.colour_diagrams()
+            self.update_available_results(completed_study=SimulationTypes.OPF_NTC_run)
 
             # three possible solutions: optimal, optimal-but-relaxed, or not optimal.
             solution_state = results.get_solution_state(slack_tol_mw=0.1)
@@ -3850,9 +3977,8 @@ class SimulationsMain(TimeEventsMain):
             self.remove_simulation(SimulationTypes.OPF_NTC_TS_run)
 
             if results is not None:
-                self.update_available_results()
+                self.update_available_results(completed_study=SimulationTypes.OPF_NTC_TS_run)
 
-                self.colour_diagrams()
 
         else:
             pass
@@ -3902,8 +4028,7 @@ class SimulationsMain(TimeEventsMain):
 
         if results is not None:
             self.remove_simulation(SimulationTypes.InputsAnalysis_run)
-            self.update_available_results()
-            self.colour_diagrams()
+            self.update_available_results(completed_study=SimulationTypes.NodeGrouping_run)
 
         if not self.session.is_anything_running():
             self.UNLOCK()
@@ -3942,8 +4067,7 @@ class SimulationsMain(TimeEventsMain):
 
         if results is not None:
             self.remove_simulation(SimulationTypes.InputsAnalysis_run)
-            self.update_available_results()
-            self.colour_diagrams()
+            self.update_available_results(completed_study=SimulationTypes.InputsAnalysis_run)
 
         if not self.session.is_anything_running():
             self.UNLOCK()
@@ -4235,8 +4359,6 @@ class SimulationsMain(TimeEventsMain):
         if results is not None and not worker_failed:
             self.ui.progress_label.setText('Colouring investments evaluation results in the grid...')
 
-            self.update_available_results()
-
             # Cache every Investment object in the live grid so the Variations-panel
             # click handler can deactivate them all before activating just the ones
             # in the clicked Pareto combination. We snapshot the list itself (not
@@ -4266,7 +4388,7 @@ class SimulationsMain(TimeEventsMain):
                 pass
 
             # apply result-based colouring after the baseline + best-Pareto state is set
-            self.colour_diagrams()
+            self.update_available_results(completed_study=SimulationTypes.InvestmentsEvaluation_run)
         else:
             if driver is not None and driver.logger.has_logs():
                 self.show_logs(logger=driver.logger, name="Investments evaluation error")
@@ -4330,7 +4452,7 @@ class SimulationsMain(TimeEventsMain):
         _, results = self.session.clustering
         if results is not None:
 
-            self.update_available_results()
+            self.update_available_results(completed_study=SimulationTypes.ClusteringAnalysis_run)
         else:
             self.show_error_toast(self.tr('Something went wrong, there are no clustering results.'))
 
@@ -4508,8 +4630,7 @@ class SimulationsMain(TimeEventsMain):
         self.remove_simulation(SimulationTypes.NodalCapacity_run)
 
         if results is not None:
-            self.update_available_results()
-            self.colour_diagrams()
+            self.update_available_results(completed_study=SimulationTypes.NodalCapacity_run)
         else:
             self.session.delete_driver(SimulationTypes.NodalCapacity_run)
             self.show_error_toast(self.tr('Something went wrong, there are no nodal capacity results.'), duration=4000)
@@ -4535,8 +4656,7 @@ class SimulationsMain(TimeEventsMain):
 
         if results is not None:
             results.expand_clustered_results()
-            self.update_available_results()
-            self.colour_diagrams()
+            self.update_available_results(completed_study=SimulationTypes.NodalCapacityTimeSeries_run)
         else:
             self.session.delete_driver(SimulationTypes.NodalCapacityTimeSeries_run)
             self.show_error_toast(self.tr('Something went wrong, there are no nodal capacity time series results.'),
@@ -4609,8 +4729,7 @@ class SimulationsMain(TimeEventsMain):
             self.remove_simulation(SimulationTypes.Reliability_run)
 
             if results is not None:
-                self.update_available_results()
-                self.colour_diagrams()
+                self.update_available_results(completed_study=SimulationTypes.Reliability_run)
         else:
             pass
 
@@ -4667,7 +4786,7 @@ class SimulationsMain(TimeEventsMain):
         # this cleanup outside the results branch because an engine validation
         # error deliberately produces no result shell.
         self.remove_simulation(SimulationTypes.RmsDynamic_run)
-        self.update_available_results()
+        self.update_available_results(completed_study=SimulationTypes.RmsDynamic_run)
 
         if results is not None:
             # Only active event groups are simulated, so the completion report
@@ -4805,7 +4924,7 @@ class SimulationsMain(TimeEventsMain):
         # A failed construction has no results object, but it has still finished.
         # Always clear the running entry so the GUI unlocks and can run again.
         self.remove_simulation(SimulationTypes.EmtDynamic_run)
-        self.update_available_results()
+        self.update_available_results(completed_study=SimulationTypes.EmtDynamic_run)
 
         if results is not None:
             # Only active event groups are simulated, so the completion report
@@ -4912,12 +5031,27 @@ class SimulationsMain(TimeEventsMain):
                                      base_url=self.server_driver.base_url(),
                                      certificate_path=self.server_driver.get_certificate_path(),
                                      request_timeout_s=self.server_driver.request_timeout_s)
-            driver.result_driver_signal.connect(self.session.register_driver)
+            driver.result_driver_signal.connect(self.register_remote_result, QtCore.Qt.ConnectionType.QueuedConnection)
             driver.finished.connect(self.post_run_remote_finished)
 
             self._remote_jobs[driver.idtag] = driver
 
             driver.start()
+
+    @QtCore.Slot(object)
+    def register_remote_result(self, result_driver: DRIVER_OBJECTS) -> None:
+        """Register a remote result only for its still-active circuit.
+
+        :param result_driver: Driver carrying the received result.
+        :return: None.
+        """
+        sender: QtCore.QObject | None = self.sender()
+        if (isinstance(sender, RemoteJobDriver) and sender.grid is self.circuit
+                and not sender.is_cancel() and self._remote_jobs.get(sender.idtag, None) is sender):
+            self.session.register_driver(result_driver)
+            sender.result_registered = True
+        else:
+            pass
 
     def post_run_remote_finished(self) -> None:
         """
@@ -4926,8 +5060,10 @@ class SimulationsMain(TimeEventsMain):
         :return: None.
         """
         sender: QtCore.QObject | None = self.sender()
-        if isinstance(sender, RemoteJobDriver):
+        if isinstance(sender, RemoteJobDriver) and sender.grid is self.circuit and not sender.is_cancel():
             self.post_run_remote(driver_idtag=sender.idtag)
+        elif isinstance(sender, RemoteJobDriver):
+            self._remote_jobs.pop(sender.idtag, None)
         else:
             pass
 
@@ -4945,8 +5081,10 @@ class SimulationsMain(TimeEventsMain):
                 # Show dialogue
                 self.show_logs(remote_job_driver.logger, name="Remote connection logs")
 
-            self.update_available_results()
-            self.colour_diagrams()
+            if remote_job_driver.result_registered:
+                self.update_available_results(completed_study=remote_job_driver.instruction.operation)
+            else:
+                self.update_available_results()
 
             self._remote_jobs.pop(driver_idtag)
 
@@ -5021,7 +5159,7 @@ class SimulationsMain(TimeEventsMain):
         # succeeded or failed.  Leaving it there makes subsequent runs appear
         # duplicated in the GUI state.
         self.remove_simulation(SimulationTypes.RmsSmallSignal_run)
-        self.update_available_results()
+        self.update_available_results(completed_study=SimulationTypes.RmsSmallSignal_run)
 
         if results is not None:
             self.show_info_toast(self.tr("Small-signal stability analysis RMS has finished correctly!"))
@@ -5105,7 +5243,7 @@ class SimulationsMain(TimeEventsMain):
         # Problem construction can fail before a results object exists, so the
         # active-run bookkeeping must be cleared on both outcomes.
         self.remove_simulation(SimulationTypes.EmtSmallSignal_run)
-        self.update_available_results()
+        self.update_available_results(completed_study=SimulationTypes.EmtSmallSignal_run)
 
         if results is not None:
             self.show_info_toast(self.tr("Small-Signal stability analysis EMT has finished correctly!"))
@@ -5312,8 +5450,6 @@ class SimulationsMain(TimeEventsMain):
 
             self.ui.progress_label.setText('Colouring catalogue optimization results in the grid...')
 
-            self.update_available_results()
-
             # Apply the best Pareto member's templates to the live grid so the
             # diagram immediately reflects the optimizer's top recommendation.
             # The driver itself reverts state after every evaluation (via the
@@ -5333,7 +5469,7 @@ class SimulationsMain(TimeEventsMain):
                 # No Pareto results available - leave the grid at baseline.
                 pass
 
-            self.colour_diagrams()
+            self.update_available_results(completed_study=SimulationTypes.CatalogueOptimization_run)
         else:
             pass
 

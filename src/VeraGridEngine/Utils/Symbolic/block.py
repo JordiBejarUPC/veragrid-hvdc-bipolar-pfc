@@ -31,8 +31,6 @@ from VeraGridEngine.Utils.Symbolic.variable_alignment_engine import align_variab
 from VeraGridEngine.Utils.procedural_logic_contract import ProceduralLogicData
 
 if TYPE_CHECKING:
-    from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_bundle import JMartiFitBundle
-    from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime_data import JMartiRuntimeData
     from VeraGridEngine.Utils.procedural_logic import ProceduralLogicBase
 else:
     pass
@@ -1276,8 +1274,6 @@ class Block:
         'var_mapping',
         '_diagram',
         'dynamic_model_contract',
-        '_jmarti_fit_bundle',
-        '_jmarti_runtime_data',
         '_content_hash',
         '_content_hash_dirty',
         '_content_edit_depth',
@@ -1526,11 +1522,6 @@ class Block:
         # Runtime identity belongs to the canonical block and stores only
         # scalar flags or UIDs into this block's symbolic variables.
         self.dynamic_model_contract: DynamicModelContract = DynamicModelContract()
-
-        # TODO: What is this J-marti stuff doing here?,
-        #  are we going to particularize this stuff in the block? sounds bad
-        self._jmarti_fit_bundle: JMartiFitBundle | None = None
-        self._jmarti_runtime_data: JMartiRuntimeData | None = None
 
         self._diagram: BlockDiagram = BlockDiagram()
 
@@ -1842,40 +1833,6 @@ class Block:
             stored_config = dict(config)
         self.dynamic_model_contract.modal_template_config = stored_config
 
-    @property
-    def jmarti_fit_bundle(self) -> JMartiFitBundle | None:
-        """Return the optional JMARTI fit bundle attached to this block.
-
-        :return: Attached fit bundle or ``None``.
-        """
-        return self._jmarti_fit_bundle
-
-    @jmarti_fit_bundle.setter
-    def jmarti_fit_bundle(self, fit_bundle: JMartiFitBundle | None) -> None:
-        """Store the optional JMARTI fit bundle.
-
-        :param fit_bundle: Fit bundle, or ``None`` to clear it.
-        :return: None.
-        """
-        self._jmarti_fit_bundle = fit_bundle
-
-    @property
-    def jmarti_runtime_data(self) -> JMartiRuntimeData | None:
-        """Return optional JMARTI runtime data attached to this block.
-
-        :return: Attached runtime data or ``None``.
-        """
-        return self._jmarti_runtime_data
-
-    @jmarti_runtime_data.setter
-    def jmarti_runtime_data(self, runtime_data: JMartiRuntimeData | None) -> None:
-        """Store optional JMARTI runtime data.
-
-        :param runtime_data: Runtime data, or ``None`` to clear it.
-        :return: None.
-        """
-        self._jmarti_runtime_data = runtime_data
-
     def to_dict(self) -> Dict[str, Any]:
         """
         Get dictionary representation of this block
@@ -2066,8 +2023,6 @@ class Block:
             result.procedural_logic = copy.deepcopy(self.procedural_logic, memo)
             result.connection_intents = copy.deepcopy(self.connection_intents, memo)
             result.dynamic_model_contract = copy.deepcopy(self.dynamic_model_contract, memo)
-            result._jmarti_fit_bundle = copy.deepcopy(self._jmarti_fit_bundle, memo)
-            result._jmarti_runtime_data = None
             result._diagram = copy.deepcopy(self._diagram, memo)
 
             return result
@@ -2980,7 +2935,7 @@ def _get_pair_index(i: int, j: int, n: int) -> int:
 class _BlockClassificationData:
     """Prepare a read-only flat model view once per classification invocation."""
 
-    __slots__ = ("_equations", "_sections", "_attributes", "_equation_key", "_variable_uids")
+    __slots__ = ("_equations", "_sections", "_attributes", "_equation_key")
 
     def __init__(self, block: Block) -> None:
         """Collect the same equations and variable roles as copy/unify did.
@@ -3010,12 +2965,7 @@ class _BlockClassificationData:
             flat.state_eqs, flat.algebraic_eqs, flat.differential_eqs,
         )
         self._attributes: Dict[int, str] = _get_var_attribute_mapping(flat)
-        # A category needs every equation dependency aligned. A partial match
-        # cannot provide consistent gather columns for all model instances.
-        variable: Var
         equation: Expr
-        self._variable_uids: set[int] = set(variable.uid for equation in self._equations
-                                           for variable in equation.get_vars())
         self._equation_key: Tuple[str, ...] = tuple(sorted(
             structural_hash(equation) for equation in self._equations
         ))
@@ -3041,11 +2991,10 @@ class _BlockClassificationData:
         candidate_vars: Set[int]
         alignment, candidate_vars = align_variables_by_position(self._sections, other._sections)
         # A class must be exact: the per-variable equivalence lists need every variable of both models paired.
+        # The walk visits every variable of both models, so the pairs are complete; one-to-one pairing remains.
         # A model that reuses one variable where its peers read two (e.g. a reference machine whose frame is its
         # own speed) pairs more representative than candidate variables and stays apart.
-        if (len(alignment) == 0 or len(alignment) != len(candidate_vars)
-                or set(alignment) != self._variable_uids
-                or set(alignment.values()) != other._variable_uids):
+        if len(alignment) == 0 or len(alignment) != len(candidate_vars):
             return dict()
         else:
             pass

@@ -5,6 +5,10 @@ state equilibrium and native-model coverage are reported as separate evidence.
 A fallback or inactive device cannot produce a 'complete' result.
 """
 from __future__ import annotations
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 import argparse
 import hashlib
 import json
@@ -20,7 +24,7 @@ import traceback
 def audit_one(path: Path, run_step: bool = False) -> dict:
     import numpy as np
     import VeraGridEngine.api as gce
-    from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+    pass
     from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
     from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
     from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions

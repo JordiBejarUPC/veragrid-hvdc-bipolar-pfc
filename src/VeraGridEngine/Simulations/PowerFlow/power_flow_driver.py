@@ -26,6 +26,7 @@ class PowerFlowDriver(DriverTemplate):
         "options",
         "opf_results",
         "t_idx",
+        "apply_snapshot_reference_policy",
         "convergence_reports",
     )
 
@@ -40,13 +41,16 @@ class PowerFlowDriver(DriverTemplate):
                  options: Union[PowerFlowOptions, None] = None,
                  opf_results: Union[OptimalPowerFlowResults, None] = None,
                  t_idx: int | None = None,
-                 engine: EngineType = EngineType.VeraGrid):
+                 engine: EngineType = EngineType.VeraGrid,
+                 *, apply_snapshot_reference_policy: bool = False) -> None:
         """
         PowerFlowDriver class constructor
         :param grid: MultiCircuit instance
         :param options: PowerFlowOptions instance (optional)
         :param opf_results: OptimalPowerFlowResults instance (optional)
+        :param t_idx: Time-series step, or ``None`` for a snapshot.
         :param engine: EngineType (i.e., EngineType.VeraGrid) (optional)
+        :param apply_snapshot_reference_policy: Use the declared-reference policy for a standalone VeraGrid snapshot.
         """
 
         DriverTemplate.__init__(self, grid=grid, engine=engine)
@@ -57,19 +61,22 @@ class PowerFlowDriver(DriverTemplate):
         self.opf_results: Union[OptimalPowerFlowResults, None] = opf_results
 
         self.t_idx: int | None = t_idx
+        self.apply_snapshot_reference_policy: bool = apply_snapshot_reference_policy
 
         self.results: PowerFlowResults = PowerFlowResults(
             n=self.grid.get_bus_number(),
             m=self.grid.get_branch_number(add_hvdc=False, add_vsc=False, add_switch=True),
             n_hvdc=self.grid.get_hvdc_number(),
-            n_vsc=self.grid.get_vsc_number(),
+            n_vsc=self.grid.get_converter_number(),
             n_gen=self.grid.get_generators_number(),
             n_batt=self.grid.get_batteries_number(),
             n_sh=self.grid.get_shunt_like_device_number(),
             bus_names=self.grid.get_bus_names(),
             branch_names=self.grid.get_branch_names(add_hvdc=False, add_vsc=False, add_switch=True),
             hvdc_names=self.grid.get_hvdc_names(),
-            vsc_names=self.grid.get_vsc_names(),
+            vsc_names=self.grid.get_converter_names(),
+            converter_is_lcc=np.concatenate((np.zeros(self.grid.get_vsc_number(), dtype=int),
+                                             np.ones(self.grid.get_lcc_number(), dtype=int))),
             gen_names=self.grid.get_generator_names(),
             batt_names=self.grid.get_battery_names(),
             sh_names=self.grid.get_shunt_like_devices_names(),
@@ -153,7 +160,8 @@ class PowerFlowDriver(DriverTemplate):
                                            scn_idx=0,
                                            options=self.options,
                                            opf_results=self.opf_results,
-                                           logger=self.logger)
+                                           logger=self.logger,
+                                           apply_snapshot_reference_policy=self.apply_snapshot_reference_policy)
             self.convergence_reports = self.results.convergence_reports
 
         elif self.engine == EngineType.GSLV:

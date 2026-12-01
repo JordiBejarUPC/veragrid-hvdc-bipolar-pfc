@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import os
 from enum import Enum
+from functools import partial
 from typing import Dict, Union, Any
 from PySide6 import QtCore, QtGui, QtWidgets
 
@@ -377,7 +378,6 @@ class ConfigurationMain(ResultsMain):
         :param checked: Current checkbox state.
         :return: None.
         """
-        self.recolour_script_editors(dark_theme=checked)
         diagram_widgets_list: object = self.__dict__.get("diagram_widgets_list", None)
         if isinstance(diagram_widgets_list, list):
             self.change_theme_mode(checked)
@@ -410,7 +410,6 @@ class ConfigurationMain(ResultsMain):
                 if isinstance(diagram, SchematicWidget):
                     diagram.set_dark_mode()
 
-            self.recolour_script_editors(dark_theme=True)
             self.dynamic_editor_workspace_session.set_dark_mode()
 
             self.colour_diagrams()
@@ -426,24 +425,9 @@ class ConfigurationMain(ResultsMain):
                 if isinstance(diagram, SchematicWidget):
                     diagram.set_light_mode()
 
-            self.recolour_script_editors(dark_theme=False)
             self.dynamic_editor_workspace_session.set_light_mode()
 
             self.colour_diagrams()
-
-    def recolour_script_editors(self, dark_theme: bool) -> None:
-        """
-        Recolor the Main GUI scripting widgets from the Main theme event.
-
-        :param dark_theme: Whether the Main dark-mode checkbox is checked.
-        :return: None.
-        """
-        if dark_theme:
-            self.console.set_dark_mode()
-            self.code_editor.set_dark_mode()
-        else:
-            self.console.set_light_mode()
-            self.code_editor.set_light_mode()
 
     @staticmethod
     def config_file_path() -> str:
@@ -536,6 +520,10 @@ class ConfigurationMain(ResultsMain):
                 "initialize_angles": self.ui.initialize_pf_angles_checkBox,
                 "controls_start_tolerance": self.ui.controls_start_tolerance_spinBox
             },
+            "harmonics": {
+                "use_spectra": self.ui.harmonics_use_spectra_checkBox,
+                "order": self.ui.harmonics_order_doubleSpinBox,
+            },
             "state_estimation": {
                 "solver": self.ui.se_solver_comboBox,
                 "tolerance": self.ui.se_tolerance_spinBox,
@@ -565,6 +553,9 @@ class ConfigurationMain(ResultsMain):
                 "use_glsk_as_cost": self.ui.useGslkAsCostsOpfCheckBox,
                 "quadratic_costs": self.ui.quadraticCostsOpfCheckBox,
                 "add_losses_approximation": self.ui.approximateLossesOpfCheckBox,
+                "consider_tap_module": self.ui.considerTapModuleOpfCheckBox,
+                "consider_branch_angle_limits": self.ui.considerBranchAngleLimitsOpfCheckBox,
+                "consider_ancillary_services": self.ui.considerAncillaryServicesOpfCheckBox,
                 "ips_method": self.ui.ips_method_comboBox,
                 "ips_tolerance": self.ui.ips_tolerance_spinBox,
                 "ips_iterations": self.ui.ips_iterations_spinBox,
@@ -618,7 +609,9 @@ class ConfigurationMain(ResultsMain):
                 "branch_rating_contribution": self.ui.ntcLoadRuleSpinBox,
 
                 "ntc_opt_consider_contingencies": self.ui.consider_ntc_contingencies_checkBox,
+                "corrective_contingencies": self.ui.corrective_ntc_contingencies_checkBox,
                 "strict_formulation": self.ui.strict_ntc_formulation_checkBox,
+                "include_hvdc_exchange_sensitivity": self.ui.include_hvdc_exchange_sensitivity_checkBox,
                 "use_pf_values_for_atc": self.ui.usePfValuesForAtcCheckBox,
             },
             "nodal_hosting_capacity": {
@@ -786,23 +779,13 @@ class ConfigurationMain(ResultsMain):
 
             # maybe add the main function
             if plugin_info.main_fcn.function_ptr is not None:
-                """
-                Really hard core magic to avoid lambdas shadow each other due to late binding
-                
-                lambda e, func=func: func(self)
-                
-                explanation:
-                - e is a bool parameter that the QAction sends when triggered
-                - func=func is there for the lambda to force the usage of the value of func 
-                  during the iteration and not after the loop
-                - func(self) is then what I wanted to lambda in the first place                
-                """
+                # Bind this action to its plugin before the loop advances.
                 add_menu_entry(
                     menu=self.ui.menuplugins,
                     text=plugin_info.name,
                     icon_path=":/Icons/icons/plugin.png",
                     icon_pixmap=plugin_info.icon,
-                    function_ptr=lambda: self.launch_plugin(plugin_info.main_fcn)
+                    function_ptr=partial(self.launch_plugin, plugin_info.main_fcn)
                 )
 
             # maybe add the investments function

@@ -21,7 +21,11 @@ from PySide6.QtCore import Signal
 
 import VeraGrid.Gui.gui_functions as gf
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
-from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagram, BlockDiagramNode
+from VeraGridEngine.Devices.Diagrams.block_diagram import (
+    BlockDiagram,
+    BlockDiagramNode,
+    BlockDiagramSignalPair,
+)
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES
 from VeraGridEngine.enumerations import (
     BlockType,
@@ -64,14 +68,16 @@ def get_signal_pair_suffix(
         is_signal_input: bool,
 ) -> str | None:
     """
-    Return the persistent suffix used to associate one From/To signal pair.
+    Return the legacy-compatible suffix encoded in a From/To block name.
 
     Both historical names (``From_1``/``To_1``) and current names
-    (``From1``/``To1``) are accepted. The visible PairedItem label is not
-    used because it follows the propagated variable name and therefore changes
-    whenever the signal is reconnected.
+    (``From1``/``To1``) are accepted. Current signal-pair ownership never
+    depends on this suffix; it is retained for legacy migration, counter
+    recovery, and readable names for duplicated To blocks. The visible
+    PairedItem label is not used because it follows the propagated variable
+    name and therefore changes whenever the signal is reconnected.
 
-    :param block_name: Persistent symbolic block name.
+    :param block_name: Symbolic block name stored in the diagram.
     :param is_signal_input: ``True`` for the From/input block.
     :return: Pair suffix, or ``None`` when the block name is not recognizable.
     """
@@ -105,33 +111,37 @@ def duplicate_paired_item(original: PairedItem) -> PairedItem | None:
     :return: Newly created output item, or ``None`` when duplication is invalid.
     """
     editor: DynamicBlockEditorGUI
-    paired_items: List[PairedItem]
-    paired_item: PairedItem
-    signal_input_item: PairedItem | None = None
+    signal_pair: BlockDiagramSignalPair | None
+    signal_input_candidate: QGraphicsItem | None
+    signal_input_item: PairedItem
     canonical_var: Var | None
     pair_suffix: str | None
     block_name: str
     block_model: Block
     new_item: PairedItem
 
-    if original.editor is None or original.is_signal_in or original.paired_items is None:
+    if original.editor is None or original.is_signal_in or original.subsys is None:
         return None
     else:
         editor = original.editor
-        paired_items = original.paired_items
 
-    # A To tag must be associated with exactly one From-side owner. Ignore any
-    # malformed same-side entries that may survive from an older editor session.
-    for paired_item in paired_items:
-        if paired_item.is_signal_in and signal_input_item is None:
-            signal_input_item = paired_item
-        else:
-            pass
-
-    if signal_input_item is None:
+    # Resolve the From owner from persistent structure rather than from the
+    # runtime paired-items cache. Ambiguous or absent ownership cannot be
+    # duplicated safely.
+    signal_pair = editor.diagram.get_signal_pair_by_to_block_uid(
+        to_block_uid=original.subsys.uid,
+    )
+    if signal_pair is None:
         return None
     else:
-        pass
+        signal_input_candidate = editor.get_scene_item_by_block_uid(
+            block_uid=signal_pair.get_from_block_uid(),
+        )
+
+    if isinstance(signal_input_candidate, PairedItem) and signal_input_candidate.is_signal_in:
+        signal_input_item = signal_input_candidate
+    else:
+        return None
 
     canonical_var = signal_input_item.get_signal_var()
     if canonical_var is None or signal_input_item.subsys is None:
@@ -139,8 +149,9 @@ def duplicate_paired_item(original: PairedItem) -> PairedItem | None:
     else:
         pass
 
-    # The symbolic block name is the persistent pair key. The visible item name
-    # follows the connected variable and must never be used for reconstruction.
+    # Preserve the historical FromN/ToN naming convention for readability and
+    # legacy compatibility. Persistent ownership itself is resolved exclusively
+    # from the diagram relation above.
     pair_suffix = get_signal_pair_suffix(
         block_name=signal_input_item.subsys.name,
         is_signal_input=True,
@@ -167,6 +178,7 @@ def duplicate_paired_item(original: PairedItem) -> PairedItem | None:
         paired_items=list((signal_input_item,)),
         position_changed_callback=editor.build_position_changed_callback(block_model.uid),
     )
+    new_item.recolour()
 
     new_item.setPos(original.pos() + QPointF(0.0, 80.0))
     editor.scene.add_block_item(block_uid=block_model.uid, item=new_item)
@@ -178,36 +190,45 @@ def duplicate_paired_item(original: PairedItem) -> PairedItem | None:
         device_uid=block_model.uid,
     )
 
-    # The editor normalizes the symbolic variable object and migrates any
-    # VarFactory propagation edges owned by a legacy output identity.
+    # The graphical family is persisted independently from the symbolic Var.
+    # This keeps duplication stable even when subsequent wire connections
+    # propagate a different mutable variable identity through the signal.
+    signal_pair_registered: bool = editor.diagram.add_signal_pair(
+        signal_pair_uid=signal_input_item.subsys.uid,
+        from_block_uid=signal_input_item.subsys.uid,
+        to_block_uid=block_model.uid,
+    )
+    if signal_pair_registered:
+        pass
+    else:
+        # A conflicting owner means that the diagram relation is malformed.
+        # Remove only the just-created output so the existing family remains
+        # intact and no unpersisted To tag is left on the canvas.
+        editor.remove_block_item(new_item)
+        return None
 
-    # Not necessary at all
-    ################################################################################3
-    # editor._bind_signal_pair_items(
-    #     signal_input_item=signal_input_item,
-    #     signal_output_items=list((new_item,)),
-    # )
-
-    #####################################################################################
-    # we only need this:
-
+    # Keep the runtime presentation cache symmetric after the structural
+    # relation has been registered successfully.
     signal_input_item.set_paired_item(new_item)
     new_item.set_paired_item(signal_input_item)
 
-
-
     editor.mark_unapplied_changes()
     return new_item
+
 
 def bind_signal_pair_items(
         signal_input_item: PairedItem,
         signal_output_items: List[PairedItem],
 ) -> None:
     """
-    Bind one From tag and its To tags to one authoritative signal variable.
+    Populate the runtime presentation cache for one resolved signal family.
 
-    :param signal_input_item: From/input tag that owns the canonical variable.
-    :param signal_output_items: To/output tags exposing the same signal.
+    The persistent ``BlockDiagramSignalPair`` relation must already have
+    resolved ownership before this function is called. This helper does not
+    compare, replace, or otherwise infer symbolic-variable identities.
+
+    :param signal_input_item: Structurally resolved From/input tag.
+    :param signal_output_items: Structurally resolved To/output tags.
     :return: None.
     """
 
@@ -1845,7 +1866,9 @@ class GenericBlockItem(QGraphicsRectItem):
                  api_object: ALL_DEV_TYPES,
                  mode: DynamicSimulationMode,
                  name: str,
-                 position_changed_callback: BlockPositionChangedCallback | None = None) -> None:
+                 position_changed_callback: BlockPositionChangedCallback | None = None,
+                 show_inputs: bool = True,
+                 show_outputs: bool = True) -> None:
         """
         Create one resizable graphics item for a symbolic block.
 
@@ -1856,6 +1879,8 @@ class GenericBlockItem(QGraphicsRectItem):
         :param mode: RMS or EMT editing mode used to configure the item.
         :param name: Display name written below the block.
         :param position_changed_callback: Optional callback used to persist position changes.
+        :param show_inputs: Whether symbolic inputs receive visible ports.
+        :param show_outputs: Whether symbolic outputs receive visible ports.
         :return: None.
         """
         super().__init__(0, 0, 100, 60)
@@ -1892,8 +1917,8 @@ class GenericBlockItem(QGraphicsRectItem):
 
         self.update_name_position()
 
-        n_inputs = len(self.subsys.in_vars)
-        n_outputs = len(self.subsys.out_vars)
+        n_inputs: int = len(self.subsys.in_vars) if show_inputs else 0
+        n_outputs: int = len(self.subsys.out_vars) if show_outputs else 0
         self.inputs = [PortItem(self, self.editor, True, i, n_inputs) for i in range(n_inputs)]
         self.outputs = [PortItem(self, self.editor, False, i, n_outputs) for i in range(n_outputs)]
         for port_item in self.inputs:
@@ -2310,7 +2335,7 @@ class GenericBlockItem(QGraphicsRectItem):
 
 
 class PairedItem(QGraphicsPolygonItem):
-    """Named From/To signal tag paired with equivalent tags in the scene."""
+    """Named From/To tag with a structural owner and a runtime display cache."""
 
     __slots__ = ()
 
@@ -2336,7 +2361,7 @@ class PairedItem(QGraphicsPolygonItem):
         :param mode: Dynamic simulation mode.
         :param name: Visible block name.
         :param editor: Owning dynamic editor.
-        :param paired_items: Other graphics items sharing the same signal identity.
+        :param paired_items: Related graphics items cached for display refreshes.
         :param position_changed_callback: Typed callback used to persist movement.
         :return: None.
         """
@@ -2646,23 +2671,49 @@ class PairedItem(QGraphicsPolygonItem):
 
         :return: None.
         """
-        scene = self.scene()
-        if scene is None:
+        scene: QGraphicsScene | None = self.scene()
+        signal_pair: BlockDiagramSignalPair | None
+        signal_pair_item: QGraphicsItem | None
+        to_block_uid: int
+
+        if scene is None or self.editor is None or self.subsys is None:
             return
         else:
             pass
 
         scene.clearSelection()
-        self.setSelected(True)
 
-        if self.paired_items:
-            for item in self.paired_items:
-                if item is not None:
-                    item.setSelected(True)
+        # The persisted diagram relation is authoritative. Runtime Python
+        # references are only a presentation cache and may be stale after a
+        # rebuild, so they must not decide which tags are highlighted.
+        if self.is_signal_in:
+            signal_pair = self.editor.diagram.get_signal_pair(
+                signal_pair_uid=self.subsys.uid,
+            )
+        else:
+            signal_pair = self.editor.diagram.get_signal_pair_by_to_block_uid(
+                to_block_uid=self.subsys.uid,
+            )
+
+        if signal_pair is None:
+            self.setSelected(True)
+        else:
+            signal_pair_item = self.editor.get_scene_item_by_block_uid(
+                block_uid=signal_pair.get_from_block_uid(),
+            )
+            if isinstance(signal_pair_item, PairedItem):
+                signal_pair_item.setSelected(True)
+            else:
+                pass
+
+            for to_block_uid in signal_pair.get_to_block_uids():
+                signal_pair_item = self.editor.get_scene_item_by_block_uid(
+                    block_uid=to_block_uid,
+                )
+                if isinstance(signal_pair_item, PairedItem):
+                    signal_pair_item.setSelected(True)
                 else:
                     pass
-        else:
-            pass
 
 
 class BlockItem(QGraphicsRectItem):
@@ -3482,6 +3533,31 @@ class InterconnectionItem(MeasurementsItem):
     """Display device-to-device references with the measurement port mechanics."""
 
     __slots__ = ()
+
+    def refresh_port_metadata(self) -> None:
+        """Display source input names without changing published identities.
+
+        :return: None.
+        """
+        MeasurementsItem.refresh_port_metadata(self)
+        if self.subsys is not None:
+            display_names: List[str] = self.editor.get_interconnection_output_display_names(self.subsys)
+            output_index: int
+            label_item: QGraphicsTextItem
+            for output_index, label_item in enumerate(self.output_labels):
+                if output_index < len(display_names):
+                    display_name: str = display_names[output_index]
+                    label_item.setPlainText(
+                        truncate_port_label(display_name, EditorGraphicsCommonFeatures.PORT_LABEL_MAX_CHARS)
+                    )
+                    self.outputs[output_index].setToolTip(
+                        _build_port_tooltip("Output", output_index, display_name)
+                    )
+                else:
+                    pass
+            self.update_ports()
+        else:
+            pass
 
 
 class ProtectedConnectionBlockItem(BlockItem):
@@ -4314,6 +4390,7 @@ class RoundBaseArithmeticOpItem(QGraphicsEllipseItem):
         self.subsys: Block = subsys
         self.var_factory: VarFactory = var_factory
         self.editor: DynamicBlockEditorGUI = editor
+        self.position_changed_callback: BlockPositionChangedCallback | None = position_changed_callback
         self.inputs: List[PortItem] = list()
         self.outputs: List[PortItem] = list()
         self.input_labels: List[QGraphicsTextItem] = list()
@@ -4623,6 +4700,10 @@ class RoundBaseArithmeticOpItem(QGraphicsEllipseItem):
         """
         value = _handle_block_item_change(self, change, value)
         if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange:
+            if self.position_changed_callback is not None:
+                self.position_changed_callback(value.x(), value.y())
+            else:
+                pass
             port_collection: List[PortItem]
             for port_collection in (self.inputs, self.outputs):
                 for port in port_collection:
@@ -4665,6 +4746,7 @@ class RectBaseArithmeticOpItem(QGraphicsRectItem):
         self.subsys: Block = subsys
         self.var_factory: VarFactory = var_factory
         self.editor: DynamicBlockEditorGUI = editor
+        self.position_changed_callback: BlockPositionChangedCallback | None = position_changed_callback
         self.inputs: List[PortItem] = list()
         self.outputs: List[PortItem] = list()
         self.input_labels: List[QGraphicsTextItem] = list()
@@ -4929,6 +5011,10 @@ class RectBaseArithmeticOpItem(QGraphicsRectItem):
         """
         value = _handle_block_item_change(self, change, value)
         if change == QGraphicsItem.GraphicsItemChange.ItemPositionChange:
+            if self.position_changed_callback is not None:
+                self.position_changed_callback(value.x(), value.y())
+            else:
+                pass
             port_collection: List[PortItem]
             for port_collection in (self.inputs, self.outputs):
                 for port in port_collection:

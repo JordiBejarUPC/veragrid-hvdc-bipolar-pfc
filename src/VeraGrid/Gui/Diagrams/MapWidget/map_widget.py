@@ -62,6 +62,7 @@ from PySide6.QtWidgets import (QSizePolicy, QWidget, QGraphicsScene, QGraphicsVi
                                QGraphicsSceneMouseEvent, QGraphicsItem, QLabel, QGraphicsProxyWidget)
 
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
+from VeraGrid.Gui.Diagrams.generic_graphics import DraggableLabelItem
 
 if TYPE_CHECKING:
     from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget
@@ -139,6 +140,7 @@ class MapView(QGraphicsView):
 
         self.map_widget = map_widget
         self.setStyleSheet("QGraphicsView { border: none; }")
+        self.setMouseTracking(True)
         self.setAcceptDrops(True)
         self.viewport().setAcceptDrops(True)
 
@@ -210,6 +212,19 @@ class MapView(QGraphicsView):
         :param event:
         :return:
         """
+        if (
+            event.button() == Qt.MouseButton.LeftButton
+            and isinstance(self.map_widget, MapWidget)
+            and self.map_widget.editor.has_pending_map_branch()
+        ):
+            self.pressed = False
+            self.disable_move = True
+            self.setDragMode(QGraphicsView.DragMode.NoDrag)
+            event.accept()
+            return
+        else:
+            pass
+
         self.map_widget.mousePressEvent(event)
         self.pressed = True
         self.disable_move = False
@@ -225,6 +240,11 @@ class MapView(QGraphicsView):
         self.setDragMode(self.drag_mode)
 
         super().mousePressEvent(event)
+        # Moving a name tag must not pan the map underneath it.
+        if isinstance(self.itemAt(event.position().toPoint()), DraggableLabelItem):
+            self.disable_move = True
+        else:
+            pass
 
     def mouseReleaseEvent(self, event: QMouseEvent):
         """
@@ -232,6 +252,20 @@ class MapView(QGraphicsView):
         :param event:
         :return:
         """
+        if (
+            event.button() == Qt.MouseButton.LeftButton
+            and isinstance(self.map_widget, MapWidget)
+            and self.map_widget.editor.has_pending_map_branch()
+        ):
+            scene_pos = self.mapToScene(event.position().toPoint())
+            self.map_widget.editor.finish_pending_map_branch(scene_pos=scene_pos)
+            self.pressed = False
+            self.disable_move = True
+            event.accept()
+            return
+        else:
+            pass
+
         self.map_widget.mouseReleaseEvent(event)
         self.pressed = False
         self.disable_move = True
@@ -254,7 +288,7 @@ class MapView(QGraphicsView):
         :return: None.
         """
         # Graphics items keep their specialised menus; map tiles are painted directly and do not receive this event.
-        if self.itemAt(event.pos()) is None:
+        if self.itemAt(event.pos()) is None and isinstance(self.map_widget, MapWidget):
             self.map_widget.editor.show_diagram_context_menu(global_position=event.globalPos())
             event.accept()
         else:
@@ -266,6 +300,13 @@ class MapView(QGraphicsView):
         :param event:
         :return:
         """
+        if isinstance(self.map_widget, MapWidget) and self.map_widget.editor.has_pending_map_branch():
+            self.map_widget.editor.update_pending_map_branch_end(
+                scene_pos=self.mapToScene(event.position().toPoint()),
+            )
+        else:
+            pass
+
         if not self.disable_move:
             self.map_widget.mouseMoveEvent(event)
             self.center_schema()
@@ -327,14 +368,18 @@ class MapView(QGraphicsView):
             event.ignore()
 
     def dragMoveEvent(self, event: QDragMoveEvent) -> None:
-        """Keep the copy cursor while a valid library component is dragged.
+        """Keep the copy cursor while a valid library component is dragged over a valid target.
 
         :param event: Drag-move event from the map canvas.
         :return: None.
         """
         if event.mimeData().hasFormat('component/name'):
-            self.viewport().setCursor(Qt.CursorShape.DragCopyCursor)
-            event.acceptProposedAction()
+            if self.map_widget.editor.handle_library_drag_move(event=event):
+                self.viewport().setCursor(Qt.CursorShape.DragCopyCursor)
+                event.acceptProposedAction()
+            else:
+                self.viewport().setCursor(Qt.CursorShape.ForbiddenCursor)
+                event.ignore()
         else:
             event.ignore()
 
@@ -473,7 +518,8 @@ class MapWidget(QWidget):
                  start_level: int,
                  editor: GridMapWidget,
                  zoom_callback: Callable[[int], None],
-                 position_callback: Callable[[float, float, float, float], None]):
+                 position_callback: Callable[[float, float, float, float], None],
+                 scale_callback: Callable[[], None] | None = None):
         """
         Initialize the widget.
         :param parent: the GUI parent widget
@@ -515,6 +561,7 @@ class MapWidget(QWidget):
         # callbacks
         self.zoom_callback: Callable[[int], None] = zoom_callback
         self.position_callback: Callable[[float, float, float, float], None] = position_callback
+        self.scale_callback: Callable[[], None] | None = scale_callback
 
         # define position and tile coords of the "key" tile
         self.key_tile_left = 0  # tile coordinates of key tile
@@ -598,9 +645,13 @@ class MapWidget(QWidget):
 
         level, longitude, latitude = self.get_level_and_position()
 
-        if tile_src.tile_set_name != self._tile_src.tile_set_name:  # avoid changing tile sets to themselves
+        if (tile_src.tile_set_name != self._tile_src.tile_set_name
+                or tile_src.tiles_dir != self._tile_src.tiles_dir):
             old_tile_src: Tiles = self._tile_src
-            old_tile_src.shutdown()
+            if old_tile_src.shutdown():
+                pass
+            else:
+                self.editor.gui.retain_stopping_tile_source(old_tile_src)
             self._tile_src: Tiles = tile_src.copy()
             self._tile_src.setCallback(self.on_tile_available)
             self.view.set_notice(val=self._tile_src.attribution_string)
@@ -1669,6 +1720,10 @@ class MapWidget(QWidget):
         self.view.scale(scale_factor, scale_factor)
         self.view.center_schema()
         self.view.update_label_position()
+        if self.scale_callback is not None:
+            self.scale_callback()
+        else:
+            pass
         return True
 
     def apply_fractional_zoom_steps(self, steps: float, view_x: float | None = None, view_y: float | None = None) -> bool:
@@ -1745,6 +1800,10 @@ class MapWidget(QWidget):
         self.view.scale(overlay_scale_factor, overlay_scale_factor)
         self.view.center_schema()
         self.view.update_label_position()
+        if self.scale_callback is not None:
+            self.scale_callback()
+        else:
+            pass
         self.update()
 
         return True

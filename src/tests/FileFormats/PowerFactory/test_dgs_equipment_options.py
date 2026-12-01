@@ -4,6 +4,12 @@
 # SPDX-License-Identifier: MPL-2.0
 """Native single-option exports reveal equipment-mode coverage and import gaps."""
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import parse_dgs_block_definitions_from_circuit
+from VeraGridEngine.IO.dgs.parser.dynamics.dgs_rms_preparation import build_dgs_elmgenstat_fallback, build_dgs_elmgenstat_rms_template, resolve_dgs_elmgenstat_source
+
+
+
 from pathlib import Path
 import csv
 import hashlib
@@ -14,14 +20,10 @@ import pytest
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, ElmGenstat
-from VeraGridEngine.IO.dgs.dgs_rms_preparation import (
-    _build_dgs_elmgenstat_rms_template,
-    build_dgs_elmgenstat_fallback,
-    resolve_dgs_elmgenstat_source,
-)
-from VeraGridEngine.IO.dgs.dgs_to_blocks import parse_dgs_block_definitions_from_circuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import DeviceType, VarPowerFlowReferenceType, DynamicSimulationMode
@@ -108,7 +110,7 @@ def test_native_equipment_network_rms_import_completes(filename):
 @pytest.mark.parametrize('model,exponent', [(1, 1), (3, 2), (4, 0)])
 def test_genstat_source_law_voltage_response(model, exponent):
 
-    block = _build_dgs_elmgenstat_rms_template(
+    block = build_dgs_elmgenstat_rms_template(
         MultiCircuit(), DeviceType.StaticGeneratorDevice, model).block
     p = block.external_mapping[VarPowerFlowReferenceType.P]
     q = block.external_mapping[VarPowerFlowReferenceType.Q]
@@ -153,7 +155,7 @@ def test_unsupported_genstat_selection_has_no_wrong_fallback(filename: str) -> N
     (-2., .5, -1., 0.), (.5, .5, 1., 1.), (-.5, -.5, -1., -1.),
 ])
 def test_powerfactory_pi_output_and_integrator_freeze(state, input_value, output, derivative):
-    definition = BlkDef()
+    definition = dgs_dev.BlkDef()
     definition.ID = 'PI'
     definition.loc_name = 'PI'
     definition.inputs = ['u']
@@ -183,7 +185,7 @@ def test_native_vsc_pi_definition_is_supported():
 
 
 def test_pi_constant_bounds_reject_signal_dependent_limits():
-    definition = BlkDef()
+    definition = dgs_dev.BlkDef()
     definition.ID = 'invalidPI'
     definition.inputs = ['u', 'limit']
     definition.states = ['x']
@@ -211,7 +213,7 @@ def test_genstat_fallback_rejects_incomplete_protection_and_unsupported_delay(
     :param active: Original electrical status, preserved by preparation.
     :return: None.
     """
-    source: ElmGenstat = ElmGenstat()
+    source: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     source.iSimModel, source.iDelay, source.umin = model, delay, threshold
     device: StaticGenerator = StaticGenerator()
     device.active = active
@@ -227,7 +229,7 @@ def test_automatic_genstat_uses_resolved_controller_status(enabled: bool) -> Non
     :param enabled: Whether the source has an active unresolved controller.
     :return: None.
     """
-    source: ElmGenstat = ElmGenstat()
+    source: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
     source.iSimModel = 0
     source.c_pmod = 'retained_composite'
     device: StaticGenerator = StaticGenerator()
@@ -238,9 +240,9 @@ def test_automatic_genstat_uses_resolved_controller_status(enabled: bool) -> Non
 
 
 def test_parallel_genstat_resolution_uses_exact_ids_and_declared_unit_count():
-    source = ElmGenstat()
+    source = dgs_dev.ElmGenstat()
     source.ID, source.ngnum = 'native', 37
-    exact = ElmGenstat()
+    exact = dgs_dev.ElmGenstat()
     exact.ID = 'native:1'
     assert resolve_dgs_elmgenstat_source('native:1', [source, exact]) is exact
     assert resolve_dgs_elmgenstat_source('native:37', [source]) is source

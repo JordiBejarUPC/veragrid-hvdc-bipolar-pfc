@@ -1,5 +1,9 @@
 """Validate native PowerFactory ElmDcibi exports and terminal-current mapping."""
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 import hashlib
 import json
 from pathlib import Path
@@ -8,7 +12,8 @@ from typing import Any
 import pytest
 
 import VeraGridEngine.api as gce
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+from VeraGridEngine.basic_structures import Logger
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 
 
@@ -54,16 +59,20 @@ def test_native_dc_current_source_import_and_roundtrip(native_case: dict[str, An
     assert native.iBlock == native_case["iBlock"]
     assert native.c_pmod is None or native.c_pmod == ""
 
+    logger: Logger = Logger()
+    grid: gce.MultiCircuit = dgs_to_circuit(str(path), logger_=logger)
     if native.Gi != 0.0 or native.Ci != 0.0:
-        # PowerFactory accepts these parallel elements. VeraGrid must reject
-        # them until their two-terminal conductance and RMS capacitance exist.
-        with pytest.raises(ValueError, match="only complete ideal DC current sources are supported"):
-            dgs_to_circuit(str(path))
+        # Reject the unsupported source while preserving its surrounding network.
+        assert not grid.current_injections
+        bus_names: set[str] = set(bus.name for bus in grid.buses)
+        assert set(("T_DC_Onshore_pos", "T_DC_Onshore_neg")).issubset(bus_names)
+        assert any(entry.device_class == "ElmDcibi"
+                   and entry.value == native.ID
+                   and "Gi = Ci = 0" in entry.msg for entry in logger.entries)
         return
     else:
         pass
 
-    grid: gce.MultiCircuit = dgs_to_circuit(str(path))
     assert len(grid.current_injections) == 2
     positive: Any = next(item for item in grid.current_injections
                          if item.name == "Native DC current source / terminal 1")

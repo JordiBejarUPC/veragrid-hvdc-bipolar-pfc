@@ -1,4 +1,9 @@
 """Physical tower currents, phase arrangements and passive-neutral reconstruction."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_circuit_construction import apply_elmtow_tower_coupling
+
+
 from pathlib import Path
 import numpy as np
 import pytest
@@ -6,9 +11,10 @@ from scipy.sparse import csc_matrix
 import VeraGridEngine.api as vge
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmTow
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import _apply_elmtow_tower_coupling
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_basic_formulation_3ph import (
     compute_ybus, passive_neutral_reduction)
 from VeraGridEngine.Simulations.ShortCircuitStudies.study_signature import short_circuit_snapshot_signature
@@ -120,11 +126,11 @@ def test_dgs_phasing_preserves_catalogue(code: int, order: tuple[int, int, int])
     header: dict[str, int] = dict((name, k) for k, name in enumerate((
         'FID', 'loc_name', 'pGeo:SIZEROW', 'pGeo:0', 'plines:SIZEROW', 'plines:0', 'plines:1',
         'dphasing:SIZEROW', 'dphasing:0', 'dphasing:1', 'dpolar:SIZEROW', 'dpolar:0', 'dpolar:1')))
-    tow: ElmTow = ElmTow.parse_line(f'section;section;1;type;2;line0;line1;2;{code};0;2;0;1', header)
+    tow: dgs_dev.ElmTow = dgs_dev.ElmTow.parse_line(f'section;section;1;type;2;line0;line1;2;{code};0;2;0;1', header)
     assert tow.dphasing == [code, 0] and tow.dpolar == [0, 1]
     dgs: DgsCircuit = DgsCircuit()
     dgs.elmtows.append(tow)
-    _apply_elmtow_tower_coupling(dgs, dict((('line0', [grid.lines[0]]), ('line1', [grid.lines[1]]))),
+    apply_elmtow_tower_coupling(dgs, dict((('line0', [grid.lines[0]]), ('line1', [grid.lines[1]]))),
                                dict((('type', original),)), grid.Sbase, grid.fBase, vge.Logger(), grid)
     variant: vge.OverheadLineType = grid.lines[0].template
     permutation: np.ndarray = np.r_[order, (3, 4, 5)]

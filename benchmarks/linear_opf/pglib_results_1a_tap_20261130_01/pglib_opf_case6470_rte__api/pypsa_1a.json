@@ -1,0 +1,5 @@
+{
+  "status": "optimal",
+  "message": "Native PyPSA optimizer; no load shedding or soft thermal limits added.",
+  "seconds": 95.39932710000016
+}

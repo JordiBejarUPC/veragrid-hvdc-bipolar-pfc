@@ -508,7 +508,9 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                  progress_signal: DummySignal | None = None,
                  progress_text: DummySignal | None = None,
                  cancel_checker: bool = False,
-                 logger: Logger | None = None) -> None:
+                 logger: Logger | None = None,
+                 t_idx: int | None = None,
+                 scn_idx: int = 0) -> None:
         """Build the fully vectorized RMS differential-algebraic problem.
 
         :param grid: Grid containing the static network and RMS models.
@@ -518,6 +520,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         :param progress_text: Optional signal used to report progress messages.
         :param cancel_checker: Compatibility flag reserved for cancellation checks.
         :param logger: Optional logger used for model and initialization diagnostics.
+        :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
+        :param scn_idx: Scenario column matching the power-flow result.
         :return: None.
         """
         super().__init__(progress_signal=progress_signal,
@@ -525,7 +529,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                          sparse_solver=options.sparse_solver,
                          logger=logger,
                          use_block_string_cache=options.use_block_string_cache,
-                         block_string_cache_path=options.block_string_cache_path)
+                         block_string_cache_path=options.block_string_cache_path,
+                         t_idx=t_idx, scn_idx=scn_idx)
 
         self.logger: Logger | None = logger
         self.grid: MultiCircuit = grid
@@ -754,7 +759,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
 
         print("starting to type models")
 
-        self.equivalence_dict, self.variables_equivalence_dict, self.block_composition_dict, self.reference_class_for_all_blocks_dict = build_equivalence_classes_dict(self.grid)
+        self.equivalence_dict, self.variables_equivalence_dict, self.block_composition_dict, self.reference_class_for_all_blocks_dict = build_equivalence_classes_dict(
+            self.grid, [elm for elm in self.grid.get_injection_devices_iter() if self.injection_takes_part(elm)])
         print("typing models done!")
         ######################################## Initialize devices ########################################
 
@@ -777,7 +783,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                 # As in RmsProblemDae: a zero-filled power-flow placeholder (an island left out of the
                 # power flow) is not an operating point, so seed from the bus's stored voltage guess.
                 operating_voltage: complex = complex(
-                    elm.get_voltage_guess_at(t_idx=None, scn_idx=0, use_stored_guess=True)
+                    elm.get_voltage_guess_at(t_idx=self.t_idx, scn_idx=self.scn_idx, use_stored_guess=True)
                 )
             else:
                 operating_voltage = power_flow_voltage
@@ -812,7 +818,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                                                             device=elm,
                                                             mdl=elm.rms_model,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self.logger)
+                                                            logger=self.logger, t_idx=self.t_idx, scn_idx=self.scn_idx)
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
                 register_rms_fmu_cs_device(self, elm, elm.rms_model)
@@ -959,7 +965,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                                                             device=elm,
                                                             mdl=mdl,
                                                             problem_mapping=self._static_parameters_values_mapping,
-                                                            logger=self.logger)
+                                                            logger=self.logger, t_idx=self.t_idx, scn_idx=self.scn_idx)
 
 
                 St_vsc = self.power_flow_results.St_vsc / self.grid.Sbase
@@ -1161,6 +1167,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
         injection_init_data = self.get_injection_init_data(bus_dict=self.bus_dict)
 
         for elm in grid.get_injection_devices_iter():
+            if not self.injection_takes_part(elm):
+                continue
             Sdev: complex = injection_init_data[elm.idtag]
 
             if elm.rms_model.empty():
@@ -1182,6 +1190,8 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                     mdl=elm.rms_model,
                     problem_mapping=self._static_parameters_values_mapping,
                     logger=self.logger,
+                    t_idx=self.t_idx,
+                    scn_idx=self.scn_idx,
                 )
 
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)
@@ -1388,7 +1398,7 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
                             fixed_voltage_initial_value=boundary.initial_value,
                         )
                 if self.logger is not None:
-                    if elm.active:
+                    if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx):
                         self.logger.add_warning("Isolated active bus", device=elm.name, value=i)
                     else:
                         self.logger.add_info("Inactive isolated RMS bus retained at its initial voltage",
@@ -1468,6 +1478,9 @@ class RmsProblemDaeFullVec(RmsProblemTemplate):
             self._n_event_params
         )
         self._n_event_params += 1
+
+        # As RmsProblemDae: recover the ideal-connector transfers on the restored bus objects.
+        self._seed_ideal_connector_flows(P, Q)
 
         self._runtime_all_eqs_source0 = list(self._runtime_all_eqs_source)
 

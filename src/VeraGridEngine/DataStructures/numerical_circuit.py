@@ -14,7 +14,8 @@ from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Topology.simulation_indices import SimulationIndices
 from VeraGridEngine.Topology.topology import find_islands
 from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, BoolVec, Mat, CxMat, StrVec, Logger
-from VeraGridEngine.enumerations import BusMode, ContingencyOperationTypes, GeneratorControlMode, ShuntControlMode
+from VeraGridEngine.enumerations import (BusMode, ContingencyOperationTypes, GeneratorControlMode,
+                                         IslandReferencePolicy, ShuntControlMode)
 import VeraGridEngine.Topology.topology as tp
 import VeraGridEngine.Topology.simulation_indices as si
 import VeraGridEngine.Topology.admittance_matrices as ycalc
@@ -24,7 +25,7 @@ from VeraGridEngine.DataStructures.active_branch_data import ActiveBranchData
 from VeraGridEngine.DataStructures.bus_data import BusData
 from VeraGridEngine.DataStructures.generator_data import GeneratorData
 from VeraGridEngine.DataStructures.hvdc_data import HvdcData
-from VeraGridEngine.DataStructures.vsc_data import VscData
+from VeraGridEngine.DataStructures.converter_data import ConverterData
 from VeraGridEngine.DataStructures.load_data import LoadData
 from VeraGridEngine.DataStructures.shunt_data import ShuntData
 from VeraGridEngine.DataStructures.fluid_node_data import FluidNodeData
@@ -414,6 +415,24 @@ class DataStructType(Enum):
     NOSTRUCT = 0
 
 
+class IslandEnergisation:
+    """Report island membership, energisation and slack in original bus indices."""
+
+    __slots__ = ("bus_island", "bus_energised", "island_slack")
+
+    def __init__(self, bus_island: IntVec, bus_energised: BoolVec, island_slack: List[IntVec]) -> None:
+        """Store the island report in original, not sliced, indices.
+
+        :param bus_island: Island number per original bus, or -1 when inactive.
+        :param bus_energised: Energisation per original bus after graph reduction.
+        :param island_slack: Original slack bus indices per island.
+        :return: None.
+        """
+        self.bus_island: IntVec = bus_island
+        self.bus_energised: BoolVec = bus_energised
+        self.island_slack: List[IntVec] = island_slack
+
+
 class NumericalCircuit:
     """
     Class storing the calculation information of the devices
@@ -428,7 +447,7 @@ class NumericalCircuit:
         "nbatt",
         "nshunt",
         "nhvdc",
-        "nvsc",
+        "nconv",
         "nfluidnode",
         "nfluidturbine",
         "nfluidpump",
@@ -439,7 +458,7 @@ class NumericalCircuit:
         "passive_branch_data",
         "active_branch_data",
         "hvdc_data",
-        "vsc_data",
+        "converter_data",
         "load_data",
         "battery_data",
         "generator_data",
@@ -451,6 +470,9 @@ class NumericalCircuit:
         "fluid_path_data",
         "__bus_map_arr",
         "__topology_performed",
+        "island_reference_policy",
+        "use_declared_reference",
+        "is_island_slice",
         "structs_idtag_dict",
         "bus_dict",
     )
@@ -494,7 +516,7 @@ class NumericalCircuit:
         self.nbatt: int = nbatt
         self.nshunt: int = nshunt
         self.nhvdc: int = nhvdc
-        self.nvsc: int = nvsc
+        self.nconv: int = nvsc
 
         self.nfluidnode: int = nfluidnode
         self.nfluidturbine: int = nfluidturbine
@@ -511,7 +533,7 @@ class NumericalCircuit:
         self.passive_branch_data: PassiveBranchData = PassiveBranchData(nelm=nbr, nbus=nbus)
         self.active_branch_data: ActiveBranchData = ActiveBranchData(nelm=nbr, nbus=nbus)
         self.hvdc_data: HvdcData = HvdcData(nelm=nhvdc, nbus=nbus)
-        self.vsc_data: VscData = VscData(nelm=nvsc, nbus=nbus)
+        self.converter_data: ConverterData = ConverterData(nelm=nvsc, nbus=nbus)
 
         self.load_data: LoadData = LoadData(nelm=nload, nbus=nbus)
         self.battery_data: BatteryData = BatteryData(nelm=nbatt, nbus=nbus)
@@ -528,6 +550,10 @@ class NumericalCircuit:
         self.__bus_map_arr = np.arange(self.bus_data.nbus, dtype=int)
 
         self.__topology_performed = False
+        self.island_reference_policy: IslandReferencePolicy = IslandReferencePolicy.PromotePv
+        # The compiled policy is metadata until an operation explicitly opts in.
+        self.use_declared_reference: bool = False
+        self.is_island_slice: bool = False
 
         # map to relate the elements idtag to their structures
         # used during contingency analysis to modify the structures active, etc...
@@ -601,8 +627,49 @@ class NumericalCircuit:
         :return: array of power injections in MW
         """
         return (self.get_power_injections()
+                + self.load_data.get_exponential_power_injections_per_bus(np.ones(self.nbus, dtype=float))
                 + np.conj(self.load_data.get_current_injections_per_bus()
                           + self.load_data.get_admittance_injections_per_bus()))
+
+    def get_exponential_load_injections_pu(self, Vm: Vec) -> CxVec:
+        """
+        Compute exponential load power injections per bus in p.u.
+
+        :param Vm: Bus voltage magnitudes in p.u.
+        :return: Complex bus power injections in p.u.
+        """
+        return self.load_data.get_exponential_power_injections_per_bus(Vm) / self.Sbase
+
+    def get_exponential_load_dS_dVm_pu(self, Vm: Vec) -> CxVec:
+        """
+        Compute derivative of exponential load injections w.r.t. Vm in p.u.
+
+        :param Vm: Bus voltage magnitudes in p.u.
+        :return: Complex dS/dVm per bus in p.u.
+        """
+        return self.load_data.get_exponential_power_dS_dVm_per_bus(Vm) / self.Sbase
+
+    def get_exponential_load_arrays_pu(self) -> Tuple[IntVec, CxVec, Vec, Vec]:
+        """
+        Return index-separated exponential load arrays in p.u. for Jacobian kernels.
+
+        :return: Tuple ``(exp_bus_idx, exp_S_pu, exp_alpha, exp_beta)``.
+        """
+        exp_idx: IntVec = self.load_data.exp_load_idx
+        if len(exp_idx) == 0:
+            return (
+                np.zeros(0, dtype=int),
+                np.zeros(0, dtype=complex),
+                np.zeros(0, dtype=float),
+                np.zeros(0, dtype=float),
+            )
+        else:
+            return (
+                self.load_data.bus_idx[exp_idx],
+                self.load_data.S[exp_idx] / self.Sbase,
+                self.load_data.alpha[exp_idx],
+                self.load_data.beta[exp_idx],
+            )
 
     def get_current_injections_pu(self) -> CxVec:
         """
@@ -633,7 +700,7 @@ class NumericalCircuit:
         self.nbus = len(self.bus_data)
         self.nbr = len(self.passive_branch_data)
         self.nhvdc = len(self.hvdc_data)
-        self.nvsc = len(self.vsc_data)
+        self.nconv = len(self.converter_data)
         self.nload = len(self.load_data)
         self.ngen = len(self.generator_data)
         self.nbatt = len(self.battery_data)
@@ -647,7 +714,7 @@ class NumericalCircuit:
         nc = NumericalCircuit(nbus=self.nbus,
                               nbr=self.nbr,
                               nhvdc=self.nhvdc,
-                              nvsc=self.nvsc,
+                              nvsc=self.nconv,
                               nload=self.nload,
                               ngen=self.ngen,
                               nbatt=self.nbatt,
@@ -664,7 +731,7 @@ class NumericalCircuit:
         nc.passive_branch_data = self.passive_branch_data.copy()
         nc.active_branch_data = self.active_branch_data.copy()
         nc.hvdc_data = self.hvdc_data.copy()
-        nc.vsc_data = self.vsc_data.copy()
+        nc.converter_data = self.converter_data.copy()
         nc.load_data = self.load_data.copy()
         nc.shunt_data = self.shunt_data.copy()
         nc.generator_data = self.generator_data.copy()
@@ -676,6 +743,9 @@ class NumericalCircuit:
         nc.fluid_path_data = self.fluid_path_data.copy()
         nc.__bus_map_arr = self.__bus_map_arr.copy()
         nc.__topology_performed = self.__topology_performed
+        nc.island_reference_policy = self.island_reference_policy
+        nc.use_declared_reference = self.use_declared_reference
+        nc.is_island_slice = self.is_island_slice
         nc.structs_idtag_dict = self.structs_idtag_dict.copy()
         nc.consolidate_information()
 
@@ -706,7 +776,7 @@ class NumericalCircuit:
         for i, idtag in enumerate(self.load_data.idtag):
             self.structs_idtag_dict[str(idtag)] = (DataStructType.LOADDATA, i)
 
-        for i, idtag in enumerate(self.vsc_data.idtag):
+        for i, idtag in enumerate(self.converter_data.idtag):
             self.structs_idtag_dict[str(idtag)] = (DataStructType.VSCDATA, i)
 
         for i, idtag in enumerate(self.bus_data.idtag):
@@ -761,7 +831,7 @@ class NumericalCircuit:
                 self.shunt_data.active[idx] = status
 
             elif structure == DataStructType.VSCDATA:
-                self.vsc_data.active[idx] = status
+                self.converter_data.active[idx] = status
 
     def set_con_or_ra_status(self,
                              event_list: List[Contingency | RemedialAction],
@@ -909,9 +979,9 @@ class NumericalCircuit:
             elif structure == DataStructType.VSCDATA:
                 if cnt.prop == ContingencyOperationTypes.Active:
                     if revert:
-                        self.vsc_data.active[idx] = int(not bool(cnt.value))
+                        self.converter_data.active[idx] = int(not bool(cnt.value))
                     else:
-                        self.vsc_data.active[idx] = int(cnt.value)
+                        self.converter_data.active[idx] = int(cnt.value)
                 else:
                     print(f'Unknown contingency property {cnt.prop} at {cnt.name} {cnt.idtag}')
 
@@ -932,10 +1002,30 @@ class NumericalCircuit:
             Sbus = self.get_power_injections_pu()
 
         uses_internal_bus_types: bool = bus_types is None
-        if bus_types is None:
+        apply_reference_filter: bool = (self.use_declared_reference
+                                       and self.island_reference_policy == IslandReferencePolicy.DeclaredReference)
+        if apply_reference_filter:
+            if not self.is_island_slice:
+                self.update_energisation()
+            else:
+                pass
+            eligible_bus: BoolVec | IntVec = self.bus_data.energised
+            # The fallback ranks a PV by injection and then scans for that value.
+            ranking_power: Vec = np.where(eligible_bus, Sbus.real, -np.inf)
+        else:
+            eligible_bus = self.bus_data.active
+            ranking_power = Sbus.real
+
+        if bus_types is None and not apply_reference_filter:
             bus_types = self.bus_data.bus_types
         else:
-            bus_types = np.array(bus_types, dtype=int, copy=True)
+            base_types: IntVec = self.bus_data.bus_types if bus_types is None else bus_types
+            bus_types = np.array(base_types, dtype=int, copy=True)
+            if apply_reference_filter:
+                # Neither classifier may pick PV or return VD on an unenergised bus.
+                bus_types[~eligible_bus] = BusMode.PQ_tpe.value
+            else:
+                pass
 
         # TODO: SANPEN: What is this and why is it here? probably colliding with problem-specific logic later
         # Promote one PV source in every AC phase region before the generic
@@ -944,7 +1034,7 @@ class NumericalCircuit:
         promoted_reference_indices: IntVec = select_ac_phase_reference_buses(
             bus_types=bus_types,
             active_power=Sbus.real,
-            bus_active=self.bus_data.active,
+            bus_active=eligible_bus,
             is_dc_bus=self.bus_data.is_dc,
             branch_from=self.passive_branch_data.F,
             branch_to=self.passive_branch_data.T,
@@ -958,13 +1048,12 @@ class NumericalCircuit:
                     val=BusMode.Slack_tpe,
                 )
             else:
-                bus_types[int(promoted_reference_index)] = (
-                    BusMode.Slack_tpe.value
-                )
+                pass
+            bus_types[int(promoted_reference_index)] = BusMode.Slack_tpe.value
 
         simulation_indices: si.SimulationIndices = si.SimulationIndices(
             bus_types=bus_types,
-            Pbus=Sbus.real,
+            Pbus=ranking_power,
             tap_module_control_mode=self.active_branch_data.tap_module_control_mode,
             tap_phase_control_mode=self.active_branch_data.tap_phase_control_mode,
             tap_controlled_buses=self.active_branch_data.tap_controlled_buses,
@@ -1235,7 +1324,7 @@ class NumericalCircuit:
             i, j, data, n_elm = tp.build_branches_C_coo_3(
                 bus_active=self.bus_data.active,
                 F1=self.passive_branch_data.F, T1=self.passive_branch_data.T, active1=self.passive_branch_data.active,
-                F2=self.vsc_data.F, T2=self.vsc_data.T, FN2=self.vsc_data.F_dcn, active2=self.vsc_data.active,
+                F2=self.converter_data.F, T2=self.converter_data.T, FN2=self.converter_data.F_dcn, active2=self.converter_data.active,
                 F3=self.hvdc_data.F, T3=self.hvdc_data.T, active3=self.hvdc_data.active,
             )
         else:
@@ -1244,7 +1333,7 @@ class NumericalCircuit:
             i, j, data, n_elm = tp.build_branches_C_coo_2(
                 bus_active=self.bus_data.active,
                 F1=self.passive_branch_data.F, T1=self.passive_branch_data.T, active1=self.passive_branch_data.active,
-                F2=self.vsc_data.F, T2=self.vsc_data.T, FN2=self.vsc_data.F_dcn, active2=self.vsc_data.active,
+                F2=self.converter_data.F, T2=self.converter_data.T, FN2=self.converter_data.F_dcn, active2=self.converter_data.active,
             )
 
         C = sp.coo_matrix((data, (i, j)), shape=(n_elm, self.bus_data.nbus), dtype=int)
@@ -1318,7 +1407,7 @@ class NumericalCircuit:
             # remap
             self.passive_branch_data.remap(self.__bus_map_arr)
             self.active_branch_data.remap(self.__bus_map_arr)
-            self.vsc_data.remap(self.__bus_map_arr)
+            self.converter_data.remap(self.__bus_map_arr)
             self.hvdc_data.remap(self.__bus_map_arr)
             self.load_data.remap(self.__bus_map_arr)
             self.generator_data.remap(self.__bus_map_arr)
@@ -1358,9 +1447,9 @@ class NumericalCircuit:
                                                 T=self.hvdc_data.T)
 
         vsc_idx = tp.get_island_branch_indices(bus_map=bus_map,
-                                               elm_active=self.vsc_data.active,
-                                               F=self.vsc_data.F,
-                                               T=self.vsc_data.T)
+                                               elm_active=self.converter_data.active,
+                                               F=self.converter_data.F,
+                                               T=self.converter_data.T)
 
         load_idx = tp.get_island_monopole_indices(bus_map=bus_map,
                                                   elm_active=self.load_data.active,
@@ -1396,7 +1485,10 @@ class NumericalCircuit:
             t_idx=self.t_idx,
         )
 
-        # slice data
+        # The slice inherits the parent's energy graph, including links outside it.
+        nc.island_reference_policy = self.island_reference_policy
+        nc.use_declared_reference = self.use_declared_reference
+        nc.is_island_slice = True
         nc.bus_data = self.bus_data.slice(elm_idx=bus_idx)
 
         nc.passive_branch_data = self.passive_branch_data.slice(elm_idx=br_idx, bus_idx=bus_idx,
@@ -1409,7 +1501,7 @@ class NumericalCircuit:
         nc.battery_data = self.battery_data.slice(elm_idx=batt_idx, bus_idx=bus_idx, bus_map=bus_map)
         nc.generator_data = self.generator_data.slice(elm_idx=gen_idx, bus_idx=bus_idx, bus_map=bus_map)
         nc.shunt_data = self.shunt_data.slice(elm_idx=shunt_idx, bus_idx=bus_idx, bus_map=bus_map)
-        nc.vsc_data = self.vsc_data.slice(elm_idx=vsc_idx, bus_idx=bus_idx, bus_map=bus_map, logger=logger)
+        nc.converter_data = self.converter_data.slice(elm_idx=vsc_idx, bus_idx=bus_idx, bus_map=bus_map, logger=logger)
         nc.hvdc_data = self.hvdc_data.slice(elm_idx=hvdc_idx, bus_idx=bus_idx, bus_map=bus_map, logger=logger)
 
         # Reconcile device roles on the final topology, including a remote
@@ -1454,6 +1546,8 @@ class NumericalCircuit:
         """
         if logger is None:
             logger = Logger()
+        else:
+            pass
 
         bus_map = np.full(self.bus_data.nbus, -1, dtype=int)
         bus_map[bus_idx] = np.arange(len(bus_idx))
@@ -1476,6 +1570,9 @@ class NumericalCircuit:
             t_idx=self.t_idx,
         )
 
+        nc.island_reference_policy = self.island_reference_policy
+        nc.use_declared_reference = self.use_declared_reference
+        nc.is_island_slice = True
         nc.bus_data = self.bus_data.slice(elm_idx=bus_idx)
         nc.passive_branch_data = self.passive_branch_data.slice(elm_idx=br_idx, bus_idx=bus_idx,
                                                                 bus_map=bus_map, logger=logger)
@@ -1485,7 +1582,7 @@ class NumericalCircuit:
         nc.battery_data = self.battery_data.slice(elm_idx=batt_idx, bus_idx=bus_idx, bus_map=bus_map)
         nc.generator_data = self.generator_data.slice(elm_idx=gen_idx, bus_idx=bus_idx, bus_map=bus_map)
         nc.shunt_data = self.shunt_data.slice(elm_idx=shunt_idx, bus_idx=bus_idx, bus_map=bus_map)
-        nc.vsc_data = self.vsc_data.slice(elm_idx=vsc_idx, bus_idx=bus_idx, bus_map=bus_map, logger=logger)
+        nc.converter_data = self.converter_data.slice(elm_idx=vsc_idx, bus_idx=bus_idx, bus_map=bus_map, logger=logger)
         nc.hvdc_data = self.hvdc_data.slice(elm_idx=hvdc_idx, bus_idx=bus_idx, bus_map=bus_map, logger=logger)
 
         if self.topology_performed:
@@ -1516,10 +1613,10 @@ class NumericalCircuit:
                                                      nc_2.hvdc_data.F, nc_2.hvdc_data.T,
                                                      bus_set_1, bus_set_2)
 
-        vsc_idx_1, vsc_idx_2 = self._get_common_indices_by_idtag(self.vsc_data.idtag, nc_2.vsc_data.idtag)
+        vsc_idx_1, vsc_idx_2 = self._get_common_indices_by_idtag(self.converter_data.idtag, nc_2.converter_data.idtag)
         vsc_idx_1, vsc_idx_2 = _filter_branch_like(vsc_idx_1, vsc_idx_2,
-                                                   self.vsc_data.F, self.vsc_data.T,
-                                                   nc_2.vsc_data.F, nc_2.vsc_data.T,
+                                                   self.converter_data.F, self.converter_data.T,
+                                                   nc_2.converter_data.F, nc_2.converter_data.T,
                                                    bus_set_1, bus_set_2)
 
         load_idx_1, load_idx_2 = self._get_common_indices_by_idtag(self.load_data.idtag, nc_2.load_data.idtag)
@@ -1558,6 +1655,56 @@ class NumericalCircuit:
                                  shunt_idx=shunt_idx_2, logger=logger),
         )
 
+    def update_energisation(self) -> None:
+        """Refresh the energy mask from the active graph and declared AC references.
+
+        :return: None.
+        """
+        if self.island_reference_policy == IslandReferencePolicy.PromotePv:
+            self.bus_data.energised[:] = self.bus_data.active
+        else:
+            # HVDC/VSC may transfer energy without sharing an AC angle reference.
+            adjacency: sp.csc_matrix = self.compute_adjacency_matrix(consider_hvdc_as_island_links=True)
+            self.bus_data.energised.fill(False)
+            bus_indices: IntVec
+            for bus_indices in tp.find_islands(adj=adjacency, active=self.bus_data.active):
+                self.bus_data.energised[bus_indices] = np.any(self.bus_data.declared_reference[bus_indices])
+
+    def get_island_energisation(self, logger: Logger) -> IslandEnergisation:
+        """Report physical islands without modifying this numerical circuit.
+
+        :param logger: Receives diagnostics from island extraction.
+        :return: Island data expanded to the supplied circuit's bus order before reduction.
+            Slack indices refer to the root circuit even after repeated extraction.
+            Links outside the supplied circuit are not reconstructed.
+        """
+        snapshot: NumericalCircuit = self.copy()
+        snapshot.use_declared_reference = True
+        if snapshot.is_island_slice:
+            # The legacy extraction may have inherited an uncomputed mask. Refresh
+            # within the supplied graph without changing the solver's slice behavior.
+            snapshot.process_reducible_branches()
+            snapshot.update_energisation()
+        else:
+            pass
+        islands: List[NumericalCircuit] = snapshot.split_into_islands(
+            consider_hvdc_as_island_links=True, logger=logger)
+        bus_island: IntVec = np.full(snapshot.nbus, -1, dtype=int)
+        island_slack: List[IntVec] = list()
+        root_bus_idx: IntVec | None = snapshot.bus_data.root_bus_idx
+        island_number: int
+        island: NumericalCircuit
+        for island_number, island in enumerate(islands):
+            bus_indices: IntVec = island.bus_data.original_idx
+            bus_island[bus_indices] = island_number
+            slack_indices: IntVec = bus_indices[island.get_simulation_indices().vd]
+            if root_bus_idx is None:
+                island_slack.append(slack_indices)
+            else:
+                island_slack.append(root_bus_idx[slack_indices])
+        reduction: IntVec = snapshot.get_reduction_bus_mapping()
+        return IslandEnergisation(bus_island[reduction], snapshot.bus_data.energised[reduction], island_slack)
+
     def split_into_islands(self,
                            ignore_single_node_islands: bool = False,
                            consider_hvdc_as_island_links: bool = False,
@@ -1574,6 +1721,10 @@ class NumericalCircuit:
 
         # detect the topology reductions
         n_red = self.process_reducible_branches()
+        if self.use_declared_reference and not self.is_island_slice:
+            self.update_energisation()
+        else:
+            pass
 
         # find the matching islands
         adj = self.compute_adjacency_matrix(consider_hvdc_as_island_links=consider_hvdc_as_island_links)
@@ -1705,7 +1856,7 @@ class NumericalCircuit:
         """
         sum_ratings = 0.0
 
-        for struct in [self.passive_branch_data, self.hvdc_data, self.vsc_data]:
+        for struct in [self.passive_branch_data, self.hvdc_data, self.converter_data]:
 
             inter_area_branches = struct.get_inter_areas(bus_idx_from=bus_a1_idx, bus_idx_to=bus_a2_idx)
             for k, sense in inter_area_branches:

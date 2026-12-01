@@ -221,6 +221,7 @@
    </attribute>
    <addaction name="action_delete_all"/>
    <addaction name="actionSave"/>
+   <addaction name="actionExport_selected_user_symbolic_models"/>
    <addaction name="separator"/>
    <addaction name="actionCenter"/>
    <addaction name="actionZoom_out"/>
@@ -319,6 +320,21 @@
    </property>
    <property name="shortcut">
     <string>Ctrl+S</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
+   </property>
+  </action>
+  <action name="actionExport_selected_user_symbolic_models">
+   <property name="icon">
+    <iconset resource="../../Icons/icons.qrc">
+     <normaloff>:/Icons/icons/export_pickle.png</normaloff>:/Icons/icons/export_pickle.png</iconset>
+   </property>
+   <property name="text">
+    <string>Export selected models</string>
+   </property>
+   <property name="toolTip">
+    <string>Export the selected block models as a user symbolic VeraGrid archive.</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>

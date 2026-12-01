@@ -10,7 +10,7 @@ from PySide6 import QtCore, QtWidgets
 from PySide6.QtCharts import QLineSeries, QScatterSeries
 
 from VeraGrid.Gui.Main.SubClasses.Results.protection_results_handler import ProtectionResultsHandler, ProtectionSplitterInitializer
-from VeraGrid.Gui.gui_functions import get_simulation_tree_icons
+from VeraGrid.Gui.Icons.icon_associations import SIMULATION_ICONS_DICT
 from VeraGrid.Gui.Main.MainWindow import Ui_mainWindow
 from VeraGridEngine.enumerations import DeviceType, SimulationTypes
 from VeraGridEngine.IO.file_open import FileOpen
@@ -69,9 +69,9 @@ def test_protection_case_tree_and_details() -> None:
     assert table.model().headerData(0, QtCore.Qt.Orientation.Vertical) == '0: Result'
     browser.select(case.child(0).child(0).index())
     assert table.model().table.data[0, 8] == float(coordination.results.values_valid[0, 8])
-    icons = get_simulation_tree_icons()
-    assert icons[SimulationTypes.ProtectionCoordination_run].endswith('/protection.png')
-    assert icons[SimulationTypes.ProtectionSequence_run].endswith('/protection_sequence.png')
+
+    assert SIMULATION_ICONS_DICT[SimulationTypes.ProtectionCoordination_run].endswith('/protection.png')
+    assert SIMULATION_ICONS_DICT[SimulationTypes.ProtectionSequence_run].endswith('/protection_sequence.png')
     assert app is not None
 
 
@@ -174,7 +174,7 @@ def test_selected_protection_case_plots(tmp_path: Path) -> None:
     window.show()
     app.processEvents()
     browser: ProtectionResultsHandler = ProtectionResultsHandler(coordination.results, ui.protectionResultsTreeView,
-        ui.protectionResultsTableView, grid, ui.protectionChartContainer)
+        ui.protectionResultsTableView, grid, ui.protectionChartLayout)
     case = browser.model.item(0).child(0).child(0)
     browser.select(case.child(0).index())
     app.processEvents()
@@ -208,7 +208,7 @@ def test_selected_protection_case_plots(tmp_path: Path) -> None:
     assert not logger.has_errors()
     loaded = session.get_driver(coordination.tpe)
     browser = ProtectionResultsHandler(loaded.results, ui.protectionResultsTreeView,
-        ui.protectionResultsTableView, restored, ui.protectionChartContainer)
+        ui.protectionResultsTableView, restored, ui.protectionChartLayout)
     case = browser.model.item(0).child(0).child(0)
     browser.select(case.child(0).index())
     assert browser.plot is not None
@@ -237,7 +237,7 @@ def test_selected_protection_case_plots(tmp_path: Path) -> None:
     browser.select(browser.model.item(0).index())
     browser.select(case.child(0).index())
     browser = ProtectionResultsHandler(sequence.results, ui.protectionResultsTreeView,
-        ui.protectionResultsTableView, grid, ui.protectionChartContainer)
+        ui.protectionResultsTableView, grid, ui.protectionChartLayout)
     case = browser.model.item(0).child(0)
     assert all(case.child(index).text() != 'Event timeline' for index in range(case.rowCount()))
     browser.select(case.child(0).index())
@@ -270,7 +270,7 @@ def test_explicit_pairs_keep_distinct_plot_cases() -> None:
     ui: Ui_mainWindow = Ui_mainWindow()
     ui.setupUi(window)
     browser: ProtectionResultsHandler = ProtectionResultsHandler(driver.results, ui.protectionResultsTreeView,
-        ui.protectionResultsTableView, grid, ui.protectionChartContainer)
+        ui.protectionResultsTableView, grid, ui.protectionChartLayout)
     fault_item = browser.model.item(0).child(0)
     first_case = fault_item.child(0)
     second_case = fault_item.child(1)

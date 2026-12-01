@@ -3,19 +3,21 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 """Source-only identity reconstruction, independent of symbolic blocks and UID mutation."""
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import build_dynamic_connection_map
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_dynamic_connections import DgsConnectionIssue, DgsDynamicConnectionGroup, DgsDynamicConnectionMap, DgsDynamicRelation, DgsRelationKind, DgsVariableCategory
+
+
+
 from tests.FileFormats.PowerFactory.test_dgs_slot_interface_fallback import source_with_empty_slots
-from VeraGridEngine.IO.dgs.dgs_dynamic_connections import (
-    DgsConnectionIssue, DgsDynamicConnectionGroup, DgsDynamicConnectionMap,
-    DgsDynamicRelation, DgsRelationKind, DgsVariableCategory,
-)
-from VeraGridEngine.IO.dgs.dgs_objects import (
-    BlkDef, BlkFrom, BlkGoto, BlkRef, BlkSig, BlkSlot, ElmComp, ElmDsl, StaVmea,
-)
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 
 
 def _definition(identifier: str, inputs: tuple[str, ...] = tuple(),
-                outputs: tuple[str, ...] = tuple()) -> BlkDef:
+                outputs: tuple[str, ...] = tuple()) -> dgs_dev.BlkDef:
     """Declare a small source interface.
 
     :param identifier: Definition FID.
@@ -23,14 +25,14 @@ def _definition(identifier: str, inputs: tuple[str, ...] = tuple(),
     :param outputs: Output declarations.
     :return: Source definition.
     """
-    definition: BlkDef = BlkDef()
+    definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
     definition.ID = identifier
     definition.inputs = list(inputs)
     definition.outputs = list(outputs)
     return definition
 
 
-def _reference(identifier: str, definition: str, owner: str) -> BlkRef:
+def _reference(identifier: str, definition: str, owner: str) -> dgs_dev.BlkRef:
     """Declare an explicitly scoped macro instance.
 
     :param identifier: Reference FID.
@@ -38,7 +40,7 @@ def _reference(identifier: str, definition: str, owner: str) -> BlkRef:
     :param owner: Enclosing definition.
     :return: Source reference.
     """
-    reference: BlkRef = BlkRef()
+    reference: dgs_dev.BlkRef = dgs_dev.BlkRef()
     reference.ID = identifier
     reference.typ_id = definition
     reference.fold_id = owner
@@ -46,7 +48,7 @@ def _reference(identifier: str, definition: str, owner: str) -> BlkRef:
 
 
 def _wire(identifier: str, source: str, target: str, owner: str,
-          source_code: int = 2, target_code: int = 1) -> BlkSig:
+          source_code: int = 2, target_code: int = 1) -> dgs_dev.BlkSig:
     """Declare one scalar wire with category-local port zero.
 
     :param identifier: Wire FID.
@@ -57,7 +59,7 @@ def _wire(identifier: str, source: str, target: str, owner: str,
     :param target_code: Destination connector category.
     :return: Source wire.
     """
-    cable: BlkSig = BlkSig()
+    cable: dgs_dev.BlkSig = dgs_dev.BlkSig()
     cable.ID = identifier
     cable.pnodfrom = source
     cable.pnodto = target
@@ -87,15 +89,15 @@ def test_transitive_wires_do_not_merge_math_dependencies() -> None:
     :return: None.
     """
     source: DgsCircuit = DgsCircuit()
-    root: BlkDef = _definition('root', ('u',), ('v',))
-    child: BlkDef = _definition('gain', ('x',), ('y',))
+    root: dgs_dev.BlkDef = _definition('root', ('u',), ('v',))
+    child: dgs_dev.BlkDef = _definition('gain', ('x',), ('y',))
     child.params = ['K']
     child.equations_raw = ['y=K*x']
     source.blkdefs.extend((root, child))
     source.blkrefs.append(_reference('gain1', 'gain', 'root'))
     source.blksigs.extend((_wire('in', 'root', 'gain1', 'root', 1, 1),
                            _wire('out', 'gain1', 'root', 'root', 2, 2)))
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     u: int = _index(result, ('root',), 'u')
     x: int = _index(result, ('root', 'gain1'), 'x')
     y: int = _index(result, ('root', 'gain1'), 'y')
@@ -122,22 +124,22 @@ def test_two_macro_instances_have_independent_states_and_aliases() -> None:
     :return: None.
     """
     source: DgsCircuit = DgsCircuit()
-    root: BlkDef = _definition('root')
+    root: dgs_dev.BlkDef = _definition('root')
     root.states = ['a', 'b']
     root.internals = ['first', 'second']
-    child: BlkDef = _definition('integrator')
+    child: dgs_dev.BlkDef = _definition('integrator')
     child.states = ['x']
     child.internals = ['z']
     child.equations_raw = ['x.=z']
     source.blkdefs.extend((root, child))
-    first: BlkRef = _reference('one', 'integrator', 'root')
-    second: BlkRef = _reference('two', 'integrator', 'root')
+    first: dgs_dev.BlkRef = _reference('one', 'integrator', 'root')
+    second: dgs_dev.BlkRef = _reference('two', 'integrator', 'root')
     first.states = ['a']
     first.internals = ['first']
     second.states = ['b']
     second.internals = ['second']
     source.blkrefs.extend((first, second))
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     a: int = _index(result, ('root',), 'a')
     b: int = _index(result, ('root',), 'b')
     x1: int = _index(result, ('root', 'one'), 'x')
@@ -165,7 +167,7 @@ def test_scoped_from_goto_does_not_select_homonymous_foreign_producer() -> None:
                            _definition('producer', outputs=('value',)), _definition('foreign')))
     source.blkrefs.append(_reference('p', 'producer', 'root'))
     source.blkrefs.append(_reference('q', 'producer', 'foreign'))
-    reader: BlkFrom = BlkFrom()
+    reader: dgs_dev.BlkFrom = dgs_dev.BlkFrom()
     reader.ID = 'reader'
     reader.fold_id = 'root'
     reader.signals = ['tag']
@@ -173,14 +175,14 @@ def test_scoped_from_goto_does_not_select_homonymous_foreign_producer() -> None:
     owner: str
     identifier: str
     for owner, identifier in (('root', 'writer'), ('foreign', 'foreign_writer')):
-        writer: BlkGoto = BlkGoto()
+        writer: dgs_dev.BlkGoto = dgs_dev.BlkGoto()
         writer.ID = identifier
         writer.fold_id = owner
         writer.signals = ['tag']
         source.blkgotos.append(writer)
         source.blksigs.append(_wire(identifier + '_in', 'p' if owner == 'root' else 'q', identifier, owner))
     source.blksigs.append(_wire('route', 'reader', 'root', 'root', 0, 2))
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     out: int = _index(result, ('root',), 'out')
     value: int = _index(result, ('root', 'p'), 'value')
     assert result.group_by_variable[out] == result.group_by_variable[value]
@@ -197,7 +199,7 @@ def test_ambiguous_route_is_diagnosed_without_joining_output() -> None:
     """
     source: DgsCircuit = DgsCircuit()
     source.blkdefs.extend((_definition('root', outputs=('out',)), _definition('producer', outputs=('value',))))
-    reader: BlkFrom = BlkFrom()
+    reader: dgs_dev.BlkFrom = dgs_dev.BlkFrom()
     reader.ID = 'reader'
     reader.fold_id = 'root'
     reader.signals = ['tag']
@@ -205,14 +207,14 @@ def test_ambiguous_route_is_diagnosed_without_joining_output() -> None:
     identifier: str
     for identifier in ('one', 'two'):
         source.blkrefs.append(_reference(identifier, 'producer', 'root'))
-        writer: BlkGoto = BlkGoto()
+        writer: dgs_dev.BlkGoto = dgs_dev.BlkGoto()
         writer.ID = identifier + '_writer'
         writer.fold_id = 'root'
         writer.signals = ['tag']
         source.blkgotos.append(writer)
         source.blksigs.append(_wire(identifier + '_in', identifier, writer.ID, 'root'))
     source.blksigs.append(_wire('route', 'reader', 'root', 'root', 0, 2))
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     out: int = _index(result, ('root',), 'out')
     assert result.groups[result.group_by_variable[out]] == (out,)
     assert any(item.issue == DgsConnectionIssue.AMBIGUOUS_ROUTE for item in result.diagnostics)
@@ -225,33 +227,33 @@ def test_slot_binding_and_measurement_keep_physical_provenance() -> None:
     """
     source: DgsCircuit = DgsCircuit()
     source.blkdefs.extend((_definition('frame'), _definition('control', ('voltage',), ('command',))))
-    root: ElmComp = ElmComp()
+    root: dgs_dev.ElmComp = dgs_dev.ElmComp()
     root.ID = 'equipment_model'
     root.typ_id = 'frame'
     root.pblk = ['measurement_slot', 'controller_slot']
     root.pelm = ['meter', 'controller']
     source.elmcomps.append(root)
-    controller: ElmDsl = ElmDsl()
+    controller: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
     controller.ID = 'controller'
     controller.typ_id = 'control'
     source.elmdsls.append(controller)
-    meter: StaVmea = StaVmea()
+    meter: dgs_dev.StaVmea = dgs_dev.StaVmea()
     meter.ID = 'meter'
     meter.pbusbar = 'bus'
     source.stavmeas.append(meter)
-    slot: BlkSlot = BlkSlot()
+    slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
     slot.ID = 'measurement_slot'
     slot.fold_id = 'frame'
     slot.outputs = ['u']
     source.blkslots.append(slot)
-    slot = BlkSlot()
+    slot = dgs_dev.BlkSlot()
     slot.ID = 'controller_slot'
     slot.fold_id = 'frame'
     slot.inputs = ['voltage']
     slot.outputs = ['command']
     source.blkslots.append(slot)
     source.blksigs.append(_wire('measurement', 'measurement_slot', 'controller_slot', 'frame'))
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     voltage: int = _index(result, ('equipment_model', 'controller'), 'voltage')
     measured: int = _index(result, ('equipment_model', 'meter'), 'u')
     assert result.group_by_variable[voltage] == result.group_by_variable[measured]
@@ -290,7 +292,7 @@ def test_independent_producers_are_diagnosed() -> None:
     for identifier in ('one', 'two'):
         source.blkrefs.append(_reference(identifier, 'constant', 'root'))
         source.blksigs.append(_wire(identifier + '_wire', identifier, 'root', 'root', 2, 2))
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     assert any(item.issue == DgsConnectionIssue.MULTIPLE_PRODUCERS for item in result.diagnostics)
     assert len(result.group_details[0].producer_variables) == 2
     assert len(result.group_details[0].output_variables) == 3
@@ -302,12 +304,12 @@ def test_vector_connector_components_and_repeated_build_are_stable() -> None:
     :return: None.
     """
     source: DgsCircuit = DgsCircuit()
-    root: BlkDef = BlkDef.parse_line('root;"a;b,c";"x;y,z"',
+    root: dgs_dev.BlkDef = dgs_dev.BlkDef.parse_line('root;"a;b,c";"x;y,z"',
                                     {'FID': 0, 'ID': 0, 'cInput': 1, 'cOutput': 2})
     source.blkdefs.append(root)
     source.blksigs.append(_wire('vector', 'root', 'root', 'root', 1, 2))
-    first: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
-    second: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    first: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
+    second: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     assert first.groups == second.groups
     assert len(first.variables) == len(second.variables) == 6
     assert first.group_by_variable[_index(first, ('root',), 'a')] == first.group_by_variable[_index(first, ('root',), 'x')]
@@ -322,11 +324,11 @@ def test_state_exposed_as_output_has_one_producer() -> None:
     :return: None.
     """
     source: DgsCircuit = DgsCircuit()
-    definition: BlkDef = _definition('integrator', outputs=('x',))
+    definition: dgs_dev.BlkDef = _definition('integrator', outputs=('x',))
     definition.states = ['x']
     definition.equations_raw = ['x.=1']
     source.blkdefs.append(definition)
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     assert len(result.variables) == 2
     assert result.groups == ((0, 1),)
     assert not result.diagnostics
@@ -340,10 +342,10 @@ def test_recursive_definitions_and_invalid_ports_are_diagnostics() -> None:
     source: DgsCircuit = DgsCircuit()
     source.blkdefs.append(_definition('loop', ('x',), ('y',)))
     source.blkrefs.append(_reference('self', 'loop', 'loop'))
-    cable: BlkSig = _wire('bad', 'loop', 'loop', 'loop', 1, 2)
+    cable: dgs_dev.BlkSig = _wire('bad', 'loop', 'loop', 'loop', 1, 2)
     cable.inodfrom = 42
     source.blksigs.append(cable)
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     assert any(item.issue == DgsConnectionIssue.RECURSIVE_INSTANCE for item in result.diagnostics)
     assert any(item.issue == DgsConnectionIssue.INVALID_PORT for item in result.diagnostics)
     assert all(len(group) == 1 for group in result.groups)
@@ -356,21 +358,21 @@ def test_unequal_slot_interface_resolves_only_proven_local_names() -> None:
     """
     source: DgsCircuit = DgsCircuit()
     source.blkdefs.extend((_definition('frame'), _definition('control', ('a', 'optional', 'b'))))
-    composite: ElmComp = ElmComp()
+    composite: dgs_dev.ElmComp = dgs_dev.ElmComp()
     composite.ID = 'model'
     composite.typ_id = 'frame'
     composite.pblk = ['slot']
     composite.pelm = ['controller']
     source.elmcomps.append(composite)
-    controller: ElmDsl = ElmDsl()
+    controller: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
     controller.ID = 'controller'
     controller.typ_id = 'control'
     source.elmdsls.append(controller)
-    slot: BlkSlot = BlkSlot()
+    slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
     slot.ID = 'slot'
     slot.inputs = ['a', 'b']
     source.blkslots.append(slot)
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     b: int = _index(result, ('model', 'slot'), 'b')
     actual_b: int = _index(result, ('model', 'controller'), 'b')
     optional: int = _index(result, ('model', 'controller'), 'optional')
@@ -386,21 +388,21 @@ def test_missing_reference_and_unknown_native_interface_are_reported() -> None:
     """
     source: DgsCircuit = DgsCircuit()
     source.blkdefs.append(_definition('frame'))
-    composite: ElmComp = ElmComp()
+    composite: dgs_dev.ElmComp = dgs_dev.ElmComp()
     composite.ID = 'model'
     composite.typ_id = 'frame'
     composite.pblk = ['slot', 'missing']
     composite.pelm = ['meter', 'absent']
     source.elmcomps.append(composite)
-    meter: StaVmea = StaVmea()
+    meter: dgs_dev.StaVmea = dgs_dev.StaVmea()
     meter.ID = 'meter'
     source.stavmeas.append(meter)
     identifier: str
     for identifier in ('slot', 'missing'):
-        slot: BlkSlot = BlkSlot()
+        slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
         slot.ID = identifier
         source.blkslots.append(slot)
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     assert any(item.issue == DgsConnectionIssue.UNKNOWN_NATIVE_INTERFACE for item in result.diagnostics)
     assert any(item.issue == DgsConnectionIssue.MISSING_REFERENCE for item in result.diagnostics)
 
@@ -415,7 +417,7 @@ def test_composite_element_without_frame_slot_is_ignored_and_reported() -> None:
     """
     source: DgsCircuit = DgsCircuit()
     source.blkdefs.extend((_definition('frame'), _definition('control', outputs=('x',))))
-    composite: ElmComp = ElmComp()
+    composite: dgs_dev.ElmComp = dgs_dev.ElmComp()
     composite.ID = 'model'
     composite.typ_id = 'frame'
     composite.pblk = ['', 'controller_slot', 'meter_slot']
@@ -423,21 +425,21 @@ def test_composite_element_without_frame_slot_is_ignored_and_reported() -> None:
     source.elmcomps.append(composite)
     identifier: str
     for identifier in ('orphan', 'controller'):
-        controller: ElmDsl = ElmDsl()
+        controller: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
         controller.ID = identifier
         controller.typ_id = 'control'
         source.elmdsls.append(controller)
-    meter: StaVmea = StaVmea()
+    meter: dgs_dev.StaVmea = dgs_dev.StaVmea()
     meter.ID = 'meter'
     source.stavmeas.append(meter)
-    controller_slot: BlkSlot = BlkSlot()
+    controller_slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
     controller_slot.ID = 'controller_slot'
     controller_slot.outputs = ['x']
-    meter_slot: BlkSlot = BlkSlot()
+    meter_slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
     meter_slot.ID = 'meter_slot'
     meter_slot.inputs = ['x']
     source.blkslots.extend((controller_slot, meter_slot))
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     assert any(item.issue == DgsConnectionIssue.MISSING_REFERENCE and item.source_ids == ('model', 'orphan')
                for item in result.diagnostics)
     assert not any(variable.instance_path[-1:] == ('orphan',) for variable in result.variables)
@@ -449,20 +451,20 @@ def test_nested_alias_chain_is_transitive_before_symbolic_creation() -> None:
     :return: None.
     """
     source: DgsCircuit = DgsCircuit()
-    root: BlkDef = _definition('root')
-    middle: BlkDef = _definition('middle')
-    leaf: BlkDef = _definition('leaf')
+    root: dgs_dev.BlkDef = _definition('root')
+    middle: dgs_dev.BlkDef = _definition('middle')
+    leaf: dgs_dev.BlkDef = _definition('leaf')
     root.states = ['outer']
     middle.states = ['inner']
     leaf.states = ['x']
     leaf.equations_raw = ['x.=0']
     source.blkdefs.extend((root, middle, leaf))
-    parent: BlkRef = _reference('parent', 'middle', 'root')
+    parent: dgs_dev.BlkRef = _reference('parent', 'middle', 'root')
     parent.states = ['outer']
-    child: BlkRef = _reference('child', 'leaf', 'middle')
+    child: dgs_dev.BlkRef = _reference('child', 'leaf', 'middle')
     child.states = ['inner']
     source.blkrefs.extend((parent, child))
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     assert len(result.variables) == 3
     assert result.groups == ((0, 1, 2),)
     assert len(result.relations) == 2
@@ -476,21 +478,21 @@ def test_reordered_slot_uses_declared_names_before_positions() -> None:
     """
     source: DgsCircuit = DgsCircuit()
     source.blkdefs.extend((_definition('frame'), _definition('control', ('b', 'a'))))
-    composite: ElmComp = ElmComp()
+    composite: dgs_dev.ElmComp = dgs_dev.ElmComp()
     composite.ID = 'model'
     composite.typ_id = 'frame'
     composite.pblk = ['slot']
     composite.pelm = ['controller']
     source.elmcomps.append(composite)
-    controller: ElmDsl = ElmDsl()
+    controller: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
     controller.ID = 'controller'
     controller.typ_id = 'control'
     source.elmdsls.append(controller)
-    slot: BlkSlot = BlkSlot()
+    slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
     slot.ID = 'slot'
     slot.inputs = ['a', 'b']
     source.blkslots.append(slot)
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     a: int = _index(result, ('model', 'slot'), 'a')
     actual_a: int = _index(result, ('model', 'controller'), 'a')
     actual_b: int = _index(result, ('model', 'controller'), 'b')
@@ -505,27 +507,27 @@ def test_two_slots_for_one_controller_do_not_duplicate_states() -> None:
     :return: None.
     """
     source: DgsCircuit = DgsCircuit()
-    controller_definition: BlkDef = _definition('control', outputs=('x',))
+    controller_definition: dgs_dev.BlkDef = _definition('control', outputs=('x',))
     controller_definition.states = ['x']
     controller_definition.equations_raw = ['x.=0']
     source.blkdefs.extend((_definition('frame'), controller_definition))
-    composite: ElmComp = ElmComp()
+    composite: dgs_dev.ElmComp = dgs_dev.ElmComp()
     composite.ID = 'model'
     composite.typ_id = 'frame'
     composite.pblk = ['first', 'second']
     composite.pelm = ['controller', 'controller']
     source.elmcomps.append(composite)
-    controller: ElmDsl = ElmDsl()
+    controller: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
     controller.ID = 'controller'
     controller.typ_id = 'control'
     source.elmdsls.append(controller)
     identifier: str
     for identifier in ('first', 'second'):
-        slot: BlkSlot = BlkSlot()
+        slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
         slot.ID = identifier
         slot.outputs = ['x']
         source.blkslots.append(slot)
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     states: list[int] = list(index for index, variable in enumerate(result.variables)
                              if variable.category == DgsVariableCategory.STATE)
     assert len(states) == 1
@@ -545,7 +547,7 @@ def test_conflicting_macro_owners_do_not_connect_components() -> None:
     source.blkrefs.append(_reference('node', 'leaf', 'first'))
     source.blksigs.extend((_wire('one', 'node', 'first', 'first', 2, 2),
                            _wire('two', 'second', 'node', 'second', 1, 1)))
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     assert any(item.issue == DgsConnectionIssue.AMBIGUOUS_SCOPE for item in result.diagnostics)
     assert not any(relation.kind == DgsRelationKind.CABLE for relation in result.relations)
 
@@ -556,8 +558,8 @@ def test_fanout_group_retains_each_source_target_and_limit_input_role() -> None:
     :return: None.
     """
     source: DgsCircuit = DgsCircuit()
-    root: BlkDef = _definition('root', ('u',))
-    child: BlkDef = _definition('child', ('x',))
+    root: dgs_dev.BlkDef = _definition('root', ('u',))
+    child: dgs_dev.BlkDef = _definition('child', ('x',))
     child.lower_limit_inputs = list(('lo',))
     child.upper_limit_inputs = list(('hi',))
     source.blkdefs.extend((root, child))
@@ -565,7 +567,7 @@ def test_fanout_group_retains_each_source_target_and_limit_input_role() -> None:
     code: int
     for code in (1, 3, 4):
         source.blksigs.append(_wire(f'wire_{code}', 'root', 'instance', 'root', 1, code))
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     u: int = _index(result, ('root',), 'u')
     group: DgsDynamicConnectionGroup = result.group_details[result.group_by_variable[u]]
     assert len(group.input_variables) == 4
@@ -584,15 +586,15 @@ def test_boundary_input_labels_override_sparse_or_stale_graphical_ordinals() -> 
     :return: None.
     """
     source: DgsCircuit = DgsCircuit()
-    root: BlkDef = BlkDef.parse_line('root;first', {'FID': 0, 'ID': 0, 'cInput': 1})
+    root: dgs_dev.BlkDef = dgs_dev.BlkDef.parse_line('root;first', {'FID': 0, 'ID': 0, 'cInput': 1})
     root.inputs.append('second')
-    child: BlkDef = _definition('child', ('x',))
+    child: dgs_dev.BlkDef = _definition('child', ('x',))
     source.blkdefs.extend((root, child))
     source.blkrefs.append(_reference('instance', 'child', 'root'))
-    cable: BlkSig = _wire('wire', 'root', 'instance', 'root', 1, 1)
+    cable: dgs_dev.BlkSig = _wire('wire', 'root', 'instance', 'root', 1, 1)
     cable.loc_name = 'second(1)'
     source.blksigs.append(cable)
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     second: int = _index(result, ('root',), 'second')
     first: int = _index(result, ('root',), 'first')
     x: int = _index(result, ('root', 'instance'), 'x')
@@ -608,19 +610,19 @@ def test_frame_signal_aliases_use_cable_evidence_and_remain_instance_local() -> 
     """
     source: DgsCircuit = source_with_empty_slots()
     source.blkdefs[0].internals = list(('different_public_alias',))
-    second: ElmComp = ElmComp()
+    second: dgs_dev.ElmComp = dgs_dev.ElmComp()
     second.ID = 'second_root'
     second.typ_id = source.elmcomps[0].typ_id
     second.pblk = list(source.elmcomps[0].pblk)
     second.pelm = list(('second_source', 'second_target'))
     source.elmcomps.append(second)
-    old: ElmDsl
+    old: dgs_dev.ElmDsl
     for old in tuple(source.elmdsls):
-        instance: ElmDsl = ElmDsl()
+        instance: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
         instance.ID = 'second_source' if old.ID == 'source_instance' else 'second_target'
         instance.typ_id = old.typ_id
         source.elmdsls.append(instance)
-    result: DgsDynamicConnectionMap = source.build_dynamic_connection_map()
+    result: DgsDynamicConnectionMap = build_dynamic_connection_map(source)
     first_frame: int = _index(result, ('root',), 'different_public_alias')
     second_frame: int = _index(result, ('second_root',), 'different_public_alias')
     assert result.group_by_variable[first_frame] != result.group_by_variable[second_frame]

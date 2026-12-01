@@ -5,6 +5,14 @@
 """Check deterministic DGS ownership and cross-device symbolic connections."""
 from __future__ import annotations
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.dynamics.dyn_dgs_parser import DynDgsParser
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_voltage_block
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_model_partition import DgsModelPartition
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import DgsDynamicTemplateConversionResult, DynamicModelImport
+
+
+
 import hashlib
 from pathlib import Path
 
@@ -18,16 +26,18 @@ from VeraGridEngine.Templates.Rms.common.voltage_source_template import build_th
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 
 from VeraGridEngine.Devices.Dynamic.model_interconnections import get_interconnection_variables
+from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
+
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_voltage_block
-from VeraGridEngine.IO.dgs.dgs_objects import BlkDef, BlkSlot, BlkSig, ElmComp, ElmDsl, ElmGenstat
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport, DgsDynamicTemplateConversionResult
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_model_partition import DgsModelPartition
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Branches.series_reactance import SeriesReactance
 from scipy.sparse import csc_matrix
@@ -35,7 +45,7 @@ from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_r
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.enumerations import BlockType, DynamicSimulationMode, ParamPowerFlowReferenceType
+from VeraGridEngine.enumerations import BlockType, DynamicSimulationMode, ParamPowerFlowReferenceType, VarPowerFlowReferenceType
 
 
 def make_partition_fixture() -> tuple[DgsCircuit, MultiCircuit, DynamicModelImport]:
@@ -48,11 +58,11 @@ def make_partition_fixture() -> tuple[DgsCircuit, MultiCircuit, DynamicModelImpo
     bus: Bus = Bus(name="Bus", idtag="bus", Vnom=110.0, is_slack=True)
     grid.add_bus(bus)
     initialize_bus_rms(bus, grid.var_factory)
-    frame: BlkDef = BlkDef()
+    frame: dgs_dev.BlkDef = dgs_dev.BlkDef()
     frame.ID = "frame"
     frame.loc_name = "Composite"
     dgs.blkdefs.append(frame)
-    root: ElmComp = ElmComp()
+    root: dgs_dev.ElmComp = dgs_dev.ElmComp()
     root.ID = "root"
     root.loc_name = "Composite"
     root.typ_id = frame.ID
@@ -68,7 +78,7 @@ def make_partition_fixture() -> tuple[DgsCircuit, MultiCircuit, DynamicModelImpo
     states: list[str]
     equations: list[str]
     for name, inputs, outputs, states, equations in definitions:
-        definition: BlkDef = BlkDef()
+        definition: dgs_dev.BlkDef = dgs_dev.BlkDef()
         definition.ID = f"type_{name}"
         definition.loc_name = name
         definition.inputs = inputs
@@ -76,13 +86,13 @@ def make_partition_fixture() -> tuple[DgsCircuit, MultiCircuit, DynamicModelImpo
         definition.states = states
         definition.equations_raw = equations
         dgs.blkdefs.append(definition)
-        instance: ElmDsl = ElmDsl()
+        instance: dgs_dev.ElmDsl = dgs_dev.ElmDsl()
         instance.ID = f"instance_{name}"
         instance.loc_name = name
         instance.typ_id = definition.ID
         instance.fold_id = root.ID
         dgs.elmdsls.append(instance)
-        slot: BlkSlot = BlkSlot()
+        slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
         slot.ID = name
         slot.loc_name = name
         slot.filtmod = "ElmDsl*"
@@ -93,7 +103,7 @@ def make_partition_fixture() -> tuple[DgsCircuit, MultiCircuit, DynamicModelImpo
         root.pelm.append(instance.ID)
     host_id: str
     for host_id in ("100", "200"):
-        source: ElmGenstat = ElmGenstat()
+        source: dgs_dev.ElmGenstat = dgs_dev.ElmGenstat()
         source.ID = host_id
         source.loc_name = f"Host {host_id}"
         source.c_pmod = root.ID
@@ -101,7 +111,7 @@ def make_partition_fixture() -> tuple[DgsCircuit, MultiCircuit, DynamicModelImpo
         dgs.elmgenstats.append(source)
         host: Generator = Generator(name=source.loc_name, idtag=host_id, P=0.0, Snom=100.0)
         grid.add_generator(bus, host)
-        slot = BlkSlot()
+        slot = dgs_dev.BlkSlot()
         slot.ID = f"native_{host_id}"
         slot.loc_name = slot.ID
         slot.filtmod = "ElmGenstat*"
@@ -118,7 +128,7 @@ def make_partition_fixture() -> tuple[DgsCircuit, MultiCircuit, DynamicModelImpo
     target_slot: str
     target_port: int
     for index, (source_slot, source_port, target_slot, target_port) in enumerate(edges):
-        cable: BlkSig = BlkSig()
+        cable: dgs_dev.BlkSig = dgs_dev.BlkSig()
         cable.ID = str(index)
         cable.pnodfrom = source_slot
         cable.pnodto = target_slot
@@ -414,6 +424,20 @@ def test_partition_measurements_keep_identity_and_remote_bus_after_assignment(
     read_uids: set[int] = set(variable.uid for equation in remote.algebraic_eqs
                               for variable in equation.get_vars())
     assert len(bus_uids & read_uids) > 0
+    # Both rectangular current components must read the same physical
+    # choke terminal after the imported device models have been copied.
+    current_meter: Block = next(meter for meter in meters if "1161" in meter.name)
+    choke: BranchParent = next(branch for branch in grid.get_branches_iter() if branch.idtag == "979")
+    terminal_uids: set[int] = set(
+        choke.rms_model.external_mapping[reference].uid
+        for reference in (VarPowerFlowReferenceType.Pf, VarPowerFlowReferenceType.Qf,
+                          VarPowerFlowReferenceType.Vmf, VarPowerFlowReferenceType.Vaf)
+    )
+    assert set(variable.uid for variable in current_meter.in_vars) == terminal_uids
+    assert len(current_meter.init_eqs) == 2
+    for equation in current_meter.init_eqs.values():
+        assert set(variable.uid for variable in equation.get_vars()) == terminal_uids
+
 
 
 def test_native_voltage_source_obeys_voltage_commands_and_power_base() -> None:
@@ -515,7 +539,7 @@ def test_partition_accepts_unambiguous_legacy_root_without_pmod() -> None:
     grid: MultiCircuit
     importer: DynamicModelImport
     dgs, grid, importer = make_partition_fixture()
-    source: ElmGenstat
+    source: dgs_dev.ElmGenstat
     for source in dgs.elmgenstats:
         source.c_pmod = ""
     result: DgsDynamicTemplateConversionResult = importer.convert_and_add_templates()
@@ -531,7 +555,7 @@ def test_partition_owns_procedural_logic_once_and_finalization_is_idempotent() -
     grid: MultiCircuit
     importer: DynamicModelImport
     dgs, grid, importer = make_partition_fixture()
-    definition: BlkDef = next(block for block in dgs.blkdefs if block.ID == "type_shared")
+    definition: dgs_dev.BlkDef = next(block for block in dgs.blkdefs if block.ID == "type_shared")
     definition.internals = list(("held",))
     definition.equations_raw.extend(("inc(held)=0", "event(1,time()>=1.0, 'name=this value=x variable=held')"))
     result: DgsDynamicTemplateConversionResult = importer.convert_and_add_templates()
@@ -558,4 +582,6 @@ def test_legacy_dfig_missing_reactor_parameters_is_reported_without_wrong_equipm
     assert any("requires exported uk and Pcu" in str(entry.value) for entry in logger.entries)
     devices: list[StaticGenerator] = list(device for device in grid.static_generators if device.idtag in ("965", "966"))
     assert len(devices) == 2
-    assert all(not device.active for device in devices)
+    # Preserve the electrical injections and leave their unavailable RMS models unresolved.
+    assert all(device.active for device in devices)
+    assert all(device.rms_model.empty() for device in devices)

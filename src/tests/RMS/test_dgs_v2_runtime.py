@@ -67,7 +67,10 @@ def test_dgs_v2_first_rms_step_is_finite_and_converged() -> None:
             warning_messages.append(log_entry.msg)
         else:
             pass
-    assert warning_messages == list()
+    # The fixture's external grids are PV (no SL bus), so the importer must
+    # announce the PV-promotion fallback exactly once; any other warning is a
+    # regression of the V2 import contract.
+    assert warning_messages == ["DGS case declares no active AC reference; using PV promotion."]
     assert len(grid.buses) == 10
     assert len(grid.get_vsc()) == 2
     vsc: VSC
@@ -170,7 +173,8 @@ def test_dgs_v2_first_rms_step_is_finite_and_converged() -> None:
     assert inductance_owner is not dc_cable.rms_model
     assert inductance_declaration_count == 1
     assert problem.event_params_init_dict[inductance_parameter.uid] == 0.05
-    assert len(problem._external_time_uids) == 3
+    # Both converters have active and reactive power controllers that reference glob_time.
+    assert len(problem._external_time_uids) == 4
     problem.set_events_group(
         rms_events_group=RmsEventsGroup(name="Nuactis V2 directed step")
     )

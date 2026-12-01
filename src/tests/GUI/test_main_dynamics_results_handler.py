@@ -278,6 +278,7 @@ def test_dynamics_tree_model_exports_only_variable_leaf_mime_data(qt_app: object
 
     assert model.horizontalHeaderItem(0).text() == "Dynamics results"
     assert device_type_item.text() == str(DeviceType.GeneratorDevice.value)
+    assert not device_type_item.icon().isNull()
     assert device_item.text() == "Generator 1"
     assert variable_item.text() == "omega"
     assert bool(device_flags & QtCore.Qt.ItemFlag.ItemIsDragEnabled) is False

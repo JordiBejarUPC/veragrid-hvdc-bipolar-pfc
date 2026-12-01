@@ -36,6 +36,7 @@ from VeraGridEngine.IO.cim.cgmes.cgmes_enums import (RegulatingControlModeKind,
                                                      TransformerControlMode)
 from VeraGridEngine.IO.cim.cgmes.cgmes_enums import (SynchronousMachineOperatingMode,
                                                      SynchronousMachineKind,
+                                                     SVCControlMode,
                                                      LimitTypeKind, OperationalLimitDirectionKind)
 from VeraGridEngine.IO.cim.cgmes.cgmes_utils import (find_object_by_uuid,
                                                      find_object_by_vnom,
@@ -720,8 +721,8 @@ def convert_vsc_devices_to_cgmes(multicircuit_model: MultiCircuit,
                              device_class=gc_vsc.device_type.value)
             continue
 
-        p_set = get_vsc_power_target(gc_vsc=gc_vsc, t_idx=t_idx)
-        v_set = get_vsc_voltage_target(gc_vsc=gc_vsc, t_idx=t_idx)
+        p_set = get_vsc_power_target(gc_vsc=gc_vsc, t_idx=t_idx, scn_idx=scn_idx)
+        v_set = get_vsc_voltage_target(gc_vsc=gc_vsc, t_idx=t_idx, scn_idx=scn_idx)
         vs_converter, dc_conv_unit = create_cgmes_vsc_converter(
             cgmes_model=cgmes_model,
             gc_vsc=gc_vsc,
@@ -798,6 +799,7 @@ def convert_dc_lines_to_cgmes(multicircuit_model: MultiCircuit,
 
         create_cgmes_dc_line_segment(cgmes_model=cgmes_model,
                                      mc_elm=dc_line_model,
+                                     sbase=multicircuit_model.Sbase,
                                      dc_tp_1=dc_tp_1,
                                      dc_node_1=dc_node_1,
                                      dc_tp_2=dc_tp_2,
@@ -1768,6 +1770,198 @@ def get_cgmes_generators(multicircuit_model: MultiCircuit,
             context="get_cgmes_generators()"
         )
         cgmes_model.add(cgmes_syn)
+
+
+def get_cgmes_synchronous_compensators(multicircuit_model: MultiCircuit,
+                                       cgmes_model: CgmesCircuit,
+                                       ver: CGMESVersions,
+                                       logger: DataLogger,
+                                       t_idx: int | None,
+                                       scn_idx: int) -> None:
+    """Export VeraGrid ``SynchronousCompensator`` devices as CGMES ``SynchronousMachine`` condensers."""
+    for mc_elm in multicircuit_model.synchronous_compensators:
+        if ver == CGMESVersions.v2_4_15:
+            cgmes_syn = cgmes24.SynchronousMachine(rdfid=form_rdfid(mc_elm.idtag))
+        elif ver == CGMESVersions.v3_0_0:
+            cgmes_syn = cgmes30.SynchronousMachine(rdfid=form_rdfid(mc_elm.idtag))
+        else:
+            raise NotImplementedError(f"Unsupported CGMES version {ver}")
+
+        cgmes_syn.name = mc_elm.name
+        cgmes_syn.description = mc_elm.code
+        cgmes_syn.ratedS = mc_elm.Snom
+        cgmes_syn.ratedU = mc_elm.bus.Vnom if mc_elm.bus is not None else 0.0
+        cgmes_syn.p = 0.0
+        cgmes_syn.q = -float(mc_elm.get_Qset_at(t_idx, scn_idx=scn_idx))
+        cgmes_syn.maxQ = float(mc_elm.Qmax)
+        cgmes_syn.minQ = float(mc_elm.Qmin)
+        cgmes_syn.operatingMode = SynchronousMachineOperatingMode.condenser
+        cgmes_syn.type = SynchronousMachineKind.condenser
+
+        if mc_elm.bus is not None:
+            cgmes_syn.Terminals = create_cgmes_terminal(
+                mc_bus=mc_elm.bus,
+                seq_num=1,
+                cond_eq=cgmes_syn,
+                cgmes_model=cgmes_model,
+                ver=ver,
+                logger=logger,
+            )
+            if mc_elm.bus.voltage_level:
+                vl = find_object_by_uuid(
+                    cgmes_model=cgmes_model,
+                    object_list=cgmes_model.cgmes_assets.VoltageLevel_list,
+                    target_uuid=mc_elm.bus.voltage_level.idtag,
+                )
+                cgmes_syn.EquipmentContainer = vl
+            set_declared_cgmes_property(
+                cgmes_object=cgmes_syn,
+                property_name="BaseVoltage",
+                property_value=find_object_by_vnom(
+                    cgmes_model=cgmes_model,
+                    object_list=cgmes_model.cgmes_assets.BaseVoltage_list,
+                    target_vnom=mc_elm.bus.Vnom,
+                ),
+                logger=logger,
+                context="get_cgmes_synchronous_compensators()",
+            )
+            if mc_elm.get_is_controlled_at(t_idx, scn_idx=scn_idx):
+                cgmes_syn.RegulatingControl = create_cgmes_regulating_control(
+                    cgmes_syn, mc_elm, cgmes_model, ver, logger
+                )
+                cgmes_syn.RegulatingControl.targetValue = (
+                    float(mc_elm.get_Vset_at(t_idx, scn_idx=scn_idx)) * float(mc_elm.bus.Vnom)
+                )
+                cgmes_syn.controlEnabled = True
+            else:
+                cgmes_syn.controlEnabled = False
+        cgmes_model.add(cgmes_syn)
+
+
+def get_cgmes_svcs(multicircuit_model: MultiCircuit,
+                   cgmes_model: CgmesCircuit,
+                   ver: CGMESVersions,
+                   logger: DataLogger,
+                   t_idx: int | None,
+                   scn_idx: int) -> None:
+    """Export VeraGrid ``SVC`` devices as CGMES ``StaticVarCompensator``."""
+    for mc_elm in multicircuit_model.svcs:
+        if ver == CGMESVersions.v2_4_15:
+            cgmes_svc = cgmes24.StaticVarCompensator(rdfid=form_rdfid(mc_elm.idtag))
+        elif ver == CGMESVersions.v3_0_0:
+            cgmes_svc = cgmes30.StaticVarCompensator(rdfid=form_rdfid(mc_elm.idtag))
+        else:
+            raise NotImplementedError(f"Unsupported CGMES version {ver}")
+
+        cgmes_svc.name = mc_elm.name
+        cgmes_svc.description = mc_elm.code
+        cgmes_svc.capacitiveRating = float(mc_elm.Bmax)
+        cgmes_svc.inductiveRating = float(mc_elm.Bmin)
+        cgmes_svc.slope = float(mc_elm.droop)
+        cgmes_svc.q = -float(mc_elm.get_Bset_at(t_idx, scn_idx=scn_idx))
+        is_ctrl = bool(mc_elm.get_is_controlled_at(t_idx, scn_idx=scn_idx))
+        cgmes_svc.sVCControlMode = SVCControlMode.voltage if is_ctrl else SVCControlMode.reactivePower
+
+        if mc_elm.bus is not None:
+            cgmes_svc.Terminals = create_cgmes_terminal(
+                mc_bus=mc_elm.bus,
+                seq_num=1,
+                cond_eq=cgmes_svc,
+                cgmes_model=cgmes_model,
+                ver=ver,
+                logger=logger,
+            )
+            cgmes_svc.voltageSetPoint = float(mc_elm.get_Vset_at(t_idx, scn_idx=scn_idx)) * float(mc_elm.bus.Vnom)
+            if mc_elm.bus.voltage_level:
+                vl = find_object_by_uuid(
+                    cgmes_model=cgmes_model,
+                    object_list=cgmes_model.cgmes_assets.VoltageLevel_list,
+                    target_uuid=mc_elm.bus.voltage_level.idtag,
+                )
+                cgmes_svc.EquipmentContainer = vl
+            set_declared_cgmes_property(
+                cgmes_object=cgmes_svc,
+                property_name="BaseVoltage",
+                property_value=find_object_by_vnom(
+                    cgmes_model=cgmes_model,
+                    object_list=cgmes_model.cgmes_assets.BaseVoltage_list,
+                    target_vnom=mc_elm.bus.Vnom,
+                ),
+                logger=logger,
+                context="get_cgmes_svcs()",
+            )
+            if is_ctrl:
+                cgmes_svc.RegulatingControl = create_cgmes_regulating_control(
+                    cgmes_svc, mc_elm, cgmes_model, ver, logger
+                )
+                cgmes_svc.RegulatingControl.targetValue = cgmes_svc.voltageSetPoint
+                cgmes_svc.controlEnabled = True
+            else:
+                cgmes_svc.controlEnabled = False
+        cgmes_model.add(cgmes_svc)
+
+
+def get_cgmes_statcoms(multicircuit_model: MultiCircuit,
+                       cgmes_model: CgmesCircuit,
+                       ver: CGMESVersions,
+                       logger: DataLogger,
+                       t_idx: int | None,
+                       scn_idx: int) -> None:
+    """Export VeraGrid ``STATCOM`` devices as CGMES ``StaticVarCompensator``."""
+    for mc_elm in multicircuit_model.statcoms:
+        if ver == CGMESVersions.v2_4_15:
+            cgmes_svc = cgmes24.StaticVarCompensator(rdfid=form_rdfid(mc_elm.idtag))
+        elif ver == CGMESVersions.v3_0_0:
+            cgmes_svc = cgmes30.StaticVarCompensator(rdfid=form_rdfid(mc_elm.idtag))
+        else:
+            raise NotImplementedError(f"Unsupported CGMES version {ver}")
+
+        cgmes_svc.name = mc_elm.name
+        cgmes_svc.description = mc_elm.code
+        cgmes_svc.capacitiveRating = float(mc_elm.Qmax)
+        cgmes_svc.inductiveRating = float(mc_elm.Qmin)
+        cgmes_svc.slope = 0.0
+        cgmes_svc.q = -float(mc_elm.get_Qset_at(t_idx, scn_idx=scn_idx))
+        is_ctrl = bool(mc_elm.get_is_controlled_at(t_idx, scn_idx=scn_idx))
+        cgmes_svc.sVCControlMode = SVCControlMode.voltage if is_ctrl else SVCControlMode.reactivePower
+
+        if mc_elm.bus is not None:
+            cgmes_svc.Terminals = create_cgmes_terminal(
+                mc_bus=mc_elm.bus,
+                seq_num=1,
+                cond_eq=cgmes_svc,
+                cgmes_model=cgmes_model,
+                ver=ver,
+                logger=logger,
+            )
+            cgmes_svc.voltageSetPoint = float(mc_elm.get_Vset_at(t_idx, scn_idx=scn_idx)) * float(mc_elm.bus.Vnom)
+            if mc_elm.bus.voltage_level:
+                vl = find_object_by_uuid(
+                    cgmes_model=cgmes_model,
+                    object_list=cgmes_model.cgmes_assets.VoltageLevel_list,
+                    target_uuid=mc_elm.bus.voltage_level.idtag,
+                )
+                cgmes_svc.EquipmentContainer = vl
+            set_declared_cgmes_property(
+                cgmes_object=cgmes_svc,
+                property_name="BaseVoltage",
+                property_value=find_object_by_vnom(
+                    cgmes_model=cgmes_model,
+                    object_list=cgmes_model.cgmes_assets.BaseVoltage_list,
+                    target_vnom=mc_elm.bus.Vnom,
+                ),
+                logger=logger,
+                context="get_cgmes_statcoms()",
+            )
+            if is_ctrl:
+                cgmes_svc.RegulatingControl = create_cgmes_regulating_control(
+                    cgmes_svc, mc_elm, cgmes_model, ver, logger
+                )
+                cgmes_svc.RegulatingControl.targetValue = cgmes_svc.voltageSetPoint
+                cgmes_svc.controlEnabled = True
+            else:
+                cgmes_svc.controlEnabled = False
+        cgmes_model.add(cgmes_svc)
 
 
 def get_cgmes_power_transformers(grid: MultiCircuit,
@@ -3203,6 +3397,7 @@ def convert_hvdc_line_to_cgmes(multicircuit_model: MultiCircuit,
         dc_line = create_cgmes_dc_line(cgmes_model=cgmes_model, ver=ver, logger=logger)
         create_cgmes_dc_line_segment(cgmes_model=cgmes_model,
                                      mc_elm=hvdc_line,
+                                     sbase=multicircuit_model.Sbase,
                                      dc_tp_1=dc_tp_1,
                                      dc_node_1=dc_node_1,
                                      dc_tp_2=dc_tp_2,
@@ -3522,6 +3717,7 @@ def veragrid_to_cgmes(gc_model: MultiCircuit,
     get_or_create_external_network_injection(gc_model, cgmes_model, ver, logger, t_idx=t_idx,
                                              scn_idx=scn_idx)
     get_cgmes_generators(gc_model, cgmes_model, ver, logger, t_idx=t_idx, scn_idx=scn_idx)
+    get_cgmes_synchronous_compensators(gc_model, cgmes_model, ver, logger, t_idx=t_idx, scn_idx=scn_idx)
 
     # Get operational limit types
     operational_limit_type_list = get_cgmes_operational_limit_types(cgmes_model, ver)
@@ -3539,6 +3735,8 @@ def veragrid_to_cgmes(gc_model: MultiCircuit,
     get_cgmes_equivalent_shunts(gc_model, cgmes_model, ver, logger, t_idx=t_idx, scn_idx=scn_idx)
     get_cgmes_linear_and_non_linear_shunts(gc_model, cgmes_model, ver, logger, t_idx=t_idx,
                                            scn_idx=scn_idx)
+    get_cgmes_svcs(gc_model, cgmes_model, ver, logger, t_idx=t_idx, scn_idx=scn_idx)
+    get_cgmes_statcoms(gc_model, cgmes_model, ver, logger, t_idx=t_idx, scn_idx=scn_idx)
 
     # Switches (Breakers)
     get_cgmes_breakers(gc_model, cgmes_model, ver, logger, t_idx=t_idx, scn_idx=scn_idx)

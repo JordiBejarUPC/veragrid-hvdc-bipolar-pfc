@@ -24,6 +24,8 @@ from VeraGridEngine.Simulations.Sddp.sddp_driver import SddpDriver
 from VeraGridEngine.Simulations.Sddp.sddp_results import SddpResults
 from VeraGridEngine.Simulations.PowerFlow.power_flow_driver import PowerFlowDriver, PowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_driver_3ph import PowerFlowDriver3Ph, PowerFlowResults3Ph
+from VeraGridEngine.Simulations.Harmonics3phase.harmonic_driver import Harmonics3phaseDriver
+from VeraGridEngine.Simulations.Harmonics3phase.harmonic_results import Harmonics3phaseResults
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_ts_driver_3ph import (
     PowerFlowTimeSeriesDriver3Ph, PowerFlowTimeSeriesResults3Ph)
 from VeraGridEngine.Simulations.PowerFlow.power_flow_ts_driver import (PowerFlowTimeSeriesDriver,
@@ -80,6 +82,7 @@ DRIVER_OBJECTS = Union[
     SddpDriver,
     PowerFlowDriver,
     PowerFlowDriver3Ph,
+    Harmonics3phaseDriver,
     PowerFlowTimeSeriesDriver3Ph,
     PowerFlowTimeSeriesDriver,
     StateEstimationDriver,
@@ -120,6 +123,7 @@ RESULTS_OBJECTS = Union[
     SddpResults,
     PowerFlowResults,
     PowerFlowResults3Ph,
+    Harmonics3phaseResults,
     PowerFlowTimeSeriesResults3Ph,
     PowerFlowTimeSeriesResults,
     ShortCircuitResults,

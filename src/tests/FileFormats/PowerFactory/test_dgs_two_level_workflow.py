@@ -4,6 +4,15 @@
 # SPDX-License-Identifier: MPL-2.0
 """Check source-selected PWM construction and exact native command wiring."""
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import DgsDirectRootBuildResult, ElmCompInstanceEntry
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import build_dgs_elmvsc_two_level_block
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_model_workflow import NativeDgsEquipmentKind, NativeDgsEquipmentPlan, assemble_native_dgs_model, construct_native_dgs_equipment, detect_native_dgs_equipment
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import DgsDynamicTemplateConversionResult, DynamicModelImport
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_vsc_parameters import get_powerfactory_vsc_series_impedance
+
+
+
 from pathlib import Path
 
 import pytest
@@ -11,16 +20,14 @@ import pytest
 from VeraGridEngine.Devices.Branches.vsc import VSC
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import BlkSig, BlkSlot, ElmComp, ElmVsc, PowerFactoryVscType
-from VeraGridEngine.IO.dgs.dgs_to_blocks import DgsDirectRootBuildResult, ElmCompInstanceEntry
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import _get_powerfactory_vsc_series_impedance, dgs_to_circuit
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmvsc_two_level_block
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
-    NativeDgsEquipmentKind, NativeDgsEquipmentPlan, assemble_native_dgs_model,
-    construct_native_dgs_equipment, detect_native_dgs_equipment,
-)
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport, DgsDynamicTemplateConversionResult
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
+from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
+
+
+
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Var
 from VeraGridEngine.basic_structures import Logger
@@ -29,26 +36,26 @@ from tests.FileFormats.PowerFactory.test_dgs_adapter_block_from_native_dgs impor
 from tests.FileFormats.PowerFactory.test_dgs_native_model_workflow import _source_for_native_assembly
 
 
-def _source_and_roots() -> tuple[DgsCircuit, ElmVsc, ElmComp, ElmComp]:
+def _source_and_roots() -> tuple[DgsCircuit, dgs_dev.ElmVsc, dgs_dev.ElmComp, dgs_dev.ElmComp]:
     """Create two source composites referring to the same converter.
 
     :return: Source circuit, converter, selected root and alternative root.
     """
     circuit: DgsCircuit = DgsCircuit()
-    source: ElmVsc = ElmVsc()
+    source: dgs_dev.ElmVsc = dgs_dev.ElmVsc()
     source.ID = 'vsc'
     source.c_pmod = 'selected'
-    source.vsctype = int(PowerFactoryVscType.TwoLevel)
+    source.vsctype = int(dgs_dev.PowerFactoryVscType.TwoLevel)
     circuit.elmvscs.append(source)
-    slot: BlkSlot = BlkSlot()
+    slot: dgs_dev.BlkSlot = dgs_dev.BlkSlot()
     slot.ID = 'native'
     slot.filtmod = 'ElmVsc'
     circuit.blkslots.append(slot)
-    selected: ElmComp = ElmComp()
+    selected: dgs_dev.ElmComp = dgs_dev.ElmComp()
     selected.ID = 'selected'
     selected.pblk = list(('native',))
     selected.pelm = list(('vsc',))
-    other: ElmComp = ElmComp()
+    other: dgs_dev.ElmComp = dgs_dev.ElmComp()
     other.ID = 'other'
     other.pblk = list(('native',))
     other.pelm = list(('vsc',))
@@ -62,9 +69,9 @@ def test_source_pmod_survives_converter_parsing() -> None:
     :return: None.
     """
     header: dict[str, int] = dict(FID=0, OP=1, loc_name=2, c_pmod=3, vsctype=4)
-    source: ElmVsc = ElmVsc.parse_line('1566;C;PWM Converter;1475;0', header)
+    source: dgs_dev.ElmVsc = dgs_dev.ElmVsc.parse_line('1566;C;PWM Converter;1475;0', header)
     assert source.c_pmod == '1475'
-    assert source.vsctype == int(PowerFactoryVscType.TwoLevel)
+    assert source.vsctype == int(dgs_dev.PowerFactoryVscType.TwoLevel)
 
 
 def test_selected_root_respects_service_and_has_no_alternative_fallback() -> None:
@@ -73,9 +80,9 @@ def test_selected_root_respects_service_and_has_no_alternative_fallback() -> Non
     :return: None.
     """
     circuit: DgsCircuit
-    source: ElmVsc
-    selected: ElmComp
-    other: ElmComp
+    source: dgs_dev.ElmVsc
+    selected: dgs_dev.ElmComp
+    other: dgs_dev.ElmComp
     circuit, source, selected, other = _source_and_roots()
     importer: DynamicModelImport = DynamicModelImport(circuit, MultiCircuit(), DynamicSimulationMode.RMS, Logger())
     identity: tuple[str, DeviceType, str, str | None] = ('vsc', DeviceType.VscDevice, 'ElmVsc', 'PWM')
@@ -120,9 +127,9 @@ def test_two_level_selection_ignores_stale_mmc_arm_fields() -> None:
 
     :return: None.
     """
-    source: ElmVsc = ElmVsc()
+    source: dgs_dev.ElmVsc = dgs_dev.ElmVsc()
     source.ID = '1566'
-    source.vsctype = int(PowerFactoryVscType.TwoLevel)
+    source.vsctype = int(dgs_dev.PowerFactoryVscType.TwoLevel)
     source.Snom = 75.0
     source.Unom = 0.575
     source.Pcu = 75.0
@@ -136,10 +143,10 @@ def test_two_level_selection_ignores_stale_mmc_arm_fields() -> None:
         slot_inputs=list(('Pmr;Pmi',)), slot_reference_is_resolved=True, element_reference_is_resolved=True)
     result: DgsDirectRootBuildResult = DgsDirectRootBuildResult(Block(), dict(), dict(), list((native,)))
     plans: tuple[NativeDgsEquipmentPlan, ...] = detect_native_dgs_equipment(result, circuit)
-    assert plans[0].converter_type == PowerFactoryVscType.TwoLevel
+    assert plans[0].converter_type == dgs_dev.PowerFactoryVscType.TwoLevel
     resistance: float
     reactance: float
-    resistance, reactance = _get_powerfactory_vsc_series_impedance(source, 50.0)
+    resistance, reactance = get_powerfactory_vsc_series_impedance(source, 50.0)
     assert resistance == pytest.approx(0.001)
     assert reactance == pytest.approx((0.1 ** 2 - 0.001 ** 2) ** 0.5)
     host: VSC = VSC(bus_from=Bus(Vnom=0.575, is_dc=True), bus_to=Bus(Vnom=0.575),
@@ -175,7 +182,7 @@ def test_cable_725_connects_native_vector_commands_by_exact_endpoints() -> None:
         slot_outputs=list(('Pmr;Pmi',)), slot_reference_is_resolved=True, element_reference_is_resolved=True)
     direct: DgsDirectRootBuildResult = DgsDirectRootBuildResult(
         Block(children=list((producer,))), dict((('1369', producer),)), dict(), list((native, control)))
-    cable: BlkSig = BlkSig()
+    cable: dgs_dev.BlkSig = dgs_dev.BlkSig()
     cable.ID = '725'
     cable.loc_name = 'Pmr;Pmi'
     cable.pnodfrom = '1369'
@@ -186,7 +193,7 @@ def test_cable_725_connects_native_vector_commands_by_exact_endpoints() -> None:
     equipment: Block = build_dgs_elmvsc_two_level_block(100.0, 75.0, 0.575, 0.575, 0.575, 0.0, 0.0)
     original_pmr_uid: int = equipment.in_vars[4].uid
     assembled: Block = assemble_native_dgs_model(
-        NativeDgsEquipmentPlan(NativeDgsEquipmentKind.BipolarVsc, native, PowerFactoryVscType.TwoLevel),
+        NativeDgsEquipmentPlan(NativeDgsEquipmentKind.BipolarVsc, native, dgs_dev.PowerFactoryVscType.TwoLevel),
         equipment, direct, circuit, Logger())
     dependencies: set[int] = set(variable.uid for expression in assembled.algebraic_eqs for variable in expression.get_vars())
     assert pmr.uid in dependencies

@@ -9,6 +9,12 @@ from typing import Dict, Any, List
 from typing import Iterable, Mapping
 
 from VeraGridEngine.basic_structures import Logger
+from VeraGridEngine.Devices.Diagrams.block_diagram import (
+    BlockDiagram,
+    BlockDiagramConnection,
+    BlockDiagramNode,
+    BlockDiagramSignalPair,
+)
 from VeraGridEngine.Devices.Dynamic.var_factory import (Connection,
                                                         VarFactory,
                                                         build_persisted_identity_lookup,
@@ -957,6 +963,8 @@ class BlockSaver:
 
         d = {
             "uid": blk.uid,
+
+            "is_decomposable": blk.is_decomposable,
 
             "content_hash_version": 2,
 
@@ -2490,6 +2498,15 @@ class BlockParser:
             model_family_name: str = raw_model_family_name
         else:
             model_family_name = ""
+
+        # Older archives predate this structural editor flag and therefore
+        # retain the historical default. Current records must contain a real
+        # boolean so malformed values cannot silently change block behavior.
+        raw_is_decomposable: PersistedValue = data.get("is_decomposable", True)
+        if isinstance(raw_is_decomposable, bool):
+            is_decomposable: bool = raw_is_decomposable
+        else:
+            raise TypeError("Block is_decomposable must be a boolean")
         block_uid_value: int = data["uid"]
 
         # Graph identifiers are local to one block and may be shared across
@@ -2878,6 +2895,7 @@ class BlockParser:
             name=block_name,
             uid=block_uid_value,
             model_family_name=model_family_name,
+            is_decomposable=is_decomposable,
         )
         # Legacy top-level modal keys are validated with the contract's rules and
         # applied per field after the contract is parsed, only where it is null.
@@ -3876,10 +3894,10 @@ def _duplicate_block(block: Block,
         procedural_logic=new_procedural_logic,
         external_mapping=new_external_mapping,
         api_obj_mapping=new_api_obj_mapping,
+        is_decomposable=block.is_decomposable,
         name=block.name,
         model_family_name=block.model_family_name,
     )
-    new_block.jmarti_fit_bundle = copy.deepcopy(block.jmarti_fit_bundle)
 
     # Intent targets use stable block and variable identities. Rebuild both
     # identities after the complete cloned child subtree has been allocated.
@@ -3975,8 +3993,6 @@ def _copy_editor_block_identity(
     duplicated_block.connection_intents = copy.deepcopy(source_block.connection_intents)
     duplicated_block.diagram = copy.deepcopy(source_block.diagram)
     duplicated_block.dynamic_model_contract = copy.deepcopy(source_block.dynamic_model_contract)
-    duplicated_block._jmarti_fit_bundle = copy.deepcopy(source_block._jmarti_fit_bundle)
-    duplicated_block._jmarti_runtime_data = copy.deepcopy(source_block._jmarti_runtime_data)
 
     # Preserve every explicit textual lookup while redirecting its values to
     # variables owned by the private editor factory.
@@ -4132,7 +4148,8 @@ def _duplicate_block_uid(
 
 
 def duplicate_block(block: Block, var_factory: VarFactory,
-                    preserve_external_network_connections: bool = False) -> Block:
+                    preserve_external_network_connections: bool = False,
+                    copy_diagram: bool = False) -> Block:
     """
     Create a duplicate of this block with new variable UIDs.
 
@@ -4144,6 +4161,7 @@ def duplicate_block(block: Block, var_factory: VarFactory,
     :param preserve_external_network_connections: Retain explicitly registered external
         network inputs when instantiating a runtime model in the same circuit factory.
         Editor/isolated copies leave this disabled.
+    :param copy_diagram: Copy and remap the block's editor layout data.
     :return: A new Block with duplicated variables and equations.
     """
     # Only structurally owned variables have a real homologue in the new block.
@@ -4227,16 +4245,152 @@ def duplicate_block(block: Block, var_factory: VarFactory,
         else:
             pass
 
-    # Remapped declarations must remain local to the duplicated owner;
-    # checking the root alone would not inspect meter children.
+    # User-defined templates retain the editor representation authored by the
+    # user. Ordinary runtime and catalogue duplication stays diagram-free.
+    if copy_diagram:
+        _copy_block_tree_diagrams_with_new_uids(
+            source_block=block,
+            duplicated_block=duplicated_block,
+            old_to_new_block_uid=old_to_new_block_uid,
+        )
+    else:
+        pass
 
     return duplicated_block
+
+
+def _copy_block_tree_diagrams_with_new_uids(
+        source_block: Block,
+        duplicated_block: Block,
+        old_to_new_block_uid: Dict[int, int],
+) -> None:
+    """Copy editor diagrams while translating freshly allocated block identities.
+
+    Runtime model instances do not need graphical layout data. Template
+    materialization calls this function only for user-defined templates, after
+    the complete source-to-copy UID map is available.
+
+    :param source_block: Source block tree containing the persisted diagrams.
+    :param duplicated_block: Fresh block tree receiving independent diagrams.
+    :param old_to_new_block_uid: Fresh block UIDs keyed by source block UID.
+    :return: None.
+    """
+    if len(source_block.children) != len(duplicated_block.children):
+        raise ValueError("Block duplication changed the child count")
+    else:
+        pass
+
+    # Copy child diagrams first. Parent diagram nodes can then retain the
+    # established pointer to the corresponding child-owned diagram.
+    duplicated_children_by_source_uid: Dict[int, Block] = dict()
+    source_child: Block
+    duplicated_child: Block
+    for source_child, duplicated_child in zip(
+            source_block.children,
+            duplicated_block.children,
+    ):
+        _copy_block_tree_diagrams_with_new_uids(
+            source_block=source_child,
+            duplicated_block=duplicated_child,
+            old_to_new_block_uid=old_to_new_block_uid,
+        )
+        duplicated_children_by_source_uid[source_child.uid] = duplicated_child
+
+    # A diagram is editor-owned mutable state, so each materialized occurrence
+    # receives an independent copy before its symbolic block UIDs are changed.
+    duplicated_block.diagram = copy.deepcopy(source_block.diagram)
+    diagrams_to_remap: List[BlockDiagram] = list((duplicated_block.diagram,))
+    while len(diagrams_to_remap) > 0:
+        diagram: BlockDiagram = diagrams_to_remap.pop()
+        remapped_node_data: Dict[int, BlockDiagramNode] = dict()
+        source_node_uid: int
+        diagram_node: BlockDiagramNode
+        for source_node_uid, diagram_node in diagram.node_data.items():
+            source_device_uid: int = diagram_node.device_uid
+            remapped_node_uid: int = old_to_new_block_uid.get(
+                source_node_uid,
+                source_node_uid,
+            )
+            diagram_node.device_uid = old_to_new_block_uid.get(
+                source_device_uid,
+                source_device_uid,
+            )
+
+            # Direct child subdiagrams must remain the exact diagram owned by
+            # the duplicated child. Other nested projections are independent
+            # diagram records and are remapped in the same traversal.
+            duplicated_node_child: Block | None = duplicated_children_by_source_uid.get(
+                source_device_uid,
+                None,
+            )
+            if diagram_node.sub_diagram is not None and duplicated_node_child is not None:
+                diagram_node.sub_diagram = duplicated_node_child.diagram
+            elif diagram_node.sub_diagram is not None:
+                diagrams_to_remap.append(diagram_node.sub_diagram)
+            else:
+                pass
+
+            remapped_node_data[remapped_node_uid] = diagram_node
+        diagram.node_data = remapped_node_data
+
+        # Connection dictionary keys identify graphical wires, not blocks.
+        # Preserve those keys and translate only their endpoint block UIDs.
+        diagram_connection: BlockDiagramConnection
+        for diagram_connection in diagram.con_data.values():
+            diagram_connection.from_uid = old_to_new_block_uid.get(
+                diagram_connection.from_uid,
+                diagram_connection.from_uid,
+            )
+            diagram_connection.to_uid = old_to_new_block_uid.get(
+                diagram_connection.to_uid,
+                diagram_connection.to_uid,
+            )
+
+        # Signal-pair identities are structural block identities. Rebuild each
+        # relation from the same complete block UID map used by diagram nodes
+        # and wire endpoints; retaining a source UID would merge independent
+        # template occurrences after materialization.
+        remapped_signal_pairs: Dict[int, BlockDiagramSignalPair] = dict()
+        source_signal_pair: BlockDiagramSignalPair
+        source_to_block_uid: int
+        remapped_from_block_uid: int | None
+        remapped_to_block_uid: int | None
+        remapped_to_block_uids: List[int]
+        for source_signal_pair in diagram.signal_pair_data.values():
+            remapped_from_block_uid = old_to_new_block_uid.get(
+                source_signal_pair.get_from_block_uid(),
+                None,
+            )
+            remapped_to_block_uids = list()
+            for source_to_block_uid in source_signal_pair.get_to_block_uids():
+                remapped_to_block_uid = old_to_new_block_uid.get(
+                    source_to_block_uid,
+                    None,
+                )
+                if remapped_to_block_uid is not None:
+                    remapped_to_block_uids.append(remapped_to_block_uid)
+                else:
+                    pass
+
+            # A relation whose From block is not part of the duplicated tree
+            # is stale editor data. Omit it rather than leaking a source-model
+            # identity into the new occurrence.
+            if remapped_from_block_uid is not None:
+                remapped_signal_pairs[remapped_from_block_uid] = BlockDiagramSignalPair(
+                    signal_pair_uid=remapped_from_block_uid,
+                    from_block_uid=remapped_from_block_uid,
+                    to_block_uids=remapped_to_block_uids,
+                )
+            else:
+                pass
+        diagram.signal_pair_data = remapped_signal_pairs
 
 
 def duplicate_block_across_factories(
         block: Block,
         source_var_factory: VarFactory,
         target_var_factory: VarFactory,
+        copy_diagram: bool = False,
 ) -> Block:
     """Create a new block instance in a different variable factory.
 
@@ -4247,6 +4401,7 @@ def duplicate_block_across_factories(
     :param block: Source block owned by ``source_var_factory``.
     :param source_var_factory: Factory containing the source connection graph.
     :param target_var_factory: Factory receiving the duplicated block graph.
+    :param copy_diagram: Copy and remap editor layout data for a user-defined template.
     :return: Independent block instance owned by the target factory.
     """
     # Define the structural boundary before reading the shared source graph so
@@ -4272,13 +4427,40 @@ def duplicate_block_across_factories(
     # The established structural duplicator creates fresh variables, constants,
     # expressions, block identities, and factory-local shared references.
     source_non_mutable_uid_to_new_var: Dict[int, Var] = dict()
+    # Expression-only references are outside the structural ownership set but
+    # must still belong to the destination when crossing factory boundaries.
+    reachable_source_vars: Dict[int, Var] = collect_block_vars_by_non_mutable_uid(block)
+    reachable_source_uid: int
+    reachable_source_var: Var
+    for reachable_source_uid, reachable_source_var in reachable_source_vars.items():
+        if reachable_source_uid not in owned_source_vars:
+            duplicate_required_var(
+                var_factory=target_var_factory,
+                source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
+                var=reachable_source_var,
+            )
+        else:
+            pass
+
+    old_to_new_block_uid: Dict[int, int] = dict()
     duplicated_block: Block = _duplicate_block(
         block=block,
         var_factory=target_var_factory,
         source_non_mutable_uid_to_new_var=source_non_mutable_uid_to_new_var,
         old_to_new_const=dict(),
-        old_to_new_block_uid=dict(),
+        old_to_new_block_uid=old_to_new_block_uid,
     )
+
+    # User-defined templates retain their authored editor representation.
+    # Catalogue and runtime copies preserve the previous diagram-free behavior.
+    if copy_diagram:
+        _copy_block_tree_diagrams_with_new_uids(
+            source_block=block,
+            duplicated_block=duplicated_block,
+            old_to_new_block_uid=old_to_new_block_uid,
+        )
+    else:
+        pass
 
     # Replay each internal source edge with cloned endpoints. Registration in
     # the target propagates the incoming UID and name through its alias graph.

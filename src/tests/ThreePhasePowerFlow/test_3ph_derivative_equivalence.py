@@ -8,6 +8,7 @@ from pathlib import Path
 from scipy.sparse import csc_matrix
 import VeraGridEngine.api as gce
 from VeraGridEngine.enumerations import StaticGeneratorControlMode
+from VeraGridEngine.Utils.Sparse.csc2 import csc_todense
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_basic_formulation_3ph import (PfBasicFormulation3Ph,
     PowerFlowOptions, expand3ph, expandVoltage3ph, compute_current_loads,
@@ -30,8 +31,8 @@ def test_3ph_jacobian_common_mode_reference():
     assert len(problem.common_mode.phases) > 0
     problem.Vm[problem.idx_dVm] *= 1.01
     problem.update(problem.var2x(), update_controls=False)
-    assert np.allclose(problem.Jacobian(False).toarray(),
-                       problem.Jacobian(True).toarray(), atol=1e-6)
+    assert np.allclose(csc_todense(problem.Jacobian(False)),
+                       csc_todense(problem.Jacobian(True)), atol=1e-6)
 
 
 def test_current_load_directional_derivative():
@@ -209,8 +210,8 @@ def test_3ph_jacobian():
     J_analytic = problem.Jacobian(autodiff=False)
 
     # J_autodiff2 = np.nan_to_num(J_autodiff.toarray())
-    J_autodiff2 = J_autodiff.toarray()
-    J_analytic2 = J_analytic.toarray()
+    J_autodiff2 = csc_todense(J_autodiff)
+    J_analytic2 = csc_todense(J_analytic)
 
     # The reference uses a one-sided 1e-8 step, so near-zero entries carry roundoff.
     assert np.allclose(J_autodiff2, J_analytic2, atol=1e-7)
@@ -246,15 +247,15 @@ def test_3ph_jacobian_positive_sequence_control():
 
     for limited in (False, True):
         problem.positive_sequence.limited[0] = limited
-        reference = problem.Jacobian(autodiff=True).toarray()
-        analytic = problem.Jacobian(autodiff=False).toarray()
+        reference = csc_todense(problem.Jacobian(autodiff=True))
+        analytic = csc_todense(problem.Jacobian(autodiff=False))
         assert np.allclose(analytic, reference, atol=1e-6)
 
     problem.Vm[problem.idx_dVm] *= 1.3
     problem.update(problem.var2x(), update_controls=False)
     problem.positive_sequence.limited[0] = False
-    reference = problem.Jacobian(autodiff=True).toarray()
-    analytic = problem.Jacobian(autodiff=False).toarray()
+    reference = csc_todense(problem.Jacobian(autodiff=True))
+    analytic = csc_todense(problem.Jacobian(autodiff=False))
     assert np.allclose(analytic, reference, atol=1e-6)
 
 
@@ -283,8 +284,8 @@ def test_3ph_jacobian_floating_star_loads():
     problem = PfBasicFormulation3Ph(V0=voltage, S0=expand3ph(nc.get_power_injections_pu()),
                                    Qmin=qmin, Qmax=qmax, nc=nc,
                                    options=PowerFlowOptions(), logger=Logger())
-    reference = problem.Jacobian(autodiff=True).toarray()
-    analytic = problem.Jacobian(autodiff=False).toarray()
+    reference = csc_todense(problem.Jacobian(autodiff=True))
+    analytic = csc_todense(problem.Jacobian(autodiff=False))
     assert np.allclose(analytic, reference, atol=1e-6)
 
 
@@ -311,6 +312,6 @@ def test_3ph_jacobian_asynchronous_generator():
     problem = PfBasicFormulation3Ph(V0=voltage, S0=expand3ph(nc.get_power_injections_pu()),
                                    Qmin=qmin, Qmax=qmax, nc=nc,
                                    options=PowerFlowOptions(), logger=Logger())
-    reference = problem.Jacobian(autodiff=True).toarray()
-    analytic = problem.Jacobian(autodiff=False).toarray()
+    reference = csc_todense(problem.Jacobian(autodiff=True))
+    analytic = csc_todense(problem.Jacobian(autodiff=False))
     assert np.allclose(analytic, reference, atol=1e-5)

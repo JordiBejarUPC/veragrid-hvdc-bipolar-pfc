@@ -12,12 +12,13 @@ import numpy as np
 import math
 from warnings import warn
 
-from PySide6.QtWidgets import QGraphicsItem, QMessageBox, QDialog, QVBoxLayout, QLabel, QPushButton, QMenu
+from PySide6.QtWidgets import (QGraphicsItem, QGraphicsLineItem, QMessageBox, QDialog, QVBoxLayout, QLabel, QPushButton, QMenu,
+                               QToolBar, QToolButton, QComboBox)
 from collections.abc import Callable
 from PySide6.QtCore import (Qt, QMimeData, QIODevice, QByteArray, QDataStream, QModelIndex, QRunnable, QThreadPool,
-                            QCoreApplication)
-from PySide6.QtGui import (QIcon, QPixmap, QImage, QStandardItemModel, QStandardItem, QColor, QDropEvent,
-                           QWheelEvent, QPainter)
+                            QCoreApplication, QSignalBlocker, QEventLoop, QPointF, QRect)
+from PySide6.QtGui import (QAction, QDragMoveEvent, QFont, QIcon, QPen, QPixmap, QImage, QStandardItemModel, QStandardItem, QColor, QDropEvent,
+                           QWheelEvent, QPainter, QPainterPath, QKeySequence, QShortcut)
 
 from VeraGrid.Gui.Diagrams.MapWidget.Branches.map_line_container import MapLineContainer
 from VeraGrid.Gui.Diagrams.MapWidget.Branches.map_line_polyline import MapLinePolyline
@@ -26,7 +27,8 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGra
 from VeraGrid.Gui.Diagrams.generic_graphics import GenericDiagramWidget
 from VeraGrid.Gui.SubstationDesigner.substation_designer import SubstationDesigner
 from VeraGrid.Gui.general_dialogues import InputNumberDialogue
-from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
+from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely, is_dialog_available, delete_dialog_safely
+from VeraGrid.Gui.Main.object_select_window import ListSelectWindow
 from VeraGrid.Gui.PlotDialogue.plot_dialogue import PlotDialogue
 from VeraGrid.Gui.PlotDialogue.result_table_data import append_result_table_column
 from VeraGridEngine.Devices.Diagrams.map_location import MapLocation
@@ -76,8 +78,24 @@ import VeraGrid.Gui.Visualization.visualization as viz
 import VeraGrid.Gui.gui_functions as gf
 from VeraGrid.Gui.Diagrams.graphics_manager import ALL_MAP_GRAPHICS
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
-from VeraGrid.Gui.Diagrams.MapSettings.map_settings_window import MapSettingsWindow
+from VeraGrid.Gui.Diagrams.MapSettings.map_settings_window import MapSettingsWindow, MapSizePreset
+from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.openfreemap import OpenFreeMapTiles
+from VeraGrid.Gui.Diagrams.MapWidget.Tiles.vector_tile_renderer import MapLayer
+from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_import_worker import PowerImportWorker
+from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_import_dialog import PowerImportDialog, PowerAreaSelector
+from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_to_circuit import ConnectionAggressiveness
+from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_circuit_enrichment import apply_power_line_catalogue, infer_power_transformers
+from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_import_reconcile import PowerImportPlan, reconcile_power_import
+from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType
+from VeraGridEngine.Devices.Branches.sequence_line_type import SequenceLineType
+from VeraGridEngine.Devices.Branches.underground_line_type import UndergroundLineType
+from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_circuit_enrichment import (BusPosition, IslandConnection,
+    active_topology, find_island_connections, repair_snapshot, add_island_connections)
+from VeraGridEngine.IO.file_system import tiles_path
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
+from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_palette import SchematicPaletteWidget
+from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT
+from VeraGrid.Gui.Diagrams.MapWidget.ui_grid_map_widget import Ui_GridMapWidget
 from VeraGrid.Gui.messages import error_msg, yes_no_question, warning_msg
 
 if TYPE_CHECKING:
@@ -89,69 +107,224 @@ MAP_BRANCH_GRAPHIC_TYPES = Union[
 ]
 
 
+MAP_BRANCH_DROP_TYPES: Tuple[DeviceType, ...] = (
+    DeviceType.LineDevice,
+    DeviceType.DCLineDevice,
+    DeviceType.HVDCLineDevice,
+)
+
+MAP_SUBSTATION_INJECTION_TYPES: Tuple[DeviceType, ...] = (
+    DeviceType.LoadDevice,
+    DeviceType.GeneratorDevice,
+    DeviceType.StaticGeneratorDevice,
+    DeviceType.BatteryDevice,
+    DeviceType.ExternalGridDevice,
+)
+
+
+def _decode_map_component_mime_data(raw_data: QByteArray) -> Union[DeviceType, None]:
+    """
+    Decode a dragged map component payload into its DeviceType enum member.
+
+    :param raw_data: Serialized MIME payload for 'component/name'.
+    :return: Matching DeviceType or None if unrecognized.
+    """
+    stream: QDataStream = QDataStream(raw_data, QIODevice.OpenModeFlag.ReadOnly)
+    type_name: str = stream.readQString()
+    device_type: Union[DeviceType, None] = DeviceType.__members__.get(type_name, None)
+    return device_type
+
+
+def _get_map_library_categories() -> List[Tuple[str, str, str]]:
+    """
+    Return the ordered map library category definitions.
+
+    :return: List of (category_key, translated_label, icon_path) tuples.
+    """
+    categories: List[Tuple[str, str, str]] = list()
+    categories.append(("Nodes", QCoreApplication.translate("MapLibraryModel", "Nodes"), DEV_ICONS_DICT.get(DeviceType.SubstationDevice, ":/Icons/icons/substation.png")))
+    categories.append(("Branches", QCoreApplication.translate("MapLibraryModel", "Branches"), DEV_ICONS_DICT.get(DeviceType.LineDevice, ":/Icons/icons/ac_line.png")))
+    categories.append(("Injections", QCoreApplication.translate("MapLibraryModel", "Injections"), DEV_ICONS_DICT.get(DeviceType.LoadDevice, ":/Icons/icons/load_dev.png")))
+    return categories
+
+
+def _get_map_library_entries() -> List[Tuple[str, DeviceType, str, str]]:
+    """
+    Return the ordered map library entries with translated labels and official icons.
+
+    :return: List of (category_key, device_type, display_name, icon_path) tuples.
+    """
+    entries: List[Tuple[str, DeviceType, str, str]] = list()
+
+    # Nodes dropped onto the map canvas
+    entries.append(("Nodes", DeviceType.SubstationDevice, QCoreApplication.translate("MapLibraryModel", "Substation"), DEV_ICONS_DICT.get(DeviceType.SubstationDevice, ":/Icons/icons/substation.png")))
+
+    # Branches dropped onto a substation to start interactive line drawing
+    entries.append(("Branches", DeviceType.LineDevice, QCoreApplication.translate("MapLibraryModel", "Line"), DEV_ICONS_DICT.get(DeviceType.LineDevice, ":/Icons/icons/ac_line.png")))
+    entries.append(("Branches", DeviceType.DCLineDevice, QCoreApplication.translate("MapLibraryModel", "DC line"), DEV_ICONS_DICT.get(DeviceType.DCLineDevice, ":/Icons/icons/dc.png")))
+    entries.append(("Branches", DeviceType.HVDCLineDevice, QCoreApplication.translate("MapLibraryModel", "HVDC line"), DEV_ICONS_DICT.get(DeviceType.HVDCLineDevice, ":/Icons/icons/to_hvdc.png")))
+
+    # Substation injections dropped onto an existing substation
+    entries.append(("Injections", DeviceType.LoadDevice, QCoreApplication.translate("MapLibraryModel", "Load"), DEV_ICONS_DICT.get(DeviceType.LoadDevice, ":/Icons/icons/load_dev.png")))
+    entries.append(("Injections", DeviceType.GeneratorDevice, QCoreApplication.translate("MapLibraryModel", "Generator"), DEV_ICONS_DICT.get(DeviceType.GeneratorDevice, ":/Icons/icons/gen.png")))
+    entries.append(("Injections", DeviceType.StaticGeneratorDevice, QCoreApplication.translate("MapLibraryModel", "Static generator"), DEV_ICONS_DICT.get(DeviceType.StaticGeneratorDevice, ":/Icons/icons/sta_gen.png")))
+    entries.append(("Injections", DeviceType.BatteryDevice, QCoreApplication.translate("MapLibraryModel", "Battery"), DEV_ICONS_DICT.get(DeviceType.BatteryDevice, ":/Icons/icons/batt.png")))
+    entries.append(("Injections", DeviceType.ExternalGridDevice, QCoreApplication.translate("MapLibraryModel", "External grid"), DEV_ICONS_DICT.get(DeviceType.ExternalGridDevice, ":/Icons/icons/external_grid.png")))
+
+    return entries
+
+
+def _build_map_library_tooltip(name: str, device_type: DeviceType) -> str:
+    """
+    Build the localized drag-and-drop tooltip for a map library item.
+
+    :param name: Translated display name.
+    :param device_type: Component device type.
+    :return: Localized tooltip string.
+    """
+    if device_type in MAP_BRANCH_DROP_TYPES:
+        return QCoreApplication.translate(
+            "MapLibraryModel",
+            "Drag & drop {name} onto a substation, then click a second substation",
+        ).format(name=name)
+    elif device_type in MAP_SUBSTATION_INJECTION_TYPES:
+        return QCoreApplication.translate(
+            "MapLibraryModel",
+            "Drag & drop {name} onto a substation",
+        ).format(name=name)
+    else:
+        return QCoreApplication.translate(
+            "MapLibraryModel",
+            "Drag & drop {name} into the schematic",
+        ).format(name=name)
+
+
 class MapLibraryModel(QStandardItemModel):
     """
-    Items model to host the draggable icons
-    This is the list of draggable items
+    Items model to host the categorized draggable icons for the map palette.
     """
 
     def __init__(self) -> None:
         """
-        Items model to host the draggable icons
+        Build the categorized tree of draggable map items.
         """
         super().__init__()
 
         self.setColumnCount(1)
 
-        self.add(name=QCoreApplication.translate("MapLibraryModel", "Substation"),
-                 device_type=DeviceType.SubstationDevice,
-                 icon_name="substation")
+        category_items: dict[str, QStandardItem] = dict()
+        category_key: str
+        category_label: str
+        category_icon_path: str
+        for category_key, category_label, category_icon_path in _get_map_library_categories():
+            cat_item: QStandardItem = self.add_category(
+                category_key=category_key,
+                name=category_label,
+                icon_path=category_icon_path,
+            )
+            category_items[category_key] = cat_item
 
-    def add(self, name: str, device_type: DeviceType, icon_name: str) -> None:
+        device_type: DeviceType
+        name: str
+        icon_path: str
+        for category_key, device_type, name, icon_path in _get_map_library_entries():
+            parent_item: Union[QStandardItem, None] = category_items.get(category_key, None)
+            self.add(name=name,
+                     device_type=device_type,
+                     icon_path=icon_path,
+                     parent_item=parent_item)
+
+    def add_category(self, category_key: str, name: str, icon_path: str) -> QStandardItem:
         """
-        Add element to the library
+        Add a non-draggable category group item to the tree root.
+
+        :param category_key: Stable key used to retranslate the category label.
+        :param name: Translated category display name.
+        :param icon_path: Resource path to the category icon.
+        :return: Created QStandardItem.
+        """
+        icon: QIcon = QIcon()
+        icon.addPixmap(QPixmap(icon_path))
+        item: QStandardItem = QStandardItem(icon, name)
+        item.setEditable(False)
+        item.setData(None, Qt.ItemDataRole.UserRole)
+        item.setData(category_key, Qt.ItemDataRole.UserRole + 1)
+        self.appendRow(item)
+        return item
+
+    def add(self,
+            name: str,
+            device_type: DeviceType,
+            icon_path: str,
+            parent_item: Union[QStandardItem, None] = None) -> None:
+        """
+        Add element to the library under ``parent_item`` (or root if None).
         :param name: Name of the element
         :param device_type: Device type to identify the element independently of the translated label.
-        :param icon_name: Icon name, the path is taken care of
+        :param icon_path: Resource path to the element icon.
+        :param parent_item: Optional parent category item.
         :return:
         """
         _icon = QIcon()
-        _icon.addPixmap(QPixmap(f":/Icons/icons/{icon_name}.png"))
+        _icon.addPixmap(QPixmap(icon_path))
         _item = QStandardItem(_icon, name)
+        _item.setEditable(False)
         _item.setData(device_type, Qt.ItemDataRole.UserRole)
-        _item.setToolTip(QCoreApplication.translate(
-            "MapLibraryModel",
-            "Drag & drop {name} into the schematic",
-        ).format(name=name))
-        self.appendRow(_item)
+        _item.setToolTip(_build_map_library_tooltip(name=name, device_type=device_type))
+        if parent_item is not None:
+            parent_item.appendRow(_item)
+        else:
+            self.appendRow(_item)
 
     def retranslate(self) -> None:
         """
-        Refresh translated item labels without changing the drag/drop device type data.
+        Refresh translated category and item labels without changing the drag/drop device type data.
 
         :return: None.
         """
+        category_by_key: dict[str, str] = dict()
+        cat_key: str
+        cat_label: str
+        cat_icon: str
+        for cat_key, cat_label, cat_icon in _get_map_library_categories():
+            category_by_key[cat_key] = cat_label
+
+        entry_by_type: dict[DeviceType, str] = dict()
+        entry_cat: str
+        entry_type: DeviceType
+        entry_name: str
+        entry_icon: str
+        for entry_cat, entry_type, entry_name, entry_icon in _get_map_library_entries():
+            entry_by_type[entry_type] = entry_name
+
         row: int
-        item: QStandardItem | None
-        device_type: DeviceType
-        name: str
-
         for row in range(self.rowCount()):
-            item = self.item(row, 0)
-
-            if item is not None:
-                device_type = item.data(Qt.ItemDataRole.UserRole)
-
-                if device_type == DeviceType.SubstationDevice:
-                    name = QCoreApplication.translate("MapLibraryModel", "Substation")
+            top_item: Union[QStandardItem, None] = self.item(row, 0)
+            if top_item is not None:
+                key_data: Any = top_item.data(Qt.ItemDataRole.UserRole + 1)
+                if isinstance(key_data, str):
+                    translated_cat: Union[str, None] = category_by_key.get(key_data, None)
+                    if translated_cat is not None:
+                        top_item.setText(translated_cat)
+                    else:
+                        pass
                 else:
-                    name = item.text()
+                    pass
 
-                item.setText(name)
-                item.setToolTip(QCoreApplication.translate(
-                    "MapLibraryModel",
-                    "Drag & drop {name} into the schematic",
-                ).format(name=name))
+                child_row: int
+                for child_row in range(top_item.rowCount()):
+                    child_item: Union[QStandardItem, None] = top_item.child(child_row, 0)
+                    if child_item is not None:
+                        device_type: Any = child_item.data(Qt.ItemDataRole.UserRole)
+                        if isinstance(device_type, DeviceType):
+                            translated_name: Union[str, None] = entry_by_type.get(device_type, None)
+                            name: str = translated_name if translated_name is not None else child_item.text()
+                            child_item.setText(name)
+                            child_item.setToolTip(_build_map_library_tooltip(name=name, device_type=device_type))
+                        else:
+                            pass
+                    else:
+                        pass
             else:
                 pass
 
@@ -206,11 +379,16 @@ class MapLibraryModel(QStandardItemModel):
 
     def flags(self, index: QModelIndex) -> Qt.ItemFlag:
         """
+        Return item flags, enabling drag only for leaf component items.
 
-        :param index:
-        :return:
+        :param index: Model index.
+        :return: Qt item flags.
         """
-        return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsDragEnabled
+        device_type = self.data(index, Qt.ItemDataRole.UserRole)
+        if isinstance(device_type, DeviceType):
+            return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsDragEnabled
+        else:
+            return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
 
 
 class SelectionDialog(QDialog):
@@ -293,17 +471,107 @@ class GridMapWidget(BaseDiagramWidget):
                                longitude=longitude,
                                latitude=latitude) if diagram is None else diagram,
             library_model=MapLibraryModel(),
+            ui=Ui_GridMapWidget(),
             time_index=None,
         )
 
+        # Configure the provider before its map-owned workers are started.
+        if isinstance(tile_src, OpenFreeMapTiles):
+            tile_src = OpenFreeMapTiles(tile_src.base_tiles_dir, tile_src.style, False, MapLayer(self.diagram.map_layers))
+        else:
+            pass
+        self._device_sizes_ready: bool = False
+        self._power_import_worker: PowerImportWorker | None = None
+        self._power_import_circuit: MultiCircuit | None = None
+        self._power_import_diagram: MapDiagram | None = None
+        self._power_import_log: Logger | None = None
+        self._power_repair_options: tuple[float, bool, bool, OverheadLineType | SequenceLineType | UndergroundLineType | None] | None = None
+        self._last_branch_width: float | None = None
+        self._last_arrow_width: float | None = None
+        self._last_substation_width: float | None = None
+        self._started_map_branch: QGraphicsLineItem | None = None
+        self._started_map_substation: SubstationGraphicItem | None = None
+        self._pending_map_branch_type: DeviceType | None = None
+
+        # Replace the default library list view with the searchable, collapsible icon-grid palette
+        legacy_library_view = self.library_view
+        self.frame1_layout.removeWidget(legacy_library_view)
+        legacy_library_view.setVisible(False)
+        legacy_library_view.deleteLater()
+        self.library_view = SchematicPaletteWidget(library_model=self.library_model, parent=self.frame1)
+        self.frame1_layout.addWidget(self.library_view)
         # declare the map
         self.map = MapWidget(parent=self,
                              tile_src=tile_src,
                              start_level=render_level,
                              editor=self,
                              zoom_callback=self.zoom_callback,
-                             position_callback=self.position_callback)
+                             position_callback=self.position_callback,
+                             scale_callback=self.update_automatic_device_sizes)
         self.register_video_time_label_canvas(view=self.map.view)
+        # Scope navigation and selection to the map canvas.
+        center_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+E"), self.map.view)
+        center_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        center_shortcut.activated.connect(self.center_view)
+
+        zoom_in_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl++"), self.map.view)
+        zoom_in_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        zoom_in_shortcut.activated.connect(self.zoom_in)
+
+        zoom_out_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+-"), self.map.view)
+        zoom_out_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        zoom_out_shortcut.activated.connect(self.zoom_out)
+
+        select_all_shortcut: QShortcut = QShortcut(QKeySequence("Ctrl+A"), self.map.view)
+        select_all_shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        select_all_shortcut.activated.connect(self.select_all_diagram_items)
+
+        # Designer owns the toolbar and the layout; the editor supplies its live canvas.
+        self.map_toolbar: QToolBar = self.ui.mapToolbar
+        self.ui.view_layout.addWidget(self.map)
+        self.tile_provider_combo: QComboBox = QComboBox(self.map_toolbar)
+        provider_font: QFont = self.tile_provider_combo.font()
+        provider_font.setPointSizeF(max(1.0, provider_font.pointSizeF() - 2.0))
+        self.tile_provider_combo.setFont(provider_font)
+        self.tile_provider_combo.setToolTip(self.tr('Map tile provider'))
+        self.tile_provider_combo.setModel(gf.ComboModel(text_items=[(tile.tile_set_name, tile) for tile in self.gui.tile_sources]))
+        self.tile_provider_combo.setCurrentIndex(self.gui.tile_index_dict[self.map.tile_src.tile_set_name])
+        self.tile_provider_combo.currentIndexChanged.connect(self.set_tile_provider)
+        self.map_toolbar.insertWidget(self.ui.action_provider, self.tile_provider_combo)
+        self.map_toolbar.removeAction(self.ui.action_provider)
+        self.automatic_scaling_action: QAction = self.ui.action_autoscale
+        self.automatic_scaling_action.setChecked(self.diagram.automatic_device_scaling)
+        self.substation_names_action: QAction = self.ui.action_names
+        self.substation_names_action.setChecked(self.diagram.show_substation_names)
+        self.ui.action_settings.triggered.connect(self.show_settings)
+        self.ui.action_country.triggered.connect(self.set_country_preset)
+        self.ui.action_region.triggered.connect(self.set_region_preset)
+        self.ui.action_municipality.triggered.connect(self.set_municipality_preset)
+        self.ui.action_street.triggered.connect(self.set_street_preset)
+        self.ui.action_autoscale.toggled.connect(self.set_automatic_device_scaling)
+        self.ui.action_names.toggled.connect(self.set_substation_names_visible)
+        self.ui.action_zoom_in.triggered.connect(self.zoom_in)
+        self.ui.action_zoom_out.triggered.connect(self.zoom_out)
+        self.ui.action_center.triggered.connect(self.center_view)
+        self.ui.action_color.triggered.connect(self.color_substations_by)
+        self.ui.action_color_lines.triggered.connect(self.color_lines_by_voltage)
+        self.ui.action_consolidate.triggered.connect(self.consolidate_map_coordinates)
+        self.ui.action_reset.triggered.connect(self.reset_map_coordinates)
+        self.ui.action_picture.triggered.connect(self.show_picture_settings)
+        self.ui.action_video.triggered.connect(self.show_video_settings)
+        self.presets_menu_button: QToolButton = gf.create_menu_button(
+            self, self.map_toolbar, self.ui.action_country, [self.ui.action_country, self.ui.action_region, self.ui.action_municipality, self.ui.action_street])
+        self.presets_menu_button.setIconSize(self.map_toolbar.iconSize())
+        self.coordinates_menu_button: QToolButton = gf.create_menu_button(
+            self, self.map_toolbar, self.ui.action_consolidate, [self.ui.action_consolidate, self.ui.action_reset])
+        self.coordinates_menu_button.setIconSize(self.map_toolbar.iconSize())
+        self.export_menu_button: QToolButton = gf.create_menu_button(
+            self, self.map_toolbar, self.ui.action_picture, [self.ui.action_picture, self.ui.action_video])
+        self.export_menu_button.setIconSize(self.map_toolbar.iconSize())
+        self.presets_menu_button.setEnabled(not self.diagram.automatic_device_scaling)
+        self.setStretchFactor(0, 0)
+        self.setStretchFactor(1, 2000)
+
         self.diagram_scene.selectionChanged.connect(self._sync_line_handle_visibility)
 
         # Draw the overlay at a stable base zoom, then move to the persisted
@@ -331,10 +599,9 @@ class GridMapWidget(BaseDiagramWidget):
                                 latitude=self.diagram.latitude)
 
         self.center()
-        self._last_branch_width: float | None = None
-        self._last_arrow_width: float | None = None
-        self._last_substation_width: float | None = None
         self._settings_window: MapSettingsWindow | None = None
+        self._device_sizes_ready = True
+        self.update_device_sizes()
 
     def populate_diagram_context_menu(self, menu: QMenu) -> None:
         """
@@ -343,54 +610,664 @@ class GridMapWidget(BaseDiagramWidget):
         :param menu: Context menu owned by this map widget.
         :return: None.
         """
-        # These commands use geographical coordinates or substation graphics and are not meaningful for schematics.
-        gf.add_menu_entry(menu=menu, text=self.tr("Map settings"), icon_path=":/Icons/icons/edit.png",
-                          function_ptr=self.show_settings)
-        menu.addSeparator()
-
-        gf.add_menu_entry(menu=menu, text=self.tr("Zoom in"), icon_path=":/Icons/icons/zoom_in.png",
-                          function_ptr=self.zoom_in)
-        gf.add_menu_entry(menu=menu, text=self.tr("Zoom out"), icon_path=":/Icons/icons/zoom_out.png",
-                          function_ptr=self.zoom_out)
-        gf.add_menu_entry(menu=menu, text=self.tr("Center view"), icon_path=":/Icons/icons/resize.png",
-                          function_ptr=self.center_view)
         gf.add_menu_entry(menu=menu, text=self.tr("New schematic from selection"),
                           icon_path=":/Icons/icons/schematic.png", function_ptr=self.new_schematic_from_selection)
-
-        # BaseDiagramWidget.populate_diagram_context_menu(self, menu=menu)
-
-        menu.addSeparator()
-        gf.add_menu_entry(menu=menu, text=self.tr("Consolidate coordinates"),
-                          icon_path=":/Icons/icons/assign_to_profile.png",
-                          function_ptr=self.gui.consolidate_diagram_coordinates)
-
-        gf.add_menu_entry(menu=menu, text=self.tr("Reset diagram coordinates to database values"),
-                          icon_path=":/Icons/icons/down.png", function_ptr=self.gui.reset_diagram_coordinates)
-        gf.add_menu_entry(menu=menu, text=self.tr("Color substations by..."), icon_path=":/Icons/icons/grid_icon.png",
-                          function_ptr=self.gui.color_substations_by)
-        menu.addSeparator()
-
+        gf.add_menu_entry(menu=menu, text=self.tr("Import OSM power infrastructure"),
+                          icon_path=":/Icons/icons/import_osm_power.png", function_ptr=self.import_osm_power)
+        if self._power_import_log is not None:
+            gf.add_menu_entry(menu=menu, text=self.tr("Show OSM import log"),
+                              icon_path=":/Icons/icons/import_osm_power.png", function_ptr=self.show_power_import_log)
+        else:
+            pass
         gf.add_menu_entry(menu=menu, text=self.tr("Delete selected"), icon_path=":/Icons/icons/delete_schematic.png",
                           function_ptr=self.delete_selected_from_context)
-        menu.addSeparator()
 
-        gf.add_menu_entry(menu=menu, text=self.tr("Take picture"), icon_path=":/Icons/icons/picture.png",
-                          function_ptr=self.show_picture_settings)
-        gf.add_menu_entry(menu=menu, text=self.tr("Record video"), icon_path=":/Icons/icons/record.png",
-                          function_ptr=self.show_video_settings)
+    def connect_islands(self, maximum: float, include_inactive: bool, include_links: bool,
+                        template: OverheadLineType | SequenceLineType | UndergroundLineType | None, logger: Logger) -> None:
+        """Repair snapshot data and connect nearby geographic islands.
+
+        :param maximum: Maximum connection distance in kilometres.
+        :param include_inactive: Include inactive equipment in topology.
+        :param include_links: Treat controllable links as connections.
+        :param template: Optional line catalogue entry.
+        :param logger: Receives repairs and warnings.
+        :return: None.
+        """
+        circuit: MultiCircuit = self.circuit
+        diagram: MapDiagram = self.diagram
+        existing_levels: set[str] = {level.idtag for level in circuit.voltage_levels}
+        added: list[Line | DcLine] = list()
+        try:
+            repair_snapshot(circuit, include_inactive, logger)
+            positions: list[BusPosition] = list()
+            for bus in circuit.buses:
+                if bus.substation is not None and not bus.internal:
+                    location = diagram.query_point(bus.substation)
+                    if isinstance(location, MapLocation):
+                        positions.append(BusPosition(bus, location.latitude, location.longitude))
+                    elif (math.isfinite(bus.substation.latitude) and math.isfinite(bus.substation.longitude)
+                          and (bus.substation.latitude != 0.0 or bus.substation.longitude != 0.0)):
+                        positions.append(BusPosition(bus, bus.substation.latitude, bus.substation.longitude))
+                    else:
+                        logger.add_warning('Bus has no mapped geographic position', device=bus.name)
+                else:
+                    pass
+            connections: list[IslandConnection] = find_island_connections(circuit, positions, maximum,
+                                                                           include_inactive, logger, template,
+                                                                           include_controllable_links=include_links)
+            added = add_island_connections(circuit, connections, template, logger)
+            actual = active_topology(circuit, include_inactive, include_links)
+            remaining: int = len({actual[bus.idtag] for bus in circuit.buses if include_inactive or bus.active})
+            logger.add_info('Components after creating connections', value=remaining)
+            logger.add_warning('New lines and transformers are inactive and need electrical review')
+        except Exception as error:
+            logger.add_error('Island connection or repair failed', value=str(error))
+        try:
+            # Draw only new objects and retain all existing diagram coordinates.
+            for line in added:
+                for bus in (line.bus_from, line.bus_to):
+                    if bus is not None and bus.substation is not None and self.graphics_manager.query(bus.substation) is None:
+                        location = diagram.query_point(bus.substation)
+                        latitude: float = location.latitude if isinstance(location, MapLocation) else bus.substation.latitude
+                        longitude: float = location.longitude if isinstance(location, MapLocation) else bus.substation.longitude
+                        self.add_api_substation(bus.substation, latitude, longitude)
+                    else:
+                        pass
+                diagram.set_point(line, MapLocation(api_object=line))
+                for point in line.locations.data:
+                    diagram.set_point(point, MapLocation(latitude=point.lat, longitude=point.long, api_object=point))
+                if isinstance(line, DcLine):
+                    self.add_api_dc_line(line)
+                else:
+                    self.add_api_line(line)
+            for level in circuit.voltage_levels:
+                if level.idtag not in existing_levels and level.substation is not None:
+                    station_graphic = self.graphics_manager.query(level.substation)
+                    if isinstance(station_graphic, SubstationGraphicItem):
+                        diagram.set_point(level, MapLocation(api_object=level))
+                        self.add_api_voltage_level(station_graphic, level)
+                    else:
+                        pass
+                else:
+                    pass
+            for station_graphic in self.graphics_manager.get_device_type_list(DeviceType.SubstationDevice):
+                if isinstance(station_graphic, SubstationGraphicItem):
+                    station_graphic.sort_voltage_levels()
+                else:
+                    pass
+            self.update_device_sizes()
+        except Exception as error:
+            logger.add_error('Could not draw all repaired equipment', value=str(error))
+
+    def import_osm_power(self) -> None:
+        """Import power infrastructure for the visible map into this circuit.
+
+        :return: None.
+        """
+        if self._power_import_worker is not None:
+            self.gui.show_warning_toast(self.tr("An OSM power import is already running."))
+        else:
+            circuit: MultiCircuit = self.circuit
+            diagram: MapDiagram = self.diagram
+            dialog: PowerImportDialog = PowerImportDialog(zoom=self.map.level, parent=self, circuit=circuit)
+            area: tuple[float, float, float, float] = self.power_import_area(self.map.view.viewport().rect())
+            result: int = 2
+            while result == 2 and is_dialog_available(self) and is_dialog_available(dialog):
+                dialog.ui.area_label.setText(self.tr("West: {0:.4f}  South: {1:.4f}\nEast: {2:.4f}  North: {3:.4f}").format(*area))
+                result = dialog.exec()
+                if result == 2 and is_dialog_available(self):
+                    selector: PowerAreaSelector = PowerAreaSelector(self.map.view.viewport())
+                    loop: QEventLoop = QEventLoop()
+                    selector.finished.connect(loop.quit)
+                    selector.destroyed.connect(loop.quit)
+                    selector.show()
+                    selector.setFocus()
+                    self.gui.show_info_toast(self.tr("Drag on the map to select an area; press Escape to cancel."))
+                    loop.exec()
+                    if is_dialog_available(selector):
+                        if selector.selection is not None:
+                            area = self.power_import_area(selector.selection)
+                        else:
+                            pass
+                        selector.deleteLater()
+                    else:
+                        pass
+                else:
+                    pass
+            if (result == 3 and is_dialog_available(self) and is_dialog_available(dialog)
+                    and self.circuit is circuit and self.diagram is diagram):
+                logger: Logger = Logger()
+                self.connect_islands(dialog.ui.distance_spinBox.value(), dialog.ui.include_inactive_checkBox.isChecked(),
+                                     dialog.ui.include_links_checkBox.isChecked(), dialog.ui.template_comboBox.currentData(), logger)
+                self.gui.show_logs(logger, name=self.tr('Island connections and repairs'))
+            elif (result == QDialog.DialogCode.Accepted and is_dialog_available(self)
+                    and is_dialog_available(dialog) and self.circuit is circuit and self.diagram is diagram):
+                if dialog.ui.repair_after_import_checkBox.isChecked():
+                    self._power_repair_options = (dialog.ui.distance_spinBox.value(),
+                                                  dialog.ui.include_inactive_checkBox.isChecked(),
+                                                  dialog.ui.include_links_checkBox.isChecked(),
+                                                  dialog.ui.template_comboBox.currentData())
+                else:
+                    self._power_repair_options = None
+                zoom: int = dialog.ui.zoom_spinBox.value()
+                skip: int = dialog.ui.waypoint_skip_spinBox.value()
+                snap_distance: int = dialog.ui.snap_distance_spinBox.value()
+                aggressiveness: ConnectionAggressiveness = dialog.ui.aggressiveness_comboBox.currentData()
+                self._power_import_circuit = circuit
+                self._power_import_diagram = diagram
+                worker: PowerImportWorker = PowerImportWorker(area[0], area[1], area[2], area[3], zoom,
+                                                              os.path.join(tiles_path(), 'openfreemap_vectors'), skip,
+                                                              endpoint_snap_m=snap_distance,
+                                                              connection_aggressiveness=aggressiveness)
+                self._power_import_worker = worker
+                worker.signals.succeeded.connect(self.finish_osm_power_import)
+                worker.signals.failed.connect(self.fail_osm_power_import)
+                QThreadPool.globalInstance().start(worker)
+                self.gui.show_info_toast(self.tr("Importing OSM power infrastructure…"))
+            else:
+                pass
+            delete_dialog_safely(dialog)
+
+    def power_import_area(self, rectangle: QRect) -> tuple[float, float, float, float]:
+        """Convert a viewport rectangle into clamped geographic bounds.
+
+        :param rectangle: Rectangle in viewport pixels.
+        :return: West, south, east and north in degrees.
+        """
+        left: float = max(0.0, min(float(self.map.num_tiles_x), self.map.key_tile_left +
+                                   (rectangle.left() - self.map.key_tile_x_offset) / self.map.effective_tile_width))
+        top: float = max(0.0, min(float(self.map.num_tiles_y), self.map.key_tile_top +
+                                  (rectangle.top() - self.map.key_tile_y_offset) / self.map.effective_tile_height))
+        right: float = max(0.0, min(float(self.map.num_tiles_x), self.map.key_tile_left +
+                                    (rectangle.right() + 1 - self.map.key_tile_x_offset) / self.map.effective_tile_width))
+        bottom: float = max(0.0, min(float(self.map.num_tiles_y), self.map.key_tile_top +
+                                     (rectangle.bottom() + 1 - self.map.key_tile_y_offset) / self.map.effective_tile_height))
+        west, north = self.map.tile_src.Tile2Geo(left, top)
+        east, south = self.map.tile_src.Tile2Geo(right, bottom)
+        return west, max(-85.05112878, south), east, min(85.05112878, north)
+
+    def fail_osm_power_import(self, message: str) -> None:
+        """Report an unsuccessful background import.
+
+        :param message: Failure details.
+        :return: None.
+        """
+        self._power_import_worker = None
+        self._power_repair_options = None
+        self.gui.show_error_toast(self.tr("OSM power import failed: ") + message)
+
+    def show_power_import_log(self) -> None:
+        """Display the last import's assumptions and catalogue matches.
+
+        :return: None.
+        """
+        if self._power_import_log is not None:
+            self.gui.show_logs(self._power_import_log, name=self.tr("OSM power import log"))
+        else:
+            pass
+
+    def finish_osm_power_import(self, imported: MultiCircuit, logger: Logger) -> None:
+        """Add the extracted objects and their map locations to the open project.
+
+        :param imported: Independently assembled source circuit.
+        :param logger: Import warnings.
+        :return: None.
+        """
+        self._power_import_worker = None
+        if self.circuit is not self._power_import_circuit or self.diagram is not self._power_import_diagram:
+            self._power_repair_options = None
+            self.gui.show_warning_toast(self.tr("The circuit changed while the OSM import was running."))
+        elif len(imported.substations) == 0 and len(imported.get_lines()) == 0 and len(imported.get_hvdc()) == 0:
+            self._power_repair_options = None
+            self.gui.show_warning_toast(self.tr("No power infrastructure was found in the visible area."))
+        else:
+            target: MultiCircuit = self.circuit
+            try:
+                apply_power_line_catalogue(imported, target, logger)
+                infer_power_transformers(imported, logger)
+                plan: PowerImportPlan = reconcile_power_import(imported, target, logger)
+                existing, _ = target.get_all_elements_dict()
+                incoming, _ = imported.get_all_elements_dict()
+                collisions: set[str] = {key for key in existing.keys() & incoming.keys()
+                                        if key not in plan.skipped and incoming[key].device_type != DeviceType.ScenarioDevice}
+                if collisions:
+                    raise ValueError('OSM import contains an unresolved existing device ID')
+                else:
+                    pass
+            except Exception as error:
+                self._power_repair_options = None
+                self.gui.show_error_toast(self.tr("OSM power import failed: ") + str(error))
+                return
+            self._power_import_log = logger
+            for device in imported.technologies:
+                if device.idtag not in plan.skipped:
+                    target.add_technology(device)
+                else:
+                    pass
+            for device in imported.substations:
+                if device.idtag not in plan.skipped:
+                    target.add_substation(device)
+                else:
+                    pass
+            for device in imported.voltage_levels:
+                if device.idtag not in plan.skipped:
+                    target.add_voltage_level(device)
+                else:
+                    pass
+            middle_buses: set[str] = {device.bus0.idtag for device in imported.get_transformers3w()}
+            for device in imported.buses:
+                if device.idtag not in middle_buses and device.idtag not in plan.skipped:
+                    target.add_bus(device)
+                else:
+                    pass
+            for device in imported.get_generators():
+                if device.idtag not in plan.skipped:
+                    target.add_generator(bus=device.bus, api_obj=device)
+                else:
+                    pass
+            for device in imported.get_lines():
+                if device.idtag not in plan.skipped:
+                    target.add_line(device, logger=logger)
+                else:
+                    pass
+            for device in imported.get_hvdc():
+                if device.idtag not in plan.skipped:
+                    target.add_hvdc(device)
+                else:
+                    pass
+            for device in imported.get_transformers2w():
+                if device.idtag not in plan.skipped:
+                    target.add_transformer2w(device)
+                else:
+                    pass
+            for device in imported.get_transformers3w():
+                if device.idtag not in plan.skipped:
+                    target.add_transformer3w(device)
+                else:
+                    pass
+            for device in imported.get_switches():
+                if device.idtag not in plan.skipped:
+                    target.add_switch(device)
+                else:
+                    pass
+            for device in imported.get_shunts():
+                if device.idtag not in plan.skipped:
+                    target.add_shunt(bus=device.bus, api_obj=device)
+                else:
+                    pass
+            for device in imported.get_controllable_shunts():
+                if device.idtag not in plan.skipped:
+                    target.add_controllable_shunt(bus=device.bus, api_obj=device)
+                else:
+                    pass
+            source_diagram: MapDiagram = imported.diagrams[0]
+            for group in source_diagram.data.values():
+                for location in list(group.locations.values()):
+                    if location.api_object.idtag in plan.skipped:
+                        group.delete_device(location.api_object)
+                    else:
+                        self.diagram.set_point(location.api_object, location)
+            for device in plan.existing.values():
+                if (isinstance(device, (Substation, VoltageLevel, Generator, Line, HvdcLine))
+                        and self.graphics_manager.query(device) is None):
+                    original = self.diagram.query_point(device)
+                    location: MapLocation | None = original.copy(api_object=device) if isinstance(original, MapLocation) else None
+                    if location is None:
+                        for diagram in target.diagrams:
+                            if isinstance(diagram, MapDiagram):
+                                original = diagram.query_point(device)
+                                if isinstance(original, MapLocation):
+                                    location = original.copy(api_object=device)
+                                    break
+                                else:
+                                    pass
+                            else:
+                                pass
+                    else:
+                        pass
+                    if location is None:
+                        if isinstance(device, Substation):
+                            location = MapLocation(latitude=device.latitude, longitude=device.longitude, api_object=device)
+                        elif isinstance(device, Generator) and device.bus is not None and device.bus.substation is not None:
+                            location = MapLocation(latitude=device.bus.substation.latitude,
+                                                   longitude=device.bus.substation.longitude, api_object=device)
+                        else:
+                            location = MapLocation(api_object=device)
+                    else:
+                        pass
+                    source_diagram.set_point(device, location)
+                    if self.diagram.query_point(device) is None:
+                        self.diagram.set_point(device, location)
+                    else:
+                        pass
+                    if isinstance(device, (Line, HvdcLine)):
+                        for point in device.locations.data:
+                            point_location: MapLocation = MapLocation(latitude=point.lat, longitude=point.long, api_object=point)
+                            source_diagram.set_point(point, point_location)
+                            if self.diagram.query_point(point) is None:
+                                self.diagram.set_point(point, point_location)
+                            else:
+                                pass
+                    else:
+                        pass
+                else:
+                    pass
+            self.draw_diagram(source_diagram)
+            self.update_device_sizes()
+            if self._power_repair_options is not None:
+                maximum, include_inactive, include_links, template = self._power_repair_options
+                self._power_repair_options = None
+                self.connect_islands(maximum, include_inactive, include_links, template, logger)
+                self.gui.show_logs(logger, name=self.tr('OSM import and repairs'))
+            else:
+                pass
+            self.gui.show_warning_toast(self.tr("OSM power imported. Equipment is inactive; see the map's OSM import log for details."))
+
+    def color_substations_by(self) -> None:
+        """Choose substation colours for this map.
+
+        :return: None.
+        """
+        circuit: MultiCircuit = self.circuit
+        diagram: MapDiagram = self.diagram
+        dialog: ListSelectWindow = ListSelectWindow(title='Select association',
+                                                    elements=['area', 'zone', 'country', 'community',
+                                                              'region', 'municipality', 'substation', 'voltage level'],
+                                                    parent=self)
+        dialog.setModal(True)
+        try:
+            exec_dialog_safely(dialog=dialog)
+            selected: str | None = dialog.selected_object if is_dialog_available(dialog) else None
+        finally:
+            delete_dialog_safely(dialog=dialog)
+        if is_dialog_available(self) and is_dialog_available(self.gui) and self.circuit is circuit and self.diagram is diagram and selected == 'voltage level':
+            self.colour_by_voltage(colour_substations=True, colour_lines=True)
+        elif is_dialog_available(self) and is_dialog_available(self.gui) and self.circuit is circuit and self.diagram is diagram and selected is not None:
+            changed: bool = False
+            for index, substation, graphic in self.get_substations():
+                if selected == 'area':
+                    color: str | None = substation.area.color if substation.area is not None else None
+                elif selected == 'zone':
+                    color = substation.zone.color if substation.zone is not None else None
+                elif selected == 'country':
+                    color = substation.country.color if substation.country is not None else None
+                elif selected == 'community':
+                    color = substation.community.color if substation.community is not None else None
+                elif selected == 'region':
+                    color = substation.region.color if substation.region is not None else None
+                elif selected == 'municipality':
+                    color = substation.municipality.color if substation.municipality is not None else None
+                elif selected == 'substation':
+                    color = substation.color
+                else:
+                    color = None
+                if color is not None and graphic is not None:
+                    graphic.color = QColor(color)
+                    graphic.border_color = graphic.color
+                    graphic.color_widget(inner_color=graphic.color, border_color=graphic.color)
+                    changed = True
+                else:
+                    pass
+            if not changed:
+                self.gui.show_warning_toast(f"Nothing coloured, check the substations {selected} property.")
+            else:
+                pass
+        else:
+            pass
+
+    def color_lines_by_voltage(self) -> None:
+        """Colour map lines by nominal voltage from the toolbar action.
+
+        :return: None.
+        """
+        self.colour_by_voltage(colour_substations=False, colour_lines=True)
+
+    def colour_by_voltage(self, colour_substations: bool = True, colour_lines: bool = True) -> None:
+        """Colour mapped substations, voltage levels and lines by nominal kV.
+
+        Substations use their highest known voltage; each displayed voltage
+        level keeps its own colour. HVDC lines use their DC link voltage.
+
+        :param colour_substations: Colour substations and their voltage levels.
+        :param colour_lines: Colour AC, DC and HVDC lines.
+        :return: None.
+        """
+        site_voltages: dict[str, float] = dict()
+        level_voltages: dict[str, float] = dict()
+        line_voltages: dict[str, float] = dict()
+        for level in self.circuit.voltage_levels:
+            if (level.substation is not None and self.graphics_manager.query(level.substation) is not None
+                    and math.isfinite(level.Vnom) and level.Vnom > 0.0):
+                level_voltages[level.idtag] = level.Vnom
+                site_voltages[level.substation.idtag] = max(site_voltages.get(level.substation.idtag, 0.0), level.Vnom)
+            else:
+                pass
+        for bus in self.circuit.buses:
+            if (bus.substation is not None and self.graphics_manager.query(bus.substation) is not None
+                    and not bus.internal and math.isfinite(bus.Vnom) and bus.Vnom > 0.0):
+                site_voltages[bus.substation.idtag] = max(site_voltages.get(bus.substation.idtag, 0.0), bus.Vnom)
+            else:
+                pass
+        for branches in (self.circuit.get_lines(), self.circuit.get_dc_lines(), self.circuit.get_hvdc()):
+            for branch in branches:
+                if self.graphics_manager.query(branch) is not None:
+                    voltage: float = 0.0
+                    if isinstance(branch, HvdcLine) and math.isfinite(branch.dc_link_voltage) and branch.dc_link_voltage > 0.0:
+                        voltage = branch.dc_link_voltage
+                    else:
+                        for bus in (branch.bus_from, branch.bus_to):
+                            if bus is not None and math.isfinite(bus.Vnom) and bus.Vnom > 0.0:
+                                voltage = max(voltage, bus.Vnom)
+                            else:
+                                pass
+                    if voltage > 0.0:
+                        line_voltages[branch.idtag] = voltage
+                    else:
+                        pass
+                else:
+                    pass
+        levels: set[float] = set(site_voltages.values())
+        levels.update(level_voltages.values())
+        levels.update(line_voltages.values())
+        palette: tuple[str, ...] = ('#ff0000', '#0000ff', '#00ff00', '#ffff00')
+        colours: dict[float, QColor] = dict()
+        for index, voltage in enumerate(sorted(levels, reverse=True)):
+            if index < len(palette):
+                colours[voltage] = QColor(palette[index])
+            else:
+                colours[voltage] = QColor.fromHsv((index * 137) % 360, 210, 230)
+        changed: bool = False
+        if colour_substations:
+            for _, substation, graphic in self.get_substations():
+                voltage = site_voltages.get(substation.idtag, None)
+                if voltage is not None and graphic is not None:
+                    border: QColor = QColor(colours[voltage])
+                    fill: QColor = QColor(border)
+                    fill.setAlpha(128)
+                    graphic.color = fill
+                    graphic.border_color = border
+                    graphic.hover_color = QColor(border)
+                    graphic.hover_color.setAlpha(180)
+                    graphic.set_default_color()
+                    changed = True
+                else:
+                    pass
+            for level in self.circuit.voltage_levels:
+                voltage = level_voltages.get(level.idtag, None)
+                graphic_level = self.graphics_manager.query(level)
+                if voltage is not None and isinstance(graphic_level, VoltageLevelGraphicItem):
+                    graphic_level.colorBorder = QColor(colours[voltage])
+                    graphic_level.colorInner = QColor(colours[voltage])
+                    graphic_level.colorInner.setAlpha(100)
+                    graphic_level.set_color(graphic_level.colorInner, graphic_level.colorBorder)
+                else:
+                    pass
+        else:
+            pass
+        if colour_lines:
+            for branches in (self.circuit.get_lines(), self.circuit.get_dc_lines(), self.circuit.get_hvdc()):
+                for branch in branches:
+                    voltage = line_voltages.get(branch.idtag, None)
+                    graphic_line = self.graphics_manager.query(branch)
+                    if voltage is not None and isinstance(graphic_line, MapLineContainer):
+                        if graphic_line.polyline is not None:
+                            tooltip: str = graphic_line.polyline.toolTip()
+                        elif graphic_line.segments_list:
+                            tooltip = graphic_line.segments_list[0].toolTip()
+                        else:
+                            tooltip = ''
+                        graphic_line.set_colour(color=colours[voltage], style=graphic_line.style, tool_tip=tooltip)
+                        changed = True
+                    else:
+                        pass
+        else:
+            pass
+        if not changed:
+            if colour_lines and not colour_substations:
+                self.gui.show_warning_toast(self.tr('No mapped lines have a known nominal voltage.'))
+            else:
+                self.gui.show_warning_toast(self.tr('No mapped devices have a known nominal voltage.'))
+        else:
+            pass
+
+    def consolidate_map_coordinates(self) -> None:
+        """Save this map's coordinates to the model after confirmation.
+
+        :return: None.
+        """
+        self.gui.consolidate_diagram_coordinates(diagram_widget=self)
+
+    def reset_map_coordinates(self) -> None:
+        """Reset this map's coordinates from the model after confirmation.
+
+        :return: None.
+        """
+        self.gui.reset_diagram_coordinates(diagram_widget=self)
+
+    def set_substation_names_visible(self, visible: bool) -> None:
+        """Show or hide all substation names in this map.
+
+        :param visible: Whether substation names are displayed.
+        :return: None.
+        """
+        self.diagram.show_substation_names = visible
+        with QSignalBlocker(self.substation_names_action):
+            self.substation_names_action.setChecked(visible)
+        # Apply the saved map setting to substations already drawn.
+        for graphic in self.graphics_manager.get_device_type_list(DeviceType.SubstationDevice):
+            if isinstance(graphic, SubstationGraphicItem):
+                graphic.label.setVisible(visible)
+            else:
+                pass
+
+    def get_settings_window(self) -> MapSettingsWindow:
+        """Return the map settings, recreating the window if Qt deleted it.
+
+        :return: Settings window owned by this map.
+        """
+        if not is_dialog_available(self._settings_window):
+            self._settings_window = MapSettingsWindow(editor=self)
+        else:
+            pass
+        return self._settings_window
+
+    def set_tile_provider(self) -> None:
+        """Apply the selected map tile provider.
+
+        :return: None.
+        """
+        tile_source: Tiles | None = self.tile_provider_combo.currentData()
+        if tile_source is not None:
+            if isinstance(tile_source, OpenFreeMapTiles):
+                tile_source = OpenFreeMapTiles(tile_source.base_tiles_dir, tile_source.style, False,
+                                              MapLayer(self.diagram.map_layers))
+            else:
+                pass
+            self.map.tile_src = tile_source
+            self.diagram.tile_source = tile_source.tile_set_name
+            if is_dialog_available(self._settings_window):
+                self._settings_window.update_layer_controls()
+            else:
+                pass
+        else:
+            pass
+
+    def set_map_layers(self, layers: MapLayer) -> None:
+        """Update and redraw the vector layers owned by this map.
+
+        :param layers: Selected feature groups.
+        :return: None.
+        """
+        self.diagram.map_layers = int(layers)
+        source: Tiles = self.map.tile_src
+        if isinstance(source, OpenFreeMapTiles):
+            self.map.tile_src = OpenFreeMapTiles(source.base_tiles_dir, source.style, False, layers)
+        else:
+            pass
+
+    def set_automatic_device_scaling(self, enabled: bool) -> None:
+        """Switch between automatic and manually configured map graphic sizes.
+
+        :param enabled: Keep graphic sizes readable as the map zoom changes.
+        :return: None.
+        """
+        self.diagram.automatic_device_scaling = enabled
+        self.presets_menu_button.setEnabled(not enabled)
+        with QSignalBlocker(self.automatic_scaling_action):
+            self.automatic_scaling_action.setChecked(enabled)
+        if is_dialog_available(self._settings_window):
+            self._settings_window.update_size_controls()
+        else:
+            pass
+        self.update_device_sizes()
+
+    def update_automatic_device_sizes(self) -> None:
+        """Recalculate automatic sizes after the map's zoom transform changes.
+
+        :return: None.
+        """
+        if self._device_sizes_ready and self.diagram.automatic_device_scaling:
+            self.update_device_sizes()
+        else:
+            pass
+
+    def set_country_preset(self) -> None:
+        """Apply the country-scale graphic sizes.
+
+        :return: None.
+        """
+        self.get_settings_window().set_country_preset()
+
+    def set_region_preset(self) -> None:
+        """Apply the region-scale graphic sizes.
+
+        :return: None.
+        """
+        self.get_settings_window().set_region_preset()
+
+    def set_municipality_preset(self) -> None:
+        """Apply the municipality-scale graphic sizes.
+
+        :return: None.
+        """
+        self.get_settings_window().set_municipality_preset()
+
+    def set_street_preset(self) -> None:
+        """Apply the street-scale graphic sizes.
+
+        :return: None.
+        """
+        self.get_settings_window().set_street_preset()
 
     def show_settings(self) -> None:
         """Open the settings window owned by this map editor.
 
         :return: None.
         """
-        if self._settings_window is None:
-            self._settings_window = MapSettingsWindow(editor=self)
-        else:
-            pass
-        self._settings_window.show()
-        self._settings_window.raise_()
-        self._settings_window.activateWindow()
+        window: MapSettingsWindow = self.get_settings_window()
+        window.show()
+        window.raise_()
+        window.activateWindow()
 
     def new_schematic_from_selection(self) -> None:
         """Create a schematic from the buses belonging to the selected map substations."""
@@ -399,6 +1276,16 @@ class GridMapWidget(BaseDiagramWidget):
         for substation_graphic in self.get_selected_substations():
             substations.append(substation_graphic.api_object)
         self.gui.new_bus_branch_diagram_from_substation(substations=substations)
+
+    def select_all_diagram_items(self) -> None:
+        """Select all selectable items in the map scene.
+
+        :return: None.
+        """
+        # The selection area covers off-screen items as well as the viewport.
+        path: QPainterPath = QPainterPath()
+        path.addRect(self.diagram_scene.itemsBoundingRect())
+        self.diagram_scene.setSelectionArea(path)
 
     def center_view(self) -> None:
         """Center this map diagram in its viewport."""
@@ -411,6 +1298,23 @@ class GridMapWidget(BaseDiagramWidget):
         :return:
         """
         self.diagram = diagram
+        with QSignalBlocker(self.substation_names_action):
+            self.substation_names_action.setChecked(diagram.show_substation_names)
+        self.set_automatic_device_scaling(diagram.automatic_device_scaling)
+
+    def set_data(self, diagram: MapDiagram) -> None:
+        """Replace the map and synchronize its toolbar toggle.
+
+        :param diagram: Map to display.
+        :return: None.
+        """
+        super().set_data(diagram)
+        with QSignalBlocker(self.substation_names_action):
+            self.substation_names_action.setChecked(diagram.show_substation_names)
+        self._last_branch_width = None
+        self._last_arrow_width = None
+        self._last_substation_width = None
+        self.set_automatic_device_scaling(diagram.automatic_device_scaling)
 
     def delete_element_utility_function(self,
                                         device: ALL_DEV_TYPES,
@@ -622,7 +1526,10 @@ class GridMapWidget(BaseDiagramWidget):
         """
         Stop map-specific background work before widget destruction.
         """
-        self.map.tile_src.shutdown()
+        if self.map.tile_src.shutdown():
+            pass
+        else:
+            self.gui.retain_stopping_tile_source(self.map.tile_src)
         super().prepare_to_delete()
 
     def remove_element(self,
@@ -737,11 +1644,15 @@ class GridMapWidget(BaseDiagramWidget):
         :param altitude:
         :param graphic_object: Graphic object associated
         """
-        self.diagram.set_point(device=device,
-                               location=MapLocation(latitude=latitude,
-                                                    longitude=longitude,
-                                                    altitude=altitude,
-                                                    api_object=device))
+        # Update the existing location so label settings survive substation movement.
+        location: MapLocation | None = self.diagram.query_point(device)
+        if isinstance(location, MapLocation):
+            location.latitude = latitude
+            location.longitude = longitude
+            location.altitude = altitude
+        else:
+            location = MapLocation(latitude=latitude, longitude=longitude, altitude=altitude, api_object=device)
+            self.diagram.set_point(device=device, location=location)
 
         self.graphics_manager.add_device(elm=device, graphic=graphic_object)
 
@@ -766,7 +1677,7 @@ class GridMapWidget(BaseDiagramWidget):
                                                  lat=lat,
                                                  lon=lon,
                                                  index=index,
-                                                 r=self.diagram.min_branch_width)
+                                                 r=self.get_branch_width())
 
         self.graphics_manager.add_device(elm=api_object, graphic=graphic_object)
 
@@ -963,6 +1874,7 @@ class GridMapWidget(BaseDiagramWidget):
 
         # create the nodes
         line_container.draw_all()
+        line_container.set_width_scale(width=self.get_branch_width(), arrow_width=self.get_arrow_scale())
 
         # there is nt need to add to the scene
         return line_container
@@ -979,6 +1891,7 @@ class GridMapWidget(BaseDiagramWidget):
 
         # create the nodes
         line_container.draw_all()
+        line_container.set_width_scale(width=self.get_branch_width(), arrow_width=self.get_arrow_scale())
 
         # there is not need to add to the scene
 
@@ -996,6 +1909,7 @@ class GridMapWidget(BaseDiagramWidget):
 
         # create the nodes
         line_container.draw_all()
+        line_container.set_width_scale(width=self.get_branch_width(), arrow_width=self.get_arrow_scale())
 
         # there is not need to add to the scene
 
@@ -1013,6 +1927,7 @@ class GridMapWidget(BaseDiagramWidget):
 
         # create the nodes
         line_container.draw_all()
+        line_container.set_width_scale(width=self.get_branch_width(), arrow_width=self.get_arrow_scale())
 
         # there is not need to add to the scene
 
@@ -1029,21 +1944,26 @@ class GridMapWidget(BaseDiagramWidget):
         :param lon:
         :return:
         """
+        location: MapLocation | None = self.diagram.query_point(api_object)
+        draw_labels: bool = location.draw_labels if isinstance(location, MapLocation) else True
         graphic_object = SubstationGraphicItem(editor=self,
                                                api_object=api_object,
                                                lat=lat,
                                                lon=lon,
-                                               size=self.diagram.min_bus_width)
+                                               size=self.get_substation_scale(),
+                                               draw_labels=draw_labels)
 
         self.graphics_manager.add_device(elm=api_object,
                                          graphic=graphic_object)
 
         self.add_to_scene(graphic_object=graphic_object)
 
-        self.diagram.set_point(device=api_object,
-                               location=MapLocation(latitude=lat,
-                                                    longitude=lon,
-                                                    api_object=api_object))
+        if isinstance(location, MapLocation):
+            location.latitude = lat
+            location.longitude = lon
+        else:
+            self.diagram.set_point(device=api_object,
+                                   location=MapLocation(latitude=lat, longitude=lon, api_object=api_object))
 
         return graphic_object
 
@@ -1083,7 +2003,7 @@ class GridMapWidget(BaseDiagramWidget):
             api_object=api_object,
             lat=lat,
             lon=lon,
-            size=self.diagram.min_bus_width
+            size=self.get_substation_scale()
         )
 
         self.graphics_manager.add_device(elm=api_object,
@@ -1109,7 +2029,7 @@ class GridMapWidget(BaseDiagramWidget):
             api_object=api_object,
             lat=lat,
             lon=lon,
-            size=self.diagram.min_bus_width
+            size=self.get_substation_scale()
         )
 
         self.graphics_manager.add_device(elm=api_object,
@@ -1135,7 +2055,7 @@ class GridMapWidget(BaseDiagramWidget):
             api_object=api_object,
             lat=lat,
             lon=lon,
-            size=self.diagram.min_bus_width
+            size=self.get_substation_scale()
         )
 
         self.graphics_manager.add_device(elm=api_object,
@@ -1161,7 +2081,7 @@ class GridMapWidget(BaseDiagramWidget):
             api_object=api_object,
             lat=lat,
             lon=lon,
-            size=self.diagram.min_bus_width
+            size=self.get_substation_scale()
         )
 
         self.graphics_manager.add_device(elm=api_object,
@@ -1187,7 +2107,7 @@ class GridMapWidget(BaseDiagramWidget):
             api_object=api_object,
             lat=lat,
             lon=lon,
-            size=self.diagram.min_bus_width
+            size=self.get_substation_scale()
         )
 
         self.graphics_manager.add_device(elm=api_object,
@@ -1382,6 +2302,168 @@ class GridMapWidget(BaseDiagramWidget):
 
             logger.add_warning("Device already added", device_class=elm.device_type.value, device=elm.name)
 
+    def refresh_runtime_translations(self) -> None:
+        """
+        Refresh runtime translations for the map toolbox, model, and palette.
+
+        :return: None.
+        """
+        super().refresh_runtime_translations()
+        if isinstance(self.library_view, SchematicPaletteWidget):
+            self.library_view.retranslate()
+        else:
+            pass
+
+    def _find_substation_graphic_at_scene_pos(self, scene_pos: QPointF) -> Union[SubstationGraphicItem, None]:
+        """
+        Find the SubstationGraphicItem under a map scene coordinate.
+
+        :param scene_pos: Position in map scene coordinates.
+        :return: Matching SubstationGraphicItem or None.
+        """
+        scene_items: List[QGraphicsItem] = self.map.view.scene().items(scene_pos)
+        item: QGraphicsItem
+        for item in scene_items:
+            current: Union[QGraphicsItem, None] = item
+            while current is not None:
+                if isinstance(current, SubstationGraphicItem):
+                    return current
+                else:
+                    current = current.parentItem()
+        return None
+
+    def has_pending_map_branch(self) -> bool:
+        """
+        Return whether an interactive map line-drawing sequence is active.
+
+        :return: True when a map branch preview line is active.
+        """
+        return self._started_map_branch is not None
+
+    def start_map_branch_connection(self,
+                                    substation_graphic: SubstationGraphicItem,
+                                    device_type: DeviceType,
+                                    end_scene_pos: QPointF) -> None:
+        """
+        Start an interactive map line-drawing sequence from ``substation_graphic``.
+
+        :param substation_graphic: Origin substation graphic.
+        :param device_type: Branch device type to create on completion.
+        :param end_scene_pos: Initial cursor position in scene coordinates.
+        :return: None.
+        """
+        self.cancel_pending_map_branch()
+        start_pos: QPointF = substation_graphic.sceneBoundingRect().center()
+        preview: QGraphicsLineItem = QGraphicsLineItem(start_pos.x(), start_pos.y(), end_scene_pos.x(), end_scene_pos.y())
+        pen: QPen = QPen(QColor(0, 170, 255), 2.5, Qt.PenStyle.DashLine)
+        pen.setCosmetic(True)
+        preview.setPen(pen)
+        preview.setZValue(1000)
+        self.add_to_scene(preview)
+        self._started_map_branch = preview
+        self._started_map_substation = substation_graphic
+        self._pending_map_branch_type = device_type
+
+    def update_pending_map_branch_end(self, scene_pos: QPointF) -> None:
+        """
+        Update the endpoint of the active map branch preview line.
+
+        :param scene_pos: Current cursor position in scene coordinates.
+        :return: None.
+        """
+        if self._started_map_branch is not None and self._started_map_substation is not None:
+            start_pos: QPointF = self._started_map_substation.sceneBoundingRect().center()
+            self._started_map_branch.setLine(start_pos.x(), start_pos.y(), scene_pos.x(), scene_pos.y())
+        else:
+            pass
+
+    def cancel_pending_map_branch(self) -> None:
+        """
+        Cancel and remove any active map branch preview line.
+
+        :return: None.
+        """
+        if self._started_map_branch is not None:
+            self._remove_from_scene(self._started_map_branch)
+        else:
+            pass
+        self._started_map_branch = None
+        self._started_map_substation = None
+        self._pending_map_branch_type = None
+
+    def finish_pending_map_branch(self, scene_pos: QPointF) -> None:
+        """
+        Complete the active map branch when clicking a second substation, or cancel on void.
+
+        :param scene_pos: Click position in map scene coordinates.
+        :return: None.
+        """
+        start_se: Union[SubstationGraphicItem, None] = self._started_map_substation
+        branch_type: Union[DeviceType, None] = self._pending_map_branch_type
+        self.cancel_pending_map_branch()
+
+        if start_se is None or branch_type is None:
+            return
+        else:
+            pass
+
+        target_se: Union[SubstationGraphicItem, None] = self._find_substation_graphic_at_scene_pos(scene_pos=scene_pos)
+        if target_se is None or target_se is start_se:
+            return
+        else:
+            pass
+
+        dialog = NewMapLineDialogue(grid=self.circuit, se_from=start_se.api_object, se_to=target_se.api_object)
+        exec_dialog_safely(dialog=dialog)
+        if dialog.is_valid():
+            bus1 = dialog.bus_from()
+            bus2 = dialog.bus_to()
+            if bus1 is not None and bus2 is not None:
+                if branch_type == DeviceType.DCLineDevice:
+                    dc_line = DcLine(bus_from=bus1, bus_to=bus2)
+                    self.add_api_dc_line(dc_line)
+                    self.circuit.add_dc_line(dc_line)
+                elif branch_type == DeviceType.HVDCLineDevice:
+                    hvdc_line = HvdcLine(bus_from=bus1, bus_to=bus2)
+                    self.add_api_hvdc_line(hvdc_line)
+                    self.circuit.add_hvdc_line(hvdc_line)
+                else:
+                    if accept_line_connection(V1=bus1.Vnom, V2=bus2.Vnom, branch_connection_voltage_tolerance=0.1):
+                        new_line = Line(bus_from=bus1, bus_to=bus2)
+                        self.add_api_line(new_line)
+                        self.circuit.add_line(new_line)
+                    else:
+                        error_msg(
+                            text=self.tr("The nominal voltage of the two connecting substations is not the same :("),
+                            title=self.tr("Create new line"),
+                        )
+            else:
+                error_msg(text=self.tr("Some of the buses was None :("), title=self.tr("Create new line"))
+        else:
+            pass
+
+    def handle_library_drag_move(self, event: QDragMoveEvent) -> bool:
+        """
+        Validate a library drag-move event over the map canvas and update cursor feedback.
+
+        :param event: Drag-move event from MapView.
+        :return: True if the drop target is valid, False otherwise.
+        """
+        if not event.mimeData().hasFormat('component/name'):
+            return False
+        else:
+            pass
+
+        device_type: Union[DeviceType, None] = _decode_map_component_mime_data(
+            raw_data=event.mimeData().data('component/name'),
+        )
+        if device_type in MAP_BRANCH_DROP_TYPES or device_type in MAP_SUBSTATION_INJECTION_TYPES:
+            scene_pos: QPointF = self.map.view.mapToScene(int(event.position().x()), int(event.position().y()))
+            target_se: Union[SubstationGraphicItem, None] = self._find_substation_graphic_at_scene_pos(scene_pos=scene_pos)
+            return target_se is not None
+        else:
+            return device_type == DeviceType.SubstationDevice
+
     def dropEvent(self, event: QDropEvent):
         """
         On element drop...
@@ -1391,14 +2473,36 @@ class GridMapWidget(BaseDiagramWidget):
 
         if event.mimeData().hasFormat('component/name'):
             obj_type = event.mimeData().data('component/name')
+            device_type: Union[DeviceType, None] = _decode_map_component_mime_data(raw_data=obj_type)
 
-            point0 = self.map.view.mapToScene(event.position().x(), event.position().y())
+            point0 = self.map.view.mapToScene(int(event.position().x()), int(event.position().y()))
             x0 = point0.x()
             y0 = point0.y()
             lat, lon = self.to_lat_lon(x=x0, y=y0)
 
-            if obj_type == self.library_model.get_substation_mime_data():
+            if device_type == DeviceType.SubstationDevice:
                 self.create_substation_with_dialogue(lat=lat, lon=lon)
+                event.acceptProposedAction()
+            elif device_type in MAP_BRANCH_DROP_TYPES:
+                target_se: Union[SubstationGraphicItem, None] = self._find_substation_graphic_at_scene_pos(scene_pos=point0)
+                if target_se is not None:
+                    self.start_map_branch_connection(
+                        substation_graphic=target_se,
+                        device_type=device_type,
+                        end_scene_pos=point0,
+                    )
+                    event.acceptProposedAction()
+                else:
+                    event.ignore()
+            elif device_type in MAP_SUBSTATION_INJECTION_TYPES:
+                target_se = self._find_substation_graphic_at_scene_pos(scene_pos=point0)
+                if target_se is not None:
+                    target_se.add_injection_by_type(device_type=device_type)
+                    event.acceptProposedAction()
+                else:
+                    event.ignore()
+            else:
+                event.ignore()
 
     def create_substation_with_dialogue(self, lat, lon):
         """
@@ -1442,38 +2546,50 @@ class GridMapWidget(BaseDiagramWidget):
             if ok:
                 self.new_substation_diagram(substation=se_object)
 
+    def get_automatic_map_size(self, size_index: int) -> float:
+        """Interpolate the existing scale presets at the current map zoom.
+
+        :param size_index: Index of the size in a map preset.
+        :return: Graphic size in map scene units.
+        """
+        zoom: float = self.map.level + math.log2(self.map.fractional_zoom)
+        country: tuple = MapSizePreset.Country.value
+        region: tuple = MapSizePreset.Region.value
+        municipality: tuple = MapSizePreset.Municipality.value
+        street: tuple = MapSizePreset.Street.value
+        if zoom <= country[0]:
+            return country[size_index] * 2.0 ** (country[0] - zoom)
+        elif zoom >= street[0]:
+            return street[size_index] * 2.0 ** (street[0] - zoom)
+        elif zoom <= region[0]:
+            lower, upper = country, region
+        elif zoom <= municipality[0]:
+            lower, upper = region, municipality
+        else:
+            lower, upper = municipality, street
+        fraction: float = (zoom - lower[0]) / (upper[0] - lower[0])
+        return lower[size_index] * (upper[size_index] / lower[size_index]) ** fraction
+
     def get_branch_width(self) -> float:
         """
         Get the desired branch width
         :return:
         """
-        max_zoom = self.map.max_level
-        min_zoom = self.map.min_level
-        zoom = self.map.zoom_factor
-        scale = self.diagram.min_branch_width + (zoom - min_zoom) / (max_zoom - min_zoom)
-        return scale
+        return self.get_automatic_map_size(3) if self.diagram.automatic_device_scaling else self.diagram.min_branch_width
 
     def get_arrow_scale(self) -> float:
         """
         Get the desired branch width
         :return:
         """
-        max_zoom = self.map.max_level
-        min_zoom = self.map.min_level
-        zoom = self.map.zoom_factor
-        scale = self.diagram.arrow_size + (zoom - min_zoom) / (max_zoom - min_zoom)
-        return scale
+        return self.get_automatic_map_size(5) if self.diagram.automatic_device_scaling else self.diagram.arrow_size
 
     def get_substation_scale(self) -> float:
         """
         Get the desired branch width
         :return:
         """
-        max_zoom = self.map.max_level
-        min_zoom = self.map.min_level
-        zoom = self.map.zoom_factor
-        scale = self.diagram.min_bus_width + (zoom - min_zoom) / (max_zoom - min_zoom)
-        return scale
+        return self.get_automatic_map_size(1) if self.diagram.automatic_device_scaling else self.diagram.min_bus_width
 
     def update_device_sizes(self, asynchronously: bool = True) -> None:
         """
@@ -1497,9 +2613,9 @@ class GridMapWidget(BaseDiagramWidget):
         Update the devices' sizes
         :return:
         """
-        branch_width = self.diagram.min_branch_width  # self.get_branch_width()
-        arrow_width = self.diagram.arrow_size  # self.get_arrow_scale()
-        se_width = self.diagram.min_bus_width  # self.get_substation_scale()
+        branch_width: float = self.get_branch_width()
+        arrow_width: float = self.get_arrow_scale()
+        se_width: float = self.get_substation_scale()
 
         if self._last_branch_width == branch_width and self._last_arrow_width == arrow_width and self._last_substation_width == se_width:
             return
@@ -1536,7 +2652,6 @@ class GridMapWidget(BaseDiagramWidget):
                             DeviceType.StaticGeneratorDevice]:
                 data: Dict[str, SubstationGraphicItem] = self.graphics_manager.get_device_type_dict(dev_tpe)
                 for se_key, elm_graphics in data.items():
-                    elm_graphics.set_api_object_color()
                     elm_graphics.set_size(r=se_width)
 
             self._last_branch_width = branch_width
@@ -1688,7 +2803,8 @@ class GridMapWidget(BaseDiagramWidget):
                        min_bus_width=20,
                        max_bus_width=20,
                        cmap: palettes.Colormaps = None,
-                       is_three_phase: bool = False):
+                       is_three_phase: bool = False,
+                       vsc_Pfn: Vec | None = None):
         """
         Color objects based on the results passed
         :param Sbus: Buses power (MVA)
@@ -1748,7 +2864,7 @@ class GridMapWidget(BaseDiagramWidget):
         #         latitudes[i] = bus.latitude
         #         nodes_dict[bus.name] = (bus.latitude, bus.longitude)
 
-        arrow_size = self.diagram.arrow_size  # self.get_arrow_scale()
+        arrow_size: float = self.get_arrow_scale()
 
         # Try colouring the branches
         if self.circuit.get_branch_number(add_hvdc=False, add_vsc=False, add_switch=True):
@@ -1802,7 +2918,7 @@ class GridMapWidget(BaseDiagramWidget):
 
                     color = QColor(r, g, b, a)
                     style = Qt.PenStyle.SolidLine
-                    if use_flow_based_width:
+                    if use_flow_based_width and not self.diagram.automatic_device_scaling:
                         weight = int(
                             np.floor(min_branch_width + Sfnorm[i] * (max_branch_width - min_branch_width) * 0.1)
                         )
@@ -1853,7 +2969,7 @@ class GridMapWidget(BaseDiagramWidget):
 
                     color = QColor(r, g, b, a)
                     style = Qt.PenStyle.SolidLine
-                    if use_flow_based_width:
+                    if use_flow_based_width and not self.diagram.automatic_device_scaling:
                         weight = int(
                             np.floor(min_branch_width + Sfnorm[i] * (max_branch_width - min_branch_width) * 0.1)
                         )
@@ -2055,6 +3171,8 @@ class GridMapWidget(BaseDiagramWidget):
                             profile_values = device.P_prof.toarray()
                         elif device.device_type == DeviceType.ExternalGridDevice:
                             profile_values = device.P_prof.toarray()
+                        elif device.device_type == DeviceType.BoundaryEquivalentDevice:
+                            profile_values = -device.P_prof.toarray()
                         elif device.device_type == DeviceType.BatteryDevice:
                             profile_values = device.P_prof.toarray()
                         else:

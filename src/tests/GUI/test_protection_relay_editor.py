@@ -671,7 +671,7 @@ def test_main_window_runs_fuse_pole_sequence(qt_app: QtWidgets.QApplication, tmp
         final_switches = sequence.results.mdl(ResultTypes.ProtectionSequenceSwitchStates)
         assert final_switches.data.tolist() == [[0.0, 1.0, 1.0], [1.0, 1.0, 1.0]]
         schematic: SchematicWidget = gui.add_complete_bus_branch_diagram_now('Protection sequence')
-        gui.grid_colour_function(schematic, SimulationTypes.ProtectionSequence_run, None)
+        schematic.grid_colour_function(SimulationTypes.ProtectionSequence_run, None)
         fuse_graphic = schematic.graphics_manager.query(switch)
         backup_graphic = schematic.graphics_manager.query(backup_switch)
         assert isinstance(fuse_graphic, LineGraphicTemplateItem)
@@ -1236,9 +1236,10 @@ def test_main_window_runs_declared_batches_without_prior_fault_study(qt_app: QtW
         assert isinstance(sequence, ProtectionSequenceDriver)
         assert sequence.results.case_status.tolist() == ['success', 'success', 'success']
         assert gui.session.short_circuit[0] is sequence.short_circuit
-        study_index: int = gui.ui.available_results_to_color_comboBox.findData(SimulationTypes.ProtectionSequence_run)
+        active_diagram: SchematicWidget = gui.get_selected_diagram_widget()
+        study_index: int = active_diagram.results_combo.findData(SimulationTypes.ProtectionSequence_run)
         assert study_index >= 0
-        gui.ui.available_results_to_color_comboBox.setCurrentIndex(study_index)
+        active_diagram.results_combo.setCurrentIndex(study_index)
         gui.fill_combinations_tree(sequence)
         model = gui.ui.combinationsTreeView.model()
         assert model.rowCount() == 4
@@ -1249,10 +1250,10 @@ def test_main_window_runs_declared_batches_without_prior_fault_study(qt_app: QtW
         assert isinstance(fuse_graphic, LineGraphicTemplateItem)
         selection = gui.ui.combinationsTreeView.selectionModel()
         selection.select(model.index(1, 0), QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect)
-        gui.grid_colour_function(schematic, SimulationTypes.ProtectionSequence_run, None)
+        schematic.grid_colour_function(SimulationTypes.ProtectionSequence_run, None)
         assert fuse_graphic._route_item.pen().color().name() == '#d07700'
         selection.select(model.index(3, 0), QtCore.QItemSelectionModel.SelectionFlag.ClearAndSelect)
-        gui.grid_colour_function(schematic, SimulationTypes.ProtectionSequence_run, None)
+        schematic.grid_colour_function(SimulationTypes.ProtectionSequence_run, None)
         assert fuse_graphic._route_item.pen().color().name() == '#16833d'
         results_tree = gui.ui.results_treeView.model()
         study_item = next(results_tree.item(row) for row in range(results_tree.rowCount())

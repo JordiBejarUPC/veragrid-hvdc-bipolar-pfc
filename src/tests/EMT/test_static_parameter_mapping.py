@@ -64,6 +64,39 @@ from VeraGridEngine.enumerations import (
 )
 
 
+def test_profile_row_supplies_load_parameters_and_initial_injection() -> None:
+    """Use one profile row for both device parameters and ZIP initialization.
+
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit(Sbase=100.0)
+    bus: Bus = grid.add_bus(Bus(Vnom=10.0))
+    load: Load = grid.add_load(bus, Load(P=10.0, Q=4.0))
+    # The first profile row differs from the snapshot, including its ZIP terms.
+    load.P_prof = np.array((20.0,))
+    load.Q_prof = np.array((8.0,))
+    load.Ir_prof = np.array((3.0,))
+    load.G_prof = np.array((2.0,))
+    block: Block = _make_block(dict((
+        (ParamPowerFlowReferenceType.Pl0, Var(name="Pl0")),
+        (ParamPowerFlowReferenceType.Ql0, Var(name="Ql0")),
+        (ParamPowerFlowReferenceType.Pl0_A, Var(name="Pl0_A")),
+    )))
+    mapping: dict[Var, Const] = dict()
+    assign_static_api_object_mapping_for_device(grid, load, block, mapping, t_idx=0)
+    assert _const_value(mapping, block, ParamPowerFlowReferenceType.Pl0) == pytest.approx(-0.20)
+    assert _const_value(mapping, block, ParamPowerFlowReferenceType.Ql0) == pytest.approx(-0.08)
+    assert _const_value(mapping, block, ParamPowerFlowReferenceType.Pl0_A) == pytest.approx(0.20 / 3)
+
+    # At unit voltage, the constant current and admittance terms add to P.
+    operating_point: EmtInjectionOperatingPoint = build_balanced_emt_injection_operating_point(
+        grid=grid, power_flow_results=_build_balanced_results(n_gen=0),
+        bus_dict=dict(((bus, 0),)), injection_devices=list((load,)), t_idx=0,
+    )
+    np.testing.assert_allclose(operating_point.get_ac_seed(0)[1:], (-0.25 - 0.08j) / 3)
+    assert load.P == 10.0 and load.Q == 4.0
+
+
 @pytest.mark.parametrize("use_kw", (False, True))
 @pytest.mark.parametrize("explicit", (False, True))
 @pytest.mark.parametrize("active", (False, True))

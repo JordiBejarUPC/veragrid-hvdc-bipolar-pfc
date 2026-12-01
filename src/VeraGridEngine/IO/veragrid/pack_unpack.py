@@ -28,7 +28,7 @@ from VeraGridEngine.Devices.Profiles import AnyProfile
 from VeraGridEngine.Utils.Symbolic.symbolic_io import BlockSaver, BlockParser, Block
 from VeraGridEngine.Devices.types import ALL_DEV_TYPES, VERAGRID_FILE_TYPE
 from VeraGridEngine.Devices.Diagrams.base_diagram import copy_diagrams
-from VeraGridEngine.enumerations import (DiagramType, DeviceType, SubObjectType,
+from VeraGridEngine.enumerations import (DiagramType, DeviceType, SubObjectType, TapModuleControl,
                                          ContingencyOperationTypes)
 
 ProfileDictionary = Dict[str, bool | int | str | dict[str, dict[int, Any | None] | dict[Any, Any]] | Any]
@@ -51,6 +51,7 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
 
         'area': dev.Area(),
         'zone': dev.Zone(),
+        'bidding_zone': dev.BiddingZone(),
 
         'country': dev.Country(),
         'community': dev.Community(),
@@ -62,7 +63,10 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'substation': dev.Substation(),
         'voltage_level': dev.VoltageLevel(),
 
+        'technology_group': dev.TechnologyGroup(),
         'technology': dev.Technology(),
+        'ancillary_service': dev.AncillaryService(),
+        'ancillary_service_offer': dev.AncillaryServiceOffer(),
 
         'fuel': dev.Fuel(),
 
@@ -77,6 +81,8 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'rms_model_template': dev.RmsModelTemplate(),
         'emt_model_template': dev.EmtModelTemplate(),
         'fmu_template': dev.FmuTemplate(),
+
+        'harmonic_spectra': dev.HarmonicSpectrum(),
 
         'bus': dev.Bus(),
 
@@ -93,8 +99,12 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'shunt': dev.Shunt(),
 
         'linear_shunt': dev.ControllableShunt(),
+        'statcom': dev.STATCOM(),
+        'svc': dev.SVC(),
+        'synchronous_compensator': dev.SynchronousCompensator(),
 
         'external_grid': dev.ExternalGrid(),
+        'boundary_equivalent': dev.BoundaryEquivalent(),
 
         'current_injection': dev.CurrentInjection(),
 
@@ -107,7 +117,7 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
 
         'branch_group': dev.BranchGroup(),
 
-        'branch': dev.Branch(),
+        'branch': dev.Line(),
         'transformer2w': dev.Transformer2W(),
 
         'windings': dev.Winding(),
@@ -120,7 +130,11 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'hvdc': dev.HvdcLine(),
 
         'vsc': dev.VSC(),
+        'lcc': dev.LCC(),
         'upfc': dev.UPFC(),
+        'tcsc': dev.TCSC(),
+        'sssc': dev.SSSC(),
+        'ipfc': dev.IPFC(),
 
         'series_reactance': dev.SeriesReactance(),
 
@@ -411,7 +425,7 @@ def gather_model_as_data_frames(circuit: MultiCircuit,
 
         for object_type_name, object_sample in object_types.items():
 
-            headers = object_sample.registered_properties.keys()
+            headers: list[str] = [prop.name for prop in object_sample.registered_properties.values()]
 
             lists_of_objects: List[ALL_DEV_TYPES] = circuit.get_elements_by_type(object_sample.device_type)
 
@@ -422,7 +436,6 @@ def gather_model_as_data_frames(circuit: MultiCircuit,
 
                 for k, elm in enumerate(lists_of_objects):
 
-                    # get the object normal information
                     obj.append(elm.get_save_data())
                     object_idtags.append(elm.idtag)
 
@@ -1251,6 +1264,22 @@ def parse_object_type_from_dataframe(
             if nt > 0:
                 elm.ensure_profiles_exist(index=time_profile)
 
+        # Convert legacy profiles first; explicit current profiles override them below.
+        if nt > 0 and isinstance(elm, dev.Transformer2W) and 'control_mode' in row:
+            legacy_profile: pd.DataFrame | None = data.get(object_type_key + '_control_mode_prof', None)
+            for t_idx in range(nt):
+                legacy_mode: str = str(row['control_mode'])
+                if isinstance(legacy_profile, pd.DataFrame) and t_idx < len(legacy_profile.index) and i < len(legacy_profile.columns):
+                    legacy_mode = str(legacy_profile.iloc[t_idx, i])
+                else:
+                    pass
+                if not elm.set_legacy_control_mode(legacy_mode, t_idx):
+                    logger.add_warning('Unknown legacy transformer control mode', device=elm.idtag, value=legacy_mode)
+                else:
+                    pass
+        else:
+            pass
+
         # parse each property of the row
         for property_name_, property_value in row.items():
 
@@ -1468,6 +1497,16 @@ def parse_object_type_from_dataframe(
                                            device=row.get('idtag', 'not provided'),
                                            device_class=template_elm.device_type.value,
                                            device_property=property_name)
+
+        # Legacy voltage control uses the to-bus when no regulation bus was saved.
+        if isinstance(elm, dev.Transformer2W) and 'control_mode' in row and elm.regulation_bus is None:
+            for t_idx in range(nt):
+                if elm.get_tap_module_control_mode_at(t_idx, 0) == TapModuleControl.Vm:
+                    elm.regulation_bus = elm.bus_to
+                else:
+                    pass
+        else:
+            pass
 
         # save the element in the dictionary for later
         devices_dict[elm.idtag] = elm
@@ -2693,7 +2732,8 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
         DeviceType.ShortCircuitEvent,
         DeviceType.OvercurrentRelayDevice,
         DeviceType.FuseDevice,
-        DeviceType.RecloserDevice
+        DeviceType.RecloserDevice,
+        DeviceType.AncillaryServiceOfferDevice
     ]:
         elms = circuit.get_elements_by_type(device_type=dtype)
 

@@ -1,4 +1,9 @@
 """Native induction-machine operating points and disturbed RMS trajectories."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.dynamics.dyn_dgs_parser import DynDgsParser
+
+
 import hashlib
 import json
 from pathlib import Path
@@ -15,9 +20,9 @@ from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmComp
-from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.Rms.numerical.back_euler_fx import BackEulerImplicitIntegration
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
@@ -167,6 +172,28 @@ def test_unsupported_native_asm_contract_does_not_receive_a_synchronous_fallback
     assert any(entry.severity == LogSeverity.Warning and entry.device_class == 'ElmAsm'
                and entry.device and entry.value
                and 'supports only an unsaturated single cage' in entry.msg
+               for entry in logger.entries)
+
+
+@pytest.mark.parametrize('label', ('asm_055_mot0_rot0_p0_sat0', 'asm_065_mot1_rot0_p0_sat0'))
+def test_pq_asm_receives_no_synchronous_rms_fallback(label: str) -> None:
+    """Report a PQ-controlled machine as unsupported in RMS instead of simulating it as synchronous.
+
+    The native induction model needs the AS slip law, which a fixed P/Q load flow does not provide.
+
+    :param label: Native contract export whose ElmAsm uses PQ bus control.
+    :return: None.
+    """
+    path: Path = DATA.parent / 'contracts/matrix' / (label + '.dgs')
+    logger: Logger = Logger()
+    grid: MultiCircuit = dgs_to_circuit(str(path), use_dynamic_information=True,
+        dynamic_simulation_mode=DynamicSimulationMode.RMS, logger_=logger)
+    assert len(grid.generators) == 1
+    machine: Generator = grid.generators[0]
+    assert machine.rms_template is None and machine.rms_model.empty()
+    assert not machine.active
+    assert any(entry.severity == LogSeverity.Warning and entry.device_class == 'ElmAsm'
+               and 'Standalone native ElmAsm RMS model unsupported' in entry.msg
                for entry in logger.entries)
 
 
@@ -360,7 +387,7 @@ def test_standalone_asm_is_constructed_during_rms_preparation(
         pass
     logger: Logger = Logger()
     if composite_status is not None:
-        composite: ElmComp = ElmComp()
+        composite: dgs_dev.ElmComp = dgs_dev.ElmComp()
         composite.ID = 'induction_controller'
         composite.outserv = composite_status
         composite.pelm = list((source.elmasms[0].ID,))

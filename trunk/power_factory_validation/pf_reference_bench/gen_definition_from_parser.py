@@ -11,14 +11,16 @@ Usage, from an environment where VeraGridEngine is importable:
     python gen_definition_from_parser.py BASE.json OUT.json A.dgs [B.dgs ...]
 BASE may be OUT itself: the generation is idempotent.
 """
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
 import argparse
 import json
 import re
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Type
 
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import DGSElement
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 
 PREFIXES = ('e', 'm', 'c', 's')
 EXCLUSIONS = Path(__file__).with_name('excluded_attributes.json')
@@ -67,14 +69,14 @@ def generate(base: Dict[str, dict], tables: Set[str], exclusions: Dict[str, Dict
     :param exclusions: {class: {variable: reason}} parser fields measured as absent from PowerFactory.
     :return: {"definition": new snapshot, "report": what changed per monitor and what could not be mapped}.
     """
-    registry: Dict[str, Type[DGSElement]] = DgsCircuit.ELEMENT_CLASS_BY_KIND
+    registry: Dict[str, Type[dgs_dev.DGSElement]] = DgsCircuit.ELEMENT_CLASS_BY_KIND
     definition: Dict[str, dict] = json.loads(json.dumps(base))
     report: Dict[str, object] = dict(added=dict(), excluded=dict(), no_monitor=list(), no_parser_class=list())
     monitors: Dict[str, List[str]] = dict()
     for key, monitor in definition.items():
         monitors.setdefault(monitor['classnm'], list()).append(key)
     for table in sorted(tables):
-        cls: Optional[Type[DGSElement]] = registry.get(table, None)
+        cls: Optional[Type[dgs_dev.DGSElement]] = registry.get(table, None)
         if cls is None:
             report['no_parser_class'].append(table)
         elif table not in monitors:

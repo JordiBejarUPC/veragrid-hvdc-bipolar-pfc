@@ -306,6 +306,22 @@ class DraggableLabelItem(QGraphicsTextItem):
         self.setPos(self._anchor_position + self._offset)
         self._internal_move = False
 
+    def get_offset(self) -> QPointF:
+        """Return the manual offset from the label anchor.
+
+        :return: Offset in parent coordinates.
+        """
+        return QPointF(self._offset)
+
+    def set_offset(self, offset: QPointF) -> None:
+        """Restore a previously saved manual offset.
+
+        :param offset: Offset in parent coordinates.
+        :return: None.
+        """
+        self._offset = QPointF(offset)
+        self.set_anchor_position(self._anchor_position)
+
     def itemChange(self, change: QGraphicsItem.GraphicsItemChange, value: QPointF | int) -> QPointF | int:
         """
         Track user movement as one offset from the current anchor.
@@ -813,6 +829,84 @@ class ControllableShuntSymbol(ShuntSymbol):
         ])
         head = QGraphicsPolygonItem(arrow_head, parent=self)
         self._register_stroke_item(head, fill_item=True)
+
+
+class StatcomSymbol(InjectionSymbolBase):
+    """Vector STATCOM symbol: shunt VSC rectangle with diagonal valve line and DC capacitor."""
+
+    def __init__(self, parent, h: int, w: int) -> None:
+        """Build one STATCOM symbol."""
+        super().__init__(parent=parent, w=w, h=h)
+
+        box = QGraphicsRectItem(self.w * 0.12, self.h * 0.08, self.w * 0.76, self.h * 0.56, parent=self)
+        self._register_stroke_item(box, fill_item=True)
+
+        diag = QGraphicsLineItem(self.w * 0.20, self.h * 0.56, self.w * 0.80, self.h * 0.16, parent=self)
+        self._register_stroke_item(diag)
+
+        stem = QGraphicsLineItem(self.w * 0.50, self.h * 0.64, self.w * 0.50, self.h * 0.76, parent=self)
+        self._register_stroke_item(stem)
+
+        cap1 = QGraphicsLineItem(self.w * 0.24, self.h * 0.76, self.w * 0.76, self.h * 0.76, parent=self)
+        self._register_stroke_item(cap1)
+
+        cap2 = QGraphicsLineItem(self.w * 0.24, self.h * 0.88, self.w * 0.76, self.h * 0.88, parent=self)
+        self._register_stroke_item(cap2)
+
+
+class SvcSymbol(InjectionSymbolBase):
+    """Vector SVC symbol: shunt box with capacitor plates, variable susceptance arrow, and ground."""
+
+    def __init__(self, parent, h: int, w: int) -> None:
+        """Build one SVC symbol."""
+        super().__init__(parent=parent, w=w, h=h)
+
+        box = QGraphicsRectItem(self.w * 0.14, self.h * 0.08, self.w * 0.72, self.h * 0.62, parent=self)
+        self._register_stroke_item(box, fill_item=True)
+
+        cap1 = QGraphicsLineItem(self.w * 0.28, self.h * 0.30, self.w * 0.72, self.h * 0.30, parent=self)
+        self._register_stroke_item(cap1)
+
+        cap2 = QGraphicsLineItem(self.w * 0.28, self.h * 0.48, self.w * 0.72, self.h * 0.48, parent=self)
+        self._register_stroke_item(cap2)
+
+        diag = QGraphicsLineItem(self.w * 0.22, self.h * 0.60, self.w * 0.78, self.h * 0.18, parent=self)
+        self._register_stroke_item(diag)
+
+        stem = QGraphicsLineItem(self.w * 0.50, self.h * 0.70, self.w * 0.50, self.h * 0.86, parent=self)
+        self._register_stroke_item(stem)
+
+        gnd = QGraphicsLineItem(self.w * 0.28, self.h * 0.86, self.w * 0.72, self.h * 0.86, parent=self)
+        self._register_stroke_item(gnd)
+
+
+class SynchronousCompensatorSymbol(InjectionSymbolBase):
+    """Vector synchronous compensator symbol: circle with rotor waveform and condenser diagonal."""
+
+    def __init__(self, parent, h: int, w: int) -> None:
+        """Build one synchronous compensator symbol."""
+        super().__init__(parent=parent, w=w, h=h)
+
+        body = QGraphicsEllipseItem(0, 0, self.w, self.h, parent=self)
+        self._register_stroke_item(body, fill_item=True)
+
+        rotor_path = QPainterPath()
+        rotor_path.moveTo(self.w * 0.18, self.h * 0.50)
+        rotor_path.cubicTo(
+            self.w * 0.28, self.h * 0.24,
+            self.w * 0.42, self.h * 0.24,
+            self.w * 0.50, self.h * 0.50,
+        )
+        rotor_path.cubicTo(
+            self.w * 0.58, self.h * 0.76,
+            self.w * 0.72, self.h * 0.76,
+            self.w * 0.82, self.h * 0.50,
+        )
+        rotor = QGraphicsPathItem(rotor_path, parent=self)
+        self._register_stroke_item(rotor)
+
+        slash = QGraphicsLineItem(self.w * 0.24, self.h * 0.24, self.w * 0.76, self.h * 0.76, parent=self)
+        self._register_stroke_item(slash)
 
 
 class FluidTurbineSymbol(InjectionSymbolBase):

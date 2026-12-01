@@ -74,6 +74,7 @@ Contents
     md_source/procedural_grid.md
 
     md_source/power_flow.md
+    md_source/harmonics.md
     md_source/linear_analysis.md
     md_source/optimal_power_flow.md
     md_source/sddp.md

@@ -5,6 +5,7 @@ import pytest
 import VeraGridEngine.api as vge
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+from VeraGridEngine.Utils.Sparse.csc2 import csc_todense
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_basic_formulation_3ph import (
     PfBasicFormulation3Ph, expand3ph, expandVoltage3ph)
 from tests.ThreePhasePowerFlow.test_3ph_common_mode import floating_grid, weak_passive_grid
@@ -61,7 +62,7 @@ def check_analytic_derivatives(problem: AnalyticOnlyFormulation) -> None:
     point[n_angle:n_voltage] *= 1.0 + random.uniform(-0.025, 0.025, n_voltage - n_angle)
     point[n_voltage:] += 0.02
     problem.update(point, update_controls=False)
-    analytic: np.ndarray = problem.Jacobian(autodiff=False).toarray()
+    analytic: np.ndarray = csc_todense(problem.Jacobian(autodiff=False))
     # Diagnostic residual evaluation must not replace the accepted floating
     # neutral state used by post-processing and subsequent solver iterations.
     floating_power: np.ndarray = problem.Un_floating_power.copy()
@@ -85,11 +86,14 @@ def check_analytic_derivatives(problem: AnalyticOnlyFormulation) -> None:
 
 @pytest.mark.parametrize('physical_slack', (False, True))
 @pytest.mark.parametrize('ideal_zero', (False, True))
-def test_projected_ideal_and_slack_derivatives(physical_slack: bool, ideal_zero: bool) -> None:
-    """Check I0/I1 elimination, angular rotation terms and colocated Q columns.
+@pytest.mark.parametrize('ideal_negative', (False, True))
+def test_projected_ideal_and_slack_derivatives(physical_slack: bool, ideal_zero: bool,
+                                              ideal_negative: bool) -> None:
+    """Check ideal sequence elimination and derivatives of the rotated KCL.
 
     :param physical_slack: Include the complex synchronous U1 reference.
     :param ideal_zero: Include the physical ideal-ground U0 constraint.
+    :param ideal_negative: Include the ideal U2 constraint.
     :return: None.
     """
     grid: vge.MultiCircuit = make_slack_grid() if physical_slack else make_grid()
@@ -108,9 +112,16 @@ def test_projected_ideal_and_slack_derivatives(physical_slack: bool, ideal_zero:
         generator.X0 = 0.0
     else:
         pass
+    if ideal_negative:
+        generator.R2 = 1e-20
+        generator.X2 = 1e-20
+    else:
+        pass
+    # A grounded slack with both ideal impedances retains its fixed ABC boundary.
+    fixed_abc: bool = physical_slack and ideal_zero and ideal_negative
     problem: AnalyticOnlyFormulation = make_problem(grid)
-    assert len(problem.positive_sequence.slack_bus_idx) == int(physical_slack)
-    assert len(problem.common_mode.ideal_phases) == int(ideal_zero)
+    assert len(problem.positive_sequence.slack_bus_idx) == int(physical_slack and not fixed_abc)
+    assert len(problem.common_mode.ideal_phases) == int(ideal_zero and not fixed_abc)
     if not physical_slack:
         assert len(problem.positive_sequence.q) == 1
     else:

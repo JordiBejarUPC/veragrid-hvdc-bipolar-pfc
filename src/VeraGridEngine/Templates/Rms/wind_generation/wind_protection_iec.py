@@ -11,7 +11,7 @@ from typing import Sequence
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Templates.template_catalogue import (
-    _build_clipped_lookup_expression,
+    build_clipped_lookup_expression,
 )
 from VeraGridEngine.Templates.Rms.common.control_realization import ControlRealization
 from VeraGridEngine.Utils.procedural_logic import (
@@ -56,7 +56,7 @@ def _protection_delay_expression(
     if len(curve) == 1:
         return y_variables[0]
     else:
-        return _build_clipped_lookup_expression(
+        return build_clipped_lookup_expression(
             yi_var=measured_value,
             x_vars=x_variables,
             y_vars=y_variables,

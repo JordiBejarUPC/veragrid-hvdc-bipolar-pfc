@@ -2,14 +2,15 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
+
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_injection_conversions import convert_dgs_to_shunt
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_network_conversions import map_load_pq_to_global_phases
 from types import SimpleNamespace
 
 import VeraGridEngine.api as vge
 from VeraGridEngine import SolverType
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import (
-    _map_load_pq_to_global_phases,
-    convert_dgs_to_shunt,
-)
+
+
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import ShuntConnectionType
 import numpy as np
@@ -31,7 +32,7 @@ def test_single_phase_phase_to_phase_load_and_shunt_mapping():
         (3, 1): 2, (1, 3): 2,
     }.items():
         phase_map = {("bus", 0): phase_pair[0], ("bus", 1): phase_pair[1]}
-        mapped = _map_load_pq_to_global_phases(
+        mapped = map_load_pq_to_global_phases(
             elmlod=load,
             cubics_by_objid={"load": [cubic]},
             phase_map=phase_map,

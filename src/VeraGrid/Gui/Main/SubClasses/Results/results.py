@@ -196,7 +196,7 @@ class ResultsMain(SimulationsMain):
         current: QtCore.QModelIndex = self.ui.results_treeView.currentIndex()
         model = self.ui.results_treeView.model()
         if (index.isValid() and current.isValid() and model is not None
-                and self.ui.available_results_to_color_comboBox.currentData() == SimulationTypes.ProtectionSequence_run
+                and self.get_current_diagram_study() == SimulationTypes.ProtectionSequence_run
                 and self.get_results_tree_study_type(model.itemFromIndex(current)) == SimulationTypes.ProtectionSequence_run):
             self.results_tree_view_click(current)
         else:
@@ -244,7 +244,7 @@ class ResultsMain(SimulationsMain):
                     self.protection_results_handler = ProtectionResultsHandler(
                         results=driver.results, tree=self.ui.protectionResultsTreeView,
                         table=self.ui.protectionResultsTableView, circuit=self.circuit,
-                        plot_page=self.ui.protectionChartContainer)
+                        plot_layout=self.ui.protectionChartLayout)
                 else:
                     pass
             else:
@@ -310,7 +310,7 @@ class ResultsMain(SimulationsMain):
 
                         if self.results_mdl is not None:
                             if (study_type == SimulationTypes.ProtectionSequence_run
-                                    and self.ui.available_results_to_color_comboBox.currentData() == SimulationTypes.ProtectionSequence_run):
+                                    and self.get_current_diagram_study() == SimulationTypes.ProtectionSequence_run):
                                 selected = self.ui.combinationsTreeView.selectedIndexes()
                                 case_id: str = selected[0].data(QtCore.Qt.ItemDataRole.UserRole) if selected else ''
                                 sequence = self.session.get_results(SimulationTypes.ProtectionSequence_run)
@@ -1221,12 +1221,10 @@ class ResultsMain(SimulationsMain):
         :return: None.
         """
         table: ResultsTable = mdl.table
-        hide_zero_values: bool = 'voltage' in table.title.lower()
         plot_data: tuple[np.ndarray, list[str], list[np.ndarray]] | None = get_result_table_series(
             table=table,
             selected_col_idx=selected_columns,
             selected_rows=selected_rows,
-            hide_zero_values=hide_zero_values,
         )
         if plot_data is not None:
             x_values: np.ndarray = plot_data[0]

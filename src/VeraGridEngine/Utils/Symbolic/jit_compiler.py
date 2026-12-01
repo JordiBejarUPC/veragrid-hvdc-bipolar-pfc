@@ -3259,7 +3259,8 @@ class RMSCompiler(EquationCompiler):
                  v_params: List[Var],
                  c_params: List[Var],
                  compiler_names_dict: Dict[int, str],
-                 block_string_cache: BlockStringCache | None = None) -> None:
+                 block_string_cache: BlockStringCache | None = None,
+                 binding_names_memo: Dict[str, Tuple[str, ...]] | None = None) -> None:
         """
         Initializes the RMS Compiler with the system's mathematical components.
 
@@ -3271,6 +3272,9 @@ class RMSCompiler(EquationCompiler):
             compiler_names_dict (Dict[int, str]): Dictionary mapping variable UIDs to
                                                   their executable string representations.
             block_string_cache: Optional problem-owned generated-source cache.
+            binding_names_memo: Optional problem-owned memo of the Python names read by each binding
+                                string. A problem that builds one compiler per device passes the
+                                same memo so each binding is parsed once per problem build.
         """
         super().__init__(variables=variables, parameters=c_params, method=DynamicIntegrationMethod.DaeBackEuler)
         self.dt_var = Var(name="dt")
@@ -3282,19 +3286,35 @@ class RMSCompiler(EquationCompiler):
         # Discover scalar aliases once: temporaries must not overwrite a binding
         # used by a later equation, even when that binding is absent from this one.
         reserved_names: Set[str] = set(("vrs", "vars", "diff", "vprms", "cprms", "out", "h", "data_out"))
+        if binding_names_memo is None:
+            names_memo: Dict[str, Tuple[str, ...]] = dict()
+        else:
+            names_memo = binding_names_memo
         binding: str
         for binding in self.compiler_names_dict.values():
-            try:
-                parsed_binding: ast.AST = ast.parse(binding, mode="eval")
-            except SyntaxError:
-                pass
+            binding_names: Tuple[str, ...] | None = names_memo.get(binding, None)
+            if binding_names is None:
+                # Parse each distinct binding once; its names depend only on the string.
+                # The walk order is kept so the reserved set is filled in the same order.
+                walked_names: List[str] = list()
+                try:
+                    parsed_binding: ast.AST = ast.parse(binding, mode="eval")
+                except SyntaxError:
+                    pass
+                else:
+                    binding_node: ast.AST
+                    for binding_node in ast.walk(parsed_binding):
+                        if isinstance(binding_node, ast.Name):
+                            walked_names.append(binding_node.id)
+                        else:
+                            pass
+                binding_names = tuple(walked_names)
+                names_memo[binding] = binding_names
             else:
-                binding_node: ast.AST
-                for binding_node in ast.walk(parsed_binding):
-                    if isinstance(binding_node, ast.Name):
-                        reserved_names.add(binding_node.id)
-                    else:
-                        pass
+                pass
+            binding_name: str
+            for binding_name in binding_names:
+                reserved_names.add(binding_name)
         self._expression_reserved_names: Tuple[str, ...] = tuple(reserved_names)
 
     def render_expression_source(self, expression: Expr) -> List[str]:

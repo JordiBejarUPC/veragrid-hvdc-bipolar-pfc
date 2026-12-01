@@ -1,41 +1,46 @@
 """Native Vac-phi/Vdc-phi selectors and physical bipolar DC voltage bases."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import DynamicModelImport, _DgsRmsMeasurementConnection, _DgsRmsMeasurementSpec
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_injection_conversions import get_native_vsc_controls
+
+
 import math
 from pathlib import Path
 
 import pytest
 
 import VeraGridEngine.api as gce
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_objects import ElmVsc, ElmVscmono, StaPqmea
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import (
-    DynamicModelImport, _DgsRmsMeasurementSpec, _DgsRmsMeasurementConnection,
-)
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var, Const
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import _get_native_vsc_controls, dgs_to_circuit
+
+from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import ConverterControlType, DynamicSimulationMode, RmsPhysicalMeterKind, VarPowerFlowReferenceType
 
 DATA = Path(__file__).resolve().parents[4]/'src/tests/data/grids/DGS/native_vsc_phase_controls_pf2024'
 
 
-@pytest.mark.parametrize('kind', [ElmVsc, ElmVscmono])
+@pytest.mark.parametrize('kind', [dgs_dev.ElmVsc, dgs_dev.ElmVscmono])
 @pytest.mark.parametrize('mode,voltage_control', [(0,ConverterControlType.Vm_ac),(1,ConverterControlType.Vm_dc)])
 def test_native_terminal_phase_contract_uses_configured_degrees(kind,mode,voltage_control):
     source = kind()
     source.i_acdc, source.usetp, source.usetpdc, source.phisetp = mode, 1.02, .974, -30.
-    controls = _get_native_vsc_controls(source,Logger())
+    controls = get_native_vsc_controls(source,Logger())
     assert controls == (voltage_control,1.02 if mode==0 else .974,
                         ConverterControlType.Va_ac,pytest.approx(-math.pi/6),True)
 
 
-@pytest.mark.parametrize('kind', [ElmVsc, ElmVscmono])
+@pytest.mark.parametrize('kind', [dgs_dev.ElmVsc, dgs_dev.ElmVscmono])
 def test_missing_phase_setpoint_does_not_silently_assume_zero(kind):
     source = kind.parse_line('1;0',{'FID':0,'i_acdc':1})
     assert source.phisetp is None
     logger = Logger()
-    assert not _get_native_vsc_controls(source,logger)[-1]
+    assert not get_native_vsc_controls(source,logger)[-1]
     assert any('not represented exactly' in entry.msg for entry in logger.entries)
 
 
@@ -70,7 +75,7 @@ def test_native_bipolar_dc_target_is_converted_to_pole_bus_base():
 
 def test_native_power_measurement_seeds_downstream_startup_from_physical_power():
     grid = MultiCircuit()
-    meter = StaPqmea()
+    meter = dgs_dev.StaPqmea()
     meter.Snom = 450.
     target = Var('Qin')
     root = Block(in_vars=[target],init_eqs={target:Const(1.)})

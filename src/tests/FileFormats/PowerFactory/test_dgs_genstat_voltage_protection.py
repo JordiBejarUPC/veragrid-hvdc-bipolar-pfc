@@ -3,12 +3,21 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 """Independent reactor equations and accepted-step blocking/reconnection behavior."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import ElmCompInstanceEntry
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_block, build_dgs_elmgenstat_voltage_block
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_genstat_protection import apply_genstat_voltage_protection
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_model_workflow import NativeDgsEquipmentKind, NativeDgsEquipmentPlan, construct_native_dgs_equipment
+
+
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 import math
 import numpy as np
 import pytest
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import (
-    build_dgs_elmgenstat_voltage_block, build_dgs_elmgenstat_block)
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_genstat_protection import apply_genstat_voltage_protection
+
+
 from VeraGridEngine.Utils.procedural_logic import ProceduralExpressionMode
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from tests.DynamicCatalog._catalog_functional_support import FunctionalRuntimeProblem
@@ -102,7 +111,7 @@ def test_protection_keeps_running_rows_and_blocked_rows_impose_zero_injection(vo
 def test_native_protected_exports_preserve_parameters_and_assign_templates():
     import json,hashlib
     from pathlib import Path
-    from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+    pass
     from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
     from VeraGridEngine.enumerations import DynamicSimulationMode
     folder=Path(__file__).resolve().parents[2]/'data/grids/DGS/native_genstat_protection_pf2024'
@@ -160,13 +169,11 @@ def test_blocking_and_restart_agree_with_native_fault_trace(model):
 
 
 def test_controlled_voltage_source_selects_voltage_commands_for_static_host():
-    from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-    from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat
-    from VeraGridEngine.IO.dgs.dgs_to_blocks import ElmCompInstanceEntry
-    from VeraGridEngine.IO.dgs.dynamic_models.dgs_native_model_workflow import (
-        NativeDgsEquipmentPlan, NativeDgsEquipmentKind, construct_native_dgs_equipment)
+    pass
+    pass
+    pass
     from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
-    circuit=DgsCircuit();source=ElmGenstat()
+    circuit=DgsCircuit();source=dgs_dev.ElmGenstat()
     source.ID='native';source.sgn=25.;source.iSimModel=2;source.uk=10.;source.Pcu=0.
     source.umin=.2;source.uonthr=.3;source.Tondelay=.1;circuit.elmgenstats.append(source)
     entry=ElmCompInstanceEntry('slot','equipment','native','source','ElmGenstat',0,None,None,

@@ -116,7 +116,7 @@ flowchart TD
     - `stage_cuts`: `List[List[SddpCut]]`
     - `lower_bounds` & `upper_bounds`: Convergence trajectories
     - `stage_water_values` & `stage_battery_values`: Stage-boundary marginal storage values
-    - `scenario_fluid_level`, `scenario_fluid_value`, `scenario_battery_energy`, `scenario_battery_value`: Full 3D `(nt, n_device, n_scenarios)` scenario trajectories
+    - `scenario_fluid_level`, `scenario_fluid_value`, `scenario_battery_energy`, `scenario_battery_value`: 3D `(nt, n_device, n_scenarios)` storage values. For multiple scenarios these are sampled conditional means at each stage, and remain zero when no evaluation path visits a scenario at that stage. Expected dispatch and stage values are also sampled path means, using `n_policy_samples` independent trajectories.
     - `evaluate_storage_values(stage_idx, battery_energy_mwh, fluid_level_m3)`
     - `cuts_to_dataframe()`
 - [sddp_driver.py](file:///Users/santi/Git/eRoots/VeraGrid/src/VeraGridEngine/Simulations/Sddp/sddp_driver.py):
@@ -192,12 +192,39 @@ cuts_df = driver.results.cuts_to_dataframe()
 
 ## 6. Implemented Production Capabilities & Roadmap
 
+`training_converged` reports the training stopping test separately from the
+stage-solve status in `converged`. For stochastic studies, lower-bound
+stabilization is a heuristic and does not certify policy optimality. After
+training, `policy_evaluation_costs` contains independently sampled path costs;
+`policy_evaluation_mean` and `policy_evaluation_interval` report their mean and
+an approximate 95% Student-t interval. These quantities estimate expected
+finite-horizon cost, including terminal salvage, and are not estimates of the
+nested CVaR objective. `n_policy_samples` controls evaluation effort. For one
+deterministic scenario, a single path is evaluated and the interval is NaN.
+
+The SDDP and related OPF regression suite has been exercised with HiGHS 1.12.0
+(within the top-level requirements range) and HiGHS 1.13.1. The latter is
+outside that range and does not replace testing supported versions.
+
+SDDP stage operating costs are weighted by each block's duration, while the
+future-cost term is discounted once per stage. Optional `stage_discount_factors`
+supplies one future-cost multiplier per stage; otherwise the scalar
+`discount_factor` applies to every stage. `n_backward_workers` controls
+parallel solves of independently owned, already-built scenario models; model
+construction and cache rebuilds are sequential. Infeasible child stages can
+produce dual-ray feasibility cuts, which are retained separately from prunable
+optimality cuts. If a scaled ray cannot be certified, SDDP retries the LP without
+simplex scaling and accepts the new ray only if the same certificate checks pass.
+If HiGHS reports that a ray exists but returns a warning, SDDP requests it once
+more and still requires a successful status and the same checks.
+If HiGHS still cannot provide a usable certificate, the run stops.
+
 1. **Markov-Chain Scenario Transition Associations:**
    - Implemented: Supports stage-to-stage Markov transition matrices $P \in \mathbb{R}^{\Omega \times \Omega}$ with state-conditional Benders cut families `results.scenario_stage_cuts[scn][stage]`.
 2. **Terminal Boundary Conditions & Cyclic Horizon (`terminal_water_value`, `terminal_battery_value`, `cyclic_horizon`):**
    - Implemented: Supports explicit terminal salvage values and cyclic wrap-around of Stage-0 marginal storage subgradients to Stage $S-1$.
 3. **Dominated Benders Cut Pruning (`prune_cuts`, `max_cuts_per_stage`):**
-   - Implemented: Retains cuts that are active across visited trial states to bound LP size during long runs.
+   - Implemented: Removes only globally dominated parallel cuts and retains boundary cuts. The threshold may be exceeded when dominance cannot be proved.
 4. **Coupling Learned SDDP Cuts into Short-Term OPF (`opf_options.sddp_cuts`):**
    - Implemented: `OptimalPowerFlowOptions.sddp_cuts` and `sddp_discount_factor` allow any short-term `OptimalPowerFlowTimeSeriesDriver` run to attach exported SDDP Benders cuts at its terminal step.
 5. **Opportunity-Cost Bid Curve Export (`SddpResults.to_bid_curves`, `ResultTypes.SddpBidCurves`):**
@@ -205,11 +232,11 @@ cuts_df = driver.results.cuts_to_dataframe()
 6. **Periodic Autoregressive $\text{PAR}(p)$ & Markov Regime Inflow Scenario Generator (`fit_and_generate_par_inflow_scenarios`):**
    - Implemented: Fits seasonal means, standard deviations, and periodic autoregressive $\text{PAR}(p)$ parameters to historical or baseline reservoir inflows, generates synthetic hydrological regime trajectories (`grid.scenarios` and 2D `FluidNode.inflow_prof`), and creates scenario transition associations using an assumed persistence model.
 7. **Cascaded Multi-Reservoir Hydraulic Delay (`SddpOptions.path_delay_steps`):**
-   - Implemented: Supports integer time-step river transport delays $\tau_{\text{delay}} \ge 0$ per `FluidPath` in `add_hydro_formulation()` and across SDDP stages.
+   - Partially implemented: `add_hydro_formulation()` supports integer time-step river transport delays within a stage. SDDP does not carry in-transit flow between stages, so multi-stage results and cuts with nonzero delays do not model cross-stage water transport.
 8. **Benders Cut JSON Persistence & Warm-Starting (`save_cuts_json`, `load_cuts_from_json`, `SddpOptions.initial_cuts`):**
    - Implemented: Exports learned Benders cuts to JSON and imports them to warm-start SDDP runs or couple into short-term OPF Time Series.
-9. **Scenario Quantile Fan Tables (`SddpScenarioFluidLevelFan`, `SddpScenarioWaterValueFan`, `SddpScenarioBatteryEnergyFan`):**
-   - Implemented: Exposes $P_{10}$, $P_{50}$, $P_{90}$, and $\text{Mean}$ trajectories across stochastic scenarios directly in `SddpResults.mdl()`.
+9. **Scenario statistic tables (fluid level, water value and battery energy):**
+   - The tables summarize scenario columns with unweighted percentiles and means. In stochastic runs those columns are conditional sample means, and unvisited scenario-stage combinations remain zero. These tables are not probability-weighted path quantiles and should not be interpreted as confidence bands.
 10. **Dedicated GUI Tab, Settings Persistence & Coupled OPF Controls:**
     - Implemented: Dedicated `Sddp` settings tab in `MainWindow.ui`, persisted in `configuration.py`, with one-click cut export/import, $\text{PAR}(p)$ scenario generation, and automatic coupling into GUI OPF Time Series runs.
 11. **Future Extension — SDDiP (Stochastic Dual Dynamic Integer Programming):**

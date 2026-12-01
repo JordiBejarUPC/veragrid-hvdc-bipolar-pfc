@@ -75,13 +75,13 @@ def gausspf(nc: NumericalCircuit,
                                        It=np.zeros(nc.nbr, dtype=float),
                                        loading=np.zeros(nc.nbr, dtype=float),
                                        losses=np.zeros(nc.nbr, dtype=float),
-                                       Pfp_vsc=np.zeros(nc.nvsc, dtype=float),
-                                       Pfn_vsc=np.zeros(nc.nvsc, dtype=float),
-                                       St_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                       If_vsc=np.zeros(nc.nvsc, dtype=float),
-                                       It_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                       losses_vsc=np.zeros(nc.nvsc, dtype=float),
-                                       loading_vsc=np.zeros(nc.nvsc, dtype=float),
+                                       Pfp_vsc=np.zeros(nc.nconv, dtype=float),
+                                       Pfn_vsc=np.zeros(nc.nconv, dtype=float),
+                                       St_vsc=np.zeros(nc.nconv, dtype=complex),
+                                       If_vsc=np.zeros(nc.nconv, dtype=float),
+                                       It_vsc=np.zeros(nc.nconv, dtype=complex),
+                                       losses_vsc=np.zeros(nc.nconv, dtype=float),
+                                       loading_vsc=np.zeros(nc.nconv, dtype=float),
                                        Sf_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                        St_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                        losses_hvdc=np.zeros(nc.nhvdc, dtype=complex),
@@ -92,7 +92,7 @@ def gausspf(nc: NumericalCircuit,
                                        elapsed=0.0)
 
     # evaluate F(x0)
-    Sbus = cf.compute_zip_power(S0, I0, Y0, Vm)
+    Sbus = cf.compute_zip_power(S0, I0, Y0, Vm) + nc.get_exponential_load_injections_pu(Vm)
     Scalc = cf.compute_power(Ybus, V)
     F = cf.compute_fx(Scalc, Sbus, pvpq, pq)
     normF = cf.compute_fx_error(F)
@@ -122,7 +122,7 @@ def gausspf(nc: NumericalCircuit,
 
         # evaluate F(x)
         Vm = np.abs(V)
-        Sbus = cf.compute_zip_power(S0, I0, Y0, Vm)
+        Sbus = cf.compute_zip_power(S0, I0, Y0, Vm) + nc.get_exponential_load_injections_pu(Vm)
         Scalc = cf.compute_power(Ybus, V)
         F = cf.compute_fx(Scalc, Sbus, pvpq, pq)
         normF = cf.compute_fx_error(F)
@@ -159,7 +159,7 @@ def gausspf(nc: NumericalCircuit,
                                                    bus_installed_power=bus_installed_power)
             if ok:
                 S0 += delta
-                Sbus = cf.compute_zip_power(S0, I0, Y0, Vm)
+                Sbus = cf.compute_zip_power(S0, I0, Y0, Vm) + nc.get_exponential_load_injections_pu(Vm)
                 F = cf.compute_fx(Scalc, Sbus, pvpq, pq)
                 normF = cf.compute_fx_error(F)
                 converged = normF < tol
@@ -204,13 +204,13 @@ def gausspf(nc: NumericalCircuit,
                                    It=It,
                                    loading=loading,
                                    losses=losses,
-                                   Pfp_vsc=np.zeros(nc.nvsc, dtype=float),
-                                   Pfn_vsc=np.zeros(nc.nvsc, dtype=float),
-                                   St_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                   If_vsc=np.zeros(nc.nvsc, dtype=float),
-                                   It_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                   losses_vsc=np.zeros(nc.nvsc, dtype=float),
-                                   loading_vsc=np.zeros(nc.nvsc, dtype=float),
+                                   Pfp_vsc=np.zeros(nc.nconv, dtype=float),
+                                   Pfn_vsc=np.zeros(nc.nconv, dtype=float),
+                                   St_vsc=np.zeros(nc.nconv, dtype=complex),
+                                   If_vsc=np.zeros(nc.nconv, dtype=float),
+                                   It_vsc=np.zeros(nc.nconv, dtype=complex),
+                                   losses_vsc=np.zeros(nc.nconv, dtype=float),
+                                   loading_vsc=np.zeros(nc.nconv, dtype=float),
                                    Sf_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                    St_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                    losses_hvdc=np.zeros(nc.nhvdc, dtype=complex),

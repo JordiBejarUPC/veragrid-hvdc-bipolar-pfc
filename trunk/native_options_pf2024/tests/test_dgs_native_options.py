@@ -4,6 +4,13 @@
 # SPDX-License-Identifier: MPL-2.0
 """Regression coverage against untouched native PowerFactory 2024 exports."""
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import build_blkdef_statement_support_report, extract_elmcomp_direct_instances, parse_dgs_block_definitions_from_circuit
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dynamic_model_import import get_unsupported_dgs_vsc_options
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
+
 from pathlib import Path
 import csv
 import hashlib
@@ -11,9 +18,9 @@ import json
 
 import pytest
 
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_to_blocks import build_blkdef_statement_support_report, extract_elmcomp_direct_instances, parse_dgs_block_definitions_from_circuit
-from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import get_unsupported_dgs_vsc_options
+
+
+
 from .dgs_export_rows import read_rows_by_path
 
 

@@ -209,7 +209,9 @@ class RmsProblemPhasor(RmsProblemTemplate):
                  options: RmsOptions,
                  pf_results: PowerFlowResults | None,
                  progress_signal: DummySignal | None = None,
-                 logger: Logger | None = None) -> None:
+                 logger: Logger | None = None,
+                 t_idx: int | None = None,
+                 scn_idx: int = 0) -> None:
         """Assemble the phasor RMS problem and retain the caller's diagnostics.
 
         :param grid: Physical network whose assigned RMS Blocks are assembled.
@@ -218,13 +220,16 @@ class RmsProblemPhasor(RmsProblemTemplate):
             assembly requires a populated result despite its legacy optional type.
         :param progress_signal: Optional caller-owned numeric progress signal.
         :param logger: Caller-owned diagnostics; when absent, create a local Logger.
+        :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
+        :param scn_idx: Scenario column matching the power-flow result.
         :return: None; initialize the existing phasor problem instance.
         """
         super().__init__(progress_signal=progress_signal,
                          sparse_solver=options.sparse_solver,
                          logger=logger,
                          use_block_string_cache=options.use_block_string_cache,
-                         block_string_cache_path=options.block_string_cache_path)
+                         block_string_cache_path=options.block_string_cache_path,
+                         t_idx=t_idx, scn_idx=scn_idx)
 
         # Keep constructor diagnostics in the logger already owned by the driver.
         self.logger: Logger = logger if logger is not None else Logger()
@@ -354,7 +359,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
                 elm.rms_model.unify_blocks()
 
                 # if not isinstance(elm, Transformer2W):
-                active_factor = 1.0 if elm.active else 0.0
+                active_factor = 1.0 if elm.get_active_at(self.t_idx, scn_idx=self.scn_idx) else 0.0
                 z2 = elm.R ** 2 + elm.X ** 2
                 g_val = active_factor * float(elm.R / z2)
                 b_val = active_factor * float(-elm.X / z2)
@@ -391,13 +396,13 @@ class RmsProblemPhasor(RmsProblemTemplate):
                     if ParamPowerFlowReferenceType.tap_module in elm.rms_model.api_obj_mapping:
                         elm.rms_model.parameters[
                             elm.rms_model.api_obj_mapping[ParamPowerFlowReferenceType.tap_module]
-                        ] = Const(float(elm.tap_module))
+                        ] = Const(float(elm.get_tap_module_at(self.t_idx, scn_idx=self.scn_idx)))
                     else:
                         pass
                     if ParamPowerFlowReferenceType.tap_phase in elm.rms_model.api_obj_mapping:
                         elm.rms_model.parameters[
                             elm.rms_model.api_obj_mapping[ParamPowerFlowReferenceType.tap_phase]
-                        ] = Const(float(elm.tap_phase))
+                        ] = Const(float(elm.get_tap_phase_at(self.t_idx, scn_idx=self.scn_idx)))
                     else:
                         pass
                     if ParamPowerFlowReferenceType.vtap_f in elm.rms_model.api_obj_mapping:
@@ -728,7 +733,7 @@ class RmsProblemPhasor(RmsProblemTemplate):
                     mapped_load_values: Dict[Var, Const] = dict()
                     assign_static_api_object_mapping_for_device(
                         grid=grid, device=elm, mdl=elm.rms_model,
-                        problem_mapping=mapped_load_values, logger=self.logger)
+                        problem_mapping=mapped_load_values, logger=self.logger, t_idx=self.t_idx, scn_idx=self.scn_idx)
                     owner_block: Block
                     for owner_block in elm.rms_model.get_all_blocks():
                         power_reference: ParamPowerFlowReferenceType
@@ -756,6 +761,8 @@ class RmsProblemPhasor(RmsProblemTemplate):
                         grid=grid, device=elm, mdl=elm.rms_model,
                         problem_mapping=self._static_parameters_values_mapping,
                         logger=self.logger,
+                        t_idx=self.t_idx,
+                        scn_idx=self.scn_idx,
                     )
                 elm.rms_model.unify_blocks()
                 self.add_variables_to_compilation_dicts(elm, elm.rms_model)

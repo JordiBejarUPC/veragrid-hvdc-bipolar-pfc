@@ -1,4 +1,15 @@
 """Native study-case fixtures and source-law startup coverage in the validation worktree."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.bindings.dgs_rms_measurement_binding import build_power_alias_expressions
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_lookup_arrays import linear_lookup_expression
+from VeraGridEngine.IO.dgs.parser.blocks.dgs_to_blocks import build_graphical_switch_block, parse_dgs_block_definitions_from_circuit
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_block
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_injection_conversions import add_elmgenstat_devices, add_elmvac_loads, convert_dgs_to_controllable_shunt_from_elmshnt
+
+
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 import csv
 import hashlib
 import json
@@ -10,8 +21,8 @@ from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.enumerations import DynamicSimulationMode
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_to_blocks import parse_dgs_block_definitions_from_circuit
+
+
 from tests.FileFormats.PowerFactory import dgs_runtime_audit as auditor
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -106,7 +117,7 @@ def test_native_machine_cases_have_complete_equilibrium_and_first_step(filename)
 
 @pytest.mark.parametrize('value,expected', [(-.001,1.), (0.,1.), (.001,.002), (.999,1.998), (1.,3.), (1.001,3.)])
 def test_repeated_lookup_knots_match_native_measurement(value, expected):
-    from VeraGridEngine.IO.dgs.dgs_lookup_arrays import linear_lookup_expression
+    pass
     from VeraGridEngine.Utils.Symbolic.symbolic import Var
     argument = Var('x')
     expression = linear_lookup_expression(argument, [[0.,1.], [0.,0.], [1.,2.], [1.,3.]])
@@ -115,7 +126,7 @@ def test_repeated_lookup_knots_match_native_measurement(value, expected):
 
 def test_external_current_reference_rotates_injection():
     import math
-    from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_block
+    pass
     block = build_dgs_elmgenstat_block(100., 25., external_reference=True)
     values = {var.uid: value for var, value in zip(block.in_vars, [1.,0.,.8,-.4,0.,1.])}
     values.update({var.uid: value for var,value in zip(block.out_vars, [.1,-.2,.4,-.8,1.,0.,.4,.8])})
@@ -123,18 +134,17 @@ def test_external_current_reference_rotates_injection():
 
 
 def test_composite_parallel_aggregation_preserves_static_power_and_original_source():
-    from VeraGridEngine.IO.dgs.dgs_to_veragrid import _add_elmgenstat_devices
+    pass
     from VeraGridEngine.Devices.multi_circuit import MultiCircuit
     from VeraGridEngine.Devices.Substation.bus import Bus
     from VeraGridEngine.basic_structures import Logger
-    from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat, ElmComp
-    source=ElmGenstat();source.ID='source';source.loc_name='source';source.ngnum=3
+    source=dgs_dev.ElmGenstat();source.ID='source';source.loc_name='source';source.ngnum=3
     source.pgini=.1;source.qgini=.03;source.sgn=.25;source.cCategory='HVDC Terminal'
     source.outserv=0;source.usetp=1.
-    frame=ElmComp();frame.pelm=['source']
+    frame=dgs_dev.ElmComp();frame.pelm=['source']
     native=DgsCircuit();native.elmgenstats=[source];native.elmcomps=[frame]
     grid=MultiCircuit();bus=Bus(name='bus');grid.add_bus(bus)
-    _add_elmgenstat_devices(native, grid, {'source':[0]}, False, Logger(), {}, {}, aggregate_native_sources=True)
+    add_elmgenstat_devices(native, grid, {'source':[0]}, False, Logger(), {}, {}, aggregate_native_sources=True)
     assert len(grid.generators)==1
     host=grid.generators[0]
     assert host.idtag=='source' and host.P==pytest.approx(.3) and host.Snom==pytest.approx(.75)
@@ -144,8 +154,8 @@ def test_composite_parallel_aggregation_preserves_static_power_and_original_sour
 @pytest.mark.parametrize('mode,base', [(0,1.), (1,12.255), (2,23.22)])
 @pytest.mark.parametrize('orientation,sign', [(0,-1.), (1,1.), (2,1.)])
 def test_native_genstat_power_meter_units_orientation_and_custom_q_alias(mode, base, orientation, sign):
-    from VeraGridEngine.IO.dgs.dgs_rms_measurement_binding import _build_power_alias_expressions
-    from VeraGridEngine.IO.dgs.dgs_objects import ElmGenstat, StaPqmea
+    pass
+
     from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
     from VeraGridEngine.Devices.multi_circuit import MultiCircuit
     from VeraGridEngine.Utils.Symbolic.block import Block
@@ -154,9 +164,9 @@ def test_native_genstat_power_meter_units_orientation_and_custom_q_alias(mode, b
     p, q = Var('P'), Var('Q')
     source = StaticGenerator()
     source.rms_model = Block(external_mapping={Ref.P:p, Ref.Q:q})
-    native = ElmGenstat(); native.sgn=.215; native.ngnum=57
-    meter = StaPqmea(); meter.i_mode=mode; meter.i_orient=orientation; meter.Snom=23.22
-    expressions = _build_power_alias_expressions(meter, ['MX_P','MX_Q'], source, 0, 100.,
+    native = dgs_dev.ElmGenstat(); native.sgn=.215; native.ngnum=57
+    meter = dgs_dev.StaPqmea(); meter.i_mode=mode; meter.i_orient=orientation; meter.Snom=23.22
+    expressions = build_power_alias_expressions(meter, ['MX_P','MX_Q'], source, 0, 100.,
                                                 MultiCircuit(), source, native_source=native)
     values = {p.uid:.0502450668, q.uid:.0044460077}
     assert expressions['MX_P'].eval_uid(values) == pytest.approx(sign*5.02450668/base)
@@ -166,16 +176,16 @@ def test_native_genstat_power_meter_units_orientation_and_custom_q_alias(mode, b
 @pytest.mark.parametrize('resistance,reactance', [(0.,0.), (.8,1.8)])
 def test_native_ac_voltage_source_preserves_setpoint_and_ohmic_impedance(resistance, reactance):
     import math
-    from VeraGridEngine.IO.dgs.dgs_to_veragrid import _add_elmvac_loads
-    from VeraGridEngine.IO.dgs.dgs_objects import ElmVac
+    pass
+
     from VeraGridEngine.Devices.multi_circuit import MultiCircuit
     from VeraGridEngine.Devices.Substation.bus import Bus
     from VeraGridEngine.basic_structures import Logger
-    native = DgsCircuit(); source=ElmVac(); native.elmvacs=[source]
+    native = DgsCircuit(); source=dgs_dev.ElmVac(); native.elmvacs=[source]
     source.ID='vac'; source.loc_name='AC source'; source.itype=0
     source.usetp=1.03; source.phisetp=12.; source.R1=resistance; source.X1=reactance
     grid=MultiCircuit(); bus=Bus(name='terminal',Vnom=20.); grid.add_bus(bus)
-    _add_elmvac_loads(native,grid,{'vac':[0]},Logger(),{}, {})
+    add_elmvac_loads(native,grid,{'vac':[0]},Logger(),{}, {})
     voltage_source=grid.external_grids[0]
     assert voltage_source.Vm == pytest.approx(1.03)
     assert voltage_source.Va == pytest.approx(math.radians(12.))
@@ -207,12 +217,12 @@ def test_inactive_external_grid_does_not_control_load_flow_voltage():
 
 @pytest.mark.parametrize('connected',[0,2])
 def test_discrete_native_shunt_includes_off_and_retains_connected_units(connected):
-    from VeraGridEngine.IO.dgs.dgs_to_veragrid import convert_dgs_to_controllable_shunt_from_elmshnt
-    from VeraGridEngine.IO.dgs.dgs_objects import ElmShnt
+    pass
+
     from VeraGridEngine.Devices.Substation.bus import Bus
     from VeraGridEngine.basic_structures import Logger
     from VeraGridEngine.enumerations import ShuntControlMode
-    source=ElmShnt(); source.ID='bank'; source.ncapx=4; source.ncapa=connected
+    source=dgs_dev.ElmShnt(); source.ID='bank'; source.ncapx=4; source.ncapa=connected
     source.i_cont=0; source.iswitch=0; source.shtype=2; source.ctech=1
     source.qcapn=.5; source.qtotn=.5*connected; source.ushnm=20.; source.outserv=0
     _,bank=convert_dgs_to_controllable_shunt_from_elmshnt(source,{'bank':[0]},[Bus(Vnom=20.)],Logger(),{}, {},50.)
@@ -251,11 +261,11 @@ def test_complete_native_genstat_graph_equilibrium_and_first_step(file):
 
 @pytest.mark.parametrize('control,expected', [(0.,-3.),(1.,3.)])
 def test_native_switch_ordinary_pin_zero_is_control(control,expected):
-    from VeraGridEngine.IO.dgs.dgs_objects import BlkSwt, BlkSig
-    from VeraGridEngine.IO.dgs.dgs_to_blocks import build_graphical_switch_block
-    native=DgsCircuit(); switch=BlkSwt(); switch.ID='switch'
+
+    pass
+    native=DgsCircuit(); switch=dgs_dev.BlkSwt(); switch.ID='switch'
     for index,name in enumerate(['control','positive','negative']):
-        cable=BlkSig(); cable.ID=str(index); cable.loc_name=name
+        cable=dgs_dev.BlkSig(); cable.ID=str(index); cable.loc_name=name
         cable.pnodto='switch'; cable.inodto=index; cable.iconto=0
         native.blksigs.append(cable)
     block,_,_,_=build_graphical_switch_block(switch,native)
@@ -265,8 +275,8 @@ def test_native_switch_ordinary_pin_zero_is_control(control,expected):
 
 @pytest.mark.parametrize('denominator,expected',[(0.,2e6),(4.,.5),(-4.,-.5)])
 def test_interpreted_dsl_division_uses_native_zero_denominator_replacement(denominator,expected):
-    from VeraGridEngine.IO.dgs.dgs_objects import BlkDef
-    definition=BlkDef(); definition.ID='division'; definition.inputs=['n','d']
+
+    definition=dgs_dev.BlkDef(); definition.ID='division'; definition.inputs=['n','d']
     definition.outputs=['result']; definition.equations_raw=['result=n/d']
     native=DgsCircuit(); native.blkdefs=[definition]
     parsed=parse_dgs_block_definitions_from_circuit(native)['division']

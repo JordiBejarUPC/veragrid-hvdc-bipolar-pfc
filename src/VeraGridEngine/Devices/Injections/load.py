@@ -4,15 +4,15 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import Union, Tuple
+from typing import Any, Union, Tuple
 import numpy as np
 import pandas as pd
 
 from VeraGridEngine.Templates.Rms.load_characteristics.load_rms_template import get_load_rms_template
-from VeraGridEngine.enumerations import DeviceType, BuildStatus, PrpCat, ParamPowerFlowReferenceType
+from VeraGridEngine.enumerations import DeviceType, BuildStatus, PrpCat, ParamPowerFlowReferenceType, EmtImpedanceEquivalent, LoadModelType
 from VeraGridEngine.Devices.Parents.load_parent import LoadParent
 from VeraGridEngine.Devices.Profiles import ProfileFloat, ProfileInt
-from VeraGridEngine.Utils.Symbolic.block import VarPowerFlowReferenceType
+from VeraGridEngine.Utils.Symbolic.block import Block, VarPowerFlowReferenceType
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Parents.editable_device import get_at, GCProp
 
@@ -57,9 +57,35 @@ class Load(LoadParent):
         '_contract_power',
         '_n_customers',
         '_n_customers_prof',
+        '_emt_equivalent',
+        '_emt_equivalent_model',
+        '_load_model',
+        '_alpha',
+        '_beta',
     )
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
+        GCProp(
+            prop_name='load_model',
+            units='',
+            tpe=LoadModelType,
+            definition='Static load voltage-dependency model (ZIP or Exponential)',
+            cat=[PrpCat.PF],
+        ),
+        GCProp(
+            prop_name='alpha',
+            units='',
+            tpe=float,
+            definition='Active power voltage exponent for Exponential load model',
+            cat=[PrpCat.PF],
+        ),
+        GCProp(
+            prop_name='beta',
+            units='',
+            tpe=float,
+            definition='Reactive power voltage exponent for Exponential load model',
+            cat=[PrpCat.PF],
+        ),
         GCProp(
             prop_name='Ir',
             units='MW',
@@ -220,6 +246,15 @@ class Load(LoadParent):
             cat=[PrpCat.REL],
             dyn_ref=ParamPowerFlowReferenceType.load_contract_power_pu,
         ),
+        GCProp(
+            prop_name='emt_equivalent',
+            units='',
+            tpe=EmtImpedanceEquivalent,
+            definition='EMT model source. Template uses the assigned EMT template. Constant Z parallel/series '
+                       'derive an R-L (Q>0), R-C (Q<0) or R (Q=0) impedance from this Load P/Q, '
+                       'PF voltage and connection at every EMT run.',
+            cat=[PrpCat.EMT],
+        ),
     )
 
     def __init__(self, name='Load', idtag=None, code='',
@@ -230,7 +265,10 @@ class Load(LoadParent):
                  active=True, mttf=0.0, mttr=0.0, capex=0, opex=0,
                  n_customers: int = 0,
                  contracted_power: float = 0.0,
-                 build_status: BuildStatus = BuildStatus.Commissioned):
+                 build_status: BuildStatus = BuildStatus.Commissioned,
+                 load_model: LoadModelType = LoadModelType.ZIP,
+                 alpha: float = 0.0,
+                 beta: float = 0.0):
         """
         The load object implements the so-called ZIP model, in which the load can be
         represented by a combination of power (P), current(I), and impedance (Z).
@@ -267,6 +305,14 @@ class Load(LoadParent):
         :param mttf: Mean time to failure in hours
         :param mttr: Mean time to recovery in hours
         """
+        # The EMT model selection is declared first because the EMT model
+        # accessors of this class read it.
+        self._emt_equivalent: EmtImpedanceEquivalent = EmtImpedanceEquivalent.Template
+        self._emt_equivalent_model: Block | None = None
+        self._load_model: LoadModelType = load_model
+        self._alpha: float = float(alpha)
+        self._beta: float = float(beta)
+
         LoadParent.__init__(self,
                             name=name,
                             idtag=idtag,
@@ -823,6 +869,95 @@ class Load(LoadParent):
             print(e)
 
     @property
+    def emt_equivalent(self) -> EmtImpedanceEquivalent:
+        """
+        Return the EMT model source of this Load.
+
+        :return: Selected EMT equivalent.
+        """
+        return self._emt_equivalent
+
+    @emt_equivalent.setter
+    def emt_equivalent(self, val: EmtImpedanceEquivalent) -> None:
+        """
+        Select the EMT model source of this Load.
+
+        A constant-impedance equivalent is rebuilt from the Load data by every
+        EMT problem. Returning to ``Template`` discards that derived model; the
+        template or user EMT model, which the derived model never replaced,
+        becomes the EMT model again.
+
+        :param val: EMT equivalent selection.
+        :return: None.
+        """
+        if isinstance(val, EmtImpedanceEquivalent):
+            self._emt_equivalent = val
+            if val == EmtImpedanceEquivalent.Template:
+                self._emt_equivalent_model = None
+            else:
+                pass
+        else:
+            raise ValueError(f"EMT equivalent cannot accept {val}")
+
+    @property
+    def emt_model(self) -> Block:
+        """
+        Return the EMT model used by simulations.
+
+        While a constant-impedance equivalent is selected and an EMT problem
+        has derived it, that derived model is returned; otherwise the template
+        or user model.
+
+        :return: EMT symbolic block.
+        """
+        if self._emt_equivalent != EmtImpedanceEquivalent.Template and self._emt_equivalent_model is not None:
+            return self._emt_equivalent_model
+        else:
+            return self._emt_model
+
+    @emt_model.setter
+    def emt_model(self, val: Block) -> None:
+        """
+        Store the template or user EMT model.
+
+        A new model invalidates any derived equivalent, which the next EMT
+        problem rebuilds from the Load data.
+
+        :param val: EMT symbolic block.
+        :return: None.
+        """
+        if isinstance(val, Block):
+            self._emt_model = val
+            self._emt_equivalent_model = None
+        else:
+            raise ValueError(f"EMT model cannot accept {val}")
+
+    def set_emt_equivalent_model(self, model: Block) -> None:
+        """
+        Store the constant-impedance EMT model derived by an EMT problem.
+
+        :param model: Derived EMT block; an empty block represents an open circuit.
+        :return: None.
+        """
+        self._emt_equivalent_model = model
+
+    def get_snapshot_value(self, prop: GCProp) -> Any:
+        """
+        Return the stored value of one registered property.
+
+        The persisted EMT model is always the template or user model: the
+        derived constant-impedance block is rebuilt from the Load data and must
+        not be saved as a second source of truth.
+
+        :param prop: Registered property.
+        :return: Stored value.
+        """
+        if prop.name == 'emt_model':
+            return self._emt_model
+        else:
+            return LoadParent.get_snapshot_value(self, prop)
+
+    @property
     def contract_power(self) -> float:
         """
         Return the contracted power
@@ -1187,4 +1322,64 @@ class Load(LoadParent):
         :return: None
         """
         self._B3 = float(val)
+
+    @property
+    def load_model(self) -> LoadModelType:
+        """
+        Get ``load_model``.
+
+        :return: LoadModelType
+        """
+        return self._load_model
+
+    @load_model.setter
+    def load_model(self, val: LoadModelType) -> None:
+        """
+        Set ``load_model``.
+
+        :param val: Value to assign.
+        :return: None
+        """
+        if isinstance(val, LoadModelType):
+            self._load_model = val
+        else:
+            self._load_model = LoadModelType(val)
+
+    @property
+    def alpha(self) -> float:
+        """
+        Get active power voltage exponent ``alpha``.
+
+        :return: float
+        """
+        return self._alpha
+
+    @alpha.setter
+    def alpha(self, val: float) -> None:
+        """
+        Set active power voltage exponent ``alpha``.
+
+        :param val: Value to assign.
+        :return: None
+        """
+        self._alpha = float(val)
+
+    @property
+    def beta(self) -> float:
+        """
+        Get reactive power voltage exponent ``beta``.
+
+        :return: float
+        """
+        return self._beta
+
+    @beta.setter
+    def beta(self, val: float) -> None:
+        """
+        Set reactive power voltage exponent ``beta``.
+
+        :param val: Value to assign.
+        :return: None
+        """
+        self._beta = float(val)
 

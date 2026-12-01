@@ -7,8 +7,8 @@ import time
 import scipy
 import numpy as np
 from VeraGridEngine.Utils.Sparse.sparse_solve import get_sparse_type, get_linear_solver
-from VeraGridEngine.Utils.Sparse.csc2 import spsolve_csc
-from VeraGridEngine.Simulations.Derivatives.ac_jacobian import AC_jacobianVc, CSC
+from VeraGridEngine.Utils.Sparse.csc2 import CscTuple, csc_matvec_ff, spsolve_csc
+from VeraGridEngine.Simulations.Derivatives.ac_jacobian import AC_jacobianVc
 import VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions as cf
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
@@ -23,7 +23,7 @@ scipy.ALLOW_THREADS = True
 np.set_printoptions(precision=8, suppress=True, linewidth=320)
 
 
-def mu(Ybus: CscMat, J: CSC, incS: Vec, dV: CxVec, dx: Vec, block1_idx: IntVec, block2_idx: IntVec, block3_idx: IntVec):
+def mu(Ybus: CscMat, J: CscTuple, incS: Vec, dV: CxVec, dx: Vec, block1_idx: IntVec, block2_idx: IntVec, block3_idx: IntVec):
     """
     Calculate the Iwamoto acceleration parameter as described in:
     "A Load Flow Calculation Method for Ill-Conditioned Power Systems" by Iwamoto, S. and Tamura, Y."
@@ -42,11 +42,15 @@ def mu(Ybus: CscMat, J: CSC, incS: Vec, dV: CxVec, dx: Vec, block1_idx: IntVec, 
     # theoretically this is the second derivative matrix
     # since the Jacobian (J2) has been calculated with dV instead of V
 
-    J2 = AC_jacobianVc(Ybus, dV, block1_idx, block2_idx, block3_idx)
+    empty_idx = np.zeros(0, dtype=int)
+    empty_cx = np.zeros(0, dtype=np.complex128)
+    empty_fl = np.zeros(0, dtype=float)
+    J2 = AC_jacobianVc(Ybus, dV, block1_idx, block2_idx, block3_idx,
+                       empty_idx, empty_cx, empty_fl, empty_fl)
 
     a = incS
-    b = J.dot(dx)
-    c = 0.5 * dx * J2.dot(dx)
+    b = csc_matvec_ff(J, dx)
+    c = 0.5 * dx * csc_matvec_ff(J2, dx)
 
     g0 = -a.dot(b)
     g1 = b.dot(b) + 2 * a.dot(c)
@@ -112,7 +116,7 @@ def IwamotoNR(nc: NumericalCircuit,
     if n_block1 > 0:
 
         # evaluate F(x0)
-        Sbus = cf.compute_zip_power(S0, I0, Y0, Vm)
+        Sbus = cf.compute_zip_power(S0, I0, Y0, Vm) + nc.get_exponential_load_injections_pu(Vm)
         Scalc = cf.compute_power(Ybus, V)
         f = cf.compute_fx(Scalc, Sbus, blck1_idx, blck3_idx)
         norm_f = cf.compute_fx_error(f)
@@ -126,7 +130,9 @@ def IwamotoNR(nc: NumericalCircuit,
             iter_ += 1
 
             # evaluate Jacobian
-            J = AC_jacobianVc(Ybus, V, blck1_idx, blck2_idx, blck3_idx)
+            exp_bus_idx, exp_S_pu, exp_alpha, exp_beta = nc.get_exponential_load_arrays_pu()
+            J = AC_jacobianVc(Ybus, V, blck1_idx, blck2_idx, blck3_idx,
+                              exp_bus_idx, exp_S_pu, exp_alpha, exp_beta)
 
             # compute update step
             try:
@@ -147,13 +153,13 @@ def IwamotoNR(nc: NumericalCircuit,
                                                    It=np.zeros(nc.nbr, dtype=complex),
                                                    loading=np.zeros(nc.nbr, dtype=complex),
                                                    losses=np.zeros(nc.nbr, dtype=complex),
-                                                   Pfp_vsc=np.zeros(nc.nvsc, dtype=float),
-                                                   Pfn_vsc=np.zeros(nc.nvsc, dtype=float),
-                                                   St_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                                   If_vsc=np.zeros(nc.nvsc, dtype=float),
-                                                   It_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                                   losses_vsc=np.zeros(nc.nvsc, dtype=float),
-                                                   loading_vsc=np.zeros(nc.nvsc, dtype=float),
+                                                   Pfp_vsc=np.zeros(nc.nconv, dtype=float),
+                                                   Pfn_vsc=np.zeros(nc.nconv, dtype=float),
+                                                   St_vsc=np.zeros(nc.nconv, dtype=complex),
+                                                   If_vsc=np.zeros(nc.nconv, dtype=float),
+                                                   It_vsc=np.zeros(nc.nconv, dtype=complex),
+                                                   losses_vsc=np.zeros(nc.nconv, dtype=float),
+                                                   loading_vsc=np.zeros(nc.nconv, dtype=float),
                                                    Sf_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                                    St_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                                    losses_hvdc=np.zeros(nc.nhvdc, dtype=complex),
@@ -178,13 +184,13 @@ def IwamotoNR(nc: NumericalCircuit,
                                                It=np.zeros(nc.nbr, dtype=complex),
                                                loading=np.zeros(nc.nbr, dtype=complex),
                                                losses=np.zeros(nc.nbr, dtype=complex),
-                                               Pfp_vsc=np.zeros(nc.nvsc, dtype=float),
-                                               Pfn_vsc=np.zeros(nc.nvsc, dtype=float),
-                                               St_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                               If_vsc=np.zeros(nc.nvsc, dtype=float),
-                                               It_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                               losses_vsc=np.zeros(nc.nvsc, dtype=float),
-                                               loading_vsc=np.zeros(nc.nvsc, dtype=float),
+                                               Pfp_vsc=np.zeros(nc.nconv, dtype=float),
+                                               Pfn_vsc=np.zeros(nc.nconv, dtype=float),
+                                               St_vsc=np.zeros(nc.nconv, dtype=complex),
+                                               If_vsc=np.zeros(nc.nconv, dtype=float),
+                                               It_vsc=np.zeros(nc.nconv, dtype=complex),
+                                               losses_vsc=np.zeros(nc.nconv, dtype=float),
+                                               loading_vsc=np.zeros(nc.nconv, dtype=float),
                                                Sf_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                                St_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                                losses_hvdc=np.zeros(nc.nhvdc, dtype=complex),
@@ -218,7 +224,7 @@ def IwamotoNR(nc: NumericalCircuit,
             Va = np.angle(V)  # we wrapped around with a negative Vm
 
             # evaluate F(x)
-            Sbus = cf.compute_zip_power(S0, I0, Y0, Vm)
+            Sbus = cf.compute_zip_power(S0, I0, Y0, Vm) + nc.get_exponential_load_injections_pu(Vm)
             Scalc = cf.compute_power(Ybus, V)
             f = cf.compute_fx(Scalc, Sbus, blck1_idx, blck3_idx)
             norm_f = cf.compute_fx_error(f)
@@ -291,13 +297,13 @@ def IwamotoNR(nc: NumericalCircuit,
                                    It=It,
                                    loading=loading,
                                    losses=losses,
-                                   Pfp_vsc=np.zeros(nc.nvsc, dtype=float),
-                                   Pfn_vsc=np.zeros(nc.nvsc, dtype=float),
-                                   St_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                   If_vsc=np.zeros(nc.nvsc, dtype=float),
-                                   It_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                   losses_vsc=np.zeros(nc.nvsc, dtype=float),
-                                   loading_vsc=np.zeros(nc.nvsc, dtype=float),
+                                   Pfp_vsc=np.zeros(nc.nconv, dtype=float),
+                                   Pfn_vsc=np.zeros(nc.nconv, dtype=float),
+                                   St_vsc=np.zeros(nc.nconv, dtype=complex),
+                                   If_vsc=np.zeros(nc.nconv, dtype=float),
+                                   It_vsc=np.zeros(nc.nconv, dtype=complex),
+                                   losses_vsc=np.zeros(nc.nconv, dtype=float),
+                                   loading_vsc=np.zeros(nc.nconv, dtype=float),
                                    Sf_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                    St_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                    losses_hvdc=np.zeros(nc.nhvdc, dtype=complex),

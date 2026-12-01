@@ -1,4 +1,10 @@
 """Native PPC option provenance and internal/external angle-reference contracts."""
+
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_block
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
+
 import hashlib
 import json
 from pathlib import Path
@@ -6,11 +12,11 @@ from typing import Any
 
 import numpy as np
 import pytest
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
+
 from VeraGridEngine.IO.dgs.dgs_to_veragrid import dgs_to_circuit
 from VeraGridEngine.enumerations import DynamicSimulationMode
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_adapter_block_from_native_dgs import build_dgs_elmgenstat_block
-from trunk.power_factory_validation.dgs_contract_variants.compare_genstat_trajectories import (
+
+from tests.FileFormats.PowerFactory.dgs_genstat_trajectories import (
     compare, read_trace, run_veragrid)
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -76,7 +82,7 @@ def test_native_genstat_corrected_operating_point_and_reference_step(tmp_path: P
     :param tmp_path: Directory for the newly computed RMS traces.
     :return: None.
     """
-    corrected_native: Path = ROOT / 'trunk/power_factory_validation/dgs_contract_variants/genstat_static_matrix_20261110/native'
+    corrected_native: Path = ROOT / 'src/tests/data/grids/DGS/native_genstat_static_matrix_pf2024_20261110'
     manifest: dict[str, Any] = json.loads((corrected_native / 'trajectory_manifest.json').read_text())
     case: dict[str, Any] = next(row for row in manifest['cases']
                                 if row['label'] == 'ppc_mode0_source0_delay0_vq1')

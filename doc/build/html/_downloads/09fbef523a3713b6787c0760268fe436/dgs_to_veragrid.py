@@ -4,6 +4,15 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
+from VeraGridEngine.IO.dgs.devices.dgs_circuit import DgsCircuit
+from VeraGridEngine.IO.dgs.parser.dynamics.dyn_dgs_parser import DynDgsParser
+from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_model_partition import DgsModelPartition
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_complete_injection import build_complete_injection_template
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_shunt_admittance import DgsShuntTopology, get_elmshnt_step_admittance
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_shunt_controller import install_dgs_shunt_controllers
+
+
+
 import re
 import copy
 import numpy as np
@@ -31,21 +40,21 @@ from VeraGridEngine.enumerations import (
 
 import VeraGridEngine.Devices as dev
 
-from VeraGridEngine.IO.dgs.dyn_dgs_parser import DynDgsParser
+
 
 from VeraGridEngine.Devices.Branches.wire import Wire
 from VeraGridEngine.Devices.types import BRANCH_TYPES, INJECTION_DEVICE_TYPES
 from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType, WireInTower
 
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.IO.dgs.dgs_circuit import DgsCircuit
-from VeraGridEngine.IO.dgs.dgs_shunt_admittance import DgsShuntTopology, get_elmshnt_step_admittance
-from VeraGridEngine.IO.dgs.dgs_shunt_controller import install_dgs_shunt_controllers
 
-from VeraGridEngine.IO.dgs.dgs_complete_injection import build_complete_injection_template
-from VeraGridEngine.IO.dgs.dynamic_models.dgs_model_partition import DgsModelPartition
 
-from VeraGridEngine.IO.dgs.dgs_objects import *
+
+
+
+
+
+import VeraGridEngine.IO.dgs.devices as dgs_dev
 
 TDgsObject = TypeVar("TDgsObject")
 
@@ -71,10 +80,10 @@ _GLOBAL_PHASE_INDEX: Dict[str, int] = {
 }
 
 
-def _is_element_closed_by_cubicle_switches(
+def is_element_closed_by_cubicle_switches(
         element_id: str,
-        cubics_by_objid: Dict[str, List[StaCubic]],
-        switch_by_cubic_id: Dict[str, StaSwitch],
+        cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
+        switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch],
 ) -> bool:
     """
     Is element closed by cubicle switches.
@@ -84,12 +93,12 @@ def _is_element_closed_by_cubicle_switches(
     :param switch_by_cubic_id: switch_by_cubic_id parameter.
     :return: Function result.
     """
-    cbs = cubics_by_objid.get(_ref_id(element_id), [])
+    cbs = cubics_by_objid.get(ref_id(element_id), [])
     if not cbs:
         return True  # no cubicles found -> keep legacy behavior
     found_switch = False
     for cb in cbs:
-        cb_id = _ref_id(cb.ID)
+        cb_id = ref_id(cb.ID)
         if not cb_id:
             continue
         sw = switch_by_cubic_id.get(cb_id)
@@ -102,10 +111,10 @@ def _is_element_closed_by_cubicle_switches(
     return True if not found_switch else True
 
 
-def _apply_cubicle_switch_state(device: dev.DynamicDevice,
+def apply_cubicle_switch_state(device: dev.DynamicDevice,
                                 element_id: str,
-                                cubics_by_objid: Dict[str, List[StaCubic]],
-                                switch_by_cubic_id: Dict[str, StaSwitch] | None) -> None:
+                                cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
+                                switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch] | None) -> None:
     """
     Take an injection out of service when an open breaker sits in its cubicle, as for branches.
 
@@ -117,7 +126,7 @@ def _apply_cubicle_switch_state(device: dev.DynamicDevice,
     """
     if switch_by_cubic_id is None:
         pass
-    elif _is_element_closed_by_cubicle_switches(element_id=element_id,
+    elif is_element_closed_by_cubicle_switches(element_id=element_id,
                                                 cubics_by_objid=cubics_by_objid,
                                                 switch_by_cubic_id=switch_by_cubic_id):
         pass
@@ -125,10 +134,10 @@ def _apply_cubicle_switch_state(device: dev.DynamicDevice,
         device.active = False
 
 
-def _get_tr3_winding_closed_states(
+def get_tr3_winding_closed_states(
         tr3_id: str,
-        cubics_by_objid: Dict[str, List[StaCubic]],
-        switch_by_cubic_id: Dict[str, StaSwitch],
+        cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
+        switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch],
         bus_by_term_id: Dict[str, dev.Bus],
         bus_hv: dev.Bus,
         bus_mv: dev.Bus,
@@ -149,9 +158,9 @@ def _get_tr3_winding_closed_states(
     hv_closed = True
     mv_closed = True
     lv_closed = True
-    for cb in cubics_by_objid.get(_ref_id(tr3_id), []):
-        cb_id = _ref_id(cb.ID)
-        term_id = _ref_id(cb.fold_id)
+    for cb in cubics_by_objid.get(ref_id(tr3_id), []):
+        cb_id = ref_id(cb.ID)
+        term_id = ref_id(cb.fold_id)
         if not cb_id or not term_id:
             continue
         sw = switch_by_cubic_id.get(cb_id)
@@ -168,7 +177,7 @@ def _get_tr3_winding_closed_states(
     return hv_closed, mv_closed, lv_closed
 
 
-def _ref_id(x: str | None) -> str | None:
+def ref_id(x: str | None) -> str | None:
     """
     Ref id.
 
@@ -184,7 +193,7 @@ def _ref_id(x: str | None) -> str | None:
         return s
 
 
-def _get_cubic_phase_names(cubic: StaCubic) -> List[str]:
+def get_cubic_phase_names(cubic: dgs_dev.StaCubic) -> List[str]:
     """
     Parse the local phase names stored in ``StaCubic.cPhInfo``.
 
@@ -196,7 +205,7 @@ def _get_cubic_phase_names(cubic: StaCubic) -> List[str]:
     return _PHASE_NAME_PATTERN.findall((cubic.cPhInfo or "").upper())
 
 
-def _get_cubic_active_phase_indices(cubic: StaCubic) -> Set[int]:
+def _get_cubic_active_phase_indices(cubic: dgs_dev.StaCubic) -> Set[int]:
     """
     Return the local conductor indices that are connected in a cubicle.
 
@@ -206,10 +215,10 @@ def _get_cubic_active_phase_indices(cubic: StaCubic) -> Set[int]:
     :param cubic: PowerFactory cubicle.
     :return: Connected local conductor indices.
     """
-    return {_LOCAL_PHASE_INDEX[name] for name in _get_cubic_phase_names(cubic)}
+    return {_LOCAL_PHASE_INDEX[name] for name in get_cubic_phase_names(cubic)}
 
 
-def _get_cubic_phases(cubic: StaCubic, phase_map: PhaseMap) -> List[int]:
+def get_cubic_phases(cubic: dgs_dev.StaCubic, phase_map: PhaseMap) -> List[int]:
     """
     Return the resolved N/A/B/C phases used by a cubicle.
 
@@ -221,7 +230,7 @@ def _get_cubic_phases(cubic: StaCubic, phase_map: PhaseMap) -> List[int]:
     :param phase_map: Resolved terminal-conductor phase map.
     :return: Global phase indices (0=N, 1=A, 2=B, 3=C).
     """
-    terminal_id = _ref_id(cubic.fold_id)
+    terminal_id = ref_id(cubic.fold_id)
     if terminal_id is None:
         return []
 
@@ -247,8 +256,8 @@ def _get_cubic_phases(cubic: StaCubic, phase_map: PhaseMap) -> List[int]:
     return phases
 
 
-def _get_element_phases(element_id: str,
-                        cubics_by_objid: Dict[str, List[StaCubic]],
+def get_element_phases(element_id: str,
+                        cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                         phase_map: PhaseMap) -> List[int]:
     """
     Return all resolved phases connected to an element.
@@ -259,12 +268,12 @@ def _get_element_phases(element_id: str,
     :return: Sorted unique global phase indices.
     """
     phases: Set[int] = set()
-    for cubic in cubics_by_objid.get(_ref_id(element_id), []):
-        phases.update(_get_cubic_phases(cubic=cubic, phase_map=phase_map))
+    for cubic in cubics_by_objid.get(ref_id(element_id), []):
+        phases.update(get_cubic_phases(cubic=cubic, phase_map=phase_map))
     return sorted(phases)
 
 
-def _stacubic_obj_bus_sort_key(cubic: StaCubic) -> int:
+def stacubic_obj_bus_sort_key(cubic: dgs_dev.StaCubic) -> int:
     """
     Stacubic obj bus sort key.
 
@@ -274,7 +283,7 @@ def _stacubic_obj_bus_sort_key(cubic: StaCubic) -> int:
     return int(cubic.obj_bus)
 
 
-def _bus_vnom_sort_key(bus: dev.Bus) -> float:
+def bus_vnom_sort_key(bus: dev.Bus) -> float:
     """
     Bus vnom sort key.
 
@@ -284,7 +293,7 @@ def _bus_vnom_sort_key(bus: dev.Bus) -> float:
     return float(bus.Vnom)
 
 
-def _resolve_pointer_dict_value(key: str | None, mapping: Dict[str, TDgsObject]) -> TDgsObject | None:
+def resolve_pointer_dict_value(key: str | None, mapping: Dict[str, TDgsObject]) -> TDgsObject | None:
     """
     Resolve pointer dict value.
 
@@ -297,14 +306,14 @@ def _resolve_pointer_dict_value(key: str | None, mapping: Dict[str, TDgsObject])
     value = mapping.get(key, None)
     if value is not None:
         return value
-    normalized_key = _ref_id(key)
+    normalized_key = ref_id(key)
     if normalized_key is not None:
         return mapping.get(normalized_key, None)
     else:
         return None
 
 
-def _get_non_empty_name(name: str | None, default_value: str) -> str:
+def get_non_empty_name(name: str | None, default_value: str) -> str:
     """
     Get non empty name.
 
@@ -318,7 +327,7 @@ def _get_non_empty_name(name: str | None, default_value: str) -> str:
         return default_value
 
 
-def _get_parallel_device_count(count: int) -> int:
+def get_parallel_device_count(count: int) -> int:
     """
     Get parallel device count.
 
@@ -331,7 +340,7 @@ def _get_parallel_device_count(count: int) -> int:
         return 1
 
 
-def _get_parallel_device_name(base_name: str, parallel_index: int, parallel_count: int) -> str:
+def get_parallel_device_name(base_name: str, parallel_index: int, parallel_count: int) -> str:
     """
     Get parallel device name.
 
@@ -346,7 +355,7 @@ def _get_parallel_device_name(base_name: str, parallel_index: int, parallel_coun
         return f"{base_name} ({parallel_index + 1})"
 
 
-def _get_parallel_device_idtag(base_id: str | None, parallel_index: int, parallel_count: int) -> str | None:
+def get_parallel_device_idtag(base_id: str | None, parallel_index: int, parallel_count: int) -> str | None:
     """
     Get parallel device idtag.
 
@@ -364,7 +373,7 @@ def _get_parallel_device_idtag(base_id: str | None, parallel_index: int, paralle
             return f"{base_id}:{parallel_index + 1}"
 
 
-def _get_transformer_tap_changer_type(typtr2: TypTr2) -> TapChangerTypes:
+def get_transformer_tap_changer_type(typtr2: dgs_dev.TypTr2) -> TapChangerTypes:
     """
     Get transformer tap changer type.
 
@@ -419,7 +428,7 @@ def _get_safe_tap_value(value: float, fallback_value: float) -> float:
         return candidate
 
 
-def _sanitize_tap_window(
+def sanitize_tap_window(
         tap_value: float,
         tap_min_value: float,
         tap_max_value: float,
@@ -462,7 +471,7 @@ def _sanitize_tap_window(
     return safe_tap, safe_tap_min, safe_tap_max
 
 
-def _apply_branch_tap_state(
+def apply_branch_tap_state(
         branch: dev.Transformer2W,
         tap_value: float,
         tap_phase: float,
@@ -491,7 +500,7 @@ def _apply_branch_tap_state(
     branch.tap_phase_max = float(tap_phase_max)
 
 
-def _get_switch_impedance_in_pu(r_ohm: float, x_ohm: float, vnom_kv: float, sbase_mva: float) -> Tuple[float, float]:
+def get_switch_impedance_in_pu(r_ohm: float, x_ohm: float, vnom_kv: float, sbase_mva: float) -> Tuple[float, float]:
     """
     Get switch impedance in pu.
 
@@ -518,7 +527,7 @@ def _get_switch_impedance_in_pu(r_ohm: float, x_ohm: float, vnom_kv: float, sbas
     return r_pu, x_pu
 
 
-def _line_section_index_sort_key(section: ElmLnesec) -> float:
+def line_section_index_sort_key(section: dgs_dev.ElmLnesec) -> float:
     """
     Line section index sort key.
 
@@ -528,7 +537,7 @@ def _line_section_index_sort_key(section: ElmLnesec) -> float:
     return float(section.index)
 
 
-def _get_unique_name_mapping(lines: List[ElmLne], use_characteristic_name: bool) -> Dict[str, str]:
+def get_unique_name_mapping(lines: List[dgs_dev.ElmLne], use_characteristic_name: bool) -> Dict[str, str]:
     """
     Get unique name mapping.
 
@@ -546,7 +555,7 @@ def _get_unique_name_mapping(lines: List[ElmLne], use_characteristic_name: bool)
         if name == "":
             continue
         counts[name] = counts.get(name, 0) + 1
-        values[name] = _ref_id(line.ID) or line.ID
+        values[name] = ref_id(line.ID) or line.ID
 
     mapping: Dict[str, str] = dict()
     for name, count in counts.items():
@@ -557,7 +566,7 @@ def _get_unique_name_mapping(lines: List[ElmLne], use_characteristic_name: bool)
     return mapping
 
 
-def _resolve_line_section_owner_id(section: ElmLnesec,
+def resolve_line_section_owner_id(section: dgs_dev.ElmLnesec,
                                    line_ids: Set[str],
                                    folder_parent: Dict[str, str],
                                    line_id_by_loc_name: Dict[str, str],
@@ -572,7 +581,7 @@ def _resolve_line_section_owner_id(section: ElmLnesec,
     :param line_id_by_chr_name: line_id_by_chr_name parameter.
     :return: Function result.
     """
-    current = _ref_id(section.fold_id) or str(section.fold_id)
+    current = ref_id(section.fold_id) or str(section.fold_id)
     if current != "":
         for _ in range(25):
             if current in line_ids:
@@ -580,7 +589,7 @@ def _resolve_line_section_owner_id(section: ElmLnesec,
             parent_ptr = folder_parent.get(current, "")
             if parent_ptr == "":
                 break
-            current = _ref_id(parent_ptr) or parent_ptr
+            current = ref_id(parent_ptr) or parent_ptr
     else:
         pass
 
@@ -599,7 +608,7 @@ def _resolve_line_section_owner_id(section: ElmLnesec,
         return ""
 
 
-def get_terminal_ids(element_id: str, cubics_by_objid: Dict[str, List[StaCubic]]) -> List[str]:
+def get_terminal_ids(element_id: str, cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]]) -> List[str]:
     """
     Get terminal ids.
 
@@ -607,23 +616,23 @@ def get_terminal_ids(element_id: str, cubics_by_objid: Dict[str, List[StaCubic]]
     :param cubics_by_objid: cubics_by_objid parameter.
     :return: Function result.
     """
-    cbs: List[StaCubic] = list()
-    cbs_raw: List[StaCubic] = cubics_by_objid.get(_ref_id(element_id), list())
+    cbs: List[dgs_dev.StaCubic] = list()
+    cbs_raw: List[dgs_dev.StaCubic] = cubics_by_objid.get(ref_id(element_id), list())
     for cubic in cbs_raw:
-        fold_id = _ref_id(cubic.fold_id)
+        fold_id = ref_id(cubic.fold_id)
         if fold_id is not None and fold_id != "":
             cbs.append(cubic)
         else:
             pass
 
     if len(cbs) == 2:
-        cbs = sorted(cbs, key=_stacubic_obj_bus_sort_key)
+        cbs = sorted(cbs, key=stacubic_obj_bus_sort_key)
     else:
         pass
 
     terminal_ids: List[str] = list()
     for cubic in cbs:
-        fold_id = _ref_id(cubic.fold_id)
+        fold_id = ref_id(cubic.fold_id)
         if fold_id is not None and fold_id != "":
             terminal_ids.append(fold_id)
         else:
@@ -635,7 +644,7 @@ def get_terminal_ids(element_id: str, cubics_by_objid: Dict[str, List[StaCubic]]
 def get_branch_buses(elm_id: str,
                      stacubic_dict: Dict[str, List[int]],
                      buses: List[dev.Bus],
-                     cubics_by_objid: Dict[str, List[StaCubic]],
+                     cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                      bus_by_term_id: Dict[str, dev.Bus]) -> Tuple[dev.Bus, dev.Bus]:
     """
     Get branch buses.
@@ -653,7 +662,7 @@ def get_branch_buses(elm_id: str,
         return bus_by_term_id[term_ids[0]], bus_by_term_id[term_ids[1]]
 
     # Legacy fallback (index-based), kept for backward compatibility
-    elm_id_ref = _ref_id(elm_id)
+    elm_id_ref = ref_id(elm_id)
     bus_ids = stacubic_dict.get(elm_id_ref, None)
     if bus_ids is None:
         raise ValueError(f"No buses for the line {elm_id}")
@@ -670,7 +679,7 @@ def get_branch_buses(elm_id: str,
 def get_injection_bus(elm_id: str,
                       stacubic_dict: Dict[str, List[int]],
                       buses: List[dev.Bus],
-                      cubics_by_objid: Dict[str, List[StaCubic]],
+                      cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                       bus_by_term_id: Dict[str, dev.Bus]) -> dev.Bus:
     """
     Get injection bus.
@@ -688,7 +697,7 @@ def get_injection_bus(elm_id: str,
         return bus_by_term_id[term_ids[0]]
 
     # Legacy fallback (index-based), kept for backward compatibility
-    elm_id_ref = _ref_id(elm_id)
+    elm_id_ref = ref_id(elm_id)
     bus_ids = stacubic_dict.get(elm_id_ref, None)
     if bus_ids is None or len(bus_ids) == 0:
         raise ValueError(f"No buses for the element {elm_id}")
@@ -699,7 +708,7 @@ def get_injection_bus(elm_id: str,
     return buses[bus_ids[0]]
 
 
-def convert_dgs_to_bus(elmterm: ElmTerm,
+def convert_dgs_to_bus(elmterm: dgs_dev.ElmTerm,
                        pos_by_objid: Dict[str, Tuple[float, float]]) -> dev.Bus:
     """
     Convert dgs to bus.
@@ -708,7 +717,7 @@ def convert_dgs_to_bus(elmterm: ElmTerm,
     :param pos_by_objid: pos_by_objid parameter.
     :return: Function result.
     """
-    tid = _ref_id(elmterm.ID)
+    tid = ref_id(elmterm.ID)
     x, y = pos_by_objid.get(tid, (0.0, 0.0))
     # Preserve a solved DGS snapshot as a numerical seed while keeping the
     # configured voltage target independent from optional measured results.
@@ -761,7 +770,7 @@ def convert_dgs_to_bus(elmterm: ElmTerm,
     return bus
 
 
-def convert_dgs_to_sequence_line(typlne: TypLne) -> dev.SequenceLineType:
+def convert_dgs_to_sequence_line(typlne: dgs_dev.TypLne) -> dev.SequenceLineType:
     """
     Convert dgs to sequence line.
 
@@ -793,8 +802,8 @@ def convert_dgs_to_sequence_line(typlne: TypLne) -> dev.SequenceLineType:
 
 
 def _get_dgs_line_installation_type(
-        typlne: TypLne,
-) -> PowerFactoryLineInstallationType:
+        typlne: dgs_dev.TypLne,
+) -> dgs_dev.PowerFactoryLineInstallationType:
     """Resolve cable or overhead evidence without guessing a source default.
 
     Older PowerFactory DGS files declare ``aohl_`` as ``cab`` or ``ohl``.
@@ -807,8 +816,8 @@ def _get_dgs_line_installation_type(
     """
     legacy_declared: bool = typlne.aohl_declared
     legacy_valid: bool = not legacy_declared
-    legacy_type: PowerFactoryLineInstallationType = (
-        PowerFactoryLineInstallationType.Unknown
+    legacy_type: dgs_dev.PowerFactoryLineInstallationType = (
+        dgs_dev.PowerFactoryLineInstallationType.Unknown
     )
     if legacy_declared:
         if typlne.aohl_ is None:
@@ -816,11 +825,11 @@ def _get_dgs_line_installation_type(
         else:
             legacy_code: str = str(typlne.aohl_).strip().lower()
             if legacy_code == 'cab':
-                legacy_type = PowerFactoryLineInstallationType.Cable
+                legacy_type = dgs_dev.PowerFactoryLineInstallationType.Cable
                 legacy_valid = True
             else:
                 if legacy_code == 'ohl':
-                    legacy_type = PowerFactoryLineInstallationType.Overhead
+                    legacy_type = dgs_dev.PowerFactoryLineInstallationType.Overhead
                     legacy_valid = True
                 else:
                     legacy_valid = False
@@ -829,8 +838,8 @@ def _get_dgs_line_installation_type(
 
     current_declared: bool = typlne.cohl_declared
     current_valid: bool = not current_declared
-    current_type: PowerFactoryLineInstallationType = (
-        PowerFactoryLineInstallationType.Unknown
+    current_type: dgs_dev.PowerFactoryLineInstallationType = (
+        dgs_dev.PowerFactoryLineInstallationType.Unknown
     )
     if current_declared:
         if typlne.cohl_ is None:
@@ -838,11 +847,11 @@ def _get_dgs_line_installation_type(
         else:
             current_code: int = int(typlne.cohl_)
             if current_code == 0:
-                current_type = PowerFactoryLineInstallationType.Cable
+                current_type = dgs_dev.PowerFactoryLineInstallationType.Cable
                 current_valid = True
             else:
                 if current_code == 1:
-                    current_type = PowerFactoryLineInstallationType.Overhead
+                    current_type = dgs_dev.PowerFactoryLineInstallationType.Overhead
                     current_valid = True
                 else:
                     current_valid = False
@@ -853,13 +862,13 @@ def _get_dgs_line_installation_type(
     # happens to look usable. Silently ignoring it could hide an edited file.
     has_invalid_declaration: bool = not legacy_valid or not current_valid
     if has_invalid_declaration:
-        result = PowerFactoryLineInstallationType.Unknown
+        result = dgs_dev.PowerFactoryLineInstallationType.Unknown
     else:
         if legacy_declared and current_declared:
             if legacy_type == current_type:
                 result = legacy_type
             else:
-                result = PowerFactoryLineInstallationType.Conflict
+                result = dgs_dev.PowerFactoryLineInstallationType.Conflict
         else:
             if legacy_declared:
                 result = legacy_type
@@ -867,11 +876,11 @@ def _get_dgs_line_installation_type(
                 if current_declared:
                     result = current_type
                 else:
-                    result = PowerFactoryLineInstallationType.Unknown
+                    result = dgs_dev.PowerFactoryLineInstallationType.Unknown
     return result
 
 
-def convert_dgs_to_dc_cable_type(typlne: TypLne,
+def convert_dgs_to_dc_cable_type(typlne: dgs_dev.TypLne,
                                  logger: Logger) -> dev.UndergroundLineType | None:
     """
     Convert one physically complete PowerFactory DC cable declaration.
@@ -886,7 +895,7 @@ def convert_dgs_to_dc_cable_type(typlne: TypLne,
     :param logger: Import logger receiving the resistive-fallback warning.
     :return: Physical DC cable type, or ``None`` when evidence is incomplete.
     """
-    installation_type: PowerFactoryLineInstallationType = (
+    installation_type: dgs_dev.PowerFactoryLineInstallationType = (
         _get_dgs_line_installation_type(typlne=typlne)
     )
     is_dc_system_type: bool = int(typlne.systp) == 1
@@ -905,10 +914,10 @@ def convert_dgs_to_dc_cable_type(typlne: TypLne,
     else:
         pass
 
-    if installation_type == PowerFactoryLineInstallationType.Cable:
+    if installation_type == dgs_dev.PowerFactoryLineInstallationType.Cable:
         pass
     else:
-        if installation_type == PowerFactoryLineInstallationType.Overhead:
+        if installation_type == dgs_dev.PowerFactoryLineInstallationType.Overhead:
             logger.add_info(
                 msg='DC line type is explicitly overhead; keeping resistive DcLine without a cable template',
                 device=typlne.loc_name,
@@ -916,7 +925,7 @@ def convert_dgs_to_dc_cable_type(typlne: TypLne,
                 device_property='aohl_/cohl_',
             )
         else:
-            if installation_type == PowerFactoryLineInstallationType.Conflict:
+            if installation_type == dgs_dev.PowerFactoryLineInstallationType.Conflict:
                 logger.add_warning(
                     msg='DGS line installation fields disagree; not creating Cable System',
                     device=typlne.loc_name,
@@ -1055,7 +1064,7 @@ def convert_dgs_to_dc_cable_type(typlne: TypLne,
         return None
 
 
-def _get_dc_resistance_pu(source_type: TypLne,
+def _get_dc_resistance_pu(source_type: dgs_dev.TypLne,
                           length: float,
                           line_voltage: float,
                           base_mva: float) -> float | None:
@@ -1091,8 +1100,8 @@ def _get_dc_resistance_pu(source_type: TypLne,
 
 
 def _get_dc_sections_resistance_pu(
-        sections: List[ElmLnesec],
-        source_line_type_dict: Dict[str, TypLne],
+        sections: List[dgs_dev.ElmLnesec],
+        source_line_type_dict: Dict[str, dgs_dev.TypLne],
         line_voltage: float,
         base_mva: float,
 ) -> float | None:
@@ -1107,9 +1116,9 @@ def _get_dc_sections_resistance_pu(
     """
     total_resistance_pu: float = 0.0
     complete_resistance: bool = True
-    section: ElmLnesec
+    section: dgs_dev.ElmLnesec
     for section in sections:
-        source_type: TypLne | None = _resolve_pointer_dict_value(
+        source_type: dgs_dev.TypLne | None = resolve_pointer_dict_value(
             key=section.typ_id,
             mapping=source_line_type_dict,
         )
@@ -1168,14 +1177,14 @@ def _bundle_offsets(n_sub: int, spacing_m: float) -> List[Tuple[float, float]]:
     return offsets
 
 
-def convert_dgs_to_wire(typcon: TypCon) -> Wire:
+def convert_dgs_to_wire(typcon: dgs_dev.TypCon) -> Wire:
     """
     Convert dgs to wire.
 
     :param typcon: typcon parameter.
     :return: Function result.
     """
-    tid = _ref_id(typcon.ID)
+    tid = ref_id(typcon.ID)
     if typcon.loc_name is not None and str(typcon.loc_name).strip() != "":
         name = typcon.loc_name
     else:
@@ -1224,8 +1233,8 @@ def _convert_gearth_us_per_cm_to_resistivity_ohm_m(gearth_us_per_cm: float) -> f
 
 
 def convert_dgs_to_overhead_line_type_geometrical_parameters(
-        typtow: TypTow,
-        typcon_by_id: Dict[str, TypCon],
+        typtow: dgs_dev.TypTow,
+        typcon_by_id: Dict[str, dgs_dev.TypCon],
         wire_by_id: Dict[str, Wire],
         default_frequency_hz: float,
         phase_order: List[int] | None = None,
@@ -1241,7 +1250,7 @@ def convert_dgs_to_overhead_line_type_geometrical_parameters(
     :return: Function result.
     """
 
-    tid = _ref_id(typtow.ID)
+    tid = ref_id(typtow.ID)
     if typtow.loc_name is not None and str(typtow.loc_name).strip() != "":
         name = typtow.loc_name
     else:
@@ -1263,7 +1272,7 @@ def convert_dgs_to_overhead_line_type_geometrical_parameters(
     v_candidates: List[float] = list()
     for ptr in typtow.pcond_c:
         if ptr is not None:
-            cid = _ref_id(ptr)
+            cid = ref_id(ptr)
             if cid is not None:
                 tc = typcon_by_id.get(cid, None)
                 if tc is not None:
@@ -1271,7 +1280,7 @@ def convert_dgs_to_overhead_line_type_geometrical_parameters(
 
     for ptr in typtow.pcond_e:
         if ptr is not None:
-            cid = _ref_id(ptr)
+            cid = ref_id(ptr)
             if cid is not None:
                 tc = typcon_by_id.get(cid, None)
                 if tc is not None:
@@ -1294,7 +1303,7 @@ def convert_dgs_to_overhead_line_type_geometrical_parameters(
     # Earth wires (phase 0)
     for ew_idx, ptr in enumerate(typtow.pcond_e):
         if ptr is not None:
-            cid = _ref_id(ptr)
+            cid = ref_id(ptr)
             if cid is not None:
                 wire = wire_by_id.get(cid, None)
                 tc = typcon_by_id.get(cid, None)
@@ -1338,7 +1347,7 @@ def convert_dgs_to_overhead_line_type_geometrical_parameters(
 
         if ptr is not None:
 
-            cid = _ref_id(ptr)
+            cid = ref_id(ptr)
             if cid is not None:
                 wire = wire_by_id.get(cid, None)
                 tc = typcon_by_id.get(cid, None)
@@ -1376,8 +1385,8 @@ def convert_dgs_to_overhead_line_type_geometrical_parameters(
 
 
 def convert_dgs_to_overhead_line_type_electrical_parameters(
-        typtow: TypTow,
-        typcon_by_id: Dict[str, TypCon],
+        typtow: dgs_dev.TypTow,
+        typcon_by_id: Dict[str, dgs_dev.TypCon],
         wire_by_id: Dict[str, Wire],
         default_frequency_hz: float,
 ) -> dev.SequenceLineType:
@@ -1391,7 +1400,7 @@ def convert_dgs_to_overhead_line_type_electrical_parameters(
     :return: Function result.
     """
 
-    tid = _ref_id(typtow.ID)
+    tid = ref_id(typtow.ID)
     if typtow.loc_name is not None and str(typtow.loc_name).strip() != "":
         name = typtow.loc_name
     else:
@@ -1409,7 +1418,7 @@ def convert_dgs_to_overhead_line_type_electrical_parameters(
     v_candidates: List[float] = list()
     for ptr in typtow.pcond_c:
         if ptr is not None:
-            cid = _ref_id(ptr)
+            cid = ref_id(ptr)
             if cid is not None:
                 tc = typcon_by_id.get(cid, None)
                 if tc is not None:
@@ -1417,7 +1426,7 @@ def convert_dgs_to_overhead_line_type_electrical_parameters(
 
     for ptr in typtow.pcond_e:
         if ptr is not None:
-            cid = _ref_id(ptr)
+            cid = ref_id(ptr)
             if cid is not None:
                 tc = typcon_by_id.get(cid, None)
                 if tc is not None:
@@ -1475,7 +1484,7 @@ def _convert_pf_tr2_connection(code: str) -> WindingType | None:
         return None
 
 
-def get_tap_dependent_impedance_factors(typtr2: TypTr2, total_positions: int) -> Tuple[np.ndarray, np.ndarray]:
+def get_tap_dependent_impedance_factors(typtr2: dgs_dev.TypTr2, total_positions: int) -> Tuple[np.ndarray, np.ndarray]:
     """
     Get the resistance and reactance multipliers of every tap position of a two-winding transformer type.
 
@@ -1518,7 +1527,7 @@ def get_tap_dependent_impedance_factors(typtr2: TypTr2, total_positions: int) ->
     return correction_real, correction_imag
 
 
-def convert_dgs_to_transformer_type(typtr2: TypTr2) -> dev.TransformerType:
+def convert_dgs_to_transformer_type(typtr2: dgs_dev.TypTr2) -> dev.TransformerType:
     """
     Convert dgs to transformer type.
 
@@ -1538,7 +1547,7 @@ def convert_dgs_to_transformer_type(typtr2: TypTr2) -> dev.TransformerType:
                               neutral_position=max(0, int(typtr2.nntap0) - int(typtr2.ntpmn)),
                               dV=float(typtr2.dutap) / 100.0,
                               asymmetry_angle=float(typtr2.phitr),
-                              tc_type=_get_transformer_tap_changer_type(typtr2=typtr2),
+                              tc_type=get_transformer_tap_changer_type(typtr2=typtr2),
                               name=typtr2.loc_name)
 
     conn_hv = _convert_pf_tr2_connection(typtr2.tr2cn_h)
@@ -1633,7 +1642,7 @@ def _order_hv_mv_lv(bus_a: dev.Bus, bus_b: dev.Bus, bus_c: dev.Bus, logger: Logg
     buses.append(bus_a)
     buses.append(bus_b)
     buses.append(bus_c)
-    buses_sorted: List[dev.Bus] = sorted(buses, key=_bus_vnom_sort_key, reverse=True)
+    buses_sorted: List[dev.Bus] = sorted(buses, key=bus_vnom_sort_key, reverse=True)
 
     v0 = float(buses_sorted[0].Vnom)
     v1 = float(buses_sorted[1].Vnom)
@@ -1821,7 +1830,7 @@ def _apply_tr3_winding_tap_data(
         tap_min = 1.0 + (int(minimum_position) - int(neutral_position)) * step
         tap_max = 1.0 + (int(maximum_position) - int(neutral_position)) * step
 
-        tap, tap_min, tap_max = _sanitize_tap_window(
+        tap, tap_min, tap_max = sanitize_tap_window(
             tap_value=tap,
             tap_min_value=tap_min,
             tap_max_value=tap_max,
@@ -1830,7 +1839,7 @@ def _apply_tr3_winding_tap_data(
             fallback_tap_max_value=fallback_tap_max,
         )
 
-        _apply_branch_tap_state(
+        apply_branch_tap_state(
             branch=winding,
             tap_value=tap,
             tap_phase=0.0,
@@ -1840,7 +1849,7 @@ def _apply_tr3_winding_tap_data(
             tap_phase_max=0.0,
         )
     else:
-        tap_value, tap_min_value, tap_max_value = _sanitize_tap_window(
+        tap_value, tap_min_value, tap_max_value = sanitize_tap_window(
             tap_value=fallback_tap,
             tap_min_value=fallback_tap_min,
             tap_max_value=fallback_tap_max,
@@ -1849,7 +1858,7 @@ def _apply_tr3_winding_tap_data(
             fallback_tap_max_value=fallback_tap_max,
         )
 
-        _apply_branch_tap_state(
+        apply_branch_tap_state(
             branch=winding,
             tap_value=tap_value,
             tap_phase=winding.tap_changer.get_tap_phase(),
@@ -2176,7 +2185,7 @@ def _apply_tr4_winding_tap_data(
                 tap_min: float = 1.0 + (minimum_position - neutral_position) * step
                 tap_max: float = 1.0 + (maximum_position - neutral_position) * step
 
-                tap, tap_min, tap_max = _sanitize_tap_window(
+                tap, tap_min, tap_max = sanitize_tap_window(
                     tap_value=tap,
                     tap_min_value=tap_min,
                     tap_max_value=tap_max,
@@ -2185,7 +2194,7 @@ def _apply_tr4_winding_tap_data(
                     fallback_tap_max_value=fallback_tap_max,
                 )
 
-                _apply_branch_tap_state(
+                apply_branch_tap_state(
                     branch=winding,
                     tap_value=tap,
                     tap_phase=0.0,
@@ -2199,7 +2208,7 @@ def _apply_tr4_winding_tap_data(
                 tap_min_value: float
                 tap_max_value: float
 
-                tap_value, tap_min_value, tap_max_value = _sanitize_tap_window(
+                tap_value, tap_min_value, tap_max_value = sanitize_tap_window(
                     tap_value=fallback_tap,
                     tap_min_value=fallback_tap_min,
                     tap_max_value=fallback_tap_max,
@@ -2208,7 +2217,7 @@ def _apply_tr4_winding_tap_data(
                     fallback_tap_max_value=fallback_tap_max,
                 )
 
-                _apply_branch_tap_state(
+                apply_branch_tap_state(
                     branch=winding,
                     tap_value=tap_value,
                     tap_phase=winding.tap_changer.get_tap_phase(),
@@ -2219,17 +2228,17 @@ def _apply_tr4_winding_tap_data(
                 )
 
 
-def convert_dgs_to_transformer(tr2: ElmTr2,
+def convert_dgs_to_transformer(tr2: dgs_dev.ElmTr2,
                                buses: List[dev.Bus],
                                stacubic_dict: Dict[str, List[int]],
                                templates_dict: Dict[str, dev.TransformerType],
-                               typtr2_dict: Dict[str, TypTr2],
+                               typtr2_dict: Dict[str, dgs_dev.TypTr2],
                                freq: float,
                                baseMVA: float,
                                logger: Logger,
-                               cubics_by_objid: Dict[str, List[StaCubic]],
+                               cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                                bus_by_term_id: Dict[str, dev.Bus],
-                               switch_by_cubic_id: Dict[str, StaSwitch],
+                               switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch],
                                phase_map: PhaseMap,
                                parallel_index: int = 0,
                                parallel_count: int = 1) -> dev.Transformer2W:
@@ -2254,13 +2263,13 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
     """
     template = templates_dict.get(tr2.typ_id, None)
     if template is None:
-        template = templates_dict.get(_ref_id(tr2.typ_id), None)
+        template = templates_dict.get(ref_id(tr2.typ_id), None)
 
     if template is None:
         raise ValueError(f"No template for the transformer {tr2.ID}")
 
     # Resolve the raw TypTr2 (needed to parse tap settings: step/min/max/neutral)
-    typtr2_raw = _resolve_pointer_dict_value(key=tr2.typ_id, mapping=typtr2_dict)
+    typtr2_raw = resolve_pointer_dict_value(key=tr2.typ_id, mapping=typtr2_dict)
     if typtr2_raw is None:
         raise ValueError(f"No raw TypTr2 data for the transformer {tr2.ID}")
     else:
@@ -2270,7 +2279,7 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
     term_ids = get_terminal_ids(element_id=tr2.ID, cubics_by_objid=cubics_by_objid)
     if len(term_ids) != 2:
         # Fall back to legacy check only if terminal mapping is not available
-        bus_ids = stacubic_dict.get(_ref_id(tr2.ID), None)
+        bus_ids = stacubic_dict.get(ref_id(tr2.ID), None)
         if bus_ids is None:
             raise ValueError(f"No buses for the transformer {tr2.ID}")
 
@@ -2283,7 +2292,7 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
                                         cubics_by_objid=cubics_by_objid,
                                         bus_by_term_id=bus_by_term_id)
 
-    cbs = cubics_by_objid.get(_ref_id(tr2.ID), [])
+    cbs = cubics_by_objid.get(ref_id(tr2.ID), [])
     has_dgs_from_to = (len(cbs) == 2) and ({int(cb.obj_bus) for cb in cbs} == {0, 1})
 
     if has_dgs_from_to:
@@ -2291,15 +2300,15 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
     else:
         bus_vg_from, bus_vg_to = _order_hv_lv(bus_a=bus_from, bus_b=bus_to, logger=logger, tr_name=tr2.loc_name)
 
-    transformer_name = _get_non_empty_name(tr2.loc_name, f"Transformer_{_ref_id(tr2.ID)}")
-    transformer_name = _get_parallel_device_name(transformer_name, parallel_index, parallel_count)
-    transformer_idtag = _get_parallel_device_idtag(_ref_id(tr2.ID), parallel_index, parallel_count)
+    transformer_name = get_non_empty_name(tr2.loc_name, f"Transformer_{ref_id(tr2.ID)}")
+    transformer_name = get_parallel_device_name(transformer_name, parallel_index, parallel_count)
+    transformer_idtag = get_parallel_device_idtag(ref_id(tr2.ID), parallel_index, parallel_count)
 
     trafo = dev.Transformer2W(bus_from=bus_vg_from,
                               bus_to=bus_vg_to,
                               name=transformer_name,
                               idtag=transformer_idtag,
-                              active=not tr2.outserv and _is_element_closed_by_cubicle_switches(element_id=tr2.ID,
+                              active=not tr2.outserv and is_element_closed_by_cubicle_switches(element_id=tr2.ID,
                                                                                                 cubics_by_objid=cubics_by_objid,
                                                                                                 switch_by_cubic_id=switch_by_cubic_id), )
 
@@ -2372,9 +2381,9 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
             else:
                 trafo.conn_f = WindingType.Delta
 
-    cubicles = cubics_by_objid.get(_ref_id(tr2.ID), [])
-    cubicles = sorted(cubicles, key=_stacubic_obj_bus_sort_key)
-    phases = _get_element_phases(
+    cubicles = cubics_by_objid.get(ref_id(tr2.ID), [])
+    cubicles = sorted(cubicles, key=stacubic_obj_bus_sort_key)
+    phases = get_element_phases(
         element_id=tr2.ID,
         cubics_by_objid=cubics_by_objid,
         phase_map=phase_map,
@@ -2385,7 +2394,7 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
     if len(phases) == 0 and len(cubicles) > 0:
         phases = sorted({
             _GLOBAL_PHASE_INDEX[name]
-            for name in _get_cubic_phase_names(cubicles[0])
+            for name in get_cubic_phase_names(cubicles[0])
             if name in _GLOBAL_PHASE_INDEX
         })
 
@@ -2426,7 +2435,7 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
         fallback_tap_min: float = trafo.tap_changer.get_tap_module_min()
         fallback_tap_max: float = trafo.tap_changer.get_tap_module_max()
 
-        tc_type = _get_transformer_tap_changer_type(typtr2=typtr2_raw)
+        tc_type = get_transformer_tap_changer_type(typtr2=typtr2_raw)
         if tc_type == TapChangerTypes.VoltageRegulation:
             # A voltage tap has phitr 0 or 180 degrees, and 180 inverts its sign.
             step: float = float(typtr2_raw.dutap) / 100.0 * math.cos(math.radians(float(typtr2_raw.phitr)))
@@ -2483,7 +2492,7 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
                 logger.add_warning(msg="DGS tap table rejected, moving this tap follows the generic law",
                                    device=trafo.name, value=str(position_modules.min()))
 
-            tap, tap_min, tap_max = _sanitize_tap_window(
+            tap, tap_min, tap_max = sanitize_tap_window(
                 tap_value=tap,
                 tap_min_value=tap_min,
                 tap_max_value=tap_max,
@@ -2492,7 +2501,7 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
                 fallback_tap_max_value=fallback_tap_max,
             )
 
-            _apply_branch_tap_state(
+            apply_branch_tap_state(
                 branch=trafo,
                 tap_value=tap,
                 tap_phase=0.0,
@@ -2502,7 +2511,7 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
                 tap_phase_max=0.0,
             )
         else:
-            tap_value, tap_min_value, tap_max_value = _sanitize_tap_window(
+            tap_value, tap_min_value, tap_max_value = sanitize_tap_window(
                 tap_value=fallback_tap,
                 tap_min_value=fallback_tap_min,
                 tap_max_value=fallback_tap_max,
@@ -2511,7 +2520,7 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
                 fallback_tap_max_value=fallback_tap_max,
             )
 
-            _apply_branch_tap_state(
+            apply_branch_tap_state(
                 branch=trafo,
                 tap_value=tap_value,
                 tap_phase=trafo.tap_changer.get_tap_phase(),
@@ -2556,7 +2565,7 @@ def convert_dgs_to_transformer(tr2: ElmTr2,
     return trafo
 
 
-def _tr3_zero_sequence_impedance(uk0: float, ur0: float, rated_power: float,
+def tr3_zero_sequence_impedance(uk0: float, ur0: float, rated_power: float,
                                  base_mva: float) -> complex:
     """Convert a PF pairwise zero-sequence test to the system base.
 
@@ -2572,15 +2581,15 @@ def _tr3_zero_sequence_impedance(uk0: float, ur0: float, rated_power: float,
         return complex(ur0, np.sqrt(uk0 * uk0 - ur0 * ur0)) * base_mva / (100.0 * rated_power)
 
 
-def convert_dgs_to_transformer3w(tr3: ElmTr3,
+def convert_dgs_to_transformer3w(tr3: dgs_dev.ElmTr3,
                                  buses: List[dev.Bus],
                                  stacubic_dict: Dict[str, List[int]],
-                                 templates_dict: Dict[str, TypTr3],
+                                 templates_dict: Dict[str, dgs_dev.TypTr3],
                                  baseMVA: float,
                                  logger: Logger,
-                                 cubics_by_objid: Dict[str, List[StaCubic]],
+                                 cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                                  bus_by_term_id: Dict[str, dev.Bus],
-                                 switch_by_cubic_id: Dict[str, StaSwitch],
+                                 switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch],
                                  parallel_index: int = 0,
                                  parallel_count: int = 1) -> dev.Transformer3W:
     """
@@ -2599,7 +2608,7 @@ def convert_dgs_to_transformer3w(tr3: ElmTr3,
     :param parallel_count: parallel_count parameter.
     :return: Function result.
     """
-    template = _resolve_pointer_dict_value(key=tr3.typ_id, mapping=templates_dict)
+    template = resolve_pointer_dict_value(key=tr3.typ_id, mapping=templates_dict)
     if template is None:
         raise ValueError(f"No TypTr3 data for transformer {tr3.ID}")
     else:
@@ -2612,7 +2621,7 @@ def convert_dgs_to_transformer3w(tr3: ElmTr3,
         bus_b = bus_by_term_id[term_ids[1]]
         bus_c = bus_by_term_id[term_ids[2]]
     else:
-        bus_ids = stacubic_dict[_ref_id(tr3.ID)]
+        bus_ids = stacubic_dict[ref_id(tr3.ID)]
         bus_a = buses[bus_ids[0]]
         bus_b = buses[bus_ids[1]]
         bus_c = buses[bus_ids[2]]
@@ -2627,9 +2636,9 @@ def convert_dgs_to_transformer3w(tr3: ElmTr3,
     x = (float(bus_hv.x) + float(bus_mv.x) + float(bus_lv.x)) / 3.0
     y = (float(bus_hv.y) + float(bus_mv.y) + float(bus_lv.y)) / 3.0
 
-    transformer_name = _get_non_empty_name(tr3.loc_name, f"Transformer3W_{_ref_id(tr3.ID)}")
-    transformer_name = _get_parallel_device_name(transformer_name, parallel_index, parallel_count)
-    transformer_idtag = _get_parallel_device_idtag(_ref_id(tr3.ID), parallel_index, parallel_count)
+    transformer_name = get_non_empty_name(tr3.loc_name, f"Transformer3W_{ref_id(tr3.ID)}")
+    transformer_name = get_parallel_device_name(transformer_name, parallel_index, parallel_count)
+    transformer_idtag = get_parallel_device_idtag(ref_id(tr3.ID), parallel_index, parallel_count)
 
     trafo3w = dev.Transformer3W(name=transformer_name,
                                 idtag=transformer_idtag,
@@ -2660,11 +2669,11 @@ def convert_dgs_to_transformer3w(tr3: ElmTr3,
 
     # Reuse the validated pairwise-to-star conversion, retaining independent Z0.
     trafo3w.fill_zero_sequence(
-        z12=_tr3_zero_sequence_impedance(template.uk0hm, template.ur0hm,
+        z12=tr3_zero_sequence_impedance(template.uk0hm, template.ur0hm,
                                          min(template.strn3_h, template.strn3_m), baseMVA),
-        z23=_tr3_zero_sequence_impedance(template.uk0ml, template.ur0ml,
+        z23=tr3_zero_sequence_impedance(template.uk0ml, template.ur0ml,
                                          min(template.strn3_m, template.strn3_l), baseMVA),
-        z31=_tr3_zero_sequence_impedance(template.uk0hl, template.ur0hl,
+        z31=tr3_zero_sequence_impedance(template.uk0hl, template.ur0hl,
                                          min(template.strn3_l, template.strn3_h), baseMVA))
 
     _apply_tr3_winding_tap_data(
@@ -2711,7 +2720,7 @@ def convert_dgs_to_transformer3w(tr3: ElmTr3,
         pf_vector_group_angle=float(template.nt3ag_l)
     )
 
-    hv_closed, mv_closed, lv_closed = _get_tr3_winding_closed_states(
+    hv_closed, mv_closed, lv_closed = get_tr3_winding_closed_states(
         tr3_id=tr3.ID,
         cubics_by_objid=cubics_by_objid,
         switch_by_cubic_id=switch_by_cubic_id,
@@ -2727,15 +2736,15 @@ def convert_dgs_to_transformer3w(tr3: ElmTr3,
     return trafo3w
 
 
-def convert_dgs_to_transformer4w(tr4: ElmTr4,
+def convert_dgs_to_transformer4w(tr4: dgs_dev.ElmTr4,
                                  buses: List[dev.Bus],
                                  stacubic_dict: Dict[str, List[int]],
-                                 templates_dict: Dict[str, TypTr4],
+                                 templates_dict: Dict[str, dgs_dev.TypTr4],
                                  baseMVA: float,
                                  logger: Logger,
-                                 cubics_by_objid: Dict[str, List[StaCubic]],
+                                 cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                                  bus_by_term_id: Dict[str, dev.Bus],
-                                 switch_by_cubic_id: Dict[str, StaSwitch],
+                                 switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch],
                                  parallel_index: int = 0,
                                  parallel_count: int = 1) -> dev.TransformerNW:
     """
@@ -2754,7 +2763,7 @@ def convert_dgs_to_transformer4w(tr4: ElmTr4,
     :param parallel_count: parallel_count parameter.
     :return: Function result.
     """
-    template = _resolve_pointer_dict_value(key=tr4.typ_id, mapping=templates_dict)
+    template = resolve_pointer_dict_value(key=tr4.typ_id, mapping=templates_dict)
     if template is None:
         raise ValueError(f"No TypTr4 data for transformer {tr4.ID}")
     else:
@@ -2768,7 +2777,7 @@ def convert_dgs_to_transformer4w(tr4: ElmTr4,
         bus_c = bus_by_term_id[term_ids[2]]
         bus_d = bus_by_term_id[term_ids[3]]
     else:
-        bus_ids = stacubic_dict[_ref_id(tr4.ID)]
+        bus_ids = stacubic_dict[ref_id(tr4.ID)]
         bus_a = buses[bus_ids[0]]
         bus_b = buses[bus_ids[1]]
         bus_c = buses[bus_ids[2]]
@@ -2776,28 +2785,28 @@ def convert_dgs_to_transformer4w(tr4: ElmTr4,
 
     # bus_hv, bus_lv1, bus_lv2, bus_lv3, ordered_original_indices = _order_tr4(bus_a=bus_a, bus_b=bus_b, bus_c=bus_c, bus_d=bus_d, logger=logger, tr_name=tr4.loc_name)
 
-    cubic_by_id: Dict[str, StaCubic] = dict()
-    for cubic in cubics_by_objid.get(_ref_id(tr4.ID), list()):
-        cubic_id: str | None = _ref_id(cubic.ID)
+    cubic_by_id: Dict[str, dgs_dev.StaCubic] = dict()
+    for cubic in cubics_by_objid.get(ref_id(tr4.ID), list()):
+        cubic_id: str | None = ref_id(cubic.ID)
         if cubic_id is not None and cubic_id != "":
             cubic_by_id[cubic_id] = cubic
         else:
             pass
 
-    cubic_hv: StaCubic | None = _resolve_pointer_dict_value(key=tr4.bush0, mapping=cubic_by_id)
-    cubic_lv1: StaCubic | None = _resolve_pointer_dict_value(key=tr4.busl1, mapping=cubic_by_id)
-    cubic_lv2: StaCubic | None = _resolve_pointer_dict_value(key=tr4.busl2, mapping=cubic_by_id)
-    cubic_lv3: StaCubic | None = _resolve_pointer_dict_value(key=tr4.busl3, mapping=cubic_by_id)
+    cubic_hv: dgs_dev.StaCubic | None = resolve_pointer_dict_value(key=tr4.bush0, mapping=cubic_by_id)
+    cubic_lv1: dgs_dev.StaCubic | None = resolve_pointer_dict_value(key=tr4.busl1, mapping=cubic_by_id)
+    cubic_lv2: dgs_dev.StaCubic | None = resolve_pointer_dict_value(key=tr4.busl2, mapping=cubic_by_id)
+    cubic_lv3: dgs_dev.StaCubic | None = resolve_pointer_dict_value(key=tr4.busl3, mapping=cubic_by_id)
 
     if cubic_hv is None or cubic_lv1 is None or cubic_lv2 is None or cubic_lv3 is None:
         raise ValueError(f"Missing one or more ElmTr4 side cubicles for transformer {tr4.ID}")
     else:
         pass
 
-    term_hv: str | None = _ref_id(cubic_hv.fold_id)
-    term_lv1: str | None = _ref_id(cubic_lv1.fold_id)
-    term_lv2: str | None = _ref_id(cubic_lv2.fold_id)
-    term_lv3: str | None = _ref_id(cubic_lv3.fold_id)
+    term_hv: str | None = ref_id(cubic_hv.fold_id)
+    term_lv1: str | None = ref_id(cubic_lv1.fold_id)
+    term_lv2: str | None = ref_id(cubic_lv2.fold_id)
+    term_lv3: str | None = ref_id(cubic_lv3.fold_id)
 
     if term_hv is None or term_lv1 is None or term_lv2 is None or term_lv3 is None:
         raise ValueError(f"Missing one or more ElmTr4 side terminals for transformer {tr4.ID}")
@@ -2813,13 +2822,13 @@ def convert_dgs_to_transformer4w(tr4: ElmTr4,
     x = (float(bus_hv.x) + float(bus_lv1.x) + float(bus_lv2.x) + float(bus_lv3.x)) / 4.0
     y = (float(bus_hv.y) + float(bus_lv1.y) + float(bus_lv2.y) + float(bus_lv3.y)) / 4.0
 
-    transformer_name = _get_non_empty_name(tr4.loc_name, f"Transformer4W_{_ref_id(tr4.ID)}")
-    transformer_name = _get_parallel_device_name(transformer_name, parallel_index, parallel_count)
-    transformer_idtag = _get_parallel_device_idtag(_ref_id(tr4.ID), parallel_index, parallel_count)
+    transformer_name = get_non_empty_name(tr4.loc_name, f"Transformer4W_{ref_id(tr4.ID)}")
+    transformer_name = get_parallel_device_name(transformer_name, parallel_index, parallel_count)
+    transformer_idtag = get_parallel_device_idtag(ref_id(tr4.ID), parallel_index, parallel_count)
 
     trafo4w = dev.TransformerNW(
         idtag=transformer_idtag,
-        code=_ref_id(tr4.ID) or "",
+        code=ref_id(tr4.ID) or "",
         name=transformer_name,
         bus0=None,
         winding_count=4,
@@ -2942,27 +2951,27 @@ def convert_dgs_to_transformer4w(tr4: ElmTr4,
     return trafo4w
 
 
-def build_switch_by_cubic_id(staswitchs: List[StaSwitch]) -> Dict[str, StaSwitch]:
+def build_switch_by_cubic_id(staswitchs: List[dgs_dev.StaSwitch]) -> Dict[str, dgs_dev.StaSwitch]:
     """
     Build switch by cubic id.
 
     :param staswitchs: staswitchs parameter.
     :return: Function result.
     """
-    d: Dict[str, StaSwitch] = dict()
+    d: Dict[str, dgs_dev.StaSwitch] = dict()
     for sw in staswitchs:
-        cubic_id: str | None = _ref_id(sw.fold_id)
+        cubic_id: str | None = ref_id(sw.fold_id)
         if cubic_id is None or cubic_id == "":
             continue
         d[cubic_id] = sw
     return d
 
 
-def convert_dgs_to_switches_from_elmcoup(elmcoups: List[ElmCoup],
-                                         cubics_by_objid: Dict[str, List[StaCubic]],
+def convert_dgs_to_switches_from_elmcoup(elmcoups: List[dgs_dev.ElmCoup],
+                                         cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                                          bus_by_term_id: Dict[str, dev.Bus],
-                                         switch_by_cubic_id: Dict[str, StaSwitch],
-                                         typ_switch_by_id: Dict[str, TypSwitch],
+                                         switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch],
+                                         typ_switch_by_id: Dict[str, dgs_dev.TypSwitch],
                                          sbase_mva: float,
                                          logger: Logger) -> List[dev.Switch]:
     """
@@ -2980,7 +2989,7 @@ def convert_dgs_to_switches_from_elmcoup(elmcoups: List[ElmCoup],
     switches: List[dev.Switch] = list()
 
     for coup in elmcoups:
-        coup_id: str | None = _ref_id(coup.ID)
+        coup_id: str | None = ref_id(coup.ID)
         if coup_id is None or coup_id == "":
             continue
 
@@ -3020,13 +3029,13 @@ def convert_dgs_to_switches_from_elmcoup(elmcoups: List[ElmCoup],
 
         # Validation using StaSwitch on each cubicle
         # (StaSwitch.on_off may represent a cubicle-end representation, not the physical device state)
-        cubics: List[StaCubic] = cubics_by_objid.get(coup_id, list())
+        cubics: List[dgs_dev.StaCubic] = cubics_by_objid.get(coup_id, list())
         for cb in cubics:
-            cb_id: str | None = _ref_id(cb.ID)
+            cb_id: str | None = ref_id(cb.ID)
             if cb_id is None or cb_id == "":
                 continue
 
-            stasw: StaSwitch | None = switch_by_cubic_id.get(cb_id, None)
+            stasw: dgs_dev.StaSwitch | None = switch_by_cubic_id.get(cb_id, None)
             if stasw is None:
                 continue
 
@@ -3041,7 +3050,7 @@ def convert_dgs_to_switches_from_elmcoup(elmcoups: List[ElmCoup],
                 )
 
         graphic_type: SwitchGraphicType = _convert_pf_switch_graphic_type(iuse=0, ausage=coup.aUsage)
-        typ_switch = _resolve_pointer_dict_value(key=coup.typ_id, mapping=typ_switch_by_id)
+        typ_switch = resolve_pointer_dict_value(key=coup.typ_id, mapping=typ_switch_by_id)
         rated_current = 0.0
         switch_r = 1e-20
         switch_x = 1e-20
@@ -3049,7 +3058,7 @@ def convert_dgs_to_switches_from_elmcoup(elmcoups: List[ElmCoup],
         if typ_switch is not None:
             rated_current = max(float(typ_switch.InomA), float(typ_switch.InomB))
             bus_vnom = max(float(bus_from.Vnom), float(bus_to.Vnom))
-            switch_r, switch_x = _get_switch_impedance_in_pu(
+            switch_r, switch_x = get_switch_impedance_in_pu(
                 r_ohm=float(typ_switch.Ron),
                 x_ohm=float(typ_switch.Xon),
                 vnom_kv=bus_vnom,
@@ -3117,11 +3126,11 @@ def _convert_pf_switch_graphic_type(iuse: int, ausage: str) -> SwitchGraphicType
     return SwitchGraphicType.CircuitBreaker
 
 
-def convert_dgs_to_switch(stasw: StaSwitch,
+def convert_dgs_to_switch(stasw: dgs_dev.StaSwitch,
                           buses: List[dev.Bus],
                           stacubic_dict: Dict[str, List[int]],
                           logger: Logger,
-                          cubics_by_objid: Dict[str, List[StaCubic]],
+                          cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                           bus_by_term_id: Dict[str, dev.Bus]) -> dev.Switch | None:
     """
     Convert dgs to switch.
@@ -3204,21 +3213,21 @@ def _get_dgs_distributed_pi_sequence(
 
 
 def convert_dgs_to_line(
-        lne: ElmLne,
+        lne: dgs_dev.ElmLne,
         buses: List[dev.Bus],
         stacubic_dict: Dict[str, List[int]],
         sequence_templates_dict: Dict[str, dev.SequenceLineType],
         dc_cable_type_dict: Dict[str, dev.UndergroundLineType],
-        source_line_type_dict: Dict[str, TypLne],
+        source_line_type_dict: Dict[str, dgs_dev.TypLne],
         overhead_line_type_dict: Dict[str, dev.OverheadLineType],
         underground_line_type_dict: Dict[str, dev.UndergroundLineType],
         line_type_by_line_id: Dict[str, str],
-        line_sections_by_line_id: Dict[str, List[ElmLnesec]],
+        line_sections_by_line_id: Dict[str, List[dgs_dev.ElmLnesec]],
         tower_template_by_line_id: Dict[str, dev.OverheadLineType],
         freq: float,
         baseMVA: float,
         logger: Logger,
-        cubics_by_objid: Dict[str, List[StaCubic]],
+        cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
         bus_by_term_id: Dict[str, dev.Bus],
         phase_map: PhaseMap,
         parallel_index: int = 0,
@@ -3253,7 +3262,7 @@ def convert_dgs_to_line(
     # ------------------------------------------------------------
     term_ids = get_terminal_ids(element_id=lne.ID, cubics_by_objid=cubics_by_objid)
     if len(term_ids) != 2:
-        ref = _ref_id(lne.ID)
+        ref = ref_id(lne.ID)
         if ref is not None:
             bus_ids = stacubic_dict.get(ref, None)
             if bus_ids is None:
@@ -3271,11 +3280,11 @@ def convert_dgs_to_line(
         bus_by_term_id=bus_by_term_id
     )
 
-    line_name = _get_non_empty_name(lne.loc_name, f"Line_{_ref_id(lne.ID)}")
-    line_name = _get_parallel_device_name(line_name, parallel_index, parallel_count)
-    line_idtag = _get_parallel_device_idtag(_ref_id(lne.ID), parallel_index, parallel_count)
+    line_name = get_non_empty_name(lne.loc_name, f"Line_{ref_id(lne.ID)}")
+    line_name = get_parallel_device_name(line_name, parallel_index, parallel_count)
+    line_idtag = get_parallel_device_idtag(ref_id(lne.ID), parallel_index, parallel_count)
 
-    line_key = _ref_id(lne.ID)
+    line_key = ref_id(lne.ID)
     if line_key is None or line_key == "":
         line_key = str(lne.ID)
     else:
@@ -3284,7 +3293,7 @@ def convert_dgs_to_line(
     line_length: float = float(lne.dline)
     if len(owned_sections) > 0:
         sections_length: float = 0.0
-        section: ElmLnesec
+        section: dgs_dev.ElmLnesec
         for section in owned_sections:
             sections_length += float(section.dline)
         if sections_length > 0.0:
@@ -3308,7 +3317,7 @@ def convert_dgs_to_line(
         # Try raw line ID and normalized pointer ID
         typ_id = line_type_by_line_id.get(lne.ID, None)
         if typ_id is None or typ_id == "":
-            lid = _ref_id(lne.ID)
+            lid = ref_id(lne.ID)
             if lid is not None and lid != "":
                 typ_id = line_type_by_line_id.get(lid, None)
 
@@ -3324,15 +3333,15 @@ def convert_dgs_to_line(
         )
         cable_type: dev.UndergroundLineType | None = None
         if len(owned_sections) > 0:
-            first_section: ElmLnesec = owned_sections[0]
-            first_type: dev.UndergroundLineType | None = _resolve_pointer_dict_value(
+            first_section: dgs_dev.ElmLnesec = owned_sections[0]
+            first_type: dev.UndergroundLineType | None = resolve_pointer_dict_value(
                 key=first_section.typ_id,
                 mapping=dc_cable_type_dict,
             )
             same_type: bool = first_type is not None
-            section: ElmLnesec
+            section: dgs_dev.ElmLnesec
             for section in owned_sections:
-                section_type: dev.UndergroundLineType | None = _resolve_pointer_dict_value(
+                section_type: dev.UndergroundLineType | None = resolve_pointer_dict_value(
                     key=section.typ_id,
                     mapping=dc_cable_type_dict,
                 )
@@ -3348,7 +3357,7 @@ def convert_dgs_to_line(
                 # instead of fabricating an equivalent catalogue asset.
                 cable_type = None
         else:
-            cable_type = _resolve_pointer_dict_value(
+            cable_type = resolve_pointer_dict_value(
                 key=typ_id,
                 mapping=dc_cable_type_dict,
             )
@@ -3370,7 +3379,7 @@ def convert_dgs_to_line(
                     base_mva=baseMVA,
                 )
             else:
-                source_type: TypLne | None = _resolve_pointer_dict_value(
+                source_type: dgs_dev.TypLne | None = resolve_pointer_dict_value(
                     key=typ_id,
                     mapping=source_line_type_dict,
                 )
@@ -3411,7 +3420,7 @@ def convert_dgs_to_line(
     if typ_id is None or typ_id == "":
         tower_template = tower_template_by_line_id.get(lne.ID, None)
         if tower_template is None:
-            lid = _ref_id(lne.ID)
+            lid = ref_id(lne.ID)
             if lid is not None and lid != "":
                 tower_template = tower_template_by_line_id.get(lid, None)
 
@@ -3424,25 +3433,25 @@ def convert_dgs_to_line(
 
     ohl_template = overhead_line_type_dict.get(lne.ID, None)
     if ohl_template is None:
-        line_id = _ref_id(lne.ID)
+        line_id = ref_id(lne.ID)
         if line_id is not None:
             ohl_template = overhead_line_type_dict.get(line_id, None)
 
     if ohl_template is None and typ_id is not None and typ_id != "":
-        underground_template = _resolve_pointer_dict_value(
+        underground_template = resolve_pointer_dict_value(
             key=typ_id,
             mapping=underground_line_type_dict,
         )
         seq_template = sequence_templates_dict.get(typ_id, None)
         if seq_template is None:
-            tid = _ref_id(typ_id)
+            tid = ref_id(typ_id)
             if tid is not None and tid != "":
                 seq_template = sequence_templates_dict.get(tid, None)
 
         if seq_template is None:
             ohl_template = overhead_line_type_dict.get(typ_id, None)
             if ohl_template is None:
-                tid = _ref_id(typ_id)
+                tid = ref_id(typ_id)
                 if tid is not None and tid != "":
                     ohl_template = overhead_line_type_dict.get(tid, None)
     elif ohl_template is None:
@@ -3462,10 +3471,10 @@ def convert_dgs_to_line(
         section_templates_complete: bool = True
         bus_vnom = line.get_max_bus_nominal_voltage()
 
-        ordered_sections = sorted(owned_sections, key=_line_section_index_sort_key)
+        ordered_sections = sorted(owned_sections, key=line_section_index_sort_key)
         for section in ordered_sections:
-            seq_section_template = _resolve_pointer_dict_value(key=section.typ_id, mapping=sequence_templates_dict)
-            ohl_section_template = _resolve_pointer_dict_value(key=section.typ_id, mapping=overhead_line_type_dict)
+            seq_section_template = resolve_pointer_dict_value(key=section.typ_id, mapping=sequence_templates_dict)
+            ohl_section_template = resolve_pointer_dict_value(key=section.typ_id, mapping=overhead_line_type_dict)
 
             if seq_section_template is not None:
                 section_template_found = True
@@ -3610,7 +3619,7 @@ def convert_dgs_to_line(
     else:
         raise ValueError(f"{line.name}: unsupported native distributed-line selector")
 
-    phases = _get_element_phases(
+    phases = get_element_phases(
         element_id=lne.ID,
         cubics_by_objid=cubics_by_objid,
         phase_map=phase_map,
@@ -3645,11 +3654,11 @@ def convert_dgs_to_line(
 
 
 def convert_dgs_common_impedance_to_series_reactance(
-        element: ElmZpu,
+        element: dgs_dev.ElmZpu,
         buses: List[dev.Bus],
         bus_by_terminal_id: Dict[str, dev.Bus],
         stacubic_dict: Dict[str, List[int]],
-        cubics_by_obj_id: Dict[str, List[StaCubic]],
+        cubics_by_obj_id: Dict[str, List[dgs_dev.StaCubic]],
         logger: Logger,
         Sbase_vg: float
 ) -> dev.SeriesReactance:
@@ -3689,7 +3698,7 @@ def convert_dgs_common_impedance_to_series_reactance(
         bus_from=bus_from,
         bus_to=bus_to,
         name=name,
-        idtag=_ref_id(element.ID),
+        idtag=ref_id(element.ID),
         active=not element.outserv,
         r=r1,
         x=x1,
@@ -3719,11 +3728,11 @@ def convert_dgs_common_impedance_to_series_reactance(
 
 
 def convert_dgs_series_capacitor_to_reactance(
-        element: ElmScap,
+        element: dgs_dev.ElmScap,
         buses: List[dev.Bus],
         bus_by_terminal_id: Dict[str, dev.Bus],
         stacubic_dict: Dict[str, List[int]],
-        cubics_by_obj_id: Dict[str, List[StaCubic]],
+        cubics_by_obj_id: Dict[str, List[dgs_dev.StaCubic]],
         logger: Logger,
         sbase_mva: float = 100.0
 ) -> dev.SeriesReactance | dev.Switch:
@@ -3779,7 +3788,7 @@ def convert_dgs_series_capacitor_to_reactance(
             pass
         return dev.Switch(
             bus_from=bus_from, bus_to=bus_to, name=name,
-            idtag=_ref_id(element.ID), code=element.for_name,
+            idtag=ref_id(element.ID), code=element.for_name,
             active=False, normal_open=True, r=0.0, x=0.0,
             rated_current=element.Curn,
             rate=element.ucn * element.Curn,
@@ -3802,7 +3811,7 @@ def convert_dgs_series_capacitor_to_reactance(
         bus_from=bus_from,
         bus_to=bus_to,
         name=name,
-        idtag=_ref_id(element.ID),
+        idtag=ref_id(element.ID),
         active=not element.outserv,
         r=0.0,
         x=x,
@@ -3813,12 +3822,12 @@ def convert_dgs_series_capacitor_to_reactance(
 
 
 def convert_dgs_to_series_reactance(
-        element: ElmSind,
+        element: dgs_dev.ElmSind,
         buses: List[dev.Bus],
         bus_by_terminal_id: Dict[str, dev.Bus],
         stacubic_dict: Dict[str, List[int]],
-        cubics_by_obj_id: Dict[str, List[StaCubic]],
-        typsind_dict: Dict[str, TypSind],
+        cubics_by_obj_id: Dict[str, List[dgs_dev.StaCubic]],
+        typsind_dict: Dict[str, dgs_dev.TypSind],
         logger: Logger,
         sbase_mva: float = 100.0
 ) -> dev.SeriesReactance | dev.DcLine:
@@ -3864,7 +3873,7 @@ def convert_dgs_to_series_reactance(
             # actuator completion resolves the omitted valve-side terminals.
             return dev.SeriesReactance(
                 bus_from=bus_from, bus_to=bus_to, name=name,
-                idtag=_ref_id(element.ID), code=element.for_name,
+                idtag=ref_id(element.ID), code=element.for_name,
                 active=not bool(element.outserv),
                 r=element.Rin * sbase_mva / (element.ucn * element.ucn),
                 x=0.0, rate=element.Sn,
@@ -3878,7 +3887,7 @@ def convert_dgs_to_series_reactance(
             resistance_pu: float = element.rrea * sbase_mva / (bus_from.Vnom * bus_from.Vnom)
             return dev.DcLine(
                 bus_from=bus_from, bus_to=bus_to, name=name,
-                idtag=_ref_id(element.ID), code=element.for_name,
+                idtag=ref_id(element.ID), code=element.for_name,
                 active=not bool(element.outserv), r=resistance_pu,
                 rate=element.Sn,
             )
@@ -3899,11 +3908,11 @@ def convert_dgs_to_series_reactance(
     # --- ElmSind: series reactor / series reactance
 
     # Prefer the type/template if present (PowerFactory "Type" pattern)
-    typ_id: str | None = _ref_id(element.typ_id)
+    typ_id: str | None = ref_id(element.typ_id)
     if typ_id == "":
         typ_id = None
 
-    src: ElmSind | TypSind = element
+    src: dgs_dev.ElmSind | dgs_dev.TypSind = element
     if typ_id is not None and typ_id in typsind_dict:
         src = typsind_dict[typ_id]
 
@@ -3940,7 +3949,7 @@ def convert_dgs_to_series_reactance(
         bus_from=bus_from,
         bus_to=bus_to,
         name=name,
-        idtag=_ref_id(element.ID),
+        idtag=ref_id(element.ID),
         active=not element.outserv,
         r=r_pu,
         x=x_pu,
@@ -3980,7 +3989,7 @@ def _get_scale_factor(scale0: float, logger: Logger, name: str) -> float:
     return s
 
 
-def _extract_load_pq(elmlod: ElmLod, logger: Logger) -> Tuple[float, float, float, float, float, float, float, float]:
+def _extract_load_pq(elmlod: dgs_dev.ElmLod, logger: Logger) -> Tuple[float, float, float, float, float, float, float, float]:
     """
     Extract load pq.
 
@@ -3988,7 +3997,7 @@ def _extract_load_pq(elmlod: ElmLod, logger: Logger) -> Tuple[float, float, floa
     :param logger: logger parameter.
     :return: Function result.
     """
-    name = elmlod.loc_name or _ref_id(elmlod.ID) or "Load"
+    name = elmlod.loc_name or ref_id(elmlod.ID) or "Load"
 
     phase_technology = (elmlod.phtech or "").strip().upper()
     single_phase = phase_technology.startswith("1PH")
@@ -4076,9 +4085,9 @@ def _extract_load_pq(elmlod: ElmLod, logger: Logger) -> Tuple[float, float, floa
     return p, pa, pb, pc, q, qa, qb, qc
 
 
-def _map_load_pq_to_global_phases(
-        elmlod: ElmLod,
-        cubics_by_objid: Dict[str, List[StaCubic]],
+def map_load_pq_to_global_phases(
+        elmlod: dgs_dev.ElmLod,
+        cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
         phase_map: PhaseMap,
         local_p: Tuple[float, float, float],
         local_q: Tuple[float, float, float],
@@ -4099,14 +4108,14 @@ def _map_load_pq_to_global_phases(
     :param logger: VeraGrid logger.
     :return: Active and reactive power in VeraGrid P1/P2/P3 order.
     """
-    cubics = cubics_by_objid.get(_ref_id(elmlod.ID), [])
+    cubics = cubics_by_objid.get(ref_id(elmlod.ID), [])
     if len(cubics) == 0:
         return local_p + local_q
 
     phase_technology = (elmlod.phtech or "").strip().upper()
     phases = [
         phase
-        for phase in _get_cubic_phases(cubic=cubics[0], phase_map=phase_map)
+        for phase in get_cubic_phases(cubic=cubics[0], phase_map=phase_map)
         if phase != 0
     ]
 
@@ -4146,11 +4155,11 @@ def _map_load_pq_to_global_phases(
     return (*global_p, *global_q)
 
 
-def convert_dgs_ward_equivalent_to_load(elmvac: ElmVac,
+def convert_dgs_ward_equivalent_to_load(elmvac: dgs_dev.ElmVac,
                                         stacubic_dict: Dict[str, List[int]],
                                         buses: List[dev.Bus],
                                         logger: Logger,
-                                        cubics_by_objid: Dict[str, List[StaCubic]],
+                                        cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                                         bus_by_term_id: Dict[str, dev.Bus]) -> Tuple[dev.Bus, dev.Load]:
     """
     Convert dgs ward equivalent to load.
@@ -4178,7 +4187,7 @@ def convert_dgs_ward_equivalent_to_load(elmvac: ElmVac,
 
     load = dev.Load(
         name=name,
-        idtag=_ref_id(elmvac.ID),
+        idtag=ref_id(elmvac.ID),
         P=constant_p,
         Q=constant_q,
         G=constant_g,
@@ -4189,15 +4198,15 @@ def convert_dgs_ward_equivalent_to_load(elmvac: ElmVac,
     return bus, load
 
 
-def convert_dgs_to_load(elmlod: ElmLod,
+def convert_dgs_to_load(elmlod: dgs_dev.ElmLod,
                         stacubic_dict: Dict[str, List[int]],
                         buses: List[dev.Bus],
                         logger: Logger,
-                        cubics_by_objid: Dict[str, List[StaCubic]],
+                        cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                         bus_by_term_id: Dict[str, dev.Bus],
                         phase_map: PhaseMap,
-                        comldf: ComLdf | None,
-                        typlod: TypLod | None) -> Tuple[dev.Bus, dev.Load]:
+                        comldf: dgs_dev.ComLdf | None,
+                        typlod: dgs_dev.TypLod | None) -> Tuple[dev.Bus, dev.Load]:
     """
     Convert dgs to load.
 
@@ -4222,7 +4231,7 @@ def convert_dgs_to_load(elmlod: ElmLod,
         elmlod=elmlod,
         logger=logger,
     )
-    pa_mw, pb_mw, pc_mw, qa_mvar, qb_mvar, qc_mvar = _map_load_pq_to_global_phases(
+    pa_mw, pb_mw, pc_mw, qa_mvar, qb_mvar, qc_mvar = map_load_pq_to_global_phases(
         elmlod=elmlod,
         cubics_by_objid=cubics_by_objid,
         phase_map=phase_map,
@@ -4251,7 +4260,7 @@ def convert_dgs_to_load(elmlod: ElmLod,
     if use_voltage_dependency and is_constant_current:
 
         load = dev.Load(
-            name=elmlod.loc_name or f"Load_{_ref_id(elmlod.ID)}",
+            name=elmlod.loc_name or f"Load_{ref_id(elmlod.ID)}",
             Ir=p_mw,
             Ir1=pa_mw,
             Ir2=pb_mw,
@@ -4267,7 +4276,7 @@ def convert_dgs_to_load(elmlod: ElmLod,
     elif use_voltage_dependency and is_constant_impedance:
 
         load = dev.Load(
-            name=elmlod.loc_name or f"Load_{_ref_id(elmlod.ID)}",
+            name=elmlod.loc_name or f"Load_{ref_id(elmlod.ID)}",
             G=p_mw,
             G1=pa_mw,
             G2=pb_mw,
@@ -4282,7 +4291,7 @@ def convert_dgs_to_load(elmlod: ElmLod,
     else:
 
         load = dev.Load(
-            name=elmlod.loc_name or f"Load_{_ref_id(elmlod.ID)}",
+            name=elmlod.loc_name or f"Load_{ref_id(elmlod.ID)}",
             P=p_mw,
             P1=pa_mw,
             P2=pb_mw,
@@ -4315,11 +4324,11 @@ def convert_dgs_to_load(elmlod: ElmLod,
         load.conn = ShuntConnectionType.GroundedStar
 
     # Events reference the native FID, not the display name or a generated UUID.
-    load.idtag = _ref_id(elmlod.ID)
+    load.idtag = ref_id(elmlod.ID)
     return bus, load
 
 
-def _set_generator_load_flow_sequences(gen: dev.Generator | dev.StaticGenerator, source: ElmGenstat,
+def _set_generator_load_flow_sequences(gen: dev.Generator | dev.StaticGenerator, source: dgs_dev.ElmGenstat,
                                        Sbase: float, logger: Logger) -> None:
     """Import the physical connection and available load-flow sequence impedances.
 
@@ -4328,15 +4337,15 @@ def _set_generator_load_flow_sequences(gen: dev.Generator | dev.StaticGenerator,
     :param Sbase: Circuit power base in MVA.
     :param logger: Import diagnostics; missing values must not become short circuits.
     """
-    if source.phtech not in (PowerFactoryGeneratorTechnology.ThreePhase,
-                             PowerFactoryGeneratorTechnology.ThreePhaseEarth):
+    if source.phtech not in (dgs_dev.PowerFactoryGeneratorTechnology.ThreePhase,
+                             dgs_dev.PowerFactoryGeneratorTechnology.ThreePhaseEarth):
         logger.add_warning('Generator sequence response not imported: missing or unsupported phase technology.',
                            device=gen.name)
         return
     else:
-        technology: PowerFactoryGeneratorTechnology = PowerFactoryGeneratorTechnology(source.phtech)
+        technology: dgs_dev.PowerFactoryGeneratorTechnology = dgs_dev.PowerFactoryGeneratorTechnology(source.phtech)
     # Reuse the injection connection, which also governs manually created generators.
-    if technology == PowerFactoryGeneratorTechnology.ThreePhase:
+    if technology == dgs_dev.PowerFactoryGeneratorTechnology.ThreePhase:
         gen.conn = ShuntConnectionType.FloatingStar
     elif source.nneutral == 0:
         gen.conn = ShuntConnectionType.GroundedStar
@@ -4361,7 +4370,7 @@ def _set_generator_load_flow_sequences(gen: dev.Generator | dev.StaticGenerator,
             gen.R0, gen.X0 = z0.real, z0.imag
         else:
             logger.add_warning('Generator Z0 not imported: impedance must be finite and nonzero.', device=gen.name)
-    elif technology == PowerFactoryGeneratorTechnology.ThreePhaseEarth:
+    elif technology == dgs_dev.PowerFactoryGeneratorTechnology.ThreePhaseEarth:
         logger.add_warning('Generator Z0 response omitted: export both r0 and x0.', device=gen.name)
     else:
         pass
@@ -4375,11 +4384,11 @@ def _set_generator_load_flow_sequences(gen: dev.Generator | dev.StaticGenerator,
         logger.add_warning('Generator Z2 response omitted: export both r2 and x2.', device=gen.name)
 
 
-def convert_dgs_staticgen_to_gen(elmgenstat: ElmGenstat,
+def convert_dgs_staticgen_to_gen(elmgenstat: dgs_dev.ElmGenstat,
                                  stacubic_dict: Dict[str, List[int]],
                                  buses: List[dev.Bus],
                                  logger: Logger,
-                                 cubics_by_objid: Dict[str, List[StaCubic]],
+                                 cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                                  bus_by_term_id: Dict[str, dev.Bus],
                                  parallel_index: int = 0,
                                  parallel_count: int = 1,
@@ -4408,9 +4417,9 @@ def convert_dgs_staticgen_to_gen(elmgenstat: ElmGenstat,
     if int(elmgenstat.ip_ctrl) == 1:
         bus.set_is_slack_at(t=None, val=True, scn_idx=0)
 
-    generator_name = _get_non_empty_name(elmgenstat.loc_name, f"{_ref_id(elmgenstat.ID)}")
-    generator_name = _get_parallel_device_name(generator_name, parallel_index, parallel_count)
-    generator_idtag = _get_parallel_device_idtag(_ref_id(elmgenstat.ID), parallel_index, parallel_count)
+    generator_name = get_non_empty_name(elmgenstat.loc_name, f"{ref_id(elmgenstat.ID)}")
+    generator_name = get_parallel_device_name(generator_name, parallel_index, parallel_count)
+    generator_idtag = get_parallel_device_idtag(ref_id(elmgenstat.ID), parallel_index, parallel_count)
 
     gen = dev.Generator(
         name=generator_name,
@@ -4426,11 +4435,11 @@ def convert_dgs_staticgen_to_gen(elmgenstat: ElmGenstat,
     return bus, gen
 
 
-def convert_dgs_staticgen_to_battery(elmgenstat: ElmGenstat,
+def convert_dgs_staticgen_to_battery(elmgenstat: dgs_dev.ElmGenstat,
                                      stacubic_dict: Dict[str, List[int]],
                                      buses: List[dev.Bus],
                                      logger: Logger,
-                                     cubics_by_objid: Dict[str, List[StaCubic]],
+                                     cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                                      bus_by_term_id: Dict[str, dev.Bus],
                                      parallel_index: int = 0,
                                      parallel_count: int = 1,
@@ -4455,9 +4464,9 @@ def convert_dgs_staticgen_to_battery(elmgenstat: ElmGenstat,
                             cubics_by_objid=cubics_by_objid,
                             bus_by_term_id=bus_by_term_id)
 
-    name = _get_non_empty_name(elmgenstat.loc_name, f"Storage_{_ref_id(elmgenstat.ID)}")
-    name = _get_parallel_device_name(name, parallel_index, parallel_count)
-    battery_idtag = _get_parallel_device_idtag(_ref_id(elmgenstat.ID), parallel_index, parallel_count)
+    name = get_non_empty_name(elmgenstat.loc_name, f"Storage_{ref_id(elmgenstat.ID)}")
+    name = get_parallel_device_name(name, parallel_index, parallel_count)
+    battery_idtag = get_parallel_device_idtag(ref_id(elmgenstat.ID), parallel_index, parallel_count)
 
     # Power Factor from P and Q
     P = float(elmgenstat.pgini)
@@ -4479,11 +4488,11 @@ def convert_dgs_staticgen_to_battery(elmgenstat: ElmGenstat,
     return bus, battery
 
 
-def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
+def convert_dgs_to_static_gen(elmgenstat: dgs_dev.ElmGenstat,
                               stacubic_dict: Dict[str, List[int]],
                               buses: List[dev.Bus],
                               logger: Logger,
-                              cubics_by_objid: Dict[str, List[StaCubic]],
+                              cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                               bus_by_term_id: Dict[str, dev.Bus],
                               parallel_index: int = 0,
                               parallel_count: int = 1,
@@ -4512,9 +4521,9 @@ def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
     if int(elmgenstat.ip_ctrl) == 1:
         bus.set_is_slack_at(t=None, val=True, scn_idx=0)
 
-    generator_name = _get_non_empty_name(elmgenstat.loc_name, f"StaticGen_{_ref_id(elmgenstat.ID)}")
-    generator_name = _get_parallel_device_name(generator_name, parallel_index, parallel_count)
-    generator_idtag = _get_parallel_device_idtag(_ref_id(elmgenstat.ID), parallel_index, parallel_count)
+    generator_name = get_non_empty_name(elmgenstat.loc_name, f"StaticGen_{ref_id(elmgenstat.ID)}")
+    generator_name = get_parallel_device_name(generator_name, parallel_index, parallel_count)
+    generator_idtag = get_parallel_device_idtag(ref_id(elmgenstat.ID), parallel_index, parallel_count)
 
     stagen = dev.StaticGenerator(
         name=generator_name,
@@ -4540,11 +4549,11 @@ def convert_dgs_to_static_gen(elmgenstat: ElmGenstat,
     return bus, stagen
 
 
-def convert_dgs_staticgen_to_vsc(elmgenstat: ElmGenstat,
+def convert_dgs_staticgen_to_vsc(elmgenstat: dgs_dev.ElmGenstat,
                                  stacubic_dict: Dict[str, List[int]],
                                  buses: List[dev.Bus],
                                  logger: Logger,
-                                 cubics_by_objid: Dict[str, List[StaCubic]],
+                                 cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                                  bus_by_term_id: Dict[str, dev.Bus],
                                  parallel_index: int = 0,
                                  parallel_count: int = 1) -> Tuple[dev.Bus, dev.VSC]:
@@ -4567,15 +4576,15 @@ def convert_dgs_staticgen_to_vsc(elmgenstat: ElmGenstat,
                                cubics_by_objid=cubics_by_objid,
                                bus_by_term_id=bus_by_term_id)
 
-    dc_bus = dev.Bus(name=f'{_ref_id(ac_bus.name)}_DC',
+    dc_bus = dev.Bus(name=f'{ref_id(ac_bus.name)}_DC',
                      is_dc=True,
                      is_slack=True,
                      xpos=ac_bus.x,
                      ypos=ac_bus.y - 200)
 
-    vsc_name = _get_non_empty_name(elmgenstat.loc_name, f"VSC_{_ref_id(elmgenstat.ID)}")
-    vsc_name = _get_parallel_device_name(vsc_name, parallel_index, parallel_count)
-    vsc_idtag = _get_parallel_device_idtag(_ref_id(elmgenstat.ID), parallel_index, parallel_count)
+    vsc_name = get_non_empty_name(elmgenstat.loc_name, f"VSC_{ref_id(elmgenstat.ID)}")
+    vsc_name = get_parallel_device_name(vsc_name, parallel_index, parallel_count)
+    vsc_idtag = get_parallel_device_idtag(ref_id(elmgenstat.ID), parallel_index, parallel_count)
 
     if elmgenstat.av_mode == 'vdroop':
         vsc = dev.VSC(
@@ -4645,11 +4654,11 @@ def convert_dgs_staticgen_to_vsc(elmgenstat: ElmGenstat,
     return dc_bus, vsc
 
 
-def convert_dgs_external_grid_to_generator(elmxnet: ElmXnet,
+def convert_dgs_external_grid_to_generator(elmxnet: dgs_dev.ElmXnet,
                                            stacubic_dict: Dict[str, List[int]],
                                            buses: List[dev.Bus],
                                            logger: Logger,
-                                           cubics_by_objid: Dict[str, List[StaCubic]],
+                                           cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                                            bus_by_term_id: Dict[str, dev.Bus],
                                            Sbase: float) -> Tuple[dev.Bus, dev.Generator]:
     """
@@ -4691,8 +4700,8 @@ def convert_dgs_external_grid_to_generator(elmxnet: ElmXnet,
     x1 = x * Sbase / Snom  # Positive-sequence equivalent reactance [pu]
 
     gen = dev.Generator(
-        name=elmxnet.loc_name or f"Gen_{_ref_id(elmxnet.ID)}",
-        idtag=_ref_id(elmxnet.ID),
+        name=elmxnet.loc_name or f"Gen_{ref_id(elmxnet.ID)}",
+        idtag=ref_id(elmxnet.ID),
         active=not bool(elmxnet.outserv),
         r1=r1,
         x1=x1,
@@ -4715,11 +4724,11 @@ def convert_dgs_external_grid_to_generator(elmxnet: ElmXnet,
     return bus, gen
 
 
-def convert_dgs_to_external_grid(elmxnet: ElmXnet,
+def convert_dgs_to_external_grid(elmxnet: dgs_dev.ElmXnet,
                                  stacubic_dict: Dict[str, List[int]],
                                  buses: List[dev.Bus],
                                  logger: Logger,
-                                 cubics_by_objid: Dict[str, List[StaCubic]],
+                                 cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                                  bus_by_term_id: Dict[str, dev.Bus]) -> Tuple[dev.Bus, dev.ExternalGrid]:
     """
     Convert dgs to external grid.
@@ -4741,7 +4750,7 @@ def convert_dgs_to_external_grid(elmxnet: ElmXnet,
     bustype = str(elmxnet.bustp).strip().upper()
 
     xgrid = dev.ExternalGrid(
-        name=elmxnet.loc_name or f"Load_{_ref_id(elmxnet.ID)}",
+        name=elmxnet.loc_name or f"Load_{ref_id(elmxnet.ID)}",
         active=not bool(elmxnet.outserv)
     )
 
@@ -4768,7 +4777,7 @@ def convert_dgs_to_external_grid(elmxnet: ElmXnet,
     return bus, xgrid
 
 
-def _extract_shunt_gb(elmshnt: ElmShnt, f: float, logger: Logger) -> Tuple[float, float]:
+def extract_shunt_gb(elmshnt: dgs_dev.ElmShnt, f: float, logger: Logger) -> Tuple[float, float]:
     """
     Extract shunt gb.
 
@@ -4794,7 +4803,7 @@ def _extract_shunt_gb(elmshnt: ElmShnt, f: float, logger: Logger) -> Tuple[float
         return rated_power.real, rated_power.imag
     else:
         pass
-    name = elmshnt.loc_name or _ref_id(elmshnt.ID) or "Shunt"
+    name = elmshnt.loc_name or ref_id(elmshnt.ID) or "Shunt"
 
     shtype: int = elmshnt.shtype
     topology: DgsShuntTopology | None
@@ -4945,11 +4954,11 @@ def _extract_shunt_gb(elmshnt: ElmShnt, f: float, logger: Logger) -> Tuple[float
     return g_mw * multiplier, b_mvar * multiplier
 
 
-def convert_dgs_to_shunt(elmshnt: ElmShnt,
+def convert_dgs_to_shunt(elmshnt: dgs_dev.ElmShnt,
                          stacubic_dict: Dict[str, List[int]],
                          buses: List[dev.Bus],
                          logger: Logger,
-                         cubics_by_objid: Dict[str, List[StaCubic]],
+                         cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                          bus_by_term_id: Dict[str, dev.Bus],
                          phase_map: PhaseMap,
                          frequency: float) -> Tuple[dev.Bus, dev.Shunt]:
@@ -4966,7 +4975,7 @@ def convert_dgs_to_shunt(elmshnt: ElmShnt,
     :param frequency: frequency parameter.
     :return: Function result.
     """
-    name = elmshnt.loc_name or f"Shunt_{_ref_id(elmshnt.ID)}"
+    name = elmshnt.loc_name or f"Shunt_{ref_id(elmshnt.ID)}"
 
     bus = get_injection_bus(elm_id=elmshnt.ID,
                             stacubic_dict=stacubic_dict,
@@ -4974,11 +4983,11 @@ def convert_dgs_to_shunt(elmshnt: ElmShnt,
                             cubics_by_objid=cubics_by_objid,
                             bus_by_term_id=bus_by_term_id)
 
-    g_mw, b_mvar = _extract_shunt_gb(elmshnt=elmshnt, f=frequency, logger=logger)
+    g_mw, b_mvar = extract_shunt_gb(elmshnt=elmshnt, f=frequency, logger=logger)
     voltage_scale: float = (bus.Vnom / elmshnt.ushnm) ** 2 if elmshnt.ushnm > 0.0 else 1.0
     g_mw *= voltage_scale
     b_mvar *= voltage_scale
-    phases = [phase for phase in _get_element_phases(elmshnt.ID, cubics_by_objid, phase_map) if phase != 0]
+    phases = [phase for phase in get_element_phases(elmshnt.ID, cubics_by_objid, phase_map) if phase != 0]
 
     # Unbalanced
     if elmshnt.ctech == 0:  # 3PH-'D'
@@ -5013,7 +5022,7 @@ def convert_dgs_to_shunt(elmshnt: ElmShnt,
             connection = ShuntConnectionType.GroundedStar
 
     shunt = dev.Shunt(name=name,
-                      idtag=_ref_id(elmshnt.ID),
+                      idtag=ref_id(elmshnt.ID),
                       G=g_mw,
                       G1=g_abc[0],
                       G2=g_abc[1],
@@ -5025,17 +5034,17 @@ def convert_dgs_to_shunt(elmshnt: ElmShnt,
                       active=(elmshnt.outserv == 0))
     shunt.conn = connection
     shunt.phN = (elmshnt.ctech == 6
-                 or any("N" in _get_cubic_phase_names(cubic)
-                        for cubic in cubics_by_objid.get(_ref_id(elmshnt.ID), [])))
+                 or any("N" in get_cubic_phase_names(cubic)
+                        for cubic in cubics_by_objid.get(ref_id(elmshnt.ID), [])))
 
     return bus, shunt
 
 
-def convert_dgs_to_controllable_shunt_from_elmshnt(elmshnt: ElmShnt,
+def convert_dgs_to_controllable_shunt_from_elmshnt(elmshnt: dgs_dev.ElmShnt,
                                                    stacubic_dict: Dict[str, List[int]],
                                                    buses: List[dev.Bus],
                                                    logger: Logger,
-                                                   cubics_by_objid: Dict[str, List[StaCubic]],
+                                                   cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                                                    bus_by_term_id: Dict[str, dev.Bus],
                                                    frequency: float) -> Tuple[dev.Bus, dev.ControllableShunt]:
     """Preserve one bank's component losses, connected units and control selector.
@@ -5049,7 +5058,7 @@ def convert_dgs_to_controllable_shunt_from_elmshnt(elmshnt: ElmShnt,
     :param frequency: Network frequency in hertz.
     :return: Connected bus and initialized shunt bank.
     """
-    name: str = elmshnt.loc_name or f"ElmShnt_{_ref_id(elmshnt.ID)}"
+    name: str = elmshnt.loc_name or f"ElmShnt_{ref_id(elmshnt.ID)}"
     bus: dev.Bus = get_injection_bus(elm_id=elmshnt.ID,
                                     stacubic_dict=stacubic_dict,
                                     buses=buses,
@@ -5060,7 +5069,7 @@ def convert_dgs_to_controllable_shunt_from_elmshnt(elmshnt: ElmShnt,
     connected: int = min(count, max(0, int(elmshnt.ncapa)))
     conductance: float
     susceptance: float
-    conductance, susceptance = _extract_shunt_gb(elmshnt=elmshnt, f=frequency, logger=logger)
+    conductance, susceptance = extract_shunt_gb(elmshnt=elmshnt, f=frequency, logger=logger)
     voltage_scale: float = (bus.Vnom / elmshnt.ushnm) ** 2 if elmshnt.ushnm > 0.0 else 1.0
     denominator: int = max(1, connected)
     g_step: float = conductance * voltage_scale / denominator
@@ -5075,7 +5084,7 @@ def convert_dgs_to_controllable_shunt_from_elmshnt(elmshnt: ElmShnt,
         pass
     # Shared electrical conversion prevents continuous banks losing reactor sign or losses.
     shunt: dev.ControllableShunt = dev.ControllableShunt(
-        name=name, idtag=_ref_id(elmshnt.ID), number_of_steps=count + 1,
+        name=name, idtag=ref_id(elmshnt.ID), number_of_steps=count + 1,
         step=connected, active=elmshnt.outserv == 0,
         vset=0.5 * (elmshnt.usetp_mn + elmshnt.usetp_mx), vmin=elmshnt.usetp_mn, vmax=elmshnt.usetp_mx,
         Gmin=min(0.0, count * g_step), Gmax=max(0.0, count * g_step),
@@ -5093,11 +5102,11 @@ def convert_dgs_to_controllable_shunt_from_elmshnt(elmshnt: ElmShnt,
     shunt.step = connected
     return bus, shunt
 
-def convert_dgs_svs_to_vsc(elmsvs: ElmSvs,
+def convert_dgs_svs_to_vsc(elmsvs: dgs_dev.ElmSvs,
                            stacubic_dict: Dict[str, List[int]],
                            buses: List[dev.Bus],
                            logger: Logger,
-                           cubics_by_objid: Dict[str, List[StaCubic]],
+                           cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                            bus_by_term_id: Dict[str, dev.Bus]) -> Tuple[dev.Bus, dev.VSC]:
     """
     Convert dgs svs to vsc.
@@ -5110,7 +5119,7 @@ def convert_dgs_svs_to_vsc(elmsvs: ElmSvs,
     :param bus_by_term_id: bus_by_term_id parameter.
     :return: Function result.
     """
-    name = elmsvs.loc_name or f"ElmSvs_{_ref_id(elmsvs.ID)}"
+    name = elmsvs.loc_name or f"ElmSvs_{ref_id(elmsvs.ID)}"
 
     ac_bus = get_injection_bus(elm_id=elmsvs.ID,
                                stacubic_dict=stacubic_dict,
@@ -5118,13 +5127,13 @@ def convert_dgs_svs_to_vsc(elmsvs: ElmSvs,
                                cubics_by_objid=cubics_by_objid,
                                bus_by_term_id=bus_by_term_id)
 
-    dc_bus = dev.Bus(name=f'{_ref_id(ac_bus.name)}_SVS_DC',
+    dc_bus = dev.Bus(name=f'{ref_id(ac_bus.name)}_SVS_DC',
                      is_dc=True,
                      is_slack=True,
                      xpos=ac_bus.x,
                      ypos=ac_bus.y - 200, )
 
-    vsc_name = _get_non_empty_name(elmsvs.loc_name, f"SVS_{_ref_id(elmsvs.ID)}")
+    vsc_name = get_non_empty_name(elmsvs.loc_name, f"SVS_{ref_id(elmsvs.ID)}")
 
     control_mode = elmsvs.i_ctrl
 
@@ -5190,7 +5199,7 @@ def convert_dgs_svs_to_vsc(elmsvs: ElmSvs,
 
     vsc = dev.VSC(
         name=vsc_name,
-        idtag=_ref_id(elmsvs.ID),
+        idtag=ref_id(elmsvs.ID),
         active=not bool(elmsvs.outserv),
         bus_from=dc_bus,
         bus_to=ac_bus,
@@ -5210,11 +5219,11 @@ def convert_dgs_svs_to_vsc(elmsvs: ElmSvs,
     return dc_bus, vsc
 
 
-def convert_dgs_to_controllable_shunt_from_svs(elmsvs: ElmSvs,
+def convert_dgs_to_controllable_shunt_from_svs(elmsvs: dgs_dev.ElmSvs,
                                                stacubic_dict: Dict[str, List[int]],
                                                buses: List[dev.Bus],
                                                logger: Logger,
-                                               cubics_by_objid: Dict[str, List[StaCubic]],
+                                               cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                                                bus_by_term_id: Dict[str, dev.Bus]) -> Tuple[
     dev.Bus, dev.ControllableShunt]:
     """
@@ -5228,7 +5237,7 @@ def convert_dgs_to_controllable_shunt_from_svs(elmsvs: ElmSvs,
     :param bus_by_term_id: bus_by_term_id parameter.
     :return: Function result.
     """
-    name: str = elmsvs.loc_name or f"ElmSvs_{_ref_id(elmsvs.ID)}"
+    name: str = elmsvs.loc_name or f"ElmSvs_{ref_id(elmsvs.ID)}"
 
     bus: dev.Bus = get_injection_bus(elm_id=elmsvs.ID,
                                      stacubic_dict=stacubic_dict,
@@ -5262,7 +5271,7 @@ def convert_dgs_to_controllable_shunt_from_svs(elmsvs: ElmSvs,
     else:
         control_mode = ShuntControlMode.Continuous
     cshunt: dev.ControllableShunt = dev.ControllableShunt(
-        name=name, idtag=_ref_id(elmsvs.ID), number_of_steps=1, step=0,
+        name=name, idtag=ref_id(elmsvs.ID), number_of_steps=1, step=0,
         G=0.0, B=actual, Bmin=bmin, Bmax=bmax, Gmin=0.0, Gmax=0.0,
         active=(elmsvs.outserv == 0), vset=float(elmsvs.usetp),
         control_mode=control_mode, control_bus=bus)
@@ -5281,9 +5290,9 @@ def convert_dgs_to_controllable_shunt_from_svs(elmsvs: ElmSvs,
     return bus, cshunt
 
 
-def convert_dgs_svs_to_droop_shunt(elmsvs: ElmSvs,
+def convert_dgs_svs_to_droop_shunt(elmsvs: dgs_dev.ElmSvs,
                                    bus: dev.Bus,
-                                   terms_by_id: Dict[str, ElmTerm],
+                                   terms_by_id: Dict[str, dgs_dev.ElmTerm],
                                    bus_by_term_id: Dict[str, dev.Bus]) -> dev.ControllableShunt:
     """
     Convert a voltage-controlled ElmSvs with droop into a Q-V droop controllable shunt.
@@ -5303,8 +5312,8 @@ def convert_dgs_svs_to_droop_shunt(elmsvs: ElmSvs,
     ymax: float = -(float(elmsvs.qmin) * float(elmsvs.nxcap) + fixed)
     ysvs: float = -(float(elmsvs.qmin) * float(elmsvs.nncap) + float(elmsvs.tcrqact) + fixed)
 
-    node_id: str | None = _ref_id(elmsvs.cpCtrlNode)
-    node: ElmTerm | None = terms_by_id.get(node_id, None) if node_id else None
+    node_id: str | None = ref_id(elmsvs.cpCtrlNode)
+    node: dgs_dev.ElmTerm | None = terms_by_id.get(node_id, None) if node_id else None
     control_bus: dev.Bus = bus
     vset: float = float(elmsvs.usetp)
     if node is not None and node_id in bus_by_term_id:
@@ -5317,8 +5326,8 @@ def convert_dgs_svs_to_droop_shunt(elmsvs: ElmSvs,
         pass
 
     cshunt: dev.ControllableShunt = dev.ControllableShunt(
-        name=_get_non_empty_name(elmsvs.loc_name, f"SVS_{_ref_id(elmsvs.ID)}"),
-        idtag=_ref_id(elmsvs.ID),
+        name=get_non_empty_name(elmsvs.loc_name, f"SVS_{ref_id(elmsvs.ID)}"),
+        idtag=ref_id(elmsvs.ID),
         number_of_steps=1,
         step=0,
         Bmin=ymin,
@@ -5396,13 +5405,13 @@ def _interpret_pu_limit(value: float,
     return v
 
 
-def convert_dgs_to_generator(elmsym: ElmSym,
+def convert_dgs_to_generator(elmsym: dgs_dev.ElmSym,
                              stacubic_dict: Dict[str, List[int]],
                              buses: List[dev.Bus],
-                             typsym_dict: Dict[str, TypSym],
+                             typsym_dict: Dict[str, dgs_dev.TypSym],
                              baseMVA: float,
                              logger: Logger,
-                             cubics_by_objid: Dict[str, List[StaCubic]],
+                             cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                              bus_by_term_id: Dict[str, dev.Bus],
                              parallel_index: int = 0,
                              parallel_count: int = 1) -> Tuple[dev.Bus, dev.Generator]:
@@ -5421,9 +5430,9 @@ def convert_dgs_to_generator(elmsym: ElmSym,
     :param parallel_count: parallel_count parameter.
     :return: Function result.
     """
-    name = _get_non_empty_name(elmsym.loc_name, f"Gen_{_ref_id(elmsym.ID)}")
-    name = _get_parallel_device_name(name, parallel_index, parallel_count)
-    generator_idtag = _get_parallel_device_idtag(_ref_id(elmsym.ID), parallel_index, parallel_count)
+    name = get_non_empty_name(elmsym.loc_name, f"Gen_{ref_id(elmsym.ID)}")
+    name = get_parallel_device_name(name, parallel_index, parallel_count)
+    generator_idtag = get_parallel_device_idtag(ref_id(elmsym.ID), parallel_index, parallel_count)
 
     bus = get_injection_bus(elm_id=elmsym.ID,
                             stacubic_dict=stacubic_dict,
@@ -5438,7 +5447,7 @@ def convert_dgs_to_generator(elmsym: ElmSym,
     # Resolve type
     typsym = typsym_dict.get(elmsym.typ_id, None)
     if typsym is None:
-        typsym = typsym_dict.get(_ref_id(elmsym.typ_id), None)
+        typsym = typsym_dict.get(ref_id(elmsym.typ_id), None)
 
     p_mw = float(elmsym.pgini)
     q_mvar = float(elmsym.qgini)
@@ -5490,7 +5499,7 @@ def convert_dgs_to_generator(elmsym: ElmSym,
 
     # PF fixed q_min/q_max are pu on one machine's nominal MVA, independent of
     # qgini and the network base. iqtype selects type limits; zero is a valid limit.
-    q_source: ElmSym | TypSym = typsym if elmsym.iqtype == 1 and typsym is not None else elmsym
+    q_source: dgs_dev.ElmSym | dgs_dev.TypSym = typsym if elmsym.iqtype == 1 and typsym is not None else elmsym
     q_scale: float = snom if typsym is not None else 1.0
     if typsym is None:
         logger.add_warning('Missing synchronous generator type; cannot convert Q limits to MVAr, retaining raw values',
@@ -5569,7 +5578,7 @@ def convert_dgs_to_generator(elmsym: ElmSym,
         elif typsym.nslty == 1:
             gen.conn = ShuntConnectionType.FloatingStar
         elif typsym.nslty == 2:
-            if elmsym.iintgnd not in (None, 0) or _ref_id(elmsym.bus1n):
+            if elmsym.iintgnd not in (None, 0) or ref_id(elmsym.bus1n):
                 gen.conn = ShuntConnectionType.NeutralStar
                 logger.add_warning('Synchronous generator explicit neutral is not supported in ABC',
                                    device=name, device_class='ElmSym')
@@ -5600,12 +5609,12 @@ def convert_dgs_to_generator(elmsym: ElmSym,
     return bus, gen
 
 
-def convert_dgs_to_asm_generator(elmasm: ElmAsm,
+def convert_dgs_to_asm_generator(elmasm: dgs_dev.ElmAsm,
                                  stacubic_dict: Dict[str, List[int]],
                                  buses: List[dev.Bus],
-                                 typasmo_dict: Dict[str, TypAsmo],
+                                 typasmo_dict: Dict[str, dgs_dev.TypAsmo],
                                  logger: Logger,
-                                 cubics_by_objid: Dict[str, List[StaCubic]],
+                                 cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                                  bus_by_term_id: Dict[str, dev.Bus],
                                  parallel_index: int = 0,
                                  parallel_count: int = 1) -> Tuple[dev.Bus, dev.Generator]:
@@ -5624,9 +5633,9 @@ def convert_dgs_to_asm_generator(elmasm: ElmAsm,
     :return: Function result.
     """
 
-    name = _get_non_empty_name(elmasm.loc_name, f"ElmAsm_{_ref_id(elmasm.ID)}")
-    name = _get_parallel_device_name(name, parallel_index, parallel_count)
-    generator_idtag = _get_parallel_device_idtag(_ref_id(elmasm.ID), parallel_index, parallel_count)
+    name = get_non_empty_name(elmasm.loc_name, f"ElmAsm_{ref_id(elmasm.ID)}")
+    name = get_parallel_device_name(name, parallel_index, parallel_count)
+    generator_idtag = get_parallel_device_idtag(ref_id(elmasm.ID), parallel_index, parallel_count)
 
     # Bus resolution must be StaCubic-based (PowerFactory connectivity)
     bus = get_injection_bus(elm_id=elmasm.ID,
@@ -5643,7 +5652,7 @@ def convert_dgs_to_asm_generator(elmasm: ElmAsm,
 
                 P: float = float(elmasm.pgini) if elmasm.i_mot == 0 else -float(elmasm.pgini)
 
-                typasmo: TypAsmo | None = typasmo_dict.get(elmasm.typ_id, None)  # AG type
+                typasmo: dgs_dev.TypAsmo | None = typasmo_dict.get(elmasm.typ_id, None)  # AG type
 
                 if typasmo is not None:
 
@@ -5754,15 +5763,15 @@ def convert_dgs_to_asm_generator(elmasm: ElmAsm,
     return bus, gen
 
 
-def _add_elmsym_generators(dgs_grid: DgsCircuit,
+def add_elmsym_generators(dgs_grid: DgsCircuit,
                            grid: dev.MultiCircuit,
                            stacubic_dict: Dict[str, List[int]],
-                           typsym_dict: Dict[str, TypSym],
+                           typsym_dict: Dict[str, dgs_dev.TypSym],
                            baseMVA: float,
                            logger: Logger,
-                           cubics_by_objid: Dict[str, List[StaCubic]],
+                           cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                            bus_by_term_id: Dict[str, dev.Bus],
-                           switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> None:
+                           switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch] | None = None) -> None:
     """
     Add elmsym generators.
 
@@ -5780,7 +5789,7 @@ def _add_elmsym_generators(dgs_grid: DgsCircuit,
     for elmsym in dgs_grid.elmsyms:
         # Isolate native conversion failures so independent equipment still imports.
         try:
-            parallel_count = _get_parallel_device_count(count=int(elmsym.ngnum))
+            parallel_count = get_parallel_device_count(count=int(elmsym.ngnum))
             for parallel_index in range(parallel_count):
                 bus, gen = convert_dgs_to_generator(
                     elmsym=elmsym,
@@ -5794,7 +5803,7 @@ def _add_elmsym_generators(dgs_grid: DgsCircuit,
                     parallel_index=parallel_index,
                     parallel_count=parallel_count
                 )
-                _apply_cubicle_switch_state(device=gen, element_id=elmsym.ID, cubics_by_objid=cubics_by_objid,
+                apply_cubicle_switch_state(device=gen, element_id=elmsym.ID, cubics_by_objid=cubics_by_objid,
                                             switch_by_cubic_id=switch_by_cubic_id)
                 grid.add_generator(bus=bus, api_obj=gen)
         except (ValueError, NotImplementedError) as error:
@@ -5805,12 +5814,12 @@ def _add_elmsym_generators(dgs_grid: DgsCircuit,
             )
 
 
-def _add_elmasm_generators(dgs_grid: DgsCircuit,
+def add_elmasm_generators(dgs_grid: DgsCircuit,
                            grid: dev.MultiCircuit,
                            stacubic_dict: Dict[str, List[int]],
-                           typasmo_dict: Dict[str, TypAsmo],
+                           typasmo_dict: Dict[str, dgs_dev.TypAsmo],
                            logger: Logger,
-                           cubics_by_objid: Dict[str, List[StaCubic]],
+                           cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                            bus_by_term_id: Dict[str, dev.Bus]) -> None:
     """
     Add elmasm generators.
@@ -5827,7 +5836,7 @@ def _add_elmasm_generators(dgs_grid: DgsCircuit,
     for elmasm in dgs_grid.elmasms:
         # Isolate native conversion failures so independent equipment still imports.
         try:
-            parallel_count = _get_parallel_device_count(count=int(elmasm.ngnum))
+            parallel_count = get_parallel_device_count(count=int(elmasm.ngnum))
             for parallel_index in range(parallel_count):
                 bus, gen = convert_dgs_to_asm_generator(
                     elmasm=elmasm,
@@ -5850,8 +5859,8 @@ def _add_elmasm_generators(dgs_grid: DgsCircuit,
             )
 
 
-def _add_elmvac_voltage_source(
-        source: ElmVac,
+def add_elmvac_voltage_source(
+        source: dgs_dev.ElmVac,
         grid: dev.MultiCircuit,
         terminal: dev.Bus,
         logger: Logger,
@@ -5882,12 +5891,12 @@ def _add_elmvac_voltage_source(
         # Both endpoints use the terminal voltage base. The internal source
         # target carries the nominal-voltage conversion, avoiding a fictitious tap.
         source_bus = dev.Bus(
-            name=f"{source.loc_name} internal", idtag=f"{_ref_id(source.ID)}:internal",
+            name=f"{source.loc_name} internal", idtag=f"{ref_id(source.ID)}:internal",
             Vnom=terminal.Vnom, Vm0=magnitude, Va0=angle,
             active=active, is_slack=active)
         grid.add_bus(source_bus)
         impedance: dev.SeriesReactance = dev.SeriesReactance(
-            name=f"{source.loc_name} impedance", idtag=f"{_ref_id(source.ID)}:impedance",
+            name=f"{source.loc_name} impedance", idtag=f"{ref_id(source.ID)}:impedance",
             bus_from=source_bus, bus_to=terminal, active=active,
             r=source.R1 / impedance_base, x=source.X1 / impedance_base,
             r0=source.R0 / impedance_base, x0=source.X0 / impedance_base,
@@ -5897,7 +5906,7 @@ def _add_elmvac_voltage_source(
         # An ideal source attaches directly; never manufacture an impedance.
         pass
     boundary: dev.ExternalGrid = dev.ExternalGrid(
-        name=source.loc_name, idtag=_ref_id(source.ID), code=source.for_name, active=active,
+        name=source.loc_name, idtag=ref_id(source.ID), code=source.for_name, active=active,
         mode=ExternalGridMode.VD, Vm=magnitude, Va=angle)
     grid.add_external_grid(bus=source_bus, api_obj=boundary)
     if source.freq > 0.0 and abs(source.freq - grid.fBase) > 1.0e-9:
@@ -5907,11 +5916,11 @@ def _add_elmvac_voltage_source(
         pass
 
 
-def _add_elmvac_loads(dgs_grid: DgsCircuit,
+def add_elmvac_loads(dgs_grid: DgsCircuit,
                       grid: dev.MultiCircuit,
                       stacubic_dict: Dict[str, List[int]],
                       logger: Logger,
-                      cubics_by_objid: Dict[str, List[StaCubic]],
+                      cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                       bus_by_term_id: Dict[str, dev.Bus]) -> None:
     """
     Add elmvac loads.
@@ -5931,7 +5940,7 @@ def _add_elmvac_loads(dgs_grid: DgsCircuit,
                 terminal: dev.Bus = get_injection_bus(
                     elm_id=elmvac.ID, stacubic_dict=stacubic_dict, buses=grid.buses,
                     cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id)
-                _add_elmvac_voltage_source(elmvac, grid, terminal, logger)
+                add_elmvac_voltage_source(elmvac, grid, terminal, logger)
             elif elmvac.itype == 2:
                 bus, load = convert_dgs_ward_equivalent_to_load(
                     elmvac=elmvac,
@@ -5953,11 +5962,11 @@ def _add_elmvac_loads(dgs_grid: DgsCircuit,
             )
 
 
-def _add_dgs_dc_sources_and_valves(
+def add_dgs_dc_sources_and_valves(
         dgs_grid: DgsCircuit,
         grid: dev.MultiCircuit,
         stacubic_dict: Dict[str, List[int]],
-        cubics_by_objid: Dict[str, List[StaCubic]],
+        cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
         bus_by_term_id: Dict[str, dev.Bus],
         logger: Logger,
 ) -> None:
@@ -5971,7 +5980,7 @@ def _add_dgs_dc_sources_and_valves(
     :param logger: Import summary receiving unsupported equipment warnings.
     :return: None.
     """
-    current_source: ElmDcibi
+    current_source: dgs_dev.ElmDcibi
     for current_source in dgs_grid.elmdcibis:
         # Two opposite fixed-axis currents preserve the two-terminal source;
         # no solved power or fixed-power approximation enters this mapping.
@@ -6008,14 +6017,14 @@ def _add_dgs_dc_sources_and_valves(
                     configured_current_ka: float = current_source.Inom * current_source.isetp / 1000.0
                     injection1: dev.CurrentInjection = dev.CurrentInjection(
                         name=current_source.loc_name + ' / terminal 1',
-                        idtag=str(_ref_id(current_source.ID)) + ':1',
+                        idtag=str(ref_id(current_source.ID)) + ':1',
                         code=current_source.for_name,
                         active=not bool(current_source.outserv),
                         Ir=configured_current_ka * source_bus1.Vnom,
                     )
                     injection2: dev.CurrentInjection = dev.CurrentInjection(
                         name=current_source.loc_name + ' / terminal 2',
-                        idtag=str(_ref_id(current_source.ID)) + ':2',
+                        idtag=str(ref_id(current_source.ID)) + ':2',
                         code=current_source.for_name,
                         active=not bool(current_source.outserv),
                         Ir=-configured_current_ka * source_bus2.Vnom,
@@ -6029,7 +6038,7 @@ def _add_dgs_dc_sources_and_valves(
                 value=current_source.ID,
             )
 
-    valve: ElmValve
+    valve: dgs_dev.ElmValve
     for valve in dgs_grid.elmvalves:
         # The supported state is an explicitly blocked IGBT without a DC
         # leakage path. Conducting devices require a separate physical proof.
@@ -6061,7 +6070,7 @@ def _add_dgs_dc_sources_and_valves(
                 else:
                     open_valve: dev.Switch = dev.Switch(
                         bus_from=valve_bus1, bus_to=valve_bus2,
-                        name=valve.loc_name, idtag=_ref_id(valve.ID), code=valve.for_name,
+                        name=valve.loc_name, idtag=ref_id(valve.ID), code=valve.for_name,
                         active=False, normal_open=True, r=0.0, x=0.0,
                         rated_current=valve.inom / 1000.0,
                         rate=valve.inom * max(valve_bus1.Vnom, valve_bus2.Vnom) / 1000.0,
@@ -6075,14 +6084,14 @@ def _add_dgs_dc_sources_and_valves(
             )
 
 
-def _add_elmlod_loads(dgs_grid: DgsCircuit,
+def add_elmlod_loads(dgs_grid: DgsCircuit,
                       grid: dev.MultiCircuit,
                       stacubic_dict: Dict[str, List[int]],
                       logger: Logger,
-                      cubics_by_objid: Dict[str, List[StaCubic]],
+                      cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                       bus_by_term_id: Dict[str, dev.Bus],
                       phase_map: PhaseMap,
-                      switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> None:
+                      switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch] | None = None) -> None:
     """
     Add elmlod loads.
 
@@ -6098,17 +6107,17 @@ def _add_elmlod_loads(dgs_grid: DgsCircuit,
     """
     comldf = dgs_grid.comldfs[0] if len(dgs_grid.comldfs) > 0 else None
 
-    typlod_by_id: Dict[str, TypLod] = dict()
+    typlod_by_id: Dict[str, dgs_dev.TypLod] = dict()
     for typlod in dgs_grid.typlods:
         typlod_by_id[typlod.ID] = typlod
-        typlod_id = _ref_id(typlod.ID)
+        typlod_id = ref_id(typlod.ID)
         if typlod_id is not None:
             typlod_by_id[typlod_id] = typlod
 
     for elmlod in dgs_grid.elmlods:
         # Isolate native conversion failures so independent equipment still imports.
         try:
-            typlod = _resolve_pointer_dict_value(key=elmlod.typ_id, mapping=typlod_by_id)
+            typlod = resolve_pointer_dict_value(key=elmlod.typ_id, mapping=typlod_by_id)
             bus, load = convert_dgs_to_load(
                 elmlod=elmlod,
                 stacubic_dict=stacubic_dict,
@@ -6120,7 +6129,7 @@ def _add_elmlod_loads(dgs_grid: DgsCircuit,
                 comldf=comldf,
                 typlod=typlod,
             )
-            _apply_cubicle_switch_state(device=load, element_id=elmlod.ID, cubics_by_objid=cubics_by_objid,
+            apply_cubicle_switch_state(device=load, element_id=elmlod.ID, cubics_by_objid=cubics_by_objid,
                                         switch_by_cubic_id=switch_by_cubic_id)
             grid.add_load(bus=bus, api_obj=load)
         except (ValueError, NotImplementedError) as error:
@@ -6132,8 +6141,8 @@ def _add_elmlod_loads(dgs_grid: DgsCircuit,
 
 
 # Alex review required: convert native losses exactly once into the canonical VSC model.
-def _get_powerfactory_vsc_loss_coefficients(
-        source: ElmVsc | ElmVscmono,
+def get_powerfactory_vsc_loss_coefficients(
+        source: dgs_dev.ElmVsc | dgs_dev.ElmVscmono,
         system_base_mva: float,
 ) -> Tuple[float, float, float]:
     """Convert native converter loss data to VeraGrid's per-unit polynomial.
@@ -6187,8 +6196,8 @@ def _get_powerfactory_vsc_loss_coefficients(
         0.0 if source.Rarm is None else max(float(source.Rarm), 0.0)
     )
     if (
-            isinstance(source, ElmVsc)
-            and source.vsctype != int(PowerFactoryVscType.TwoLevel)
+            isinstance(source, dgs_dev.ElmVsc)
+            and source.vsctype != int(dgs_dev.PowerFactoryVscType.TwoLevel)
             and nominal_voltage_kv > 0.0
             and system_base_mva > 0.0
             and arm_resistance_ohm > 0.0
@@ -6204,8 +6213,8 @@ def _get_powerfactory_vsc_loss_coefficients(
 
 
 # Dynamic contract: collapse Pcu/uk/Rarm/Larm without duplicating adapter impedance.
-def _get_powerfactory_vsc_series_impedance(
-        source: ElmVsc | ElmVscmono,
+def get_powerfactory_vsc_series_impedance(
+        source: dgs_dev.ElmVsc | dgs_dev.ElmVscmono,
         frequency_hz: float,
 ) -> Tuple[float, float]:
     """Convert configured converter-reactor data to per unit.
@@ -6242,8 +6251,8 @@ def _get_powerfactory_vsc_series_impedance(
     )
     nominal_voltage_kv: float = abs(float(source.Unom))
     if (
-            isinstance(source, ElmVsc)
-            and source.vsctype != int(PowerFactoryVscType.TwoLevel)
+            isinstance(source, dgs_dev.ElmVsc)
+            and source.vsctype != int(dgs_dev.PowerFactoryVscType.TwoLevel)
             and rated_power_mva > 0.0
             and nominal_voltage_kv > 0.0
             and frequency_hz > 0.0
@@ -6267,8 +6276,8 @@ def _get_powerfactory_vsc_series_impedance(
 
 
 # Dynamic contract: store Cmod/Nsm, the MMC quantity consumed by the adapter.
-def _get_powerfactory_mmc_arm_capacitance_uf(
-        source: ElmVsc | ElmVscmono,
+def get_powerfactory_mmc_arm_capacitance_uf(
+        source: dgs_dev.ElmVsc | dgs_dev.ElmVscmono,
 ) -> float:
     """Return the equivalent capacitance of one MMC arm.
 
@@ -6293,7 +6302,7 @@ def _get_powerfactory_mmc_arm_capacitance_uf(
     else:
         submodules_per_arm = max(int(source.NmmcSM), 0)
     # Reduce the pair only when both native values establish a physical capacitance.
-    if (source.vsctype in (PowerFactoryVscType.HalfBridgeMmc, PowerFactoryVscType.FullBridgeMmc)
+    if (source.vsctype in (dgs_dev.PowerFactoryVscType.HalfBridgeMmc, dgs_dev.PowerFactoryVscType.FullBridgeMmc)
             and submodule_capacitance_uf > 0.0 and submodules_per_arm > 0):
         arm_capacitance_uf: float = (
                 submodule_capacitance_uf / float(submodules_per_arm)
@@ -6303,8 +6312,8 @@ def _get_powerfactory_mmc_arm_capacitance_uf(
     return arm_capacitance_uf
 
 
-def _get_powerfactory_dc_link_capacitance_uf(
-        source: ElmVsc | ElmVscmono,
+def get_powerfactory_dc_link_capacitance_uf(
+        source: dgs_dev.ElmVsc | dgs_dev.ElmVscmono,
 ) -> float:
     """Return the capacitance owned directly by the native DC terminals.
 
@@ -6316,20 +6325,20 @@ def _get_powerfactory_dc_link_capacitance_uf(
     :return: Applicable two-level DC-link capacitance in microfarads.
     """
     source_type_value: int | None = source.vsctype
-    source_type: PowerFactoryVscType | None
-    if source_type_value == int(PowerFactoryVscType.TwoLevel):
-        source_type = PowerFactoryVscType.TwoLevel
-    elif source_type_value == int(PowerFactoryVscType.HalfBridgeMmc):
-        source_type = PowerFactoryVscType.HalfBridgeMmc
-    elif source_type_value == int(PowerFactoryVscType.FullBridgeMmc):
-        source_type = PowerFactoryVscType.FullBridgeMmc
+    source_type: dgs_dev.PowerFactoryVscType | None
+    if source_type_value == int(dgs_dev.PowerFactoryVscType.TwoLevel):
+        source_type = dgs_dev.PowerFactoryVscType.TwoLevel
+    elif source_type_value == int(dgs_dev.PowerFactoryVscType.HalfBridgeMmc):
+        source_type = dgs_dev.PowerFactoryVscType.HalfBridgeMmc
+    elif source_type_value == int(dgs_dev.PowerFactoryVscType.FullBridgeMmc):
+        source_type = dgs_dev.PowerFactoryVscType.FullBridgeMmc
     else:
         source_type = None
 
     configured_capacitance_uf: float = (
         0.0 if source.Cdc is None else max(float(source.Cdc), 0.0)
     )
-    if source_type is PowerFactoryVscType.TwoLevel:
+    if source_type is dgs_dev.PowerFactoryVscType.TwoLevel:
         dc_link_capacitance_uf: float = configured_capacitance_uf
     else:
         dc_link_capacitance_uf = 0.0
@@ -6337,8 +6346,8 @@ def _get_powerfactory_dc_link_capacitance_uf(
 
 
 # Alex review required: map configured setpoints only; solved m:* values never control the VSC.
-def _get_native_vsc_controls(
-        source: ElmVsc | ElmVscmono,
+def get_native_vsc_controls(
+        source: dgs_dev.ElmVsc | dgs_dev.ElmVscmono,
         logger: Logger,
 ) -> Tuple[ConverterControlType, float, ConverterControlType, float, bool]:
     """Translate one configured PowerFactory VSC control pair.
@@ -6413,10 +6422,10 @@ def _get_native_vsc_controls(
 
 # Alex review required: build the final three-phase VSC directly from its FID and cubicles.
 def convert_dgs_to_vsc(
-        elmvsc: ElmVsc,
-        cubics_by_objid: Dict[str, List[StaCubic]],
+        elmvsc: dgs_dev.ElmVsc,
+        cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
         bus_by_term_id: Dict[str, dev.Bus],
-        switch_by_cubic_id: Dict[str, StaSwitch],
+        switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch],
         system_base_mva: float,
         frequency_hz: float,
         logger: Logger,
@@ -6435,9 +6444,9 @@ def convert_dgs_to_vsc(
     :param logger: Import diagnostic sink.
     :return: Final VSC, or ``None`` when required topology is unresolved.
     """
-    converter_id: str | None = _ref_id(elmvsc.ID)
+    converter_id: str | None = ref_id(elmvsc.ID)
     if converter_id is None or converter_id == "":
-        converter_cubics: List[StaCubic] = list()
+        converter_cubics: List[dgs_dev.StaCubic] = list()
     else:
         converter_cubics = cubics_by_objid.get(converter_id, list())
 
@@ -6446,9 +6455,9 @@ def convert_dgs_to_vsc(
     dc_negative_bus: dev.Bus | None = None
     duplicate_role: bool = False
     invalid_cubicle: bool = False
-    cubic: StaCubic
+    cubic: dgs_dev.StaCubic
     for cubic in converter_cubics:
-        terminal_id: str | None = _ref_id(cubic.fold_id)
+        terminal_id: str | None = ref_id(cubic.fold_id)
         if terminal_id is None or terminal_id == "":
             terminal_bus: dev.Bus | None = None
         else:
@@ -6501,7 +6510,7 @@ def convert_dgs_to_vsc(
         control2_value: float
         control_is_exact: bool
         control1, control1_value, control2, control2_value, control_is_exact = (
-            _get_native_vsc_controls(source=elmvsc, logger=logger)
+            get_native_vsc_controls(source=elmvsc, logger=logger)
         )
         # Native DC targets use the converter pole-to-pole rating. Canonical
         # Vm_dc equations use the DC bus voltage base, including both poles.
@@ -6526,7 +6535,7 @@ def convert_dgs_to_vsc(
         converter_active: bool = bool(
             not bool(elmvsc.outserv)
             and control_is_exact
-            and _is_element_closed_by_cubicle_switches(
+            and is_element_closed_by_cubicle_switches(
                 element_id=elmvsc.ID,
                 cubics_by_objid=cubics_by_objid,
                 switch_by_cubic_id=switch_by_cubic_id,
@@ -6544,18 +6553,18 @@ def convert_dgs_to_vsc(
         alpha1: float
         alpha2: float
         alpha3: float
-        alpha1, alpha2, alpha3 = _get_powerfactory_vsc_loss_coefficients(
+        alpha1, alpha2, alpha3 = get_powerfactory_vsc_loss_coefficients(
             source=elmvsc,
             system_base_mva=system_base_mva,
         )
         resistance_pu: float
         reactance_pu: float
-        resistance_pu, reactance_pu = _get_powerfactory_vsc_series_impedance(
+        resistance_pu, reactance_pu = get_powerfactory_vsc_series_impedance(
             source=elmvsc,
             frequency_hz=frequency_hz,
         )
         converter = dev.VSC(
-            name=_get_non_empty_name(
+            name=get_non_empty_name(
                 name=elmvsc.loc_name,
                 default_value=f"VSC_{converter_id}",
             ),
@@ -6576,13 +6585,13 @@ def convert_dgs_to_vsc(
                 0.0 if elmvsc.Unomdc is None else float(elmvsc.Unomdc)
             ),
             dc_link_capacitance_uf=(
-                _get_powerfactory_dc_link_capacitance_uf(source=elmvsc)
+                get_powerfactory_dc_link_capacitance_uf(source=elmvsc)
             ),
             mmc_arm_capacitance_uf=(
-                _get_powerfactory_mmc_arm_capacitance_uf(source=elmvsc)
+                get_powerfactory_mmc_arm_capacitance_uf(source=elmvsc)
             ),
             mmc_consider_arm_reactor_dc=(
-                elmvsc.vsctype in (PowerFactoryVscType.HalfBridgeMmc, PowerFactoryVscType.FullBridgeMmc)
+                elmvsc.vsctype in (dgs_dev.PowerFactoryVscType.HalfBridgeMmc, dgs_dev.PowerFactoryVscType.FullBridgeMmc)
                 and elmvsc.iZarmDCside is not None and bool(elmvsc.iZarmDCside)
             ),
             control1=control1,
@@ -6595,10 +6604,10 @@ def convert_dgs_to_vsc(
 
 # Alex review required: build the final monopolar VSC directly from its FID and cubicles.
 def convert_dgs_to_monopolar_vsc(
-        source: ElmVscmono,
-        cubics_by_objid: Dict[str, List[StaCubic]],
+        source: dgs_dev.ElmVscmono,
+        cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
         bus_by_term_id: Dict[str, dev.Bus],
-        switch_by_cubic_id: Dict[str, StaSwitch],
+        switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch],
         system_base_mva: float,
         frequency_hz: float,
         logger: Logger,
@@ -6614,9 +6623,9 @@ def convert_dgs_to_monopolar_vsc(
     :param logger: Import diagnostic sink.
     :return: Final VSC, or ``None`` when required topology is unresolved.
     """
-    source_id: str | None = _ref_id(source.ID)
+    source_id: str | None = ref_id(source.ID)
     if source_id is None or source_id == "":
-        source_cubics: List[StaCubic] = list()
+        source_cubics: List[dgs_dev.StaCubic] = list()
     else:
         source_cubics = cubics_by_objid.get(source_id, list())
 
@@ -6624,9 +6633,9 @@ def convert_dgs_to_monopolar_vsc(
     dc_bus: dev.Bus | None = None
     duplicate_role: bool = False
     invalid_cubicle: bool = False
-    cubic: StaCubic
+    cubic: dgs_dev.StaCubic
     for cubic in source_cubics:
-        terminal_id: str | None = _ref_id(cubic.fold_id)
+        terminal_id: str | None = ref_id(cubic.fold_id)
         if terminal_id is None or terminal_id == "":
             terminal_bus: dev.Bus | None = None
         else:
@@ -6672,12 +6681,12 @@ def convert_dgs_to_monopolar_vsc(
         control2_value: float
         control_is_exact: bool
         control1, control1_value, control2, control2_value, control_is_exact = (
-            _get_native_vsc_controls(source=source, logger=logger)
+            get_native_vsc_controls(source=source, logger=logger)
         )
         converter_active: bool = bool(
             not bool(source.outserv)
             and control_is_exact
-            and _is_element_closed_by_cubicle_switches(
+            and is_element_closed_by_cubicle_switches(
                 element_id=source.ID,
                 cubics_by_objid=cubics_by_objid,
                 switch_by_cubic_id=switch_by_cubic_id,
@@ -6692,18 +6701,18 @@ def convert_dgs_to_monopolar_vsc(
         alpha1: float
         alpha2: float
         alpha3: float
-        alpha1, alpha2, alpha3 = _get_powerfactory_vsc_loss_coefficients(
+        alpha1, alpha2, alpha3 = get_powerfactory_vsc_loss_coefficients(
             source=source,
             system_base_mva=system_base_mva,
         )
         resistance_pu: float
         reactance_pu: float
-        resistance_pu, reactance_pu = _get_powerfactory_vsc_series_impedance(
+        resistance_pu, reactance_pu = get_powerfactory_vsc_series_impedance(
             source=source,
             frequency_hz=frequency_hz,
         )
         converter = dev.VSC(
-            name=_get_non_empty_name(
+            name=get_non_empty_name(
                 name=source.loc_name,
                 default_value=f"VSC_MONO_{source_id}",
             ),
@@ -6724,13 +6733,13 @@ def convert_dgs_to_monopolar_vsc(
                 0.0 if source.Unomdc is None else float(source.Unomdc)
             ),
             dc_link_capacitance_uf=(
-                _get_powerfactory_dc_link_capacitance_uf(source=source)
+                get_powerfactory_dc_link_capacitance_uf(source=source)
             ),
             mmc_arm_capacitance_uf=(
-                _get_powerfactory_mmc_arm_capacitance_uf(source=source)
+                get_powerfactory_mmc_arm_capacitance_uf(source=source)
             ),
             mmc_consider_arm_reactor_dc=(
-                source.vsctype in (PowerFactoryVscType.HalfBridgeMmc, PowerFactoryVscType.FullBridgeMmc)
+                source.vsctype in (dgs_dev.PowerFactoryVscType.HalfBridgeMmc, dgs_dev.PowerFactoryVscType.FullBridgeMmc)
                 and source.iZarmDCside is not None and bool(source.iZarmDCside)
             ),
             control1=control1,
@@ -6742,13 +6751,13 @@ def convert_dgs_to_monopolar_vsc(
 
 
 # Alex review required: register already-canonical three-phase VSC devices in MultiCircuit.
-def _add_elmvsc_devices(
+def add_elmvsc_devices(
         dgs_grid: DgsCircuit,
         grid: dev.MultiCircuit,
         logger: Logger,
-        cubics_by_objid: Dict[str, List[StaCubic]],
+        cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
         bus_by_term_id: Dict[str, dev.Bus],
-        switch_by_cubic_id: Dict[str, StaSwitch],
+        switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch],
         frequency_hz: float,
 ) -> None:
     """Add every structurally valid native three-terminal converter.
@@ -6762,7 +6771,7 @@ def _add_elmvsc_devices(
     :param frequency_hz: Network nominal frequency in Hz.
     :return: None.
     """
-    elmvsc: ElmVsc
+    elmvsc: dgs_dev.ElmVsc
     for elmvsc in dgs_grid.elmvscs:
         # Isolate native conversion failures so independent equipment still imports.
         try:
@@ -6788,13 +6797,13 @@ def _add_elmvsc_devices(
 
 
 # Alex review required: register already-canonical monopolar VSC devices in MultiCircuit.
-def _add_elmvscmono_devices(
+def add_elmvscmono_devices(
         dgs_grid: DgsCircuit,
         grid: dev.MultiCircuit,
         logger: Logger,
-        cubics_by_objid: Dict[str, List[StaCubic]],
+        cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
         bus_by_term_id: Dict[str, dev.Bus],
-        switch_by_cubic_id: Dict[str, StaSwitch],
+        switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch],
         frequency_hz: float,
 ) -> None:
     """Add every structurally valid native monopolar converter.
@@ -6808,7 +6817,7 @@ def _add_elmvscmono_devices(
     :param frequency_hz: Network nominal frequency in Hz.
     :return: None.
     """
-    source: ElmVscmono
+    source: dgs_dev.ElmVscmono
     for source in dgs_grid.elmvscmonos:
         # Isolate native conversion failures so independent equipment still imports.
         try:
@@ -6833,7 +6842,7 @@ def _add_elmvscmono_devices(
             )
 
 
-def _get_capability_points(curve: IntQlim, source: ElmSym | ElmGenstat, snom: float) -> np.ndarray:
+def get_capability_points(curve: dgs_dev.IntQlim, source: dgs_dev.ElmSym | dgs_dev.ElmGenstat, snom: float) -> np.ndarray:
     """
     Get the capability points of one machine in MW and Mvar.
 
@@ -6859,7 +6868,7 @@ def _get_capability_points(curve: IntQlim, source: ElmSym | ElmGenstat, snom: fl
     return points[np.argsort(points[:, 0], kind="stable")]
 
 
-def _set_generator_capability_curves(grid: dev.MultiCircuit, dgs_grid: DgsCircuit, logger: Logger) -> None:
+def set_generator_capability_curves(grid: dev.MultiCircuit, dgs_grid: DgsCircuit, logger: Logger) -> None:
     """
     Give every imported machine the capability curve its source element points to.
 
@@ -6868,22 +6877,22 @@ def _set_generator_capability_curves(grid: dev.MultiCircuit, dgs_grid: DgsCircui
     :param logger: Logger receiving the curves that cannot be applied as declared.
     :return: None.
     """
-    curves: Dict[str, IntQlim] = {_ref_id(curve.ID): curve for curve in dgs_grid.intqlims}
-    sources: Dict[str, ElmSym | ElmGenstat] = dict()
-    source: ElmSym | ElmGenstat
+    curves: Dict[str, dgs_dev.IntQlim] = {ref_id(curve.ID): curve for curve in dgs_grid.intqlims}
+    sources: Dict[str, dgs_dev.ElmSym | dgs_dev.ElmGenstat] = dict()
+    source: dgs_dev.ElmSym | dgs_dev.ElmGenstat
     for source in dgs_grid.elmsyms + dgs_grid.elmgenstats:
-        parallel_count: int = _get_parallel_device_count(count=int(source.ngnum))
+        parallel_count: int = get_parallel_device_count(count=int(source.ngnum))
         parallel_index: int
         for parallel_index in range(parallel_count):
-            sources[_get_parallel_device_idtag(_ref_id(source.ID), parallel_index, parallel_count)] = source
+            sources[get_parallel_device_idtag(ref_id(source.ID), parallel_index, parallel_count)] = source
 
     generator: dev.Generator | dev.Battery
     for generator in grid.generators + grid.batteries:
-        source_element: ElmSym | ElmGenstat | None = sources.get(generator.idtag, None)
+        source_element: dgs_dev.ElmSym | dgs_dev.ElmGenstat | None = sources.get(generator.idtag, None)
         if source_element is None or not source_element.pQlimType:
-            curve: IntQlim | None = None
+            curve: dgs_dev.IntQlim | None = None
         else:
-            curve = curves.get(_ref_id(source_element.pQlimType), None)
+            curve = curves.get(ref_id(source_element.pQlimType), None)
             if curve is None or len(curve.active_power) == 0:
                 curve = None
                 logger.add_warning(msg="DGS capability curve unavailable, the declared limits stay",
@@ -6899,13 +6908,13 @@ def _set_generator_capability_curves(grid: dev.MultiCircuit, dgs_grid: DgsCircui
                                    device=generator.name, value=curve.loc_name)
             else:
                 pass
-            generator.q_curve.set(_get_capability_points(curve=curve, source=source_element, snom=float(generator.Snom)))
+            generator.q_curve.set(get_capability_points(curve=curve, source=source_element, snom=float(generator.Snom)))
             generator.Qmin = generator.q_curve.get_Qmin()
             generator.Qmax = generator.q_curve.get_Qmax()
             generator.use_reactive_power_curve = True
 
 
-def _set_generators_nominal_frequency(grid: dev.MultiCircuit, frequency: float) -> None:
+def set_generators_nominal_frequency(grid: dev.MultiCircuit, frequency: float) -> None:
     """
     Give every imported machine the nominal frequency of the DGS network.
 
@@ -6927,29 +6936,29 @@ def _get_voltage_station_controlled_ids(dgs_grid: DgsCircuit) -> Set[str]:
     :return: Identifiers of the reactive power sources those controllers act on.
     """
     controlled: Set[str] = set()
-    controller: ElmStactrl
+    controller: dgs_dev.ElmStactrl
     for controller in dgs_grid.elmstactrls:
         if bool(controller.outserv) or controller.i_ctrl != 0:
             pass
         else:
             source_id: str
             for source_id in controller.psym:
-                controlled.add(_ref_id(source_id))
+                controlled.add(ref_id(source_id))
     return controlled
 
 
-def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
+def add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             grid: dev.MultiCircuit,
                             stacubic_dict: Dict[str, List[int]],
                             use_vsc_for_injections: bool,
                             logger: Logger,
-                            cubics_by_objid: Dict[str, List[StaCubic]],
+                            cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                             bus_by_term_id: Dict[str, dev.Bus],
                             use_complete_models_for_injections: bool = False,
                             has_wecc_vdl_lookup: bool = False,
                             complete_injection_hosts: List[dev.DynamicDevice] | None = None,
                             aggregate_native_sources: bool = False,
-                            switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> None:
+                            switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch] | None = None) -> None:
     """
     Add elmgenstat devices.
 
@@ -6990,8 +6999,8 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
             # A station controller has priority over the local voltage controller (TechRef Static Generator, 3.3).
             # It selects the static PV path only: VSC, complete-model and storage hosts keep their av_mode law.
             voltage_controlled: bool = (elmgenstat.av_mode == 'constv'
-                                        or (not bool(elmgenstat.outserv) and _ref_id(elmgenstat.ID) in station_controlled))
-            parallel_count = _get_parallel_device_count(count=int(elmgenstat.ngnum))
+                                        or (not bool(elmgenstat.outserv) and ref_id(elmgenstat.ID) in station_controlled))
+            parallel_count = get_parallel_device_count(count=int(elmgenstat.ngnum))
             for parallel_index in range(parallel_count):
                 # Without explicit VSC import, voltage-controlled wind units use the PV path below.
                 if (elmgenstat.cCategory == 'Wind' and not bool(elmgenstat.outserv)
@@ -7010,7 +7019,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                             parallel_count=parallel_count
                         )
                         grid.add_bus(dc_bus)
-                        _apply_cubicle_switch_state(device=vsc, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                        apply_cubicle_switch_state(device=vsc, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
                                                     switch_by_cubic_id=switch_by_cubic_id)
                         grid.add_vsc(vsc)
                     else:
@@ -7031,7 +7040,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                                 host.k_droop = float(elmgenstat.ddroop)
                             else:
                                 host.control_mode = GeneratorControlMode.Q
-                            _apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID,
+                            apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID,
                                                         cubics_by_objid=cubics_by_objid,
                                                         switch_by_cubic_id=switch_by_cubic_id)
                             grid.add_generator(bus=bus, api_obj=host)
@@ -7043,7 +7052,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                                 bus_by_term_id=bus_by_term_id,
                                 parallel_index=parallel_index, parallel_count=parallel_count,
                                 Sbase=grid.Sbase)
-                            _apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID,
+                            apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID,
                                                         cubics_by_objid=cubics_by_objid,
                                                         switch_by_cubic_id=switch_by_cubic_id)
                             grid.add_static_generator(bus=bus, api_obj=host)
@@ -7061,7 +7070,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                         parallel_count=parallel_count,
                         Sbase=grid.Sbase
                     )
-                    _apply_cubicle_switch_state(device=gen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                    apply_cubicle_switch_state(device=gen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
                                                 switch_by_cubic_id=switch_by_cubic_id)
                     grid.add_generator(bus=bus, api_obj=gen)
 
@@ -7077,7 +7086,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                         parallel_count=parallel_count,
                         Sbase=grid.Sbase
                     )
-                    _apply_cubicle_switch_state(device=battery, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                    apply_cubicle_switch_state(device=battery, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
                                                 switch_by_cubic_id=switch_by_cubic_id)
                     grid.add_battery(bus=bus, api_obj=battery)
 
@@ -7094,7 +7103,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                         host.Q = float(elmgenstat.qgini)
                         host.control_mode = GeneratorControlMode.QVDroop
                         host.k_droop = float(elmgenstat.ddroop)
-                        _apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                        apply_cubicle_switch_state(device=host, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
                                                     switch_by_cubic_id=switch_by_cubic_id)
                         grid.add_generator(bus=bus, api_obj=host)
                         if complete_injection_hosts is not None:
@@ -7111,7 +7120,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                         parallel_count=parallel_count
                     )
                     grid.add_bus(dc_bus)
-                    _apply_cubicle_switch_state(device=vsc, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                    apply_cubicle_switch_state(device=vsc, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
                                                 switch_by_cubic_id=switch_by_cubic_id)
                     grid.add_vsc(vsc)
 
@@ -7127,7 +7136,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                         parallel_count=parallel_count,
                         Sbase=grid.Sbase
                     )
-                    _apply_cubicle_switch_state(device=gen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                    apply_cubicle_switch_state(device=gen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
                                                 switch_by_cubic_id=switch_by_cubic_id)
                     grid.add_generator(bus=bus, api_obj=gen)
                 else:
@@ -7142,7 +7151,7 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
                         parallel_count=parallel_count,
                         Sbase=grid.Sbase
                     )
-                    _apply_cubicle_switch_state(device=stagen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
+                    apply_cubicle_switch_state(device=stagen, element_id=elmgenstat.ID, cubics_by_objid=cubics_by_objid,
                                                 switch_by_cubic_id=switch_by_cubic_id)
                     grid.add_static_generator(bus=bus, api_obj=stagen)
         except (ValueError, NotImplementedError) as error:
@@ -7153,11 +7162,11 @@ def _add_elmgenstat_devices(dgs_grid: DgsCircuit,
             )
 
 
-def _add_elmxnet_devices(dgs_grid: DgsCircuit,
+def add_elmxnet_devices(dgs_grid: DgsCircuit,
                          grid: dev.MultiCircuit,
                          stacubic_dict: Dict[str, List[int]],
                          logger: Logger,
-                         cubics_by_objid: Dict[str, List[StaCubic]],
+                         cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                          bus_by_term_id: Dict[str, dev.Bus]) -> None:
     """
     Add elmxnet devices.
@@ -7203,15 +7212,15 @@ def _add_elmxnet_devices(dgs_grid: DgsCircuit,
             )
 
 
-def _add_elmshnt_devices(dgs_grid: DgsCircuit,
+def add_elmshnt_devices(dgs_grid: DgsCircuit,
                          grid: dev.MultiCircuit,
                          stacubic_dict: Dict[str, List[int]],
                          logger: Logger,
-                         cubics_by_objid: Dict[str, List[StaCubic]],
+                         cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                          bus_by_term_id: Dict[str, dev.Bus],
                          phase_map: PhaseMap,
                          frequency: float,
-                         switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> None:
+                         switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch] | None = None) -> None:
     """
     Add elmshnt devices.
 
@@ -7239,7 +7248,7 @@ def _add_elmshnt_devices(dgs_grid: DgsCircuit,
                     bus_by_term_id=bus_by_term_id,
                     frequency=frequency
                 )
-                _apply_cubicle_switch_state(device=cshunt, element_id=elmshnt.ID, cubics_by_objid=cubics_by_objid,
+                apply_cubicle_switch_state(device=cshunt, element_id=elmshnt.ID, cubics_by_objid=cubics_by_objid,
                                             switch_by_cubic_id=switch_by_cubic_id)
                 grid.add_controllable_shunt(bus=bus, api_obj=cshunt)
             else:
@@ -7253,7 +7262,7 @@ def _add_elmshnt_devices(dgs_grid: DgsCircuit,
                     phase_map=phase_map,
                     frequency=frequency
                 )
-                _apply_cubicle_switch_state(device=shunt, element_id=elmshnt.ID, cubics_by_objid=cubics_by_objid,
+                apply_cubicle_switch_state(device=shunt, element_id=elmshnt.ID, cubics_by_objid=cubics_by_objid,
                                             switch_by_cubic_id=switch_by_cubic_id)
                 grid.add_shunt(bus=bus, api_obj=shunt)
         except (ValueError, NotImplementedError) as error:
@@ -7264,16 +7273,16 @@ def _add_elmshnt_devices(dgs_grid: DgsCircuit,
             )
 
 
-def _add_elmsvs_devices(dgs_grid: DgsCircuit,
+def add_elmsvs_devices(dgs_grid: DgsCircuit,
                         grid: dev.MultiCircuit,
                         stacubic_dict: Dict[str, List[int]],
                         use_vsc_for_injections: bool,
                         logger: Logger,
-                        cubics_by_objid: Dict[str, List[StaCubic]],
+                        cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                         bus_by_term_id: Dict[str, dev.Bus],
                         use_complete_models_for_injections: bool = False,
                         complete_injection_hosts: List[dev.DynamicDevice] | None = None,
-                        switch_by_cubic_id: Dict[str, StaSwitch] | None = None) -> None:
+                        switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch] | None = None) -> None:
     """
     Add elmsvs devices.
 
@@ -7287,7 +7296,7 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
     :param switch_by_cubic_id: Cubicle switches by cubicle identifier.
     :return: Function result.
     """
-    terms_by_id: Dict[str, ElmTerm] = {_ref_id(elmterm.ID): elmterm for elmterm in dgs_grid.elmterms}
+    terms_by_id: Dict[str, dgs_dev.ElmTerm] = {ref_id(elmterm.ID): elmterm for elmterm in dgs_grid.elmterms}
     for elmsvs in dgs_grid.elmsvss:
         # Isolate native conversion failures so independent equipment still imports.
         try:
@@ -7302,7 +7311,7 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                     bus_by_term_id=bus_by_term_id
                 )
                 grid.add_bus(dc_bus)
-                _apply_cubicle_switch_state(device=vsc, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
+                apply_cubicle_switch_state(device=vsc, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
                                             switch_by_cubic_id=switch_by_cubic_id)
                 grid.add_vsc(vsc)
             elif elmsvs.i_ctrl == 1 and elmsvs.i_droop != 0:
@@ -7311,7 +7320,7 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                                                  bus_by_term_id=bus_by_term_id)
                 droop_shunt: dev.ControllableShunt = convert_dgs_svs_to_droop_shunt(
                     elmsvs=elmsvs, bus=bus, terms_by_id=terms_by_id, bus_by_term_id=bus_by_term_id)
-                _apply_cubicle_switch_state(device=droop_shunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
+                apply_cubicle_switch_state(device=droop_shunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
                                             switch_by_cubic_id=switch_by_cubic_id)
                 shunt = droop_shunt
                 grid.add_controllable_shunt(bus=bus, api_obj=droop_shunt)
@@ -7326,7 +7335,7 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                     cubics_by_objid=cubics_by_objid,
                     bus_by_term_id=bus_by_term_id
                 )
-                _apply_cubicle_switch_state(device=cshunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
+                apply_cubicle_switch_state(device=cshunt, element_id=elmsvs.ID, cubics_by_objid=cubics_by_objid,
                                             switch_by_cubic_id=switch_by_cubic_id)
                 # Retain every native SVS as a controllable-shunt object so its
                 # limits, connection, and control route survive a DGS round trip.
@@ -7342,7 +7351,7 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                 if isinstance(shunt, dev.ControllableShunt):
                     # Both droop and ordinary voltage control resolve the same native
                     # controlled node and optional bus-target voltage selection.
-                    node_id: str = _ref_id(elmsvs.cpCtrlNode)
+                    node_id: str = ref_id(elmsvs.cpCtrlNode)
                     node: dev.Bus | None = bus_by_term_id.get(node_id, None)
                     if node is not None:
                         shunt.control_bus = node
@@ -7361,10 +7370,10 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
                             pass
                         node = shunt.bus
                     if elmsvs.uset_mode == 1:
-                        source_node: ElmTerm | None = terms_by_id.get(node_id, None)
+                        source_node: dgs_dev.ElmTerm | None = terms_by_id.get(node_id, None)
                         if source_node is None:
                             source_node = next((term for term in dgs_grid.elmterms
-                                                if bus_by_term_id.get(_ref_id(term.ID), None) is node), None)
+                                                if bus_by_term_id.get(ref_id(term.ID), None) is node), None)
                         else:
                             pass
                         if source_node is not None:
@@ -7385,12 +7394,12 @@ def _add_elmsvs_devices(dgs_grid: DgsCircuit,
             )
 
 
-def _add_elmcoup_switches(dgs_grid: DgsCircuit,
+def add_elmcoup_switches(dgs_grid: DgsCircuit,
                           grid: dev.MultiCircuit,
-                          cubics_by_objid: Dict[str, List[StaCubic]],
+                          cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                           bus_by_term_id: Dict[str, dev.Bus],
-                          switch_by_cubic_id: Dict[str, StaSwitch],
-                          typ_switch_dict: Dict[str, TypSwitch],
+                          switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch],
+                          typ_switch_dict: Dict[str, dgs_dev.TypSwitch],
                           baseMVA: float,
                           logger: Logger) -> None:
     """
@@ -7419,11 +7428,11 @@ def _add_elmcoup_switches(dgs_grid: DgsCircuit,
         grid.add_switch(obj=switch)
 
 
-def _add_elmzpu_series_reactances(dgs_grid: DgsCircuit,
+def add_elmzpu_series_reactances(dgs_grid: DgsCircuit,
                                   grid: dev.MultiCircuit,
                                   bus_by_term_id: Dict[str, dev.Bus],
                                   stacubic_dict: Dict[str, List[int]],
-                                  cubics_by_objid: Dict[str, List[StaCubic]],
+                                  cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                                   logger: Logger,
                                   baseMVA: float,
                                   branch_group_by_id: Dict[str, dev.BranchGroup]) -> None:
@@ -7452,7 +7461,7 @@ def _add_elmzpu_series_reactances(dgs_grid: DgsCircuit,
                 logger=logger,
                 Sbase_vg=baseMVA
             )
-            fold_id = _ref_id(elmzpu.fold_id)
+            fold_id = ref_id(elmzpu.fold_id)
             if fold_id is not None and fold_id != "":
                 branch_group = branch_group_by_id.get(fold_id)
                 if branch_group is not None:
@@ -7466,11 +7475,11 @@ def _add_elmzpu_series_reactances(dgs_grid: DgsCircuit,
             )
 
 
-def _add_elmscap_series_reactances(dgs_grid: DgsCircuit,
+def add_elmscap_series_reactances(dgs_grid: DgsCircuit,
                                    grid: dev.MultiCircuit,
                                    bus_by_term_id: Dict[str, dev.Bus],
                                    stacubic_dict: Dict[str, List[int]],
-                                   cubics_by_objid: Dict[str, List[StaCubic]],
+                                   cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                                    logger: Logger,
                                    baseMVA: float,
                                    branch_group_by_id: Dict[str, dev.BranchGroup]) -> None:
@@ -7499,7 +7508,7 @@ def _add_elmscap_series_reactances(dgs_grid: DgsCircuit,
                 logger=logger,
                 sbase_mva=baseMVA
             )
-            fold_id = _ref_id(elmscap.fold_id)
+            fold_id = ref_id(elmscap.fold_id)
             if fold_id is not None and fold_id != "":
                 branch_group = branch_group_by_id.get(fold_id)
                 if branch_group is not None:
@@ -7516,12 +7525,12 @@ def _add_elmscap_series_reactances(dgs_grid: DgsCircuit,
             )
 
 
-def _add_elmsind_series_reactances(dgs_grid: DgsCircuit,
+def add_elmsind_series_reactances(dgs_grid: DgsCircuit,
                                    grid: dev.MultiCircuit,
                                    bus_by_term_id: Dict[str, dev.Bus],
                                    stacubic_dict: Dict[str, List[int]],
-                                   cubics_by_objid: Dict[str, List[StaCubic]],
-                                   typsind_raw_dict: Dict[str, TypSind],
+                                   cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
+                                   typsind_raw_dict: Dict[str, dgs_dev.TypSind],
                                    logger: Logger,
                                    baseMVA: float,
                                    branch_group_by_id: Dict[str, dev.BranchGroup]) -> None:
@@ -7552,7 +7561,7 @@ def _add_elmsind_series_reactances(dgs_grid: DgsCircuit,
                 logger=logger,
                 sbase_mva=baseMVA
             )
-            fold_id = _ref_id(elmsind.fold_id)
+            fold_id = ref_id(elmsind.fold_id)
             if fold_id is not None and fold_id != "":
                 branch_group = branch_group_by_id.get(fold_id)
                 if branch_group is not None:
@@ -7569,17 +7578,17 @@ def _add_elmsind_series_reactances(dgs_grid: DgsCircuit,
             )
 
 
-def _add_elmtr2_transformers(dgs_grid: DgsCircuit,
+def add_elmtr2_transformers(dgs_grid: DgsCircuit,
                              grid: dev.MultiCircuit,
                              stacubic_dict: Dict[str, List[int]],
                              typtr2_dict: Dict[str, dev.TransformerType],
-                             typtr2_raw_dict: Dict[str, TypTr2],
+                             typtr2_raw_dict: Dict[str, dgs_dev.TypTr2],
                              frequency: float,
                              baseMVA: float,
                              logger: Logger,
-                             cubics_by_objid: Dict[str, List[StaCubic]],
+                             cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                              bus_by_term_id: Dict[str, dev.Bus],
-                             switch_by_cubic_id: Dict[str, StaSwitch],
+                             switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch],
                              branch_group_by_id: Dict[str, dev.BranchGroup],
                              phase_map: PhaseMap) -> None:
     """
@@ -7603,7 +7612,7 @@ def _add_elmtr2_transformers(dgs_grid: DgsCircuit,
     for elmtr2 in dgs_grid.elmtr2s:
         # Isolate native conversion failures so independent equipment still imports.
         try:
-            parallel_count = _get_parallel_device_count(count=int(elmtr2.ntnum))
+            parallel_count = get_parallel_device_count(count=int(elmtr2.ntnum))
             for parallel_index in range(parallel_count):
                 trafo = convert_dgs_to_transformer(
                     tr2=elmtr2,
@@ -7621,7 +7630,7 @@ def _add_elmtr2_transformers(dgs_grid: DgsCircuit,
                     parallel_index=parallel_index,
                     parallel_count=parallel_count
                 )
-                fold_id = _ref_id(elmtr2.fold_id)
+                fold_id = ref_id(elmtr2.fold_id)
                 if fold_id is not None and fold_id != "":
                     branch_group = branch_group_by_id.get(fold_id)
                     if branch_group is not None:
@@ -7635,15 +7644,15 @@ def _add_elmtr2_transformers(dgs_grid: DgsCircuit,
             )
 
 
-def _add_elmtr3_transformers(dgs_grid: DgsCircuit,
+def add_elmtr3_transformers(dgs_grid: DgsCircuit,
                              grid: dev.MultiCircuit,
                              stacubic_dict: Dict[str, List[int]],
-                             typtr3_dict: Dict[str, TypTr3],
+                             typtr3_dict: Dict[str, dgs_dev.TypTr3],
                              baseMVA: float,
                              logger: Logger,
-                             cubics_by_objid: Dict[str, List[StaCubic]],
+                             cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                              bus_by_term_id: Dict[str, dev.Bus],
-                             switch_by_cubic_id: Dict[str, StaSwitch],
+                             switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch],
                              branch_group_by_id: Dict[str, dev.BranchGroup]) -> None:
     """
     Add elmtr3 transformers.
@@ -7663,7 +7672,7 @@ def _add_elmtr3_transformers(dgs_grid: DgsCircuit,
     for elmtr3 in dgs_grid.elmtr3s:
         # Isolate native conversion failures so independent equipment still imports.
         try:
-            tr3_typ_id: str | None = _ref_id(elmtr3.typ_id)
+            tr3_typ_id: str | None = ref_id(elmtr3.typ_id)
             if tr3_typ_id is None or tr3_typ_id == "":
                 logger.add_warning(
                     f"missing typ_id (no TypTr3 reference in DGS)",
@@ -7681,7 +7690,7 @@ def _add_elmtr3_transformers(dgs_grid: DgsCircuit,
                 continue
             term_ids: List[str] = get_terminal_ids(element_id=elmtr3.ID, cubics_by_objid=cubics_by_objid)
             if len(term_ids) != 3:
-                bus_ids: List[int] | None = stacubic_dict.get(_ref_id(elmtr3.ID), None)
+                bus_ids: List[int] | None = stacubic_dict.get(ref_id(elmtr3.ID), None)
                 if bus_ids is None or len(bus_ids) != 3:
                     logger.add_warning(
                         f"Not connected to exactly 3 terminals",
@@ -7689,7 +7698,7 @@ def _add_elmtr3_transformers(dgs_grid: DgsCircuit,
                         device_class="Transformer3W",
                     )
                     continue
-            parallel_count = _get_parallel_device_count(count=int(elmtr3.nt3nm))
+            parallel_count = get_parallel_device_count(count=int(elmtr3.nt3nm))
             for parallel_index in range(parallel_count):
                 trafo3w: dev.Transformer3W = convert_dgs_to_transformer3w(
                     tr3=elmtr3,
@@ -7705,7 +7714,7 @@ def _add_elmtr3_transformers(dgs_grid: DgsCircuit,
                     parallel_count=parallel_count
                 )
                 grid.add_bus(obj=trafo3w.bus0)
-                fold_id = _ref_id(elmtr3.fold_id)
+                fold_id = ref_id(elmtr3.fold_id)
                 if fold_id is not None and fold_id != "":
                     branch_group = branch_group_by_id.get(fold_id)
                     if branch_group is not None:
@@ -7721,15 +7730,15 @@ def _add_elmtr3_transformers(dgs_grid: DgsCircuit,
             )
 
 
-def _add_elmtr4_transformers(dgs_grid: DgsCircuit,
+def add_elmtr4_transformers(dgs_grid: DgsCircuit,
                              grid: dev.MultiCircuit,
                              stacubic_dict: Dict[str, List[int]],
-                             typtr4_dict: Dict[str, TypTr4],
+                             typtr4_dict: Dict[str, dgs_dev.TypTr4],
                              baseMVA: float,
                              logger: Logger,
-                             cubics_by_objid: Dict[str, List[StaCubic]],
+                             cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                              bus_by_term_id: Dict[str, dev.Bus],
-                             switch_by_cubic_id: Dict[str, StaSwitch],
+                             switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch],
                              branch_group_by_id: Dict[str, dev.BranchGroup]) -> None:
     """
     Add elmtr3 transformers.
@@ -7749,7 +7758,7 @@ def _add_elmtr4_transformers(dgs_grid: DgsCircuit,
     for elmtr4 in dgs_grid.elmtr4s:
         # Isolate native conversion failures so independent equipment still imports.
         try:
-            tr4_typ_id: str | None = _ref_id(elmtr4.typ_id)
+            tr4_typ_id: str | None = ref_id(elmtr4.typ_id)
             if tr4_typ_id is None or tr4_typ_id == "":
                 logger.add_warning(
                     f"missing typ_id (no TypTr4 reference in DGS)",
@@ -7767,7 +7776,7 @@ def _add_elmtr4_transformers(dgs_grid: DgsCircuit,
                 continue
             term_ids: List[str] = get_terminal_ids(element_id=elmtr4.ID, cubics_by_objid=cubics_by_objid)
             if len(term_ids) != 4:
-                bus_ids: List[int] | None = stacubic_dict.get(_ref_id(elmtr4.ID), None)
+                bus_ids: List[int] | None = stacubic_dict.get(ref_id(elmtr4.ID), None)
                 if bus_ids is None or len(bus_ids) != 4:
                     logger.add_warning(
                         f"Not connected to exactly 4 terminals",
@@ -7775,7 +7784,7 @@ def _add_elmtr4_transformers(dgs_grid: DgsCircuit,
                         device_class="Transformer4W",
                     )
                     continue
-            parallel_count = _get_parallel_device_count(count=int(elmtr4.nt4nm))
+            parallel_count = get_parallel_device_count(count=int(elmtr4.nt4nm))
             for parallel_index in range(parallel_count):
                 trafo4w: dev.TransformerNW = convert_dgs_to_transformer4w(
                     tr4=elmtr4,
@@ -7791,7 +7800,7 @@ def _add_elmtr4_transformers(dgs_grid: DgsCircuit,
                     parallel_count=parallel_count
                 )
                 grid.add_bus(obj=trafo4w.bus0)
-                fold_id = _ref_id(elmtr4.fold_id)
+                fold_id = ref_id(elmtr4.fold_id)
                 if fold_id is not None and fold_id != "":
                     branch_group = branch_group_by_id.get(fold_id)
                     if branch_group is not None:
@@ -7806,7 +7815,7 @@ def _add_elmtr4_transformers(dgs_grid: DgsCircuit,
             )
 
 
-def _build_stacubic_mappings(stacubics: List[StaCubic]) -> Tuple[Dict[str, List[int]], Dict[str, List[StaCubic]]]:
+def build_stacubic_mappings(stacubics: List[dgs_dev.StaCubic]) -> Tuple[Dict[str, List[int]], Dict[str, List[dgs_dev.StaCubic]]]:
     """
     Build stacubic mappings.
 
@@ -7814,10 +7823,10 @@ def _build_stacubic_mappings(stacubics: List[StaCubic]) -> Tuple[Dict[str, List[
     :return: Function result.
     """
     stacubic_dict: Dict[str, List[int]] = dict()
-    cubics_by_objid: Dict[str, List[StaCubic]] = dict()
+    cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]] = dict()
     for cb in stacubics:
         if cb.obj_id is not None:
-            obj_id = _ref_id(cb.obj_id)
+            obj_id = ref_id(cb.obj_id)
             if obj_id is not None:
                 lst_bus = stacubic_dict.get(obj_id, None)
                 if lst_bus is None:
@@ -7852,7 +7861,7 @@ def _build_stacubic_mappings(stacubics: List[StaCubic]) -> Tuple[Dict[str, List[
     return stacubic_dict, cubics_by_objid
 
 
-def _build_phase_map(stacubics: List[StaCubic], logger: Logger) -> PhaseMap:
+def build_phase_map(stacubics: List[dgs_dev.StaCubic], logger: Logger) -> PhaseMap:
     """
     Resolve every terminal conductor to a global N/A/B/C phase.
 
@@ -7866,15 +7875,15 @@ def _build_phase_map(stacubics: List[StaCubic], logger: Logger) -> PhaseMap:
     :return: Mapping ``(terminal ID, local conductor index) -> N/A/B/C index``.
     """
     phase_map: PhaseMap = {}
-    cubics_by_element: Dict[str, List[Tuple[StaCubic, str, Set[int]]]] = {}
+    cubics_by_element: Dict[str, List[Tuple[dgs_dev.StaCubic, str, Set[int]]]] = {}
 
     for cubic in stacubics:
-        terminal_id = _ref_id(cubic.fold_id)
-        element_id = _ref_id(cubic.obj_id)
+        terminal_id = ref_id(cubic.fold_id)
+        element_id = ref_id(cubic.obj_id)
         if terminal_id is None or element_id is None:
             continue
 
-        phase_names = _get_cubic_phase_names(cubic)
+        phase_names = get_cubic_phase_names(cubic)
         active_indices = {_LOCAL_PHASE_INDEX[name] for name in phase_names}
         cubics_by_element.setdefault(element_id, []).append((cubic, terminal_id, active_indices))
 
@@ -7951,7 +7960,7 @@ def _build_phase_map(stacubics: List[StaCubic], logger: Logger) -> PhaseMap:
     return phase_map
 
 
-def _build_graphics_positions(intgrfs: List[IntGrf]) -> Dict[str, Tuple[float, float]]:
+def build_graphics_positions(intgrfs: List[dgs_dev.IntGrf]) -> Dict[str, Tuple[float, float]]:
     """
     Build object positions from DGS graphical records.
 
@@ -7967,7 +7976,7 @@ def _build_graphics_positions(intgrfs: List[IntGrf]) -> Dict[str, Tuple[float, f
     return pos_by_objid
 
 
-def _add_elmzone_zones(dgs_grid: DgsCircuit, grid: dev.MultiCircuit) -> Dict[str, dev.Zone]:
+def add_elmzone_zones(dgs_grid: DgsCircuit, grid: dev.MultiCircuit) -> Dict[str, dev.Zone]:
     """
     Add elmzone zones.
 
@@ -7977,7 +7986,7 @@ def _add_elmzone_zones(dgs_grid: DgsCircuit, grid: dev.MultiCircuit) -> Dict[str
     """
     zone_by_id: Dict[str, dev.Zone] = dict()
     for elmzone in dgs_grid.elmzones:
-        zid = _ref_id(elmzone.ID)
+        zid = ref_id(elmzone.ID)
         zone_name: str = elmzone.loc_name if elmzone.loc_name != "" else f"Zone_{zid}"
         zone = dev.Zone(name=zone_name, idtag=zid, code="", latitude=0.0, longitude=0.0, area=None)
         grid.add_zone(zone)
@@ -7986,7 +7995,7 @@ def _add_elmzone_zones(dgs_grid: DgsCircuit, grid: dev.MultiCircuit) -> Dict[str
     return zone_by_id
 
 
-def _add_elmarea_areas(dgs_grid: DgsCircuit, grid: dev.MultiCircuit) -> Dict[str, dev.Area]:
+def add_elmarea_areas(dgs_grid: DgsCircuit, grid: dev.MultiCircuit) -> Dict[str, dev.Area]:
     """
     Add elmarea areas.
 
@@ -7996,7 +8005,7 @@ def _add_elmarea_areas(dgs_grid: DgsCircuit, grid: dev.MultiCircuit) -> Dict[str
     """
     area_by_id: Dict[str, dev.Area] = dict()
     for elmarea in dgs_grid.elmareas:
-        aid = _ref_id(elmarea.ID)
+        aid = ref_id(elmarea.ID)
         area_name: str = elmarea.loc_name if elmarea.loc_name != "" else f"Area_{aid}"
         area = dev.Area(name=area_name, idtag=aid, code="", latitude=0.0, longitude=0.0)
         grid.add_area(area)
@@ -8005,7 +8014,7 @@ def _add_elmarea_areas(dgs_grid: DgsCircuit, grid: dev.MultiCircuit) -> Dict[str
     return area_by_id
 
 
-def _add_elmbranch_groups(dgs_grid: DgsCircuit, grid: dev.MultiCircuit) -> Dict[str, dev.BranchGroup]:
+def add_elmbranch_groups(dgs_grid: DgsCircuit, grid: dev.MultiCircuit) -> Dict[str, dev.BranchGroup]:
     """
     Add elmbranch groups.
 
@@ -8015,7 +8024,7 @@ def _add_elmbranch_groups(dgs_grid: DgsCircuit, grid: dev.MultiCircuit) -> Dict[
     """
     branch_group_by_id: Dict[str, dev.BranchGroup] = dict()
     for elmbranch in dgs_grid.elmbranches:
-        bid = _ref_id(elmbranch.ID)
+        bid = ref_id(elmbranch.ID)
         name: str = elmbranch.loc_name if elmbranch.loc_name != "" else f"BranchGroup_{bid}"
         branch_group = dev.BranchGroup(name=name, code="", idtag=bid)
         grid.add_branch_group(obj=branch_group)
@@ -8042,9 +8051,9 @@ def add_dgs_terminal_buses(dgs_grid: DgsCircuit,
     terminal_ids: List[str] = list("" for elmterm in dgs_grid.elmterms)
     known_terminal_ids: Set[str] = set()
     terminal_index: int
-    elmterm: ElmTerm
+    elmterm: dgs_dev.ElmTerm
     for terminal_index, elmterm in enumerate(dgs_grid.elmterms):
-        terminal_id: str | None = _ref_id(elmterm.ID)
+        terminal_id: str | None = ref_id(elmterm.ID)
         if terminal_id is None or terminal_id == "":
             raise ValueError("ElmTerm FID must not be empty")
         else:
@@ -8067,7 +8076,7 @@ def add_dgs_terminal_buses(dgs_grid: DgsCircuit,
     return bus_by_term_id
 
 
-def _assign_elmterm_zone_references(dgs_grid: DgsCircuit,
+def assign_elmterm_zone_references(dgs_grid: DgsCircuit,
                                     bus_by_term_id: Dict[str, dev.Bus],
                                     zone_by_id: Dict[str, dev.Zone]) -> None:
     """
@@ -8079,8 +8088,8 @@ def _assign_elmterm_zone_references(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmterm in dgs_grid.elmterms:
-        tid = _ref_id(elmterm.ID)
-        zid = _ref_id(elmterm.cpZone)
+        tid = ref_id(elmterm.ID)
+        zid = ref_id(elmterm.cpZone)
         if tid is not None and zid is not None and zid != "":
             bus = bus_by_term_id.get(tid, None)
             zone = zone_by_id.get(zid, None)
@@ -8088,7 +8097,7 @@ def _assign_elmterm_zone_references(dgs_grid: DgsCircuit,
                 bus.zone = zone
 
 
-def _assign_elmterm_area_references(dgs_grid: DgsCircuit,
+def assign_elmterm_area_references(dgs_grid: DgsCircuit,
                                     bus_by_term_id: Dict[str, dev.Bus],
                                     area_by_id: Dict[str, dev.Area]) -> None:
     """
@@ -8100,8 +8109,8 @@ def _assign_elmterm_area_references(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     for elmterm in dgs_grid.elmterms:
-        tid = _ref_id(elmterm.ID)
-        aid = _ref_id(elmterm.cpArea)
+        tid = ref_id(elmterm.ID)
+        aid = ref_id(elmterm.cpArea)
         if tid is not None and aid is not None and aid != "":
             bus = bus_by_term_id.get(tid, None)
             area = area_by_id.get(aid, None)
@@ -8109,59 +8118,59 @@ def _assign_elmterm_area_references(dgs_grid: DgsCircuit,
                 bus.area = area
 
 
-def _build_typsym_dict(dgs_grid: DgsCircuit) -> Dict[str, TypSym]:
+def build_typsym_dict(dgs_grid: DgsCircuit) -> Dict[str, dgs_dev.TypSym]:
     """
     Build typsym dict.
 
     :param dgs_grid: dgs_grid parameter.
     :return: Function result.
     """
-    typsym_dict: Dict[str, TypSym] = dict()
+    typsym_dict: Dict[str, dgs_dev.TypSym] = dict()
     for typsym in dgs_grid.typsyms:
         typsym_dict[typsym.ID] = typsym
-        tid = _ref_id(typsym.ID)
+        tid = ref_id(typsym.ID)
         if tid is not None:
             typsym_dict[tid] = typsym
     return typsym_dict
 
 
-def _build_typasmo_dict(dgs_grid: DgsCircuit) -> Dict[str, TypAsmo]:
+def build_typasmo_dict(dgs_grid: DgsCircuit) -> Dict[str, dgs_dev.TypAsmo]:
     """
     Build typasmo dict.
 
     :param dgs_grid: dgs_grid parameter.
     :return: Function result.
     """
-    typasmo_dict: Dict[str, TypAsmo] = dict()
+    typasmo_dict: Dict[str, dgs_dev.TypAsmo] = dict()
     for typasmo in dgs_grid.typasmos:
         typasmo_dict[typasmo.ID] = typasmo
-        tid = _ref_id(typasmo.ID)
+        tid = ref_id(typasmo.ID)
         if tid is not None:
             typasmo_dict[tid] = typasmo
     return typasmo_dict
 
 
-def _build_typswitch_dict(dgs_grid: DgsCircuit) -> Dict[str, TypSwitch]:
+def build_typswitch_dict(dgs_grid: DgsCircuit) -> Dict[str, dgs_dev.TypSwitch]:
     """
     Build typswitch dict.
 
     :param dgs_grid: dgs_grid parameter.
     :return: Function result.
     """
-    typ_switch_dict: Dict[str, TypSwitch] = dict()
+    typ_switch_dict: Dict[str, dgs_dev.TypSwitch] = dict()
     for typ_switch in dgs_grid.typswitches:
         typ_switch_dict[typ_switch.ID] = typ_switch
-        tid = _ref_id(typ_switch.ID)
+        tid = ref_id(typ_switch.ID)
         if tid is not None:
             typ_switch_dict[tid] = typ_switch
     return typ_switch_dict
 
 
-def _build_typlne_templates(
+def build_typlne_templates(
         dgs_grid: DgsCircuit,
         grid: dev.MultiCircuit,
         logger: Logger,
-) -> Tuple[Dict[str, dev.SequenceLineType], Dict[str, dev.UndergroundLineType], Dict[str, TypLne]]:
+) -> Tuple[Dict[str, dev.SequenceLineType], Dict[str, dev.UndergroundLineType], Dict[str, dgs_dev.TypLne]]:
     """
     Build typlne templates.
 
@@ -8172,10 +8181,10 @@ def _build_typlne_templates(
     """
     typlne_dict: Dict[str, dev.SequenceLineType] = dict()
     dc_cable_type_dict: Dict[str, dev.UndergroundLineType] = dict()
-    source_line_type_dict: Dict[str, TypLne] = dict()
+    source_line_type_dict: Dict[str, dgs_dev.TypLne] = dict()
     for typlne in dgs_grid.typlnes:
         source_line_type_dict[typlne.ID] = typlne
-        source_type_id: str | None = _ref_id(typlne.ID)
+        source_type_id: str | None = ref_id(typlne.ID)
         if source_type_id is not None:
             source_line_type_dict[source_type_id] = typlne
         else:
@@ -8188,7 +8197,7 @@ def _build_typlne_templates(
             if dc_cable_type is not None:
                 grid.add_underground_line(obj=dc_cable_type)
                 dc_cable_type_dict[typlne.ID] = dc_cable_type
-                normalized_type_id: str | None = _ref_id(typlne.ID)
+                normalized_type_id: str | None = ref_id(typlne.ID)
                 if normalized_type_id is not None:
                     dc_cable_type_dict[normalized_type_id] = dc_cable_type
                 else:
@@ -8199,7 +8208,7 @@ def _build_typlne_templates(
             seq_lne: dev.SequenceLineType = convert_dgs_to_sequence_line(typlne=typlne)
             grid.add_sequence_line(obj=seq_lne)
             typlne_dict[typlne.ID] = seq_lne
-            normalized_type_id = _ref_id(typlne.ID)
+            normalized_type_id = ref_id(typlne.ID)
             if normalized_type_id is not None:
                 typlne_dict[normalized_type_id] = seq_lne
             else:
@@ -8207,7 +8216,7 @@ def _build_typlne_templates(
     return typlne_dict, dc_cable_type_dict, source_line_type_dict
 
 
-def _build_typcab_catalogue(dgs_grid: DgsCircuit,
+def build_typcab_catalogue(dgs_grid: DgsCircuit,
                             grid: dev.MultiCircuit,
                             logger: Logger) -> Dict[str, dev.UndergroundCableType]:
     """Build physical underground-cable catalogue entries from ``TypCab`` rows.
@@ -8218,7 +8227,7 @@ def _build_typcab_catalogue(dgs_grid: DgsCircuit,
     :return: Cable constructions indexed by raw and normalized DGS pointers.
     """
     cable_type_dict: Dict[str, dev.UndergroundCableType] = dict()
-    source_cable: TypCab
+    source_cable: dgs_dev.TypCab
     for source_cable in dgs_grid.typcabs:
         # PF retains material properties and thicknesses for disabled layers.
         # Only the explicit existence flags establish that armour is active.
@@ -8244,7 +8253,7 @@ def _build_typcab_catalogue(dgs_grid: DgsCircuit,
             pass
         cable_type: dev.UndergroundCableType = dev.UndergroundCableType(
             name=source_cable.loc_name,
-            idtag=_ref_id(source_cable.ID),
+            idtag=ref_id(source_cable.ID),
             nominal_voltage=source_cable.uline,
             core_dc_resistance=source_cable.rpha,
             core_diameter=source_cable.diaCon,
@@ -8269,7 +8278,7 @@ def _build_typcab_catalogue(dgs_grid: DgsCircuit,
 
         # DGS references may use either the complete FID or its pointer token.
         cable_type_dict[source_cable.ID] = cable_type
-        normalized_id: str | None = _ref_id(source_cable.ID)
+        normalized_id: str | None = ref_id(source_cable.ID)
         if normalized_id is not None:
             cable_type_dict[normalized_id] = cable_type
         else:
@@ -8277,7 +8286,7 @@ def _build_typcab_catalogue(dgs_grid: DgsCircuit,
     return cable_type_dict
 
 
-def _get_typcabsys_earth_resistivity(source_system: TypCabsys) -> float:
+def _get_typcabsys_earth_resistivity(source_system: dgs_dev.TypCabsys) -> float:
     """Resolve earth resistivity from the two equivalent PowerFactory fields.
 
     :param source_system: Parsed PowerFactory cable-system type.
@@ -8293,7 +8302,7 @@ def _get_typcabsys_earth_resistivity(source_system: TypCabsys) -> float:
     return earth_resistivity
 
 
-def _build_typcabsys_templates(
+def build_typcabsys_templates(
         dgs_grid: DgsCircuit,
         grid: dev.MultiCircuit,
         cable_type_dict: Dict[str, dev.UndergroundCableType],
@@ -8308,14 +8317,14 @@ def _build_typcabsys_templates(
     :return: Cable systems indexed by raw and normalized DGS pointers.
     """
     cable_system_dict: Dict[str, dev.UndergroundLineType] = dict()
-    source_system: TypCabsys
+    source_system: dgs_dev.TypCabsys
     for source_system in dgs_grid.typcabsys:
         is_supported: bool = int(source_system.systp) == 0 and source_system.iopt_bur == 'gnd'
         if is_supported:
             referenced_cables: List[dev.UndergroundCableType | None] = list()
             cable_pointer: str | None
             for cable_pointer in source_system.pcab_c:
-                referenced_cable: dev.UndergroundCableType | None = _resolve_pointer_dict_value(
+                referenced_cable: dev.UndergroundCableType | None = resolve_pointer_dict_value(
                     key=cable_pointer,
                     mapping=cable_type_dict,
                 )
@@ -8330,7 +8339,7 @@ def _build_typcabsys_templates(
                 )
                 cable_system: dev.UndergroundLineType = dev.UndergroundLineType(
                     name=source_system.loc_name,
-                    idtag=_ref_id(source_system.ID),
+                    idtag=ref_id(source_system.ID),
                     Imax=rated_current_ka,
                     Vnom=first_cable.nominal_voltage,
                     freq=source_system.frnom,
@@ -8374,7 +8383,7 @@ def _build_typcabsys_templates(
                 if complete_composition and cable_system.compute(logger=logger):
                     grid.add_underground_line(obj=cable_system)
                     cable_system_dict[source_system.ID] = cable_system
-                    normalized_id: str | None = _ref_id(source_system.ID)
+                    normalized_id: str | None = ref_id(source_system.ID)
                     if normalized_id is not None:
                         cable_system_dict[normalized_id] = cable_system
                     else:
@@ -8400,8 +8409,8 @@ def _build_typcabsys_templates(
     return cable_system_dict
 
 
-def _build_typcon_catalogues(dgs_grid: DgsCircuit,
-                             grid: dev.MultiCircuit) -> Tuple[Dict[str, TypCon], Dict[str, Wire]]:
+def build_typcon_catalogues(dgs_grid: DgsCircuit,
+                             grid: dev.MultiCircuit) -> Tuple[Dict[str, dgs_dev.TypCon], Dict[str, Wire]]:
     """
     Build typcon catalogues.
 
@@ -8409,10 +8418,10 @@ def _build_typcon_catalogues(dgs_grid: DgsCircuit,
     :param grid: grid parameter.
     :return: Function result.
     """
-    typcon_raw_dict: Dict[str, TypCon] = dict()
+    typcon_raw_dict: Dict[str, dgs_dev.TypCon] = dict()
     wire_type_dict: Dict[str, Wire] = dict()
     for typcon in dgs_grid.typcons:
-        cid = _ref_id(typcon.ID)
+        cid = ref_id(typcon.ID)
         if cid is not None:
             typcon_raw_dict[cid] = typcon
             typcon_raw_dict[typcon.ID] = typcon
@@ -8425,12 +8434,12 @@ def _build_typcon_catalogues(dgs_grid: DgsCircuit,
     return typcon_raw_dict, wire_type_dict
 
 
-def _add_typtow_templates(dgs_grid: DgsCircuit,
+def add_typtow_templates(dgs_grid: DgsCircuit,
                           grid: dev.MultiCircuit,
-                          typcon_raw_dict: Dict[str, TypCon],
+                          typcon_raw_dict: Dict[str, dgs_dev.TypCon],
                           wire_type_dict: Dict[str, Wire],
                           typlne_dict: Dict[str, dev.SequenceLineType],
-                          cubics_by_objid: Dict[str, List[StaCubic]],
+                          cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                           phase_map: PhaseMap,
                           frequency: float,
                           logger: Logger) -> Dict[str, dev.OverheadLineType]:
@@ -8452,7 +8461,7 @@ def _add_typtow_templates(dgs_grid: DgsCircuit,
     for typtow in dgs_grid.typtows:
         # Isolate native conversion failures so independent equipment still imports.
         try:
-            tow_id = _ref_id(typtow.ID)
+            tow_id = ref_id(typtow.ID)
             if tow_id is not None:
                 if typtow.i_mode == 0:
                     phase_counts = [
@@ -8467,19 +8476,19 @@ def _add_typtow_templates(dgs_grid: DgsCircuit,
                     # TypTow describes the physical circuits, while the line
                     # cubicles identify their electrical N/A/B/C conductors.
                     for line in dgs_grid.elmlnes:
-                        if _ref_id(line.typ_id) != tow_id:
+                        if ref_id(line.typ_id) != tow_id:
                             continue
 
                         line_phase_orders: Set[Tuple[int, ...]] = set()
-                        for cubic in cubics_by_objid.get(_ref_id(line.ID), []):
-                            phases = tuple(_get_cubic_phases(cubic=cubic, phase_map=phase_map))
+                        for cubic in cubics_by_objid.get(ref_id(line.ID), []):
+                            phases = tuple(get_cubic_phases(cubic=cubic, phase_map=phase_map))
                             if len(phases) == expected_conductors:
                                 line_phase_orders.add(phases)
 
                         if len(line_phase_orders) == 1:
                             line_phase_order = next(iter(line_phase_orders))
                             phase_order_by_line_id[line.ID] = line_phase_order
-                            line_id = _ref_id(line.ID)
+                            line_id = ref_id(line.ID)
                             if line_id is not None:
                                 phase_order_by_line_id[line_id] = line_phase_order
                         elif len(line_phase_orders) > 1:
@@ -8557,8 +8566,8 @@ def _add_typtow_templates(dgs_grid: DgsCircuit,
     return overhead_line_type_dict
 
 
-def _build_typtr2_templates(dgs_grid: DgsCircuit,
-                            grid: dev.MultiCircuit) -> Tuple[Dict[str, dev.TransformerType], Dict[str, TypTr2]]:
+def build_typtr2_templates(dgs_grid: DgsCircuit,
+                            grid: dev.MultiCircuit) -> Tuple[Dict[str, dev.TransformerType], Dict[str, dgs_dev.TypTr2]]:
     """
     Build typtr2 templates.
 
@@ -8567,13 +8576,13 @@ def _build_typtr2_templates(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     typtr2_dict: Dict[str, dev.TransformerType] = dict()
-    typtr2_raw_dict: Dict[str, TypTr2] = dict()
+    typtr2_raw_dict: Dict[str, dgs_dev.TypTr2] = dict()
     for typtr2 in dgs_grid.typtr2s:
         transformer_type = convert_dgs_to_transformer_type(typtr2=typtr2)
         grid.add_transformer_type(obj=transformer_type)
         typtr2_dict[typtr2.ID] = transformer_type
         typtr2_raw_dict[typtr2.ID] = typtr2
-        tid = _ref_id(typtr2.ID)
+        tid = ref_id(typtr2.ID)
         if tid is not None:
             typtr2_dict[tid] = transformer_type
             typtr2_raw_dict[tid] = typtr2
@@ -8582,17 +8591,17 @@ def _build_typtr2_templates(dgs_grid: DgsCircuit,
     return typtr2_dict, typtr2_raw_dict
 
 
-def _build_typtr3_dict(dgs_grid: DgsCircuit) -> Dict[str, TypTr3]:
+def build_typtr3_dict(dgs_grid: DgsCircuit) -> Dict[str, dgs_dev.TypTr3]:
     """
     Build typtr3 dict.
 
     :param dgs_grid: dgs_grid parameter.
     :return: Function result.
     """
-    typtr3_dict: Dict[str, TypTr3] = dict()
+    typtr3_dict: Dict[str, dgs_dev.TypTr3] = dict()
     for typtr3 in dgs_grid.typtr3s:
         typtr3_dict[typtr3.ID] = typtr3
-        tid = _ref_id(typtr3.ID)
+        tid = ref_id(typtr3.ID)
         if tid is not None:
             typtr3_dict[tid] = typtr3
         else:
@@ -8600,17 +8609,17 @@ def _build_typtr3_dict(dgs_grid: DgsCircuit) -> Dict[str, TypTr3]:
     return typtr3_dict
 
 
-def _build_typtr4_dict(dgs_grid: DgsCircuit) -> Dict[str, TypTr4]:
+def build_typtr4_dict(dgs_grid: DgsCircuit) -> Dict[str, dgs_dev.TypTr4]:
     """
     Build typtr4 dict.
 
     :param dgs_grid: dgs_grid parameter.
     :return: Function result.
     """
-    typtr4_dict: Dict[str, TypTr4] = dict()
+    typtr4_dict: Dict[str, dgs_dev.TypTr4] = dict()
     for typtr4 in dgs_grid.typtr4s:
         typtr4_dict[typtr4.ID] = typtr4
-        tid = _ref_id(typtr4.ID)
+        tid = ref_id(typtr4.ID)
         if tid is not None:
             typtr4_dict[tid] = typtr4
         else:
@@ -8618,17 +8627,17 @@ def _build_typtr4_dict(dgs_grid: DgsCircuit) -> Dict[str, TypTr4]:
     return typtr4_dict
 
 
-def _build_typsind_dict(dgs_grid: DgsCircuit) -> Dict[str, TypSind]:
+def build_typsind_dict(dgs_grid: DgsCircuit) -> Dict[str, dgs_dev.TypSind]:
     """
     Build typsind dict.
 
     :param dgs_grid: dgs_grid parameter.
     :return: Function result.
     """
-    typsind_raw_dict: Dict[str, TypSind] = dict()
+    typsind_raw_dict: Dict[str, dgs_dev.TypSind] = dict()
     for typsind in dgs_grid.typsinds:
         typsind_raw_dict[typsind.ID] = typsind
-        tid = _ref_id(typsind.ID)
+        tid = ref_id(typsind.ID)
         if tid is not None:
             typsind_raw_dict[tid] = typsind
         else:
@@ -8636,8 +8645,8 @@ def _build_typsind_dict(dgs_grid: DgsCircuit) -> Dict[str, TypSind]:
     return typsind_raw_dict
 
 
-def _build_line_section_type_maps(dgs_grid: DgsCircuit,
-                                  logger: Logger) -> Tuple[Dict[str, str], Dict[str, List[ElmLnesec]]]:
+def build_line_section_type_maps(dgs_grid: DgsCircuit,
+                                  logger: Logger) -> Tuple[Dict[str, str], Dict[str, List[dgs_dev.ElmLnesec]]]:
     """
     Build line section type maps.
 
@@ -8646,13 +8655,13 @@ def _build_line_section_type_maps(dgs_grid: DgsCircuit,
     :return: Function result.
     """
     line_type_by_line_id: Dict[str, str] = dict()
-    line_sections_by_line_id: Dict[str, List[ElmLnesec]] = dict()
+    line_sections_by_line_id: Dict[str, List[dgs_dev.ElmLnesec]] = dict()
 
     line_ids: Set[str] = set()
     for elmlne in dgs_grid.elmlnes:
         if elmlne.ID != "":
             line_ids.add(elmlne.ID)
-            rid = _ref_id(elmlne.ID)
+            rid = ref_id(elmlne.ID)
             if rid is not None and rid != "":
                 line_ids.add(rid)
             else:
@@ -8662,7 +8671,7 @@ def _build_line_section_type_maps(dgs_grid: DgsCircuit,
     for folder in dgs_grid.intfolders:
         if folder.ID != "":
             folder_parent[folder.ID] = folder.fold_id
-            fid = _ref_id(folder.ID)
+            fid = ref_id(folder.ID)
             if fid is not None and fid != "":
                 folder_parent[fid] = folder.fold_id
             else:
@@ -8670,18 +8679,18 @@ def _build_line_section_type_maps(dgs_grid: DgsCircuit,
         else:
             pass
 
-    line_id_by_loc_name: Dict[str, str] = _get_unique_name_mapping(
+    line_id_by_loc_name: Dict[str, str] = get_unique_name_mapping(
         lines=dgs_grid.elmlnes,
         use_characteristic_name=False
     )
-    line_id_by_chr_name: Dict[str, str] = _get_unique_name_mapping(
+    line_id_by_chr_name: Dict[str, str] = get_unique_name_mapping(
         lines=dgs_grid.elmlnes,
         use_characteristic_name=True
     )
 
     for sec in dgs_grid.elmlnesecs:
         if sec.typ_id != "":
-            owner_line_id = _resolve_line_section_owner_id(
+            owner_line_id = resolve_line_section_owner_id(
                 section=sec,
                 line_ids=line_ids,
                 folder_parent=folder_parent,
@@ -8689,10 +8698,10 @@ def _build_line_section_type_maps(dgs_grid: DgsCircuit,
                 line_id_by_chr_name=line_id_by_chr_name
             )
             if owner_line_id != "":
-                typ_id = _ref_id(sec.typ_id) or sec.typ_id
+                typ_id = ref_id(sec.typ_id) or sec.typ_id
                 line_type_by_line_id[owner_line_id] = typ_id
 
-                normalized_owner_id = _ref_id(owner_line_id) or owner_line_id
+                normalized_owner_id = ref_id(owner_line_id) or owner_line_id
                 line_type_by_line_id[normalized_owner_id] = typ_id
 
                 owned_sections = line_sections_by_line_id.get(normalized_owner_id, None)
@@ -8713,7 +8722,7 @@ def _build_line_section_type_maps(dgs_grid: DgsCircuit,
     return line_type_by_line_id, line_sections_by_line_id
 
 
-def _build_tower_template_by_line_id(dgs_grid: DgsCircuit,
+def build_tower_template_by_line_id(dgs_grid: DgsCircuit,
                                      overhead_line_type_dict: Dict[str, dev.OverheadLineType]) -> Dict[
     str, dev.OverheadLineType]:
     """
@@ -8728,7 +8737,7 @@ def _build_tower_template_by_line_id(dgs_grid: DgsCircuit,
         if len(elmtow.pGeo) != 0:
             geo_ptr = elmtow.pGeo[0]
             if geo_ptr is not None and geo_ptr != "":
-                geo_id = _ref_id(geo_ptr)
+                geo_id = ref_id(geo_ptr)
                 if geo_id is not None:
                     ohl_type = overhead_line_type_dict.get(geo_id, None)
                     if ohl_type is None:
@@ -8737,7 +8746,7 @@ def _build_tower_template_by_line_id(dgs_grid: DgsCircuit,
                         for line_ptr in elmtow.plines:
                             if line_ptr is not None and line_ptr != "":
                                 tower_template_by_line_id[line_ptr] = ohl_type
-                                lid = _ref_id(line_ptr)
+                                lid = ref_id(line_ptr)
                                 if lid is not None and lid != "":
                                     tower_template_by_line_id[lid] = ohl_type
                             else:
@@ -8753,21 +8762,21 @@ def _build_tower_template_by_line_id(dgs_grid: DgsCircuit,
     return tower_template_by_line_id
 
 
-def _add_elmlne_lines(dgs_grid: DgsCircuit,
+def add_elmlne_lines(dgs_grid: DgsCircuit,
                       grid: dev.MultiCircuit,
                       stacubic_dict: Dict[str, List[int]],
                       typlne_dict: Dict[str, dev.SequenceLineType],
                       dc_cable_type_dict: Dict[str, dev.UndergroundLineType],
-                      source_line_type_dict: Dict[str, TypLne],
+                      source_line_type_dict: Dict[str, dgs_dev.TypLne],
                       overhead_line_type_dict: Dict[str, dev.OverheadLineType],
                       underground_line_type_dict: Dict[str, dev.UndergroundLineType],
                       line_type_by_line_id: Dict[str, str],
-                      line_sections_by_line_id: Dict[str, List[ElmLnesec]],
+                      line_sections_by_line_id: Dict[str, List[dgs_dev.ElmLnesec]],
                       tower_template_by_line_id: Dict[str, dev.OverheadLineType],
                       frequency: float,
                       baseMVA: float,
                       logger: Logger,
-                      cubics_by_objid: Dict[str, List[StaCubic]],
+                      cubics_by_objid: Dict[str, List[dgs_dev.StaCubic]],
                       bus_by_term_id: Dict[str, dev.Bus],
                       branch_group_by_id: Dict[str, dev.BranchGroup],
                       phase_map: PhaseMap) -> Dict[str, List[dev.Line]]:
@@ -8800,7 +8809,7 @@ def _add_elmlne_lines(dgs_grid: DgsCircuit,
         try:
             term_ids: List[str] = get_terminal_ids(element_id=elmlne.ID, cubics_by_objid=cubics_by_objid)
             if len(term_ids) != 2:
-                bus_ids: List[int] | None = stacubic_dict.get(_ref_id(elmlne.ID), None)
+                bus_ids: List[int] | None = stacubic_dict.get(ref_id(elmlne.ID), None)
                 if bus_ids is None or len(bus_ids) != 2:
                     if len(term_ids) == 1:
                         # A one-ended line is a disconnected source artefact rather
@@ -8828,7 +8837,7 @@ def _add_elmlne_lines(dgs_grid: DgsCircuit,
                 else:
                     pass
 
-            parallel_count = _get_parallel_device_count(count=int(elmlne.nlnum))
+            parallel_count = get_parallel_device_count(count=int(elmlne.nlnum))
             for parallel_index in range(parallel_count):
                 line: dev.Line | dev.DcLine = convert_dgs_to_line(
                     lne=elmlne,
@@ -8851,7 +8860,7 @@ def _add_elmlne_lines(dgs_grid: DgsCircuit,
                     parallel_index=parallel_index,
                     parallel_count=parallel_count
                 )
-                fold_id = _ref_id(elmlne.fold_id)
+                fold_id = ref_id(elmlne.fold_id)
                 if fold_id is not None and fold_id != "":
                     branch_group = branch_group_by_id.get(fold_id)
                     if branch_group is not None:
@@ -8862,7 +8871,7 @@ def _add_elmlne_lines(dgs_grid: DgsCircuit,
                     grid.add_line(obj=line, logger=logger)
 
                 lid_raw = elmlne.ID
-                lid = _ref_id(lid_raw)
+                lid = ref_id(lid_raw)
                 if isinstance(line, dev.Line):
                     if lid is not None:
                         line_by_dgs_id.setdefault(lid, list()).append(line)
@@ -8883,7 +8892,7 @@ def _add_elmlne_lines(dgs_grid: DgsCircuit,
     return line_by_dgs_id
 
 
-def _apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
+def apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
                                  line_by_dgs_id: Dict[str, List[dev.Line]],
                                  overhead_line_type_dict: Dict[str, dev.OverheadLineType],
                                  baseMVA: float,
@@ -8924,7 +8933,7 @@ def _apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
                 )
                 continue
 
-            geo_id = _ref_id(geo_ptr)
+            geo_id = ref_id(geo_ptr)
             ohl_type = overhead_line_type_dict.get(geo_id)
             if ohl_type is None:
                 ohl_type = overhead_line_type_dict.get(geo_ptr)
@@ -8986,7 +8995,7 @@ def _apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
             for idx, line_ptr in enumerate(elmtow.plines):
                 if line_ptr is None:
                     continue
-                line_id = _ref_id(line_ptr)
+                line_id = ref_id(line_ptr)
                 api_lines = line_by_dgs_id.get(line_id, list())
                 if len(api_lines) == 0:
                     api_lines = line_by_dgs_id.get(line_ptr, list())
@@ -9023,7 +9032,7 @@ def _apply_elmtow_tower_coupling(dgs_grid: DgsCircuit,
             )
 
 
-def _bind_dgs_vsc_remote_reactive_control(
+def bind_dgs_vsc_remote_reactive_control(
         dgs_grid: DgsCircuit,
         grid: dev.MultiCircuit,
         bus_by_term_id: Dict[str, dev.Bus],
@@ -9037,30 +9046,30 @@ def _bind_dgs_vsc_remote_reactive_control(
     :param logger: Import summary receiving unsupported control warnings.
     :return: None.
     """
-    cubic_by_id: Dict[str, StaCubic] = dict((str(_ref_id(cubic.ID)), cubic)
+    cubic_by_id: Dict[str, dgs_dev.StaCubic] = dict((str(ref_id(cubic.ID)), cubic)
                                           for cubic in dgs_grid.stacubics)
     converter_by_id: Dict[str, dev.VSC] = dict((converter.idtag, converter)
                                               for converter in grid.vsc_devices)
     switch_by_id: Dict[str, dev.Switch] = dict((switch.idtag, switch)
                                               for switch in grid.get_switches())
-    source: ElmVsc
+    source: dgs_dev.ElmVsc
     for source in dgs_grid.elmvscs:
         # Isolate native conversion failures so independent equipment still imports.
         try:
-            if source.p_pctrl is not None and _ref_id(source.p_pctrl) not in (None, ''):
+            if source.p_pctrl is not None and ref_id(source.p_pctrl) not in (None, ''):
                 # The measured cubicle fixes both the flow device and its side;
                 # names and solved Q outputs never determine the control target.
                 if source.iQorient != 0:
                     raise ValueError(f"{source.loc_name}: unsupported native reactive-flow orientation")
                 else:
                     pass
-                converter: dev.VSC | None = converter_by_id.get(str(_ref_id(source.ID)), None)
-                cubic: StaCubic | None = cubic_by_id.get(str(_ref_id(source.p_pctrl)), None)
+                converter: dev.VSC | None = converter_by_id.get(str(ref_id(source.ID)), None)
+                cubic: dgs_dev.StaCubic | None = cubic_by_id.get(str(ref_id(source.p_pctrl)), None)
                 if converter is None or cubic is None or converter.control2 != ConverterControlType.Qac:
                     raise ValueError(f"{source.loc_name}: unresolved native reactive-flow control")
                 else:
-                    measured_bus: dev.Bus | None = bus_by_term_id.get(str(_ref_id(cubic.fold_id)), None)
-                    measured_switch: dev.Switch | None = switch_by_id.get(str(_ref_id(cubic.obj_id)), None)
+                    measured_bus: dev.Bus | None = bus_by_term_id.get(str(ref_id(cubic.fold_id)), None)
+                    measured_switch: dev.Switch | None = switch_by_id.get(str(ref_id(cubic.obj_id)), None)
                     if (measured_bus is None or measured_switch is None or not measured_switch.active
                             or measured_bus not in (measured_switch.bus_from, measured_switch.bus_to)):
                         raise ValueError(f"{source.loc_name}: controlled flow requires a closed, resolved switch")
@@ -9097,7 +9106,7 @@ def _bind_dgs_vsc_remote_reactive_control(
         except (ValueError, NotImplementedError) as error:
             # A converter with an unresolved control target must not survive
             # as an apparently valid device using a different control law.
-            rejected_converter: dev.VSC | None = converter_by_id.get(str(_ref_id(source.ID)), None)
+            rejected_converter: dev.VSC | None = converter_by_id.get(str(ref_id(source.ID)), None)
             if rejected_converter is not None:
                 grid.delete_vsc_converter(obj=rejected_converter)
             else:
@@ -9174,29 +9183,29 @@ def dgs_to_circuit(path: str,
     grid.fBase = frequency
 
     # StaCubic dictionaries
-    sta_cubic_dict, cubics_by_objid = _build_stacubic_mappings(stacubics=dgs_grid.stacubics)
-    phase_map = _build_phase_map(stacubics=dgs_grid.stacubics, logger=logger)
+    sta_cubic_dict, cubics_by_objid = build_stacubic_mappings(stacubics=dgs_grid.stacubics)
+    phase_map = build_phase_map(stacubics=dgs_grid.stacubics, logger=logger)
 
-    pos_by_objid: Dict[str, Tuple[float, float]] = _build_graphics_positions(intgrfs=dgs_grid.intgrfs)
-    area_by_id: Dict[str, dev.Area] = _add_elmarea_areas(dgs_grid=dgs_grid, grid=grid)
-    zone_by_id: Dict[str, dev.Zone] = _add_elmzone_zones(dgs_grid=dgs_grid, grid=grid)
-    branch_group_by_id: Dict[str, dev.BranchGroup] = _add_elmbranch_groups(dgs_grid=dgs_grid, grid=grid)
+    pos_by_objid: Dict[str, Tuple[float, float]] = build_graphics_positions(intgrfs=dgs_grid.intgrfs)
+    area_by_id: Dict[str, dev.Area] = add_elmarea_areas(dgs_grid=dgs_grid, grid=grid)
+    zone_by_id: Dict[str, dev.Zone] = add_elmzone_zones(dgs_grid=dgs_grid, grid=grid)
+    branch_group_by_id: Dict[str, dev.BranchGroup] = add_elmbranch_groups(dgs_grid=dgs_grid, grid=grid)
     bus_by_term_id: Dict[str, dev.Bus] = add_dgs_terminal_buses(
         dgs_grid=dgs_grid,
         grid=grid,
         pos_by_objid=pos_by_objid,
     )
-    _assign_elmterm_area_references(dgs_grid=dgs_grid, bus_by_term_id=bus_by_term_id, area_by_id=area_by_id)
-    _assign_elmterm_zone_references(dgs_grid=dgs_grid, bus_by_term_id=bus_by_term_id, zone_by_id=zone_by_id)
+    assign_elmterm_area_references(dgs_grid=dgs_grid, bus_by_term_id=bus_by_term_id, area_by_id=area_by_id)
+    assign_elmterm_zone_references(dgs_grid=dgs_grid, bus_by_term_id=bus_by_term_id, zone_by_id=zone_by_id)
 
-    typ_sym_dict: Dict[str, TypSym] = _build_typsym_dict(dgs_grid=dgs_grid)
-    typ_asmo_dict: Dict[str, TypAsmo] = _build_typasmo_dict(dgs_grid=dgs_grid)
-    typ_switch_dict: Dict[str, TypSwitch] = _build_typswitch_dict(dgs_grid=dgs_grid)
+    typ_sym_dict: Dict[str, dgs_dev.TypSym] = build_typsym_dict(dgs_grid=dgs_grid)
+    typ_asmo_dict: Dict[str, dgs_dev.TypAsmo] = build_typasmo_dict(dgs_grid=dgs_grid)
+    typ_switch_dict: Dict[str, dgs_dev.TypSwitch] = build_typswitch_dict(dgs_grid=dgs_grid)
 
     # switches (PowerFactory/DGS: ElmCoup is the real device; StaCubic resolves connectivity)
-    switch_by_cubic_id: Dict[str, StaSwitch] = build_switch_by_cubic_id(staswitchs=dgs_grid.staswitchs)
+    switch_by_cubic_id: Dict[str, dgs_dev.StaSwitch] = build_switch_by_cubic_id(staswitchs=dgs_grid.staswitchs)
 
-    _add_elmcoup_switches(
+    add_elmcoup_switches(
         dgs_grid=dgs_grid,
         grid=grid,
         cubics_by_objid=cubics_by_objid,
@@ -9206,13 +9215,13 @@ def dgs_to_circuit(path: str,
         baseMVA=baseMVA,
         logger=logger,
     )
-    _add_dgs_dc_sources_and_valves(
+    add_dgs_dc_sources_and_valves(
         dgs_grid=dgs_grid, grid=grid, stacubic_dict=sta_cubic_dict,
         cubics_by_objid=cubics_by_objid, bus_by_term_id=bus_by_term_id,
         logger=logger,
     )
 
-    _add_elmsym_generators(
+    add_elmsym_generators(
         dgs_grid=dgs_grid,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
@@ -9223,7 +9232,7 @@ def dgs_to_circuit(path: str,
         bus_by_term_id=bus_by_term_id,
         switch_by_cubic_id=switch_by_cubic_id,
     )
-    _add_elmasm_generators(
+    add_elmasm_generators(
         dgs_grid=dgs_grid,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
@@ -9232,7 +9241,7 @@ def dgs_to_circuit(path: str,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
     )
-    _add_elmvac_loads(
+    add_elmvac_loads(
         dgs_grid=dgs_grid,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
@@ -9240,7 +9249,7 @@ def dgs_to_circuit(path: str,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
     )
-    _add_elmlod_loads(
+    add_elmlod_loads(
         dgs_grid=dgs_grid,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
@@ -9251,7 +9260,7 @@ def dgs_to_circuit(path: str,
         switch_by_cubic_id=switch_by_cubic_id,
     )
     complete_injection_hosts: List[dev.DynamicDevice] = list()
-    _add_elmgenstat_devices(
+    add_elmgenstat_devices(
         dgs_grid=dgs_grid,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
@@ -9266,7 +9275,7 @@ def dgs_to_circuit(path: str,
         switch_by_cubic_id=switch_by_cubic_id,
     )
     # Alex review required: validate the bipolar VSC for balanced/three-phase load flow and short circuit.
-    _add_elmvsc_devices(
+    add_elmvsc_devices(
         dgs_grid=dgs_grid,
         grid=grid,
         logger=logger,
@@ -9276,7 +9285,7 @@ def dgs_to_circuit(path: str,
         frequency_hz=frequency,
     )
     # Alex review required: validate the monopolar VSC for balanced/three-phase load flow and short circuit.
-    _add_elmvscmono_devices(
+    add_elmvscmono_devices(
         dgs_grid=dgs_grid,
         grid=grid,
         logger=logger,
@@ -9285,7 +9294,7 @@ def dgs_to_circuit(path: str,
         switch_by_cubic_id=switch_by_cubic_id,
         frequency_hz=frequency,
     )
-    _add_elmxnet_devices(
+    add_elmxnet_devices(
         dgs_grid=dgs_grid,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
@@ -9293,7 +9302,7 @@ def dgs_to_circuit(path: str,
         cubics_by_objid=cubics_by_objid,
         bus_by_term_id=bus_by_term_id,
     )
-    _add_elmshnt_devices(
+    add_elmshnt_devices(
         dgs_grid=dgs_grid,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
@@ -9304,7 +9313,7 @@ def dgs_to_circuit(path: str,
         frequency=frequency,
         switch_by_cubic_id=switch_by_cubic_id,
     )
-    _add_elmsvs_devices(
+    add_elmsvs_devices(
         dgs_grid=dgs_grid,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
@@ -9326,25 +9335,25 @@ def dgs_to_circuit(path: str,
 
     typ_lne_dict: Dict[str, dev.SequenceLineType]
     dc_cable_type_dict: Dict[str, dev.UndergroundLineType]
-    source_line_type_dict: Dict[str, TypLne]
-    typ_lne_dict, dc_cable_type_dict, source_line_type_dict = _build_typlne_templates(
+    source_line_type_dict: Dict[str, dgs_dev.TypLne]
+    typ_lne_dict, dc_cable_type_dict, source_line_type_dict = build_typlne_templates(
         dgs_grid=dgs_grid,
         grid=grid,
         logger=logger,
     )
-    underground_cable_type_dict: Dict[str, dev.UndergroundCableType] = _build_typcab_catalogue(
+    underground_cable_type_dict: Dict[str, dev.UndergroundCableType] = build_typcab_catalogue(
         dgs_grid=dgs_grid,
         grid=grid,
         logger=logger,
     )
-    underground_line_type_dict: Dict[str, dev.UndergroundLineType] = _build_typcabsys_templates(
+    underground_line_type_dict: Dict[str, dev.UndergroundLineType] = build_typcabsys_templates(
         dgs_grid=dgs_grid,
         grid=grid,
         cable_type_dict=underground_cable_type_dict,
         logger=logger,
     )
-    typ_con_raw_dict, wire_type_dict = _build_typcon_catalogues(dgs_grid=dgs_grid, grid=grid)
-    overhead_line_type_dict: Dict[str, dev.OverheadLineType] = _add_typtow_templates(
+    typ_con_raw_dict, wire_type_dict = build_typcon_catalogues(dgs_grid=dgs_grid, grid=grid)
+    overhead_line_type_dict: Dict[str, dev.OverheadLineType] = add_typtow_templates(
         dgs_grid=dgs_grid,
         grid=grid,
         typcon_raw_dict=typ_con_raw_dict,
@@ -9355,17 +9364,17 @@ def dgs_to_circuit(path: str,
         frequency=frequency,
         logger=logger,
     )
-    typtr2_dict, typtr2_raw_dict = _build_typtr2_templates(dgs_grid=dgs_grid, grid=grid)
-    typtr3_dict: Dict[str, TypTr3] = _build_typtr3_dict(dgs_grid=dgs_grid)
-    typtr4_dict: Dict[str, TypTr4] = _build_typtr4_dict(dgs_grid=dgs_grid)
-    typ_sind_raw_dict: Dict[str, TypSind] = _build_typsind_dict(dgs_grid=dgs_grid)
+    typtr2_dict, typtr2_raw_dict = build_typtr2_templates(dgs_grid=dgs_grid, grid=grid)
+    typtr3_dict: Dict[str, dgs_dev.TypTr3] = build_typtr3_dict(dgs_grid=dgs_grid)
+    typtr4_dict: Dict[str, dgs_dev.TypTr4] = build_typtr4_dict(dgs_grid=dgs_grid)
+    typ_sind_raw_dict: Dict[str, dgs_dev.TypSind] = build_typsind_dict(dgs_grid=dgs_grid)
 
     # ------------------------------------------------------------
     # Fallback map: ElmLne.ID -> typ_id from ElmLnesec
     # Some PowerFactory exports omit ElmLne.typ_id and store it in ElmLnesec.typ_id.
     # In some cases, ElmLnesec.fold_id references an IntFolder chain; we climb until we reach an ElmLne.
     # ------------------------------------------------------------
-    line_type_by_line_id, line_sections_by_line_id = _build_line_section_type_maps(
+    line_type_by_line_id, line_sections_by_line_id = build_line_section_type_maps(
         dgs_grid=dgs_grid,
         logger=logger,
     )
@@ -9375,12 +9384,12 @@ def dgs_to_circuit(path: str,
     # We build a direct mapping Line.ID -> OverheadLineType so convert_dgs_to_line can proceed
     # even when typ_id is missing, and apply the proper template immediately.
     # ------------------------------------------------------------
-    tower_template_by_line_id: Dict[str, dev.OverheadLineType] = _build_tower_template_by_line_id(
+    tower_template_by_line_id: Dict[str, dev.OverheadLineType] = build_tower_template_by_line_id(
         dgs_grid=dgs_grid,
         overhead_line_type_dict=overhead_line_type_dict,
     )
 
-    line_by_dgs_id: Dict[str, List[dev.Line]] = _add_elmlne_lines(
+    line_by_dgs_id: Dict[str, List[dev.Line]] = add_elmlne_lines(
         dgs_grid=dgs_grid,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
@@ -9400,7 +9409,7 @@ def dgs_to_circuit(path: str,
         branch_group_by_id=branch_group_by_id,
         phase_map=phase_map,
     )
-    _apply_elmtow_tower_coupling(
+    apply_elmtow_tower_coupling(
         dgs_grid=dgs_grid,
         line_by_dgs_id=line_by_dgs_id,
         overhead_line_type_dict=overhead_line_type_dict,
@@ -9410,7 +9419,7 @@ def dgs_to_circuit(path: str,
         grid=grid,
     )
 
-    _add_elmzpu_series_reactances(
+    add_elmzpu_series_reactances(
         dgs_grid=dgs_grid,
         grid=grid,
         bus_by_term_id=bus_by_term_id,
@@ -9420,7 +9429,7 @@ def dgs_to_circuit(path: str,
         baseMVA=baseMVA,
         branch_group_by_id=branch_group_by_id,
     )
-    _add_elmscap_series_reactances(
+    add_elmscap_series_reactances(
         dgs_grid=dgs_grid,
         grid=grid,
         bus_by_term_id=bus_by_term_id,
@@ -9430,7 +9439,7 @@ def dgs_to_circuit(path: str,
         baseMVA=baseMVA,
         branch_group_by_id=branch_group_by_id,
     )
-    _add_elmsind_series_reactances(
+    add_elmsind_series_reactances(
         dgs_grid=dgs_grid,
         grid=grid,
         bus_by_term_id=bus_by_term_id,
@@ -9441,7 +9450,7 @@ def dgs_to_circuit(path: str,
         baseMVA=baseMVA,
         branch_group_by_id=branch_group_by_id,
     )
-    _add_elmtr2_transformers(
+    add_elmtr2_transformers(
         dgs_grid=dgs_grid,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
@@ -9456,7 +9465,7 @@ def dgs_to_circuit(path: str,
         branch_group_by_id=branch_group_by_id,
         phase_map=phase_map,
     )
-    _add_elmtr3_transformers(
+    add_elmtr3_transformers(
         dgs_grid=dgs_grid,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
@@ -9469,7 +9478,7 @@ def dgs_to_circuit(path: str,
         branch_group_by_id=branch_group_by_id,
     )
 
-    _add_elmtr4_transformers(
+    add_elmtr4_transformers(
         dgs_grid=dgs_grid,
         grid=grid,
         stacubic_dict=sta_cubic_dict,
@@ -9481,13 +9490,13 @@ def dgs_to_circuit(path: str,
         switch_by_cubic_id=switch_by_cubic_id,
         branch_group_by_id=branch_group_by_id,
     )
-    _bind_dgs_vsc_remote_reactive_control(
+    bind_dgs_vsc_remote_reactive_control(
         dgs_grid=dgs_grid, grid=grid, bus_by_term_id=bus_by_term_id,
         logger=logger,
     )
 
-    _set_generators_nominal_frequency(grid=grid, frequency=frequency)
-    _set_generator_capability_curves(grid=grid, dgs_grid=dgs_grid, logger=logger)
+    set_generators_nominal_frequency(grid=grid, frequency=frequency)
+    set_generator_capability_curves(grid=grid, dgs_grid=dgs_grid, logger=logger)
 
     # until here all static devices and info is parsed and we have a complete static grid
 
@@ -9614,9 +9623,9 @@ def dgs_to_circuit(path: str,
             # Report missing induction models without discarding independent
             # equipment that was successfully imported into the same circuit.
             if source_asm.outserv == 0 and source_asm.idfig in (0, 2):
-                source_id: str | None = _ref_id(source_asm.ID)
-                count: int = _get_parallel_device_count(int(source_asm.ngnum))
-                expected_ids: set[str | None] = set(_get_parallel_device_idtag(source_id, index, count) for index in range(count))
+                source_id: str | None = ref_id(source_asm.ID)
+                count: int = get_parallel_device_count(int(source_asm.ngnum))
+                expected_ids: set[str | None] = set(get_parallel_device_idtag(source_id, index, count) for index in range(count))
                 imported_hosts: list[dev.Generator] = list(host for host in grid.generators if host.idtag in expected_ids)
                 if not imported_hosts or any(host.rms_template is None for host in imported_hosts):
                     logger.add_warning(

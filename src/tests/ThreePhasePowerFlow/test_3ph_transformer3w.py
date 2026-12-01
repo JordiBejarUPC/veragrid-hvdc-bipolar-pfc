@@ -2,6 +2,9 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
+
+from VeraGridEngine.IO.dgs.parser.equipment.dgs_network_conversions import tr3_zero_sequence_impedance
+from VeraGridEngine.IO.dgs.writer.equipment import build_typtr3_and_elmtr3
 from pathlib import Path
 import numpy as np
 import pytest
@@ -9,8 +12,8 @@ import VeraGridEngine.api as vge
 from VeraGridEngine.basic_structures import Logger, Mat
 from VeraGridEngine.Devices.Branches.winding import Winding
 from VeraGridEngine.enumerations import WindingType
-from VeraGridEngine.IO.dgs.dgs_to_veragrid import _tr3_zero_sequence_impedance
-from VeraGridEngine.IO.dgs.veragrid_to_dgs import _build_typtr3_and_elmtr3
+
+
 
 
 def make_grid() -> tuple[vge.MultiCircuit, vge.Transformer3W]:
@@ -186,14 +189,14 @@ def test_pf_zero_sequence_bases_and_dgs_export() -> None:
     grid.Sbase = 50
     # Native PF TORN SGT1 data, retaining its negative equivalent MV resistance.
     tr.fill_zero_sequence(
-        _tr3_zero_sequence_impedance(16.21, 0.4052, 240, grid.Sbase),
-        _tr3_zero_sequence_impedance(5.79, 0.1013, 60, grid.Sbase),
-        _tr3_zero_sequence_impedance(9.25, 0.3039, 60, grid.Sbase))
+        tr3_zero_sequence_impedance(16.21, 0.4052, 240, grid.Sbase),
+        tr3_zero_sequence_impedance(5.79, 0.1013, 60, grid.Sbase),
+        tr3_zero_sequence_impedance(9.25, 0.3039, 60, grid.Sbase))
     np.testing.assert_allclose(tr.winding2.R0, -0.0004220833333333333, atol=1e-14)
     tr.winding1.rate, tr.winding2.rate, tr.winding3.rate = 240, 240, 60
     tr.rate1, tr.rate2, tr.rate3 = 240, 240, 60
     tr.winding3.conn_f = WindingType.Delta
-    tpe, _, _ = _build_typtr3_and_elmtr3(tr, 'type', 'element', 'folder', None, grid.Sbase)
+    tpe, _, _ = build_typtr3_and_elmtr3(tr, 'type', 'element', 'folder', None, grid.Sbase)
     np.testing.assert_allclose((tpe.uk0hm, tpe.uk0ml, tpe.uk0hl), (16.21, 5.79, 9.25), atol=1e-12)
     np.testing.assert_allclose((tpe.ur0hm, tpe.ur0ml, tpe.ur0hl), (0.4052, 0.1013, 0.3039), atol=1e-12)
     assert (tpe.tr3cn_h, tpe.tr3cn_m, tpe.tr3cn_l) == ('YN', 'YN', 'D')

@@ -41,6 +41,11 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
     LOCAL_RESULTS_DECLARATIONS = (
         ResultsProperty(name="lower_bounds", tpe=Vec, old_names=list(), expandable=False),
         ResultsProperty(name="upper_bounds", tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name="policy_cost_standard_errors", tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name="policy_evaluation_costs", tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name="policy_evaluation_mean", tpe=float, old_names=list(), expandable=False),
+        ResultsProperty(name="policy_evaluation_interval", tpe=Vec, old_names=list(), expandable=False),
+        ResultsProperty(name="training_converged", tpe=bool, old_names=list(), expandable=False),
         ResultsProperty(name="stage_water_values", tpe=Mat, old_names=list(), expandable=False),
         ResultsProperty(name="stage_battery_values", tpe=Mat, old_names=list(), expandable=False),
         ResultsProperty(name="scenario_total_cost", tpe=Vec, old_names=list(), expandable=False),
@@ -62,6 +67,11 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
         "fluid_max_level_m3",
         "lower_bounds",
         "upper_bounds",
+        "policy_cost_standard_errors",
+        "policy_evaluation_costs",
+        "policy_evaluation_mean",
+        "policy_evaluation_interval",
+        "training_converged",
         "stage_water_values",
         "stage_battery_values",
         "scenario_fluid_level",
@@ -175,6 +185,11 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
 
         self.lower_bounds: Vec = np.zeros(0, dtype=float)
         self.upper_bounds: Vec = np.zeros(0, dtype=float)
+        self.policy_cost_standard_errors: Vec = np.zeros(0, dtype=float)
+        self.policy_evaluation_costs: Vec = np.zeros(0, dtype=float)
+        self.policy_evaluation_mean: float = float("nan")
+        self.policy_evaluation_interval: Vec = np.full(2, np.nan, dtype=float)
+        self.training_converged: bool = False
 
         self.stage_water_values: Mat = np.zeros((self.n_stages, n_fluid_node), dtype=float)
         self.stage_battery_values: Mat = np.zeros((self.n_stages, nbat), dtype=float)
@@ -200,11 +215,18 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
         self.available_results[ResultTypes.ReportsResults].append(ResultTypes.SddpBidCurves)
 
         self.available_results[ResultTypes.FluidNodeResults].append(ResultTypes.SddpStageWaterValue)
-        self.available_results[ResultTypes.FluidNodeResults].append(ResultTypes.SddpScenarioFluidLevelFan)
-        self.available_results[ResultTypes.FluidNodeResults].append(ResultTypes.SddpScenarioWaterValueFan)
+        self.available_results[ResultTypes.FluidNodeResults].extend((
+            ResultTypes.SddpScenarioFluidLevelP10, ResultTypes.SddpScenarioFluidLevelP50,
+            ResultTypes.SddpScenarioFluidLevelP90, ResultTypes.SddpScenarioFluidLevelMean,
+            ResultTypes.SddpScenarioWaterValueP10, ResultTypes.SddpScenarioWaterValueP50,
+            ResultTypes.SddpScenarioWaterValueP90, ResultTypes.SddpScenarioWaterValueMean,
+        ))
 
         self.available_results[ResultTypes.BatteryResults].append(ResultTypes.SddpStageBatteryValue)
-        self.available_results[ResultTypes.BatteryResults].append(ResultTypes.SddpScenarioBatteryEnergyFan)
+        self.available_results[ResultTypes.BatteryResults].extend((
+            ResultTypes.SddpScenarioBatteryEnergyP10, ResultTypes.SddpScenarioBatteryEnergyP50,
+            ResultTypes.SddpScenarioBatteryEnergyP90, ResultTypes.SddpScenarioBatteryEnergyMean,
+        ))
 
     @property
     def converged(self) -> bool:
@@ -502,6 +524,94 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
         :param result_type: Requested result enumeration entry.
         :return: ResultsTable instance.
         """
+        # Build each statistic directly from its own scenario data.
+        statistic_data: Mat | None = None
+        statistic_names: StrVec = np.empty(0, dtype=str)
+        statistic_device: DeviceType = DeviceType.NoDevice
+        statistic_units: str = ''
+        if result_type == ResultTypes.SddpScenarioFluidLevelP10:
+            fluid_level_p10: Mat = np.percentile(self.scenario_fluid_level, 10.0, axis=2) * 1e-6
+            statistic_data = fluid_level_p10
+            statistic_names = self.fluid_node_names
+            statistic_device = DeviceType.FluidNodeDevice
+            statistic_units = '(hm3)'
+        elif result_type == ResultTypes.SddpScenarioFluidLevelP50:
+            fluid_level_p50: Mat = np.percentile(self.scenario_fluid_level, 50.0, axis=2) * 1e-6
+            statistic_data = fluid_level_p50
+            statistic_names = self.fluid_node_names
+            statistic_device = DeviceType.FluidNodeDevice
+            statistic_units = '(hm3)'
+        elif result_type == ResultTypes.SddpScenarioFluidLevelP90:
+            fluid_level_p90: Mat = np.percentile(self.scenario_fluid_level, 90.0, axis=2) * 1e-6
+            statistic_data = fluid_level_p90
+            statistic_names = self.fluid_node_names
+            statistic_device = DeviceType.FluidNodeDevice
+            statistic_units = '(hm3)'
+        elif result_type == ResultTypes.SddpScenarioFluidLevelMean:
+            fluid_level_mean: Mat = np.mean(self.scenario_fluid_level, axis=2) * 1e-6
+            statistic_data = fluid_level_mean
+            statistic_names = self.fluid_node_names
+            statistic_device = DeviceType.FluidNodeDevice
+            statistic_units = '(hm3)'
+        elif result_type == ResultTypes.SddpScenarioWaterValueP10:
+            water_value_p10: Mat = np.percentile(self.scenario_fluid_value, 10.0, axis=2)
+            statistic_data = water_value_p10
+            statistic_names = self.fluid_node_names
+            statistic_device = DeviceType.FluidNodeDevice
+            statistic_units = '(currency / m3)'
+        elif result_type == ResultTypes.SddpScenarioWaterValueP50:
+            water_value_p50: Mat = np.percentile(self.scenario_fluid_value, 50.0, axis=2)
+            statistic_data = water_value_p50
+            statistic_names = self.fluid_node_names
+            statistic_device = DeviceType.FluidNodeDevice
+            statistic_units = '(currency / m3)'
+        elif result_type == ResultTypes.SddpScenarioWaterValueP90:
+            water_value_p90: Mat = np.percentile(self.scenario_fluid_value, 90.0, axis=2)
+            statistic_data = water_value_p90
+            statistic_names = self.fluid_node_names
+            statistic_device = DeviceType.FluidNodeDevice
+            statistic_units = '(currency / m3)'
+        elif result_type == ResultTypes.SddpScenarioWaterValueMean:
+            water_value_mean: Mat = np.mean(self.scenario_fluid_value, axis=2)
+            statistic_data = water_value_mean
+            statistic_names = self.fluid_node_names
+            statistic_device = DeviceType.FluidNodeDevice
+            statistic_units = '(currency / m3)'
+        elif result_type == ResultTypes.SddpScenarioBatteryEnergyP10:
+            battery_energy_p10: Mat = np.percentile(self.scenario_battery_energy, 10.0, axis=2)
+            statistic_data = battery_energy_p10
+            statistic_names = self.battery_names
+            statistic_device = DeviceType.BatteryDevice
+            statistic_units = '(MWh)'
+        elif result_type == ResultTypes.SddpScenarioBatteryEnergyP50:
+            battery_energy_p50: Mat = np.percentile(self.scenario_battery_energy, 50.0, axis=2)
+            statistic_data = battery_energy_p50
+            statistic_names = self.battery_names
+            statistic_device = DeviceType.BatteryDevice
+            statistic_units = '(MWh)'
+        elif result_type == ResultTypes.SddpScenarioBatteryEnergyP90:
+            battery_energy_p90: Mat = np.percentile(self.scenario_battery_energy, 90.0, axis=2)
+            statistic_data = battery_energy_p90
+            statistic_names = self.battery_names
+            statistic_device = DeviceType.BatteryDevice
+            statistic_units = '(MWh)'
+        elif result_type == ResultTypes.SddpScenarioBatteryEnergyMean:
+            battery_energy_mean: Mat = np.mean(self.scenario_battery_energy, axis=2)
+            statistic_data = battery_energy_mean
+            statistic_names = self.battery_names
+            statistic_device = DeviceType.BatteryDevice
+            statistic_units = '(MWh)'
+        else:
+            pass
+
+        if statistic_data is not None:
+            return ResultsTable(data=statistic_data, index=pd.to_datetime(self.time_array),
+                                idx_device_type=DeviceType.TimeDevice, columns=statistic_names,
+                                cols_device_type=statistic_device,
+                                title=f'{result_type.value} (unweighted scenario means)',
+                                ylabel=statistic_units, xlabel='', units=statistic_units)
+        else:
+            pass
         if result_type == ResultTypes.SddpConvergence:
             n_it: int = len(self.lower_bounds)
             data: Mat = np.zeros((n_it, 2), dtype=float)
@@ -515,7 +625,7 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
                 data=data,
                 index=np.array(idx_labels, dtype=str),
                 idx_device_type=DeviceType.NoDevice,
-                columns=np.array(["Lower Bound (LP)", "Upper Bound (LP)"], dtype=str),
+                columns=np.array(["Lower Bound (LP)", "Sampled Policy Cost (LP)"], dtype=str),
                 cols_device_type=DeviceType.NoDevice,
                 title=str(result_type.value),
                 ylabel="(LP cost units)",
@@ -581,97 +691,5 @@ class SddpResults(OptimalPowerFlowTimeSeriesResults):
                 units="(currency / MWh)",
             )
 
-        elif result_type == ResultTypes.SddpScenarioFluidLevelFan:
-            fan_data_f, fan_cols_f = self._compute_scenario_fan_matrix(
-                arr_3d=self.scenario_fluid_level,
-                device_names=self.fluid_node_names,
-                scale=1e-6,
-            )
-            return ResultsTable(
-                data=fan_data_f,
-                index=pd.to_datetime(self.time_array),
-                idx_device_type=DeviceType.TimeDevice,
-                columns=fan_cols_f,
-                cols_device_type=DeviceType.NoDevice,
-                title=str(result_type.value),
-                ylabel="(hm3)",
-                xlabel="",
-                units="(hm3)",
-            )
-
-        elif result_type == ResultTypes.SddpScenarioWaterValueFan:
-            fan_data_wv, fan_cols_wv = self._compute_scenario_fan_matrix(
-                arr_3d=self.scenario_fluid_value,
-                device_names=self.fluid_node_names,
-                scale=1.0,
-            )
-            return ResultsTable(
-                data=fan_data_wv,
-                index=pd.to_datetime(self.time_array),
-                idx_device_type=DeviceType.TimeDevice,
-                columns=fan_cols_wv,
-                cols_device_type=DeviceType.NoDevice,
-                title=str(result_type.value),
-                ylabel="(currency / m3)",
-                xlabel="",
-                units="(currency / m3)",
-            )
-
-        elif result_type == ResultTypes.SddpScenarioBatteryEnergyFan:
-            fan_data_b, fan_cols_b = self._compute_scenario_fan_matrix(
-                arr_3d=self.scenario_battery_energy,
-                device_names=self.battery_names,
-                scale=1.0,
-            )
-            return ResultsTable(
-                data=fan_data_b,
-                index=pd.to_datetime(self.time_array),
-                idx_device_type=DeviceType.TimeDevice,
-                columns=fan_cols_b,
-                cols_device_type=DeviceType.NoDevice,
-                title=str(result_type.value),
-                ylabel="(MWh)",
-                xlabel="",
-                units="(MWh)",
-            )
-
         else:
             return super().mdl(result_type=result_type)
-
-    @staticmethod
-    def _compute_scenario_fan_matrix(
-        arr_3d: npt.NDArray[np.float64],
-        device_names: StrVec,
-        scale: float = 1.0,
-    ) -> Tuple[Mat, StrVec]:
-        """
-        Compute P10, P50, P90, and Mean trajectories across scenarios for each device
-        from a 3D scenario array of shape ``(nt, n_elm, n_scenarios)``.
-
-        :param arr_3d: 3D numpy array of shape ``(nt, n_elm, n_scenarios)``.
-        :param device_names: Names of the devices along axis 1.
-        :param scale: Multiplicative scaling factor (e.g. ``1e-6`` for m3 -> hm3).
-        :return: Tuple ``(fan_matrix, column_names)``.
-        """
-        if arr_3d.ndim != 3 or arr_3d.shape[1] == 0 or arr_3d.shape[2] == 0:
-            nt_empty: int = arr_3d.shape[0] if arr_3d.ndim >= 1 else 0
-            return np.zeros((nt_empty, 0), dtype=float), np.zeros(0, dtype=str)
-        else:
-            nt: int = int(arr_3d.shape[0])
-            n_elm: int = int(arr_3d.shape[1])
-            scaled: npt.NDArray[np.float64] = arr_3d * float(scale)
-            cols_list: List[str] = list()
-            mat: Mat = np.zeros((nt, n_elm * 4), dtype=float)
-            j: int
-            for j in range(n_elm):
-                name_j: str = str(device_names[j]) if j < len(device_names) else f"Device {j}"
-                slice_2d: Mat = scaled[:, j, :]
-                mat[:, 4 * j + 0] = np.percentile(slice_2d, 10.0, axis=1)
-                mat[:, 4 * j + 1] = np.percentile(slice_2d, 50.0, axis=1)
-                mat[:, 4 * j + 2] = np.percentile(slice_2d, 90.0, axis=1)
-                mat[:, 4 * j + 3] = np.mean(slice_2d, axis=1)
-                cols_list.append(f"{name_j} P10")
-                cols_list.append(f"{name_j} P50")
-                cols_list.append(f"{name_j} P90")
-                cols_list.append(f"{name_j} Mean")
-            return mat, np.array(cols_list, dtype=str)

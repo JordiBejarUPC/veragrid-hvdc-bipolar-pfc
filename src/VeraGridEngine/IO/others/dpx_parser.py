@@ -566,8 +566,8 @@ def load_dpx(file_name, contraction_factor=1000) -> tuple[Union[MultiCircuit, An
                 id2 = df['ID2'].values[i]
                 b1 = buses_id_dict[id1]
                 b2 = buses_id_dict[id2]
-                br = dev.Branch(bus_from=b1, bus_to=b2, name=name, branch_type=dev.BranchType.Branch)
-                circuit.add_branch(br)
+                br = dev.Line(bus_from=b1, bus_to=b2, name=name)
+                circuit.add_line(br)
 
         # Breaker
         # __headers__['Branches']['DISJ'] = ['CLASS', 'ID', 'NAME', 'ID1', 'ID2', 'EXIST', 'STAT', 'PERM', 'FAILRT',

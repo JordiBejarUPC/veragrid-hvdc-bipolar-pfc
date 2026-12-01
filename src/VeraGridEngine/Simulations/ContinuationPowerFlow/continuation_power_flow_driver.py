@@ -108,6 +108,17 @@ class ContinuationPowerFlowDriver(DriverTemplate):
                                           control_remote_voltage=self.pf_options.control_remote_voltage,
                                           logger=self.logger)
 
+        if np.any((nc.converter_data.active != 0) & (nc.converter_data.lcc_mode != 0)):
+            self.logger.add_error("Continuation power flow does not support LCC converters yet")
+            self.results = ContinuationPowerFlowResults(nval=0,
+                                                        nbus=nc.nbus,
+                                                        nbr=nc.nbr,
+                                                        bus_names=nc.bus_data.names,
+                                                        branch_names=nc.passive_branch_data.names,
+                                                        bus_types=nc.bus_data.bus_types)
+            self.toc()
+            return self.results
+
         islands = nc.split_into_islands(ignore_single_node_islands=self.pf_options.ignore_single_node_islands)
 
         I0 = nc.get_current_injections_pu()

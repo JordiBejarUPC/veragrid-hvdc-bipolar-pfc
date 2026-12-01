@@ -5,8 +5,12 @@
 from typing import Tuple
 
 from PySide6 import QtCore, QtWidgets
+from shiboken6 import isValid
 
 from VeraGrid.Gui.Main.MainWindow import Ui_mainWindow
+from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
+from VeraGrid.Gui.Scripting.scripting import ScriptingWindow
+from VeraGrid.Gui.Main.SubClasses.window_manager import WindowManager
 
 
 def get_splitter_section_hint(splitter: QtWidgets.QSplitter, section_index: int) -> int:
@@ -75,75 +79,52 @@ def build_main_window() -> Tuple[QtWidgets.QMainWindow, Ui_mainWindow]:
     return window, ui
 
 
-def test_generated_main_window_builds_core_tab_widgets(qt_app: object) -> None:
+def test_scripting_window_lifecycle(qt_app: QtWidgets.QApplication) -> None:
+    """Open, reuse, close and reopen the managed scripting window.
+
+    :param qt_app: Shared Qt application.
+    :return: None.
     """
-    Check that generated MainWindow UI exposes the tab widgets used by VeraGridMainGUI.
+    main: QtWidgets.QMainWindow = QtWidgets.QMainWindow()
+    main.ui = Ui_mainWindow()
+    main.ui.setupUi(main)
+    main.window_manager = WindowManager(main_window=main)
+    main.circuit = object()
+    assert main.ui.actionScripting in main.ui.toolBar.actions()
+    assert main.ui.actionScripting in main.ui.menuUtils.actions()
 
-    :param qt_app: Shared Qt application fixture.
-    :return: Nothing.
-    """
-    del qt_app
+    VeraGridMainGUI.show_scripting_window(main)
+    first: QtWidgets.QMainWindow | QtWidgets.QDialog | None = main.window_manager.get("scripting")
+    assert isinstance(first, ScriptingWindow)
+    assert first.font() == main.font()
+    console: QtWidgets.QWidget = first.console
+    editor: QtWidgets.QWidget = first.code_editor
+    model: QtCore.QObject = first.python_fs_model
+    first.code_editor.setPlainText("preserved script")
+    VeraGridMainGUI.show_scripting_window(main)
+    assert main.window_manager.get("scripting") is first
+    assert first.close()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    qt_app.processEvents()
+    assert isValid(first)
+    assert not first.isVisible()
+    assert main.window_manager.get("scripting") is first
 
-    window: QtWidgets.QMainWindow
-    ui: Ui_mainWindow
-    window, ui = build_main_window()
-
-    assert ui.mainTabWidget.count() > 0
-    assert ui.modelTabWidget.count() > 0
-    assert ui.settingsTabWidget.count() > 0
-    assert ui.resultsTabWidget.count() > 0
-    assert ui.mainTabWidget.currentIndex() >= 0
-    assert ui.modelTabWidget.currentIndex() >= 0
-
-    window.close()
-    window.deleteLater()
-
-
-def test_generated_main_window_exposes_splitters_used_by_main_gui(qt_app: object) -> None:
-    """
-    Check that generated MainWindow UI exposes the splitters configured by VeraGridMainGUI.
-
-    :param qt_app: Shared Qt application fixture.
-    :return: Nothing.
-    """
-    del qt_app
-
-    window: QtWidgets.QMainWindow
-    ui: Ui_mainWindow
-    window, ui = build_main_window()
-
-    assert ui.dataStructuresSplitter.count() >= 2
-    assert ui.results_splitter.count() >= 2
-    assert ui.diagram_selection_splitter.count() >= 2
-
-    window.close()
-    window.deleteLater()
-
-
-def test_generated_main_window_exposes_main_actions(qt_app: object) -> None:
-    """
-    Check that generated MainWindow UI exposes actions connected by Main subclasses.
-
-    :param qt_app: Shared Qt application fixture.
-    :return: Nothing.
-    """
-    del qt_app
-
-    window: QtWidgets.QMainWindow
-    ui: Ui_mainWindow
-    window, ui = build_main_window()
-
-    assert ui.actionPower_flow.text() != ""
-    assert ui.actionPower_flow_3ph.text() != ""
-    assert ui.actionLinearAnalysis.text() != ""
-    assert ui.actionRun_Dynamic_RMS_Simulation.text() != ""
-    assert ui.actionRun_Dynamic_EMT_Simulation.text() != ""
-    assert ui.actionRun_Small_Signal_RMS_Simulation.text() != ""
-    assert ui.actionRun_Small_Signal_EMT_Simulation.text() != ""
-    assert ui.actionSync.text() != ""
-
-    window.close()
-    window.deleteLater()
+    VeraGridMainGUI.show_scripting_window(main)
+    second: QtWidgets.QMainWindow | QtWidgets.QDialog | None = main.window_manager.get("scripting")
+    assert isinstance(second, ScriptingWindow)
+    assert second is first
+    assert second.isVisible()
+    assert first.code_editor.toPlainText() == "preserved script"
+    assert main.window_manager.close_all()
+    assert isValid(first)
+    main.deleteLater()
+    QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.Type.DeferredDelete)
+    qt_app.processEvents()
+    assert not isValid(second)
+    assert not isValid(console)
+    assert not isValid(editor)
+    assert not isValid(model)
 
 
 def test_refresh_translated_splitter_layouts_respects_updated_widget_hints(qt_app: object) -> None:

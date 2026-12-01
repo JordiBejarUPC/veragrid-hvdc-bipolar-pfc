@@ -37,6 +37,8 @@ class BranchParentData:
         "overload_cost",
         "original_idx",
         "reducible",
+        "angle_min",
+        "angle_max",
     )
 
     def __init__(self, nelm: int, nbus: int):
@@ -72,6 +74,8 @@ class BranchParentData:
 
         self.original_idx: IntVec = np.zeros(nelm, dtype=int)
         self.reducible: IntVec = np.zeros(nelm, dtype=bool)
+        self.angle_min: Vec = np.full(nelm, -6.28, dtype=float)
+        self.angle_max: Vec = np.full(nelm, 6.28, dtype=float)
 
     @property
     def Cf(self) -> sp.csc_matrix:
@@ -206,6 +210,8 @@ class BranchParentData:
 
         data.original_idx = elm_idx
         data.reducible = self.reducible[elm_idx]
+        data.angle_min = self.angle_min[elm_idx]
+        data.angle_max = self.angle_max[elm_idx]
 
         return data, bus_map
 
@@ -239,6 +245,8 @@ class BranchParentData:
 
         data.original_idx = self.original_idx.copy()
         data.reducible = self.reducible.copy()
+        data.angle_min = self.angle_min.copy()
+        data.angle_max = self.angle_max.copy()
 
         return data
 

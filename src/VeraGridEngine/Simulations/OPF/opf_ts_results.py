@@ -4,14 +4,19 @@
 # SPDX-License-Identifier: MPL-2.0
 
 from __future__ import annotations
-from typing import Union, TYPE_CHECKING
+from typing import List, Union, TYPE_CHECKING
 import numpy as np
 import pandas as pd
 from VeraGridEngine.Simulations.OPF.opf_results import OptimalPowerFlowResults
 from VeraGridEngine.Simulations.results_table import ResultsTable
 from VeraGridEngine.Simulations.results_template import ResultsTemplate, ResultsProperty
-from VeraGridEngine.basic_structures import IntVec, Vec, StrVec, CxMat, Mat, BoolVec
-from VeraGridEngine.enumerations import StudyResultsType, ResultTypes, DeviceType
+from VeraGridEngine.basic_structures import IntVec, Vec, StrVec, CxMat, Mat, BoolVec, Logger
+from VeraGridEngine.enumerations import StudyResultsType, ResultTypes, DeviceType, ZonalGrouping
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_zonal import (
+    ZonalMapping,
+    build_zonal_mapping,
+    compute_inter_spatial_grouping_exchange_ts,
+)
 
 if TYPE_CHECKING:  # Only imports the below statements during type checking
     from VeraGridEngine.Simulations.Clustering.clustering_results import ClusteringResults
@@ -32,6 +37,7 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         ResultsProperty(name='shunt_like_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='hvdc_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='vsc_names', tpe=StrVec, old_names=list(), expandable=False),
+        ResultsProperty(name='converter_is_lcc', tpe=IntVec, old_names=list(), expandable=False),
         ResultsProperty(name='fuel_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='emission_names', tpe=StrVec, old_names=list(), expandable=False),
         ResultsProperty(name='technology_names', tpe=StrVec, old_names=list(), expandable=False),
@@ -90,6 +96,16 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         ResultsProperty(name='system_total_energy_cost', tpe=Mat, old_names=list(), expandable=True),
         ResultsProperty(name='power_by_technology', tpe=Mat, old_names=list(), expandable=True),
         ResultsProperty(name='converged', tpe=BoolVec, old_names=list(), expandable=True),
+        ResultsProperty(name='vsc_F', tpe=IntVec, old_names=list(), expandable=False),
+        ResultsProperty(name='vsc_T', tpe=IntVec, old_names=list(), expandable=False),
+        ResultsProperty(name='bus_zone_indices', tpe=IntVec, old_names=list(), expandable=False),
+        ResultsProperty(name='zone_names', tpe=StrVec, old_names=list(), expandable=False),
+        ResultsProperty(name='ancillary_service_names', tpe=StrVec, old_names=list(), expandable=False),
+        ResultsProperty(name='ancillary_service_allocation', tpe=Mat, old_names=list(), expandable=True),
+        ResultsProperty(name='ancillary_service_prices', tpe=Mat, old_names=list(), expandable=True),
+        ResultsProperty(name='ancillary_service_shortage', tpe=Mat, old_names=list(), expandable=True),
+        ResultsProperty(name='ancillary_service_gen_allocation', tpe=np.ndarray, old_names=list(), expandable=True),
+        ResultsProperty(name='ancillary_service_batt_allocation', tpe=np.ndarray, old_names=list(), expandable=True),
     )
 
     __slots__ = (
@@ -101,6 +117,7 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         "shunt_like_names",
         "hvdc_names",
         "vsc_names",
+        "converter_is_lcc",
         "fuel_names",
         "emission_names",
         "technology_names",
@@ -159,6 +176,16 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         "system_energy_cost",
         "system_total_energy_cost",
         "power_by_technology",
+        "vsc_F",
+        "vsc_T",
+        "bus_zone_indices",
+        "zone_names",
+        "ancillary_service_names",
+        "ancillary_service_allocation",
+        "ancillary_service_prices",
+        "ancillary_service_shortage",
+        "ancillary_service_gen_allocation",
+        "ancillary_service_batt_allocation",
     )
 
     def __init__(self,
@@ -179,7 +206,8 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
                  nt: int,
                  time_array=None,
                  bus_types=(),
-                 clustering_results: Union[None, ClusteringResults] = None):
+                 clustering_results: Union[None, ClusteringResults] = None,
+                 converter_is_lcc: IntVec | None = None):
         """
 
         :param bus_names:
@@ -240,6 +268,10 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
 
                                                     ResultTypes.HvdcResults: [ResultTypes.HvdcPowerFrom,
                                                                               ResultTypes.HvdcLoading],
+                                                    ResultTypes.VscResults: [ResultTypes.VscPowerFromPositive,
+                                                                             ResultTypes.VscLoading],
+                                                    ResultTypes.LccResults: [ResultTypes.LccPowerFromPositive,
+                                                                             ResultTypes.LccLoading],
 
                                                     ResultTypes.FluidNodeResults: [ResultTypes.FluidCurrentLevel,
                                                                                    ResultTypes.FluidValue,
@@ -256,7 +288,12 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
                                                                                 ResultTypes.SystemEmissions,
                                                                                 ResultTypes.SystemEnergyCost,
                                                                                 ResultTypes.SystemEnergyTotalCost,
-                                                                                ResultTypes.PowerByTechnology],
+                                                                                ResultTypes.PowerByTechnology,
+                                                                                ResultTypes.AncillaryServiceAllocation,
+                                                                                ResultTypes.AncillaryServicePrices,
+                                                                                ResultTypes.AncillaryServiceShortage],
+
+                                                    ResultTypes.AreaResults: [ResultTypes.InterSpatialGroupingExchange],
 
                                                     ResultTypes.SpecialPlots: [
                                                         ResultTypes.OpfBalancePlot,
@@ -275,6 +312,8 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         self.shunt_like_names = shunt_like_names
         self.hvdc_names = hvdc_names
         self.vsc_names = vsc_names
+        self.converter_is_lcc: IntVec = (np.zeros(len(vsc_names), dtype=int) if converter_is_lcc is None
+                                        else np.asarray(converter_is_lcc, dtype=int))
         self.fuel_names = fuel_names
         self.emission_names = emission_names
         self.technology_names = technology_names
@@ -282,6 +321,20 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
         self.fluid_node_names = fluid_node_names
         self.fluid_path_names = fluid_path_names
         self.fluid_injection_names = fluid_injection_names
+        self.F = np.zeros(0, dtype=int)
+        self.T = np.zeros(0, dtype=int)
+        self.hvdc_F = np.zeros(0, dtype=int)
+        self.hvdc_T = np.zeros(0, dtype=int)
+        self.vsc_F: IntVec = np.zeros(0, dtype=int)
+        self.vsc_T: IntVec = np.zeros(0, dtype=int)
+        self.bus_zone_indices: IntVec = np.zeros(len(bus_names), dtype=int)
+        self.zone_names: StrVec = np.zeros(0, dtype=object)
+        self.ancillary_service_names: StrVec = np.zeros(0, dtype=object)
+        self.ancillary_service_allocation: Mat = np.zeros((nt, 0), dtype=float)
+        self.ancillary_service_prices: Mat = np.zeros((nt, 0), dtype=float)
+        self.ancillary_service_shortage: Mat = np.zeros((nt, 0), dtype=float)
+        self.ancillary_service_gen_allocation: np.ndarray = np.zeros((nt, 0, len(generator_names)), dtype=float)
+        self.ancillary_service_batt_allocation: np.ndarray = np.zeros((nt, 0, len(battery_names)), dtype=float)
 
         n = len(bus_names)
         m = len(branch_names)
@@ -562,6 +615,23 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
                                 ylabel='(%)',
                                 xlabel='',
                                 units='(%)')
+
+        elif result_type in (ResultTypes.VscPowerFromPositive, ResultTypes.LccPowerFromPositive,
+                             ResultTypes.VscLoading, ResultTypes.LccLoading):
+            is_lcc: bool = result_type in (ResultTypes.LccPowerFromPositive, ResultTypes.LccLoading)
+            selected: np.ndarray = self.converter_is_lcc.astype(bool) == is_lcc
+            if result_type in (ResultTypes.VscLoading, ResultTypes.LccLoading):
+                values: np.ndarray = self.vsc_loading * 100.0
+                unit: str = '(%)'
+            else:
+                values = self.vsc_Pf
+                unit = '(MW)'
+            return ResultsTable(data=values[:, selected],
+                                index=pd.to_datetime(self.time_array),
+                                idx_device_type=DeviceType.TimeDevice,
+                                columns=self.vsc_names[selected],
+                                cols_device_type=DeviceType.LccDevice if is_lcc else DeviceType.VscDevice,
+                                title=str(result_type.value), ylabel=unit, units=unit)
 
         elif result_type == ResultTypes.FluidCurrentLevel:
 
@@ -962,5 +1032,107 @@ class OptimalPowerFlowTimeSeriesResults(ResultsTemplate):
                                 ylabel='(MW)',
                                 units='(MW)')
 
+        elif result_type == ResultTypes.InterSpatialGroupingExchange:
+            return self._build_inter_spatial_grouping_exchange_table(
+                zone_names=[str(z) for z in self.zone_names],
+                bus_zone_indices=self.bus_zone_indices,
+                title=str(result_type.value),
+            )
+
+        elif result_type == ResultTypes.AncillaryServiceAllocation:
+            return ResultsTable(data=self.ancillary_service_allocation,
+                                index=pd.to_datetime(self.time_array),
+                                idx_device_type=DeviceType.TimeDevice,
+                                columns=self.ancillary_service_names,
+                                cols_device_type=DeviceType.AncillaryServiceDevice,
+                                title=str(result_type.value),
+                                ylabel='(MW)',
+                                xlabel='',
+                                units='(MW)')
+
+        elif result_type == ResultTypes.AncillaryServicePrices:
+            return ResultsTable(data=self.ancillary_service_prices,
+                                index=pd.to_datetime(self.time_array),
+                                idx_device_type=DeviceType.TimeDevice,
+                                columns=self.ancillary_service_names,
+                                cols_device_type=DeviceType.AncillaryServiceDevice,
+                                title=str(result_type.value),
+                                ylabel='(Currency/MWh)',
+                                xlabel='',
+                                units='(Currency/MWh)')
+
+        elif result_type == ResultTypes.AncillaryServiceShortage:
+            return ResultsTable(data=self.ancillary_service_shortage,
+                                index=pd.to_datetime(self.time_array),
+                                idx_device_type=DeviceType.TimeDevice,
+                                columns=self.ancillary_service_names,
+                                cols_device_type=DeviceType.AncillaryServiceDevice,
+                                title=str(result_type.value),
+                                ylabel='(MW)',
+                                xlabel='',
+                                units='(MW)')
+
         else:
             raise Exception('Result type not understood:' + str(result_type))
+
+    def _build_inter_spatial_grouping_exchange_table(self,
+                                                     zone_names: List[str],
+                                                     bus_zone_indices: IntVec,
+                                                     title: str) -> ResultsTable:
+        """
+        Build a time-series inter-spatial grouping exchange ResultsTable for the given zone mapping.
+
+        :param zone_names: Ordered list of zone names
+        :param bus_zone_indices: Bus-to-zone index mapping
+        :param title: Table title
+        :return: ResultsTable
+        """
+        data, columns = compute_inter_spatial_grouping_exchange_ts(
+            zone_names=zone_names,
+            bus_to_zone=bus_zone_indices,
+            F=self.F,
+            T=self.T,
+            Sf=self.Sf,
+            hvdc_F=self.hvdc_F,
+            hvdc_T=self.hvdc_T,
+            hvdc_Pf=self.hvdc_Pf,
+            vsc_F=self.vsc_F,
+            vsc_T=self.vsc_T,
+            vsc_Pf=self.vsc_Pf,
+        )
+        return ResultsTable(
+            data=data,
+            index=pd.to_datetime(self.time_array),
+            idx_device_type=DeviceType.TimeDevice,
+            columns=np.array(columns),
+            cols_device_type=DeviceType.NoDevice,
+            title=title,
+            ylabel='(MW)',
+            xlabel='',
+            units='(MW)',
+        )
+
+    def get_inter_spatial_grouping_exchange_by_grouping(self,
+                                                        grid: object,
+                                                        grouping: ZonalGrouping,
+                                                        logger: Logger | None = None) -> ResultsTable:
+        """
+        Compute time-series inter-spatial grouping exchange power (MW) for any ZonalGrouping criterion,
+        regardless of the spatial grouping used during the OPF solve.
+
+        :param grid: MultiCircuit instance
+        :param grouping: Target ZonalGrouping criterion (e.g., Country, Area, Zone)
+        :param logger: Optional Logger
+        :return: ResultsTable
+        """
+        active_logger: Logger = Logger() if logger is None else logger
+        mapping: ZonalMapping = build_zonal_mapping(
+            grid=grid,
+            zonal_grouping=grouping,
+            logger=active_logger,
+        )
+        return self._build_inter_spatial_grouping_exchange_table(
+            zone_names=mapping.zone_names,
+            bus_zone_indices=mapping.bus_to_zone,
+            title=f"{ResultTypes.InterSpatialGroupingExchange.value} ({grouping.value})",
+        )
