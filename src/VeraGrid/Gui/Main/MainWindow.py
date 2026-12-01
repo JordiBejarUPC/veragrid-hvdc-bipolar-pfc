@@ -2797,6 +2797,18 @@ class Ui_mainWindow(object):
 
         self.gridLayout_3.addWidget(self.save_mip_checkBox, 4, 2, 1, 1)
 
+        self.considerBranchAngleLimitsOpfCheckBox = QCheckBox(self.frame_60)
+        self.considerBranchAngleLimitsOpfCheckBox.setObjectName(u"considerBranchAngleLimitsOpfCheckBox")
+        self.considerBranchAngleLimitsOpfCheckBox.setFont(font5)
+
+        self.gridLayout_3.addWidget(self.considerBranchAngleLimitsOpfCheckBox, 5, 2, 1, 1)
+
+        self.considerAncillaryServicesOpfCheckBox = QCheckBox(self.frame_60)
+        self.considerAncillaryServicesOpfCheckBox.setObjectName(u"considerAncillaryServicesOpfCheckBox")
+        self.considerAncillaryServicesOpfCheckBox.setFont(font5)
+
+        self.gridLayout_3.addWidget(self.considerAncillaryServicesOpfCheckBox, 6, 2, 1, 1)
+
 
         self.gridLayout_18.addWidget(self.frame_60, 8, 0, 1, 3)
 
@@ -6298,6 +6310,14 @@ class Ui_mainWindow(object):
         self.save_mip_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>The program will save the MIP formulation and be displayed in the text tab of the results</p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
         self.save_mip_checkBox.setText(QCoreApplication.translate("mainWindow", u"Report MIP formulation", None))
+#if QT_CONFIG(tooltip)
+        self.considerBranchAngleLimitsOpfCheckBox.setToolTip(QCoreApplication.translate("mainWindow", u"When checked, enforce branch phase angle difference limits (angle_min <= theta_i - theta_j + phi_k <= angle_max)", None))
+#endif // QT_CONFIG(tooltip)
+        self.considerBranchAngleLimitsOpfCheckBox.setText(QCoreApplication.translate("mainWindow", u"Consider branch angle limits", None))
+#if QT_CONFIG(tooltip)
+        self.considerAncillaryServicesOpfCheckBox.setToolTip(QCoreApplication.translate("mainWindow", u"When checked, co-optimize AncillaryService reserve products in Linear OPF", None))
+#endif // QT_CONFIG(tooltip)
+        self.considerAncillaryServicesOpfCheckBox.setText(QCoreApplication.translate("mainWindow", u"Consider ancillary services", None))
         self.groupBox_3.setTitle(QCoreApplication.translate("mainWindow", u"Nonlinear settings", None))
 #if QT_CONFIG(tooltip)
         self.label_129.setToolTip(QCoreApplication.translate("mainWindow", u"Interior point solver maximum number of iterations", None))

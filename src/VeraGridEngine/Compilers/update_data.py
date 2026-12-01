@@ -1500,6 +1500,9 @@ def update_branch_data(
         else:
             pass
 
+        data.angle_min[ii] = elm.angle_min
+        data.angle_max[ii] = elm.angle_max
+
         # store for later
         branch_dict[elm] = ii
 

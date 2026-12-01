@@ -1965,6 +1965,8 @@ def get_branch_data(
         data.B[ii] = elm.B
         # Keep the physical line shunt in the existing sequence data owners.
         data.G[ii] = elm.G
+        data.angle_min[ii] = elm.angle_min
+        data.angle_max[ii] = elm.angle_max
 
         data.R0[ii] = elm.R0
         data.X0[ii] = elm.X0

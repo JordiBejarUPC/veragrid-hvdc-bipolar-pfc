@@ -29,6 +29,7 @@ DEV_ICONS_DICT: dict[DeviceType, str] = {
     DeviceType.MunicipalityDevice: ":/Icons/icons/municipality.png",
     DeviceType.AreaDevice: ":/Icons/icons/area.png",
     DeviceType.ZoneDevice: ":/Icons/icons/zone.png",
+    DeviceType.BiddingZoneDevice: ":/Icons/icons/bidding_zone.png",
 
     DeviceType.SubstationDevice: ":/Icons/icons/substation.png",
     DeviceType.VoltageLevelDevice: ":/Icons/icons/voltage_level.png",
@@ -101,7 +102,10 @@ DEV_ICONS_DICT: dict[DeviceType, str] = {
     DeviceType.EmtEventsGroupDevice: ":/Icons/icons/event_group.png",
     DeviceType.EmtEventDevice: ":/Icons/icons/dyn_gray.png",
 
+    DeviceType.TechnologyGroup: ":/Icons/icons/technology_group.png",
     DeviceType.Technology: ":/Icons/icons/technology.png",
+    DeviceType.AncillaryServiceDevice: ":/Icons/icons/ancillary_service.png",
+    DeviceType.AncillaryServiceOfferDevice: ":/Icons/icons/ancillary_service_offer.png",
     DeviceType.FuelDevice: ":/Icons/icons/fuel.png",
     DeviceType.EmissionGasDevice: ":/Icons/icons/emission.png",
     DeviceType.Owner: ":/Icons/icons/owner.png",

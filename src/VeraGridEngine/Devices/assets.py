@@ -148,6 +148,7 @@ class Assets:
         '_substations',
         '_areas',
         '_zones',
+        '_bidding_zones',
         '_countries',
         '_communities',
         '_regions',
@@ -166,7 +167,10 @@ class Assets:
         '_protection_group_members',
         '_investments',
         '_investments_groups',
+        '_technology_groups',
         '_technologies',
+        '_ancillary_services',
+        '_ancillary_service_offers',
         '_owners',
         '_modelling_authorities',
         '_fuels',
@@ -336,6 +340,9 @@ class Assets:
         # list of zones
         self._zones: List[dev.Zone] = list()  # [self.default_zone]
 
+        # list of bidding zones
+        self._bidding_zones: List[dev.BiddingZone] = list()
+
         # list of countries
         self._countries: List[dev.Country] = list()  # [self.default_country]
 
@@ -373,8 +380,15 @@ class Assets:
         # investments group
         self._investments_groups: List[dev.InvestmentsGroup] = list()
 
+        # technology groups
+        self._technology_groups: List[dev.TechnologyGroup] = list()
+
         # technologies
         self._technologies: List[dev.Technology] = list()
+
+        # ancillary services
+        self._ancillary_services: List[dev.AncillaryService] = list()
+        self._ancillary_service_offers: List[dev.AncillaryServiceOffer] = list()
 
         # owners
         self._owners: List[dev.Owner] = list()
@@ -443,8 +457,10 @@ class Assets:
                 dev.Municipality(),
                 dev.Area(),
                 dev.Zone(),
+                dev.BiddingZone(),
             ],
             "Associations": [
+                dev.TechnologyGroup(),
                 dev.Technology(),
                 dev.Fuel(),
                 dev.EmissionGas(),
@@ -519,7 +535,9 @@ class Assets:
             ],
             "Market": [
                 dev.MarketUnitsGroup(),
-                dev.MarketUnit()
+                dev.MarketUnit(),
+                dev.AncillaryService(),
+                dev.AncillaryServiceOffer(),
             ],
             "Dynamic": [
                 dev.ControlPc(),
@@ -4805,6 +4823,86 @@ class Assets:
             pass
 
     # ------------------------------------------------------------------------------------------------------------------
+    # Bidding Zones
+    # ------------------------------------------------------------------------------------------------------------------
+
+    @property
+    def bidding_zones(self) -> List[dev.BiddingZone]:
+        """
+        Get list of bidding zones.
+
+        :return: List[dev.BiddingZone]
+        """
+        return self._bidding_zones
+
+    @bidding_zones.setter
+    def bidding_zones(self, value: List[dev.BiddingZone]) -> None:
+        """
+        Set list of bidding zones.
+
+        :param value: List of BiddingZone objects
+        :return: None
+        """
+        self._bidding_zones = value
+
+    def get_bidding_zones(self) -> List[dev.BiddingZone]:
+        """
+        Get list of bidding zones.
+
+        :return: List[dev.BiddingZone]
+        """
+        return self._bidding_zones
+
+    def get_bidding_zone_names(self) -> StrVec:
+        """
+        Get array of bidding zone names.
+
+        :return: StrVec
+        """
+        return np.array([elm.name for elm in self._bidding_zones])
+
+    def get_bidding_zone_number(self) -> int:
+        """
+        Get number of bidding zones.
+
+        :return: int
+        """
+        return len(self._bidding_zones)
+
+    def add_bidding_zone(self, obj: dev.BiddingZone) -> None:
+        """
+        Add a bidding zone.
+
+        :param obj: BiddingZone object
+        :return: None
+        """
+        self._bidding_zones.append(obj)
+
+    def delete_bidding_zone(self, obj: dev.BiddingZone) -> None:
+        """
+        Delete a bidding zone and clear any bus/substation pointers to it.
+
+        :param obj: BiddingZone object
+        :return: None
+        """
+        for elm in self._buses:
+            if elm.bidding_zone == obj:
+                elm.bidding_zone = None
+            else:
+                pass
+
+        for elm in self._substations:
+            if elm.bidding_zone == obj:
+                elm.bidding_zone = None
+            else:
+                pass
+
+        if obj in self._bidding_zones:
+            self._bidding_zones.remove(obj)
+        else:
+            pass
+
+    # ------------------------------------------------------------------------------------------------------------------
     # Countries
     # ------------------------------------------------------------------------------------------------------------------
 
@@ -6320,6 +6418,91 @@ class Assets:
         return False
 
     # ------------------------------------------------------------------------------------------------------------------
+    # Technology Group
+    # ------------------------------------------------------------------------------------------------------------------
+
+    @property
+    def technology_groups(self) -> List[dev.TechnologyGroup]:
+        """
+        Get list of technology groups.
+
+        :return: List[dev.TechnologyGroup]
+        """
+        return self._technology_groups
+
+    @technology_groups.setter
+    def technology_groups(self, value: List[dev.TechnologyGroup]) -> None:
+        """
+        Set list of technology groups.
+
+        :param value: List of TechnologyGroup objects
+        :return: None
+        """
+        self._technology_groups = value
+
+    def get_technology_groups(self) -> List[dev.TechnologyGroup]:
+        """
+        Get list of technology groups.
+
+        :return: List[dev.TechnologyGroup]
+        """
+        return self._technology_groups
+
+    def get_technology_group_names(self) -> StrVec:
+        """
+        Get array of technology group names.
+
+        :return: StrVec
+        """
+        return np.array([elm.name for elm in self._technology_groups])
+
+    def get_technology_groups_number(self) -> int:
+        """
+        Get number of technology groups.
+
+        :return: int
+        """
+        return len(self._technology_groups)
+
+    def add_technology_group(self, obj: dev.TechnologyGroup) -> None:
+        """
+        Add a technology group.
+
+        :param obj: TechnologyGroup object
+        :return: None
+        """
+        self._technology_groups.append(obj)
+
+    def delete_technology_group(self, obj: dev.TechnologyGroup) -> None:
+        """
+        Delete a technology group and clear any Technology.group pointers to it.
+
+        :param obj: TechnologyGroup object
+        :return: None
+        """
+        for elm in self._technologies:
+            if elm.group == obj:
+                elm.group = None
+            else:
+                pass
+
+        if obj in self._technology_groups:
+            self._technology_groups.remove(obj)
+        else:
+            pass
+
+    def get_technology_group_indexing_dict(self) -> Dict[str, int]:
+        """
+        Get a dictionary that relates technology group idtags with their index.
+
+        :return: Dict[str, int]
+        """
+        index_dict: Dict[str, int] = dict()
+        for k, elm in enumerate(self._technology_groups):
+            index_dict[elm.idtag] = k
+        return index_dict
+
+    # ------------------------------------------------------------------------------------------------------------------
     # Technology
     # ------------------------------------------------------------------------------------------------------------------
 
@@ -6379,6 +6562,158 @@ class Assets:
         :return:
         """
         return np.array([elm.name for elm in self._technologies])
+
+    # ------------------------------------------------------------------------------------------------------------------
+    # Ancillary Services
+    # ------------------------------------------------------------------------------------------------------------------
+
+    @property
+    def ancillary_services(self) -> List[dev.AncillaryService]:
+        """
+        Get list of ancillary services.
+
+        :return: List[dev.AncillaryService]
+        """
+        return self._ancillary_services
+
+    @ancillary_services.setter
+    def ancillary_services(self, value: List[dev.AncillaryService]) -> None:
+        """
+        Set list of ancillary services.
+
+        :param value: List of AncillaryService objects
+        :return: None
+        """
+        self._ancillary_services = value
+
+    def get_ancillary_services(self) -> List[dev.AncillaryService]:
+        """
+        Get list of ancillary services.
+
+        :return: List[dev.AncillaryService]
+        """
+        return self._ancillary_services
+
+    def get_ancillary_service_names(self) -> StrVec:
+        """
+        Get array of ancillary service names.
+
+        :return: StrVec
+        """
+        return np.array([elm.name for elm in self._ancillary_services])
+
+    def get_ancillary_service_number(self) -> int:
+        """
+        Get number of ancillary services.
+
+        :return: int
+        """
+        return len(self._ancillary_services)
+
+    def add_ancillary_service(self, obj: dev.AncillaryService) -> None:
+        """
+        Add an ancillary service.
+
+        :param obj: AncillaryService object
+        :return: None
+        """
+        self._ancillary_services.append(obj)
+
+    def delete_ancillary_service(self, obj: dev.AncillaryService) -> None:
+        """
+        Delete an ancillary service and clear any injection associations to it.
+
+        :param obj: AncillaryService object
+        :return: None
+        """
+        for elm_list in self.get_injection_devices_lists():
+            for elm in elm_list:
+                to_del = list()
+                for assoc in elm.ancillary_services:
+                    if assoc.api_object == obj:
+                        to_del.append(assoc)
+                    else:
+                        pass
+                for assoc in to_del:
+                    elm.ancillary_services.remove(assoc)
+
+        self._ancillary_service_offers = [
+            offer for offer in self._ancillary_service_offers
+            if offer.ancillary_service is not obj
+        ]
+
+        if obj in self._ancillary_services:
+            self._ancillary_services.remove(obj)
+        else:
+            pass
+
+    # ------------------------------------------------------------------------------------------------------------------
+    # Ancillary service offers
+    # ------------------------------------------------------------------------------------------------------------------
+
+    @property
+    def ancillary_service_offers(self) -> List[dev.AncillaryServiceOffer]:
+        """
+        Get list of ancillary service offers.
+
+        :return: List[dev.AncillaryServiceOffer]
+        """
+        return self._ancillary_service_offers
+
+    @ancillary_service_offers.setter
+    def ancillary_service_offers(self, value: List[dev.AncillaryServiceOffer]) -> None:
+        """
+        Set list of ancillary service offers.
+
+        :param value: List of AncillaryServiceOffer objects
+        :return: None
+        """
+        self._ancillary_service_offers = value
+
+    def get_ancillary_service_offers(self) -> List[dev.AncillaryServiceOffer]:
+        """
+        Get list of ancillary service offers.
+
+        :return: List[dev.AncillaryServiceOffer]
+        """
+        return self._ancillary_service_offers
+
+    def get_ancillary_service_offer_names(self) -> StrVec:
+        """
+        Get array of ancillary service offer names.
+
+        :return: StrVec
+        """
+        return np.array([elm.name for elm in self._ancillary_service_offers])
+
+    def get_ancillary_service_offer_number(self) -> int:
+        """
+        Get number of ancillary service offers.
+
+        :return: int
+        """
+        return len(self._ancillary_service_offers)
+
+    def add_ancillary_service_offer(self, obj: dev.AncillaryServiceOffer) -> None:
+        """
+        Add an ancillary service offer.
+
+        :param obj: AncillaryServiceOffer object
+        :return: None
+        """
+        self._ancillary_service_offers.append(obj)
+
+    def delete_ancillary_service_offer(self, obj: dev.AncillaryServiceOffer) -> None:
+        """
+        Delete an ancillary service offer.
+
+        :param obj: AncillaryServiceOffer object
+        :return: None
+        """
+        if obj in self._ancillary_service_offers:
+            self._ancillary_service_offers.remove(obj)
+        else:
+            pass
 
     # ------------------------------------------------------------------------------------------------------------------
     # Owners
@@ -8887,6 +9222,9 @@ class Assets:
         elif device_type == DeviceType.ZoneDevice:
             return self._zones
 
+        elif device_type == DeviceType.BiddingZoneDevice:
+            return self._bidding_zones
+
         elif device_type == DeviceType.CountryDevice:
             return self._countries
 
@@ -8914,8 +9252,16 @@ class Assets:
         elif device_type == DeviceType.ShortCircuitEvent:
             return self._short_circuit_events
 
+        elif device_type == DeviceType.TechnologyGroup:
+            return self._technology_groups
+
         elif device_type == DeviceType.Technology:
             return self._technologies
+
+        elif device_type == DeviceType.AncillaryServiceDevice:
+            return self._ancillary_services
+        elif device_type == DeviceType.AncillaryServiceOfferDevice:
+            return self._ancillary_service_offers
 
         elif device_type == DeviceType.Owner:
             return self._owners
@@ -9263,6 +9609,9 @@ class Assets:
         elif device_type == DeviceType.ZoneDevice:
             self._zones = devices
 
+        elif device_type == DeviceType.BiddingZoneDevice:
+            self._bidding_zones = devices
+
         elif device_type == DeviceType.CountryDevice:
             self._countries = devices
 
@@ -9311,8 +9660,16 @@ class Assets:
         elif device_type == DeviceType.ProtectionGroupMemberDevice:
             self._protection_group_members = devices
 
+        elif device_type == DeviceType.TechnologyGroup:
+            self._technology_groups = devices
+
         elif device_type == DeviceType.Technology:
             self._technologies = devices
+
+        elif device_type == DeviceType.AncillaryServiceDevice:
+            self._ancillary_services = devices
+        elif device_type == DeviceType.AncillaryServiceOfferDevice:
+            self._ancillary_service_offers = devices
 
         elif device_type == DeviceType.Owner:
             self._owners = devices
@@ -9568,6 +9925,9 @@ class Assets:
         elif obj.device_type == DeviceType.ZoneDevice:
             self.add_zone(obj=obj)
 
+        elif obj.device_type == DeviceType.BiddingZoneDevice:
+            self.add_bidding_zone(obj=obj)
+
         elif obj.device_type == DeviceType.CountryDevice:
             self.add_country(obj=obj)
 
@@ -9592,8 +9952,16 @@ class Assets:
         elif obj.device_type == DeviceType.RemedialActionGroupDevice:
             self.add_remedial_action_group(obj=obj)
 
+        elif obj.device_type == DeviceType.TechnologyGroup:
+            self.add_technology_group(obj=obj)
+
         elif obj.device_type == DeviceType.Technology:
             self.add_technology(obj=obj)
+
+        elif obj.device_type == DeviceType.AncillaryServiceDevice:
+            self.add_ancillary_service(obj=obj)
+        elif obj.device_type == DeviceType.AncillaryServiceOfferDevice:
+            self.add_ancillary_service_offer(obj=obj)
 
         elif obj.device_type == DeviceType.Owner:
             self.add_owner(obj=obj)
@@ -9871,6 +10239,9 @@ class Assets:
         elif obj.device_type == DeviceType.ZoneDevice:
             self.delete_zone(obj)
 
+        elif obj.device_type == DeviceType.BiddingZoneDevice:
+            self.delete_bidding_zone(obj)
+
         elif obj.device_type == DeviceType.CountryDevice:
             self.delete_country(obj)
 
@@ -9895,8 +10266,16 @@ class Assets:
         elif obj.device_type == DeviceType.RemedialActionGroupDevice:
             self.delete_remedial_action_group(obj)
 
+        elif obj.device_type == DeviceType.TechnologyGroup:
+            self.delete_technology_group(obj)
+
         elif obj.device_type == DeviceType.Technology:
             self.delete_technology(obj)
+
+        elif obj.device_type == DeviceType.AncillaryServiceDevice:
+            self.delete_ancillary_service(obj)
+        elif obj.device_type == DeviceType.AncillaryServiceOfferDevice:
+            self.delete_ancillary_service_offer(obj)
 
         elif obj.device_type == DeviceType.Owner:
             self.delete_owner(obj)
@@ -10233,6 +10612,7 @@ class Assets:
             dictionary_of_lists = {
                 DeviceType.AreaDevice: self.areas,
                 DeviceType.ZoneDevice: self.zones,
+                DeviceType.BiddingZoneDevice: self.bidding_zones,
                 DeviceType.SubstationDevice: self.substations,
                 DeviceType.VoltageLevelDevice: self.voltage_levels,
                 DeviceType.BusBarDevice: self.bus_bars,
@@ -10332,6 +10712,8 @@ class Assets:
             elm = dev.Generator()
             dictionary_of_lists = {
                 DeviceType.Technology: self.technologies,
+                DeviceType.AncillaryServiceDevice: self.ancillary_services,
+                DeviceType.AncillaryServiceOfferDevice: self.ancillary_service_offers,
                 DeviceType.Owner: self.owners,
                 DeviceType.FuelDevice: self.fuels,
                 DeviceType.EmissionGasDevice: self.emission_gases,
@@ -10347,6 +10729,8 @@ class Assets:
             elm = dev.Battery()
             dictionary_of_lists = {
                 DeviceType.Technology: self.technologies,
+                DeviceType.AncillaryServiceDevice: self.ancillary_services,
+                DeviceType.AncillaryServiceOfferDevice: self.ancillary_service_offers,
                 DeviceType.Owner: self.owners,
                 DeviceType.ModellingAuthority: self.modelling_authorities,
                 DeviceType.MarketUnitDevice: self.market_units,
@@ -10570,6 +10954,7 @@ class Assets:
                 DeviceType.MunicipalityDevice: self.get_municipalities(),
                 DeviceType.AreaDevice: self.get_areas(),
                 DeviceType.ZoneDevice: self.get_zones(),
+                DeviceType.BiddingZoneDevice: self.get_bidding_zones(),
             }
 
         elif elm_type == DeviceType.BusBarDevice:
@@ -10594,6 +10979,9 @@ class Assets:
         elif elm_type == DeviceType.ZoneDevice:
             elm = dev.Zone()
             dictionary_of_lists = {DeviceType.AreaDevice: self.get_areas(), }
+
+        elif elm_type == DeviceType.BiddingZoneDevice:
+            elm = dev.BiddingZone()
 
         elif elm_type == DeviceType.CountryDevice:
             elm = dev.Country()
@@ -10669,8 +11057,23 @@ class Assets:
         elif elm_type == DeviceType.BranchGroupDevice:
             elm = dev.BranchGroup()
 
+        elif elm_type == DeviceType.TechnologyGroup:
+            elm = dev.TechnologyGroup()
+
         elif elm_type == DeviceType.Technology:
             elm = dev.Technology()
+            dictionary_of_lists = {
+                DeviceType.TechnologyGroup: self.technology_groups,
+            }
+
+        elif elm_type == DeviceType.AncillaryServiceDevice:
+            elm = dev.AncillaryService()
+        elif elm_type == DeviceType.AncillaryServiceOfferDevice:
+            elm = dev.AncillaryServiceOffer()
+            dictionary_of_lists = {
+                DeviceType.AreaDevice: self.areas,
+                DeviceType.BiddingZoneDevice: self.bidding_zones,
+            }
 
         elif elm_type == DeviceType.Owner:
             elm = dev.Owner()
