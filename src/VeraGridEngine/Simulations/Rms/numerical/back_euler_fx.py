@@ -331,11 +331,21 @@ class BackEulerImplicitIntegration:
             self.y[0, :] = x0
             return self.t[:1].copy(), self.y[:1, :].copy(), False, False
 
-        # Save the projected initial equations once. The existing tolerance
-        # must also accept the unscaled rates before assuming equilibrium.
+        # External adapters carry state beyond the numerical snapshot. Avoid
+        # evaluating their equations before the finite-candidate guards and
+        # preserve their fresh-Jacobian convergence path.
+        reuse_enabled: bool = (len(self.problem._fmu_me_adapters) == 0
+                               and len(self.problem._fmu_cs_adapters) == 0)
         state_count: int = self.problem.get_states_number()
-        initial_equations: Vec = self.problem.evaluate_equations(x0, dx0).copy()
-        initial_condition_unchanged: bool = bool(np.all(np.abs(initial_equations) < self.tol))
+        initial_equations: Vec
+        initial_condition_unchanged: bool
+        if reuse_enabled:
+            # Native equilibrium tracking requires tolerance on unscaled rates.
+            initial_equations = self.problem.evaluate_equations(x0, dx0).copy()
+            initial_condition_unchanged = bool(np.all(np.abs(initial_equations) < self.tol))
+        else:
+            initial_equations = np.empty(0, dtype=np.float64)
+            initial_condition_unchanged = False
 
         # timing accumulators
         self._timings = {
@@ -369,9 +379,6 @@ class BackEulerImplicitIntegration:
         self._last_forced_factorization_invalidations = 0
         self._last_inherited_factor_retries = 0
         self._last_confirming_corrections = 0
-        # Active FMI adapters carry external state, so they keep the fresh-Jacobian path.
-        reuse_enabled: bool = (len(self.problem._fmu_me_adapters) == 0
-                               and len(self.problem._fmu_cs_adapters) == 0)
         cached_jacobian: sp.csc_matrix | None = None
         factorization_step: float = 0.0
         factorization_reference: tuple[int, int] | None = None
@@ -383,8 +390,6 @@ class BackEulerImplicitIntegration:
             constant_count = self.problem._constant_params.shape[0]
         full_parameters: Vec = np.empty(runtime_count + constant_count, dtype=np.float64)
         factorization_parameters: Vec = np.empty_like(full_parameters)
-        # External adapters carry state beyond the numerical snapshot.
-        initial_condition_unchanged = initial_condition_unchanged and reuse_enabled
         attempt_seed: Vec = np.empty_like(x0)
         confirming_state: Vec = np.empty_like(x0)
         confirming_derivatives: Vec = np.empty_like(dx0)
@@ -591,7 +596,11 @@ class BackEulerImplicitIntegration:
                                 pass
                             substep_converged = bool(
                                 substep_converged
-                                and (initial_condition_unchanged or n_iter > 0 or residual == 0.0))
+                                # External FMI transactions retain their caller-selected
+                                # residual tolerance; native equilibrium tracking cannot
+                                # establish whether their hidden state has changed.
+                                and (not reuse_enabled or initial_condition_unchanged
+                                     or n_iter > 0 or residual == 0.0))
                             if substep_converged and allow_reuse and attempt == 0 and needs_confirming_correction(
                                     False, confirming_done, n_iter, self.max_iter_0):
                                 # Chord acceptance on weakly scaled rows: take one confirming correction.
