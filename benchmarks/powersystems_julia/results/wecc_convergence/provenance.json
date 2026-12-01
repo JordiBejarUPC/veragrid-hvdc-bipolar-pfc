@@ -1,0 +1,33 @@
+{
+  "upstream_checkout": "/home/pablo/Desktop/eroots/VeraGrid",
+  "head": "16efe970f13713549d47fbf79ed2917d840dbaad",
+  "engine_source_sha256": "c055d6d3e85d97b930691708fcc1b27c310c18025207f64ab28518ce274ea70e",
+  "reproduction_scripts_sha256": {
+    "benchmarks/powersystems_julia/wecc_convergence.py": "f309a64d348631cab2078191ba2cc2b5fa8b2bdbe1420ddb25fdf494a75ae4b2",
+    "benchmarks/powersystems_julia/wecc_convergence.jl": "0f27eb6f8f255ebcb089efef3c9c146406c4b99c1360bc9d9223292ff0ef6d1b",
+    "benchmarks/powersystems_julia/plot_wecc_convergence.py": "600f79b33f62790a32b89944c6f2f9bfbab94a045138df7e3696838d75374291"
+  },
+  "input_sha256": {
+    "tolerance_only.csv": "d4d5e7b3c2977ed517cc4918fdbaa4ef88407f16bf8b143f327867cbfdb371b3",
+    "veragrid.csv": "f10d0196f4c57f7b8c9bad8b2093ed21eda3da53644bc97546b0e98d8a105e5f",
+    "step_only.csv": "c0e3084fea628e6fb0d2d14681567220f4ed2e7c016791a87fa1e39ba8a286a3",
+    "julia_tight.csv": "fecb5f6f35c757983c3a6561ff4f721193dde9875d7fe2ab8fc7c6b12d2660a7",
+    "combined.csv": "7b6c9daf7d40d59cc478260b8e16a384f19b8020b0623a77bc91fc96cb1d95e9",
+    "warmup.csv": "ae97e9c70e1cf9baf1402b82db4c234d563d9292083ec8a7fd0880cc9ec680ee",
+    "julia_warmup.csv": "bad092c3da159d424f094c16d1a6d45bfee5e224300d7e44fda82dfc2e6c499a",
+    "baseline.csv": "ae97e9c70e1cf9baf1402b82db4c234d563d9292083ec8a7fd0880cc9ec680ee",
+    "baseline_repeat.csv": "ae97e9c70e1cf9baf1402b82db4c234d563d9292083ec8a7fd0880cc9ec680ee",
+    "julia_baseline.csv": "bad092c3da159d424f094c16d1a6d45bfee5e224300d7e44fda82dfc2e6c499a",
+    "julia.csv": "be054d0c08f60b98869fe4ee20ff03ddf3698cc0030ec695204d6bbf23f50e97",
+    "julia_failures.csv": "4ef72b79846025414b04e6ed515bc7d13609d7846e90095c57162e0b79e2c61f",
+    "tight.csv": "515f7b9df36163fbe86e4d9567e11dc3807d9555639ab2d5314a81898f2a309e",
+    "comparison.csv": "4de53b593024de1ab043fe72289e2d45b5bc41d7b480d9c573fad6084521abe2",
+    "finest.csv": "77af260d0d5d737a3c76a92154f92ea4b4690fe8aecd7927af50c88dade569a5",
+    "julia_small_step.csv": "bdd5c57d48dfa0708bee2722c8a2d31664643408daffc99e85bfff42b64f9218",
+    "verification.json": "158cc641f9b14f51af0f21cb940163a8a2c8a96127bbd49609a07c4f9dc864fb",
+    "build.json": "86c1f965cd325ffbe20c29dd05569cea2b49405488e864ebcde5a17c80618ec8"
+  },
+  "selected_julia_reference": "julia_small_step",
+  "blas_threads": 1,
+  "output_interval": 0.01
+}

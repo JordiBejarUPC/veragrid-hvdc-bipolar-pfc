@@ -33,11 +33,6 @@ tighter tolerances and smaller steps in both engines. The cross-engine voltage
 gap persists despite close agreement between successful within-engine refinements;
 the report also records Julia failures at the line-trip event.
 
-The [five-second slide figures](results/five_second_slide/README.md) combine the
-documented fast WECC timing results with a matching 0–5 s voltage comparison.
-The [additional fresh comparison](results/upstream_comparison/RESULTS.md) retains
-the new 20 s WECC and small-case runs separately, with explicit source metadata.
-
 The [WECC 240 five-second benchmark](RESULTS.md) presents ten runs per engine, the measured timing phases, accuracy, and a results plot. The [ten-run timing report](results/ten_run_timing/RESULTS.md) covers all four event cases. Each results page links to separate methods and reproduction instructions.
 
 ## Cases and files
