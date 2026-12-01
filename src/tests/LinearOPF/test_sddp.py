@@ -19,9 +19,9 @@ from VeraGridEngine.Simulations.Sddp.sddp_driver import (
     SddpDriver, build_scenario_transition_matrix, get_initial_storage_states,
 )
 from VeraGridEngine.Simulations.Sddp.sddp_cut import SddpCut, evaluate_fcf_cuts, prune_dominated_cuts
-from VeraGridEngine.Simulations.OPF.Formulations.linear_opf_ts import (
-    get_hydro_power_to_flow_coeff, get_model_step_hours, run_linear_opf_ts,
-)
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_ts import run_linear_opf_ts
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_vars import get_model_step_hours
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_hydro import get_hydro_power_to_flow_coeff
 
 
 def test_sddp_irregular_block_duration_uses_global_index() -> None:

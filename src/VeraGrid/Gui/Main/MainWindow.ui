@@ -4903,6 +4903,38 @@
                     </property>
                    </widget>
                   </item>
+                  <item row="5" column="2">
+                   <widget class="QCheckBox" name="considerBranchAngleLimitsOpfCheckBox">
+                    <property name="font">
+                     <font>
+                      <pointsize>10</pointsize>
+                      <bold>false</bold>
+                     </font>
+                    </property>
+                    <property name="toolTip">
+                     <string>When checked, enforce branch phase angle difference limits (angle_min &lt;= theta_i - theta_j + phi_k &lt;= angle_max)</string>
+                    </property>
+                    <property name="text">
+                     <string>Consider branch angle limits</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item row="6" column="2">
+                   <widget class="QCheckBox" name="considerAncillaryServicesOpfCheckBox">
+                    <property name="font">
+                     <font>
+                      <pointsize>10</pointsize>
+                      <bold>false</bold>
+                     </font>
+                    </property>
+                    <property name="toolTip">
+                     <string>When checked, co-optimize AncillaryService reserve products in Linear OPF</string>
+                    </property>
+                    <property name="text">
+                     <string>Consider ancillary services</string>
+                    </property>
+                   </widget>
+                  </item>
                  </layout>
                 </widget>
                </item>

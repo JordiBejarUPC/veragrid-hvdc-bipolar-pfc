@@ -51,6 +51,7 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
 
         'area': dev.Area(),
         'zone': dev.Zone(),
+        'bidding_zone': dev.BiddingZone(),
 
         'country': dev.Country(),
         'community': dev.Community(),
@@ -62,7 +63,10 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'substation': dev.Substation(),
         'voltage_level': dev.VoltageLevel(),
 
+        'technology_group': dev.TechnologyGroup(),
         'technology': dev.Technology(),
+        'ancillary_service': dev.AncillaryService(),
+        'ancillary_service_offer': dev.AncillaryServiceOffer(),
 
         'fuel': dev.Fuel(),
 
@@ -2727,7 +2731,8 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
         DeviceType.ShortCircuitEvent,
         DeviceType.OvercurrentRelayDevice,
         DeviceType.FuseDevice,
-        DeviceType.RecloserDevice
+        DeviceType.RecloserDevice,
+        DeviceType.AncillaryServiceOfferDevice
     ]:
         elms = circuit.get_elements_by_type(device_type=dtype)
 

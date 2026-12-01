@@ -64,6 +64,7 @@
     <file>icons/reliability.png</file>
     <file>icons/ruler.png</file>
     <file>icons/zone.png</file>
+    <file>icons/bidding_zone.png</file>
     <file>icons/area.png</file>
     <file>icons/groups.png</file>
     <file>icons/event_group.png</file>
@@ -107,6 +108,10 @@
     <file>icons/contingency.png</file>
     <file>icons/powerplant.png</file>
     <file>icons/associations.png</file>
+    <file>icons/ancillary_service.svg</file>
+    <file>icons/ancillary_service.png</file>
+    <file>icons/ancillary_service_offer.svg</file>
+    <file>icons/ancillary_service_offer.png</file>
     <file>icons/dam_gray.png</file>
     <file>icons/fluid_path.png</file>
     <file>icons/fluid_node.png</file>
@@ -115,6 +120,7 @@
     <file>icons/fluid_turbine.png</file>
     <file>icons/tower.png</file>
     <file>icons/remedial_action_group.png</file>
+    <file>icons/technology_group.png</file>
     <file>icons/technology.png</file>
     <file>icons/remedial_action.png</file>
     <file>icons/fuel.png</file>
