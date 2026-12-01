@@ -488,31 +488,29 @@ def _solve_boundary_terminal_power(
         return v_i * np.conj(i_ik) * s_base
 
 
-def _compute_boundary_equivalent_zip(
-    elm: dev.BoundaryEquivalent,
+def _compute_dangling_line_zip(
+    elm: dev.ExternalGrid,
     s_base: float,
     t_idx: int | None,
     scn_idx: int,
 ) -> Tuple[complex, complex, complex]:
     """
-    Compute the ZIP representation ``(S, I, Y)`` for a ``BoundaryEquivalent``
-    so that its terminal-bus power injection matches the full boundary pi-line
-    plus boundary load across normal operating voltages without adding a bus.
+    Compute the ZIP representation ``(S, I, Y)`` for an ``ExternalGrid`` in PQ mode
+    with non-zero ``r`` or ``x`` so that its terminal-bus power injection matches
+    an IIDM DanglingLine (pi-line + boundary load) without adding a bus.
 
-    :param elm: BoundaryEquivalent device.
+    :param elm: ExternalGrid device.
     :param s_base: System base power in MVA.
     :param t_idx: Time index or None for snapshot.
     :param scn_idx: Scenario index.
     :return: Tuple ``(S, I, Y)`` matching ``LoadData`` sign conventions.
     """
     s_base_val: complex = elm.get_S_at(t_idx, scn_idx=scn_idx)
-    if elm.bus is None or elm.bus.Vnom <= 0.0 or (abs(elm.r) <= 1e-12 and abs(elm.x) <= 1e-12):
-        return s_base_val, 0.0 + 0.0j, complex(elm.G, -elm.B)
+    if elm.bus is None or elm.bus.Vnom <= 0.0 or (elm.r == 0.0 and elm.x == 0.0):
+        v2_fallback: float = float(elm.bus.Vnom * elm.bus.Vnom) if elm.bus is not None else 0.0
+        return s_base_val, 0.0 + 0.0j, complex(elm.g * v2_fallback, -elm.b * v2_fallback)
     else:
         v_nom: float = float(elm.bus.Vnom)
-        v2: float = v_nom * v_nom
-        g_s: float = elm.g if abs(elm.g) > 0.0 else (elm.G / v2)
-        b_s: float = elm.b if abs(elm.b) > 0.0 else (elm.B / v2)
         s_095: complex = _solve_boundary_terminal_power(
             vm_pu=0.95,
             v_nom=v_nom,
@@ -521,8 +519,8 @@ def _compute_boundary_equivalent_zip(
             q_load=float(s_base_val.imag),
             r_ohm=elm.r,
             x_ohm=elm.x,
-            g_siemens=g_s,
-            b_siemens=b_s,
+            g_siemens=elm.g,
+            b_siemens=elm.b,
         )
         s_100: complex = _solve_boundary_terminal_power(
             vm_pu=1.00,
@@ -532,8 +530,8 @@ def _compute_boundary_equivalent_zip(
             q_load=float(s_base_val.imag),
             r_ohm=elm.r,
             x_ohm=elm.x,
-            g_siemens=g_s,
-            b_siemens=b_s,
+            g_siemens=elm.g,
+            b_siemens=elm.b,
         )
         s_105: complex = _solve_boundary_terminal_power(
             vm_pu=1.05,
@@ -543,8 +541,8 @@ def _compute_boundary_equivalent_zip(
             q_load=float(s_base_val.imag),
             r_ohm=elm.r,
             x_ohm=elm.x,
-            g_siemens=g_s,
-            b_siemens=b_s,
+            g_siemens=elm.g,
+            b_siemens=elm.b,
         )
         v_mat: np.ndarray = np.array(
             [
@@ -934,8 +932,10 @@ def get_load_data(data: LoadData,
             data.scalable[ii] = elm.scalable
             data.original_idx[ii] = ii
 
+            is_norton: bool = elm.r != 0.0 or elm.x != 0.0
+
             # change stuff depending on the modes
-            if elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.VD:
+            if elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.VD and not is_norton:
                 if data.fixed_voltage is not None:
                     data.fixed_voltage[ii] = True
                 # bus_data.bus_types[i] = BusMode.Slack_tpe.value  # set as Slack
@@ -951,8 +951,9 @@ def get_load_data(data: LoadData,
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
 
-            elif elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.PV:
-
+            elif elm.get_active_at(t_idx, scn_idx=scn_idx) and elm.mode == ExternalGridMode.PV and not is_norton:
+                # Only clamp the bus voltage in PV mode when there is no series impedance (r=0, x=0);
+                # when r != 0 or x != 0, PV mode acts as a Norton equivalent whose terminal voltage floats.
                 set_bus_control_voltage(i=i,
                                         j=-1,
                                         remote_control=False,
@@ -962,6 +963,8 @@ def get_load_data(data: LoadData,
                                         candidate_Vm=elm.get_Vm_at(t_idx, scn_idx=scn_idx),
                                         use_stored_guess=use_stored_guess,
                                         logger=logger)
+            else:
+                pass
 
             data.S[ii] += elm.get_S_at(t_idx, scn_idx=scn_idx)
 
@@ -986,6 +989,38 @@ def get_load_data(data: LoadData,
                 # pass kW to MW
                 data.S[ii] /= 1000.0
                 data.cost[ii] /= 1000.0
+
+            if data.active[ii] and elm.bus.Vnom > 0.0:
+                if elm.mode == ExternalGridMode.PQ and (is_norton or elm.g != 0.0 or elm.b != 0.0):
+                    # In PQ mode with r, x (or g, b), match the IIDM DanglingLine (pi-line + boundary load)
+                    s_eq, i_eq, y_eq = _compute_dangling_line_zip(
+                        elm=elm,
+                        s_base=circuit.Sbase,
+                        t_idx=t_idx,
+                        scn_idx=scn_idx,
+                    )
+                    data.S[ii] = s_eq
+                    data.I[ii] = i_eq
+                    data.Y[ii] = y_eq
+                elif elm.mode in (ExternalGridMode.PV, ExternalGridMode.VD) and is_norton:
+                    # Norton equivalent: Y_eq on Ybus diagonal (BusData.Y_shunt) + I_eq = E_eq / Z_eq (BusData.I_norton)
+                    z_base_eg: float = (elm.bus.Vnom * elm.bus.Vnom) / circuit.Sbase
+                    z_pu_eg: complex = complex(elm.r, elm.x) / z_base_eg
+                    y_pu_eg: complex = 1.0 / z_pu_eg
+                    vm_eq: float = elm.get_Vm_at(t_idx, scn_idx=scn_idx)
+                    va_eq: float = elm.get_Va_at(t_idx, scn_idx=scn_idx)
+                    e_eq: complex = vm_eq * np.exp(1j * va_eq)
+                    bus_data.Y_shunt[i] += y_pu_eg
+                    bus_data.I_norton[i] += e_eq * y_pu_eg
+                    if elm.g != 0.0 or elm.b != 0.0:
+                        bus_data.Y_shunt[i] += complex(elm.g, elm.b) * z_base_eg
+                    else:
+                        pass
+                else:
+                    # Skip admittance when r=0 and x=0 (and g=0, b=0)
+                    pass
+            else:
+                pass
 
             accumulate_load_like_reactive_injections(
                 data=data, device_index=ii, bus_data=bus_data, bus_index=i)
@@ -1039,35 +1074,6 @@ def get_load_data(data: LoadData,
                 data=data, device_index=ii, bus_data=bus_data, bus_index=i)
 
         # data.C_bus_elm[i, ii] = 1
-        ii += 1
-
-    for elm in circuit.get_boundary_equivalents():
-
-        if elm.bus is None:
-            data.bus_idx[ii] = -1
-            data.active[ii] = False
-        else:
-            i = bus_dict[elm.bus]
-            data.bus_idx[ii] = i
-            data.names[ii] = elm.name
-            data.idtag[ii] = elm.idtag
-            data.scalable[ii] = elm.scalable
-            data.original_idx[ii] = ii
-            s_eq, i_eq, y_eq = _compute_boundary_equivalent_zip(
-                elm=elm,
-                s_base=circuit.Sbase,
-                t_idx=t_idx,
-                scn_idx=scn_idx,
-            )
-            data.S[ii] = s_eq
-            data.I[ii] = i_eq
-            data.Y[ii] = y_eq
-            data.active[ii] = elm.get_active_at(t_idx, scn_idx=scn_idx)
-            data.cost[ii] = elm.get_Cost_at(t_idx, scn_idx=scn_idx)
-            data.shift_key[ii] = elm.get_shift_key_at(t_idx, scn_idx=scn_idx)
-            accumulate_load_like_reactive_injections(
-                data=data, device_index=ii, bus_data=bus_data, bus_index=i)
-
         ii += 1
 
     data.rebuild_model_indices()

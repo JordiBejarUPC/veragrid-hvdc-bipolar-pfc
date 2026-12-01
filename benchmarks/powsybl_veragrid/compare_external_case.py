@@ -40,11 +40,15 @@ def main() -> None:
         use_stored_guess=True, solver_type=vg.SolverType.LM, max_iter=100,
         retry_with_other_methods=False, control_q=False, distributed_slack=False,
         control_taps_modules=False, control_taps_phase=False)
-    result: vg.PowerFlowResults = vg.power_flow(grid, options=options)
+    driver: vg.PowerFlowDriver = vg.PowerFlowDriver(grid, options=options)
+    driver.run()
+    result: vg.PowerFlowResults = driver.results
     power_flow_time: float = time.perf_counter() - start
     print(json.dumps({"engine": "veragrid", "converged": bool(result.converged),
                       "load_ms": import_time * 1000.0, "power_flow_ms": power_flow_time * 1000.0,
                       "reported_error": float(result.error), "buses": len(grid.buses),
+                      "logged_errors": driver.logger.error_count(),
+                      "snapshot_signature_present": bool(result.snapshot_signature[0]),
                       "lines": len(grid.lines), "generators": len(grid.generators),
                       "loads": len(grid.loads)}), flush=True)
     # Compare only finite, connected line ends with identical original IIDM IDs.

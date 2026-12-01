@@ -721,14 +721,11 @@ def _convert_injections_for_vl(
                     q_net -= dl.generationTargetQ
                 else:
                     pass
-                v2_dl: float = bus_dl.Vnom * bus_dl.Vnom
-                be_dev: dev.BoundaryEquivalent = dev.BoundaryEquivalent(
+                eg_dev: dev.ExternalGrid = dev.ExternalGrid(
                     name=dl.name if dl.name != "" else dl.id,
                     code=dl.id,
                     P=p_net,
                     Q=q_net,
-                    G=dl.g * v2_dl,
-                    B=dl.b * v2_dl,
                     r=dl.r,
                     x=dl.x,
                     g=dl.g,
@@ -736,7 +733,7 @@ def _convert_injections_for_vl(
                     pairing_key=dl.pairingKey,
                     active=active_dl,
                 )
-                grid.add_boundary_equivalent(bus=bus_dl, api_obj=be_dev)
+                grid.add_external_grid(bus=bus_dl, api_obj=eg_dev)
             else:
                 pass
         else:

@@ -758,8 +758,6 @@ class OperatorSchematic(QtWidgets.QGraphicsView):
                     bus_graphic.add_shunt(api_obj=device)
                 elif isinstance(device, dev.ExternalGrid):
                     bus_graphic.add_external_grid(api_obj=device)
-                elif isinstance(device, dev.BoundaryEquivalent):
-                    bus_graphic.add_boundary_equivalent(api_obj=device)
                 elif isinstance(device, dev.CurrentInjection):
                     bus_graphic.add_current_injection(api_obj=device)
                 elif isinstance(device, dev.ControllableShunt):

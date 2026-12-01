@@ -1201,28 +1201,6 @@ class DataBaseTableMain(DiagramsMain):
                 else:
                     self.show_warning_toast(self.tr("There are no buses to connect this device."))
 
-            elif elm_type == DeviceType.BoundaryEquivalentDevice:
-                buses_be: List[ALL_DEV_TYPES] = self.circuit.get_buses()
-                if len(buses_be) > 0:
-                    dlg_be: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.boundary_equivalents) + 1}',
-                        bus_count=1,
-                        buses=buses_be,
-                        parent=self,
-                    )
-                    if exec_dialog_safely(dialog=dlg_be) == QtWidgets.QDialog.DialogCode.Accepted:
-                        selected_buses_be: List[ALL_DEV_TYPES | None] = dlg_be.get_buses()
-                        if selected_buses_be[0] is not None:
-                            obj_be: dev.BoundaryEquivalent = dev.BoundaryEquivalent(name=dlg_be.get_name())
-                            obj_be.bus = selected_buses_be[0]
-                            self.circuit.add_element(obj=obj_be)
-                        else:
-                            pass
-                    else:
-                        pass
-                else:
-                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
-
             elif elm_type == DeviceType.CurrentInjectionDevice:
                 buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
                 if len(buses) > 0:

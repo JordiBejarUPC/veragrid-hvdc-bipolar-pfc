@@ -22,6 +22,24 @@ import VeraGridEngine.api as gce
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
+def test_unsolved_all_slack_island_is_not_reported_as_converged() -> None:
+    """An island rejected by the solver cannot report successful convergence.
+
+    :return: None.
+    """
+    grid: gce.MultiCircuit = gce.MultiCircuit()
+    first: gce.Bus = gce.Bus(name="first", Vnom=110.0, is_slack=True)
+    second: gce.Bus = gce.Bus(name="second", Vnom=110.0, is_slack=True)
+    grid.add_bus(first)
+    grid.add_bus(second)
+    grid.add_line(gce.Line(bus_from=first, bus_to=second, r=0.01, x=0.1))
+    driver: PowerFlowDriver = PowerFlowDriver(grid, options=PowerFlowOptions())
+    driver.run()
+    assert not driver.results.converged
+    assert driver.logger.error_count() > 0
+    assert not driver.results.snapshot_signature[0]
+
+
 def test_ieee_grids():
     """
     Checks the .RAW files of IEEE grids against the PSS/e results

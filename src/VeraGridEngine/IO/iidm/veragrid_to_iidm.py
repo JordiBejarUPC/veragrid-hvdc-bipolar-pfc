@@ -278,29 +278,30 @@ def veragrid_to_iidm_circuit(grid: dev.MultiCircuit, logger: Logger | None = Non
         else:
             pass
 
-    # Boundary equivalents -> DanglingLines
-    be_dev: dev.BoundaryEquivalent
-    for idx_be, be_dev in enumerate(grid.boundary_equivalents):
-        if be_dev.bus is not None and be_dev.bus.idtag in bus_id_by_idtag:
-            vl_id_be: str = bus_vl_by_idtag[be_dev.bus.idtag]
-            b_id_be: str = bus_id_by_idtag[be_dev.bus.idtag]
-            v2_be: float = be_dev.bus.Vnom * be_dev.bus.Vnom
-            g_be_s: float = be_dev.g if abs(be_dev.g) > 0.0 else ((be_dev.G / v2_be) if v2_be > 0.0 else 0.0)
-            b_be_s: float = be_dev.b if abs(be_dev.b) > 0.0 else ((be_dev.B / v2_be) if v2_be > 0.0 else 0.0)
-            be_id: str = _unique_id(be_dev.code, f"DL_{idx_be}", used_ids)
+    # External grids with boundary impedance/pairing -> DanglingLines
+    eg_dev: dev.ExternalGrid
+    for idx_be, eg_dev in enumerate(grid.external_grids):
+        if (
+            eg_dev.bus is not None
+            and eg_dev.bus.idtag in bus_id_by_idtag
+            and (eg_dev.r != 0.0 or eg_dev.x != 0.0 or eg_dev.g != 0.0 or eg_dev.b != 0.0 or eg_dev.pairing_key != "")
+        ):
+            vl_id_be: str = bus_vl_by_idtag[eg_dev.bus.idtag]
+            b_id_be: str = bus_id_by_idtag[eg_dev.bus.idtag]
+            be_id: str = _unique_id(eg_dev.code, f"DL_{idx_be}", used_ids)
             vl_obj_by_id[vl_id_be].dangling_lines.append(
                 IidmDanglingLine(
                     id_=be_id,
-                    name=be_dev.name,
-                    bus=b_id_be if be_dev.active else "",
+                    name=eg_dev.name,
+                    bus=b_id_be if eg_dev.active else "",
                     connectable_bus=b_id_be,
-                    p0=be_dev.P,
-                    q0=be_dev.Q,
-                    r=be_dev.r,
-                    x=be_dev.x,
-                    g=g_be_s,
-                    b=b_be_s,
-                    pairing_key=be_dev.pairing_key,
+                    p0=eg_dev.P,
+                    q0=eg_dev.Q,
+                    r=eg_dev.r,
+                    x=eg_dev.x,
+                    g=eg_dev.g,
+                    b=eg_dev.b,
+                    pairing_key=eg_dev.pairing_key,
                 )
             )
         else:

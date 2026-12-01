@@ -43,6 +43,10 @@ connected lines with finite results and matching original IIDM IDs. It does
 not verify that slack-bus selection, island treatment or every other control
 setting is identical. A zero match count is not evidence of parity, and no
 flow statistics are produced if either engine reports nonconvergence.
+The VeraGrid report includes logged-error count and snapshot-signature
+presence: an aggregate convergence flag can coexist with unsolved islands.
+PowSyBl's previous-values initialization requires stored voltage magnitudes;
+cases lacking them may fail before the comparison runs.
 
 This prints one JSON record per engine without copying the input or overwriting
 the fixture results. It reports nonconvergence rather than asserting. Bus

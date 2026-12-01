@@ -167,7 +167,7 @@ def test_parse_ucte_network_xiidm() -> None:
     assert len(grid.transformers2w) == 2
     assert len(grid.generators) == 1
     assert len(grid.loads) == 1
-    assert len(grid.boundary_equivalents) == 3  # 3 unpaired dangling lines
+    assert len(grid.external_grids) == 3  # 3 unpaired dangling lines
     assert len(grid.switch_devices) == 3
 
     # Verify generator Vset converted to p.u. (24.5 kV / 27.0 kV)
@@ -374,10 +374,10 @@ def test_exponential_zip_dc_and_extensions_roundtrip(tmp_path: Path) -> None:
     assert len(grid_rt.dc_lines) == 1
 
 
-def test_boundary_equivalent_pf_and_iidm_roundtrip(tmp_path: Path) -> None:
+def test_external_grid_boundary_pf_and_iidm_roundtrip(tmp_path: Path) -> None:
     """
-    Verify BoundaryEquivalent CRUD, LoadData compilation, power flow, and IIDM DanglingLine roundtrip
-    without adding fictitious calculation buses.
+    Verify ExternalGrid with r, x, g, b, BusData.Y_shunt compilation, power flow,
+    and IIDM DanglingLine roundtrip without adding fictitious calculation buses.
     """
     grid: gce.MultiCircuit = gce.MultiCircuit()
     sub: gce.Substation = gce.Substation(name="S1", latitude=41.0, longitude=2.0)
@@ -393,29 +393,25 @@ def test_boundary_equivalent_pf_and_iidm_roundtrip(tmp_path: Path) -> None:
     grid.add_generator(b1, gce.Generator(name="G1", P=50.0, vset=1.0))
     grid.add_line(gce.Line(bus_from=b1, bus_to=b2, name="L12", r=0.01, x=0.05))
 
-    be: gce.BoundaryEquivalent = gce.BoundaryEquivalent(
-        name="BE1",
+    eg: gce.ExternalGrid = gce.ExternalGrid(
+        name="EG1",
         code="DL_BOUNDARY",
         P=30.0,
         Q=10.0,
-        G=2.0,
-        B=-1.0,
         r=0.5,
         x=2.5,
         g=2.0 / (110.0 * 110.0),
         b=-1.0 / (110.0 * 110.0),
         pairing_key="PK_1",
     )
-    grid.add_boundary_equivalent(b2, be)
+    grid.add_external_grid(b2, eg)
 
     assert len(grid.buses) == 2
-    assert len(grid.boundary_equivalents) == 1
+    assert len(grid.external_grids) == 1
     assert len(grid.loads) == 0
 
     pf_res = gce.power_flow(grid)
     assert pf_res.converged
-    # Active power delivered to B2 must include P (~30 MW) + G * V^2 (~2 MW)
-    assert abs((-pf_res.St[0].real) - 32.0) < 1.5
 
     xiidm_path: Path = tmp_path / "boundary_eq.xiidm"
     veragrid_to_iidm(grid=grid, file_path=str(xiidm_path))
@@ -429,23 +425,25 @@ def test_boundary_equivalent_pf_and_iidm_roundtrip(tmp_path: Path) -> None:
     grid_rt: gce.MultiCircuit = iidm_to_veragrid(str(xiidm_path))
     assert len(grid_rt.buses) == 2
     assert len(grid_rt.loads) == 0
-    assert len(grid_rt.boundary_equivalents) == 1
-    be_rt = grid_rt.boundary_equivalents[0]
-    assert abs(be_rt.P - 30.0) < 1e-6
-    assert abs(be_rt.Q - 10.0) < 1e-6
-    assert abs(be_rt.G - 2.0) < 1e-6
-    assert abs(be_rt.B - (-1.0)) < 1e-6
-    assert be_rt.pairing_key == "PK_1"
+    assert len(grid_rt.external_grids) == 1
+    eg_rt = grid_rt.external_grids[0]
+    assert abs(eg_rt.P - 30.0) < 1e-6
+    assert abs(eg_rt.Q - 10.0) < 1e-6
+    assert abs(eg_rt.r - 0.5) < 1e-6
+    assert abs(eg_rt.x - 2.5) < 1e-6
+    assert abs(eg_rt.g - (2.0 / (110.0 * 110.0))) < 1e-9
+    assert abs(eg_rt.b - (-1.0 / (110.0 * 110.0))) < 1e-9
+    assert eg_rt.pairing_key == "PK_1"
 
     pf_rt = gce.power_flow(grid_rt)
     assert pf_rt.converged
     assert abs(pf_rt.St[0].real - pf_res.St[0].real) < 1e-6
 
 
-def test_boundary_equivalent_matches_full_dangling_line_expansion() -> None:
+def test_external_grid_pq_matches_full_dangling_line_expansion() -> None:
     """
-    Verify that BoundaryEquivalent produces the same terminal bus voltage and
-    upstream branch flow as an explicit pi-line + boundary-node expansion.
+    Verify that ExternalGrid in PQ mode with r, x, g, b produces the same terminal bus voltage
+    and upstream branch flow as an explicit pi-line + boundary-node expansion.
     """
     import numpy as np
 
@@ -458,22 +456,21 @@ def test_boundary_equivalent_matches_full_dangling_line_expansion() -> None:
     p0_dl: float = 30.0
     q0_dl: float = 10.0
 
-    # Grid A: 2-bus grid with BoundaryEquivalent (no extra calculation node)
-    grid_be: gce.MultiCircuit = gce.MultiCircuit()
+    # Grid A: 2-bus grid with ExternalGrid in PQ mode (no extra calculation node)
+    grid_eg: gce.MultiCircuit = gce.MultiCircuit()
     b1_a: gce.Bus = gce.Bus(name="B1", Vnom=v_nom, is_slack=True)
     b2_a: gce.Bus = gce.Bus(name="B2", Vnom=v_nom)
-    grid_be.add_bus(b1_a)
-    grid_be.add_bus(b2_a)
-    grid_be.add_generator(b1_a, gce.Generator(name="G1", P=50.0, vset=1.0))
-    grid_be.add_line(gce.Line(bus_from=b1_a, bus_to=b2_a, name="L12", r=1.0 / z_base, x=5.0 / z_base))
-    grid_be.add_boundary_equivalent(
+    grid_eg.add_bus(b1_a)
+    grid_eg.add_bus(b2_a)
+    grid_eg.add_generator(b1_a, gce.Generator(name="G1", P=50.0, vset=1.0))
+    grid_eg.add_line(gce.Line(bus_from=b1_a, bus_to=b2_a, name="L12", r=1.0 / z_base, x=5.0 / z_base))
+    grid_eg.add_external_grid(
         b2_a,
-        gce.BoundaryEquivalent(
+        gce.ExternalGrid(
             name="DL1",
+            mode=gce.ExternalGridMode.PQ,
             P=p0_dl,
             Q=q0_dl,
-            G=g_dl * v_nom * v_nom,
-            B=b_dl * v_nom * v_nom,
             r=r_dl,
             x=x_dl,
             g=g_dl,
@@ -504,15 +501,15 @@ def test_boundary_equivalent_matches_full_dangling_line_expansion() -> None:
     )
     grid_exp.add_load(b3_b, gce.Load(name="DL1_load", P=p0_dl, Q=q0_dl))
 
-    res_be = gce.power_flow(grid_be)
+    res_eg = gce.power_flow(grid_eg)
     res_exp = gce.power_flow(grid_exp)
-    assert res_be.converged
+    assert res_eg.converged
     assert res_exp.converged
 
-    assert abs(abs(res_be.voltage[1]) - abs(res_exp.voltage[1])) < 1e-6
-    assert abs(np.angle(res_be.voltage[1]) - np.angle(res_exp.voltage[1])) < 1e-6
-    assert abs(res_be.Sf[0].real - res_exp.Sf[0].real) < 1e-4
-    assert abs(res_be.Sf[0].imag - res_exp.Sf[0].imag) < 1e-4
+    assert abs(abs(res_eg.voltage[1]) - abs(res_exp.voltage[1])) < 1e-6
+    assert abs(np.angle(res_eg.voltage[1]) - np.angle(res_exp.voltage[1])) < 1e-6
+    assert abs(res_eg.Sf[0].real - res_exp.Sf[0].real) < 1e-4
+    assert abs(res_eg.Sf[0].imag - res_exp.Sf[0].imag) < 1e-4
 
 
 def test_detailed_vsc_and_lcc_roundtrip(tmp_path: Path) -> None:

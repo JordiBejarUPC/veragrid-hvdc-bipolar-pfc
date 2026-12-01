@@ -644,7 +644,6 @@ class ObjectsModel(WrappableTableModel):
                         DeviceType.BatteryDevice,
                         DeviceType.LoadDevice,
                         DeviceType.ExternalGridDevice,
-                        DeviceType.BoundaryEquivalentDevice,
                         DeviceType.StaticGeneratorDevice,
                         DeviceType.ShuntDevice,
                         DeviceType.ControllableShuntDevice,

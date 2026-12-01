@@ -150,8 +150,8 @@ def __solve_island_complete_support(nc: NumericalCircuit,
                                            elapsed=0)
 
         # method, converged: bool, error: float, elapsed: float, iterations: int
-        report.add(method=SolverType.NoSolver, converged=True, error=0.0, elapsed=0.0, iterations=0)
-        logger.add_error('Not solving power flow because there is no slack bus')
+        report.add(method=SolverType.NoSolver, converged=False, error=1e200, elapsed=0.0, iterations=0)
+        logger.add_error('Not solving power flow because the island has no slack or no non-slack bus')
         return solution, report
 
     else:
@@ -428,8 +428,8 @@ def __solve_island_limited_support(island: NumericalCircuit,
                                            elapsed=0)
 
         # method, converged: bool, error: float, elapsed: float, iterations: int
-        report.add(method=SolverType.NoSolver, converged=True, error=0.0, elapsed=0.0, iterations=0)
-        logger.add_error('Not solving power flow because there is no slack bus')
+        report.add(method=SolverType.NoSolver, converged=False, error=1e200, elapsed=0.0, iterations=0)
+        logger.add_error('Not solving power flow because the island has no slack or no non-slack bus')
         return solution, report
 
     else:

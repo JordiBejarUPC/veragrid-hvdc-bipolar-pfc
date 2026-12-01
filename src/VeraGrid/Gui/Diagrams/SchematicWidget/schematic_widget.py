@@ -52,7 +52,6 @@ from VeraGridEngine.Devices.Injections.controllable_shunt import ControllableShu
 from VeraGridEngine.Devices.Injections.static_generator import StaticGenerator
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Injections.external_grid import ExternalGrid
-from VeraGridEngine.Devices.Injections.boundary_equivalent import BoundaryEquivalent
 from VeraGridEngine.Devices.Injections.current_injection import CurrentInjection
 from VeraGridEngine.Devices.Fluid import FluidNode, FluidPath
 from VeraGridEngine.Devices.Diagrams.schematic_diagram import SchematicDiagram
@@ -179,7 +178,6 @@ BUS_INJECTION_DEVICE_TYPES: Tuple[DeviceType, ...] = (
     DeviceType.StaticGeneratorDevice,
     DeviceType.BatteryDevice,
     DeviceType.ExternalGridDevice,
-    DeviceType.BoundaryEquivalentDevice,
 )
 
 FLUID_INJECTION_DEVICE_TYPES: Tuple[DeviceType, ...] = (
@@ -324,7 +322,6 @@ def _get_schematic_library_entries() -> List[Tuple[str, DeviceType, str, str, st
     entries.append(("Injections", DeviceType.StaticGeneratorDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Static generator"), DEV_ICONS_DICT.get(DeviceType.StaticGeneratorDevice, ":/Icons/icons/sta_gen.png")))
     entries.append(("Injections", DeviceType.BatteryDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Battery"), DEV_ICONS_DICT.get(DeviceType.BatteryDevice, ":/Icons/icons/batt.png")))
     entries.append(("Injections", DeviceType.ExternalGridDevice, "", QCoreApplication.translate("SchematicLibraryModel", "External grid"), DEV_ICONS_DICT.get(DeviceType.ExternalGridDevice, ":/Icons/icons/external_grid.png")))
-    entries.append(("Injections", DeviceType.BoundaryEquivalentDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Boundary equivalent"), DEV_ICONS_DICT.get(DeviceType.BoundaryEquivalentDevice, ":/Icons/icons/boundary_equivalent.png")))
 
     # Fluid node injections dropped onto an existing fluid node
     entries.append(("Fluid injections", DeviceType.FluidTurbineDevice, "", QCoreApplication.translate("SchematicLibraryModel", "Turbine"), DEV_ICONS_DICT.get(DeviceType.FluidTurbineDevice, ":/Icons/icons/fluid_turbine.png")))
@@ -3337,7 +3334,6 @@ class SchematicWidget(BaseDiagramWidget):
                 DeviceType.ControllableShuntDevice,
                 DeviceType.LoadDevice,
                 DeviceType.ExternalGridDevice,
-                DeviceType.BoundaryEquivalentDevice,
                 DeviceType.CurrentInjectionDevice,
         ):
             for graphic_object in self._get_device_type_graphics(device_type, InjectionTemplateGraphicItem):
@@ -7457,7 +7453,6 @@ class SchematicWidget(BaseDiagramWidget):
                 DeviceType.ControllableShuntDevice,
                 DeviceType.LoadDevice,
                 DeviceType.ExternalGridDevice,
-                DeviceType.BoundaryEquivalentDevice,
                 DeviceType.CurrentInjectionDevice,
         ):
             for graphic_object in self._get_device_type_graphics(device_type, InjectionTemplateGraphicItem):
@@ -7685,31 +7680,6 @@ class SchematicWidget(BaseDiagramWidget):
                 _apply_single_phase_injection_result(graphic_object=graphic_object,
                                                      device_name=external_grid.name,
                                                      tooltip_title="External grid equivalent injection",
-                                                     p_value=_hide_zero_result_value(p_value),
-                                                     q_value=_hide_zero_result_value(q_value))
-
-    def _colour_boundary_equivalent_results(self, t_idx: int | None) -> None:
-        """
-        Colour boundary-equivalent injection results.
-
-        :param t_idx: Optional time index for profile-backed injections.
-        :return: ``None``.
-        """
-        boundary_equivalents: list[BoundaryEquivalent] = self.circuit.get_boundary_equivalents()
-        boundary_equivalent: BoundaryEquivalent
-
-        for boundary_equivalent in boundary_equivalents:
-            graphic_object = self._query_injection_graphic(boundary_equivalent)
-
-            if graphic_object is None:
-                pass
-            else:
-                p_value: float = -float(boundary_equivalent.get_P_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
-                q_value: float = -float(boundary_equivalent.get_Q_at(t_idx, scn_idx=self.gui.get_time_series_scn_idx()))
-
-                _apply_single_phase_injection_result(graphic_object=graphic_object,
-                                                     device_name=boundary_equivalent.name,
-                                                     tooltip_title="Boundary equivalent injection",
                                                      p_value=_hide_zero_result_value(p_value),
                                                      q_value=_hide_zero_result_value(q_value))
 
@@ -8214,7 +8184,6 @@ class SchematicWidget(BaseDiagramWidget):
             self._colour_static_generator_results(t_idx=t_idx)
             self._colour_load_results(t_idx=t_idx)
             self._colour_external_grid_results(t_idx=t_idx)
-            self._colour_boundary_equivalent_results(t_idx=t_idx)
             self._colour_current_injection_results(t_idx=t_idx)
         else:
             pass
@@ -9134,8 +9103,6 @@ class SchematicWidget(BaseDiagramWidget):
                             profile_values = device.P_prof.toarray()
                         elif device.device_type == DeviceType.ExternalGridDevice:
                             profile_values = device.P_prof.toarray()
-                        elif device.device_type == DeviceType.BoundaryEquivalentDevice:
-                            profile_values = -device.P_prof.toarray()
                         elif device.device_type == DeviceType.BatteryDevice:
                             profile_values = device.P_prof.toarray()
                         else:

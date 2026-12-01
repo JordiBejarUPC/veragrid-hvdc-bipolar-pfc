@@ -687,10 +687,11 @@ class NumericalCircuit:
 
     def get_Yshunt_bus_pu(self) -> CxVec:
         """
+        Get total per-bus shunt admittance in p.u. (shunts + Norton equivalents).
 
-        :return:
+        :return: Complex admittance vector in p.u.
         """
-        return self.shunt_data.get_injections_per_bus() / self.Sbase
+        return self.shunt_data.get_injections_per_bus() / self.Sbase + self.bus_data.Y_shunt
 
     def consolidate_information(self) -> None:
         """

@@ -3360,7 +3360,6 @@ class DeviceType(Enum):
     SsscDevice = 'SSSC'  # static synchronous series compensator
     IpfcDevice = 'IPFC'  # interline power flow controller
     ExternalGridDevice = 'External grid'
-    BoundaryEquivalentDevice = 'Boundary equivalent'
     LoadLikeDevice = 'Load like'
     BranchGroupDevice = 'Branch group'
     LambdaDevice = r"Loading from the base situation ($\lambda$)"
