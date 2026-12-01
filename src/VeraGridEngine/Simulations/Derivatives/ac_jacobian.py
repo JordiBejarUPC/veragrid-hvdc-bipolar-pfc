@@ -8,7 +8,7 @@ import numpy as np
 from scipy.sparse import csr_matrix, csc_matrix
 from VeraGridEngine.Simulations.Derivatives.csr_derivatives import dSbus_dV_numba_sparse_csr
 from VeraGridEngine.Simulations.Derivatives.csc_derivatives import dSbus_dV_numba_sparse_csc
-from VeraGridEngine.basic_structures import IntVec, CxVec
+from VeraGridEngine.basic_structures import IntVec, CxVec, Vec
 from VeraGridEngine.Utils.NumericalMethods.common import make_lookup
 from VeraGridEngine.Utils.Sparse.csc2 import CscTuple, csc_empty, csc_resize
 
@@ -191,7 +191,12 @@ def create_J_csc(nbus, Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec, pvpq, pq) ->
     """
 
     # create Jacobian from fast calc of dS_dV
-    dS_dVm_x, dS_dVa_x = dSbus_dV_numba_sparse_csc(Yx, Yp, Yi, V, np.abs(V))
+    empty_idx: IntVec = np.zeros(0, dtype=int)
+    empty_cx: CxVec = np.zeros(0, dtype=np.complex128)
+    empty_fl: Vec = np.zeros(0, dtype=float)
+    dS_dVm_x, dS_dVa_x = dSbus_dV_numba_sparse_csc(
+        Yx, Yp, Yi, V, np.abs(V), empty_idx, empty_cx, empty_fl, empty_fl
+    )
 
     nj = len(pvpq) + len(pq)
     nnz_estimate = 5 * len(dS_dVm_x)
@@ -296,7 +301,8 @@ def AC_jacobian(Ybus: csc_matrix, V: CxVec, pvpq: IntVec, pq: IntVec) -> CscTupl
 
 @jit(nopython=True, cache=True)
 def create_J_vc_csc(nbus: int, Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec,
-                    idx_dtheta: IntVec, idx_dVm: IntVec, idx_dP: IntVec, idx_dQ: IntVec) -> CscTuple:
+                    idx_dtheta: IntVec, idx_dVm: IntVec, idx_dP: IntVec, idx_dQ: IntVec,
+                    exp_bus_idx: IntVec, exp_S_pu: CxVec, exp_alpha: Vec, exp_beta: Vec) -> CscTuple:
     """
     Calculates Jacobian in CSC format.
 
@@ -315,11 +321,17 @@ def create_J_vc_csc(nbus: int, Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec,
     :param idx_dVm: pq, p
     :param idx_dP: pv, pq, p, pqv
     :param idx_dQ: pq, pqv
-    :return: Jacobina matrix
+    :param exp_bus_idx: Bus indices of active exponential loads.
+    :param exp_S_pu: Nominal exponential load complex powers in p.u.
+    :param exp_alpha: Active power voltage exponents.
+    :param exp_beta: Reactive power voltage exponents.
+    :return: Jacobian matrix
     """
 
     # create Jacobian from fast calc of dS_dV
-    dS_dVm_x, dS_dVa_x = dSbus_dV_numba_sparse_csc(Yx, Yp, Yi, V, np.abs(V))
+    dS_dVm_x, dS_dVa_x = dSbus_dV_numba_sparse_csc(
+        Yx, Yp, Yi, V, np.abs(V), exp_bus_idx, exp_S_pu, exp_alpha, exp_beta
+    )
 
     nj = len(idx_dtheta) + len(idx_dVm)
     nnz_estimate = 5 * len(dS_dVm_x)
@@ -401,7 +413,8 @@ def create_J_vc_csc(nbus: int, Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec,
     return csc_resize((nj, nj, J_indices, J_indptr, J_data), nnz)
 
 
-def AC_jacobianVc(Ybus: csc_matrix, V: CxVec, idx_dtheta: IntVec, idx_dVm: IntVec, idx_dQ: IntVec) -> CscTuple:
+def AC_jacobianVc(Ybus: csc_matrix, V: CxVec, idx_dtheta: IntVec, idx_dVm: IntVec, idx_dQ: IntVec,
+                  exp_bus_idx: IntVec, exp_S_pu: CxVec, exp_alpha: Vec, exp_beta: Vec) -> CscTuple:
     """
     Create the AC Jacobian function with no embedded controls
     :param Ybus: Ybus matrix in CSC format
@@ -409,6 +422,10 @@ def AC_jacobianVc(Ybus: csc_matrix, V: CxVec, idx_dtheta: IntVec, idx_dVm: IntVe
     :param idx_dtheta: pv, pq, p, pqv
     :param idx_dVm: pq, p
     :param idx_dQ: pq, pqv
+    :param exp_bus_idx: Bus indices of active exponential loads.
+    :param exp_S_pu: Nominal exponential load complex powers in p.u.
+    :param exp_alpha: Active power voltage exponents.
+    :param exp_beta: Reactive power voltage exponents.
     :return: Jacobian Matrix in CSC format
     """
     if Ybus.format != 'csc':
@@ -417,6 +434,7 @@ def AC_jacobianVc(Ybus: csc_matrix, V: CxVec, idx_dtheta: IntVec, idx_dVm: IntVe
     nbus = Ybus.shape[0]
 
     # Create J in CSC order
-    J = create_J_vc_csc(nbus, Ybus.data, Ybus.indptr, Ybus.indices, V, idx_dtheta, idx_dVm, idx_dtheta, idx_dQ)
+    J = create_J_vc_csc(nbus, Ybus.data, Ybus.indptr, Ybus.indices, V, idx_dtheta, idx_dVm, idx_dtheta, idx_dQ,
+                        exp_bus_idx, exp_S_pu, exp_alpha, exp_beta)
 
     return J

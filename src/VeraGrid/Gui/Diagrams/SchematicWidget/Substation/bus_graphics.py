@@ -28,6 +28,10 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.battery_graphics import (B
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.shunt_graphics import (ShuntGraphicItem, Shunt)
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.external_grid_graphics import (ExternalGridGraphicItem,
                                                                                      ExternalGrid)
+from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.boundary_equivalent_graphics import (
+    BoundaryEquivalentGraphicItem,
+    BoundaryEquivalent,
+)
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.current_injection_graphics import (
     CurrentInjectionGraphicItem,
     CurrentInjection)
@@ -65,6 +69,7 @@ INJECTION_GRAPHICS = Union[
     BatteryGraphicItem,
     ShuntGraphicItem,
     ExternalGridGraphicItem,
+    BoundaryEquivalentGraphicItem,
     ControllableShuntGraphicItem,
     StatcomGraphicItem,
     SynchronousCompensatorGraphicItem,
@@ -803,6 +808,10 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
                 for elm in dev_list:
                     self.add_external_grid(elm)
 
+            elif tpe == DeviceType.BoundaryEquivalentDevice:
+                for elm in dev_list:
+                    self.add_boundary_equivalent(elm)
+
             elif tpe == DeviceType.CurrentInjectionDevice:
                 for elm in dev_list:
                     self.add_current_injection(elm)
@@ -975,6 +984,11 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
                        text=translate_context_menu_text("External grid"),
                        icon_path=":/Icons/icons/add_external_grid.png",
                        function_ptr=self.add_external_grid)
+
+        add_menu_entry(menu,
+                       text=translate_context_menu_text("Boundary equivalent"),
+                       icon_path=":/Icons/icons/boundary_equivalent.png",
+                       function_ptr=self.add_boundary_equivalent)
 
         menu.exec_(event.screenPos())
 
@@ -1552,6 +1566,9 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         elif api_obj.device_type == DeviceType.ExternalGridDevice:
             self.add_external_grid(api_obj=api_obj)
 
+        elif api_obj.device_type == DeviceType.BoundaryEquivalentDevice:
+            self.add_boundary_equivalent(api_obj=api_obj)
+
         elif api_obj.device_type == DeviceType.CurrentInjectionDevice:
             self.add_current_injection(api_obj=api_obj)
 
@@ -1684,6 +1701,27 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         self.add_child_graphic(elm=api_obj, graphic=_grph)
         return _grph
 
+    def add_boundary_equivalent(self, api_obj: Union[BoundaryEquivalent, None] = None):
+        """
+        Add a BoundaryEquivalent graphic item to this bus.
+
+        :param api_obj: Optional BoundaryEquivalent instance.
+        :return: BoundaryEquivalentGraphicItem.
+        """
+        if api_obj is None or type(api_obj) is bool:
+            api_obj = self._editor.circuit.add_boundary_equivalent(bus=self._api_object)
+        else:
+            pass
+
+        _grph = BoundaryEquivalentGraphicItem(
+            parent=self,
+            api_obj=api_obj,
+            editor=self._editor,
+            draw_labels=self.draw_labels,
+        )
+        self.add_child_graphic(elm=api_obj, graphic=_grph)
+        return _grph
+
     def add_current_injection(self, api_obj: Union[CurrentInjection, None] = None):
         """
 
@@ -1806,6 +1844,8 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
             return self.add_battery()
         elif device_type == DeviceType.ExternalGridDevice:
             return self.add_external_grid()
+        elif device_type == DeviceType.BoundaryEquivalentDevice:
+            return self.add_boundary_equivalent()
         else:
             return None
 

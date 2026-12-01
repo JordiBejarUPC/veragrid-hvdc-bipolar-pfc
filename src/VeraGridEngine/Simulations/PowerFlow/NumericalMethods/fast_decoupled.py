@@ -145,7 +145,7 @@ def FDPF(nc: NumericalCircuit,
 
 
     # evaluate initial mismatch
-    Sbus = cf.compute_zip_power(S0, I0, Y0, Vm)  # compute the ZIP power injection
+    Sbus = cf.compute_zip_power(S0, I0, Y0, Vm) + nc.get_exponential_load_injections_pu(Vm)  # compute the ZIP + exp power injection
     Scalc = voltage * np.conj(Ybus * voltage)
     mis = (Scalc - Sbus) / Vm  # complex power mismatch
     dP = mis[blck1_idx].real
@@ -191,7 +191,7 @@ def FDPF(nc: NumericalCircuit,
                 voltage = Vm * np.exp(1j * Va)
 
                 # evaluate mismatch
-                Sbus = cf.compute_zip_power(S0, I0, Y0, Vm)  # compute the ZIP power injection
+                Sbus = cf.compute_zip_power(S0, I0, Y0, Vm) + nc.get_exponential_load_injections_pu(Vm)  # compute the ZIP + exp power injection
                 Scalc = cf.compute_power(Ybus, voltage)
                 mis = (Scalc - Sbus) / Vm  # complex power mismatch
                 dP = mis[blck1_idx].real
