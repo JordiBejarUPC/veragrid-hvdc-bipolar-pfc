@@ -13,7 +13,7 @@ from PySide6 import QtCore, QtWidgets
 from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 from VeraGrid.Gui.general_dialogues import LogsDialogue
 from VeraGrid.Gui.gui_functions import ComboDelegate
-from VeraGrid.Gui.messages import error_msg, warning_msg
+from VeraGrid.Gui.messages import error_msg, warning_msg, yes_no_question
 from VeraGrid.Gui.SymbolicBlockTemplateEditor.symbolic_block_template_editor_ui import (
     Ui_SymbolicBlockTemplateEditor,
 )
@@ -77,16 +77,43 @@ class SymbolicTemplateComboDelegate(ComboDelegate):
         if 0 <= selected_index < len(self.objects):
             selected_value: DynamicSimulationMode | DeviceType = self.objects[selected_index]
             selected_label: str = self.object_names[selected_index]
-            model.setData(
-                index,
-                selected_value,
+            commit_selection: bool = True
+            current_value: DynamicSimulationMode | DeviceType | None = index.data(
                 QtCore.Qt.ItemDataRole.UserRole,
             )
-            model.setData(
-                index,
-                selected_label,
-                QtCore.Qt.ItemDataRole.DisplayRole,
-            )
+            if selected_value is current_value:
+                pass
+            elif isinstance(selected_value, DynamicSimulationMode):
+                delegate_parent: QtCore.QObject | None = self.parent()
+                if isinstance(delegate_parent, QtWidgets.QWidget):
+                    editor_dialog: QtWidgets.QWidget = delegate_parent.window()
+                    if isinstance(editor_dialog, SymbolicBlockTemplateEditorDialog):
+                        commit_selection = editor_dialog._confirm_domain_change(
+                            row=index.row(),
+                            target_mode=selected_value,
+                        )
+                    else:
+                        commit_selection = False
+                else:
+                    commit_selection = False
+            else:
+                pass
+
+            if commit_selection:
+                model.setData(
+                    index,
+                    selected_value,
+                    QtCore.Qt.ItemDataRole.UserRole,
+                )
+                model.setData(
+                    index,
+                    selected_label,
+                    QtCore.Qt.ItemDataRole.DisplayRole,
+                )
+            else:
+                # Restore the editor immediately so losing focus cannot submit
+                # the rejected target a second time or display stale content.
+                self.setEditorData(editor=editor, index=index)
         else:
             pass
 
@@ -192,6 +219,49 @@ class SymbolicBlockTemplateEditorDialog(QtWidgets.QDialog):
         self.ui.templatesTableWidget.itemChanged.connect(self._update_status_counts)
         self.ui.buttonBox.accepted.connect(self._accept_import)
         self.ui.buttonBox.rejected.connect(self.reject)
+
+    def _confirm_domain_change(
+            self,
+            row: int,
+            target_mode: DynamicSimulationMode,
+    ) -> bool:
+        """Confirm changing one template wrapper between RMS and EMT.
+
+        :param row: Source-template row whose domain is being edited.
+        :param target_mode: Requested target simulation domain.
+        :return: ``True`` when the unchanged or explicitly confirmed domain may be stored.
+        """
+        if 0 <= row < len(self._source_templates):
+            source_template: RmsModelTemplate | EmtModelTemplate = self._source_templates[row]
+            source_mode: DynamicSimulationMode
+            if isinstance(source_template, RmsModelTemplate):
+                source_mode = DynamicSimulationMode.RMS
+            else:
+                source_mode = DynamicSimulationMode.EMT
+
+            if target_mode is source_mode:
+                confirmed: bool = True
+            else:
+                confirmed = yes_no_question(
+                    text=self.tr(
+                        "This action changes the template classification from "
+                        "{source_domain} to {target_domain} without adapting its "
+                        "mathematical model or network interface.\n\nRMS phasor "
+                        "connections are not equivalent to EMT instantaneous three-phase "
+                        "ABC connections. This conversion is intended only for "
+                        "domain-independent blocks, such as controllers.\n\nContinue with "
+                        "the conversion?"
+                    ).format(
+                        source_domain=str(source_mode),
+                        target_domain=str(target_mode),
+                    ),
+                    title=self.tr("Are you sure you want to change the Template domain?"),
+                    parent=self,
+                )
+        else:
+            confirmed = False
+
+        return confirmed
 
     def get_imported_templates(self) -> list[RmsModelTemplate | EmtModelTemplate]:
         """Return the templates added by the accepted import.

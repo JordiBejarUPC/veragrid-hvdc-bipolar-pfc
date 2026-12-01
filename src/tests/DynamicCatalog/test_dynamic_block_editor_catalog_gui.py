@@ -12,6 +12,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor as dynamic_block_editor_module
 import VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_editor_graphics as graph
+import VeraGrid.Gui.SymbolicBlockTemplateEditor.symbolic_block_template_editor as symbolic_template_editor_module
 import VeraGridEngine.api as gce
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGrid.Gui.DynamicModelEditor.Editor.dynamic_block_editor import DynamicBlockEditorGUI
@@ -162,6 +163,43 @@ def _get_app() -> QtWidgets.QApplication:
         return QtWidgets.QApplication(sys.argv)
     else:
         return app
+
+
+def _reject_symbolic_template_domain_change(
+        text: str,
+        title: str | None = None,
+        parent: QtWidgets.QWidget | None = None,
+) -> bool:
+    """Reject a domain change after validating its safety warning.
+
+    :param text: Confirmation text shown by the editor.
+    :param title: Confirmation-window title.
+    :param parent: Dialog that owns the confirmation.
+    :return: Always ``False`` to emulate selecting No.
+    """
+    assert "without adapting its mathematical model or network interface" in text
+    assert title == "Are You Sure You Want to Change the Template Domain?"
+    assert isinstance(parent, SymbolicBlockTemplateEditorDialog)
+    return False
+
+
+def _accept_symbolic_template_domain_change(
+        text: str,
+        title: str | None = None,
+        parent: QtWidgets.QWidget | None = None,
+) -> bool:
+    """Accept a domain change after validating its safety warning.
+
+    :param text: Confirmation text shown by the editor.
+    :param title: Confirmation-window title.
+    :param parent: Dialog that owns the confirmation.
+    :return: Always ``True`` to emulate selecting Yes.
+    """
+    assert "RMS phasor connections" in text
+    assert "three-phase ABC connections" in text
+    assert title == "Are You Sure You Want to Change the Template Domain?"
+    assert isinstance(parent, SymbolicBlockTemplateEditorDialog)
+    return True
 
 
 def _select_catalog_test_color() -> QtGui.QColor:
@@ -1193,6 +1231,59 @@ def test_user_symbolic_export_metadata_respects_the_block_contract() -> None:
 
     delete_dialog_safely(dialog=component_dialog)
     delete_dialog_safely(dialog=device_dialog)
+    application.processEvents()
+
+
+def test_symbolic_template_domain_change_requires_confirmation(
+        monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Commit a cross-domain selection only after explicit confirmation.
+
+    :param monkeypatch: Pytest fixture replacing the modal confirmation response.
+    :return: None.
+    """
+    application: QtWidgets.QApplication = _get_app()
+    source_circuit: MultiCircuit = MultiCircuit(name="Domain source")
+    source_template: RmsModelTemplate = RmsModelTemplate(name="Domain-independent controller")
+    source_template.block = Block(name=source_template.name)
+    dialog: SymbolicBlockTemplateEditorDialog = SymbolicBlockTemplateEditorDialog(
+        circuit=MultiCircuit(name="Domain target"),
+    )
+    dialog._stage_source(
+        file_name="controller.vgblock",
+        source_type_text="Test symbolic template",
+        source_circuit=source_circuit,
+        source_templates=list((source_template,)),
+    )
+
+    domain_delegate: symbolic_template_editor_module.SymbolicTemplateComboDelegate = dialog._domain_delegate
+    domain_editor: QtWidgets.QComboBox = QtWidgets.QComboBox(dialog)
+    domain_editor.addItems(domain_delegate.object_names)
+    domain_editor.setCurrentIndex(1)
+    table_model: QtCore.QAbstractItemModel = dialog.ui.templatesTableWidget.model()
+    domain_index: QtCore.QModelIndex = table_model.index(0, dialog._DOMAIN_COLUMN)
+
+    monkeypatch.setattr(
+        symbolic_template_editor_module,
+        "yes_no_question",
+        _reject_symbolic_template_domain_change,
+    )
+    domain_delegate.setModelData(domain_editor, table_model, domain_index)
+    assert domain_index.data(QtCore.Qt.ItemDataRole.UserRole) is DynamicSimulationMode.RMS
+    assert domain_index.data(QtCore.Qt.ItemDataRole.DisplayRole) == "RMS"
+    assert domain_editor.currentIndex() == 0
+
+    monkeypatch.setattr(
+        symbolic_template_editor_module,
+        "yes_no_question",
+        _accept_symbolic_template_domain_change,
+    )
+    domain_editor.setCurrentIndex(1)
+    domain_delegate.setModelData(domain_editor, table_model, domain_index)
+    assert domain_index.data(QtCore.Qt.ItemDataRole.UserRole) is DynamicSimulationMode.EMT
+    assert domain_index.data(QtCore.Qt.ItemDataRole.DisplayRole) == "EMT"
+
+    delete_dialog_safely(dialog=dialog)
     application.processEvents()
 
 
