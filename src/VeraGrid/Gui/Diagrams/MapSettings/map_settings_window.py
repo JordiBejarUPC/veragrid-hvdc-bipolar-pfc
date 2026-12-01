@@ -8,8 +8,6 @@ from enum import Enum
 from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import QCheckBox, QDialog, QGroupBox, QVBoxLayout
 
-import VeraGrid.Gui.gui_functions as gf
-import VeraGridEngine.Devices.Diagrams.palettes as palettes
 from VeraGrid.Gui.Diagrams.MapSettings.map_settings import Ui_MapSettingsWindow
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.TileProviders.openfreemap import OpenFreeMapTiles
 from VeraGrid.Gui.Diagrams.MapWidget.Tiles.tiles import Tiles
@@ -41,9 +39,6 @@ class MapSettingsWindow(QDialog):
         self.editor: GridMapWidget = editor
         self.ui: Ui_MapSettingsWindow = Ui_MapSettingsWindow()
         self.ui.setupUi(self)
-        self.automatic_scaling_checkbox: QCheckBox = QCheckBox(self.tr('Automatically scale grid elements'), self)
-        self.ui.verticalLayout.insertWidget(2, self.automatic_scaling_checkbox)
-        self.automatic_scaling_checkbox.toggled.connect(self.editor.set_automatic_device_scaling)
         self.layers_group: QGroupBox = QGroupBox(self.tr('Map layers'), self)
         layers_layout: QVBoxLayout = QVBoxLayout(self.layers_group)
         self.layer_checkboxes: list[tuple[MapLayer, QCheckBox]] = list()
@@ -67,8 +62,6 @@ class MapSettingsWindow(QDialog):
             checkbox.toggled.connect(self.set_layers)
         self.ui.verticalLayout.addWidget(self.layers_group)
         self.update_layer_controls()
-        self.ui.palette_comboBox.setModel(gf.ComboModel(enum_values=list(palettes.Colormaps)))
-        self.ui.palette_comboBox.setCurrentIndex(self.ui.palette_comboBox.findData(editor.diagram.palette))
         self.ui.min_branch_size_spinBox.setDecimals(6)
         self.ui.max_branch_size_spinBox.setDecimals(6)
         self.ui.min_node_size_spinBox.setDecimals(6)
@@ -81,7 +74,6 @@ class MapSettingsWindow(QDialog):
         self.ui.arrow_size_size_spinBox.setValue(editor.diagram.arrow_size)
         self.ui.branch_width_based_on_flow_checkBox.setChecked(editor.diagram.use_flow_based_width)
         self.update_size_controls()
-        self.ui.palette_comboBox.currentIndexChanged.connect(self.set_palette)
         self.ui.redraw_pushButton.clicked.connect(self.redraw)
         self.ui.min_branch_size_spinBox.valueChanged.connect(self.set_sizes)
         self.ui.max_branch_size_spinBox.valueChanged.connect(self.set_sizes)
@@ -119,8 +111,6 @@ class MapSettingsWindow(QDialog):
         :return: None.
         """
         automatic: bool = self.editor.diagram.automatic_device_scaling
-        with QSignalBlocker(self.automatic_scaling_checkbox):
-            self.automatic_scaling_checkbox.setChecked(automatic)
         self.ui.min_branch_size_spinBox.setEnabled(not automatic)
         self.ui.max_branch_size_spinBox.setEnabled(not automatic)
         self.ui.min_node_size_spinBox.setEnabled(not automatic)
@@ -140,24 +130,6 @@ class MapSettingsWindow(QDialog):
             else:
                 pass
         self.editor.set_map_layers(layers)
-
-    def set_palette(self) -> None:
-        """Apply the selected palette to the owned map diagram.
-
-        :return: None.
-        """
-        palette: palettes.Colormaps | None = self.ui.palette_comboBox.currentData()
-        if palette is not None:
-            self.editor.diagram.palette = palette
-            with QSignalBlocker(self.editor.palette_comboBox):
-                bar_idx: int = self.editor.palette_comboBox.findData(palette)
-                if bar_idx >= 0:
-                    self.editor.palette_comboBox.setCurrentIndex(bar_idx)
-                else:
-                    pass
-            self.editor.colour_diagram()
-        else:
-            pass
 
     def set_sizes(self) -> None:
         """Apply graphic-size controls to the owned map diagram.

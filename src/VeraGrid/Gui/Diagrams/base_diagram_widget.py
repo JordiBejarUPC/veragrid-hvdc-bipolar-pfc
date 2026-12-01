@@ -430,15 +430,6 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
         palette: palettes.Colormaps | None = self.palette_comboBox.itemData(index)
         if palette is not None:
             self.diagram.palette = palette
-            if is_dialog_available(self._settings_window):
-                with QtCore.QSignalBlocker(self._settings_window.ui.palette_comboBox):
-                    settings_idx: int = self._settings_window.ui.palette_comboBox.findData(palette)
-                    if settings_idx >= 0:
-                        self._settings_window.ui.palette_comboBox.setCurrentIndex(settings_idx)
-                    else:
-                        pass
-            else:
-                pass
             if self.results_combo.currentIndex() >= 0:
                 self.colour_diagram(allow_popups=False)
             else:

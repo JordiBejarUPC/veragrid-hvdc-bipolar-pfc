@@ -1359,10 +1359,6 @@ class SchematicWidget(BaseDiagramWidget):
         with QSignalBlocker(self.object_colours_action):
             self.object_colours_action.setChecked(self.diagram.use_api_colors)
         if is_dialog_available(self._settings_window):
-            with QSignalBlocker(self._settings_window.ui.orthogonal_grid_checkBox):
-                self._settings_window.ui.orthogonal_grid_checkBox.setChecked(self.diagram.orthogonal_grid_enabled)
-            with QSignalBlocker(self._settings_window.ui.use_schematic_objects_color_checkBox):
-                self._settings_window.ui.use_schematic_objects_color_checkBox.setChecked(self.diagram.use_api_colors)
             with QSignalBlocker(self._settings_window.ui.gridSpacingSpinBox):
                 self._settings_window.ui.gridSpacingSpinBox.setValue(self.diagram.orthogonal_grid_spacing)
         else:

@@ -481,14 +481,15 @@ def _scenario_map_toolbar(tmp_path: Path) -> None:
     assert second.diagram.min_branch_width != first.diagram.min_branch_width
     settings = first.get_settings_window()
     assert settings.findChild(QtWidgets.QComboBox, 'tile_provider_comboBox') is None
+    assert settings.findChild(QtWidgets.QComboBox, 'palette_comboBox') is None
     assert settings.findChild(QtWidgets.QPushButton, 'preset1_pushButton') is None
-    assert not settings.automatic_scaling_checkbox.isChecked()
+    assert not first.automatic_scaling_action.isChecked()
     assert settings.ui.min_node_size_spinBox.isEnabled()
-    settings.automatic_scaling_checkbox.setChecked(True)
+    first.automatic_scaling_action.setChecked(True)
     assert first.automatic_scaling_action.isChecked()
     assert not settings.ui.min_node_size_spinBox.isEnabled()
     assert not first.presets_menu_button.isEnabled()
-    settings.automatic_scaling_checkbox.setChecked(False)
+    first.automatic_scaling_action.setChecked(False)
     assert graphic.size == first.diagram.min_bus_width
     assert settings.layers_group.isEnabled()
     roads_checkbox: QtWidgets.QCheckBox = next(box for layer, box in settings.layer_checkboxes if layer == MapLayer.Roads)
