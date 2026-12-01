@@ -212,7 +212,11 @@ class MapView(QGraphicsView):
         :param event:
         :return:
         """
-        if event.button() == Qt.MouseButton.LeftButton and self.map_widget.editor.has_pending_map_branch():
+        if (
+            event.button() == Qt.MouseButton.LeftButton
+            and isinstance(self.map_widget, MapWidget)
+            and self.map_widget.editor.has_pending_map_branch()
+        ):
             self.pressed = False
             self.disable_move = True
             self.setDragMode(QGraphicsView.DragMode.NoDrag)
@@ -248,7 +252,11 @@ class MapView(QGraphicsView):
         :param event:
         :return:
         """
-        if event.button() == Qt.MouseButton.LeftButton and self.map_widget.editor.has_pending_map_branch():
+        if (
+            event.button() == Qt.MouseButton.LeftButton
+            and isinstance(self.map_widget, MapWidget)
+            and self.map_widget.editor.has_pending_map_branch()
+        ):
             scene_pos = self.mapToScene(event.position().toPoint())
             self.map_widget.editor.finish_pending_map_branch(scene_pos=scene_pos)
             self.pressed = False
@@ -280,7 +288,7 @@ class MapView(QGraphicsView):
         :return: None.
         """
         # Graphics items keep their specialised menus; map tiles are painted directly and do not receive this event.
-        if self.itemAt(event.pos()) is None:
+        if self.itemAt(event.pos()) is None and isinstance(self.map_widget, MapWidget):
             self.map_widget.editor.show_diagram_context_menu(global_position=event.globalPos())
             event.accept()
         else:
@@ -292,7 +300,7 @@ class MapView(QGraphicsView):
         :param event:
         :return:
         """
-        if self.map_widget.editor.has_pending_map_branch():
+        if isinstance(self.map_widget, MapWidget) and self.map_widget.editor.has_pending_map_branch():
             self.map_widget.editor.update_pending_map_branch_end(
                 scene_pos=self.mapToScene(event.position().toPoint()),
             )

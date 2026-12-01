@@ -25,6 +25,18 @@
       "doc_url": "../md_source/modelling.html#battery"
     },
     {
+      "id": "BoundaryEquivalent",
+      "label": "BoundaryEquivalent",
+      "kind": "exposed",
+      "category": "Injections",
+      "module_name": "src.VeraGridEngine.Devices.Injections.boundary_equivalent",
+      "file_path": "src/VeraGridEngine/Devices/Injections/boundary_equivalent.py",
+      "bases": [
+        "LoadParent"
+      ],
+      "doc_url": "../md_source/modelling.html#boundaryequivalent"
+    },
+    {
       "id": "BranchGroup",
       "label": "BranchGroup",
       "kind": "exposed",
@@ -922,6 +934,55 @@
     },
     {
       "source": "Battery",
+      "target": "RmsModelTemplate",
+      "kind": "references",
+      "properties": [
+        "rms_template"
+      ]
+    },
+    {
+      "source": "BoundaryEquivalent",
+      "target": "Bus",
+      "kind": "references",
+      "properties": [
+        "bus"
+      ]
+    },
+    {
+      "source": "BoundaryEquivalent",
+      "target": "EmtModelTemplate",
+      "kind": "references",
+      "properties": [
+        "emt_template"
+      ]
+    },
+    {
+      "source": "BoundaryEquivalent",
+      "target": "Facility",
+      "kind": "references",
+      "properties": [
+        "facility"
+      ]
+    },
+    {
+      "source": "BoundaryEquivalent",
+      "target": "FmuTemplate",
+      "kind": "references",
+      "properties": [
+        "emt_fmu_template",
+        "rms_fmu_template"
+      ]
+    },
+    {
+      "source": "BoundaryEquivalent",
+      "target": "ModellingAuthority",
+      "kind": "references",
+      "properties": [
+        "modelling_authority"
+      ]
+    },
+    {
+      "source": "BoundaryEquivalent",
       "target": "RmsModelTemplate",
       "kind": "references",
       "properties": [

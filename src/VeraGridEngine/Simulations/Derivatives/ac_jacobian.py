@@ -191,9 +191,9 @@ def create_J_csc(nbus, Yx: CxVec, Yp: IntVec, Yi: IntVec, V: CxVec, pvpq, pq) ->
     """
 
     # create Jacobian from fast calc of dS_dV
-    empty_idx: IntVec = np.zeros(0, dtype=int)
+    empty_idx: IntVec = np.zeros(0, dtype=np.int64)
     empty_cx: CxVec = np.zeros(0, dtype=np.complex128)
-    empty_fl: Vec = np.zeros(0, dtype=float)
+    empty_fl: Vec = np.zeros(0, dtype=np.float64)
     dS_dVm_x, dS_dVa_x = dSbus_dV_numba_sparse_csc(
         Yx, Yp, Yi, V, np.abs(V), empty_idx, empty_cx, empty_fl, empty_fl
     )

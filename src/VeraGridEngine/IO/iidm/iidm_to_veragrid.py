@@ -9,12 +9,16 @@ from typing import Dict, List, Set, Tuple
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (
+    ConverterControlType,
     GeneratorControlMode,
+    LccControlType,
+    LccOperatingMode,
     LoadModelType,
     ShuntControlMode,
     TapChangerTypes,
 )
 from VeraGridEngine.IO.iidm.devices import (
+    AcDcConverterControlMode,
     ConvertersMode,
     IidmArea,
     IidmBattery,
@@ -31,6 +35,7 @@ from VeraGridEngine.IO.iidm.devices import (
     IidmInternalConnection,
     IidmLccConverterStation,
     IidmLine,
+    IidmLineCommutatedConverter,
     IidmLoad,
     IidmPhaseTapChangerStep,
     IidmRatioTapChangerStep,
@@ -1181,6 +1186,103 @@ def iidm_circuit_to_veragrid(iidm_circuit: IidmCircuit, logger: Logger | None = 
             )
         else:
             pass
+
+    # 10b. Detailed VSC and LCC converters
+    all_vls_conv: List[IidmVoltageLevel] = list(iidm_circuit.voltage_levels)
+    for sub_c in iidm_circuit.substations:
+        all_vls_conv.extend(sub_c.voltage_levels)
+
+    vl_c: IidmVoltageLevel
+    for vl_c in all_vls_conv:
+        dvsc: IidmVoltageSourceConverter
+        for dvsc in vl_c.voltage_source_converters:
+            bus_ac_v: dev.Bus | None = _resolve_bus(vl_c.id, dvsc.bus1, dvsc.node1, bus_by_id, bus_by_vl_node)
+            active_vsc: bool = dvsc.dcConnected1 and (dvsc.bus1 != "" or dvsc.node1 is not None)
+            if bus_ac_v is None and dvsc.connectableBus1 != "":
+                bus_ac_v = bus_by_id.get(dvsc.connectableBus1, None)
+                active_vsc = False
+            else:
+                pass
+            bus_dc1_v: dev.Bus | None = dc_bus_map.get(dvsc.dcNode1, None)
+            bus_dc2_v: dev.Bus | None = dc_bus_map.get(dvsc.dcNode2, None) if dvsc.dcNode2 != "" else None
+            if bus_ac_v is not None and bus_dc1_v is not None:
+                if dvsc.voltageRegulatorOn and dvsc.voltageSetpoint is not None and vl_c.nominalV > 0.0:
+                    ctrl1_tpe: ConverterControlType = ConverterControlType.Vm_ac
+                    ctrl1_val: float = dvsc.voltageSetpoint / vl_c.nominalV
+                else:
+                    ctrl1_tpe = ConverterControlType.Qac
+                    ctrl1_val = dvsc.reactivePowerSetpoint if dvsc.reactivePowerSetpoint is not None else 0.0
+
+                if dvsc.controlMode == AcDcConverterControlMode.V_DC:
+                    ctrl2_tpe: ConverterControlType = ConverterControlType.Vm_dc
+                    ctrl2_val: float = (
+                        (dvsc.targetVdc / bus_dc1_v.Vnom)
+                        if (dvsc.targetVdc is not None and bus_dc1_v.Vnom > 0.0)
+                        else 1.0
+                    )
+                elif dvsc.controlMode == AcDcConverterControlMode.P_PCC_DROOP:
+                    ctrl2_tpe = ConverterControlType.Pdc_droop
+                    ctrl2_val = dvsc.targetP if dvsc.targetP is not None else 0.0
+                else:
+                    ctrl2_tpe = ConverterControlType.Pac
+                    ctrl2_val = dvsc.targetP if dvsc.targetP is not None else 0.0
+
+                vsc_dev: dev.VSC = dev.VSC(
+                    bus_from=bus_dc1_v,
+                    bus_to=bus_ac_v,
+                    bus_dc_n=bus_dc2_v,
+                    name=dvsc.name if dvsc.name != "" else dvsc.id,
+                    code=dvsc.id,
+                    active=active_vsc,
+                    alpha1=dvsc.idleLoss,
+                    alpha2=dvsc.switchingLoss,
+                    alpha3=dvsc.resistiveLoss,
+                    control1=ctrl1_tpe,
+                    control1_val=ctrl1_val,
+                    control2=ctrl2_tpe,
+                    control2_val=ctrl2_val,
+                )
+                grid.add_vsc(obj=vsc_dev)
+            else:
+                log.add_warning("Could not resolve VSC terminals", device_class="VSC", device=dvsc.id)
+
+        dlcc: IidmLineCommutatedConverter
+        for dlcc in vl_c.line_commutated_converters:
+            bus_ac_l: dev.Bus | None = _resolve_bus(vl_c.id, dlcc.bus1, dlcc.node1, bus_by_id, bus_by_vl_node)
+            active_lcc: bool = dlcc.dcConnected1 and (dlcc.bus1 != "" or dlcc.node1 is not None)
+            if bus_ac_l is None and dlcc.connectableBus1 != "":
+                bus_ac_l = bus_by_id.get(dlcc.connectableBus1, None)
+                active_lcc = False
+            else:
+                pass
+            bus_dc1_l: dev.Bus | None = dc_bus_map.get(dlcc.dcNode1, None)
+            bus_dc2_l: dev.Bus | None = dc_bus_map.get(dlcc.dcNode2, None) if dlcc.dcNode2 != "" else None
+            if bus_ac_l is not None and bus_dc1_l is not None:
+                if dlcc.controlMode == AcDcConverterControlMode.V_DC:
+                    lcc_ctrl: LccControlType = LccControlType.DcVoltage
+                    lcc_sp: float = dlcc.targetVdc if dlcc.targetVdc is not None else bus_dc1_l.Vnom
+                else:
+                    lcc_ctrl = LccControlType.DcPower
+                    lcc_sp = dlcc.targetP if dlcc.targetP is not None else 0.0
+                lcc_mode: LccOperatingMode = (
+                    LccOperatingMode.Inverter
+                    if (dlcc.targetP is not None and dlcc.targetP < 0.0)
+                    else LccOperatingMode.Rectifier
+                )
+                lcc_dev: dev.LCC = dev.LCC(
+                    bus_from=bus_dc1_l,
+                    bus_to=bus_ac_l,
+                    bus_dc_n=bus_dc2_l,
+                    name=dlcc.name if dlcc.name != "" else dlcc.id,
+                    code=dlcc.id,
+                    active=active_lcc,
+                    operating_mode=lcc_mode,
+                    lcc_control=lcc_ctrl,
+                    control_setpoint=lcc_sp,
+                )
+                grid.add_lcc(obj=lcc_dev)
+            else:
+                log.add_warning("Could not resolve LCC terminals", device_class="LCC", device=dlcc.id)
 
     # 11. Substation positions
     sp: IidmSubstationPosition

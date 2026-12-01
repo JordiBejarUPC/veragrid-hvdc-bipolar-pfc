@@ -8,8 +8,15 @@ import math
 from typing import Dict, List
 import VeraGridEngine.Devices as dev
 from VeraGridEngine.basic_structures import Logger
-from VeraGridEngine.enumerations import GeneratorControlMode, LoadModelType, ShuntControlMode
+from VeraGridEngine.enumerations import (
+    ConverterControlType,
+    GeneratorControlMode,
+    LccControlType,
+    LoadModelType,
+    ShuntControlMode,
+)
 from VeraGridEngine.IO.iidm.devices import (
+    AcDcConverterControlMode,
     ConvertersMode,
     EnergySource,
     IidmArea,
@@ -23,6 +30,7 @@ from VeraGridEngine.IO.iidm.devices import (
     IidmGenerator,
     IidmHvdcLine,
     IidmLine,
+    IidmLineCommutatedConverter,
     IidmLoad,
     IidmPhaseTapChanger,
     IidmPhaseTapChangerStep,
@@ -38,6 +46,7 @@ from VeraGridEngine.IO.iidm.devices import (
     IidmThreeWindingsTransformer,
     IidmTwoWindingsTransformer,
     IidmVoltageLevel,
+    IidmVoltageSourceConverter,
     IidmVscConverterStation,
     IidmZipLoadModel,
     LoadType,
@@ -698,6 +707,107 @@ def veragrid_to_iidm_circuit(grid: dev.MultiCircuit, logger: Logger | None = Non
                     r=dcl_dev.R * z_dc_b,
                     connected1=dcl_dev.active,
                     connected2=dcl_dev.active,
+                )
+            )
+        else:
+            pass
+
+    # Detailed VSC converters
+    vsc_dev: dev.VSC
+    for idx_dv, vsc_dev in enumerate(grid.get_vsc()):
+        if (
+            vsc_dev.bus_from is not None
+            and vsc_dev.bus_to is not None
+            and vsc_dev.bus_from.idtag in dc_node_id_by_idtag
+            and vsc_dev.bus_to.idtag in bus_id_by_idtag
+        ):
+            vl_id_v: str = bus_vl_by_idtag[vsc_dev.bus_to.idtag]
+            b_ac_v: str = bus_id_by_idtag[vsc_dev.bus_to.idtag]
+            dc1_v: str = dc_node_id_by_idtag[vsc_dev.bus_from.idtag]
+            dc2_v: str = (
+                dc_node_id_by_idtag[vsc_dev.bus_dc_n.idtag]
+                if (vsc_dev.bus_dc_n is not None and vsc_dev.bus_dc_n.idtag in dc_node_id_by_idtag)
+                else ""
+            )
+            v_reg_v: bool = vsc_dev.control1 == ConverterControlType.Vm_ac
+            v_sp_kv: float | None = (vsc_dev.control1_val * vsc_dev.bus_to.Vnom) if v_reg_v else None
+            q_sp_v: float | None = None if v_reg_v else vsc_dev.control1_val
+            if vsc_dev.control2 == ConverterControlType.Vm_dc:
+                vsc_mode: AcDcConverterControlMode = AcDcConverterControlMode.V_DC
+                t_vdc: float | None = vsc_dev.control2_val * vsc_dev.bus_from.Vnom
+                t_p: float | None = None
+            elif vsc_dev.control2 == ConverterControlType.Pdc_droop:
+                vsc_mode = AcDcConverterControlMode.P_PCC_DROOP
+                t_vdc = None
+                t_p = vsc_dev.control2_val
+            else:
+                vsc_mode = AcDcConverterControlMode.P_PCC
+                t_vdc = None
+                t_p = vsc_dev.control2_val
+
+            vl_obj_by_id[vl_id_v].voltage_source_converters.append(
+                IidmVoltageSourceConverter(
+                    id_=_unique_id(vsc_dev.code, f"VSC_{idx_dv}", used_ids),
+                    name=vsc_dev.name,
+                    dc_node1=dc1_v,
+                    dc_connected1=vsc_dev.active,
+                    dc_node2=dc2_v,
+                    dc_connected2=vsc_dev.active if dc2_v != "" else False,
+                    idle_loss=vsc_dev.alpha1,
+                    switching_loss=vsc_dev.alpha2,
+                    resistive_loss=vsc_dev.alpha3,
+                    control_mode=vsc_mode,
+                    target_p=t_p,
+                    target_vdc=t_vdc,
+                    bus1=b_ac_v if vsc_dev.active else "",
+                    connectable_bus1=b_ac_v,
+                    voltage_regulator_on=v_reg_v,
+                    voltage_setpoint=v_sp_kv,
+                    reactive_power_setpoint=q_sp_v,
+                )
+            )
+        else:
+            pass
+
+    # Detailed LCC converters
+    lcc_dev: dev.LCC
+    for idx_dlcc, lcc_dev in enumerate(grid.get_lcc()):
+        if (
+            lcc_dev.bus_from is not None
+            and lcc_dev.bus_to is not None
+            and lcc_dev.bus_from.idtag in dc_node_id_by_idtag
+            and lcc_dev.bus_to.idtag in bus_id_by_idtag
+        ):
+            vl_id_l: str = bus_vl_by_idtag[lcc_dev.bus_to.idtag]
+            b_ac_l: str = bus_id_by_idtag[lcc_dev.bus_to.idtag]
+            dc1_l: str = dc_node_id_by_idtag[lcc_dev.bus_from.idtag]
+            dc2_l: str = (
+                dc_node_id_by_idtag[lcc_dev.bus_dc_n.idtag]
+                if (lcc_dev.bus_dc_n is not None and lcc_dev.bus_dc_n.idtag in dc_node_id_by_idtag)
+                else ""
+            )
+            if lcc_dev.lcc_control == LccControlType.DcVoltage:
+                lcc_cmode: AcDcConverterControlMode = AcDcConverterControlMode.V_DC
+                lcc_tvdc: float | None = lcc_dev.control_setpoint
+                lcc_tp: float | None = None
+            else:
+                lcc_cmode = AcDcConverterControlMode.P_PCC
+                lcc_tvdc = None
+                lcc_tp = lcc_dev.control_setpoint
+
+            vl_obj_by_id[vl_id_l].line_commutated_converters.append(
+                IidmLineCommutatedConverter(
+                    id_=_unique_id(lcc_dev.code, f"LCC_{idx_dlcc}", used_ids),
+                    name=lcc_dev.name,
+                    dc_node1=dc1_l,
+                    dc_connected1=lcc_dev.active,
+                    dc_node2=dc2_l,
+                    dc_connected2=lcc_dev.active if dc2_l != "" else False,
+                    control_mode=lcc_cmode,
+                    target_p=lcc_tp,
+                    target_vdc=lcc_tvdc,
+                    bus1=b_ac_l if lcc_dev.active else "",
+                    connectable_bus1=b_ac_l,
                 )
             )
         else:

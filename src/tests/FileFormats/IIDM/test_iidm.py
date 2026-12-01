@@ -342,3 +342,71 @@ def test_boundary_equivalent_matches_full_dangling_line_expansion() -> None:
     assert abs(np.angle(res_be.voltage[1]) - np.angle(res_exp.voltage[1])) < 1e-6
     assert abs(res_be.Sf[0].real - res_exp.Sf[0].real) < 1e-4
     assert abs(res_be.Sf[0].imag - res_exp.Sf[0].imag) < 1e-4
+
+
+def test_detailed_vsc_and_lcc_roundtrip(tmp_path: Path) -> None:
+    """
+    Verify detailed IIDM VoltageSourceConverter (VSC) and LineCommutatedConverter (LCC)
+    roundtrip with VeraGrid VSC and LCC devices on a detailed DC grid.
+    """
+    from VeraGridEngine.enumerations import ConverterControlType, LccControlType
+
+    grid: gce.MultiCircuit = gce.MultiCircuit()
+    sub: gce.Substation = gce.Substation(name="S1")
+    vl: gce.VoltageLevel = gce.VoltageLevel(name="VL1", Vnom=220.0, substation=sub)
+    grid.add_substation(sub)
+    grid.add_voltage_level(vl)
+
+    b_ac1: gce.Bus = gce.Bus(name="AC1", Vnom=220.0, is_slack=True, substation=sub, voltage_level=vl)
+    b_ac2: gce.Bus = gce.Bus(name="AC2", Vnom=220.0, substation=sub, voltage_level=vl)
+    b_dc1: gce.Bus = gce.Bus(name="DC1", Vnom=320.0, is_dc=True)
+    b_dc2: gce.Bus = gce.Bus(name="DC2", Vnom=320.0, is_dc=True)
+    for b in (b_ac1, b_ac2, b_dc1, b_dc2):
+        grid.add_bus(b)
+
+    grid.add_generator(b_ac1, gce.Generator(name="G1", P=50.0, vset=1.0))
+    grid.add_dc_line(gce.DcLine(bus_from=b_dc1, bus_to=b_dc2, name="DCL1", r=0.005))
+
+    vsc_dev: gce.VSC = gce.VSC(
+        bus_from=b_dc1,
+        bus_to=b_ac1,
+        name="VSC_1",
+        code="VSC_1",
+        alpha1=0.5,
+        alpha2=0.01,
+        alpha3=0.002,
+        control1=ConverterControlType.Vm_ac,
+        control1_val=1.02,
+        control2=ConverterControlType.Vm_dc,
+        control2_val=1.0,
+    )
+    grid.add_vsc(vsc_dev)
+
+    lcc_dev: gce.LCC = gce.LCC(
+        bus_from=b_dc2,
+        bus_to=b_ac2,
+        name="LCC_1",
+        code="LCC_1",
+        lcc_control=LccControlType.DcPower,
+        control_setpoint=40.0,
+    )
+    grid.add_lcc(lcc_dev)
+
+    xiidm_path: Path = tmp_path / "vsc_lcc_rt.xiidm"
+    veragrid_to_iidm(grid=grid, file_path=str(xiidm_path))
+    parsed = parse_xiidm_file(str(xiidm_path))
+    assert len(parsed.substations[0].voltage_levels[0].voltage_source_converters) == 1
+    assert len(parsed.substations[0].voltage_levels[0].line_commutated_converters) == 1
+
+    grid_rt: gce.MultiCircuit = iidm_to_veragrid(str(xiidm_path))
+    assert len(grid_rt.get_vsc()) == 1
+    assert len(grid_rt.get_lcc()) == 1
+    vsc_rt = grid_rt.get_vsc()[0]
+    lcc_rt = grid_rt.get_lcc()[0]
+    assert vsc_rt.control1 == ConverterControlType.Vm_ac
+    assert abs(vsc_rt.control1_val - 1.02) < 1e-6
+    assert vsc_rt.control2 == ConverterControlType.Vm_dc
+    assert abs(vsc_rt.control2_val - 1.0) < 1e-6
+    assert abs(vsc_rt.alpha1 - 0.5) < 1e-6
+    assert lcc_rt.lcc_control == LccControlType.DcPower
+    assert abs(lcc_rt.control_setpoint - 40.0) < 1e-6
