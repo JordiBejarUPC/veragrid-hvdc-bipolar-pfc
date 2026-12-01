@@ -51,6 +51,7 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
 
         'area': dev.Area(),
         'zone': dev.Zone(),
+        'bidding_zone': dev.BiddingZone(),
 
         'country': dev.Country(),
         'community': dev.Community(),
@@ -62,7 +63,10 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'substation': dev.Substation(),
         'voltage_level': dev.VoltageLevel(),
 
+        'technology_group': dev.TechnologyGroup(),
         'technology': dev.Technology(),
+        'ancillary_service': dev.AncillaryService(),
+        'ancillary_service_offer': dev.AncillaryServiceOffer(),
 
         'fuel': dev.Fuel(),
 
@@ -95,6 +99,9 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'shunt': dev.Shunt(),
 
         'linear_shunt': dev.ControllableShunt(),
+        'statcom': dev.STATCOM(),
+        'svc': dev.SVC(),
+        'synchronous_compensator': dev.SynchronousCompensator(),
 
         'external_grid': dev.ExternalGrid(),
 
@@ -109,7 +116,7 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
 
         'branch_group': dev.BranchGroup(),
 
-        'branch': dev.Branch(),
+        'branch': dev.Line(),
         'transformer2w': dev.Transformer2W(),
 
         'windings': dev.Winding(),
@@ -122,7 +129,11 @@ def get_objects_dictionary() -> Dict[str, ALL_DEV_TYPES]:
         'hvdc': dev.HvdcLine(),
 
         'vsc': dev.VSC(),
+        'lcc': dev.LCC(),
         'upfc': dev.UPFC(),
+        'tcsc': dev.TCSC(),
+        'sssc': dev.SSSC(),
+        'ipfc': dev.IPFC(),
 
         'series_reactance': dev.SeriesReactance(),
 
@@ -413,7 +424,7 @@ def gather_model_as_data_frames(circuit: MultiCircuit,
 
         for object_type_name, object_sample in object_types.items():
 
-            headers = object_sample.registered_properties.keys()
+            headers: list[str] = [prop.name for prop in object_sample.registered_properties.values()]
 
             lists_of_objects: List[ALL_DEV_TYPES] = circuit.get_elements_by_type(object_sample.device_type)
 
@@ -424,7 +435,6 @@ def gather_model_as_data_frames(circuit: MultiCircuit,
 
                 for k, elm in enumerate(lists_of_objects):
 
-                    # get the object normal information
                     obj.append(elm.get_save_data())
                     object_idtags.append(elm.idtag)
 
@@ -2721,7 +2731,8 @@ def parse_veragrid_data(data: VERAGRID_FILE_TYPE,
         DeviceType.ShortCircuitEvent,
         DeviceType.OvercurrentRelayDevice,
         DeviceType.FuseDevice,
-        DeviceType.RecloserDevice
+        DeviceType.RecloserDevice,
+        DeviceType.AncillaryServiceOfferDevice
     ]:
         elms = circuit.get_elements_by_type(device_type=dtype)
 

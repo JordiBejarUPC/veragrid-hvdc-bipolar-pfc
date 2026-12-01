@@ -17,11 +17,11 @@ from PySide6.QtGui import (QAction, QBrush, QColor, QConicalGradient,
     QPainter, QPalette, QPixmap, QRadialGradient,
     QTransform)
 from PySide6.QtWidgets import (QApplication, QComboBox, QFrame, QHBoxLayout,
-    QHeaderView, QLabel, QLayout, QListView,
-    QPushButton, QSizePolicy, QSlider, QSpacerItem,
-    QSplitter, QTableView, QToolBar, QToolBox,
+    QHeaderView, QLabel, QLayout, QPushButton,
+    QSizePolicy, QSlider, QSpacerItem, QSplitter,
+    QTableView, QToolBar, QToolBox, QTreeView,
     QVBoxLayout, QWidget)
-from VeraGrid.Gui.Icons.icons_rc import *
+from VeraGrid.Gui.Icons import icons_rc
 
 class Ui_SchematicWidget(object):
     def setupUi(self, SchematicWidget):
@@ -37,7 +37,7 @@ class Ui_SchematicWidget(object):
         self.frame1_layout = QVBoxLayout(self.frame1)
         self.frame1_layout.setObjectName(u"frame1_layout")
         self.frame1_layout.setContentsMargins(0, 0, 0, 0)
-        self.library_view = QListView(self.frame1)
+        self.library_view = QTreeView(self.frame1)
         self.library_view.setObjectName(u"library_view")
 
         self.frame1_layout.addWidget(self.library_view)
@@ -333,3 +333,4 @@ class Ui_SchematicWidget(object):
         self.time_label.setText(QCoreApplication.translate("SchematicWidget", u"Snapshot", None))
         pass
     # retranslateUi
+

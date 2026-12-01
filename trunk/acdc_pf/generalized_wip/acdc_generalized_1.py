@@ -35,7 +35,7 @@ main_nc = gce.compile_numerical_circuit_at(grid)
 islands = main_nc.split_into_islands(
     consider_hvdc_as_island_links=True,
 )
-print(f"Base: nbus {main_nc.nbus}, nbr: {main_nc.nbr}, nvsc: {main_nc.nvsc}, nhvdc: {main_nc.nhvdc}")
+print(f"Base: nbus {main_nc.nbus}, nbr: {main_nc.nbr}, nvsc: {main_nc.nconv}, nhvdc: {main_nc.nhvdc}")
 
 options = gce.PowerFlowOptions(solver_type=gce.SolverType.NR, tolerance=1e-11, verbose=2)
 logger = Logger()

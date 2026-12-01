@@ -744,7 +744,12 @@ class DynamicEditorLibrary:
         ))
 
         if mode == DynamicSimulationMode.RMS:
-            self.tree_structure["Tools"].append(LibraryLeafSpec("Interconnection", BlockType.INTERCONNECTION))
+            self.tree_structure["Tools"].append(
+                LibraryLeafSpec("Interconnection in", BlockType.INTERCONNECTION_IN)
+            )
+            self.tree_structure["Tools"].append(
+                LibraryLeafSpec("Interconnection out", BlockType.INTERCONNECTION)
+            )
         else:
             pass
 
@@ -2246,7 +2251,9 @@ def build_block_type_description(block_type: BlockType) -> str:
     elif block_type == BlockType.SWITCH_EMT:
         description = "Controlled ideal electrical switch for opening or closing an EMT branch"
     elif block_type == BlockType.INTERCONNECTION:
-        description = "Exposes selected variables from another device dynamic model"
+        description = "Imports signals published by Interconnection in blocks in another dynamic model"
+    elif block_type == BlockType.INTERCONNECTION_IN:
+        description = "Publishes one or more local signals for use by other dynamic models"
     elif block_type.name.startswith("MEASUREMENTS_"):
         description = f"Exposes the {block_type.value} network measurement as a dynamic-model signal"
     elif block_type == BlockType.CONST:

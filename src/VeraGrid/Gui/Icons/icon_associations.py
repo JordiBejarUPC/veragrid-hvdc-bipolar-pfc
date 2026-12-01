@@ -29,6 +29,7 @@ DEV_ICONS_DICT: dict[DeviceType, str] = {
     DeviceType.MunicipalityDevice: ":/Icons/icons/municipality.png",
     DeviceType.AreaDevice: ":/Icons/icons/area.png",
     DeviceType.ZoneDevice: ":/Icons/icons/zone.png",
+    DeviceType.BiddingZoneDevice: ":/Icons/icons/bidding_zone.png",
 
     DeviceType.SubstationDevice: ":/Icons/icons/substation.png",
     DeviceType.VoltageLevelDevice: ":/Icons/icons/voltage_level.png",
@@ -43,6 +44,12 @@ DEV_ICONS_DICT: dict[DeviceType, str] = {
     DeviceType.ExternalGridDevice: ":/Icons/icons/external_grid.png",
     DeviceType.ShuntDevice: ":/Icons/icons/shunt.png",
     DeviceType.ControllableShuntDevice: ":/Icons/icons/controllable_shunt.png",
+    DeviceType.StatcomDevice: ":/Icons/icons/statcom.png",
+    DeviceType.SvcDevice: ":/Icons/icons/svc.png",
+    DeviceType.SynchronousCompensatorDevice: ":/Icons/icons/synchronous_compensator.png",
+    DeviceType.TcscDevice: ":/Icons/icons/tcsc.png",
+    DeviceType.SsscDevice: ":/Icons/icons/sssc.png",
+    DeviceType.IpfcDevice: ":/Icons/icons/ipfc.png",
     DeviceType.CurrentInjectionDevice: ":/Icons/icons/load_dev.png",
 
     DeviceType.LineDevice: ":/Icons/icons/ac_line.png",
@@ -54,7 +61,11 @@ DEV_ICONS_DICT: dict[DeviceType, str] = {
     DeviceType.SeriesReactanceDevice: ":/Icons/icons/reactance.png",
     DeviceType.HVDCLineDevice: ":/Icons/icons/to_hvdc.png",
     DeviceType.VscDevice: ":/Icons/icons/vsc_gray.png",
+    DeviceType.LccDevice: ":/Icons/icons/vsc_gray.png",
     DeviceType.UpfcDevice: ":/Icons/icons/upfc_gray.png",
+    DeviceType.TcscDevice: ":/Icons/icons/reactance.png",
+    DeviceType.SsscDevice: ":/Icons/icons/reactance.png",
+    DeviceType.IpfcDevice: ":/Icons/icons/upfc_gray.png",
 
     DeviceType.FluidNodeDevice: ":/Icons/icons/fluid_node.png",
     DeviceType.FluidPathDevice: ":/Icons/icons/fluid_path.png",
@@ -91,7 +102,10 @@ DEV_ICONS_DICT: dict[DeviceType, str] = {
     DeviceType.EmtEventsGroupDevice: ":/Icons/icons/event_group.png",
     DeviceType.EmtEventDevice: ":/Icons/icons/dyn_gray.png",
 
+    DeviceType.TechnologyGroup: ":/Icons/icons/technology_group.png",
     DeviceType.Technology: ":/Icons/icons/technology.png",
+    DeviceType.AncillaryServiceDevice: ":/Icons/icons/ancillary_service.png",
+    DeviceType.AncillaryServiceOfferDevice: ":/Icons/icons/ancillary_service_offer.png",
     DeviceType.FuelDevice: ":/Icons/icons/fuel.png",
     DeviceType.EmissionGasDevice: ":/Icons/icons/emission.png",
     DeviceType.Owner: ":/Icons/icons/owner.png",

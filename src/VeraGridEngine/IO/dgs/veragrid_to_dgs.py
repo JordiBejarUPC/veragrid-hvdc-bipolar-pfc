@@ -146,6 +146,48 @@ def circuit_to_dgs(
         else:
             pass
 
+    # SVCs
+    for svc in grid.svcs:
+        term = bus2term_dict[svc.bus]
+        elmsvs = dgs_wtr.convert_svc_to_dgs(
+            svc=svc,
+            new_id=dgs_grid.new_id(),
+            fold_id=net.ID,
+            t=export_t_idx,
+            scn_idx=scn_idx,
+        )
+        dgs_grid.elmsvss.append(elmsvs)
+        dgs_grid.add_element_cubicles(element_id=elmsvs.ID, dgs_buses=[term])
+
+    # STATCOMs
+    for statcom in grid.statcoms:
+        term = bus2term_dict[statcom.bus]
+        e = dgs_wtr.convert_statcom_to_dgs(
+            statcom=statcom,
+            new_id=dgs_grid.new_id(),
+            fold_id=net.ID,
+            t=export_t_idx,
+            scn_idx=scn_idx,
+        )
+        dgs_grid.elmgenstats.append(e)
+        dgs_grid.add_element_cubicles(element_id=e.ID, dgs_buses=[term])
+
+    # Synchronous compensators
+    for sc in grid.synchronous_compensators:
+        term = bus2term_dict[sc.bus]
+        tpe, e = dgs_wtr.convert_synchronous_compensator(
+            sc=sc,
+            tpe_new_id=dgs_grid.new_id(),
+            new_id=dgs_grid.new_id(),
+            t=export_t_idx,
+            scn_idx=scn_idx,
+        )
+        tpe.fold_id = net.ID
+        e.fold_id = net.ID
+        dgs_grid.typsyms.append(tpe)
+        dgs_grid.elmsyms.append(e)
+        dgs_grid.add_element_cubicles(element_id=e.ID, dgs_buses=[term])
+
     # Static generators
     for stagen in grid.static_generators:
         e = dgs_wtr.convert_static_gen(stagen, new_id=dgs_grid.new_id(), t=export_t_idx, scn_idx=scn_idx)

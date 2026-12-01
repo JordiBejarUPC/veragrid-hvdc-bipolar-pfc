@@ -14,7 +14,7 @@ from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.DataStructures.shunt_data import ShuntData
 from VeraGridEngine.enumerations import GeneratorType, ShuntConnectionType, ShuntControlMode, WindingType
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.positive_sequence_control import PositiveSequenceControl
-from VeraGridEngine.Utils.Sparse.csc2 import CSC, mat_to_scipy, scipy_to_mat
+from VeraGridEngine.Utils.Sparse.csc2 import CscTuple, mat_to_scipy, scipy_to_mat
 
 
 def common_mode_constraints(matrix: csc_matrix, shifts: csc_matrix) -> csc_matrix:
@@ -280,8 +280,8 @@ class CommonModeControl:
         residual[self.constraint_real_rows] = reference.real
         residual[self.constraint_imag_rows] = reference.imag
 
-    def project_jacobian(self, jacobian: CSC, voltage: CxVec, mismatch: CxVec,
-                         lookup_p: IntVec, lookup_q: IntVec, lookup_angle: IntVec) -> CSC:
+    def project_jacobian(self, jacobian: CscTuple, voltage: CxVec, mismatch: CxVec,
+                         lookup_p: IntVec, lookup_q: IntVec, lookup_angle: IntVec) -> CscTuple:
         """Differentiate the ideal-source current projections in rotated KCL.
 
         For a constant physical projector P and E=V/abs(V), the residual is
@@ -350,9 +350,9 @@ class CommonModeControl:
                     correction_values[correction_position:correction_position + 2] = (change.real, change.imag)
                     correction_position += 2
 
-        transform: csc_matrix = eye(jacobian.n_rows, format='csc') + csc_matrix(
-            (transform_values, (transform_rows, transform_columns)), shape=(jacobian.n_rows, jacobian.n_rows))
+        transform: csc_matrix = eye(jacobian[0], format='csc') + csc_matrix(
+            (transform_values, (transform_rows, transform_columns)), shape=(jacobian[0], jacobian[0]))
         correction: csc_matrix = csc_matrix(
-            (correction_values, (correction_rows, correction_columns)), shape=(jacobian.n_rows, jacobian.n_cols))
+            (correction_values, (correction_rows, correction_columns)), shape=(jacobian[0], jacobian[1]))
         projected: csc_matrix = (transform @ mat_to_scipy(jacobian) + correction).tocsc()
         return scipy_to_mat(projected)

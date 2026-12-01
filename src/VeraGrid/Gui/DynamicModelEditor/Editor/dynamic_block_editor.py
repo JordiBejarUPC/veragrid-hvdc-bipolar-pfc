@@ -89,7 +89,10 @@ from VeraGrid.Gui.DynamicModelEditor.Editor.DynamicLibrary.dynamic_editor_librar
     is_supported_library_payload,
 )
 from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.interconnection_dialog import InterconnectionDialog
-from VeraGridEngine.Devices.Dynamic.model_interconnections import add_interconnection_block
+from VeraGridEngine.Devices.Dynamic.model_interconnections import (
+    add_interconnection_block,
+    get_interconnection_input_blocks,
+)
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGrid.Gui.DynamicModelEditor.Editor.ElementDialogues.MeasurementsDialog import (
     is_measurement_reference_input,
@@ -396,6 +399,33 @@ def build_derivative_port_keys(is_input: bool) -> List[tuple[str, str]]:
     return keys
 
 
+def build_interconnection_input_port_keys(block: Block, is_input: bool) -> List[tuple[str, str]]:
+    """Build positional keys for one interconnection input reconstruction.
+
+    A connected input adopts the upstream signal identity, so its mutable name
+    cannot identify the port during a size change. Input/output pairs instead
+    survive by their declared ordinal.
+
+    :param block: Existing or newly generated interconnection input block.
+    :param is_input: ``True`` for inputs and ``False`` for hidden outputs.
+    :return: Ordered positional keys for the selected direction.
+    """
+    variables: List[Var]
+    role: str
+    if is_input:
+        variables = block.in_vars
+        role = "interconnection_input"
+    else:
+        variables = block.out_vars
+        role = "interconnection_output"
+
+    keys: List[tuple[str, str]] = list()
+    port_index: int
+    for port_index in range(len(variables)):
+        keys.append((role, str(port_index)))
+    return keys
+
+
 def build_rebuild_port_keys(
         block: Block,
         block_type: BlockType,
@@ -423,6 +453,8 @@ def build_rebuild_port_keys(
         keys = build_integrator_port_keys(block=block, is_input=is_input)
     elif block_type == BlockType.DERIVATIVE:
         keys = build_derivative_port_keys(is_input=is_input)
+    elif block_type == BlockType.INTERCONNECTION_IN:
+        keys = build_interconnection_input_port_keys(block=block, is_input=is_input)
     else:
         variable: Var
         for variable in variables:
@@ -3119,6 +3151,59 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
+    def get_interconnection_output_display_names(self, block: Block) -> List[str]:
+        """Resolve user-facing names for one interconnection output block.
+
+        The receiving block retains the published output UID, while the paired
+        input on the source interconnection carries the recognizable signal
+        name after wiring. Matching both sides by UID keeps this presentation
+        independent from mutable variable names.
+
+        :param block: Receiving interconnection output block.
+        :return: Display name for each output port in declared order.
+        """
+        display_names: List[str] = list()
+        output_variable: Var
+        for output_variable in block.out_vars:
+            display_names.append(output_variable.name)
+
+        source_node: BlockDiagramNode | None = self.get_diagram_node_for_block_uid(block.uid)
+        source_device: DynamicDevice | None = None
+        if source_node is not None and source_node.api_object_name != "":
+            candidate_device: ALL_DEV_TYPES
+            for candidate_device in self.circuit.get_all_elements_dict()[0].values():
+                if isinstance(candidate_device, DynamicDevice) \
+                        and candidate_device.idtag == source_node.api_object_name:
+                    source_device = candidate_device
+                    break
+                else:
+                    pass
+        else:
+            pass
+
+        if source_device is not None:
+            published_names: Dict[int, str] = dict()
+            publisher: Block
+            for publisher in get_interconnection_input_blocks(root=source_device.rms_model):
+                output_index: int
+                published_output: Var
+                for output_index, published_output in enumerate(publisher.out_vars):
+                    if output_index < len(publisher.in_vars):
+                        published_names[published_output.uid] = publisher.in_vars[output_index].name
+                    else:
+                        published_names[published_output.uid] = published_output.name
+
+            for output_index, output_variable in enumerate(block.out_vars):
+                published_name: str | None = published_names.get(output_variable.uid, None)
+                if published_name is not None:
+                    display_names[output_index] = published_name
+                else:
+                    pass
+        else:
+            pass
+
+        return display_names
+
     def create_interconnection_item(self, x_pos: float, y_pos: float,
                                    device: DynamicDevice | None = None,
                                    variables: List[Var] | None = None) -> graph.InterconnectionItem:
@@ -4492,8 +4577,20 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
 
-        if blocktype in (BlockType.INTEGRATOR, BlockType.STARTUP_FREEZE_INTEGRATOR):
-            block_item: graph.GenericBlockItem | graph.IntegratorItem | graph.DerivativeItem = graph.IntegratorItem(
+        if blocktype == BlockType.INTERCONNECTION_IN:
+            block_item: graph.GenericBlockItem | graph.IntegratorItem | graph.DerivativeItem = \
+                graph.GenericBlockItem(
+                    editor=self,
+                    var_factory=self.var_factory,
+                    subsys=block_model,
+                    api_object=self.api_object,
+                    mode=self.mode,
+                    name=item_name,
+                    position_changed_callback=self.build_position_changed_callback(block_model.uid),
+                    show_outputs=False,
+                )
+        elif blocktype in (BlockType.INTEGRATOR, BlockType.STARTUP_FREEZE_INTEGRATOR):
+            block_item = graph.IntegratorItem(
                 editor=self,
                 var_factory=self.var_factory,
                 subsys=block_model,
@@ -6088,10 +6185,21 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     graph.UnOpItem,
                 ),
             )
-            if is_exportable_block_item and not isinstance(
-                    selected_item,
-                    graph.ProtectedConnectionBlockItem,
-            ):
+            is_export_boundary: bool = isinstance(selected_item, graph.ProtectedConnectionBlockItem)
+            if isinstance(selected_item, graph.GenericBlockItem):
+                selected_node: BlockDiagramNode | None = self.get_diagram_node_for_block_uid(
+                    block_uid=selected_item.subsys.uid,
+                )
+                if selected_node is not None:
+                    is_export_boundary = (
+                        is_export_boundary
+                        or selected_node.tpe == BlockType.INTERCONNECTION_IN.name
+                    )
+                else:
+                    pass
+            else:
+                pass
+            if is_exportable_block_item and not is_export_boundary:
                 selected_block: Block | None = selected_item.subsys
             else:
                 selected_block = None
@@ -11916,17 +12024,22 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                               BlockType.MEASUREMENTS_VOLTAGE_FROM_DC,
                               BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR,
                               BlockType.MEASUREMENTS_PLL,
-                              BlockType.INTERCONNECTION]:
+                              BlockType.INTERCONNECTION,
+                              BlockType.INTERCONNECTION_OUT]:
 
                 if block_model is not None:
 
                     if self.mode == DynamicSimulationMode.EMT:
                         self.ensure_correct_bus_variables(block_model)
 
+                    is_interconnection_output: bool = block_type in (
+                        BlockType.INTERCONNECTION,
+                        BlockType.INTERCONNECTION_OUT,
+                    )
                     measurements_item: graph.MeasurementsItem = (graph.InterconnectionItem(
                         editor=self, var_factory=self.var_factory, name=block_model.name,
                         mode=self.mode, api_object=self.api_object)
-                        if block_type == BlockType.INTERCONNECTION else graph.MeasurementsItem(
+                        if is_interconnection_output else graph.MeasurementsItem(
                         editor=self,
                         var_factory=self.var_factory,
                         name=block_model.name,
@@ -12005,6 +12118,20 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                     )
 
                 self.block_counters[block_type] = count
+                item.recolour()
+            elif block_type == BlockType.INTERCONNECTION_IN:
+                current_count: int = self.block_counters.get(block_type, 0) + 1
+                self.block_counters[block_type] = current_count
+                item = graph.GenericBlockItem(
+                    editor=self,
+                    var_factory=self.var_factory,
+                    subsys=block_model,
+                    api_object=self.api_object,
+                    mode=self.mode,
+                    name=block_model.name,
+                    position_changed_callback=self.build_position_changed_callback(block_model.uid),
+                    show_outputs=False,
+                )
                 item.recolour()
             elif block_type in (BlockType.INTEGRATOR, BlockType.STARTUP_FREEZE_INTEGRATOR):
                 item = graph.IntegratorItem(

@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from VeraGridEngine.enumerations import BusMode, DeviceType, BusGraphicType, BuildStatus, PrpCat
 
-from VeraGridEngine.Devices.Aggregation import Area, Zone, Country, Community, Region, Municipality
+from VeraGridEngine.Devices.Aggregation import Area, Zone, BiddingZone, Country, Community, Region, Municipality
 from VeraGridEngine.Devices.Substation.substation import Substation
 from VeraGridEngine.Devices.Substation.busbar import BusBar
 from VeraGridEngine.Devices.Substation.voltage_level import VoltageLevel
@@ -43,6 +43,7 @@ class Bus(DynamicBusDevice):
         'country',
         'area',
         'zone',
+        'bidding_zone',
         'substation',
         '_voltage_level',
         '_bus_type',
@@ -233,6 +234,14 @@ class Bus(DynamicBusDevice):
             cat=[PrpCat.TP],
         ),
         GCProp(
+            prop_name='bidding_zone',
+            units='',
+            tpe=DeviceType.BiddingZoneDevice,
+            definition='Market bidding zone of the bus',
+            profile_name='',
+            cat=[PrpCat.TP],
+        ),
+        GCProp(
             prop_name='substation',
             units='',
             tpe=DeviceType.SubstationDevice,
@@ -298,6 +307,7 @@ class Bus(DynamicBusDevice):
                  is_grounded=False,
                  area: Area = None,
                  zone: Zone = None,
+                 bidding_zone: BiddingZone | None = None,
                  substation: Substation = None,
                  voltage_level: VoltageLevel = None,
                  country: Country = None,
@@ -334,13 +344,17 @@ class Bus(DynamicBusDevice):
         :param is_grounded: Is this bus grounded, i.e., at V=0? Sometimes used for DC buses connected to a VSC
         :param area: Area object
         :param zone: Zone object
+        :param bidding_zone: BiddingZone object
         :param substation: Substation object
+        :param voltage_level: VoltageLevel object
         :param country: Country object
         :param longitude: longitude (deg)
         :param latitude: latitude (deg)
         :param Vm0: initial solution for the voltage module (p.u.)
         :param Va0: initial solution for the voltage angle (rad)
         :param graphic_type: BusGraphicType to represent the bus in the schematic
+        :param bus_bar: BusBar object
+        :param build_status: BuildStatus enum
         :param color: Bus color mark
         """
 
@@ -390,6 +404,8 @@ class Bus(DynamicBusDevice):
         self.area: Area | None = area
 
         self.zone: Zone | None = zone
+
+        self.bidding_zone: BiddingZone | None = bidding_zone
 
         self.substation: Substation | None = substation
 
@@ -669,6 +685,24 @@ class Bus(DynamicBusDevice):
             substation: Substation | None = self.get_substation()
             if substation is not None:
                 return substation.zone
+            else:
+                return None
+
+    def get_bidding_zone(self) -> BiddingZone | None:
+        """
+        Get the bidding zone associated to this bus.
+
+        The bus-level reference has priority; if it is not set, falls back
+        to the parent substation's bidding zone.
+
+        :return: BiddingZone object or ``None``
+        """
+        if self.bidding_zone is not None:
+            return self.bidding_zone
+        else:
+            substation: Substation | None = self.get_substation()
+            if substation is not None:
+                return substation.bidding_zone
             else:
                 return None
 

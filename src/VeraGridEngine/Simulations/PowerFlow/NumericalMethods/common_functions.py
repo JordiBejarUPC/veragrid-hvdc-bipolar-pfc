@@ -10,7 +10,6 @@ from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.basic_structures import Vec, CxVec, IntVec, CscMat, CxMat, BoolVec
 from VeraGridEngine.enumerations import GeneratorType, GeneratorControlMode
 from VeraGridEngine.Utils.NumericalMethods.common import fortescue_012_to_abc
-from VeraGridEngine.Utils.Sparse.csc2 import CSC
 from typing import Tuple
 
 

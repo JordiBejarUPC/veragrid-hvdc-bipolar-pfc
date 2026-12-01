@@ -16,6 +16,7 @@ from VeraGridEngine.Devices.Substation.substation import Substation
 from VeraGridEngine.Devices.Branches.transformer3w import Transformer3W
 from VeraGridEngine.Devices.Branches.transformerNw import TransformerNW
 from VeraGridEngine.Devices.Branches.vsc import VSC
+from VeraGridEngine.Devices.Branches.lcc import LCC
 from VeraGridEngine.enumerations import DeviceType
 
 
@@ -138,33 +139,34 @@ def build_grouped_schematic_graph(diagram: SchematicDiagram) -> nx.MultiDiGraph:
     result: nx.MultiDiGraph = nx.MultiDiGraph()
 
     # A three-terminal converter is a node with three links, not a two-terminal branch.
-    converter_locations = diagram.query_by_type(device_type=DeviceType.VscDevice)
-    if converter_locations is not None:
-        bus_indices: dict[str, int] = {device.idtag: index for index, device in enumerate(devices)
-                                       if isinstance(device, Bus)}
-        for location in converter_locations.locations.values():
-            converter: Any = location.api_object
-            if isinstance(converter, VSC) and converter.is_3term():
-                from_index: int | None = bus_indices.get(converter.bus_from.idtag, None)
-                to_index: int | None = bus_indices.get(converter.bus_to.idtag, None)
-                dc_index: int | None = bus_indices.get(converter.bus_dc_n.idtag, None)
-                if from_index is not None and to_index is not None and dc_index is not None:
-                    if source.has_edge(from_index, to_index, converter.idtag):
-                        source.remove_edge(from_index, to_index, converter.idtag)
+    bus_indices: dict[str, int] = {device.idtag: index for index, device in enumerate(devices)
+                                   if isinstance(device, Bus)}
+    for converter_type in (DeviceType.VscDevice, DeviceType.LccDevice):
+        converter_locations = diagram.query_by_type(device_type=converter_type)
+        if converter_locations is not None:
+            for location in converter_locations.locations.values():
+                converter: Any = location.api_object
+                if isinstance(converter, (VSC, LCC)) and converter.is_3term():
+                    from_index: int | None = bus_indices.get(converter.bus_from.idtag, None)
+                    to_index: int | None = bus_indices.get(converter.bus_to.idtag, None)
+                    dc_index: int | None = bus_indices.get(converter.bus_dc_n.idtag, None)
+                    if from_index is not None and to_index is not None and dc_index is not None:
+                        if source.has_edge(from_index, to_index, converter.idtag):
+                            source.remove_edge(from_index, to_index, converter.idtag)
+                        else:
+                            pass
+                        converter_index: int = len(devices)
+                        devices.append(converter)
+                        source.add_node(converter_index)
+                        for terminal_index in (from_index, to_index, dc_index):
+                            source.add_edge(terminal_index, converter_index, key=f'{converter.idtag}:{terminal_index}',
+                                            branch_id=converter.idtag, kind=converter_type.value)
                     else:
                         pass
-                    converter_index: int = len(devices)
-                    devices.append(converter)
-                    source.add_node(converter_index)
-                    for terminal_index in (from_index, to_index, dc_index):
-                        source.add_edge(terminal_index, converter_index, key=f'{converter.idtag}:{terminal_index}',
-                                        branch_id=converter.idtag, kind=DeviceType.VscDevice.value)
                 else:
                     pass
-            else:
-                pass
-    else:
-        pass
+        else:
+            pass
 
     # The outermost collapsed ancestor owns each hidden bus in a nested group.
     parents: dict[str, DiagramGroup] = dict()
@@ -205,7 +207,7 @@ def build_grouped_schematic_graph(diagram: SchematicDiagram) -> nx.MultiDiGraph:
     # a transformer spanning groups stays explicit to retain its topology.
     virtual_bus_ids: set[str] = {bus_id for virtual in diagram.virtual_nodes for bus_id in virtual.bus_ids}
     for index, device in enumerate(devices):
-        if isinstance(device, (Transformer3W, TransformerNW, VSC)):
+        if isinstance(device, (Transformer3W, TransformerNW, VSC, LCC)):
             neighbours: set[tuple[str, str]] = {node_keys[neighbour] for neighbour in source.neighbors(index)}
             neighbours.update(node_keys[neighbour] for neighbour in source.predecessors(index))
             if isinstance(device, Transformer3W):
@@ -260,7 +262,7 @@ def build_grouped_schematic_graph(diagram: SchematicDiagram) -> nx.MultiDiGraph:
                 from_key: tuple[str, str] | None = bus_keys.get(branch.bus_from.idtag, None)
                 to_key: tuple[str, str] | None = bus_keys.get(branch.bus_to.idtag, None)
                 dc_key: tuple[str, str] | None = None
-                if isinstance(branch, VSC) and branch.is_3term():
+                if isinstance(branch, (VSC, LCC)) and branch.is_3term():
                     dc_key = bus_keys.get(branch.bus_dc_n.idtag, None)
                 else:
                     pass

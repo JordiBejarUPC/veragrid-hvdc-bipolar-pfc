@@ -138,10 +138,11 @@ import VeraGridEngine.Devices as dev
 from VeraGridEngine.Devices.types import BRANCH_TYPES
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.enumerations import (TapChangerTypes,
+                                         UpfcControlMode,
                                          TapPhaseControl,
                                          TapModuleControl,
                                          SwitchGraphicType,
-                                         PsseTopologyExportMode)
+                                         PsseTopologyExportMode, LccControlType, LccOperatingMode, LccPole)
 
 
 def _set_if_registered(raw_obj: RawObject, property_name: str, value) -> None:
@@ -778,6 +779,50 @@ def get_psse_switched_shunt(shunt: dev.ControllableShunt,
     return psse_switched_shunt
 
 
+def get_psse_svc_switched_shunt(svc: dev.SVC,
+                                bus_dict: Dict[dev.Bus, int],
+                                version: int,
+                                t_idx: int | None,
+                                scn_idx: int) -> RawSwitchedShuntLike:
+    """Convert a VeraGrid SVC into a PSS/E switched shunt (MODSW=2 continuous admittance)."""
+    version = _normalize_psse_version(version=version)
+    if version == 29:
+        psse_switched_shunt: RawSwitchedShuntLike = RawSwitchedShuntV29()
+    elif version == 30:
+        psse_switched_shunt = RawSwitchedShuntV30()
+    elif version == 31:
+        psse_switched_shunt = RawSwitchedShuntV31()
+    elif version == 32:
+        psse_switched_shunt = RawSwitchedShuntV32()
+    elif version == 33:
+        psse_switched_shunt = RawSwitchedShuntV33()
+    elif version == 34:
+        psse_switched_shunt = RawSwitchedShuntV34()
+    elif version == 35:
+        psse_switched_shunt = RawSwitchedShuntV35()
+    else:
+        psse_switched_shunt = RawSwitchedShuntV36()
+
+    psse_switched_shunt.I = bus_dict[svc.bus]
+    psse_switched_shunt.STAT = int(svc.get_active_at(t=t_idx, scn_idx=scn_idx))
+    psse_switched_shunt.MODSW = 2 if svc.get_is_controlled_at(t=t_idx, scn_idx=scn_idx) else 0
+    vset = svc.get_Vset_at(t=t_idx, scn_idx=scn_idx)
+    psse_switched_shunt.VSWHI = vset
+    psse_switched_shunt.VSWLO = vset
+    psse_switched_shunt.BINIT = svc.get_Bset_at(t=t_idx, scn_idx=scn_idx)
+    if version >= 36:
+        _set_if_registered(psse_switched_shunt, "NAME", str(svc.name))
+
+    block_idx = 1
+    if svc.Bmax != 0.0:
+        psse_switched_shunt.set_block(block_idx, 1, 1, svc.Bmax)
+        block_idx += 1
+    if svc.Bmin != 0.0:
+        psse_switched_shunt.set_block(block_idx, 1, 1, svc.Bmin)
+
+    return psse_switched_shunt
+
+
 def get_psse_generator(generator: dev.Generator,
                        bus_dict: Dict[dev.Bus, int],
                        id_number: int,
@@ -828,6 +873,51 @@ def get_psse_generator(generator: dev.Generator,
     if version >= 36:
         _set_if_registered(psse_generator, "DROOPNAME", "")
         _set_if_registered(psse_generator, "NAME", str(generator.name))
+
+    return psse_generator
+
+
+def get_psse_sync_comp_generator(sync_comp: dev.SynchronousCompensator,
+                                 bus_dict: Dict[dev.Bus, int],
+                                 id_number: int,
+                                 version: int,
+                                 t_idx: int | None,
+                                 scn_idx: int) -> RawGeneratorLike:
+    """Convert a VeraGrid SynchronousCompensator into a zero-MW PSS/E RawGenerator."""
+    version = _normalize_psse_version(version=version)
+    if version == 29:
+        psse_generator: RawGeneratorLike = RawGeneratorV29()
+    elif version == 30:
+        psse_generator = RawGeneratorV30()
+    elif version == 31:
+        psse_generator = RawGeneratorV31()
+    elif version == 32:
+        psse_generator = RawGeneratorV32()
+    elif version == 33:
+        psse_generator = RawGeneratorV33()
+    elif version == 34:
+        psse_generator = RawGeneratorV34()
+    elif version == 35:
+        psse_generator = RawGeneratorV35()
+    else:
+        psse_generator = RawGeneratorV36()
+
+    psse_generator.I = bus_dict[sync_comp.bus]
+    psse_generator.ID = id_number
+    psse_generator.PG = 0.0
+    psse_generator.PT = 0.0
+    psse_generator.PB = 0.0
+    psse_generator.VS = sync_comp.get_Vset_at(t=t_idx, scn_idx=scn_idx)
+    psse_generator.QB = sync_comp.Qmin
+    psse_generator.QT = sync_comp.Qmax
+    psse_generator.QG = sync_comp.get_Qset_at(t=t_idx, scn_idx=scn_idx)
+    psse_generator.MBASE = sync_comp.Snom
+    psse_generator.ZR = sync_comp.R1
+    psse_generator.ZX = sync_comp.X1
+    psse_generator.STAT = 1 if sync_comp.get_active_at(t=t_idx, scn_idx=scn_idx) else 0
+    if version >= 36:
+        _set_if_registered(psse_generator, "DROOPNAME", "")
+        _set_if_registered(psse_generator, "NAME", str(sync_comp.name))
 
     return psse_generator
 
@@ -1190,16 +1280,11 @@ def get_vsc_dc_line(hvdc_line: dev.HvdcLine,
     return psse_vsc_dc_line
 
 
-def get_psse_two_terminal_dc_line(hvdc_line: dev.HvdcLine,
-                                  bus_dict: Dict[dev.Bus, int],
-                                  version: int,
-                                  t_idx: int | None,
-                                  scn_idx: int) -> RawTwoTerminalDCLineLike:
-    """
+def new_psse_two_terminal_dc_line(version: int) -> RawTwoTerminalDCLineLike:
+    """Create the two-terminal record for the target PSS/E version.
 
-    :param hvdc_line:
-    :param bus_dict:
-    :return:
+    :param version: Target RAW version.
+    :return: Empty version-specific record.
     """
     version = _normalize_psse_version(version=version)
     if version == 29:
@@ -1218,6 +1303,24 @@ def get_psse_two_terminal_dc_line(hvdc_line: dev.HvdcLine,
         psse_two_terminal_dc_line = RawTwoTerminalDCLineV35()
     else:
         psse_two_terminal_dc_line = RawTwoTerminalDCLineV36()
+    return psse_two_terminal_dc_line
+
+
+def get_psse_two_terminal_dc_line(hvdc_line: dev.HvdcLine,
+                                  bus_dict: Dict[dev.Bus, int],
+                                  version: int,
+                                  t_idx: int | None,
+                                  scn_idx: int) -> RawTwoTerminalDCLineLike:
+    """Convert a legacy HVDC equivalent to a PSS/E record.
+
+    :param hvdc_line: Legacy HVDC line.
+    :param bus_dict: PSS/E bus numbers.
+    :param version: Target RAW version.
+    :param t_idx: Snapshot time index.
+    :param scn_idx: Scenario index.
+    :return: PSS/E two-terminal record.
+    """
+    psse_two_terminal_dc_line: RawTwoTerminalDCLineLike = new_psse_two_terminal_dc_line(version)
     psse_two_terminal_dc_line.NAME = hvdc_line.name
 
     psse_two_terminal_dc_line.IPR = bus_dict[hvdc_line.bus_from]
@@ -1230,6 +1333,171 @@ def get_psse_two_terminal_dc_line(hvdc_line: dev.HvdcLine,
     psse_two_terminal_dc_line.ANMXI = np.rad2deg(hvdc_line.max_firing_angle_t)
 
     return psse_two_terminal_dc_line
+
+
+def collect_two_terminal_lcc(grid: MultiCircuit, version: int, topology_mode: PsseTopologyExportMode,
+                             t_idx: int | None, scn_idx: int, logger: Logger
+                             ) -> tuple[list[tuple[str, dev.LCC, dev.LCC, dev.DcLine]], set[dev.Bus]]:
+    """Find imported two-terminal LCC links that can be exported without losing equipment.
+
+    :param grid: Source circuit.
+    :param version: Target RAW version.
+    :param topology_mode: Requested PSS/E topology.
+    :param t_idx: Snapshot time index.
+    :param scn_idx: Scenario index.
+    :param logger: Receives unsupported topology diagnostics.
+    :return: Exportable links and their internal DC buses.
+    """
+    groups: dict[str, list[dev.LCC]] = dict()
+    links: list[tuple[str, dev.LCC, dev.LCC, dev.DcLine]] = list()
+    internal_buses: set[dev.Bus] = set()
+    for converter in grid.lcc_devices:
+        group: str = converter.dc_control_group
+        if group not in groups:
+            groups[group] = list()
+        else:
+            pass
+        groups[group].append(converter)
+    for group, converters in groups.items():
+        rectifiers: list[dev.LCC] = [item for item in converters if item.operating_mode == LccOperatingMode.Rectifier]
+        inverters: list[dev.LCC] = [item for item in converters if item.operating_mode == LccOperatingMode.Inverter]
+        valid: bool = (group.startswith("PSS/E 2TDC:") and len(rectifiers) == 1 and len(inverters) == 1
+                       and len(converters) == 2 and version >= 33
+                       and topology_mode == PsseTopologyExportMode.BusBranch and t_idx is None
+                       and math.isfinite(grid.Sbase) and grid.Sbase > 0.0)
+        if valid:
+            rectifier: dev.LCC = rectifiers[0]
+            inverter: dev.LCC = inverters[0]
+            dc_buses: set[dev.Bus] = set((rectifier.bus_from, inverter.bus_from))
+            lines: list[dev.DcLine] = [line for line in grid.dc_lines
+                                       if line.bus_from in dc_buses and line.bus_to in dc_buses]
+            valid = (len(dc_buses) == 2 and None not in dc_buses and len(lines) == 1
+                     and rectifier.bus_to in grid.buses and inverter.bus_to in grid.buses
+                     and not rectifier.bus_to.internal and not inverter.bus_to.internal
+                     and not rectifier.bus_to.is_dc and not inverter.bus_to.is_dc
+                     and rectifier.bus_dc_n is None and inverter.bus_dc_n is None
+                     and rectifier.bus_from.is_dc and inverter.bus_from.is_dc
+                     and not rectifier.bus_from.is_grounded and not inverter.bus_from.is_grounded
+                     and rectifier.pole == LccPole.Positive and inverter.pole == LccPole.Positive
+                     and rectifier.lcc_control in (LccControlType.DcPower, LccControlType.DcCurrent)
+                     and inverter.lcc_control == LccControlType.DcVoltage
+                     and rectifier.control_setpoint > 0.0 and inverter.control_setpoint > 0.0
+                     and rectifier.dc_mode_switch_voltage == 0.0
+                     and (rectifier.lcc_control == LccControlType.DcPower or inverter.dc_mode_switch_voltage == 0.0)
+                     and rectifier.dc_scheduled_voltage == inverter.control_setpoint
+                     and inverter.dc_scheduled_voltage == inverter.control_setpoint
+                     and rectifier.bus_from.Vnom == inverter.control_setpoint
+                     and inverter.bus_from.Vnom == inverter.control_setpoint
+                     and rectifier.get_active_at(t_idx, scn_idx) and inverter.get_active_at(t_idx, scn_idx)
+                     and rectifier.bus_from.get_active_at(t_idx, scn_idx)
+                     and inverter.bus_from.get_active_at(t_idx, scn_idx)
+                     and rectifier.bus_to.get_active_at(t_idx, scn_idx)
+                     and inverter.bus_to.get_active_at(t_idx, scn_idx)
+                     and rectifier.get_rate_at(t_idx, scn_idx) == 9999.0
+                     and inverter.get_rate_at(t_idx, scn_idx) == 9999.0
+                     and rectifier.dc_participation == 1.0 and inverter.dc_participation == 1.0
+                     and inverter.dc_margin == 0.0)
+            if valid:
+                line: dev.DcLine = lines[0]
+                valid = (line.get_active_at(t_idx, scn_idx) and line.get_rate_at(t_idx, scn_idx) == 9999.0
+                         and line.R > 0.0 and math.isfinite(line.R))
+                for converter in (rectifier, inverter):
+                    parameters: tuple[float, ...] = (converter.commutation_resistance, converter.commutation_reactance,
+                        converter.transformer_ratio, converter.transformer_tap, converter.tap_min, converter.tap_max,
+                        converter.tap_step, converter.angle_min, converter.angle_max, converter.dc_margin,
+                        converter.dc_mode_switch_voltage, converter.dc_scheduled_voltage,
+                        converter.control_setpoint, converter.bus_to.Vnom)
+                    if not (all(math.isfinite(value) for value in parameters) and converter.bridges > 0
+                            and converter.commutation_resistance >= 0.0 and converter.commutation_reactance > 0.0
+                            and converter.transformer_ratio > 0.0 and converter.bus_to.Vnom > 0.0
+                            and 0.0 < converter.tap_min <= converter.transformer_tap <= converter.tap_max
+                            and converter.tap_step > 0.0 and 0.0 <= converter.angle_min < converter.angle_max
+                            and 0.0 <= converter.dc_margin <= 1.0 and converter.dc_mode_switch_voltage >= 0.0):
+                        valid = False
+                    else:
+                        pass
+                for branch in grid.get_branches_iter(add_vsc=True, add_hvdc=True, add_switch=True):
+                    if branch not in (rectifier, inverter, line):
+                        if branch.bus_from in dc_buses or branch.bus_to in dc_buses:
+                            valid = False
+                        elif isinstance(branch, (dev.LCC, dev.VSC)) and branch.bus_dc_n in dc_buses:
+                            valid = False
+                        else:
+                            pass
+                    else:
+                        pass
+                for injection in grid.get_injection_devices_iter():
+                    if injection.bus in dc_buses:
+                        valid = False
+                    else:
+                        pass
+                if valid:
+                    name: str = group[len("PSS/E 2TDC:"):].rsplit(":", 2)[0]
+                    if (0 < len(name) <= 12 and all(link.name != name for link in grid.hvdc_lines)
+                            and all(existing[0] != name for existing in links)):
+                        links.append((name, rectifier, inverter, line))
+                        internal_buses.update(dc_buses)
+                    else:
+                        valid = False
+                else:
+                    pass
+            else:
+                pass
+        else:
+            pass
+        if not valid:
+            logger.add_error("Native LCC topology cannot be exported to PSS/E without losing equipment", device=group)
+        else:
+            pass
+    if len(grid.lcc_devices) > 0:
+        represented_lines: set[dev.DcLine] = set(item[3] for item in links)
+        for line in grid.dc_lines:
+            if line not in represented_lines:
+                logger.add_error("DC line cannot be exported to PSS/E without losing equipment", device=line.name)
+            else:
+                pass
+        for bus in grid.buses:
+            if bus.is_dc and bus not in internal_buses:
+                logger.add_error("DC bus cannot be exported to PSS/E without losing equipment", device=bus.name)
+            else:
+                pass
+        if len(grid.vsc_devices) > 0:
+            logger.add_error("Native VSC converters cannot be exported to PSS/E without losing equipment")
+        else:
+            pass
+    else:
+        pass
+    return links, internal_buses
+
+
+def get_psse_two_terminal_lcc(name: str, rectifier: dev.LCC, inverter: dev.LCC, line: dev.DcLine,
+                              bus_dict: Dict[dev.Bus, int], sbase: float, version: int) -> RawTwoTerminalDCLineLike:
+    """Convert an eligible native two-terminal LCC link to a PSS/E record.
+
+    :param name: Original PSS/E line name.
+    :param rectifier: Native rectifier.
+    :param inverter: Native inverter.
+    :param line: Native DC line.
+    :param bus_dict: PSS/E AC bus numbers.
+    :param sbase: System power base in MVA.
+    :param version: Target RAW version.
+    :return: PSS/E two-terminal record.
+    """
+    raw: RawTwoTerminalDCLineLike = new_psse_two_terminal_dc_line(version)
+    raw.NAME, raw.IPR, raw.IPI = name, bus_dict[rectifier.bus_to], bus_dict[inverter.bus_to]
+    raw.MDC = 1 if rectifier.lcc_control == LccControlType.DcPower else 2
+    raw.SETVL = rectifier.control_setpoint if raw.MDC == 1 else rectifier.control_setpoint * 1000.0
+    raw.VSCHD, raw.VCMOD, raw.DELTI = inverter.control_setpoint, inverter.dc_mode_switch_voltage, rectifier.dc_margin
+    raw.RDC = line.R * raw.VSCHD ** 2 / sbase
+    raw.NBR, raw.RCR, raw.XCR = rectifier.bridges, rectifier.commutation_resistance, rectifier.commutation_reactance
+    raw.EBASR, raw.TRR, raw.TAPR = rectifier.bus_to.Vnom, rectifier.transformer_ratio, rectifier.transformer_tap
+    raw.TMNR, raw.TMXR, raw.STPR = rectifier.tap_min, rectifier.tap_max, rectifier.tap_step
+    raw.ANMNR, raw.ANMXR = rectifier.angle_min, rectifier.angle_max
+    raw.NBI, raw.RCI, raw.XCI = inverter.bridges, inverter.commutation_resistance, inverter.commutation_reactance
+    raw.EBASI, raw.TRI, raw.TAPI = inverter.bus_to.Vnom, inverter.transformer_ratio, inverter.transformer_tap
+    raw.TMNI, raw.TMXI, raw.STPI = inverter.tap_min, inverter.tap_max, inverter.tap_step
+    raw.ANMNI, raw.ANMXI = inverter.angle_min, inverter.angle_max
+    return raw
 
 
 def get_psse_facts(upfc: dev.UPFC,
@@ -1267,11 +1535,26 @@ def get_psse_facts(upfc: dev.UPFC,
 
     psse_facts.I = bus_dict[upfc.bus_from]
     psse_facts.J = bus_dict[upfc.bus_to]
-    psse_facts.SET1 = upfc.R
-    psse_facts.SHMX = 1 / upfc.Xsh if upfc.Xsh > 0 else 0.0
-    psse_facts.VSET = upfc.Vsh
-    psse_facts.PDES = upfc.Pfset
-    psse_facts.QDES = upfc.Qfset
+    if not upfc.get_active_at(t=t_idx, scn_idx=scn_idx):
+        psse_facts.MODE = 0
+        psse_facts.SET1 = upfc.R
+        psse_facts.SET2 = upfc.X
+        psse_facts.LINX = 0.0
+    elif upfc.control_mode == UpfcControlMode.SeriesVoltage:
+        psse_facts.MODE = 4
+        psse_facts.SET1 = upfc.Vcr_mag
+        psse_facts.SET2 = upfc.Vcr_angle
+        psse_facts.LINX = upfc.X
+    else:
+        psse_facts.MODE = 3
+        psse_facts.SET1 = upfc.R
+        psse_facts.SET2 = upfc.X
+        psse_facts.LINX = 0.0
+    psse_facts.SHMX = upfc.Qsh_max if upfc.Qsh_max < 9999.0 else (1 / upfc.Xsh if upfc.Xsh > 0 else 0.0)
+    psse_facts.VSMX = upfc.Vcr_max if upfc.Vcr_max < 9999.0 else 0.0
+    psse_facts.VSET = upfc.get_vset_at(t=t_idx, scn_idx=scn_idx)
+    psse_facts.PDES = upfc.get_Pset_at(t=t_idx, scn_idx=scn_idx)
+    psse_facts.QDES = upfc.get_Qset_at(t=t_idx, scn_idx=scn_idx)
     psse_facts.IMX = upfc.get_rate_at(t=t_idx, scn_idx=scn_idx) - 1e-20
     if version <= 34:
         _set_if_registered(psse_facts, "REMOT", psse_facts.I)
@@ -1280,6 +1563,162 @@ def get_psse_facts(upfc: dev.UPFC,
         _set_if_registered(psse_facts, "NREG", 0)
 
     return psse_facts
+
+
+def get_psse_statcom_facts(statcom: dev.STATCOM,
+                           bus_dict: Dict[dev.Bus, int],
+                           version: int,
+                           t_idx: int | None,
+                           scn_idx: int) -> RawFACTSLike:
+    """
+    Convert a VeraGrid STATCOM into a PSS/E FACTS record (J=0, MODE=2).
+
+    :param statcom: STATCOM device
+    :param bus_dict: Bus-to-PSS/E-number map
+    :param version: PSS/E version
+    :param t_idx: Time step index or None
+    :param scn_idx: Scenario index
+    :return: RawFACTSLike
+    """
+    version = _normalize_psse_version(version=version)
+    if version == 29:
+        psse_facts: RawFACTSLike = RawFACTSV29()
+    elif version == 30:
+        psse_facts = RawFACTSV30()
+    elif version == 31:
+        psse_facts = RawFACTSV31()
+    elif version == 32:
+        psse_facts = RawFACTSV32()
+    elif version == 33:
+        psse_facts = RawFACTSV33()
+    elif version == 34:
+        psse_facts = RawFACTSV34()
+    elif version == 35:
+        psse_facts = RawFACTSV35()
+    else:
+        psse_facts = RawFACTSV36()
+    psse_facts.NAME = statcom.name
+    psse_facts.I = bus_dict[statcom.bus]
+    psse_facts.J = 0
+    if not statcom.get_active_at(t=t_idx, scn_idx=scn_idx):
+        psse_facts.MODE = 0
+    else:
+        psse_facts.MODE = 2
+    psse_facts.VSET = statcom.get_Vset_at(t=t_idx, scn_idx=scn_idx)
+    psse_facts.SHMX = statcom.Qmax if statcom.Qmax < 9999.0 else statcom.Snom
+    if version <= 34:
+        _set_if_registered(psse_facts, "REMOT", psse_facts.I)
+    else:
+        _set_if_registered(psse_facts, "FCREG", psse_facts.I)
+        _set_if_registered(psse_facts, "NREG", 0)
+    return psse_facts
+
+
+
+def get_psse_ipfc_facts(ipfc: dev.IPFC,
+                        bus_dict: Dict[dev.Bus, int],
+                        version: int,
+                        t_idx: int | None,
+                        scn_idx: int) -> RawFACTSLike:
+    """
+    Convert a VeraGrid IPFC into a PSS/E FACTS record (MODE 5 master / MODE 6 slave).
+
+    :param ipfc: IPFC device
+    :param bus_dict: Bus-to-PSS/E-number map
+    :param version: PSS/E version
+    :param t_idx: Time step index or None
+    :param scn_idx: Scenario index
+    :return: RawFACTSLike
+    """
+    version = _normalize_psse_version(version=version)
+    if version == 29:
+        psse_facts: RawFACTSLike = RawFACTSV29()
+    elif version == 30:
+        psse_facts = RawFACTSV30()
+    elif version == 31:
+        psse_facts = RawFACTSV31()
+    elif version == 32:
+        psse_facts = RawFACTSV32()
+    elif version == 33:
+        psse_facts = RawFACTSV33()
+    elif version == 34:
+        psse_facts = RawFACTSV34()
+    elif version == 35:
+        psse_facts = RawFACTSV35()
+    else:
+        psse_facts = RawFACTSV36()
+    psse_facts.NAME = ipfc.name
+    psse_facts.I = bus_dict[ipfc.bus_from]
+    psse_facts.J = bus_dict[ipfc.bus_to]
+    if not ipfc.get_active_at(t=t_idx, scn_idx=scn_idx):
+        psse_facts.MODE = 0
+    elif ipfc.control_mode == UpfcControlMode.SeriesVoltage:
+        psse_facts.MODE = 7 if ipfc.is_master else 8
+        psse_facts.SET1 = ipfc.Vcr_mag
+        psse_facts.SET2 = ipfc.Vcr_angle
+    elif ipfc.is_master:
+        psse_facts.MODE = 5
+        psse_facts.SET1 = ipfc.R
+        psse_facts.SET2 = ipfc.X
+    else:
+        psse_facts.MODE = 6
+        psse_facts.SET1 = ipfc.R
+        psse_facts.SET2 = ipfc.X
+    psse_facts.LINX = ipfc.X
+    psse_facts.VSMX = ipfc.Vcr_max if ipfc.Vcr_max < 9999.0 else 0.0
+    psse_facts.PDES = ipfc.get_Pset_at(t=t_idx, scn_idx=scn_idx)
+    psse_facts.QDES = ipfc.get_Qset_at(t=t_idx, scn_idx=scn_idx)
+    psse_facts.IMX = ipfc.get_rate_at(t=t_idx, scn_idx=scn_idx) - 1e-20
+    if version <= 34:
+        _set_if_registered(psse_facts, "REMOT", psse_facts.I)
+    else:
+        _set_if_registered(psse_facts, "FCREG", psse_facts.I)
+        _set_if_registered(psse_facts, "NREG", 0)
+    return psse_facts
+
+
+def get_psse_sssc_facts(sssc: dev.SSSC,
+                        bus_dict: Dict[dev.Bus, int],
+                        version: int,
+                        t_idx: int | None,
+                        scn_idx: int) -> RawFACTSLike:
+    """Convert a VeraGrid SSSC into a PSS/E FACTS record (MODE=1, SHMX=0)."""
+    version = _normalize_psse_version(version=version)
+    if version == 29:
+        psse_facts: RawFACTSLike = RawFACTSV29()
+    elif version == 30:
+        psse_facts = RawFACTSV30()
+    elif version == 31:
+        psse_facts = RawFACTSV31()
+    elif version == 32:
+        psse_facts = RawFACTSV32()
+    elif version == 33:
+        psse_facts = RawFACTSV33()
+    elif version == 34:
+        psse_facts = RawFACTSV34()
+    elif version == 35:
+        psse_facts = RawFACTSV35()
+    else:
+        psse_facts = RawFACTSV36()
+    psse_facts.NAME = sssc.name
+    psse_facts.I = bus_dict[sssc.bus_from]
+    psse_facts.J = bus_dict[sssc.bus_to]
+    psse_facts.MODE = 1 if sssc.get_active_at(t=t_idx, scn_idx=scn_idx) else 0
+    psse_facts.SET1 = sssc.R
+    psse_facts.SET2 = sssc.X
+    psse_facts.LINX = sssc.X
+    psse_facts.SHMX = 0.0
+    psse_facts.VSMX = sssc.Vcr_max if sssc.Vcr_max < 9999.0 else 0.0
+    psse_facts.PDES = sssc.get_Pset_at(t=t_idx, scn_idx=scn_idx)
+    psse_facts.QDES = 0.0
+    psse_facts.IMX = sssc.get_rate_at(t=t_idx, scn_idx=scn_idx) - 1e-20
+    if version <= 34:
+        _set_if_registered(psse_facts, "REMOT", psse_facts.I)
+    else:
+        _set_if_registered(psse_facts, "FCREG", psse_facts.I)
+        _set_if_registered(psse_facts, "NREG", 0)
+    return psse_facts
+
 
 
 def get_psse_switch(switch: dev.Switch,
@@ -1456,6 +1895,14 @@ def veragrid_to_raw(grid: MultiCircuit,
     :return: PSSE RAW circuit.
     """
     version = _normalize_psse_version(version=version)
+    if not math.isfinite(grid.Sbase) or grid.Sbase <= 0.0 or not math.isfinite(grid.fBase) or grid.fBase <= 0.0:
+        logger.add_error("PSS/E export requires a positive, finite system base and frequency")
+        return PsseCircuit()
+    else:
+        pass
+    lcc_links: list[tuple[str, dev.LCC, dev.LCC, dev.DcLine]]
+    lcc_internal_buses: set[dev.Bus]
+    lcc_links, lcc_internal_buses = collect_two_terminal_lcc(grid, version, topology_mode, t_idx, scn_idx, logger)
 
     node_breaker_requested: bool = topology_mode == PsseTopologyExportMode.NodeBreaker and version >= 34
     if topology_mode == PsseTopologyExportMode.NodeBreaker and version < 34:
@@ -1465,6 +1912,8 @@ def veragrid_to_raw(grid: MultiCircuit,
 
     psse_circuit = PsseCircuit()
     psse_circuit.REV = version
+    psse_circuit.SBASE = grid.Sbase
+    psse_circuit.BASFRQ = grid.fBase
 
     area_dict: Dict[dev.Area, int] = dict()
     zones_dict: Dict[dev.Zone, int] = dict()
@@ -1527,7 +1976,9 @@ def veragrid_to_raw(grid: MultiCircuit,
         pass
 
     for bus in grid.buses:
-        if bus.internal:
+        if bus in lcc_internal_buses:
+            pass
+        elif bus.internal:
             logger.add_info(msg="Internal bus skipped at RAW export", device=bus.name)
         elif node_breaker_requested and bus.substation is not None:
             pass
@@ -1613,6 +2064,25 @@ def veragrid_to_raw(grid: MultiCircuit,
         else:
             pass
 
+    for sync_comp in grid.synchronous_compensators:
+        psse_sync = get_psse_sync_comp_generator(sync_comp=sync_comp,
+                                                 bus_dict=counter.psse_numbers_dict,
+                                                 id_number=counter.get_id(sync_comp.bus),
+                                                 version=version,
+                                                 t_idx=t_idx,
+                                                 scn_idx=scn_idx)
+        psse_circuit.generators.append(psse_sync)
+        if node_breaker_requested and node_breaker_data is not None:
+            append_psse_terminal(node_breaker_data=node_breaker_data,
+                                 bus=sync_comp.bus,
+                                 type_code='M',
+                                 eqid=psse_sync.ID,
+                                 version=version,
+                                 ibus=psse_sync.I,
+                                 t_idx=t_idx)
+        else:
+            pass
+
     for shunt in grid.shunts:
         psse_shunt = get_psse_fixed_shunt(shunt=shunt,
                                           bus_dict=counter.psse_numbers_dict,
@@ -1655,6 +2125,25 @@ def veragrid_to_raw(grid: MultiCircuit,
                                  eqid=switched_shunt_eqid,
                                  version=version,
                                  ibus=psse_shunt.I,
+                                 t_idx=t_idx)
+        else:
+            pass
+
+    for svc in grid.svcs:
+        psse_svc = get_psse_svc_switched_shunt(svc=svc,
+                                               bus_dict=counter.psse_numbers_dict,
+                                               version=version,
+                                               t_idx=t_idx,
+                                               scn_idx=scn_idx)
+        psse_circuit.switched_shunts.append(psse_svc)
+        if node_breaker_requested and node_breaker_data is not None:
+            svc_eqid = psse_svc.ID if version >= 35 else "1"
+            append_psse_terminal(node_breaker_data=node_breaker_data,
+                                 bus=svc.bus,
+                                 type_code='S',
+                                 eqid=svc_eqid,
+                                 version=version,
+                                 ibus=psse_svc.I,
                                  t_idx=t_idx)
         else:
             pass
@@ -1833,12 +2322,37 @@ def veragrid_to_raw(grid: MultiCircuit,
             else:
                 pass
 
+    for name, rectifier, inverter, line in lcc_links:
+        psse_circuit.two_terminal_dc_lines.append(get_psse_two_terminal_lcc(
+            name, rectifier, inverter, line, counter.psse_numbers_dict, grid.Sbase, version))
+
     for upfc_device in grid.upfc_devices:
         psse_circuit.facts.append(get_psse_facts(upfc_device,
                                                  bus_dict=counter.psse_numbers_dict,
                                                  version=version,
                                                  t_idx=t_idx,
                                                  scn_idx=scn_idx))
+
+    for statcom in grid.statcoms:
+        psse_circuit.facts.append(get_psse_statcom_facts(statcom,
+                                                         bus_dict=counter.psse_numbers_dict,
+                                                         version=version,
+                                                         t_idx=t_idx,
+                                                         scn_idx=scn_idx))
+
+    for ipfc_device in grid.ipfc_devices:
+        psse_circuit.facts.append(get_psse_ipfc_facts(ipfc_device,
+                                                      bus_dict=counter.psse_numbers_dict,
+                                                      version=version,
+                                                      t_idx=t_idx,
+                                                      scn_idx=scn_idx))
+
+    for sssc_device in grid.sssc_devices:
+        psse_circuit.facts.append(get_psse_sssc_facts(sssc_device,
+                                                      bus_dict=counter.psse_numbers_dict,
+                                                      version=version,
+                                                      t_idx=t_idx,
+                                                      scn_idx=scn_idx))
 
     if node_breaker_requested and node_breaker_data is not None:
         psse_circuit.equipment_terminals.extend(node_breaker_data.equipment_terminals)

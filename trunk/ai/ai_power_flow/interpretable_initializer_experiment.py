@@ -164,7 +164,7 @@ def make_scenario(path: Path, scale: float, outage: int) -> NumericalCircuit:
     topology: csc_matrix = csc_matrix((np.ones(endpoints.size), (endpoints, reverse)), shape=(nc.nbus, nc.nbus))
     components: int = int(connected_components(topology, directed=False, return_labels=False))
     if (components != 1 or indices.vd.size != 1 or indices.p.size or indices.pqv.size
-            or nc.nhvdc or nc.nvsc or np.any(nc.bus_data.is_dc) or np.any(nc.passive_branch_data.dc[active])):
+            or nc.nhvdc or nc.nconv or np.any(nc.bus_data.is_dc) or np.any(nc.passive_branch_data.dc[active])):
         raise ValueError(f"Scenario outside connected classical AC scope: {path.name}, outage={outage}")
     else:
         pass

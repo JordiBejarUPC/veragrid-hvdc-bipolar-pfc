@@ -10,6 +10,7 @@ import numpy as np
 from VeraGridEngine.Devices.Parents.physical_device import PhysicalDevice
 from VeraGridEngine.Devices.Aggregation.area import Area
 from VeraGridEngine.Devices.Aggregation.zone import Zone
+from VeraGridEngine.Devices.Aggregation.bidding_zone import BiddingZone
 from VeraGridEngine.Devices.Aggregation.country import Country
 from VeraGridEngine.Devices.Aggregation.community import Community
 from VeraGridEngine.Devices.Aggregation.region import Region
@@ -23,6 +24,7 @@ class Substation(PhysicalDevice):
     __slots__ = (
         '_area',
         '_zone',
+        '_bidding_zone',
         '_country',
         '_community',
         '_region',
@@ -78,6 +80,13 @@ class Substation(PhysicalDevice):
             units="",
             tpe=DeviceType.ZoneDevice,
             definition="Substation area",
+            cat=[PrpCat.TP],
+        ),
+        GCProp(
+            prop_name="bidding_zone",
+            units="",
+            tpe=DeviceType.BiddingZoneDevice,
+            definition="Substation market bidding zone",
             cat=[PrpCat.TP],
         ),
         GCProp(
@@ -160,6 +169,7 @@ class Substation(PhysicalDevice):
                  longitude=0.0,
                  area: Union[Area, None] = None,
                  zone: Union[Zone, None] = None,
+                 bidding_zone: Union[BiddingZone, None] = None,
                  country: Union[Country, None] = None,
                  community: Union[Community, None] = None,
                  region: Union[Region, None] = None,
@@ -178,18 +188,20 @@ class Substation(PhysicalDevice):
         :param code:
         :param latitude:
         :param longitude:
-        :param area:
-        :param zone:
-        :param country:
-        :param community:
-        :param region:
-        :param municipality:
-        :param address:
-        :param irradiation:
-        :param temperature:
-        :param wind_speed:
-        :param terrain_roughness:
+        :param area: Area object
+        :param zone: Zone object
+        :param bidding_zone: BiddingZone object
+        :param country: Country object
+        :param community: Community object
+        :param region: Region object
+        :param municipality: Municipality object
+        :param address: Substation address
+        :param irradiation: Solar irradiation (W/m^2)
+        :param temperature: Temperature (deg C)
+        :param wind_speed: Wind speed (m/s)
+        :param terrain_roughness: Terrain roughness
         :param color: hexadecimal color string (i.e. #AA00FF)
+        :param build_status: Build status enum
         """
         PhysicalDevice.__init__(self,
                                 name=name,
@@ -200,6 +212,7 @@ class Substation(PhysicalDevice):
 
         self._area: Union[Area, None] = area
         self._zone: Union[Zone, None] = zone
+        self._bidding_zone: Union[BiddingZone, None] = bidding_zone
         self._country: Union[Country, None] = country
         self._community: Union[Community, None] = community
         self._region: Union[Region, None] = region
@@ -264,6 +277,28 @@ class Substation(PhysicalDevice):
 
         else:
             raise Exception(str(type(val)) + 'not supported to be set into a zone of type Union[Zone, None]')
+
+    @property
+    def bidding_zone(self) -> Union[BiddingZone, None]:
+        """
+        Get the substation bidding zone.
+
+        :return: BiddingZone or None
+        """
+        return self._bidding_zone
+
+    @bidding_zone.setter
+    def bidding_zone(self, val: Union[BiddingZone, None]) -> None:
+        """
+        Set the substation bidding zone.
+
+        :param val: BiddingZone or None
+        :return: None
+        """
+        if val is None or isinstance(val, BiddingZone):
+            self._bidding_zone = val
+        else:
+            raise TypeError(f"{type(val)} not supported to be set into bidding_zone")
 
     @property
     def country(self) -> Union[Country, None]:

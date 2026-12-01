@@ -101,7 +101,14 @@ class Assets:
         '_transformers2w',
         '_hvdc_lines',
         '_vsc_devices',
+        '_lcc_devices',
         '_upfc_devices',
+        '_tcsc_devices',
+        '_sssc_devices',
+        '_ipfc_devices',
+        '_statcoms',
+        '_svcs',
+        '_synchronous_compensators',
         '_switch_devices',
         '_transformers3w',
         '_transformers_nw',
@@ -141,6 +148,7 @@ class Assets:
         '_substations',
         '_areas',
         '_zones',
+        '_bidding_zones',
         '_countries',
         '_communities',
         '_regions',
@@ -159,7 +167,10 @@ class Assets:
         '_protection_group_members',
         '_investments',
         '_investments_groups',
+        '_technology_groups',
         '_technologies',
+        '_ancillary_services',
+        '_ancillary_service_offers',
         '_owners',
         '_modelling_authorities',
         '_fuels',
@@ -213,8 +224,15 @@ class Assets:
         self._hvdc_lines: List[dev.HvdcLine] = list()
 
         self._vsc_devices: List[dev.VSC] = list()
+        self._lcc_devices: List[dev.LCC] = list()
 
         self._upfc_devices: List[dev.UPFC] = list()
+        self._tcsc_devices: List[dev.TCSC] = list()
+        self._sssc_devices: List[dev.SSSC] = list()
+        self._ipfc_devices: List[dev.IPFC] = list()
+        self._statcoms: List[dev.STATCOM] = list()
+        self._svcs: List[dev.SVC] = list()
+        self._synchronous_compensators: List[dev.SynchronousCompensator] = list()
 
         self._switch_devices: List[dev.Switch] = list()
 
@@ -322,6 +340,9 @@ class Assets:
         # list of zones
         self._zones: List[dev.Zone] = list()  # [self.default_zone]
 
+        # list of bidding zones
+        self._bidding_zones: List[dev.BiddingZone] = list()
+
         # list of countries
         self._countries: List[dev.Country] = list()  # [self.default_country]
 
@@ -359,8 +380,15 @@ class Assets:
         # investments group
         self._investments_groups: List[dev.InvestmentsGroup] = list()
 
+        # technology groups
+        self._technology_groups: List[dev.TechnologyGroup] = list()
+
         # technologies
         self._technologies: List[dev.Technology] = list()
+
+        # ancillary services
+        self._ancillary_services: List[dev.AncillaryService] = list()
+        self._ancillary_service_offers: List[dev.AncillaryServiceOffer] = list()
 
         # owners
         self._owners: List[dev.Owner] = list()
@@ -429,8 +457,10 @@ class Assets:
                 dev.Municipality(),
                 dev.Area(),
                 dev.Zone(),
+                dev.BiddingZone(),
             ],
             "Associations": [
+                dev.TechnologyGroup(),
                 dev.Technology(),
                 dev.Fuel(),
                 dev.EmissionGas(),
@@ -462,7 +492,13 @@ class Assets:
                 dev.SeriesReactance(),
                 dev.HvdcLine(),
                 dev.VSC(),
+                dev.LCC(),
                 dev.UPFC(),
+                dev.TCSC(),
+                dev.SSSC(),
+                dev.IPFC(),
+                dev.STATCOM(),
+                dev.SVC(),
                 dev.Switch()
             ],
             "Fluid": [
@@ -499,7 +535,9 @@ class Assets:
             ],
             "Market": [
                 dev.MarketUnitsGroup(),
-                dev.MarketUnit()
+                dev.MarketUnit(),
+                dev.AncillaryService(),
+                dev.AncillaryServiceOffer(),
             ],
             "Dynamic": [
                 dev.ControlPc(),
@@ -1430,6 +1468,21 @@ class Assets:
             data[i] = b.active if t_idx is None else b.active_prof[t_idx, scn_idx]
         return data
 
+    def get_converter_actives(self, t_idx: int | None, scn_idx: int) -> IntVec:
+        """Return converter statuses in the order used by simulation results.
+
+        :param t_idx: Time-row index, or ``None`` for snapshots.
+        :param scn_idx: Stochastic scenario-column index.
+        :return: VSC statuses followed by LCC statuses.
+        """
+        data: IntVec = np.zeros(self.get_converter_number(), dtype=int)
+        i: int = 0
+        for devices in (self._vsc_devices, self.lcc_devices):
+            for device in devices:
+                data[i] = device.active if t_idx is None else device.active_prof[t_idx, scn_idx]
+                i += 1
+        return data
+
     def add_vsc(self, obj: dev.VSC):
         """
         Add a hvdc line object
@@ -1475,6 +1528,89 @@ class Assets:
         :return: idtag -> i
         """
         return {elm.idtag: i for i, elm in enumerate(self.vsc_devices)}
+
+    @property
+    def lcc_devices(self) -> List[dev.LCC]:
+        """Return line-commutated converter stations.
+
+        :return: LCC stations in circuit order.
+        """
+        return self._lcc_devices
+
+    @lcc_devices.setter
+    def lcc_devices(self, value: List[dev.LCC]) -> None:
+        """Replace line-commutated converter stations.
+
+        :param value: LCC stations in circuit order.
+        :return: None.
+        """
+        self._lcc_devices = value
+
+    def get_lcc(self) -> List[dev.LCC]:
+        """Return the circuit's LCC stations.
+
+        :return: LCC stations in circuit order.
+        """
+        return self._lcc_devices
+
+    def get_lcc_number(self) -> int:
+        """Count the circuit's LCC stations.
+
+        :return: Number of stations.
+        """
+        return len(self._lcc_devices)
+
+    def get_converter_number(self) -> int:
+        """Count VSC and LCC stations in their numerical ordering.
+
+        :return: Number of converter stations.
+        """
+        return len(self._vsc_devices) + len(self._lcc_devices)
+
+    def get_converter_names(self) -> StrVec:
+        """Return converter names in VSC-then-LCC numerical order.
+
+        :return: Array of station names.
+        """
+        names: List[str] = list()
+        for stations in (self._vsc_devices, self._lcc_devices):
+            for station in stations:
+                names.append(station.name)
+        return np.array(names, dtype=str)
+
+    def add_lcc(self, obj: dev.LCC) -> None:
+        """Add an LCC station and connect its profile and variable factories.
+
+        :param obj: Station to add.
+        :return: None.
+        """
+        if self.time_profile is not None:
+            obj.ensure_profiles_exist(self.time_profile)
+        else:
+            pass
+        self._lcc_devices.append(obj)
+        obj.set_var_factory(self._var_factory)
+
+    def delete_lcc_converter(self, obj: dev.LCC) -> None:
+        """Remove an LCC station and its circuit groupings.
+
+        :param obj: Station to remove.
+        :return: None.
+        """
+        if obj in self._lcc_devices:
+            self._lcc_devices.remove(obj)
+            self.delete_groupings_with_object(obj=obj)
+        else:
+            pass
+        events: List[ALL_DEV_TYPES] = list()
+        for event_list in (self._rms_events, self._emt_events):
+            for event in event_list:
+                if event.device_idtag == obj.idtag:
+                    events.append(event)
+                else:
+                    pass
+        for event in events:
+            self.delete_element(event)
 
     # ------------------------------------------------------------------------------------------------------------------
     # UPFC
@@ -1530,6 +1666,210 @@ class Assets:
 
         for elm in elms_to_del:
             self.delete_element(elm)
+
+    # ------------------------------------------------------------------------------------------------------------------
+    # TCSC, SSSC, IPFC, STATCOM
+    # ------------------------------------------------------------------------------------------------------------------
+
+    @property
+    def tcsc_devices(self) -> List[dev.TCSC]:
+        """Get list of TCSC devices."""
+        return self._tcsc_devices
+
+    @tcsc_devices.setter
+    def tcsc_devices(self, value: List[dev.TCSC]) -> None:
+        self._tcsc_devices = value
+
+    def get_tcsc(self) -> List[dev.TCSC]:
+        """Return list of TCSC devices."""
+        return self._tcsc_devices
+
+    def add_tcsc(self, obj: dev.TCSC) -> None:
+        """Add a TCSC device."""
+        if self.time_profile is not None:
+            obj.ensure_profiles_exist(self.time_profile)
+        obj.set_var_factory(self._var_factory)
+        self._tcsc_devices.append(obj)
+
+    def delete_tcsc(self, obj: dev.TCSC) -> None:
+        """Delete a TCSC device."""
+        try:
+            self._tcsc_devices.remove(obj)
+            self.delete_groupings_with_object(obj=obj)
+        except ValueError:
+            pass
+
+    @property
+    def sssc_devices(self) -> List[dev.SSSC]:
+        """Get list of SSSC devices."""
+        return self._sssc_devices
+
+    @sssc_devices.setter
+    def sssc_devices(self, value: List[dev.SSSC]) -> None:
+        self._sssc_devices = value
+
+    def get_sssc(self) -> List[dev.SSSC]:
+        """Return list of SSSC devices."""
+        return self._sssc_devices
+
+    def add_sssc(self, obj: dev.SSSC) -> None:
+        """Add an SSSC device."""
+        if self.time_profile is not None:
+            obj.ensure_profiles_exist(self.time_profile)
+        obj.set_var_factory(self._var_factory)
+        self._sssc_devices.append(obj)
+
+    def delete_sssc(self, obj: dev.SSSC) -> None:
+        """Delete an SSSC device."""
+        try:
+            self._sssc_devices.remove(obj)
+            self.delete_groupings_with_object(obj=obj)
+        except ValueError:
+            pass
+
+    @property
+    def ipfc_devices(self) -> List[dev.IPFC]:
+        """Get list of IPFC devices."""
+        return self._ipfc_devices
+
+    @ipfc_devices.setter
+    def ipfc_devices(self, value: List[dev.IPFC]) -> None:
+        self._ipfc_devices = value
+
+    def get_ipfc(self) -> List[dev.IPFC]:
+        """Return list of IPFC devices."""
+        return self._ipfc_devices
+
+    def add_ipfc(self, obj: dev.IPFC) -> None:
+        """Add an IPFC device."""
+        if self.time_profile is not None:
+            obj.ensure_profiles_exist(self.time_profile)
+        obj.set_var_factory(self._var_factory)
+        self._ipfc_devices.append(obj)
+
+    def delete_ipfc(self, obj: dev.IPFC) -> None:
+        """Delete an IPFC device."""
+        try:
+            self._ipfc_devices.remove(obj)
+            self.delete_groupings_with_object(obj=obj)
+        except ValueError:
+            pass
+
+    @property
+    def statcoms(self) -> List[dev.STATCOM]:
+        """Get list of STATCOM devices."""
+        return self._statcoms
+
+    @statcoms.setter
+    def statcoms(self, value: List[dev.STATCOM]) -> None:
+        self._statcoms = value
+
+    def get_statcoms(self) -> List[dev.STATCOM]:
+        """Return list of STATCOM devices."""
+        return self._statcoms
+
+    def add_statcom(self,
+                    bus: Union[None, dev.Bus] = None,
+                    api_obj: Union[None, dev.STATCOM] = None) -> dev.STATCOM:
+        """Add a STATCOM device."""
+        if api_obj is None:
+            api_obj = dev.STATCOM()
+        api_obj.bus = bus
+        if self.time_profile is not None:
+            api_obj.ensure_profiles_exist(self.time_profile)
+        if api_obj.name == "STATCOM" and bus is not None:
+            api_obj.name += "@" + bus.name
+        self._statcoms.append(api_obj)
+        api_obj.set_var_factory(self._var_factory)
+        return api_obj
+
+    def delete_statcom(self, obj: dev.STATCOM) -> None:
+        """Delete a STATCOM device."""
+        try:
+            self._statcoms.remove(obj)
+            self.delete_groupings_with_object(obj=obj)
+        except ValueError:
+            pass
+
+    @property
+    def svcs(self) -> List[dev.SVC]:
+        """Get list of SVC devices."""
+        return self._svcs
+
+    @svcs.setter
+    def svcs(self, value: List[dev.SVC]) -> None:
+        self._svcs = value
+
+    def get_svcs(self) -> List[dev.SVC]:
+        """Return list of SVC devices."""
+        return self._svcs
+
+    def add_svc(self,
+                bus: Union[None, dev.Bus] = None,
+                api_obj: Union[None, dev.SVC] = None) -> dev.SVC:
+        """Add an SVC device."""
+        if api_obj is None:
+            api_obj = dev.SVC()
+        api_obj.bus = bus
+        if self.time_profile is not None:
+            api_obj.ensure_profiles_exist(self.time_profile)
+        if api_obj.name == "SVC" and bus is not None:
+            api_obj.name += "@" + bus.name
+        self._svcs.append(api_obj)
+        api_obj.set_var_factory(self._var_factory)
+        return api_obj
+
+    def delete_svc(self, obj: dev.SVC) -> None:
+        """Delete an SVC device."""
+        try:
+            self._svcs.remove(obj)
+            self.delete_groupings_with_object(obj=obj)
+        except ValueError:
+            pass
+
+    @property
+    def synchronous_compensators(self) -> List[dev.SynchronousCompensator]:
+        """Get list of SynchronousCompensator devices."""
+        return self._synchronous_compensators
+
+    @synchronous_compensators.setter
+    def synchronous_compensators(self, value: List[dev.SynchronousCompensator]) -> None:
+        self._synchronous_compensators = value
+
+    def get_synchronous_compensators(self) -> List[dev.SynchronousCompensator]:
+        """Return list of SynchronousCompensator devices."""
+        return self._synchronous_compensators
+
+    def add_synchronous_compensator(
+        self,
+        bus: Union[None, dev.Bus] = None,
+        api_obj: Union[None, dev.SynchronousCompensator] = None,
+    ) -> dev.SynchronousCompensator:
+        """Add a SynchronousCompensator device."""
+        if api_obj is None:
+            api_obj = dev.SynchronousCompensator()
+        else:
+            pass
+        api_obj.bus = bus
+        if self.time_profile is not None:
+            api_obj.ensure_profiles_exist(self.time_profile)
+        else:
+            pass
+        if api_obj.name == "SyncComp" and bus is not None:
+            api_obj.name += "@" + bus.name
+        else:
+            pass
+        self._synchronous_compensators.append(api_obj)
+        api_obj.set_var_factory(self._var_factory)
+        return api_obj
+
+    def delete_synchronous_compensator(self, obj: dev.SynchronousCompensator) -> None:
+        """Delete a SynchronousCompensator device."""
+        try:
+            self._synchronous_compensators.remove(obj)
+            self.delete_groupings_with_object(obj=obj)
+        except ValueError:
+            pass
 
     # ------------------------------------------------------------------------------------------------------------------
     # Switches
@@ -2106,6 +2446,13 @@ class Assets:
                         self.delete_branch(branch_list[i])
                     else:
                         branch_list[i].bus_to = None
+                elif isinstance(branch_list[i], dev.LCC) and branch_list[i].bus_dc_n == obj:
+                    if delete_associated:
+                        self.delete_branch(branch_list[i])
+                    else:
+                        branch_list[i].bus_dc_n = None
+                else:
+                    pass
 
         # delete the associated injection devices
         for inj_list in self.get_injection_devices_lists():
@@ -2148,6 +2495,13 @@ class Assets:
                         branches_to_delete.append(branch_list[i])
                     else:
                         branch_list[i].bus_to = None
+                elif isinstance(branch_list[i], dev.LCC) and branch_list[i].bus_dc_n in buses_to_remove:
+                    if delete_associated:
+                        branches_to_delete.append(branch_list[i])
+                    else:
+                        branch_list[i].bus_dc_n = None
+                else:
+                    pass
 
         # Optimized branch removal by creating a set for faster lookups
         branches_to_delete_set = set(branches_to_delete)
@@ -4469,6 +4823,86 @@ class Assets:
             pass
 
     # ------------------------------------------------------------------------------------------------------------------
+    # Bidding Zones
+    # ------------------------------------------------------------------------------------------------------------------
+
+    @property
+    def bidding_zones(self) -> List[dev.BiddingZone]:
+        """
+        Get list of bidding zones.
+
+        :return: List[dev.BiddingZone]
+        """
+        return self._bidding_zones
+
+    @bidding_zones.setter
+    def bidding_zones(self, value: List[dev.BiddingZone]) -> None:
+        """
+        Set list of bidding zones.
+
+        :param value: List of BiddingZone objects
+        :return: None
+        """
+        self._bidding_zones = value
+
+    def get_bidding_zones(self) -> List[dev.BiddingZone]:
+        """
+        Get list of bidding zones.
+
+        :return: List[dev.BiddingZone]
+        """
+        return self._bidding_zones
+
+    def get_bidding_zone_names(self) -> StrVec:
+        """
+        Get array of bidding zone names.
+
+        :return: StrVec
+        """
+        return np.array([elm.name for elm in self._bidding_zones])
+
+    def get_bidding_zone_number(self) -> int:
+        """
+        Get number of bidding zones.
+
+        :return: int
+        """
+        return len(self._bidding_zones)
+
+    def add_bidding_zone(self, obj: dev.BiddingZone) -> None:
+        """
+        Add a bidding zone.
+
+        :param obj: BiddingZone object
+        :return: None
+        """
+        self._bidding_zones.append(obj)
+
+    def delete_bidding_zone(self, obj: dev.BiddingZone) -> None:
+        """
+        Delete a bidding zone and clear any bus/substation pointers to it.
+
+        :param obj: BiddingZone object
+        :return: None
+        """
+        for elm in self._buses:
+            if elm.bidding_zone == obj:
+                elm.bidding_zone = None
+            else:
+                pass
+
+        for elm in self._substations:
+            if elm.bidding_zone == obj:
+                elm.bidding_zone = None
+            else:
+                pass
+
+        if obj in self._bidding_zones:
+            self._bidding_zones.remove(obj)
+        else:
+            pass
+
+    # ------------------------------------------------------------------------------------------------------------------
     # Countries
     # ------------------------------------------------------------------------------------------------------------------
 
@@ -5984,6 +6418,91 @@ class Assets:
         return False
 
     # ------------------------------------------------------------------------------------------------------------------
+    # Technology Group
+    # ------------------------------------------------------------------------------------------------------------------
+
+    @property
+    def technology_groups(self) -> List[dev.TechnologyGroup]:
+        """
+        Get list of technology groups.
+
+        :return: List[dev.TechnologyGroup]
+        """
+        return self._technology_groups
+
+    @technology_groups.setter
+    def technology_groups(self, value: List[dev.TechnologyGroup]) -> None:
+        """
+        Set list of technology groups.
+
+        :param value: List of TechnologyGroup objects
+        :return: None
+        """
+        self._technology_groups = value
+
+    def get_technology_groups(self) -> List[dev.TechnologyGroup]:
+        """
+        Get list of technology groups.
+
+        :return: List[dev.TechnologyGroup]
+        """
+        return self._technology_groups
+
+    def get_technology_group_names(self) -> StrVec:
+        """
+        Get array of technology group names.
+
+        :return: StrVec
+        """
+        return np.array([elm.name for elm in self._technology_groups])
+
+    def get_technology_groups_number(self) -> int:
+        """
+        Get number of technology groups.
+
+        :return: int
+        """
+        return len(self._technology_groups)
+
+    def add_technology_group(self, obj: dev.TechnologyGroup) -> None:
+        """
+        Add a technology group.
+
+        :param obj: TechnologyGroup object
+        :return: None
+        """
+        self._technology_groups.append(obj)
+
+    def delete_technology_group(self, obj: dev.TechnologyGroup) -> None:
+        """
+        Delete a technology group and clear any Technology.group pointers to it.
+
+        :param obj: TechnologyGroup object
+        :return: None
+        """
+        for elm in self._technologies:
+            if elm.group == obj:
+                elm.group = None
+            else:
+                pass
+
+        if obj in self._technology_groups:
+            self._technology_groups.remove(obj)
+        else:
+            pass
+
+    def get_technology_group_indexing_dict(self) -> Dict[str, int]:
+        """
+        Get a dictionary that relates technology group idtags with their index.
+
+        :return: Dict[str, int]
+        """
+        index_dict: Dict[str, int] = dict()
+        for k, elm in enumerate(self._technology_groups):
+            index_dict[elm.idtag] = k
+        return index_dict
+
+    # ------------------------------------------------------------------------------------------------------------------
     # Technology
     # ------------------------------------------------------------------------------------------------------------------
 
@@ -6043,6 +6562,158 @@ class Assets:
         :return:
         """
         return np.array([elm.name for elm in self._technologies])
+
+    # ------------------------------------------------------------------------------------------------------------------
+    # Ancillary Services
+    # ------------------------------------------------------------------------------------------------------------------
+
+    @property
+    def ancillary_services(self) -> List[dev.AncillaryService]:
+        """
+        Get list of ancillary services.
+
+        :return: List[dev.AncillaryService]
+        """
+        return self._ancillary_services
+
+    @ancillary_services.setter
+    def ancillary_services(self, value: List[dev.AncillaryService]) -> None:
+        """
+        Set list of ancillary services.
+
+        :param value: List of AncillaryService objects
+        :return: None
+        """
+        self._ancillary_services = value
+
+    def get_ancillary_services(self) -> List[dev.AncillaryService]:
+        """
+        Get list of ancillary services.
+
+        :return: List[dev.AncillaryService]
+        """
+        return self._ancillary_services
+
+    def get_ancillary_service_names(self) -> StrVec:
+        """
+        Get array of ancillary service names.
+
+        :return: StrVec
+        """
+        return np.array([elm.name for elm in self._ancillary_services])
+
+    def get_ancillary_service_number(self) -> int:
+        """
+        Get number of ancillary services.
+
+        :return: int
+        """
+        return len(self._ancillary_services)
+
+    def add_ancillary_service(self, obj: dev.AncillaryService) -> None:
+        """
+        Add an ancillary service.
+
+        :param obj: AncillaryService object
+        :return: None
+        """
+        self._ancillary_services.append(obj)
+
+    def delete_ancillary_service(self, obj: dev.AncillaryService) -> None:
+        """
+        Delete an ancillary service and clear any injection associations to it.
+
+        :param obj: AncillaryService object
+        :return: None
+        """
+        for elm_list in self.get_injection_devices_lists():
+            for elm in elm_list:
+                to_del = list()
+                for assoc in elm.ancillary_services:
+                    if assoc.api_object == obj:
+                        to_del.append(assoc)
+                    else:
+                        pass
+                for assoc in to_del:
+                    elm.ancillary_services.remove(assoc)
+
+        self._ancillary_service_offers = [
+            offer for offer in self._ancillary_service_offers
+            if offer.ancillary_service is not obj
+        ]
+
+        if obj in self._ancillary_services:
+            self._ancillary_services.remove(obj)
+        else:
+            pass
+
+    # ------------------------------------------------------------------------------------------------------------------
+    # Ancillary service offers
+    # ------------------------------------------------------------------------------------------------------------------
+
+    @property
+    def ancillary_service_offers(self) -> List[dev.AncillaryServiceOffer]:
+        """
+        Get list of ancillary service offers.
+
+        :return: List[dev.AncillaryServiceOffer]
+        """
+        return self._ancillary_service_offers
+
+    @ancillary_service_offers.setter
+    def ancillary_service_offers(self, value: List[dev.AncillaryServiceOffer]) -> None:
+        """
+        Set list of ancillary service offers.
+
+        :param value: List of AncillaryServiceOffer objects
+        :return: None
+        """
+        self._ancillary_service_offers = value
+
+    def get_ancillary_service_offers(self) -> List[dev.AncillaryServiceOffer]:
+        """
+        Get list of ancillary service offers.
+
+        :return: List[dev.AncillaryServiceOffer]
+        """
+        return self._ancillary_service_offers
+
+    def get_ancillary_service_offer_names(self) -> StrVec:
+        """
+        Get array of ancillary service offer names.
+
+        :return: StrVec
+        """
+        return np.array([elm.name for elm in self._ancillary_service_offers])
+
+    def get_ancillary_service_offer_number(self) -> int:
+        """
+        Get number of ancillary service offers.
+
+        :return: int
+        """
+        return len(self._ancillary_service_offers)
+
+    def add_ancillary_service_offer(self, obj: dev.AncillaryServiceOffer) -> None:
+        """
+        Add an ancillary service offer.
+
+        :param obj: AncillaryServiceOffer object
+        :return: None
+        """
+        self._ancillary_service_offers.append(obj)
+
+    def delete_ancillary_service_offer(self, obj: dev.AncillaryServiceOffer) -> None:
+        """
+        Delete an ancillary service offer.
+
+        :param obj: AncillaryServiceOffer object
+        :return: None
+        """
+        if obj in self._ancillary_service_offers:
+            self._ancillary_service_offers.remove(obj)
+        else:
+            pass
 
     # ------------------------------------------------------------------------------------------------------------------
     # Owners
@@ -7789,7 +8460,7 @@ class Assets:
     # ------------------------------------------------------------------------------------------------------------------
     # Branch
     # ------------------------------------------------------------------------------------------------------------------
-    def add_branch(self, obj: Union[BRANCH_TYPES, dev.Branch]) -> None:
+    def add_branch(self, obj: BRANCH_TYPES) -> None:
         """
         Add any branch object (it's type will be inferred here)
         :param obj: any class inheriting from ParentBranch
@@ -7810,8 +8481,20 @@ class Assets:
         elif obj.device_type == DeviceType.VscDevice:
             self.add_vsc(obj)
 
+        elif obj.device_type == DeviceType.LccDevice:
+            self.add_lcc(obj)
+
         elif obj.device_type == DeviceType.UpfcDevice:
             self.add_upfc(obj)
+
+        elif obj.device_type == DeviceType.TcscDevice:
+            self.add_tcsc(obj)
+
+        elif obj.device_type == DeviceType.SsscDevice:
+            self.add_sssc(obj)
+
+        elif obj.device_type == DeviceType.IpfcDevice:
+            self.add_ipfc(obj)
 
         elif obj.device_type == DeviceType.WindingDevice:
             self.add_winding(obj)
@@ -7819,12 +8502,6 @@ class Assets:
         elif obj.device_type == DeviceType.SwitchDevice:
             self.add_switch(obj)
 
-        elif obj.device_type == DeviceType.BranchDevice:
-
-            if obj.should_this_be_a_transformer():
-                self.add_transformer2w(obj.get_equivalent_transformer(index=self.time_profile))
-            else:
-                self.add_line(obj.get_equivalent_line())
         else:
             raise Exception(f'Unrecognized branch type {obj.device_type.value}')
 
@@ -7863,11 +8540,15 @@ class Assets:
             self._transformers2w,
             self._windings,
             self._upfc_devices,
+            self._tcsc_devices,
+            self._sssc_devices,
+            self._ipfc_devices,
             self._series_reactances,
         ]
 
         if add_vsc:
             lst.append(self._vsc_devices)
+            lst.append(self._lcc_devices)
 
         if add_hvdc:
             lst.append(self._hvdc_lines)
@@ -8124,6 +8805,8 @@ class Assets:
                 DeviceType.StaticGeneratorDevice,
                 DeviceType.ShuntDevice,
                 DeviceType.ControllableShuntDevice,
+                DeviceType.StatcomDevice,
+                DeviceType.SynchronousCompensatorDevice,
                 DeviceType.CurrentInjectionDevice]
 
     def get_injection_devices_lists(self) -> List[List[INJECTION_DEVICE_TYPES]]:
@@ -8138,6 +8821,9 @@ class Assets:
                 self.get_static_generators(),
                 self.get_shunts(),
                 self.get_controllable_shunts(),
+                self.get_statcoms(),
+                self.get_svcs(),
+                self.get_synchronous_compensators(),
                 self.get_current_injections()]
 
     def get_injection_devices(self) -> List[INJECTION_DEVICE_TYPES]:
@@ -8236,7 +8922,10 @@ class Assets:
         :return: List of Lists of Shunt devices
         """
         return [self.shunts,
-                self.controllable_shunts]
+                self.controllable_shunts,
+                self.statcoms,
+                self.svcs,
+                self.synchronous_compensators]
 
     def get_shunt_like_devices(self) -> List[INJECTION_DEVICE_TYPES]:
         """
@@ -8426,6 +9115,15 @@ class Assets:
         elif device_type == DeviceType.ControllableShuntDevice:
             return self._controllable_shunts
 
+        elif device_type == DeviceType.StatcomDevice:
+            return self._statcoms
+
+        elif device_type == DeviceType.SvcDevice:
+            return self._svcs
+
+        elif device_type == DeviceType.SynchronousCompensatorDevice:
+            return self._synchronous_compensators
+
         elif device_type == DeviceType.LineDevice:
             return self._lines
 
@@ -8458,8 +9156,20 @@ class Assets:
         elif device_type == DeviceType.UpfcDevice:
             return self._upfc_devices
 
+        elif device_type == DeviceType.TcscDevice:
+            return self._tcsc_devices
+
+        elif device_type == DeviceType.SsscDevice:
+            return self._sssc_devices
+
+        elif device_type == DeviceType.IpfcDevice:
+            return self._ipfc_devices
+
         elif device_type == DeviceType.VscDevice:
             return self._vsc_devices
+
+        elif device_type == DeviceType.LccDevice:
+            return self._lcc_devices
 
         elif device_type == DeviceType.BranchGroupDevice:
             return self._branch_groups
@@ -8512,6 +9222,9 @@ class Assets:
         elif device_type == DeviceType.ZoneDevice:
             return self._zones
 
+        elif device_type == DeviceType.BiddingZoneDevice:
+            return self._bidding_zones
+
         elif device_type == DeviceType.CountryDevice:
             return self._countries
 
@@ -8539,8 +9252,16 @@ class Assets:
         elif device_type == DeviceType.ShortCircuitEvent:
             return self._short_circuit_events
 
+        elif device_type == DeviceType.TechnologyGroup:
+            return self._technology_groups
+
         elif device_type == DeviceType.Technology:
             return self._technologies
+
+        elif device_type == DeviceType.AncillaryServiceDevice:
+            return self._ancillary_services
+        elif device_type == DeviceType.AncillaryServiceOfferDevice:
+            return self._ancillary_service_offers
 
         elif device_type == DeviceType.Owner:
             return self._owners
@@ -8735,6 +9456,21 @@ class Assets:
                 d.set_var_factory(self._var_factory)
             self._controllable_shunts = devices
 
+        elif device_type == DeviceType.StatcomDevice:
+            for d in devices:
+                d.set_var_factory(self._var_factory)
+            self._statcoms = devices
+
+        elif device_type == DeviceType.SvcDevice:
+            for d in devices:
+                d.set_var_factory(self._var_factory)
+            self._svcs = devices
+
+        elif device_type == DeviceType.SynchronousCompensatorDevice:
+            for d in devices:
+                d.set_var_factory(self._var_factory)
+            self._synchronous_compensators = devices
+
         elif device_type == DeviceType.LineDevice:
             for d in devices:
                 # this is done to detect those lines that should be transformers
@@ -8779,12 +9515,32 @@ class Assets:
                 d.set_var_factory(self._var_factory)
             self._upfc_devices = devices
 
+        elif device_type == DeviceType.TcscDevice:
+            for d in devices:
+                d.set_var_factory(self._var_factory)
+            self._tcsc_devices = devices
+
+        elif device_type == DeviceType.SsscDevice:
+            for d in devices:
+                d.set_var_factory(self._var_factory)
+            self._sssc_devices = devices
+
+        elif device_type == DeviceType.IpfcDevice:
+            for d in devices:
+                d.set_var_factory(self._var_factory)
+            self._ipfc_devices = devices
+
         elif device_type == DeviceType.VscDevice:
             # for elm in devices:  # TODO SANPEN: Why not?
             #     elm.correct_buses_connection()
             for d in devices:
                 d.set_var_factory(self._var_factory)
             self._vsc_devices = devices
+
+        elif device_type == DeviceType.LccDevice:
+            for device in devices:
+                device.set_var_factory(self._var_factory)
+            self._lcc_devices = devices
 
         elif device_type == DeviceType.BranchGroupDevice:
             self._branch_groups = devices
@@ -8853,6 +9609,9 @@ class Assets:
         elif device_type == DeviceType.ZoneDevice:
             self._zones = devices
 
+        elif device_type == DeviceType.BiddingZoneDevice:
+            self._bidding_zones = devices
+
         elif device_type == DeviceType.CountryDevice:
             self._countries = devices
 
@@ -8901,8 +9660,16 @@ class Assets:
         elif device_type == DeviceType.ProtectionGroupMemberDevice:
             self._protection_group_members = devices
 
+        elif device_type == DeviceType.TechnologyGroup:
+            self._technology_groups = devices
+
         elif device_type == DeviceType.Technology:
             self._technologies = devices
+
+        elif device_type == DeviceType.AncillaryServiceDevice:
+            self._ancillary_services = devices
+        elif device_type == DeviceType.AncillaryServiceOfferDevice:
+            self._ancillary_service_offers = devices
 
         elif device_type == DeviceType.Owner:
             self._owners = devices
@@ -9062,6 +9829,15 @@ class Assets:
         elif obj.device_type == DeviceType.ControllableShuntDevice:
             self.add_controllable_shunt(api_obj=obj, bus=obj.bus)
 
+        elif obj.device_type == DeviceType.StatcomDevice:
+            self.add_statcom(api_obj=obj, bus=obj.bus)
+
+        elif obj.device_type == DeviceType.SvcDevice:
+            self.add_svc(api_obj=obj, bus=obj.bus)
+
+        elif obj.device_type == DeviceType.SynchronousCompensatorDevice:
+            self.add_synchronous_compensator(api_obj=obj, bus=obj.bus)
+
         elif obj.device_type == DeviceType.LineDevice:
             self.add_line(obj=obj)
 
@@ -9086,8 +9862,20 @@ class Assets:
         elif obj.device_type == DeviceType.UpfcDevice:
             self.add_upfc(obj=obj)
 
+        elif obj.device_type == DeviceType.TcscDevice:
+            self.add_tcsc(obj=obj)
+
+        elif obj.device_type == DeviceType.SsscDevice:
+            self.add_sssc(obj=obj)
+
+        elif obj.device_type == DeviceType.IpfcDevice:
+            self.add_ipfc(obj=obj)
+
         elif obj.device_type == DeviceType.VscDevice:
             self.add_vsc(obj=obj)
+
+        elif obj.device_type == DeviceType.LccDevice:
+            self.add_lcc(obj=obj)
 
         elif obj.device_type == DeviceType.BusDevice:
             self.add_bus(obj=obj)
@@ -9137,6 +9925,9 @@ class Assets:
         elif obj.device_type == DeviceType.ZoneDevice:
             self.add_zone(obj=obj)
 
+        elif obj.device_type == DeviceType.BiddingZoneDevice:
+            self.add_bidding_zone(obj=obj)
+
         elif obj.device_type == DeviceType.CountryDevice:
             self.add_country(obj=obj)
 
@@ -9161,8 +9952,16 @@ class Assets:
         elif obj.device_type == DeviceType.RemedialActionGroupDevice:
             self.add_remedial_action_group(obj=obj)
 
+        elif obj.device_type == DeviceType.TechnologyGroup:
+            self.add_technology_group(obj=obj)
+
         elif obj.device_type == DeviceType.Technology:
             self.add_technology(obj=obj)
+
+        elif obj.device_type == DeviceType.AncillaryServiceDevice:
+            self.add_ancillary_service(obj=obj)
+        elif obj.device_type == DeviceType.AncillaryServiceOfferDevice:
+            self.add_ancillary_service_offer(obj=obj)
 
         elif obj.device_type == DeviceType.Owner:
             self.add_owner(obj=obj)
@@ -9339,6 +10138,12 @@ class Assets:
         elif obj.device_type == DeviceType.ControllableShuntDevice:
             self.delete_controllable_shunt(obj)
 
+        elif obj.device_type == DeviceType.StatcomDevice:
+            self.delete_statcom(obj)
+
+        elif obj.device_type == DeviceType.SynchronousCompensatorDevice:
+            self.delete_synchronous_compensator(obj)
+
         elif obj.device_type == DeviceType.LineDevice:
             self.delete_line(obj)
 
@@ -9366,8 +10171,20 @@ class Assets:
         elif obj.device_type == DeviceType.UpfcDevice:
             self.delete_upfc_converter(obj)
 
+        elif obj.device_type == DeviceType.TcscDevice:
+            self.delete_tcsc(obj)
+
+        elif obj.device_type == DeviceType.SsscDevice:
+            self.delete_sssc(obj)
+
+        elif obj.device_type == DeviceType.IpfcDevice:
+            self.delete_ipfc(obj)
+
         elif obj.device_type == DeviceType.VscDevice:
             self.delete_vsc_converter(obj)
+
+        elif obj.device_type == DeviceType.LccDevice:
+            self.delete_lcc_converter(obj)
 
         elif obj.device_type == DeviceType.BusDevice:
             self.delete_bus(obj, delete_associated=True)
@@ -9422,6 +10239,9 @@ class Assets:
         elif obj.device_type == DeviceType.ZoneDevice:
             self.delete_zone(obj)
 
+        elif obj.device_type == DeviceType.BiddingZoneDevice:
+            self.delete_bidding_zone(obj)
+
         elif obj.device_type == DeviceType.CountryDevice:
             self.delete_country(obj)
 
@@ -9446,8 +10266,16 @@ class Assets:
         elif obj.device_type == DeviceType.RemedialActionGroupDevice:
             self.delete_remedial_action_group(obj)
 
+        elif obj.device_type == DeviceType.TechnologyGroup:
+            self.delete_technology_group(obj)
+
         elif obj.device_type == DeviceType.Technology:
             self.delete_technology(obj)
+
+        elif obj.device_type == DeviceType.AncillaryServiceDevice:
+            self.delete_ancillary_service(obj)
+        elif obj.device_type == DeviceType.AncillaryServiceOfferDevice:
+            self.delete_ancillary_service_offer(obj)
 
         elif obj.device_type == DeviceType.Owner:
             self.delete_owner(obj)
@@ -9784,6 +10612,7 @@ class Assets:
             dictionary_of_lists = {
                 DeviceType.AreaDevice: self.areas,
                 DeviceType.ZoneDevice: self.zones,
+                DeviceType.BiddingZoneDevice: self.bidding_zones,
                 DeviceType.SubstationDevice: self.substations,
                 DeviceType.VoltageLevelDevice: self.voltage_levels,
                 DeviceType.BusBarDevice: self.bus_bars,
@@ -9809,6 +10638,42 @@ class Assets:
 
         elif elm_type == DeviceType.StaticGeneratorDevice:
             elm = dev.StaticGenerator()
+            dictionary_of_lists = {
+                DeviceType.Technology: self.technologies,
+                DeviceType.Owner: self.owners,
+                DeviceType.ModellingAuthority: self.modelling_authorities,
+                DeviceType.FacilityDevice: self.facilities,
+                DeviceType.BusDevice: self.buses,
+                DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(elm_type),
+                DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
+            }
+
+        elif elm_type == DeviceType.StatcomDevice:
+            elm = dev.STATCOM()
+            dictionary_of_lists = {
+                DeviceType.Technology: self.technologies,
+                DeviceType.Owner: self.owners,
+                DeviceType.ModellingAuthority: self.modelling_authorities,
+                DeviceType.FacilityDevice: self.facilities,
+                DeviceType.BusDevice: self.buses,
+                DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(elm_type),
+                DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
+            }
+
+        elif elm_type == DeviceType.SvcDevice:
+            elm = dev.SVC()
+            dictionary_of_lists = {
+                DeviceType.Technology: self.technologies,
+                DeviceType.Owner: self.owners,
+                DeviceType.ModellingAuthority: self.modelling_authorities,
+                DeviceType.FacilityDevice: self.facilities,
+                DeviceType.BusDevice: self.buses,
+                DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(elm_type),
+                DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
+            }
+
+        elif elm_type == DeviceType.SynchronousCompensatorDevice:
+            elm = dev.SynchronousCompensator()
             dictionary_of_lists = {
                 DeviceType.Technology: self.technologies,
                 DeviceType.Owner: self.owners,
@@ -9847,6 +10712,8 @@ class Assets:
             elm = dev.Generator()
             dictionary_of_lists = {
                 DeviceType.Technology: self.technologies,
+                DeviceType.AncillaryServiceDevice: self.ancillary_services,
+                DeviceType.AncillaryServiceOfferDevice: self.ancillary_service_offers,
                 DeviceType.Owner: self.owners,
                 DeviceType.FuelDevice: self.fuels,
                 DeviceType.EmissionGasDevice: self.emission_gases,
@@ -9862,6 +10729,8 @@ class Assets:
             elm = dev.Battery()
             dictionary_of_lists = {
                 DeviceType.Technology: self.technologies,
+                DeviceType.AncillaryServiceDevice: self.ancillary_services,
+                DeviceType.AncillaryServiceOfferDevice: self.ancillary_service_offers,
                 DeviceType.Owner: self.owners,
                 DeviceType.ModellingAuthority: self.modelling_authorities,
                 DeviceType.MarketUnitDevice: self.market_units,
@@ -9977,8 +10846,11 @@ class Assets:
                 DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
             }
 
-        elif elm_type == DeviceType.VscDevice:
-            elm = dev.VSC()
+        elif elm_type in (DeviceType.VscDevice, DeviceType.LccDevice):
+            if elm_type == DeviceType.VscDevice:
+                elm = dev.VSC()
+            else:
+                elm = dev.LCC()
             bus_or_branch_devices: List[ALL_DEV_TYPES] = list()
             for bus in self.buses:
                 bus_or_branch_devices.append(bus)
@@ -10002,6 +10874,40 @@ class Assets:
                 DeviceType.BranchGroupDevice: self.branch_groups,
                 DeviceType.ModellingAuthority: self.modelling_authorities,
                 DeviceType.BusDevice: self.buses,
+                DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(elm_type),
+                DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
+            }
+
+        elif elm_type == DeviceType.TcscDevice:
+            elm = dev.TCSC()
+            dictionary_of_lists = {
+                DeviceType.Owner: self.owners,
+                DeviceType.BranchGroupDevice: self.branch_groups,
+                DeviceType.ModellingAuthority: self.modelling_authorities,
+                DeviceType.BusDevice: self.buses,
+                DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(elm_type),
+                DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
+            }
+
+        elif elm_type == DeviceType.SsscDevice:
+            elm = dev.SSSC()
+            dictionary_of_lists = {
+                DeviceType.Owner: self.owners,
+                DeviceType.BranchGroupDevice: self.branch_groups,
+                DeviceType.ModellingAuthority: self.modelling_authorities,
+                DeviceType.BusDevice: self.buses,
+                DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(elm_type),
+                DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
+            }
+
+        elif elm_type == DeviceType.IpfcDevice:
+            elm = dev.IPFC()
+            dictionary_of_lists = {
+                DeviceType.Owner: self.owners,
+                DeviceType.BranchGroupDevice: self.branch_groups,
+                DeviceType.ModellingAuthority: self.modelling_authorities,
+                DeviceType.BusDevice: self.buses,
+                DeviceType.IpfcDevice: self.ipfc_devices,
                 DeviceType.RmsModelTemplateDevice: self.get_rms_models_by_device_type(elm_type),
                 DeviceType.EmtModelTemplateDevice: self.get_emt_models_by_device_type(elm_type),
             }
@@ -10048,6 +10954,7 @@ class Assets:
                 DeviceType.MunicipalityDevice: self.get_municipalities(),
                 DeviceType.AreaDevice: self.get_areas(),
                 DeviceType.ZoneDevice: self.get_zones(),
+                DeviceType.BiddingZoneDevice: self.get_bidding_zones(),
             }
 
         elif elm_type == DeviceType.BusBarDevice:
@@ -10072,6 +10979,9 @@ class Assets:
         elif elm_type == DeviceType.ZoneDevice:
             elm = dev.Zone()
             dictionary_of_lists = {DeviceType.AreaDevice: self.get_areas(), }
+
+        elif elm_type == DeviceType.BiddingZoneDevice:
+            elm = dev.BiddingZone()
 
         elif elm_type == DeviceType.CountryDevice:
             elm = dev.Country()
@@ -10147,8 +11057,23 @@ class Assets:
         elif elm_type == DeviceType.BranchGroupDevice:
             elm = dev.BranchGroup()
 
+        elif elm_type == DeviceType.TechnologyGroup:
+            elm = dev.TechnologyGroup()
+
         elif elm_type == DeviceType.Technology:
             elm = dev.Technology()
+            dictionary_of_lists = {
+                DeviceType.TechnologyGroup: self.technology_groups,
+            }
+
+        elif elm_type == DeviceType.AncillaryServiceDevice:
+            elm = dev.AncillaryService()
+        elif elm_type == DeviceType.AncillaryServiceOfferDevice:
+            elm = dev.AncillaryServiceOffer()
+            dictionary_of_lists = {
+                DeviceType.AreaDevice: self.areas,
+                DeviceType.BiddingZoneDevice: self.bidding_zones,
+            }
 
         elif elm_type == DeviceType.Owner:
             elm = dev.Owner()
@@ -10417,7 +11342,11 @@ class Assets:
                     DeviceType.WindingDevice,
                     DeviceType.HVDCLineDevice,
                     DeviceType.VscDevice,
+                    DeviceType.LccDevice,
                     DeviceType.UpfcDevice,
+                    DeviceType.TcscDevice,
+                    DeviceType.SsscDevice,
+                    DeviceType.IpfcDevice,
                     DeviceType.SeriesReactanceDevice,
                     DeviceType.SwitchDevice,
                 ]

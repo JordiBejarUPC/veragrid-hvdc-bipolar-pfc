@@ -8,6 +8,7 @@ import faulthandler
 import multiprocessing
 import xml.etree.ElementTree as ET
 import numpy as np
+from VeraGridEngine.Devices.Diagrams.palettes import Colormaps
 
 from PySide6 import QtCore
 from PySide6 import QtGui
@@ -18,7 +19,7 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics import LineGra
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Fluid.fluid_node_graphics import FluidNodeGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Substation.bus_graphics import BusGraphicItem
-from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget
+from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget, generate_grid_diagram
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_auto_layout import calculate_schematic_layout
 from VeraGrid.Gui.Diagrams.SchematicWidget.grouping_dialog import GroupingDistanceDialog
 from VeraGrid.Gui.Diagrams.SchematicWidget.virtual_node_graphics import VirtualNodeGraphic
@@ -30,6 +31,7 @@ from VeraGridEngine.Devices.Branches.switch import Switch
 from VeraGridEngine.Devices.Branches.transformer3w import Transformer3W
 from VeraGridEngine.Devices.Branches.transformerNw import TransformerNW
 from VeraGridEngine.Devices.Branches.vsc import VSC
+from VeraGridEngine.Devices.Branches.lcc import LCC
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformer3w_graphics import Transformer3WGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformerNw_graphics import TransformerNWGraphicItem
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.vsc_graphics_3term import VscGraphicItem3Term
@@ -47,12 +49,14 @@ from VeraGridEngine.Devices.Diagrams.graphic_location import GraphicLocation
 from VeraGridEngine.Devices.Diagrams.schematic_diagram import SchematicDiagram
 from VeraGridEngine.IO.file_open import FileOpen
 from VeraGridEngine.IO.file_save import FileSave
+from VeraGridEngine.Simulations.PowerFlow.power_flow_ts_driver import PowerFlowTimeSeriesDriver
 from VeraGridEngine.enumerations import SchematicAutoRouteStyle, DeviceType
 from VeraGrid.Gui.DeviceEditors.RelayDeviceEditor.relay_device_editor import RelayDeviceEditor
 from VeraGrid.Gui.DeviceEditors.FuseDeviceEditor.fuse_device_editor import FuseDeviceEditor
+from VeraGrid.Gui.DeviceEditors.TemplateDeviceEditor.template_device_editor import TemplateDeviceEditor
 from VeraGrid.Gui.Main.VeraGridMain import VeraGridMainGUI
 from VeraGrid.Gui.Main.SubClasses.Model.diagrams import DiagramsMain
-from VeraGrid.Gui.general_dialogues import DeleteDialogue, InputNumberDialogue
+from VeraGrid.Gui.general_dialogues import DeleteDialogue, InputNumberDialogue, NewConnectedDeviceDialogue
 from VeraGridEngine.Devices.Aggregation.area import Area
 from VeraGridEngine.Devices.Aggregation.zone import Zone
 from VeraGridEngine.Devices.Substation.substation import Substation
@@ -245,6 +249,229 @@ def test_grouped_overview_expands_three_terminal_converter(qt_app: QtWidgets.QAp
     assert graphic.conn_line_ac is not None
     assert graphic.conn_line_dc_p is not None
     assert graphic.conn_line_dc_n is not None
+    widget.close()
+
+
+def test_lcc_schematic_round_trip(qt_app: QtWidgets.QApplication, tmp_path: Path) -> None:
+    """Draw an LCC with three terminals and reopen its native schematic.
+
+    :param qt_app: Qt application for graphics.
+    :param tmp_path: Temporary project directory.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    positive: Bus = grid.add_bus(Bus(name="positive", is_dc=True))
+    negative: Bus = grid.add_bus(Bus(name="negative", is_dc=True))
+    ac: Bus = grid.add_bus(Bus(name="AC"))
+    converter: LCC = LCC(bus_from=positive, bus_to=ac, bus_dc_n=negative)
+    grid.add_lcc(converter)
+    generated: SchematicDiagram = generate_grid_diagram(grid)
+    assert generated.query_point(converter) is not None
+    diagram: SchematicDiagram = SchematicDiagram(name="LCC")
+    for index, bus in enumerate((positive, negative, ac)):
+        diagram.update_graphic_location(api_object=bus, x=index * 300, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=converter, x=300, y=300, w=80, h=80)
+    grid.add_diagram(diagram)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    qt_app.processEvents()
+    graphic: VscGraphicItem3Term = widget.graphics_manager.query(converter)
+    assert isinstance(graphic, VscGraphicItem3Term)
+    assert graphic.conn_line_ac is not None and graphic.conn_line_dc_p is not None and graphic.conn_line_dc_n is not None
+    output: Path = tmp_path / "lcc-schematic.veragrid"
+    assert not FileSave(circuit=grid, file_name=str(output)).save().has_errors()
+    loaded: MultiCircuit = FileOpen(str(output)).open()
+    reopened: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(loaded), diagram=loaded.diagrams[0])
+    qt_app.processEvents()
+    loaded_graphic = reopened.graphics_manager.query(loaded.lcc_devices[0])
+    assert isinstance(loaded_graphic, VscGraphicItem3Term)
+    assert loaded_graphic.conn_line_ac is not None and loaded_graphic.conn_line_dc_p is not None
+    assert loaded_graphic.conn_line_dc_n is not None
+    reopened.convert_converter_technology(loaded.lcc_devices[0], loaded_graphic)
+    assert not loaded.lcc_devices and len(loaded.vsc_devices) == 1
+    converted: VSC = loaded.vsc_devices[0]
+    converted_graphic = reopened.graphics_manager.query(converted)
+    assert isinstance(converted_graphic, VscGraphicItem3Term)
+    assert converted_graphic.conn_line_ac is not None and converted_graphic.conn_line_dc_p is not None
+    assert converted_graphic.conn_line_dc_n is not None
+    assert converted.bus_from.name == "positive" and converted.bus_dc_n.name == "negative"
+    reopened.convert_converter_technology(converted, converted_graphic)
+    assert not loaded.vsc_devices and len(loaded.lcc_devices) == 1
+    assert loaded.lcc_devices[0].bus_to.name == "AC"
+    reopened.close()
+    widget.close()
+
+
+def test_lcc_converter_context_conversions(qt_app: QtWidgets.QApplication) -> None:
+    """Convert a line to LCC, then between LCC and VSC with terminals preserved.
+
+    :param qt_app: Qt application for graphics.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    positive: Bus = grid.add_bus(Bus(name="DC+", is_dc=True))
+    ac: Bus = grid.add_bus(Bus(name="AC"))
+    line: Line = Line(bus_from=positive, bus_to=ac, name="Converter", rate=200.0)
+    grid.add_line(line)
+    diagram: SchematicDiagram = SchematicDiagram(name="Convert")
+    diagram.update_graphic_location(api_object=positive, x=0, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=ac, x=400, y=100, w=180, h=40)
+    diagram.update_graphic_location(api_object=line, x=0, y=0, w=0, h=0)
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(grid), diagram=diagram)
+    qt_app.processEvents()
+    line_graphic: LineGraphicItem = widget.graphics_manager.query(line)
+    assert isinstance(line_graphic, LineGraphicItem)
+    widget.convert_line_to_lcc(line, line_graphic)
+    assert not grid.lines and len(grid.lcc_devices) == 1
+    lcc: LCC = grid.lcc_devices[0]
+    assert lcc.bus_from is positive and lcc.bus_to is ac and lcc.rate == 200.0
+    graphic = widget.graphics_manager.query(lcc)
+    assert graphic is not None
+    widget.convert_converter_technology(lcc, graphic)
+    assert not grid.lcc_devices and len(grid.vsc_devices) == 1
+    vsc: VSC = grid.vsc_devices[0]
+    assert vsc.bus_from is positive and vsc.bus_to is ac and vsc.rate == 200.0
+    graphic = widget.graphics_manager.query(vsc)
+    assert graphic is not None
+    widget.convert_converter_technology(vsc, graphic)
+    assert not grid.vsc_devices and len(grid.lcc_devices) == 1
+    assert grid.lcc_devices[0].bus_from is positive and grid.lcc_devices[0].bus_to is ac
+    assert diagram.query_point(grid.lcc_devices[0]) is not None
+    widget.close()
+
+
+def accept_lcc_database_dialog() -> None:
+    """Select DC and AC buses in the open converter creation dialog.
+
+    :return: None.
+    """
+    dialog = QtWidgets.QApplication.activeModalWidget()
+    assert isinstance(dialog, NewConnectedDeviceDialogue)
+    dialog.bus_connection.selected_buses[0] = dialog.buses[0]
+    dialog.bus_connection.selected_buses[1] = dialog.buses[1]
+    dialog.accept()
+
+
+def test_lcc_database_creation(qt_app: QtWidgets.QApplication) -> None:
+    """Create an LCC through the actual database action.
+
+    :param qt_app: Qt application for the database and modal dialog.
+    :return: None.
+    """
+    gui: VeraGridMainGUI = VeraGridMainGUI()
+    grid: MultiCircuit = MultiCircuit()
+    dc: Bus = grid.add_bus(Bus(name="DC", Vnom=500.0, is_dc=True))
+    ac: Bus = grid.add_bus(Bus(name="AC", Vnom=200.0))
+    gui.circuit = grid
+    gui.setup_objects_tree()
+    tree = gui.ui.dataStructuresTreeView
+    model = tree.model()
+    index: QtCore.QModelIndex = QtCore.QModelIndex()
+    for group in range(model.rowCount()):
+        parent: QtCore.QModelIndex = model.index(group, 0)
+        for row in range(model.rowCount(parent)):
+            candidate: QtCore.QModelIndex = model.index(row, 0, parent)
+            if candidate.data(QtCore.Qt.ItemDataRole.UserRole) == DeviceType.LccDevice:
+                index = candidate
+            else:
+                pass
+    assert index.isValid()
+    tree.setCurrentIndex(index)
+    gui.view_objects_data()
+    QtCore.QTimer.singleShot(0, accept_lcc_database_dialog)
+    gui.add_objects()
+    assert len(grid.lcc_devices) == 1
+    assert grid.lcc_devices[0].bus_from is dc and grid.lcc_devices[0].bus_to is ac
+    qt_app.processEvents()
+    gui.circuit = MultiCircuit()
+    gui.close()
+
+
+def test_lcc_editor_shows_native_controls(qt_app: QtWidgets.QApplication) -> None:
+    """Show LCC controls without exposing inherited VSC-only settings.
+
+    :param qt_app: Qt application for editor construction.
+    :return: None.
+    """
+    grid: MultiCircuit = MultiCircuit()
+    station: LCC = LCC()
+    grid.add_lcc(station)
+    editor: TemplateDeviceEditor = TemplateDeviceEditor(api_object=station, circuit=grid)
+    assert "bridges" in editor.properties_model.attributes
+    assert "lcc_control" in editor.properties_model.attributes
+    assert "bus_dc_n" in editor.properties_model.attributes
+    assert "control1" not in editor.properties_model.attributes
+    assert "alpha1" not in editor.properties_model.attributes
+    assert all(prop.name != "control1" for prop in editor.profile_properties)
+    assert "control1" not in station.registered_properties
+    qt_app.processEvents()
+    editor.close()
+    vsc: VSC = VSC()
+    vsc_editor: TemplateDeviceEditor = TemplateDeviceEditor(api_object=vsc, circuit=grid)
+    assert "control1" in vsc_editor.properties_model.attributes
+    assert "alpha1" in vsc_editor.properties_model.attributes
+    vsc_editor.close()
+
+
+def test_lcc_example_schematics_render(qt_app: QtWidgets.QApplication) -> None:
+    """Open each delivered example and attach all three converter terminals.
+
+    :param qt_app: Qt application for graphics.
+    :return: None.
+    """
+    folder: Path = Path(__file__).resolve().parents[3] / "Grids_and_profiles/grids/LCC examples"
+    for filename in ("01_6_pulse.veragrid", "02_12_pulse.veragrid", "03_hybrid_lcc_vsc.veragrid"):
+        circuit: MultiCircuit = FileOpen(str(folder / filename)).open()
+        widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(circuit), diagram=circuit.diagrams[0])
+        qt_app.processEvents()
+        count: int = circuit.get_converter_number()
+        widget._colour_vsc_results(vsc_Pf=np.ones(count), vsc_Pt=np.ones(count), vsc_Qt=np.zeros(count),
+                                   vsc_losses=np.zeros(count), vsc_loading=np.ones(count),
+                                   vsc_active=circuit.get_converter_actives(t_idx=None, scn_idx=0),
+                                   loading_label="Loading",
+                                   use_flow_based_width=False, min_branch_width=1, max_branch_width=3,
+                                   loading_cmap=None, cmap=Colormaps.Green2Red, max_flow=1.0)
+        for stations in (circuit.vsc_devices, circuit.lcc_devices):
+            for station in stations:
+                graphic = widget.graphics_manager.query(station)
+                assert isinstance(graphic, VscGraphicItem3Term)
+                assert "Power (from)" in graphic.toolTip()
+                assert "Reactive power (to)" in graphic.toolTip()
+                assert "Losses:" in graphic.toolTip()
+                assert graphic.conn_line_ac is not None and graphic.conn_line_dc_p is not None
+                assert graphic.conn_line_dc_n is not None
+                assert graphic.conn_line_ac.arrow_p_from.isVisible()
+                assert graphic.conn_line_dc_p.arrow_p_from.isVisible()
+                assert not graphic.conn_line_dc_n.arrow_p_from.isVisible()
+        widget.close()
+
+
+def test_hybrid_time_series_colouring(qt_app: QtWidgets.QApplication) -> None:
+    """Display mixed converter results and restore design colours.
+
+    :param qt_app: Qt application for graphics.
+    :return: None.
+    """
+    path: Path = (Path(__file__).resolve().parents[3] /
+                  "Grids_and_profiles/grids/LCC examples/03_hybrid_lcc_vsc.veragrid")
+    circuit: MultiCircuit = FileOpen(str(path)).open()
+    circuit.create_profiles(steps=1, step_length=1, step_unit="h")
+    widget: SchematicWidget = SchematicWidget(gui=_DiagramGuiStub(circuit), diagram=circuit.diagrams[0])
+    results = PowerFlowTimeSeriesDriver(grid=circuit, scn_idx=0).results
+    results.Pf_vsc[0, :] = [10.0, 20.0]
+    results.Pfn_vsc[0, :] = [-1.0, -2.0]
+    results.St_vsc[0, :] = [9.0 + 2.0j, 19.0 + 3.0j]
+    results.loading_vsc[0, :] = [0.1, 0.2]
+    widget.pf_ts_colouring(t_idx=0, results=results, cmap=Colormaps.Green2Red)
+    for devices in (circuit.vsc_devices, circuit.lcc_devices):
+        for converter in devices:
+            graphic = widget.graphics_manager.query(converter)
+            assert isinstance(graphic, VscGraphicItem3Term)
+            assert "Power (from)" in graphic.toolTip()
+            assert "Power (negative pole)" in graphic.toolTip()
+            assert graphic.conn_line_ac.arrow_p_from.isVisible()
+            assert graphic.conn_line_dc_n.arrow_p_from.isVisible()
+    widget.default_colouring(t_idx=0, cmap=Colormaps.Green2Red)
+    qt_app.processEvents()
     widget.close()
 
 
@@ -776,21 +1003,46 @@ class _GroupingDistanceDialogDriver:
         dialog.reject()
 
 
+class _ModalCloseDriver:
+    """Record the parent of a modal dialog and close it."""
+
+    __slots__ = ('parents',)
+
+    def __init__(self, parents: list[object]) -> None:
+        """
+        Store the list that receives each observed modal dialog parent.
+
+        :param parents: List to append each modal dialog's parent widget to.
+        """
+        self.parents: list[object] = parents
+
+    def close(self) -> None:
+        """Record the active modal dialog's parent and reject it."""
+        dialog: QtWidgets.QWidget | None = QtWidgets.QApplication.activeModalWidget()
+        if isinstance(dialog, QtWidgets.QDialog):
+            self.parents.append(dialog.parent())
+            dialog.reject()
+        else:
+            pass
+
+
 class _GroupMenuDriver:
     """Choose a group context-menu action during a Qt scene test."""
 
-    __slots__ = ('found', 'timeout', 'action_name', 'action_names', 'action_icons')
+    __slots__ = ('found', 'timeout', 'action_name', 'action_names', 'action_icons', 'modal_parents')
 
-    def __init__(self, action_name: str) -> None:
+    def __init__(self, action_name: str, modal_parents: list[object] | None = None) -> None:
         """
         Create a timeout so a failed menu interaction cannot hang the test.
 
         :param action_name: Name of the menu item to select.
+        :param modal_parents: Optional list to record modal dialog parents triggered by the action.
         """
         self.found: bool = False
         self.action_name: str = action_name
         self.action_names: list[str] = list()
         self.action_icons: dict[str, bool] = dict()
+        self.modal_parents: list[object] | None = modal_parents
         self.timeout: QtCore.QTimer = QtCore.QTimer()
         self.timeout.setSingleShot(True)
         self.timeout.timeout.connect(self.close_menu)
@@ -2398,9 +2650,13 @@ def test_schematic_toolbar_controls_its_own_canvas(qt_app: QtWidgets.QApplicatio
     color_menu: QtWidgets.QMenu | None = first.colour_select_button.menu()
     assert color_menu is not None
     assert [action.text() for action in color_menu.actions()] == ['Color buses by...', 'Color lines by...', 'Select buses by...']
+    modal_parents: list[object] = list()
+    modal_driver: _ModalCloseDriver = _ModalCloseDriver(modal_parents)
+    QtCore.QTimer.singleShot(0, modal_driver.close)
     QtTest.QTest.mouseClick(first.colour_select_button, QtCore.Qt.MouseButton.LeftButton)
+    QtCore.QTimer.singleShot(0, modal_driver.close)
     color_menu.actions()[1].trigger()
-    driver: _GroupMenuDriver = _GroupMenuDriver(action_name='Select buses by...')
+    driver: _GroupMenuDriver = _GroupMenuDriver(action_name='Select buses by...', modal_parents=modal_parents)
     driver.timeout.start(2000)
     QtCore.QTimer.singleShot(0, driver.select_action)
     option: QtWidgets.QStyleOptionToolButton = QtWidgets.QStyleOptionToolButton()
@@ -2411,7 +2667,8 @@ def test_schematic_toolbar_controls_its_own_canvas(qt_app: QtWidgets.QApplicatio
     QtTest.QTest.mouseClick(first.colour_select_button, QtCore.Qt.MouseButton.LeftButton, pos=arrow.center())
     driver.timeout.stop()
     assert driver.found
-    assert gui.diagram_commands == [('buses', first), ('lines', first), ('select', first)]
+    assert modal_parents == [first, first]
+    assert gui.diagram_commands == [('select', first)]
     menu: QtWidgets.QMenu = QtWidgets.QMenu(first)
     first.populate_diagram_context_menu(menu)
     menu_names: set[str] = {action.text() for action in menu.actions() if not action.isSeparator()}

@@ -10,7 +10,9 @@ from typing import Union
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.enumerations import SolverType, TimeGrouping, EngineType, SimulationTypes
 from VeraGridEngine.Simulations.OPF.opf_options import OptimalPowerFlowOptions
-from VeraGridEngine.Simulations.OPF.Formulations.linear_opf_ts import run_linear_opf_ts, SystemVars
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_ts import run_linear_opf_ts
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_vars import SystemVars
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_zonal import populate_results_spatial_grouping_metadata
 from VeraGridEngine.Simulations.OPF.simple_dispatch_ts import run_greedy_dispatch_ts
 from VeraGridEngine.Simulations.OPF.ac_opf_worker import run_nonlinear_opf
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
@@ -41,8 +43,7 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                  time_indices: Union[IntVec, None] = None,
                  clustering_results: Union[ClusteringResults, None] = None,
                  engine: EngineType = EngineType.VeraGrid,
-                 *,
-                 scn_idx: int):
+                 scn_idx: int = 0):
         """
         Initialize the OPF time-series driver.
 
@@ -76,7 +77,9 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             battery_names=self.grid.get_battery_names(),
             shunt_like_names=self.grid.get_shunt_like_devices_names(),
             hvdc_names=self.grid.get_hvdc_names(),
-            vsc_names=self.grid.get_vsc_names(),
+            vsc_names=self.grid.get_converter_names(),
+            converter_is_lcc=np.concatenate((np.zeros(self.grid.get_vsc_number(), dtype=int),
+                                             np.ones(self.grid.get_lcc_number(), dtype=int))),
             fuel_names=self.grid.get_fuel_names(),
             emission_names=self.grid.get_emission_names(),
             technology_names=self.grid.get_technology_names(),
@@ -88,6 +91,11 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
                 datetime.datetime.now()],
             bus_types=np.ones(self.grid.get_bus_number(), dtype=int),
             clustering_results=clustering_results
+        )
+        populate_results_spatial_grouping_metadata(
+            results=self.results,
+            grid=self.grid,
+            zonal_grouping=self.options.zonal_grouping,
         )
 
         self.all_solved = True
@@ -137,6 +145,8 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             discount_factor=self.options.sddp_discount_factor,
             use_glsk_as_cost=self.options.use_glsk_as_cost,
             add_losses_approximation=self.options.add_losses_approximation,
+            consider_branch_angle_limits=self.options.consider_branch_angle_limits,
+            consider_ancillary_services=self.options.consider_ancillary_services,
             logger=self.logger,
             progress_text=self.report_text,
             progress_func=self.report_progress,
@@ -184,6 +194,13 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
 
         self.results.fluid_node_current_level = opf_vars.fluid_node_vars.current_level
         self.results.fluid_node_fluid_value = opf_vars.fluid_node_vars.fluid_value
+
+        self.results.ancillary_service_names = self.grid.get_ancillary_service_names()
+        self.results.ancillary_service_allocation = opf_vars.ancillary_service_vars.allocation
+        self.results.ancillary_service_prices = opf_vars.ancillary_service_vars.prices
+        self.results.ancillary_service_shortage = opf_vars.ancillary_service_vars.shortage
+        self.results.ancillary_service_gen_allocation = opf_vars.ancillary_service_vars.gen_alloc
+        self.results.ancillary_service_batt_allocation = opf_vars.ancillary_service_vars.batt_alloc
         self.results.fluid_node_flow_in = opf_vars.fluid_node_vars.flow_in
         self.results.fluid_node_flow_out = opf_vars.fluid_node_vars.flow_out
         self.results.fluid_node_p2x_flow = opf_vars.fluid_node_vars.p2x_flow
@@ -241,6 +258,8 @@ class OptimalPowerFlowTimeSeriesDriver(TimeSeriesDriverTemplate):
             discount_factor=self.options.sddp_discount_factor,
             use_glsk_as_cost=self.options.use_glsk_as_cost,
             add_losses_approximation=self.options.add_losses_approximation,
+            consider_branch_angle_limits=self.options.consider_branch_angle_limits,
+            consider_ancillary_services=self.options.consider_ancillary_services,
             logger=self.logger,
             verbose=self.options.verbose,
             robust=self.options.robust,

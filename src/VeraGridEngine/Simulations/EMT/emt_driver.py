@@ -7,9 +7,12 @@ import numpy as np
 import pandas as pd
 from typing import Dict, List
 
+from collections.abc import Mapping
+
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Simulations.driver_template import DriverTemplate
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import JMartiFitBundle, JMartiRuntimeData
 from VeraGridEngine.Simulations.EMT.emt_results import EmtResults
 from VeraGridEngine.Simulations.EMT.emt_problem_factory import build_emt_problem
 from VeraGridEngine.Simulations.EMT.emt_solver_factory import build_emt_solver
@@ -134,6 +137,7 @@ class EmtSimulationDriver(DriverTemplate):
         "simulation_mode",
         "problem",
         "line_states",
+        "jmarti_models",
     )
 
     name = 'EMT Simulation'
@@ -150,7 +154,8 @@ class EmtSimulationDriver(DriverTemplate):
                  pf_results: PowerFlowResults | None = None,
                  engine: EngineType = EngineType.VeraGrid,
                  t_idx: int | None = None,
-                 scn_idx: int = 0) -> None:
+                 scn_idx: int = 0,
+                 jmarti_models: Mapping[str, JMartiFitBundle | JMartiRuntimeData] | None = None) -> None:
         """
         DynamicDriver class constructor
         :param grid: MultiCircuit instance
@@ -160,6 +165,7 @@ class EmtSimulationDriver(DriverTemplate):
         :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
         :param scn_idx: Scenario column matching the power-flow result.
         :param engine: EngineType (i.e., EngineType.VeraGrid) (optional)
+        :param jmarti_models: Prepared JMARTI inputs indexed by branch idtag.
         """
 
         DriverTemplate.__init__(self, grid=grid, engine=engine)
@@ -175,6 +181,9 @@ class EmtSimulationDriver(DriverTemplate):
         self.pf_results: PowerFlowResults | None = pf_results
 
         self.options = options
+        self.jmarti_models: dict[str, JMartiFitBundle | JMartiRuntimeData] = (
+            dict() if jmarti_models is None else dict(jmarti_models)
+        )
 
         self.results: EmtResults | None = None
         self.problem: EmtProblemDae | None = None
@@ -234,6 +243,7 @@ class EmtSimulationDriver(DriverTemplate):
             logger= self.logger,
             t_idx=self.t_idx,
             scn_idx=self.scn_idx,
+            jmarti_models=self.jmarti_models,
         )
         self.problem = problem
 

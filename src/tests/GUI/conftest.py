@@ -5,6 +5,7 @@
 import sys
 
 import pytest
+import shiboken6
 from PySide6 import QtCore
 from PySide6 import QtWidgets
 
@@ -116,8 +117,11 @@ def cleanup_qt_widgets(qt_app: object) -> object:
     app.processEvents()
 
     for widget in list(app.topLevelWidgets()):
-        widget.close()
-        widget.deleteLater()
+        if shiboken6.isValid(widget):
+            widget.close()
+            widget.deleteLater()
+        else:
+            pass
 
     QtCore.QCoreApplication.sendPostedEvents(None, QtCore.QEvent.DeferredDelete)
     app.processEvents()

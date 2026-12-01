@@ -29,7 +29,7 @@ def numerical_circuit_to_energnn(nc: NumericalCircuit) -> Graph:
     :raises ValueError: If the network contains unsupported DC devices.
     """
     # A single AC admittance graph cannot represent DC converter physics.
-    if nc.nhvdc or nc.nvsc or np.any(nc.bus_data.is_dc) or np.any(nc.passive_branch_data.dc[nc.passive_branch_data.active]):
+    if nc.nhvdc or nc.nconv or np.any(nc.bus_data.is_dc) or np.any(nc.passive_branch_data.dc[nc.passive_branch_data.active]):
         raise ValueError("EnerGNN bridge supports AC circuits without HVDC or VSC devices")
     else:
         pass

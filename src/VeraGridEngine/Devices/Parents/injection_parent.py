@@ -42,6 +42,7 @@ class InjectionParent(DynamicDevice):
         'facility',
         'use_facility_control',
         'technologies',
+        'ancillary_services',
         '_scalable',
         '_shift_key',
         '_longitude',
@@ -144,6 +145,14 @@ class InjectionParent(DynamicDevice):
             units='p.u.',
             tpe=SubObjectType.Associations,
             definition='Technologies associations to injections',
+            display=False,
+            cat=[PrpCat.OPF],
+        ),
+        GCProp(
+            prop_name='ancillary_services',
+            units='Currency/MWh',
+            tpe=SubObjectType.Associations,
+            definition='Ancillary service associations and reserve offer prices',
             display=False,
             cat=[PrpCat.OPF],
         ),
@@ -304,6 +313,7 @@ class InjectionParent(DynamicDevice):
         self.use_facility_control = False
 
         self.technologies: Associations = Associations(device_type=DeviceType.Technology)
+        self.ancillary_services: Associations = Associations(device_type=DeviceType.AncillaryServiceDevice)
 
         self.scalable: bool = True
 
@@ -486,6 +496,16 @@ class InjectionParent(DynamicDevice):
         :return:
         """
         self.technologies.add_object(tech, val=val)
+
+    def associate_ancillary_service(self, service: object, offer_price: float = 0.0) -> None:
+        """
+        Associate an ancillary service with this injection device.
+
+        :param service: AncillaryService instance
+        :param offer_price: Reserve offer price (Currency/MWh)
+        :return: None
+        """
+        self.ancillary_services.add_object(service, val=float(offer_price))
 
     @property
     def tech_list(self) -> List[ALL_DEV_TYPES]:

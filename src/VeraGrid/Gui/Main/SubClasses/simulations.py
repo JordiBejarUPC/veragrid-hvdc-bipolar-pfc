@@ -216,9 +216,21 @@ class SimulationsMain(TimeEventsMain):
         )
 
         # zonal opf grouping
+        zonal_grouping_values = [
+            ZonalGrouping.NoGrouping,
+            ZonalGrouping.All,
+            ZonalGrouping.BiddingZone,
+            ZonalGrouping.Area,
+            ZonalGrouping.Zone,
+            ZonalGrouping.Country,
+            ZonalGrouping.Region,
+            ZonalGrouping.Community,
+            ZonalGrouping.Municipality,
+            ZonalGrouping.Substation,
+            ZonalGrouping.VoltageLevel,
+        ]
         self.ui.opfZonalGroupByComboBox.setModel(
-            gf.ComboModel(enum_values=[ZonalGrouping.NoGrouping,
-                                       ZonalGrouping.All],
+            gf.ComboModel(enum_values=zonal_grouping_values,
                           translate=self.tr)
         )
 
@@ -234,8 +246,7 @@ class SimulationsMain(TimeEventsMain):
         self.ui.sddp_time_grouping_comboBox.setCurrentIndex(3)
 
         self.ui.sddp_zonal_grouping_comboBox.setModel(
-            gf.ComboModel(enum_values=[ZonalGrouping.NoGrouping,
-                                       ZonalGrouping.All],
+            gf.ComboModel(enum_values=zonal_grouping_values,
                           translate=self.tr)
         )
         self.ui.sddp_zonal_grouping_comboBox.setCurrentIndex(0)
@@ -3343,6 +3354,8 @@ class SimulationsMain(TimeEventsMain):
         use_glsk_as_cost = self.ui.useGslkAsCostsOpfCheckBox.isChecked()
         quadratic_costs = self.ui.quadraticCostsOpfCheckBox.isChecked()
         add_losses_approximation = self.ui.approximateLossesOpfCheckBox.isChecked()
+        consider_branch_angle_limits: bool = self.ui.considerBranchAngleLimitsOpfCheckBox.isChecked()
+        consider_ancillary_services: bool = self.ui.considerAncillaryServicesOpfCheckBox.isChecked()
         _, pf_results = self.session.power_flow
 
         report_formulation = self.ui.save_mip_checkBox.isChecked()
@@ -3418,6 +3431,8 @@ class SimulationsMain(TimeEventsMain):
             use_glsk_as_cost=use_glsk_as_cost,
             quadratic_costs=quadratic_costs,
             add_losses_approximation=add_losses_approximation,
+            consider_branch_angle_limits=consider_branch_angle_limits,
+            consider_ancillary_services=consider_ancillary_services,
             ips_method=ips_method,
             ips_tolerance=ips_tolerance,
             ips_iterations=ips_iterations,
@@ -3832,7 +3847,9 @@ class SimulationsMain(TimeEventsMain):
             branch_rating_contribution=self.ui.ntcLoadRuleSpinBox.value() / 100.0,
             monitor_only_ntc_load_rule_branches=self.ui.ntcSelectBasedOnAcerCriteriaCheckBox.isChecked(),
             consider_contingencies=self.ui.consider_ntc_contingencies_checkBox.isChecked(),
+            corrective_contingencies=self.ui.corrective_ntc_contingencies_checkBox.isChecked(),
             consider_slacks=not self.ui.strict_ntc_formulation_checkBox.isChecked(),
+            include_hvdc_exchange_sensitivity=self.ui.include_hvdc_exchange_sensitivity_checkBox.isChecked(),
             opf_options=self.get_opf_options(),
             lin_options=self.get_linear_options()
         )

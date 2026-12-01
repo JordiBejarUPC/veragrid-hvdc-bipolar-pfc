@@ -140,6 +140,7 @@ class MapView(QGraphicsView):
 
         self.map_widget = map_widget
         self.setStyleSheet("QGraphicsView { border: none; }")
+        self.setMouseTracking(True)
         self.setAcceptDrops(True)
         self.viewport().setAcceptDrops(True)
 
@@ -211,6 +212,15 @@ class MapView(QGraphicsView):
         :param event:
         :return:
         """
+        if event.button() == Qt.MouseButton.LeftButton and self.map_widget.editor.has_pending_map_branch():
+            self.pressed = False
+            self.disable_move = True
+            self.setDragMode(QGraphicsView.DragMode.NoDrag)
+            event.accept()
+            return
+        else:
+            pass
+
         self.map_widget.mousePressEvent(event)
         self.pressed = True
         self.disable_move = False
@@ -238,6 +248,16 @@ class MapView(QGraphicsView):
         :param event:
         :return:
         """
+        if event.button() == Qt.MouseButton.LeftButton and self.map_widget.editor.has_pending_map_branch():
+            scene_pos = self.mapToScene(event.position().toPoint())
+            self.map_widget.editor.finish_pending_map_branch(scene_pos=scene_pos)
+            self.pressed = False
+            self.disable_move = True
+            event.accept()
+            return
+        else:
+            pass
+
         self.map_widget.mouseReleaseEvent(event)
         self.pressed = False
         self.disable_move = True
@@ -272,6 +292,13 @@ class MapView(QGraphicsView):
         :param event:
         :return:
         """
+        if self.map_widget.editor.has_pending_map_branch():
+            self.map_widget.editor.update_pending_map_branch_end(
+                scene_pos=self.mapToScene(event.position().toPoint()),
+            )
+        else:
+            pass
+
         if not self.disable_move:
             self.map_widget.mouseMoveEvent(event)
             self.center_schema()
@@ -333,14 +360,18 @@ class MapView(QGraphicsView):
             event.ignore()
 
     def dragMoveEvent(self, event: QDragMoveEvent) -> None:
-        """Keep the copy cursor while a valid library component is dragged.
+        """Keep the copy cursor while a valid library component is dragged over a valid target.
 
         :param event: Drag-move event from the map canvas.
         :return: None.
         """
         if event.mimeData().hasFormat('component/name'):
-            self.viewport().setCursor(Qt.CursorShape.DragCopyCursor)
-            event.acceptProposedAction()
+            if self.map_widget.editor.handle_library_drag_move(event=event):
+                self.viewport().setCursor(Qt.CursorShape.DragCopyCursor)
+                event.acceptProposedAction()
+            else:
+                self.viewport().setCursor(Qt.CursorShape.ForbiddenCursor)
+                event.ignore()
         else:
             event.ignore()
 

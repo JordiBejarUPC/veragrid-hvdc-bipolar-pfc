@@ -11,7 +11,7 @@ import cv2
 from PySide6 import QtCore
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QFont, QIcon, QImage
-from PySide6.QtWidgets import (QListView, QTableView, QVBoxLayout, QFrame, QSplitter, QAbstractItemView,
+from PySide6.QtWidgets import (QListView, QTreeView, QTableView, QVBoxLayout, QFrame, QSplitter, QAbstractItemView,
                                QGraphicsItem, QToolBox, QComboBox, QDialog, QLabel, QGraphicsView, QMenu,
                                QSlider, QPushButton, QWidget, QStyledItemDelegate, QStyleOptionViewItem,
                                QStyleOptionComboBox, QStyle)
@@ -233,12 +233,22 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
         )
         self.filter_combo.setModel(prop_filter_mdl)
 
-        self.library_view: QListView = self.ui.library_view
-        self.library_view.setViewMode(self.library_view.ViewMode.ListMode)
+        self.library_view: Union[QListView, QTreeView] = self.ui.library_view
+        if isinstance(self.library_view, QListView):
+            self.library_view.setViewMode(self.library_view.ViewMode.ListMode)
+        elif isinstance(self.library_view, QTreeView):
+            self.library_view.setHeaderHidden(True)
+            self.library_view.setDragEnabled(True)
+        else:
+            pass
         self.library_view.setDragDropMode(QAbstractItemView.DragDropMode.DragOnly)
         self.library_view.setDefaultDropAction(Qt.DropAction.CopyAction)
         self.library_model = library_model
         self.library_view.setModel(self.library_model)
+        if isinstance(self.library_view, QTreeView):
+            self.library_view.expandAll()
+        else:
+            pass
         self.frame1 = self.ui.frame1
         self.frame1_layout: QVBoxLayout = self.ui.frame1_layout
         self.frame2 = self.ui.frame2
@@ -1296,7 +1306,8 @@ class BaseDiagramWidget(QSplitter, DiagramColouring):
                        min_bus_width=20,
                        max_bus_width=20,
                        cmap: palettes.Colormaps = None,
-                       is_three_phase: bool = False):
+                       is_three_phase: bool = False,
+                       vsc_Pfn: Vec | None = None):
         """
 
         :param Sbus:

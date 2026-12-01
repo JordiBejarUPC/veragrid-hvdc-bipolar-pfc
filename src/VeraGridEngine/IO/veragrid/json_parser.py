@@ -246,22 +246,38 @@ def parse_json_data(data) -> MultiCircuit:
                 bus1 = bus_id[element["from"]]
                 bus2 = bus_id[element["to"]]
 
-                # create a load in the  bus
-                elm = dev.Branch(bus_from=bus1,
-                                 bus_to=bus2,
-                                 name=element["name"],
-                                 r=element["r"],
-                                 x=element["x"],
-                                 g=element["g"],
-                                 b=element["b"],
-                                 rate=element["rate"],
-                                 tap=element["tap_module"],
-                                 shift_angle=element["tap_angle"],
-                                 active=element["active"],
-                                 mttf=0,
-                                 mttr=0,
-                                 branch_type=element["branch_type"])
-                circuit.add_branch(elm)
+                # create a line or transformer in the bus
+                if (
+                    element.get("branch_type") == "transformer"
+                    or element.get("tap_module", 1.0) != 1.0
+                    or element.get("tap_angle", 0.0) != 0.0
+                ):
+                    elm_tr = dev.Transformer2W(
+                        bus_from=bus1,
+                        bus_to=bus2,
+                        name=element["name"],
+                        r=element["r"],
+                        x=element["x"],
+                        g=element["g"],
+                        b=element["b"],
+                        rate=element["rate"],
+                        tap_module=element["tap_module"],
+                        tap_phase=element["tap_angle"],
+                        active=element["active"],
+                    )
+                    circuit.add_transformer2w(elm_tr)
+                else:
+                    elm_ln = dev.Line(
+                        bus_from=bus1,
+                        bus_to=bus2,
+                        name=element["name"],
+                        r=element["r"],
+                        x=element["x"],
+                        b=element["b"],
+                        rate=element["rate"],
+                        active=element["active"],
+                    )
+                    circuit.add_line(elm_ln)
 
         else:
             warn('ID: ' + element["id"] + ' error: VeraGrid only takes positive sequence elements.')
@@ -1520,6 +1536,75 @@ def save_json_file_v3(file_path: str, circuit: MultiCircuit, simulation_drivers:
                                                'step': profile_to_json(elm.step_prof), } for elm in
                                               circuit.get_controllable_shunts()]
 
+    # STATCOM
+    elements['STATCOM'] = [{'id': elm.idtag,
+                            'type': 'statcom',
+                            'phases': 'ps',
+                            'name': elm.name,
+                            'name_code': elm.code,
+                            'bus': get_obj_ref(elm.bus),
+                            'active': bool(elm.active),
+                            'Vset': elm.Vset,
+                            'Qset': elm.Qset,
+                            'Qmin': elm.Qmin,
+                            'Qmax': elm.Qmax,
+                            'Snom': elm.Snom,
+                            'is_controlled': bool(elm.is_controlled),
+                            'shedding_cost': elm.Cost
+                            } for elm in circuit.get_statcoms()]
+
+    element_profiles['STATCOM'] = [{'id': elm.idtag,
+                                    'active': profile_to_json(elm.active_prof),
+                                    'Vset': profile_to_json(elm.Vset_prof),
+                                    'Qset': profile_to_json(elm.Qset_prof), } for elm in
+                                   circuit.get_statcoms()]
+
+    # SVC
+    elements['SVC'] = [{'id': elm.idtag,
+                        'type': 'svc',
+                        'phases': 'ps',
+                        'name': elm.name,
+                        'name_code': elm.code,
+                        'bus': get_obj_ref(elm.bus),
+                        'active': bool(elm.active),
+                        'Vset': elm.Vset,
+                        'Bset': elm.Bset,
+                        'Bmin': elm.Bmin,
+                        'Bmax': elm.Bmax,
+                        'droop': elm.droop,
+                        'is_controlled': bool(elm.is_controlled),
+                        'shedding_cost': elm.Cost
+                        } for elm in circuit.get_svcs()]
+
+    element_profiles['SVC'] = [{'id': elm.idtag,
+                                'active': profile_to_json(elm.active_prof),
+                                'Vset': profile_to_json(elm.Vset_prof),
+                                'Bset': profile_to_json(elm.Bset_prof), } for elm in
+                               circuit.get_svcs()]
+
+    # Synchronous compensator
+    elements['Synchronous compensator'] = [{'id': elm.idtag,
+                                            'type': 'synchronous_compensator',
+                                            'phases': 'ps',
+                                            'name': elm.name,
+                                            'name_code': elm.code,
+                                            'bus': get_obj_ref(elm.bus),
+                                            'active': bool(elm.active),
+                                            'Vset': elm.Vset,
+                                            'Qset': elm.Qset,
+                                            'Qmin': elm.Qmin,
+                                            'Qmax': elm.Qmax,
+                                            'Snom': elm.Snom,
+                                            'is_controlled': bool(elm.is_controlled),
+                                            'shedding_cost': elm.Cost
+                                            } for elm in circuit.get_synchronous_compensators()]
+
+    element_profiles['Synchronous compensator'] = [{'id': elm.idtag,
+                                                    'active': profile_to_json(elm.active_prof),
+                                                    'Vset': profile_to_json(elm.Vset_prof),
+                                                    'Qset': profile_to_json(elm.Qset_prof), } for elm in
+                                                   circuit.get_synchronous_compensators()]
+
     # current injection
     elements['Current injection'] = [{'id': elm.idtag,
                                       'type': 'load',
@@ -1979,6 +2064,101 @@ def save_json_file_v3(file_path: str, circuit: MultiCircuit, simulation_drivers:
                                  'contingency_factor1': profile_to_json(
                                      elm.contingency_factor_prof)} for elm in
                                 circuit.get_upfc()]
+
+    # TCSC
+    elements["TCSC"] = [{'id': elm.idtag,
+                         'type': 'tcsc',
+                         'phases': 'ps',
+                         'name': elm.name,
+                         'name_code': elm.code,
+                         'bus_from': get_obj_ref(elm.bus_from),
+                         'bus_to': get_obj_ref(elm.bus_to),
+                         'cn_from': get_obj_ref(elm.cn_from),
+                         'cn_to': get_obj_ref(elm.cn_to),
+                         'active': elm.active,
+                         'rate': elm.rate,
+                         'contingency_factor1': elm.contingency_factor,
+                         'r': elm.R,
+                         'x': elm.X,
+                         'x_min': elm.X_min,
+                         'x_max': elm.X_max,
+                         'Pfset': elm.Pfset,
+                         'control_mode': str(elm.control_mode.value),
+                         'overload_cost': elm.Cost,
+                         'capex': elm.capex,
+                         'opex': elm.opex,
+                         'build_status': str(elm.build_status.value).lower(),
+                         } for elm in circuit.get_tcsc()]
+    element_profiles["TCSC"] = [{'id': elm.idtag,
+                                 'active': profile_to_json(elm.active_prof),
+                                 'rate': profile_to_json(elm.rate_prof),
+                                 'contingency_factor1': profile_to_json(
+                                     elm.contingency_factor_prof)} for elm in
+                                circuit.get_tcsc()]
+
+    # SSSC
+    elements["SSSC"] = [{'id': elm.idtag,
+                         'type': 'sssc',
+                         'phases': 'ps',
+                         'name': elm.name,
+                         'name_code': elm.code,
+                         'bus_from': get_obj_ref(elm.bus_from),
+                         'bus_to': get_obj_ref(elm.bus_to),
+                         'cn_from': get_obj_ref(elm.cn_from),
+                         'cn_to': get_obj_ref(elm.cn_to),
+                         'active': elm.active,
+                         'rate': elm.rate,
+                         'contingency_factor1': elm.contingency_factor,
+                         'r': elm.R,
+                         'x': elm.X,
+                         'Pfset': elm.Pfset,
+                         'Vcr_max': elm.Vcr_max,
+                         'overload_cost': elm.Cost,
+                         'capex': elm.capex,
+                         'opex': elm.opex,
+                         'build_status': str(elm.build_status.value).lower(),
+                         } for elm in circuit.get_sssc()]
+    element_profiles["SSSC"] = [{'id': elm.idtag,
+                                 'active': profile_to_json(elm.active_prof),
+                                 'rate': profile_to_json(elm.rate_prof),
+                                 'contingency_factor1': profile_to_json(
+                                     elm.contingency_factor_prof)} for elm in
+                                circuit.get_sssc()]
+
+    # IPFC
+    elements["IPFC"] = [{'id': elm.idtag,
+                         'type': 'ipfc',
+                         'phases': 'ps',
+                         'name': elm.name,
+                         'name_code': elm.code,
+                         'bus_from': get_obj_ref(elm.bus_from),
+                         'bus_to': get_obj_ref(elm.bus_to),
+                         'cn_from': get_obj_ref(elm.cn_from),
+                         'cn_to': get_obj_ref(elm.cn_to),
+                         'active': elm.active,
+                         'rate': elm.rate,
+                         'contingency_factor1': elm.contingency_factor,
+                         'r': elm.R,
+                         'x': elm.X,
+                         'Pfset': elm.Pfset,
+                         'Qfset': elm.Qfset,
+                         'Vcr_max': elm.Vcr_max,
+                         'Vcr_mag': elm.Vcr_mag,
+                         'Vcr_angle': elm.Vcr_angle,
+                         'control_mode': str(elm.control_mode.value),
+                         'is_master': bool(elm.is_master),
+                         'master_ipfc': get_obj_ref(elm.master_ipfc) if elm.master_ipfc is not None else '',
+                         'overload_cost': elm.Cost,
+                         'capex': elm.capex,
+                         'opex': elm.opex,
+                         'build_status': str(elm.build_status.value).lower(),
+                         } for elm in circuit.get_ipfc()]
+    element_profiles["IPFC"] = [{'id': elm.idtag,
+                                 'active': profile_to_json(elm.active_prof),
+                                 'rate': profile_to_json(elm.rate_prof),
+                                 'contingency_factor1': profile_to_json(
+                                     elm.contingency_factor_prof)} for elm in
+                                circuit.get_ipfc()]
 
     # VSC
     # modes = {ConverterControlType.type_0_free: 0,

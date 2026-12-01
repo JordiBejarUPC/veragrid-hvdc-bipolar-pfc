@@ -550,7 +550,8 @@ def short_circuit_ph3(nc: NumericalCircuit,
     adm = nc.get_admittance_matrices()
     Y_gen = nc.generator_data.get_Yshunt(seq=1)
     Y_batt = nc.battery_data.get_Yshunt(seq=1)
-    Ybus_gen_batt = adm.Ybus + sp.diags(Y_gen) + sp.diags(Y_batt)
+    Y_sc = nc.shunt_data.get_sync_comp_Yshunt(seq=1)
+    Ybus_gen_batt = adm.Ybus + sp.diags(Y_gen) + sp.diags(Y_batt) + sp.diags(Y_sc)
 
     # Compute the short circuit
     V, SCpower, ICurrent = calc_short_circuit_seq_3p(bus_idx=bus_index,
@@ -574,11 +575,11 @@ def short_circuit_ph3(nc: NumericalCircuit,
         n=nc.nbus,
         m=nc.nbr,
         n_hvdc=nc.nhvdc,
-        n_vsc=nc.nvsc,
+        n_vsc=nc.nconv,
         bus_names=nc.bus_data.names,
         branch_names=nc.passive_branch_data.names,
         hvdc_names=nc.hvdc_data.names,
-        vsc_names=nc.vsc_data.names,
+        vsc_names=nc.converter_data.names,
         sc_names=np.array(["SC"]),
         bus_types=nc.bus_data.bus_types,
         area_names=None
@@ -622,7 +623,7 @@ def short_circuit_unbalanced(nc: NumericalCircuit,
 
     Y_gen0 = nc.generator_data.get_Yshunt(seq=0)
     Y_batt0 = nc.battery_data.get_Yshunt(seq=0)
-    Yshunt_bus0 = Y_gen0 + Y_batt0
+    Yshunt_bus0 = Y_gen0 + Y_batt0 + nc.shunt_data.get_sync_comp_Yshunt(seq=0)
 
     Cf = nc.passive_branch_data.Cf.tocsc()
     Ct = nc.passive_branch_data.Ct.tocsc()
@@ -645,7 +646,7 @@ def short_circuit_unbalanced(nc: NumericalCircuit,
 
     Y_gen1 = nc.generator_data.get_Yshunt(seq=1)
     Y_batt1 = nc.battery_data.get_Yshunt(seq=1)
-    Yshunt_bus1 = nc.get_Yshunt_bus_pu() + Y_gen1 + Y_batt1
+    Yshunt_bus1 = nc.get_Yshunt_bus_pu() + Y_gen1 + Y_batt1 + nc.shunt_data.get_sync_comp_Yshunt(seq=1)
 
     adm1 = compute_admittances_seq(R=nc.passive_branch_data.R,
                                    X=nc.passive_branch_data.X,
@@ -665,7 +666,7 @@ def short_circuit_unbalanced(nc: NumericalCircuit,
 
     Y_gen2 = nc.generator_data.get_Yshunt(seq=2)
     Y_batt2 = nc.battery_data.get_Yshunt(seq=2)
-    Yshunt_bus2 = Y_gen2 + Y_batt2
+    Yshunt_bus2 = Y_gen2 + Y_batt2 + nc.shunt_data.get_sync_comp_Yshunt(seq=2)
 
     adm2 = compute_admittances_seq(R=nc.passive_branch_data.R2,
                                    X=nc.passive_branch_data.X2,
@@ -779,11 +780,11 @@ def short_circuit_unbalanced(nc: NumericalCircuit,
         n=nc.nbus,
         m=nc.nbr,
         n_hvdc=nc.nhvdc,
-        n_vsc=nc.nvsc,
+        n_vsc=nc.nconv,
         bus_names=nc.bus_data.names,
         branch_names=nc.passive_branch_data.names,
         hvdc_names=nc.hvdc_data.names,
-        vsc_names=nc.vsc_data.names,
+        vsc_names=nc.converter_data.names,
         sc_names=np.array(["SC"]),
         bus_types=nc.bus_data.bus_types,
         area_names=None
@@ -841,14 +842,14 @@ def calc_short_circuit_seq_with_vsc(nc: NumericalCircuit,
         n=nc.nbus,
         m=nc.nbr,
         n_hvdc=nc.nhvdc,
-        n_vsc=nc.nvsc,
+        n_vsc=nc.nconv,
         n_gen=nc.ngen,
         n_batt=nc.nbatt,
         n_sh=nc.nshunt,
         bus_names=nc.bus_data.names,
         branch_names=nc.passive_branch_data.names,
         hvdc_names=nc.hvdc_data.names,
-        vsc_names=nc.vsc_data.names,
+        vsc_names=nc.converter_data.names,
         gen_names=nc.generator_data.names,
         batt_names=nc.battery_data.names,
         sh_names=nc.shunt_data.names,
@@ -916,6 +917,7 @@ def calc_short_circuit_seq_with_vsc(nc: NumericalCircuit,
                                                       Xr=nc.generator_data.Xr,
                                                       P=nc.generator_data.p,
                                                       Snom=nc.generator_data.snom)
+        Ygen += nc.shunt_data.get_sync_comp_Yshunt(seq=1)
         for gen_i in range(len(gen_idx)):
             if not nc.generator_data.active[gen_i]:
                 continue
@@ -997,9 +999,19 @@ def calc_short_circuit_seq_with_vsc(nc: NumericalCircuit,
             Egen = Ugen + Igen / Ygen[gen_bus]
             I0_linear[gen_bus] += Ygen[gen_bus] * Egen
 
-        for vsc_i in range(len(nc.vsc_data.control1_int)):
-            nc.vsc_data.control1_int[vsc_i] = ConverterControlType.Fault1.idx()
-            nc.vsc_data.control2_int[vsc_i] = ConverterControlType.Fault2.idx()
+        for vsc_i in range(len(nc.converter_data.control1_int)):
+            if nc.converter_data.lcc_mode[vsc_i] == 0:
+                if (nc.converter_data.control1_int[vsc_i] == ConverterControlType.Vm_dc.idx()
+                        or nc.converter_data.control2_int[vsc_i] == ConverterControlType.Vm_dc.idx()):
+                    dc_bus: int = int(nc.converter_data.F[vsc_i])
+                    nc.bus_data.is_vm_controlled[dc_bus] = False
+                    nc.bus_data.is_p_controlled[dc_bus] = True
+                else:
+                    pass
+                nc.converter_data.control1_int[vsc_i] = ConverterControlType.Fault1.idx()
+                nc.converter_data.control2_int[vsc_i] = ConverterControlType.Fault2.idx()
+            else:
+                pass
 
         if len(indices.vd) > 0:
 
@@ -1046,7 +1058,7 @@ def calc_short_circuit_seq_with_vsc(nc: NumericalCircuit,
                 b_idx=island.bus_data.original_idx,
                 br_idx=island.passive_branch_data.original_idx,
                 hvdc_idx=island.hvdc_data.original_idx,
-                vsc_idx=island.vsc_data.original_idx
+                vsc_idx=island.converter_data.original_idx
             )
 
         else:
@@ -1058,11 +1070,11 @@ def calc_short_circuit_seq_with_vsc(nc: NumericalCircuit,
         n=nc.nbus,
         m=nc.nbr,
         n_hvdc=nc.nhvdc,
-        n_vsc=nc.nvsc,
+        n_vsc=nc.nconv,
         bus_names=nc.bus_data.names,
         branch_names=nc.passive_branch_data.names,
         hvdc_names=nc.hvdc_data.names,
-        vsc_names=nc.vsc_data.names,
+        vsc_names=nc.converter_data.names,
         sc_names=np.array(["SC"]),
         bus_types=nc.bus_data.bus_types,
         area_names=None

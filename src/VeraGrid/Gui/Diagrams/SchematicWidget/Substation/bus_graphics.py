@@ -34,6 +34,15 @@ from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.current_injection_graphics
 from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.controllable_shunt_graphics import (
     ControllableShuntGraphicItem,
     ControllableShunt)
+from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.statcom_graphics import (
+    StatcomGraphicItem,
+    STATCOM)
+from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.svc_graphics import (
+    SvcGraphicItem,
+    SVC)
+from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.synchronous_compensator_graphics import (
+    SynchronousCompensatorGraphicItem,
+    SynchronousCompensator)
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.slot_geometry import (SchematicAttachmentSlot,
                                                                           build_explicit_slot_key,
                                                                           clamp_attachment_alignment,
@@ -57,6 +66,8 @@ INJECTION_GRAPHICS = Union[
     ShuntGraphicItem,
     ExternalGridGraphicItem,
     ControllableShuntGraphicItem,
+    StatcomGraphicItem,
+    SynchronousCompensatorGraphicItem,
     LoadGraphicItem,
     GeneratorGraphicItem,
     StaticGeneratorGraphicItem,
@@ -700,11 +711,13 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         slot_count: int = len(sorted_entries)
         slot_index: int
 
+        horizontal_span: float = max(self.w, float(slot_count) * 60.0) if self.connectivity_graph else self.w
+
         for slot_index, (_, _, offset, alignment, auto_layout, elm) in enumerate(sorted_entries, start=1):
             if auto_layout:
                 span_fraction: float = float(slot_index) / float(slot_count + 1)
                 if side == SchematicAttachmentSlot.TOP:
-                    x_pos = self.w * span_fraction - elm.w * 0.5
+                    x_pos = self.w * 0.5 + (span_fraction - 0.5) * horizontal_span - elm.w * 0.5
                     y_pos = -elm.h - 40.0 - offset
                 elif side == SchematicAttachmentSlot.LEFT:
                     x_pos = -elm.w - 40.0 - offset
@@ -713,7 +726,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
                     x_pos = self.w + 40.0 + offset
                     y_pos = self.rect().height() * span_fraction - elm.h * 0.5
                 else:
-                    x_pos = self.w * span_fraction - elm.w * 0.5
+                    x_pos = self.w * 0.5 + (span_fraction - 0.5) * horizontal_span - elm.w * 0.5
                     y_pos = self.y0 + offset
             else:
                 location = self.editor.diagram.query_point(elm.api_object)
@@ -738,7 +751,12 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
                     x_pos = float(local_position.x())
                     y_pos = float(local_position.y())
 
-            elm.setPos(x_pos, y_pos)
+            if isinstance(elm, InjectionTemplateGraphicItem):
+                elm._suppress_dock_sync = True
+                elm.setPos(x_pos, y_pos)
+                elm._suppress_dock_sync = False
+            else:
+                elm.setPos(x_pos, y_pos)
 
             if self.editor.is_loading_diagram():
                 pass
@@ -792,6 +810,18 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
             elif tpe == DeviceType.ControllableShuntDevice:
                 for elm in dev_list:
                     self.add_controllable_shunt(elm)
+
+            elif tpe == DeviceType.StatcomDevice:
+                for elm in dev_list:
+                    self.add_statcom(elm)
+
+            elif tpe == DeviceType.SvcDevice:
+                for elm in dev_list:
+                    self.add_svc(elm)
+
+            elif tpe == DeviceType.SynchronousCompensatorDevice:
+                for elm in dev_list:
+                    self.add_synchronous_compensator(elm)
 
             else:
                 raise Exception("Unknown device type:" + str(tpe))
@@ -913,6 +943,21 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
                        text=translate_context_menu_text("Controllable shunt"),
                        icon_path=":/Icons/icons/add_shunt.png",
                        function_ptr=self.add_controllable_shunt)
+
+        add_menu_entry(menu,
+                       text=translate_context_menu_text("STATCOM"),
+                       icon_path=":/Icons/icons/statcom.png",
+                       function_ptr=self.add_statcom)
+
+        add_menu_entry(menu,
+                       text=translate_context_menu_text("SVC"),
+                       icon_path=":/Icons/icons/svc.png",
+                       function_ptr=self.add_svc)
+
+        add_menu_entry(menu,
+                       text=translate_context_menu_text("Synchronous compensator"),
+                       icon_path=":/Icons/icons/synchronous_compensator.png",
+                       function_ptr=self.add_synchronous_compensator)
 
         add_menu_entry(menu, text=translate_context_menu_text("Generator"),
                        icon_path=":/Icons/icons/add_gen.png",
@@ -1607,6 +1652,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
 
         return _grph
 
+
     def add_battery(self, api_obj: Union[Battery, None] = None):
         """
 
@@ -1620,6 +1666,7 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         self.add_child_graphic(elm=api_obj, graphic=_grph)
 
         return _grph
+
 
     def add_external_grid(self, api_obj: Union[ExternalGrid, None] = None):
         """
@@ -1669,6 +1716,99 @@ class BusGraphicItem(GenericDiagramWidget, QtWidgets.QGraphicsRectItem):
         self.add_child_graphic(elm=api_obj, graphic=_grph)
 
         return _grph
+
+
+    def add_statcom(self, api_obj: Union[STATCOM, None] = None):
+        """
+        Add a STATCOM graphic item to this bus.
+
+        :param api_obj: STATCOM instance (created if None).
+        :return: StatcomGraphicItem
+        """
+        if api_obj is None or type(api_obj) is bool:
+            api_obj = self._editor.circuit.add_statcom(bus=self._api_object)
+
+        _grph = StatcomGraphicItem(parent=self,
+                                   api_obj=api_obj,
+                                   editor=self._editor,
+                                   draw_labels=self.draw_labels)
+        self.add_child_graphic(elm=api_obj, graphic=_grph)
+
+        return _grph
+
+    def add_svc(self, api_obj: Union[SVC, None] = None):
+        """
+        Add an SVC graphic item to this bus.
+
+        :param api_obj: SVC instance (created if None).
+        :return: SvcGraphicItem
+        """
+        if api_obj is None or type(api_obj) is bool:
+            api_obj = self._editor.circuit.add_svc(bus=self._api_object)
+
+        _grph = SvcGraphicItem(parent=self,
+                               api_obj=api_obj,
+                               editor=self._editor,
+                               draw_labels=self.draw_labels)
+        self.add_child_graphic(elm=api_obj, graphic=_grph)
+
+        return _grph
+
+
+    def add_synchronous_compensator(self, api_obj: Union[SynchronousCompensator, None] = None):
+        """
+        Add a SynchronousCompensator graphic item to this bus.
+
+        :param api_obj: SynchronousCompensator instance (created if None).
+        :return: SynchronousCompensatorGraphicItem
+        """
+        if api_obj is None or type(api_obj) is bool:
+            api_obj = self._editor.circuit.add_synchronous_compensator(bus=self._api_object)
+        else:
+            pass
+
+        _grph = SynchronousCompensatorGraphicItem(parent=self,
+                                                   api_obj=api_obj,
+                                                   editor=self._editor,
+                                                   draw_labels=self.draw_labels)
+        self.add_child_graphic(elm=api_obj, graphic=_grph)
+
+        return _grph
+
+    def add_injection_by_type(self, device_type: DeviceType) -> Union[InjectionTemplateGraphicItem, None]:
+        """
+        Add an injection device and its graphic item to this bus by device type.
+
+        :param device_type: Injection device type to create.
+        :return: Created injection graphic item or None if the device type is not a bus injection.
+        """
+        # Dispatch explicitly to the corresponding bus injection creator so each
+        # device is registered in both the circuit and the bus graphic children.
+        if device_type == DeviceType.LoadDevice:
+            return self.add_load()
+        elif device_type == DeviceType.CurrentInjectionDevice:
+            return self.add_current_injection()
+        elif device_type == DeviceType.ShuntDevice:
+            return self.add_shunt()
+        elif device_type == DeviceType.ControllableShuntDevice:
+            return self.add_controllable_shunt()
+        elif device_type == DeviceType.StatcomDevice:
+            return self.add_statcom()
+        elif device_type == DeviceType.SvcDevice:
+            return self.add_svc()
+        elif device_type == DeviceType.SynchronousCompensatorDevice:
+            return self.add_synchronous_compensator()
+        elif device_type == DeviceType.GeneratorDevice:
+            return self.add_generator()
+        elif device_type == DeviceType.StaticGeneratorDevice:
+            return self.add_static_generator()
+        elif device_type == DeviceType.BatteryDevice:
+            return self.add_battery()
+        elif device_type == DeviceType.ExternalGridDevice:
+            return self.add_external_grid()
+        else:
+            return None
+
 
     def set_values(self, i: int, Vm: float, Va: float, P: float | None, Q: float | None,
                    tpe: str, format_str="{:10.2f}", vm_fmt: str = "{:10.4f}"):

@@ -20,6 +20,13 @@ if TYPE_CHECKING:
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.hvdc_graphics import HvdcGraphicItem
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.vsc_graphics import VscGraphicItem
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.upfc_graphics import UpfcGraphicItem
+    from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.tcsc_graphics import TcscGraphicItem
+    from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.sssc_graphics import SsscGraphicItem
+    from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.ipfc_graphics import IpfcGraphicItem
+    from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.statcom_graphics import StatcomGraphicItem
+    from VeraGrid.Gui.Diagrams.SchematicWidget.Injections.synchronous_compensator_graphics import (
+        SynchronousCompensatorGraphicItem,
+    )
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.series_reactance_graphics import SeriesReactanceGraphicItem
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
     from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.transformer3w_graphics import Transformer3WGraphicItem
@@ -47,6 +54,11 @@ if TYPE_CHECKING:
         HvdcGraphicItem,
         VscGraphicItem,
         UpfcGraphicItem,
+        TcscGraphicItem,
+        SsscGraphicItem,
+        IpfcGraphicItem,
+        StatcomGraphicItem,
+        SynchronousCompensatorGraphicItem,
         SeriesReactanceGraphicItem,
         LineGraphicTemplateItem,
         Transformer3WGraphicItem,
