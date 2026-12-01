@@ -32,7 +32,7 @@ import VeraGridEngine.api as vg
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Parents.editable_device import EditableDevice, GCProp
 from VeraGridEngine.enumerations import ContingencyOperationTypes, SubObjectType
-from VeraGridEngine.IO.veragrid.pack_unpack import get_objects_dictionary
+from VeraGridEngine.IO.veragrid.pack_unpack import get_objects_dictionary, gather_model_as_jsons
 
 
 class Study(Enum):
@@ -99,6 +99,35 @@ class CaseData:
             pass
 
 
+def add_matpower_regions(grid: MultiCircuit, bus_data: np.ndarray,
+                        case_name: str) -> tuple[dict[int, vg.Area], dict[int, vg.Zone]]:
+    """Create source area/zone labels without inventing a hierarchy across areas.
+
+    :param grid: Destination circuit.
+    :param bus_data: MATPOWER bus rows in canonical order.
+    :param case_name: Stable case identity for serialized group identifiers.
+    :return: Source-number lookups for areas and zones.
+    """
+    areas: dict[int, vg.Area] = dict()
+    zones: dict[int, vg.Zone] = dict()
+    # Source numbers remain available as codes even when every bus belongs to group 1.
+    for number in np.unique(bus_data[:, 6].astype(int)):
+        area_id: str = uuid5(NAMESPACE_URL, f"pglib:{case_name}:area:{number}").hex
+        area: vg.Area = vg.Area(name=f"Area {number}", code=str(number), idtag=area_id)
+        area.color = f"#{area_id[:6]}"
+        grid.add_area(area)
+        areas[int(number)] = area
+    for number in np.unique(bus_data[:, 10].astype(int)):
+        zone_id: str = uuid5(NAMESPACE_URL, f"pglib:{case_name}:zone:{number}").hex
+        parents: np.ndarray = np.unique(bus_data[bus_data[:, 10] == number, 6].astype(int))
+        parent: vg.Area | None = areas[int(parents[0])] if len(parents) == 1 else None
+        zone: vg.Zone = vg.Zone(name=f"Zone {number}", code=str(number), idtag=zone_id, area=parent)
+        zone.color = f"#{zone_id[:6]}"
+        grid.add_zone(zone)
+        zones[int(number)] = zone
+    return areas, zones
+
+
 def static_record(data: CaseData, kind: StaticRecordKind, index: int,
                   prototype: dict[str, object]) -> dict[str, object]:
     """Populate one native static record without retaining a circuit object graph.
@@ -120,6 +149,8 @@ def static_record(data: CaseData, kind: StaticRecordKind, index: int,
     if kind == StaticRecordKind.Bus:
         row: np.ndarray = data.bus[index]
         changes.update(dict(code=str(int(row[0])), Vnom=float(row[9]) if row[9] > 0 else 1.0,
+            area=uuid5(NAMESPACE_URL, f"pglib:{data.directory.name}:area:{int(row[6])}").hex,
+            zone=uuid5(NAMESPACE_URL, f"pglib:{data.directory.name}:zone:{int(row[10])}").hex,
             is_slack=bool(row[1] == 3), Vm0=float(row[7]), Va0=float(np.deg2rad(row[8])),
             Vmin=float(row[12]), Vmax=float(row[11])))
     elif kind in (StaticRecordKind.Load, StaticRecordKind.Shunt):
@@ -183,6 +214,10 @@ def make_streamed_veragrid(data: CaseData, template_path: Path, output_path: Pat
     taps: np.ndarray = np.where(data.branch[:, 8] != 0, data.branch[:, 8], 1.0)
     transformers: np.ndarray = (taps != 1.0) | (data.branch[:, 9] != 0) | (voltage[first] != voltage[second])
     record_members: set[str] = set(f"model_data/{kind.value}.model" for kind in StaticRecordKind)
+    record_members.update(("model_data/area.model", "model_data/zone.model"))
+    region_grid: MultiCircuit = MultiCircuit()
+    add_matpower_regions(region_grid, data.bus, data.directory.name)
+    region_data: dict = gather_model_as_jsons(region_grid)["model_data"]
     with zipfile.ZipFile(template_path) as source:
         with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as destination:
             # Keep native section names, circuit metadata and empty symbolic schemas.
@@ -205,6 +240,9 @@ def make_streamed_veragrid(data: CaseData, template_path: Path, output_path: Pat
                     destination.writestr(member, "{}" if isinstance(symbolic, dict) else "[]")
                 else:
                     destination.writestr(member, source.read(member))
+            # Use the native serializer for group defaults and reserve profiles.
+            destination.writestr("model_data/area.model", json.dumps(region_data["area"]))
+            destination.writestr("model_data/zone.model", json.dumps(region_data["zone"]))
             for kind in StaticRecordKind:
                 member = f"model_data/{kind.value}.model"
                 examples: list[dict[str, object]] = json.loads(source.read(member))
@@ -319,10 +357,14 @@ def make_veragrid(data: CaseData, save_model: bool = True) -> MultiCircuit:
     """
     grid: MultiCircuit = MultiCircuit(name=data.directory.name)
     grid.Sbase = data.base
+    areas: dict[int, vg.Area]
+    zones: dict[int, vg.Zone]
+    areas, zones = add_matpower_regions(grid, data.bus, data.directory.name)
     for index, row in enumerate(data.bus):
         bus: vg.Bus = vg.Bus(name=f"bus_{index}", code=str(int(row[0])), Vnom=float(row[9]) if row[9] > 0 else 1.0,
                             is_slack=bool(row[1] == 3), Vm0=float(row[7]), Va0=float(np.deg2rad(row[8])),
-                            vmin=float(row[12]), vmax=float(row[11]))
+                            vmin=float(row[12]), vmax=float(row[11]),
+                            area=areas[int(row[6])], zone=zones[int(row[10])])
         grid.add_bus(bus)
         if row[2] != 0.0 or row[3] != 0.0:
             grid.add_load(bus=bus, api_obj=vg.Load(name=f"load_{index}", P=float(row[2]), Q=float(row[3]), Cost=10000.0))
