@@ -2470,6 +2470,7 @@ class ParsedDgsBlockDefinition:
         "lookup_calls",
         "deferred_assignment_logic",
         "host_scope_symbols",
+        "limited_states",
     )
 
     def __init__(self,
@@ -2488,7 +2489,8 @@ class ParsedDgsBlockDefinition:
                  lookup_calls: Dict[str, DgsLookupCall] | None = None,
                  deferred_assignment_logic: List[ResetOnRisingEdgeLogic] | None = None,
                  simulation_domain: DynamicSimulationMode = DynamicSimulationMode.RMS,
-                 host_scope_symbols: Dict[str, Var] | None = None) -> None:
+                 host_scope_symbols: Dict[str, Var] | None = None,
+                 limited_states: Dict[int, Tuple[Var, Expr, Expr]] | None = None) -> None:
         """
         Store one parsed DGS block definition.
 
@@ -2508,8 +2510,10 @@ class ParsedDgsBlockDefinition:
         :param deferred_assignment_logic: Local events awaiting BlkRef state aliases.
         :param simulation_domain: Explicit RMS-balanced or EMT parser context.
         :param host_scope_symbols: Macro names awaiting a variable of each calling block.
+        :param limited_states: Parsed RMS state limits used to assemble startup expressions.
         :returns: None.
         """
+        self.limited_states: Dict[int, Tuple[Var, Expr, Expr]] = dict() if limited_states is None else limited_states
         if deferred_assignment_logic is None:
             self.deferred_assignment_logic: List[ResetOnRisingEdgeLogic] = list()
         else:
@@ -3599,6 +3603,7 @@ def parse_blkdef(
         deferred_assignment_logic=parser.deferred_assignment_logic,
         simulation_domain=simulation_domain,
         host_scope_symbols=parser.host_scope_symbols,
+        limited_states=parser._limited_states if simulation_domain == DynamicSimulationMode.RMS else None,
     )
 
 
@@ -4642,10 +4647,69 @@ def _resolve_deferred_dgs_state_events(
     return resolved
 
 
+def _get_dgs_startup_parameter_uids(owners: Sequence[Block]) -> Set[int]:
+    """Find retained scalar parameters that do not depend on RMS unknowns.
+
+    :param owners: Wired blocks owning parameters, aliases and simulation variables.
+    :returns: Effective UIDs with a numerical value sourced from instance parameters.
+    """
+    # A wired parameter can be represented as an event-dictionary alias. Resolve
+    # its dependency chain, but never mistake a state, equation or mode for a parameter.
+    runtime_uids: Set[int] = set()
+    sources: Dict[int, Expr] = dict()
+    known: Set[int] = set()
+    for owner in owners:
+        for collection in (owner.state_vars, owner.diff_vars, owner.algebraic_vars, owner.mode_dict):
+            runtime_uids.update(variable.uid for variable in collection)
+        for variable, value in owner.event_dict.items():
+            sources[variable.uid] = value
+    pending: Dict[int, Set[int]] = dict()
+    for uid, value in sources.items():
+        if uid not in runtime_uids:
+            if isinstance(value, Const):
+                if isinstance(value.value, (int, float)):
+                    known.add(uid)
+                else:
+                    pass
+            else:
+                pending[uid] = set(variable.uid for variable in value.get_vars())
+        else:
+            pass
+    # Only admit aliases once every source is known; cycles and unresolved
+    # or state-dependent bounds keep their previous initialization behavior.
+    resolved: Set[int] = set(uid for uid, deps in pending.items() if deps <= known)
+    while resolved:
+        known.update(resolved)
+        for uid in resolved:
+            del pending[uid]
+        resolved = set(uid for uid, deps in pending.items() if deps <= known)
+    return known
+
+
+def _project_dgs_startup_seed(state: Var, seed: Expr, lower: Expr, upper: Expr, parameter_uids: Set[int]) -> Expr:
+    """Clip an explicit state seed when both bounds are independent of simulation unknowns.
+
+    :param state: Wired state whose initialization expression is being processed.
+    :param seed: Declared source startup expression for the integral state.
+    :param lower: Instance lower bound used in the runtime normal cone.
+    :param upper: Instance upper bound used in the runtime normal cone.
+    :param parameter_uids: Effective UIDs of established startup parameters.
+    :returns: Seed constrained to the closed interval, or the original seed for unresolved bounds.
+    """
+    # Clipping an implicit RHS changes its roots instead of clipping the seed.
+    if (all(variable.uid in parameter_uids for bound in (lower, upper) for variable in bound.get_vars())
+            and all(variable.uid != state.uid for variable in seed.get_vars())):
+        # Select the actual endpoint. Arithmetic saturation can round slightly outside it.
+        return Func2('min', Func2('max', seed, lower), upper)
+    else:
+        return seed
+
+
 class DgsGraphicalInitialization:
     """Keep instance initialization expressions pending until wiring is complete."""
 
-    __slots__ = ("factory", "pending", "symbols", "held_candidates", "held_inputs", "bindings", "event_sources")
+    __slots__ = ("factory", "pending", "symbols", "held_candidates", "held_inputs", "bindings", "event_sources",
+                 "limited_states")
 
     def __init__(self, connection_map: DgsDynamicConnectionMap | None = None,
                  instance_path: Tuple[str, ...] = tuple()) -> None:
@@ -4663,6 +4727,7 @@ class DgsGraphicalInitialization:
         else:
             self.bindings = DgsVariableBindings(connection_map, self.factory, instance_path)
         self.pending: List[Tuple[Block, List[Tuple[Var, Expr]]]] = list()
+        self.limited_states: List[Tuple[Var, Expr, Expr]] = list()
         self.symbols: Dict[int, Dict[str, Var]] = dict()
         self.held_candidates: Set[int] = set()
         # Slot-omitted inputs already held in event_dict, by stable identity.
@@ -4712,15 +4777,27 @@ class DgsGraphicalInitialization:
         # the structural declaration is removed and the template is duplicated.
         for variable in self.held_inputs.values():
             canonical_variables[variable.uid] = variable
+        # The limiter can live in a child whose state seed is declared by its parent.
+        # Index bounds by the wired state UID, not its provisional instance UID.
+        limits_by_uid: Dict[int, Tuple[Expr, Expr]] = dict(
+            (state.uid, (lower, upper)) for state, lower, upper in self.limited_states)
+        parameter_uids: Set[int] = _get_dgs_startup_parameter_uids(owners) if limits_by_uid else set()
         for owner, conditions in self.pending:
             # Materialize both sides using the final executable variables. The
             # pending lists never used mutable-UID variables as dictionary keys.
             for variable, expression in conditions:
+                canonical: Var = canonical_variables.get(variable.uid, variable)
+                bounds: Tuple[Expr, Expr] | None = limits_by_uid.get(canonical.uid, None)
+                if bounds is not None:
+                    # Make the declared seed feasible without changing the derivative or reaction.
+                    lower, upper = bounds
+                    expression = _project_dgs_startup_seed(canonical, expression, lower, upper, parameter_uids)
+                else:
+                    pass
                 operands: Dict[Var, Var] = dict()
                 dependency: Var
                 for dependency in expression.get_vars():
                     operands[dependency] = canonical_variables.get(dependency.uid, dependency)
-                canonical: Var = canonical_variables.get(variable.uid, variable)
                 held_key: Var | None = self.held_inputs.get(variable.non_mutable_uid, None)
                 if held_key is not None:
                     # A slot setpoint internalized before wiring keeps its held
@@ -5137,10 +5214,32 @@ def build_block_from_parsed(
             set(variable.non_mutable_uid for variable, expression in retained_initial_conditions))
     else:
         pass
+    # Carry the same bounds used by the normal cone through instance substitution.
     # Formula-only callers have no subsequent graphical wiring stage.
+    limited_states: List[Tuple[Var, Expr, Expr]] = list()
+    source_state: Var
+    source_lower: Expr
+    source_upper: Expr
+    for source_state, source_lower, source_upper in parsed.limited_states.values():
+        instance_state: Expr | Const = var_mapping[source_state]
+        if isinstance(instance_state, Var):
+            limited_states.append((instance_state, source_lower.subs(var_mapping), source_upper.subs(var_mapping)))
+        else:
+            pass
     if initialization is None:
         runtime_block.init_eqs = dict(retained_initial_conditions)
+        parameter_uids: Set[int] = _get_dgs_startup_parameter_uids((runtime_block,)) if limited_states else set()
+        state: Var
+        lower: Expr
+        upper: Expr
+        for state, lower, upper in limited_states:
+            seed: Expr | None = runtime_block.init_eqs.get(state, None)
+            if seed is not None:
+                runtime_block.init_eqs[state] = _project_dgs_startup_seed(state, seed, lower, upper, parameter_uids)
+            else:
+                pass
     else:
+        initialization.limited_states.extend(limited_states)
         initialization.pending.append((runtime_block, retained_initial_conditions))
         initialization.symbols[id(runtime_block)] = symbol_table
         pending_events: List[DgsEventDeclaration] = list(
