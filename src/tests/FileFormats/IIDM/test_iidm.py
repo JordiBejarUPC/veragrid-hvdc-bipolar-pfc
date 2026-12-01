@@ -424,15 +424,16 @@ def test_external_grid_boundary_pf_and_iidm_roundtrip(tmp_path: Path) -> None:
     grid.add_generator(b1, gce.Generator(name="G1", P=50.0, vset=1.0))
     grid.add_line(gce.Line(bus_from=b1, bus_to=b2, name="L12", r=0.01, x=0.05))
 
+    z_base: float = (110.0 * 110.0) / grid.Sbase
     eg: gce.ExternalGrid = gce.ExternalGrid(
         name="EG1",
         code="DL_BOUNDARY",
         P=30.0,
         Q=10.0,
-        r=0.5,
-        x=2.5,
-        g=2.0 / (110.0 * 110.0),
-        b=-1.0 / (110.0 * 110.0),
+        r=0.5 / z_base,
+        x=2.5 / z_base,
+        g=0.02,
+        b=-0.01,
         pairing_key="PK_1",
     )
     grid.add_external_grid(b2, eg)
@@ -460,10 +461,10 @@ def test_external_grid_boundary_pf_and_iidm_roundtrip(tmp_path: Path) -> None:
     eg_rt = grid_rt.external_grids[0]
     assert abs(eg_rt.P - 30.0) < 1e-6
     assert abs(eg_rt.Q - 10.0) < 1e-6
-    assert abs(eg_rt.r - 0.5) < 1e-6
-    assert abs(eg_rt.x - 2.5) < 1e-6
-    assert abs(eg_rt.g - (2.0 / (110.0 * 110.0))) < 1e-9
-    assert abs(eg_rt.b - (-1.0 / (110.0 * 110.0))) < 1e-9
+    assert abs(eg_rt.r - (0.5 / z_base)) < 1e-6
+    assert abs(eg_rt.x - (2.5 / z_base)) < 1e-6
+    assert abs(eg_rt.g - 0.02) < 1e-9
+    assert abs(eg_rt.b - (-0.01)) < 1e-9
     assert eg_rt.pairing_key == "PK_1"
 
     pf_rt = gce.power_flow(grid_rt)
@@ -502,10 +503,10 @@ def test_external_grid_pq_matches_full_dangling_line_expansion() -> None:
             mode=gce.ExternalGridMode.PQ,
             P=p0_dl,
             Q=q0_dl,
-            r=r_dl,
-            x=x_dl,
-            g=g_dl,
-            b=b_dl,
+            r=r_dl / z_base,
+            x=x_dl / z_base,
+            g=g_dl * z_base,
+            b=b_dl * z_base,
         ),
     )
 

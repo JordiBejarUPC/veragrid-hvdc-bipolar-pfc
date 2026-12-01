@@ -724,15 +724,16 @@ def _convert_injections_for_vl(
                     q_net -= dl.generationTargetQ
                 else:
                     pass
+                z_base_dl: float = (bus_dl.Vnom * bus_dl.Vnom) / grid.Sbase if bus_dl.Vnom > 0.0 else 1.0
                 eg_dev: dev.ExternalGrid = dev.ExternalGrid(
                     name=dl.name if dl.name != "" else dl.id,
                     code=dl.id,
                     P=p_net,
                     Q=q_net,
-                    r=dl.r,
-                    x=dl.x,
-                    g=dl.g,
-                    b=dl.b,
+                    r=dl.r / z_base_dl,
+                    x=dl.x / z_base_dl,
+                    g=dl.g * z_base_dl,
+                    b=dl.b * z_base_dl,
                     pairing_key=dl.pairingKey,
                     active=active_dl,
                 )

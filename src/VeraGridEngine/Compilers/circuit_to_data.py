@@ -435,37 +435,34 @@ def accumulate_load_like_reactive_injections(
 
 def _solve_boundary_terminal_power(
     vm_pu: float,
-    v_nom: float,
     s_base: float,
     p_load: float,
     q_load: float,
-    r_ohm: float,
-    x_ohm: float,
-    g_siemens: float,
-    b_siemens: float,
+    r_pu: float,
+    x_pu: float,
+    g_pu: float,
+    b_pu: float,
 ) -> complex:
     """
     Evaluate the exact 1-port complex power absorbed at the terminal bus of a
     pi-section boundary branch terminated by a constant-power boundary injection.
 
     :param vm_pu: Terminal bus voltage magnitude in p.u.
-    :param v_nom: Nominal voltage in kV.
     :param s_base: System base power in MVA.
     :param p_load: Boundary net active load in MW.
     :param q_load: Boundary net reactive load in MVAr.
-    :param r_ohm: Series resistance in Ohm.
-    :param x_ohm: Series reactance in Ohm.
-    :param g_siemens: Total shunt conductance in S.
-    :param b_siemens: Total shunt susceptance in S.
+    :param r_pu: Series resistance in p.u.
+    :param x_pu: Series reactance in p.u.
+    :param g_pu: Total shunt conductance in p.u.
+    :param b_pu: Total shunt susceptance in p.u.
     :return: Complex power absorbed at the terminal bus in MVA.
     """
-    z_base: float = (v_nom * v_nom) / s_base
-    z_pu: complex = complex(r_ohm, x_ohm) / z_base
-    y_sh_pu: complex = complex(g_siemens, b_siemens) * z_base
+    z_pu: complex = complex(r_pu, x_pu)
+    y_sh_pu: complex = complex(g_pu, b_pu)
     v_i: complex = complex(vm_pu, 0.0)
 
     if abs(z_pu) <= 1e-12:
-        return complex(p_load, q_load) + (vm_pu * vm_pu) * complex(g_siemens, -b_siemens) * (v_nom * v_nom)
+        return complex(p_load, q_load) + (vm_pu * vm_pu) * complex(g_pu, -b_pu) * s_base
     else:
         y_s: complex = 1.0 / z_pu
         y_kk: complex = y_s + 0.5 * y_sh_pu
@@ -506,43 +503,38 @@ def _compute_dangling_line_zip(
     :return: Tuple ``(S, I, Y)`` matching ``LoadData`` sign conventions.
     """
     s_base_val: complex = elm.get_S_at(t_idx, scn_idx=scn_idx)
-    if elm.bus is None or elm.bus.Vnom <= 0.0 or (elm.r == 0.0 and elm.x == 0.0):
-        v2_fallback: float = float(elm.bus.Vnom * elm.bus.Vnom) if elm.bus is not None else 0.0
-        return s_base_val, 0.0 + 0.0j, complex(elm.g * v2_fallback, -elm.b * v2_fallback)
+    if elm.r == 0.0 and elm.x == 0.0:
+        return s_base_val, 0.0 + 0.0j, complex(elm.g * s_base, -elm.b * s_base)
     else:
-        v_nom: float = float(elm.bus.Vnom)
         s_095: complex = _solve_boundary_terminal_power(
             vm_pu=0.95,
-            v_nom=v_nom,
             s_base=s_base,
             p_load=float(s_base_val.real),
             q_load=float(s_base_val.imag),
-            r_ohm=elm.r,
-            x_ohm=elm.x,
-            g_siemens=elm.g,
-            b_siemens=elm.b,
+            r_pu=elm.r,
+            x_pu=elm.x,
+            g_pu=elm.g,
+            b_pu=elm.b,
         )
         s_100: complex = _solve_boundary_terminal_power(
             vm_pu=1.00,
-            v_nom=v_nom,
             s_base=s_base,
             p_load=float(s_base_val.real),
             q_load=float(s_base_val.imag),
-            r_ohm=elm.r,
-            x_ohm=elm.x,
-            g_siemens=elm.g,
-            b_siemens=elm.b,
+            r_pu=elm.r,
+            x_pu=elm.x,
+            g_pu=elm.g,
+            b_pu=elm.b,
         )
         s_105: complex = _solve_boundary_terminal_power(
             vm_pu=1.05,
-            v_nom=v_nom,
             s_base=s_base,
             p_load=float(s_base_val.real),
             q_load=float(s_base_val.imag),
-            r_ohm=elm.r,
-            x_ohm=elm.x,
-            g_siemens=elm.g,
-            b_siemens=elm.b,
+            r_pu=elm.r,
+            x_pu=elm.x,
+            g_pu=elm.g,
+            b_pu=elm.b,
         )
         v_mat: np.ndarray = np.array(
             [
@@ -1004,8 +996,7 @@ def get_load_data(data: LoadData,
                     data.Y[ii] = y_eq
                 elif elm.mode in (ExternalGridMode.PV, ExternalGridMode.VD) and is_norton:
                     # Norton equivalent: Y_eq on Ybus diagonal (BusData.Y_shunt) + I_eq = E_eq / Z_eq (BusData.I_norton)
-                    z_base_eg: float = (elm.bus.Vnom * elm.bus.Vnom) / circuit.Sbase
-                    z_pu_eg: complex = complex(elm.r, elm.x) / z_base_eg
+                    z_pu_eg: complex = complex(elm.r, elm.x)
                     y_pu_eg: complex = 1.0 / z_pu_eg
                     vm_eq: float = elm.get_Vm_at(t_idx, scn_idx=scn_idx)
                     va_eq: float = elm.get_Va_at(t_idx, scn_idx=scn_idx)
@@ -1013,7 +1004,7 @@ def get_load_data(data: LoadData,
                     bus_data.Y_shunt[i] += y_pu_eg
                     bus_data.I_norton[i] += e_eq * y_pu_eg
                     if elm.g != 0.0 or elm.b != 0.0:
-                        bus_data.Y_shunt[i] += complex(elm.g, elm.b) * z_base_eg
+                        bus_data.Y_shunt[i] += complex(elm.g, elm.b)
                     else:
                         pass
                 else:

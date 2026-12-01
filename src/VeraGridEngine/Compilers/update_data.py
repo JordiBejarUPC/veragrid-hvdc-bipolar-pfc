@@ -576,8 +576,7 @@ def update_load_data(data: LoadData,
                     data.Y[ii] = y_eq
                 elif elm.mode in (ExternalGridMode.PV, ExternalGridMode.VD) and is_norton:
                     # Norton equivalent: Y_eq on Ybus diagonal (BusData.Y_shunt) + I_eq = E_eq / Z_eq (BusData.I_norton)
-                    z_base_eg: float = (elm.bus.Vnom * elm.bus.Vnom) / circuit.Sbase
-                    z_pu_eg: complex = complex(elm.r, elm.x) / z_base_eg
+                    z_pu_eg: complex = complex(elm.r, elm.x)
                     y_pu_eg: complex = 1.0 / z_pu_eg
                     vm_eq: float = elm.get_Vm_at(t_idx, scn_idx=scn_idx)
                     va_eq: float = elm.get_Va_at(t_idx, scn_idx=scn_idx)
@@ -585,7 +584,7 @@ def update_load_data(data: LoadData,
                     bus_data.Y_shunt[i] += y_pu_eg
                     bus_data.I_norton[i] += e_eq * y_pu_eg
                     if elm.g != 0.0 or elm.b != 0.0:
-                        bus_data.Y_shunt[i] += complex(elm.g, elm.b) * z_base_eg
+                        bus_data.Y_shunt[i] += complex(elm.g, elm.b)
                     else:
                         pass
                 else:

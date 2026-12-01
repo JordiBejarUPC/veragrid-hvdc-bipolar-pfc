@@ -80,30 +80,30 @@ class ExternalGrid(LoadParent):
         ),
         GCProp(
             prop_name='r',
-            units='Ohm',
+            units='p.u.',
             tpe=float,
-            definition='Equivalent series resistance in Ohm',
+            definition='Equivalent series resistance in p.u.',
             cat=[PrpCat.PF],
         ),
         GCProp(
             prop_name='x',
-            units='Ohm',
+            units='p.u.',
             tpe=float,
-            definition='Equivalent series reactance in Ohm',
+            definition='Equivalent series reactance in p.u.',
             cat=[PrpCat.PF],
         ),
         GCProp(
             prop_name='g',
-            units='S',
+            units='p.u.',
             tpe=float,
-            definition='Equivalent shunt conductance in S',
+            definition='Equivalent shunt conductance in p.u.',
             cat=[PrpCat.PF],
         ),
         GCProp(
             prop_name='b',
-            units='S',
+            units='p.u.',
             tpe=float,
-            definition='Equivalent shunt susceptance in S',
+            definition='Equivalent shunt susceptance in p.u.',
             cat=[PrpCat.PF],
         ),
         GCProp(
@@ -273,7 +273,7 @@ class ExternalGrid(LoadParent):
     @property
     def r(self) -> float:
         """
-        Get ``r`` in Ohm.
+        Get ``r`` in p.u.
 
         :return: float
         """
@@ -282,7 +282,7 @@ class ExternalGrid(LoadParent):
     @r.setter
     def r(self, val: float) -> None:
         """
-        Set ``r`` in Ohm.
+        Set ``r`` in p.u.
 
         :param val: Value to assign.
         :return: None
@@ -292,7 +292,7 @@ class ExternalGrid(LoadParent):
     @property
     def x(self) -> float:
         """
-        Get ``x`` in Ohm.
+        Get ``x`` in p.u.
 
         :return: float
         """
@@ -301,7 +301,7 @@ class ExternalGrid(LoadParent):
     @x.setter
     def x(self, val: float) -> None:
         """
-        Set ``x`` in Ohm.
+        Set ``x`` in p.u.
 
         :param val: Value to assign.
         :return: None
@@ -311,7 +311,7 @@ class ExternalGrid(LoadParent):
     @property
     def g(self) -> float:
         """
-        Get ``g`` in S.
+        Get ``g`` in p.u.
 
         :return: float
         """
@@ -320,7 +320,7 @@ class ExternalGrid(LoadParent):
     @g.setter
     def g(self, val: float) -> None:
         """
-        Set ``g`` in S.
+        Set ``g`` in p.u.
 
         :param val: Value to assign.
         :return: None
@@ -330,7 +330,7 @@ class ExternalGrid(LoadParent):
     @property
     def b(self) -> float:
         """
-        Get ``b`` in S.
+        Get ``b`` in p.u.
 
         :return: float
         """
@@ -339,7 +339,7 @@ class ExternalGrid(LoadParent):
     @b.setter
     def b(self, val: float) -> None:
         """
-        Set ``b`` in S.
+        Set ``b`` in p.u.
 
         :param val: Value to assign.
         :return: None

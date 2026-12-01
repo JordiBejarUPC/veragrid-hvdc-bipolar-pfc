@@ -77,8 +77,8 @@ Profile-enabled properties: `active`, `Cost`, `shift_key`, `P`, `Pa`, `Pb`, `Pc`
 |substituted_device_id   |str                     |            |False    |         |idtag of the device that was substituted by this external grid equivalent                           |False      |       |
 |Vm                      |float                   |p.u.        |False    |         |Active power                                                                                        |True       |       |
 |Va                      |float                   |radians     |False    |         |Reactive power                                                                                      |True       |       |
-|r                       |float                   |Ohm         |False    |         |Equivalent series resistance in Ohm                                                                 |False      |       |
-|x                       |float                   |Ohm         |False    |         |Equivalent series reactance in Ohm                                                                  |False      |       |
-|g                       |float                   |S           |False    |         |Equivalent shunt conductance in S                                                                   |False      |       |
-|b                       |float                   |S           |False    |         |Equivalent shunt susceptance in S                                                                   |False      |       |
+|r                       |float                   |p.u.        |False    |         |Equivalent series resistance in p.u.                                                                |False      |       |
+|x                       |float                   |p.u.        |False    |         |Equivalent series reactance in p.u.                                                                 |False      |       |
+|g                       |float                   |p.u.        |False    |         |Equivalent shunt conductance in p.u.                                                                |False      |       |
+|b                       |float                   |p.u.        |False    |         |Equivalent shunt susceptance in p.u.                                                                |False      |       |
 |pairing_key             |str                     |            |False    |         |Boundary pairing key (e.g. IIDM pairingKey)                                                         |False      |       |

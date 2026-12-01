@@ -288,6 +288,7 @@ def veragrid_to_iidm_circuit(grid: dev.MultiCircuit, logger: Logger | None = Non
         ):
             vl_id_be: str = bus_vl_by_idtag[eg_dev.bus.idtag]
             b_id_be: str = bus_id_by_idtag[eg_dev.bus.idtag]
+            z_base_be: float = (eg_dev.bus.Vnom * eg_dev.bus.Vnom) / grid.Sbase if eg_dev.bus.Vnom > 0.0 else 1.0
             be_id: str = _unique_id(eg_dev.code, f"DL_{idx_be}", used_ids)
             vl_obj_by_id[vl_id_be].dangling_lines.append(
                 IidmDanglingLine(
@@ -297,10 +298,10 @@ def veragrid_to_iidm_circuit(grid: dev.MultiCircuit, logger: Logger | None = Non
                     connectable_bus=b_id_be,
                     p0=eg_dev.P,
                     q0=eg_dev.Q,
-                    r=eg_dev.r,
-                    x=eg_dev.x,
-                    g=eg_dev.g,
-                    b=eg_dev.b,
+                    r=eg_dev.r * z_base_be,
+                    x=eg_dev.x * z_base_be,
+                    g=eg_dev.g / z_base_be,
+                    b=eg_dev.b / z_base_be,
                     pairing_key=eg_dev.pairing_key,
                 )
             )
