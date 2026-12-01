@@ -3133,13 +3133,10 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 pass
 
-            # The accepted configuration replaces the provisional graphics item,
-            # so remove its scene, diagram, and symbolic model state together.
-            if source_item.scene() is self.scene:
-                self.remove_block_item(source_item)
-            else:
-                pass
-            self.create_measurements_block_item(
+            # Build the replacement completely before removing the current
+            # item. A missing network prerequisite therefore leaves the
+            # original measurement and its diagram state untouched.
+            replacement_item: graph.MeasurementsItem | None = self.create_measurements_block_item(
                 x_pos=x_pos,
                 y_pos=y_pos,
                 bus=bus,
@@ -3147,7 +3144,16 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                 ref_inputs=inputs_list,
                 ref_outputs=outputs_list,
                 color=preserved_color,
+                source_item_to_replace=source_item,
             )
+            if replacement_item is None:
+                QtWidgets.QMessageBox.warning(
+                    self,
+                    self.tr("Measurement block"),
+                    self.tr("The selected measurement cannot be built from the available bus and power variables."),
+                )
+            else:
+                pass
         else:
             pass
 
@@ -5689,29 +5695,26 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
     def create_measurements_block(self, bus: ALL_DEV_TYPES,
                                   block_type: BlockType,
                                   ref_inputs: List[VarPowerFlowReferenceType],
-                                  ref_outputs: List[VarPowerFlowReferenceType]) -> Block:
-        """
-        create a measurements block
+                                  ref_outputs: List[VarPowerFlowReferenceType]) -> Block | None:
+        """Build one RMS measurement from validated network prerequisites.
 
-        :param bus:
-        :type bus:
-        :param block_type:
-        :type block_type:
-        :param ref_inputs:
-        :type ref_inputs:
-        :param ref_outputs:
-        :type ref_outputs:
-        :return:
-        :rtype:
+        :param bus: Bus whose RMS variables feed the measurement.
+        :param block_type: Measurement operation selected in the editor.
+        :param ref_inputs: References exposed as input ports.
+        :param ref_outputs: References exposed as output ports.
+        :return: Complete measurement block, or ``None`` when required bus or
+            power variables are unavailable.
         """
 
         block: Block = Block()
         vars_list: List[Var] = list()
-        nominal_frequency = Const(self.circuit.fBase)
+        pq_vars: List[Var] = list()
+        nominal_frequency: Const = Const(self.circuit.fBase)
         requested_references: List[VarPowerFlowReferenceType] = list()
 
-        # get bus variables
-        bus_vars = self.add_connection_vars(bus)
+        # Materialize the voltage variables first because every supported
+        # measurement is tied to one concrete AC or DC bus terminal.
+        bus_vars: List[Var] = self.add_connection_vars(bus)
 
         reference: VarPowerFlowReferenceType
         for reference in ref_inputs:
@@ -5726,36 +5729,80 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 requested_references.append(reference)
 
-        # build measurement block
-
+        # Validate each builder's physical prerequisites before indexing its
+        # ordered voltage or power collections.
         if block_type == BlockType.INPUT_CONN:
-            vars_list = bus_vars
-
-        if block_type == BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR:
-            block, vars_list = build_rms_voltage_meter_outputs_from_polar(self.var_factory, bus_vars[0], bus_vars[1],
-                                                                          nominal_frequency, nominal_frequency)
-        if block_type == BlockType.MEASUREMENTS_PLL:
-            block, vars_list = build_rms_pll_measurements(self.var_factory, bus_vars[1])
-
+            if len(bus_vars) > 0:
+                vars_list = list(bus_vars)
+            else:
+                return None
+        elif block_type == BlockType.MEASUREMENTS_VOLTAGE_FROM_POLAR:
+            if len(bus_vars) >= 2:
+                block, vars_list = build_rms_voltage_meter_outputs_from_polar(
+                    var_factory=self.var_factory,
+                    vm=bus_vars[0],
+                    va=bus_vars[1],
+                    measured_frequency_hz=nominal_frequency,
+                    nominal_frequency_hz=nominal_frequency,
+                )
+            else:
+                return None
+        elif block_type == BlockType.MEASUREMENTS_PLL:
+            if len(bus_vars) >= 2:
+                block, vars_list = build_rms_pll_measurements(
+                    va=bus_vars[1],
+                    var_factory=self.var_factory,
+                )
+            else:
+                return None
         elif block_type == BlockType.MEASUREMENTS_VOLTAGE_FROM_DC:
-            block, vars_list = build_rms_voltage_meter_outputs_from_dc(self.var_factory, bus_vars[0],
-                                                                       nominal_frequency)
+            if len(bus_vars) >= 1:
+                block, vars_list = build_rms_voltage_meter_outputs_from_dc(
+                    var_factory=self.var_factory,
+                    vdc=bus_vars[0],
+                    nominal_frequency_hz=nominal_frequency,
+                )
+            else:
+                return None
         elif block_type == BlockType.MEASUREMENTS_CURRENT_FROM_PQ:
             pq_vars = self.get_p_q_vars(bus)
-            block, vars_list = build_rms_current_meter_outputs_from_pq(self.var_factory, bus_vars[0], bus_vars[1],
-                                                                       pq_vars[0], pq_vars[1])
+            if len(bus_vars) >= 2 and len(pq_vars) >= 2:
+                block, vars_list = build_rms_current_meter_outputs_from_pq(
+                    var_factory=self.var_factory,
+                    vm=bus_vars[0],
+                    va=bus_vars[1],
+                    p=pq_vars[0],
+                    q=pq_vars[1],
+                )
+            else:
+                return None
         elif block_type == BlockType.MEASUREMENTS_CURRENT_FROM_DC:
             pq_vars = self.get_p_q_vars(bus)
-            block, vars_list = build_rms_current_meter_outputs_from_dc(self.var_factory, bus_vars[0],
-                                                                       pq_vars[0])
+            if len(bus_vars) >= 1 and len(pq_vars) >= 1:
+                block, vars_list = build_rms_current_meter_outputs_from_dc(
+                    var_factory=self.var_factory,
+                    vdc=bus_vars[0],
+                    p=pq_vars[0],
+                )
+            else:
+                return None
         elif block_type == BlockType.MEASUREMENTS_VOLTAGE_ANGLE:
-            block = Block()
-            vars_list = bus_vars
-
+            if len(bus_vars) > 0:
+                vars_list = list(bus_vars)
+            else:
+                return None
         elif block_type == BlockType.MEASUREMENTS_P_Q:
             pq_vars = self.get_p_q_vars(bus)
-            block = Block()
-            vars_list = pq_vars
+            if bus.is_dc:
+                required_power_var_count: int = 1
+            else:
+                required_power_var_count = 2
+            if len(pq_vars) >= required_power_var_count:
+                vars_list = list(pq_vars)
+            else:
+                return None
+        else:
+            return None
 
         var: Var | None
         for var in bus_vars:
@@ -5791,9 +5838,15 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             else:
                 dialog_reference = VarPowerFlowReferenceType.NOTHING
             if dialog_reference in requested_references and is_measurement_reference_input(dialog_reference):
-                block.in_vars.append(var)
+                if var not in block.in_vars:
+                    block.in_vars.append(var)
+                else:
+                    pass
             elif dialog_reference in requested_references:
-                block.out_vars.append(var)
+                if var not in block.out_vars:
+                    block.out_vars.append(var)
+                else:
+                    pass
             else:
                 pass
 
@@ -5859,7 +5912,9 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                        block_type: BlockType = BlockType.INPUT_CONN,
                                        ref_inputs: List[VarPowerFlowReferenceType] | None = None,
                                        ref_outputs: List[VarPowerFlowReferenceType] | None = None,
-                                       color: str | None = None) -> graph.MeasurementsItem | None:
+                                       color: str | None = None,
+                                       source_item_to_replace: graph.MeasurementsItem | None = None,
+                                       ) -> graph.MeasurementsItem | None:
         """
         Create and place a measurements block item in the canvas scene.
 
@@ -5869,6 +5924,8 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         :param ref_inputs: Measurement references exposed as input ports.
         :param ref_outputs: Measurement references exposed as output ports.
         :param color: Optional persisted fill colour to apply to the diagram node.
+        :param source_item_to_replace: Existing item removed only after the
+            replacement block and graphics object have been built successfully.
         :return: Created graphics item, or ``None`` when the edited device has no usable bus.
         """
 
@@ -5914,7 +5971,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
                                                                            name=item_name,
                                                                            mode=self.mode,
                                                                            api_object=self.api_object)
-        block_model: Block = self.create_measurements_block(bus, block_type, ref_inputs, ref_outputs)
+        block_model: Block | None = self.create_measurements_block(bus, block_type, ref_inputs, ref_outputs)
 
         if block_model is not None:
             # The symbolic block has to be attached first so the graphics item can build its ports from it.
@@ -5923,6 +5980,13 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             measurements_item.position_changed_callback = self.build_position_changed_callback(block_model.uid)
             measurements_item.build_item()
             measurements_item.recolour()
+
+            # Remove the old item only after both symbolic and graphical
+            # replacement construction has completed without an error.
+            if source_item_to_replace is not None and source_item_to_replace.scene() is self.scene:
+                self.remove_block_item(source_item_to_replace)
+            else:
+                pass
 
             # The editor block is the authoritative model container for later save/rebuild steps.
             self.main_block.add(block_model)
@@ -8650,51 +8714,46 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
         else:
             pass
 
-    def get_p_q_vars(self, bus: ALL_DEV_TYPES) -> Tuple[Var | None, Var | None]:
+    def get_p_q_vars(self, bus: ALL_DEV_TYPES) -> List[Var]:
+        """Return the available active and reactive power variables for one bus.
 
+        :param bus: Bus side whose power variables are requested.
+        :return: Ordered ``P`` and optional ``Q`` variables. Missing mappings
+            produce an empty or partial list instead of raising ``KeyError``.
+        """
         pq_vars: List[Var] = list()
+        p_var: Var | None
+        q_var: Var | None
 
+        # Branch measurements must select the external mapping belonging to
+        # the concrete from or to terminal chosen in the dialog.
         if isinstance(self.api_object, BranchParent):
-            if bus.is_dc:
-                if bus is self.api_object.bus_from or bus.idtag == self.api_object.bus_from.idtag:
-                    P = self.main_block.external_mapping[VarPowerFlowReferenceType.Pf]
-                    pq_vars.append(P)
-                    return pq_vars
-                else:
-                    P = self.main_block.external_mapping[VarPowerFlowReferenceType.Pt]
-                    pq_vars.append(P)
-                    return pq_vars
-
+            is_from_bus: bool = bus is self.api_object.bus_from or bus.idtag == self.api_object.bus_from.idtag
+            if is_from_bus:
+                p_var = self.main_block.external_mapping.get(VarPowerFlowReferenceType.Pf, None)
+                q_var = self.main_block.external_mapping.get(VarPowerFlowReferenceType.Qf, None)
             else:
-                if bus is self.api_object.bus_from or bus.idtag == self.api_object.bus_from.idtag:
-                    P = self.main_block.external_mapping[VarPowerFlowReferenceType.Pf]
-                    Q = self.main_block.external_mapping[VarPowerFlowReferenceType.Qf]
-                    pq_vars.append(P)
-                    pq_vars.append(Q)
-                    return pq_vars
-
-                else:
-                    P = self.main_block.external_mapping[VarPowerFlowReferenceType.Pt]
-                    Q = self.main_block.external_mapping[VarPowerFlowReferenceType.Qt]
-                    pq_vars.append(P)
-                    pq_vars.append(Q)
-                    return pq_vars
+                p_var = self.main_block.external_mapping.get(VarPowerFlowReferenceType.Pt, None)
+                q_var = self.main_block.external_mapping.get(VarPowerFlowReferenceType.Qt, None)
         else:
-            if bus.is_dc:
-                P = self.main_block.external_mapping[VarPowerFlowReferenceType.P]
-                pq_vars.append(P)
-                return pq_vars
+            p_var = self.main_block.external_mapping.get(VarPowerFlowReferenceType.P, None)
+            q_var = self.main_block.external_mapping.get(VarPowerFlowReferenceType.Q, None)
 
-            else:
-                P = self.main_block.external_mapping[VarPowerFlowReferenceType.P]
-                Q = self.main_block.external_mapping[VarPowerFlowReferenceType.Q]
-                pq_vars.append(P)
-                pq_vars.append(Q)
-                return pq_vars
+        # DC measurements require only active power. AC current measurements
+        # are constructible only when both P and Q are available in order.
+        if p_var is not None:
+            pq_vars.append(p_var)
+        else:
+            pass
+        if not bus.is_dc and p_var is not None and q_var is not None:
+            pq_vars.append(q_var)
+        else:
+            pass
+        return pq_vars
 
 
 
-    def add_connection_vars_rms(self, bus) -> List[Var]:
+    def add_connection_vars_rms(self, bus: Bus) -> List[Var]:
         """
         Add a block with bus connection variables to connect the device (RMS)
         :return: None.
@@ -8707,7 +8766,7 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
             Vdc, _, _ = get_bus_rms_algebraic_vars(bus.rms_model)
             if Vdc is not None:
                 # Vdc is the variable from the original block, we have to duplicate the variable to add it in the working block
-                Vdc_working_block = self.var_factory.add_var(
+                Vdc_working_block: Var = self.var_factory.add_var(
                         name=Vdc.name,
                         reference=Vdc.ref,
                         network_conn=Vdc.network_conn,
@@ -8722,23 +8781,27 @@ class DynamicBlockEditorGUI(QtWidgets.QMainWindow):
 
             # Vm and Va are the variables from the original model, we have to make a coppy to add it to the working model
             if Vm is not None:
-                Vm_working_block = self.var_factory.add_var(
+                Vm_working_block: Var = self.var_factory.add_var(
                     name=Vm.name,
                     reference=Vm.ref,
                     network_conn=Vm.network_conn,
                     # non_mutable_uid=Vm.non_mutable_uid,
                     uid=Vm.uid,
                 )
+                bus_vars.append(Vm_working_block)
+            else:
+                pass
             if Va is not None:
-                Va_working_block = self.var_factory.add_var(
+                Va_working_block: Var = self.var_factory.add_var(
                     name=Va.name,
                     reference=Va.ref,
                     network_conn=Va.network_conn,
                     # non_mutable_uid=Va.non_mutable_uid,
                     uid=Va.uid,
                 )
-            bus_vars.append(Vm_working_block)
-            bus_vars.append(Va_working_block)
+                bus_vars.append(Va_working_block)
+            else:
+                pass
 
         return bus_vars
 
