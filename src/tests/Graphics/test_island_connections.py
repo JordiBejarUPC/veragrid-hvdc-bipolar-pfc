@@ -6,8 +6,9 @@
 
 import numpy as np
 
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_circuit_enrichment import (BusPosition, active_topology,
-    find_island_connections, add_island_connections, repair_snapshot)
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_circuit_enrichment import (BusPosition, active_topology,
+                                                                                connect_circuit_islands,
+                                                                                find_island_connections, add_island_connections, repair_snapshot)
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
@@ -343,3 +344,97 @@ def test_generator_nameplate_precedes_inconsistent_pmax_and_line_rating() -> Non
     assert generator.Snom == 50.0 and generator.Pmax == 50.0 and generator.P == 50.0
     assert line.rate == 50.0
     assert any('Reduced generator Pmax' in entry.msg for entry in logger.entries)
+
+
+def test_connect_circuit_islands_merges_nearby_preserves_compact_and_prunes_garbage() -> None:
+    """Merge nearby fragments, keep compact independent island systems, and prune unmerged garbage.
+
+    :return: None.
+    """
+    circuit: MultiCircuit = MultiCircuit()
+    # Main system (3 connected buses around lon=-3.0, lat=40.0)
+    main_a: Bus = add_site(circuit, 'MainA', 220.0, -3.00)
+    main_b: Bus = add_site(circuit, 'MainB', 220.0, -2.98)
+    main_c: Bus = add_site(circuit, 'MainC', 220.0, -2.96)
+    circuit.add_line(Line(bus_from=main_a, bus_to=main_b, rate=100.0))
+    circuit.add_line(Line(bus_from=main_b, bus_to=main_c, rate=100.0))
+
+    # Nearby fragment (~1 km from MainC) -> should be merged into the main system
+    near_frag: Bus = add_site(circuit, 'NearFrag', 220.0, -2.95)
+
+    # Compact independent island system (~45 km away, 3 buses) -> should remain independent
+    isl_a: Bus = add_site(circuit, 'IslA', 220.0, -2.45)
+    isl_b: Bus = add_site(circuit, 'IslB', 220.0, -2.43)
+    isl_c: Bus = add_site(circuit, 'IslC', 220.0, -2.41)
+    circuit.add_line(Line(bus_from=isl_a, bus_to=isl_b, rate=100.0))
+    circuit.add_line(Line(bus_from=isl_b, bus_to=isl_c, rate=100.0))
+
+    # Distant garbage fragment (~90 km away, 1 bus) -> cannot merge within 5 km, should be pruned
+    garbage: Bus = add_site(circuit, 'Garbage', 220.0, -1.90)
+
+    logger: Logger = Logger()
+    connect_circuit_islands(
+        circuit=circuit,
+        diagram=None,
+        maximum=5.0,
+        include_inactive=True,
+        include_links=True,
+        template=None,
+        logger=logger,
+        remove_small_islands=True,
+        min_island_buses=3,
+    )
+
+    remaining_names: set[str] = {bus.name for bus in circuit.buses}
+    assert 'NearFrag' in remaining_names
+    assert 'IslA' in remaining_names and 'IslB' in remaining_names and 'IslC' in remaining_names
+    assert 'Garbage' not in remaining_names
+    components = active_topology(circuit, include_inactive=True, include_controllable_links=True)
+    roots: set[str] = {components[bus.idtag] for bus in circuit.buses}
+    assert len(roots) == 2
+    assert components[near_frag.idtag] == components[main_a.idtag]
+    assert components[isl_a.idtag] != components[main_a.idtag]
+    assert any('Removed small disconnected islands' in entry.msg for entry in logger.entries)
+
+
+def test_keep_compact_islands_independent_even_within_distance() -> None:
+    """Two compact systems within max_distance_km remain independent while smaller fragments merge or prune.
+
+    :return: None.
+    """
+    circuit: MultiCircuit = MultiCircuit()
+    # Compact system A (3 buses)
+    a1: Bus = add_site(circuit, 'A1', 220.0, -3.00)
+    a2: Bus = add_site(circuit, 'A2', 220.0, -2.99)
+    a3: Bus = add_site(circuit, 'A3', 220.0, -2.98)
+    circuit.add_line(Line(bus_from=a1, bus_to=a2, rate=100.0))
+    circuit.add_line(Line(bus_from=a2, bus_to=a3, rate=100.0))
+
+    # Compact system B (3 buses, ~8 km from A3, well within maximum=25 km)
+    b1: Bus = add_site(circuit, 'B1', 220.0, -2.88)
+    b2: Bus = add_site(circuit, 'B2', 220.0, -2.87)
+    b3: Bus = add_site(circuit, 'B3', 220.0, -2.86)
+    circuit.add_line(Line(bus_from=b1, bus_to=b2, rate=100.0))
+    circuit.add_line(Line(bus_from=b2, bus_to=b3, rate=100.0))
+
+    # Small fragment (1 bus, ~1 km from A1) -> merges into A
+    frag: Bus = add_site(circuit, 'Frag', 220.0, -3.01)
+
+    logger: Logger = Logger()
+    connect_circuit_islands(
+        circuit=circuit,
+        diagram=None,
+        maximum=25.0,
+        include_inactive=True,
+        include_links=True,
+        template=None,
+        logger=logger,
+        remove_small_islands=True,
+        min_island_buses=3,
+        keep_compact_islands_independent=True,
+    )
+
+    components = active_topology(circuit, include_inactive=True, include_controllable_links=True)
+    assert components[frag.idtag] == components[a1.idtag]
+    assert components[a1.idtag] != components[b1.idtag]
+    assert len({components[bus.idtag] for bus in circuit.buses}) == 2

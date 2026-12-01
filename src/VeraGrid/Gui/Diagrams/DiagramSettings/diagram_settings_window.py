@@ -4,6 +4,7 @@
 # SPDX-License-Identifier: MPL-2.0
 from typing import TYPE_CHECKING
 
+from PySide6.QtCore import QSignalBlocker
 from PySide6.QtWidgets import QDialog
 
 import VeraGrid.Gui.gui_functions as gf
@@ -66,6 +67,12 @@ class DiagramSettingsWindow(QDialog):
         palette: palettes.Colormaps | None = self.ui.palette_comboBox.currentData()
         if palette is not None:
             self.editor.diagram.palette = palette
+            with QSignalBlocker(self.editor.palette_comboBox):
+                bar_idx: int = self.editor.palette_comboBox.findData(palette)
+                if bar_idx >= 0:
+                    self.editor.palette_comboBox.setCurrentIndex(bar_idx)
+                else:
+                    pass
             self.editor.colour_diagram()
         else:
             pass

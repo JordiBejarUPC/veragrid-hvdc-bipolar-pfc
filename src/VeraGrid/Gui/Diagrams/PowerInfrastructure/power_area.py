@@ -6,8 +6,8 @@
 
 from typing import Any
 
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_infrastructure import PowerFeature
-from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_to_circuit import ring_contains
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_infrastructure import PowerFeature
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_to_circuit import ring_contains
 
 
 def clip_power_segment(first: list[float], second: list[float], west: float, south: float,

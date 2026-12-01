@@ -40,6 +40,8 @@ from VeraGrid.Gui.DeviceEditors.HarmonicSpectrumEditor.harmonic_spectrum_editor 
 from VeraGrid.Gui.ManufacturerNativeImporter.manufacturer_native_importer import ManufacturerNativeImporterDialog
 from VeraGrid.Gui.SystemScaler.system_scaler import SystemScaler
 from VeraGrid.Gui.Diagrams.MapWidget.grid_map_widget import GridMapWidget, generate_map_diagram
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.island_repair_dialog import IslandRepairDialog
+from VeraGrid.Gui.Diagrams.PowerInfrastructure.power_circuit_enrichment import connect_circuit_islands
 from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_widget import SchematicWidget, make_diagram_from_buses
 from VeraGrid.Gui.Diagrams.SchematicWidget.Branches.line_graphics_template import LineGraphicTemplateItem
 from VeraGrid.Gui.GridReduce.grid_reduce import GridReduceDialogue
@@ -72,6 +74,10 @@ class DataBaseTableMain(DiagramsMain):
 
         # Width-resize controller for the object table index/name header.
         self.db_table_index_resizer: VerticalHeaderWidthResizer | None = None
+
+        # Non-modal island connection and snapshot repair window.
+        self._island_repair_dialog: IslandRepairDialog | None = None
+        self._island_repair_circuit: dev.MultiCircuit | None = None
 
         # setup the objects tree
         self.setup_objects_tree()
@@ -121,6 +127,7 @@ class DataBaseTableMain(DiagramsMain):
         self.ui.actionDetect_substations.triggered.connect(self.detect_substations)
         self.ui.actionDetect_facilities.triggered.connect(self.detect_facilities)
         self.ui.actionGrid_reduction.triggered.connect(self.grid_reduction_from_schematic_selection)
+        self.ui.actionConnect_islands.triggered.connect(self.connect_power_islands)
         self.ui.actionSubstation_wizard.triggered.connect(self.add_substation_with_wizard)
         self.ui.actionSet_model_x_y_based_on_lat_lon.triggered.connect(self.set_model_x_y_based_on_lat_lon)
         self.ui.actionRestore_investments.triggered.connect(self.restore_investments)
@@ -3028,3 +3035,101 @@ class DataBaseTableMain(DiagramsMain):
             self.show_info_toast("Investments restored!")
 
         return None
+
+    def connect_power_islands(self) -> None:
+        """Open the non-modal window to repair snapshot data and connect geographic islands.
+
+        :return: None.
+        """
+        if self._island_repair_dialog is not None and is_dialog_available(self._island_repair_dialog):
+            self._island_repair_dialog.show()
+            self._island_repair_dialog.raise_()
+            self._island_repair_dialog.activateWindow()
+        else:
+            dialog: IslandRepairDialog = IslandRepairDialog(parent=self, circuit=self.circuit)
+            self._island_repair_dialog = dialog
+            self._island_repair_circuit = self.circuit
+            dialog.accepted.connect(self._on_island_repair_accepted)
+            dialog.rejected.connect(self._on_island_repair_rejected)
+            dialog.show()
+            dialog.raise_()
+            dialog.activateWindow()
+
+    def _cleanup_island_repair_dialog(self) -> None:
+        """Detach and schedule deletion of the non-modal island repair window.
+
+        :return: None.
+        """
+        dialog: IslandRepairDialog | None = self._island_repair_dialog
+        self._island_repair_dialog = None
+        self._island_repair_circuit = None
+        if dialog is not None and is_dialog_available(dialog):
+            delete_dialog_safely(dialog)
+        else:
+            pass
+
+    def _on_island_repair_accepted(self) -> None:
+        """Run snapshot repair and geographic island connection when accepted.
+
+        :return: None.
+        """
+        dialog: IslandRepairDialog | None = self._island_repair_dialog
+        target_circuit: dev.MultiCircuit | None = self._island_repair_circuit
+        if (dialog is not None and is_dialog_available(dialog)
+                and target_circuit is self.circuit):
+            distance_km: float = dialog.ui.distance_spinBox.value()
+            include_inactive: bool = dialog.ui.include_inactive_checkBox.isChecked()
+            include_links: bool = dialog.ui.include_links_checkBox.isChecked()
+            template: dev.OverheadLineType | dev.SequenceLineType | dev.UndergroundLineType | None = dialog.ui.template_comboBox.currentData()
+            remove_small_islands: bool = dialog.ui.remove_small_islands_checkBox.isChecked()
+            min_island_buses: int = dialog.ui.min_island_buses_spinBox.value()
+            keep_compact_islands_independent: bool = dialog.ui.keep_compact_islands_checkBox.isChecked()
+            self._cleanup_island_repair_dialog()
+
+            logger: bs.Logger = bs.Logger()
+            map_widget: GridMapWidget | None = None
+            for diagram_widget in self.diagram_widgets_list:
+                if isinstance(diagram_widget, GridMapWidget):
+                    map_widget = diagram_widget
+                    break
+                else:
+                    pass
+
+            if map_widget is not None:
+                map_widget.connect_islands(
+                    distance_km,
+                    include_inactive,
+                    include_links,
+                    template,
+                    logger,
+                    remove_small_islands=remove_small_islands,
+                    min_island_buses=min_island_buses,
+                    keep_compact_islands_independent=keep_compact_islands_independent,
+                )
+            else:
+                try:
+                    connect_circuit_islands(
+                        circuit=self.circuit,
+                        diagram=None,
+                        maximum=distance_km,
+                        include_inactive=include_inactive,
+                        include_links=include_links,
+                        template=template,
+                        logger=logger,
+                        remove_small_islands=remove_small_islands,
+                        min_island_buses=min_island_buses,
+                        keep_compact_islands_independent=keep_compact_islands_independent,
+                    )
+                except Exception as error:
+                    logger.add_error('Island connection or repair failed', value=str(error))
+
+            self.show_logs(logger=logger, name=self.tr("Island connections and repairs"))
+        else:
+            self._cleanup_island_repair_dialog()
+
+    def _on_island_repair_rejected(self) -> None:
+        """Clean up when the non-modal island repair window is closed.
+
+        :return: None.
+        """
+        self._cleanup_island_repair_dialog()

@@ -176,7 +176,7 @@
               </property>
               <property name="maximumSize">
                <size>
-                <width>400</width>
+                <width>16777215</width>
                 <height>16777215</height>
                </size>
               </property>
@@ -215,7 +215,7 @@
                    <rect>
                     <x>0</x>
                     <y>0</y>
-                    <width>400</width>
+                    <width>783</width>
                     <height>502</height>
                    </rect>
                   </property>
@@ -349,8 +349,8 @@
                    <rect>
                     <x>0</x>
                     <y>0</y>
-                    <width>86</width>
-                    <height>95</height>
+                    <width>300</width>
+                    <height>502</height>
                    </rect>
                   </property>
                   <property name="toolTip">
@@ -434,8 +434,8 @@
                    <rect>
                     <x>0</x>
                     <y>0</y>
-                    <width>86</width>
-                    <height>70</height>
+                    <width>300</width>
+                    <height>502</height>
                    </rect>
                   </property>
                   <property name="toolTip">
@@ -1559,7 +1559,7 @@
                 <rect>
                  <x>0</x>
                  <y>0</y>
-                 <width>86</width>
+                 <width>98</width>
                  <height>88</height>
                 </rect>
                </property>
@@ -11328,6 +11328,7 @@ QProgressBar::chunk{
     <addaction name="actionProcedural_grid_expansion"/>
     <addaction name="actionCandidate_investment_generator"/>
     <addaction name="actionGrid_reduction"/>
+    <addaction name="actionConnect_islands"/>
     <addaction name="actionScripting"/>
    </widget>
    <addaction name="menuProject"/>
@@ -12512,6 +12513,21 @@ QProgressBar::chunk{
    </property>
    <property name="text">
     <string>Grid reduction</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::MenuRole::NoRole</enum>
+   </property>
+  </action>
+  <action name="actionConnect_islands">
+   <property name="icon">
+    <iconset resource="../Icons/icons.qrc">
+     <normaloff>:/Icons/icons/import_osm_power.png</normaloff>:/Icons/icons/import_osm_power.png</iconset>
+   </property>
+   <property name="text">
+    <string>Connect geographic islands</string>
+   </property>
+   <property name="toolTip">
+    <string>Repair snapshot data and connect nearby geographic islands</string>
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::NoRole</enum>
