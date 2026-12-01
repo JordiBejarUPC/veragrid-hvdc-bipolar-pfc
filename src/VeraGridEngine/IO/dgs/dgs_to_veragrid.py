@@ -9284,7 +9284,7 @@ def dgs_to_circuit(path: str,
     :param use_complete_models_for_injections: Compose supported DGS injection controllers with internal DC equations.
     :param use_dynamic_information: Import dynamic DGS equations when available.
     :param dynamic_simulation_mode: Explicit RMS or EMT destination for imported dynamic models.
-    :param logger_: logger_ parameter.
+    :param logger_: Import diagnostics sink. Without one, unsupported nonideal DC current sources are rejected.
     :return: Function result.
     """
     logger = Logger() if logger_ is None else logger_
@@ -9297,6 +9297,22 @@ def dgs_to_circuit(path: str,
 
     dgs_grid = DgsCircuit()
     dgs_grid.parse_dgs(path)
+
+    # A direct conversion without a diagnostic sink must not silently return
+    # a network missing a nonideal DC source. FileOpen supplies its logger and
+    # can instead report each omitted device while retaining supported rows.
+    if logger_ is None:
+        current_source: ElmDcibi
+        for current_source in dgs_grid.elmdcibis:
+            if current_source.Gi != 0.0 or current_source.Ci != 0.0:
+                raise ValueError(
+                    "DGS ElmDcibi: only complete ideal DC current sources are supported "
+                    "(Gi = Ci = 0); supply an import logger to report omitted equipment"
+                )
+            else:
+                pass
+    else:
+        pass
 
     # The DGS parser has no numeric array payload for these WECC limiter curves.
     # Use the exported scalar Imax limit when importing their RMS controllers.
