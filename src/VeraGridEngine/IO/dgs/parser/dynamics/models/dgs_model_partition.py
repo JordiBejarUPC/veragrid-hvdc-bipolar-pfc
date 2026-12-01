@@ -21,6 +21,7 @@ from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_model_workflow impo
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Utils.Symbolic.symbolic_io import collect_block_vars_by_non_mutable_uid
+from VeraGridEngine.enumerations import BlockType
 
 
 class DgsModelPartition:
@@ -189,6 +190,18 @@ def connect_dgs_partitions(parts: list[DgsModelPartition], factory: VarFactory) 
             producer = next(candidate for candidate in parts if candidate.device.idtag == source_id)
             signal_uids: list[int] = grouped[source_id]
             sources: list[Var] = list(producer.runtime_variables[uid][0] for uid in signal_uids)
+            # Imported signals already have equations and a unique state owner.
+            # Publish their existing identities explicitly so the editor and
+            # saved archives expose the same signals used by receiver links.
+            publisher: Block = Block(name=f"Shared signals for {part.device.name}",
+                                     in_vars=list(sources), out_vars=list(sources),
+                                     is_decomposable=False)
+            producer.device.rms_model.add(publisher)
+            producer.device.rms_model.diagram.add_node(
+                name=publisher.name, x=250.0,
+                y=float(len(producer.device.rms_model.children) * 80),
+                tpe=BlockType.INTERCONNECTION_IN.name, device_uid=publisher.uid,
+            )
             item: Block = add_interconnection_block(part.device.rms_model, factory, producer.device,
                                                     sources, -250.0, float(len(part.device.rms_model.children) * 80))
             for uid, output in zip(signal_uids, item.out_vars):
