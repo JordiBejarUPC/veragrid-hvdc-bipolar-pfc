@@ -17,7 +17,7 @@ from VeraGridEngine.Utils.emt_boundary_update_wrapper import BoundaryUpdateWrapp
 from VeraGridEngine.Utils.procedural_logic_contract import ProceduralLogicData, ManufacturerNativeRuntimeSessionProtocol
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.jit_compiler import ProceduralExpressionCompiler
-from VeraGridEngine.Utils.Symbolic.symbolic import CmpOp, Comparison, Const, Expr, Var
+from VeraGridEngine.Utils.Symbolic.symbolic import BinOp, CmpOp, Comparison, Const, Expr, Func, Func2, UnOp, Var, heaviside
 from VeraGridEngine.basic_structures import Vec
 from VeraGridEngine.enumerations import ProceduralLogicType
 
@@ -7495,11 +7495,184 @@ def clone_procedural_logic_entries(
         pass
     return remapped_entries
 
+def _expand_clock_expression(
+        expression: Expr,
+        assignments: Dict[int, Expr],
+        runtime_parameters: Dict[int, Const | None],
+        resolved: Dict[int, Expr | None],
+) -> Expr | None:
+    """Expand a direct expression whose inputs can be read at the target time.
+
+    :param expression: Expression to resolve through connected variable UIDs.
+    :param assignments: Stateless algebraic and selector producers.
+    :param runtime_parameters: Parameters already updated at the target time.
+    :param resolved: Cache of expanded producers, including failed or cyclic paths.
+    :return: Expanded expression, or None if accepted-state data is required.
+    """
+    substitutions: VarRemap = dict()
+    dependency: Var
+    for dependency in expression.get_vars():
+        if dependency.name == "glob_time":
+            # Use the procedural evaluator's target clock rather than an algebraic sample.
+            pass
+        else:
+            if dependency.uid not in resolved:
+                # A pending producer is unsafe if it is visited again through feedback.
+                resolved[dependency.uid] = None
+                producer: Expr | None = assignments.get(dependency.uid, None)
+                if producer is not None:
+                    resolved[dependency.uid] = _expand_clock_expression(
+                        producer, assignments, runtime_parameters, resolved)
+                elif dependency.uid in runtime_parameters:
+                    # Preserve the live parameter read in the compiled expression.
+                    resolved[dependency.uid] = dependency
+                else:
+                    pass
+            else:
+                pass
+            replacement: Expr | None = resolved[dependency.uid]
+            if replacement is None:
+                return None
+            else:
+                substitutions[dependency] = replacement
+    return expression.subs(substitutions)
+
+
+def _align_clock_conditions(
+        expression: Expr,
+        runtime_parameters: Dict[int, Const | None],
+        boundaries: set[float],
+) -> Expr:
+    """Evaluate direct clock crossings on their right side at aligned RMS boundaries.
+
+    :param expression: Expanded clock-driven selector condition.
+    :param runtime_parameters: Current parameter UIDs and known constant baselines.
+    :param boundaries: Set receiving the finite clock thresholds.
+    :return: Expression using the right-side value at each crossing.
+    """
+    pending: list[Expr] = list((expression,))
+    visited: set[int] = set()
+    replacements: VarRemap = dict()
+    accepted_time: Var = Var("time")
+    node: Expr
+    while pending:
+        node = pending.pop()
+        if id(node) in visited:
+            pass
+        else:
+            visited.add(id(node))
+            if isinstance(node, BinOp):
+                pending.extend((node.left, node.right))
+            elif isinstance(node, UnOp):
+                pending.append(node.operand)
+            elif isinstance(node, Func2):
+                pending.extend((node.arg1, node.arg2))
+            elif isinstance(node, Func):
+                arg: Expr = node.arg
+                if node.op == "heaviside" and isinstance(arg, BinOp) and arg.op == "-":
+                    # Comparison.to_expression lowers strict and inclusive predicates
+                    # to this sign test, sometimes with an outer complement.
+                    rising: bool = isinstance(arg.left, Var) and arg.left.name == "glob_time"
+                    clock: Expr = arg.left if rising else arg.right
+                    limit: Expr = arg.right if rising else arg.left
+                    if isinstance(clock, Var) and clock.name == "glob_time":
+                        declared_limit: Expr | None = (
+                            runtime_parameters.get(limit.uid, None)
+                            if isinstance(limit, Var) else limit.simplify()
+                        )
+                    else:
+                        declared_limit = None
+                    if (isinstance(declared_limit, Const)
+                            and isinstance(declared_limit.value, (int, float))
+                            and math.isfinite(declared_limit.value)):
+                        threshold: float = float(declared_limit.value)
+                        boundaries.add(threshold)
+                        # Match RMS grid alignment when nominal step arithmetic lands a few ulps left.
+                        tolerance: float = 10.0 * math.ulp(1.0) * max(1.0, abs(threshold))
+                        # The accepted clock equals the target during startup. This
+                        # preserves strict PowerFactory predicates at the initial sample.
+                        crossing: Expr = (
+                            (Const(1.0) - heaviside(Func(clock - limit, "abs") - Const(tolerance)))
+                            * heaviside(limit - accepted_time)
+                        )
+                        replacements[node] = node + (Const(1.0) - node) * crossing if rising else (
+                            node * (Const(1.0) - crossing)
+                        )
+                    else:
+                        pass
+                else:
+                    pass
+                pending.append(arg)
+            else:
+                pass
+    return expression.subs(replacements)
+
+
+def _bind_clock_driven_samples(
+        problem: ProceduralProblem,
+        entries: list[ProceduralLogicBase],
+        direct_algebraics: Dict[Var, Expr],
+        runtime_parameters: Dict[int, Const | None],
+        boundaries: set[float],
+) -> None:
+    """Resolve clock-driven sampled logic across already connected RMS blocks.
+
+    :param problem: RMS problem providing finalized constant parameter indexes.
+    :param entries: Solver-owned procedural logic copies.
+    :param direct_algebraics: Direct assignments from the connected block hierarchy.
+    :param runtime_parameters: Parameters already updated at the target time.
+    :param boundaries: Set receiving the clock-driven step boundaries.
+    :return: None.
+    """
+    assignments: Dict[int, Expr] = {
+        variable.uid: expr for variable, expr in direct_algebraics.items()
+    }
+    resolved: Dict[int, Expr | None] = dict()
+    constants: list[Const] = problem.get_parameters_values()
+    uid: int
+    index: int
+    for uid, index in problem.uid2idx_params.items():
+        constant: Const = constants[index]
+        if constant.value is not None:
+            resolved[uid] = constant
+        else:
+            pass
+
+    # Expose only memoryless samples as producers. Cascades can use their
+    # current conditions regardless of how the blocks were ordered in the DGS.
+    samples: list[SampledValueLogic] = list()
+    entry: ProceduralLogicBase
+    for entry in entries:
+        if (isinstance(entry, SampledValueLogic) and not entry.retain_until_accepted
+                and entry.output_var_uid is not None):
+            source: Expr | Comparison = entry.source_expr
+            assignments[entry.output_var_uid] = (
+                source.to_expression() if isinstance(source, Comparison) else source
+            )
+            samples.append(entry)
+        else:
+            pass
+
+    sample: SampledValueLogic
+    for sample in samples:
+        sample_uid: int | None = sample.output_var_uid
+        assert sample_uid is not None
+        expanded: Expr | None = _expand_clock_expression(
+            assignments[sample_uid], assignments, runtime_parameters, resolved)
+        if expanded is not None and any(var.name == "glob_time" for var in expanded.get_vars()):
+            sample.source_expr = _align_clock_conditions(expanded, runtime_parameters, boundaries)
+        else:
+            pass
+
+
 def build_boundary_updater_from_block(
         problem: ProceduralProblem,
         runtime_session: ManufacturerNativeRuntimeSessionProtocol | None = None,
         model_mode: int | None = None,
         expression_mode: ProceduralExpressionMode = ProceduralExpressionMode.Compiled,
+        direct_algebraics: Dict[Var, Expr] | None = None,
+        clock_parameters: Dict[int, Const | None] | None = None,
+        clock_boundaries: set[float] | None = None,
 ) -> Optional[BlockProceduralLogicUpdater]:
     """
     Build an isolated runtime updater from the logic attached to ``problem.sys_block``.
@@ -7512,6 +7685,9 @@ def build_boundary_updater_from_block(
     :param runtime_session: Optional driver-owned manufacturer-native session.
     :param expression_mode: Solver-selected procedural expression execution mode.
     :param model_mode: Exact IEEE/CIGRE RMS or EMT mode number.
+    :param direct_algebraics: Optional connected algebraic assignments used in RMS clock chains.
+    :param clock_parameters: Optional RMS parameters already evaluated for the target time.
+    :param clock_boundaries: Optional destination for aligned clock threshold times.
     :return: Boundary updater or None.
     """
     entries: List[ProceduralLogicBase] = list()
@@ -7548,6 +7724,11 @@ def build_boundary_updater_from_block(
         else:
             serialized_entry: ProceduralLogicData = procedural_logic_entry_to_dict(entry)
             runtime_entries.append(build_procedural_logic_entry(data=serialized_entry))
+    if direct_algebraics is not None and clock_parameters is not None and clock_boundaries is not None:
+        _bind_clock_driven_samples(
+            problem, runtime_entries, direct_algebraics, clock_parameters, clock_boundaries)
+    else:
+        pass
     return BlockProceduralLogicUpdater(
         problem=problem,
         logic_entries=runtime_entries,
