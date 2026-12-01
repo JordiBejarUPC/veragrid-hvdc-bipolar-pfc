@@ -691,6 +691,9 @@ class BackEulerImplicitIntegration:
                                                              and 0 <= current_reference[1] < Jf.shape[1]))
                                 linear_start = time.time()
                                 delta: Vec
+                                # TODO: Benchmark GMRES on the current Jacobian with the retained LU
+                                # as a preconditioner. Refresh the factors if the linear residual
+                                # misses tolerance. Compare with direct LU reuse on a disturbed grid.
                                 # The direct solve owns the retained factors; try it first in both cases.
                                 try:
                                     delta = solve_rms_newton_correction(

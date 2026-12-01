@@ -56,7 +56,15 @@ def compute_state_matrix(problem: RmsProblemTemplate, x: Vec, dx: Vec) -> tuple[
     h: float = problem.get_dt_value()
     # Reduce the raw equation Jacobian. The compiled backend fills all four
     # blocks in one sweep; a time-step Newton matrix would change the reduction.
-    blocks: tuple[sp.csc_matrix, ...] = problem.evaluate_jacobian_blocks(x, dx, h)
+    blocks: tuple[sp.csc_matrix, ...]
+    if isinstance(problem, RmsProblemTemplate):
+        blocks = problem.evaluate_jacobian_blocks(x, dx, h)
+    else:
+        # Standalone problem implementations retain the individual-block API.
+        # Those blocks describe the same raw equations without requiring the
+        # engine's bulk-evaluation optimization or an implicit Newton matrix.
+        blocks = (problem.get_j11(x, dx, h), problem.get_j12(x, dx, h),
+                  problem.get_j21(x, dx, h), problem.get_j22(x, dx, h))
     fx: sp.csc_matrix = blocks[0].tocsc()
     fy: sp.csc_matrix = blocks[1].tocsc()
     gx: sp.csc_matrix = blocks[2].tocsc()

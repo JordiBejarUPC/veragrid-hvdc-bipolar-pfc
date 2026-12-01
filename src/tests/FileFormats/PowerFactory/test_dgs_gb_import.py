@@ -28,6 +28,9 @@ from VeraGridEngine.IO.dgs.dgs_to_veragrid import (
 )
 from VeraGridEngine.IO.dgs.dynamic_models.dynamic_model_import import DynamicModelImport
 from VeraGridEngine.IO.file_open import FileOpen, FileOpenOptions
+from VeraGridEngine.Simulations.Rms.rms_options import RmsOptions
+from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_driver import SmallSignalStabilityRmsDriver
+from VeraGridEngine.Simulations.SmallSignalStabilityRms.small_signal_options import RmsSmallSignalStabilityOptions
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Comparison, Expr, Var
 from VeraGridEngine.Utils.procedural_logic import FixedSampleLogic, ProceduralLogicBase
@@ -92,10 +95,22 @@ def test_gb_svs_follow_the_powerfactory_law() -> None:
             with_node += 1
         else:
             pass
+
+
     assert with_node == 27
 
     results = gce.power_flow(grid, gce.PowerFlowOptions(control_q=True), scn_idx=0)
     assert results.converged
+    # The fixed AC filters share contracted HVDC terminals with generators.
+    # Their reported Q must remain close to the DGS operating point after
+    # allocating the solved nodal injection to individual devices.
+    genstat_rows: Dict[str, Dict[str, str]] = _read_dgs_rows(path, "ElmGenstat")
+    for index, generator in enumerate(grid.generators):
+        if generator.idtag in ("3989", "4027"):
+            expected_q: float = float(genstat_rows[generator.idtag]["m:Q:bus1"])
+            assert results.gen_q[index] == pytest.approx(expected_q, abs=5.0)
+        else:
+            pass
     buses: List[Bus] = list(grid.buses)
     for k, shunt in enumerate(grid.controllable_shunts):
         if shunt.control_mode == ShuntControlMode.QVDroop:
@@ -105,6 +120,61 @@ def test_gb_svs_follow_the_powerfactory_law() -> None:
             assert -results.shunt_q[len(grid.shunts) + k] == pytest.approx(law, abs=1e-6 * grid.Sbase)
         else:
             pass
+
+
+def test_gb_dgs_rms_equilibrium_with_governor_limit_1_2(tmp_path: Path) -> None:
+    """Run PF and SSA with the two overdriven governor valve limits set to 1.2.
+
+    :param tmp_path: Writable location for the symbolic block cache.
+    :return: None.
+    """
+    path: Path = DGS_FOLDER / "gb_reduced_complete_static_dynamic.dgs"
+    grid: MultiCircuit = FileOpen(
+        file_name=str(path),
+        options=FileOpenOptions(
+            file_type=FileType.DGS,
+            dgs_use_dynamic_information=True,
+            dgs_dynamic_simulation_mode=DynamicSimulationMode.RMS,
+        ),
+    ).open()
+    other_found: bool = False
+    storage_found: bool = False
+    for generator in grid.generators:
+        if generator.idtag == "4362":
+            assert generator.P == pytest.approx(11.0)
+            generator.rms_model.set_parameter_in_model(var_name="gov_GOV__A1U", new_value=1.2)
+            other_found = True
+        elif generator.idtag == "4387":
+            assert generator.P == pytest.approx(2.3)
+            generator.rms_model.set_parameter_in_model(var_name="gov_GOV__A1U", new_value=1.2)
+            storage_found = True
+        else:
+            pass
+    assert other_found and storage_found
+
+    pf_results: gce.PowerFlowResults = gce.power_flow(
+        grid, gce.PowerFlowOptions(control_q=True), scn_idx=0
+    )
+    assert pf_results.converged
+    rms_options: RmsOptions = RmsOptions(
+        block_string_cache_path=str(tmp_path / "gb_blocks.sqlite")
+    )
+    driver: SmallSignalStabilityRmsDriver = SmallSignalStabilityRmsDriver(
+        grid=grid,
+        rms_options=rms_options,
+        sss_options=RmsSmallSignalStabilityOptions(k=80, ss_assessment_time=0.0),
+        pf_results=pf_results,
+    )
+    x0: np.ndarray = driver.problem.get_x0()
+    dx0: np.ndarray = np.zeros_like(x0)
+    state_residual: np.ndarray = np.asarray(driver.problem.rhs_state(x0, dx0), dtype=float)
+    algebraic_residual: np.ndarray = np.asarray(driver.problem.rhs_algebraic(x0, dx0), dtype=float)
+    assert np.max(np.abs(state_residual)) < 1e-6
+    assert np.max(np.abs(algebraic_residual)) < 1e-6
+    driver.run()
+    assert driver.results.eigenvalues.size == 80
+    assert np.isfinite(driver.results.eigenvalues).all()
+    assert np.count_nonzero(np.abs(driver.results.eigenvalues) > 1e-8) > 0
 
 
 def test_gb_dgs_activates_its_controllers_when_opened() -> None:

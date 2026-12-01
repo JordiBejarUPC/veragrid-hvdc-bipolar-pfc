@@ -1504,16 +1504,22 @@ class RmsProblemDaeFullVec(CompiledFullVectorizedRmsProblem, RmsProblemTemplate)
         category: int
         equations: List[Expr]
         for category in self.equivalence_dict:
-            for equations in (self._state_eqs_equiv_class_dict[category],
-                              self._algebraic_eqs_equiv_class_dict[category]):
-                bind_external_category_variables(
-                    equations, self._compiler_names_dict_vect[category],
-                    self._alias_names_dict_vect[category],
-                    self._state_vars_equiv_class_dict[category],
-                    self._algebraic_vars_equiv_class_dict[category],
-                    self._uid2idx_vars_vec[category], self._uid2idx_vars,
-                    self.get_states_number(), self.VARS_NAME)
-            self._class_n_vars[category] = len(self._uid2idx_vars_vec[category])
+            # Persisted type metadata can include categories with no runtime equations.
+            # Match the kernel compiler: only populated categories have input layouts.
+            if (self._state_eqs_equiv_class_dict.get(category)
+                    or self._algebraic_eqs_equiv_class_dict.get(category)):
+                for equations in (self._state_eqs_equiv_class_dict[category],
+                                  self._algebraic_eqs_equiv_class_dict[category]):
+                    bind_external_category_variables(
+                        equations, self._compiler_names_dict_vect[category],
+                        self._alias_names_dict_vect[category],
+                        self._state_vars_equiv_class_dict[category],
+                        self._algebraic_vars_equiv_class_dict[category],
+                        self._uid2idx_vars_vec[category], self._uid2idx_vars,
+                        self.get_states_number(), self.VARS_NAME)
+                self._class_n_vars[category] = len(self._uid2idx_vars_vec[category])
+            else:
+                pass
 
         # Complete assembly includes the original nodal balance rows.
 

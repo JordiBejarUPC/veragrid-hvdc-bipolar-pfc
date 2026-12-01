@@ -835,8 +835,8 @@ def test_legacy_generator_fixed_injection_keys_remain_loadable() -> None:
     assert _const_value(problem_mapping, block, ParamPowerFlowReferenceType.Ql0) == pytest.approx(-0.12)
 
 
-def test_generator_nominal_frequency_mapping_uses_device_frequency() -> None:
-    """Generator static mapping must expose its canonical device frequency."""
+def test_generator_nominal_frequency_mapping_uses_circuit_base() -> None:
+    """Generator dynamic frequency must follow the circuit base frequency."""
     grid: MultiCircuit = _make_grid(fbase=60.0)
     bus: Bus = Bus(name="bus", Vnom=20.0)
     generator: Generator = Generator(name="gen", freq=55.0)
@@ -852,7 +852,7 @@ def test_generator_nominal_frequency_mapping_uses_device_frequency() -> None:
     problem_mapping = dict()
     assign_static_api_object_mapping_for_device(grid=grid, device=generator, mdl=block, problem_mapping=problem_mapping, logger=None)
 
-    assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.freq), 55.0)
+    assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.freq), 60.0)
     assert np.isclose(_const_value(problem_mapping, block, ParamPowerFlowReferenceType.omega_base), 2.0 * np.pi * 60.0)
 
 
