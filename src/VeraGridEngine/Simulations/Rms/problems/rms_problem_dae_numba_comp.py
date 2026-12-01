@@ -1132,6 +1132,8 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
                 and VarPowerFlowReferenceType.Vat not in elm.rms_model.external_mapping
             )
         ]
+        # A bus the AC snapshot left de-energised is closed by the isolated-bus boundary, like an unconnected one.
+        self.release_deenergised_bus_balances(P_used, Q_used)
         for i, elm in enumerate(self.grid.buses):
             if not P_used[i] and not Q_used[i]:
                 has_capacitive_dc_state: bool = (
@@ -1333,14 +1335,19 @@ class RmsProblemDae(CompiledScalarRmsProblem, RmsProblemTemplate):
             same_group_requested = self._active_events_group.idtag == rms_events_group.idtag
 
         if same_group_requested and self.is_initialized():
+            # A caller may append an event to the already selected group.
+            if self._deenergised_buses:
+                self._get_rms_events_for_group(rms_events_group)
+            else:
+                pass
             return
         else:
             pass
+        selected_events: List[RmsEvent] = self._get_rms_events_for_group(rms_events_group)
         # Preparing another group invalidates the previous runtime certificate.
         self._is_initialized: bool = False
         self._equation_ad = None
 
-        selected_events: List[RmsEvent] = self._get_rms_events_for_group(rms_events_group)
         active_runtime_eqs: List[Expr | Const]
         scheduled_mode_events: Dict[int, List[Tuple[float, float, bool]]]
         active_runtime_eqs, scheduled_mode_events = self._route_rms_events(selected_events)

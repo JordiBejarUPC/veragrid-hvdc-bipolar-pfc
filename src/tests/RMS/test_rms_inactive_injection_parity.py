@@ -15,13 +15,16 @@ from scipy.sparse.csgraph import maximum_bipartite_matching
 
 from VeraGridEngine.api import power_flow
 from VeraGridEngine.basic_structures import Logger, LogSeverity
+from VeraGridEngine.Devices.Events.rms_event import RmsEvent
 from VeraGridEngine.Devices.Events.rms_events_group import RmsEventsGroup
+from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Devices.Injections.generator import Generator
 from VeraGridEngine.Devices.Injections.load import Load
 from VeraGridEngine.Devices.Injections.shunt import Shunt
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.enumerations import ParamPowerFlowReferenceType, RmsInitializationMethod, VarPowerFlowReferenceType
+from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae import RmsProblemDae
 from VeraGridEngine.Simulations.Rms.problems.rms_problem_dae_full_vectorized import RmsProblemDaeFullVec
@@ -36,6 +39,8 @@ from VeraGridEngine.Templates.Rms.buses.bus_rms_template import initialize_bus_r
 from VeraGridEngine.Templates.Rms.buses.shunt_template import get_shunt_template
 from VeraGridEngine.Templates.Rms.synchronous_machines.genqec_exc_gov_sat_template import (
     get_complete_generator_template_rms)
+from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import get_transformer2w_rms
+from VeraGridEngine.Utils.Symbolic.symbolic import Const
 from VeraGridEngine.Utils.Symbolic.templates_common_functions import set_rms_model
 from tests.RMS.test_rms_terminal_power_assembly import build_supported_vectorized_ac_load_case
 
@@ -243,6 +248,178 @@ def test_participation_follows_the_profile_row(problem_class: type, snapshot_act
             reference: RmsProblemTemplate = _problem(reference_grid, problem_class, initialize=False, t_idx=t_idx)
             assert len(problem.state_vars) == len(reference.state_vars)
             assert len(problem.algebraic_vars) == len(reference.algebraic_vars)
+
+
+def _deenergised_island_problem(problem_class: type, add_island: bool, logger: Logger,
+                                options: RmsOptions | None = None, island_machine_count: int = 1
+                                ) -> Tuple[RmsProblemTemplate, Generator, Generator | None, Bus | None]:
+    """Initialize the two-bus case, optionally beside a one-bus island holding an in-service dynamic generator.
+
+    The AC snapshot omits single-node islands, so the island's bus keeps the zero placeholder voltage: it is
+    de-energised in the snapshot while its generator is in service. As in the GB case, the island is reached only
+    through an out-of-service transformer (conduction status u = 0, as the DGS import sets it), whose model still
+    references the island bus; without the island that transformer joins the two energised buses instead, so both
+    problems hold the same branch variables.
+
+    :param problem_class: RMS problem class.
+    :param add_island: Whether the de-energised island and its generator are added.
+    :param logger: Problem logger.
+    :param options: Explicit RMS options, or the default participation policy with consistent initialization.
+    :param island_machine_count: Number of in-service generators to place on the optional island.
+    :return: Initialized problem, energised machine, first island machine (or None) and island bus (or None).
+    """
+    grid, _ = build_supported_vectorized_ac_load_case()
+    island_bus: Bus | None = None
+    island_machine: Generator | None = None
+    if add_island:
+        # Placed first so the island's rows are not the trailing ones.
+        island_bus = Bus(name="dead island", Vnom=10.0)
+        grid.buses.insert(0, island_bus)
+        initialize_bus_rms(bus=island_bus, vf=grid.var_factory)
+        island_machine = _add_generator(grid, island_bus, "G dead", True)
+        for suffix in range(2, island_machine_count + 1):
+            _add_generator(grid, island_bus, f"G dead {suffix}", True)
+    else:
+        pass
+    transformer: Transformer2W = grid.add_transformer2w(Transformer2W(
+        name="T out of service", bus_from=grid.buses[-2], bus_to=grid.buses[-1] if island_bus is None else island_bus,
+        r=0.01, x=0.1, active=False))
+    set_rms_model(device=transformer, model=get_transformer2w_rms(grid.var_factory).block,
+                  var_factory=grid.var_factory)
+    for block in transformer.rms_model.get_all_blocks():
+        for parameter in list(block.event_dict.keys()):
+            if parameter.name == "u":
+                block.event_dict[parameter] = Const(0.0)
+            else:
+                pass
+    machine: Generator = _add_generator(grid, grid.buses[-1], "G1", True)
+    pf: PowerFlowResults = power_flow(grid, options=PowerFlowOptions(ignore_single_node_islands=True), scn_idx=0)
+    if options is None:
+        options = RmsOptions(initialization_method=RmsInitializationMethod.ConsistentNewton, use_block_string_cache=False)
+    else:
+        pass
+    problem: RmsProblemTemplate = problem_class(grid=grid, options=options, pf_results=pf, logger=logger)
+    problem.set_events_group(RmsEventsGroup("t0"))
+    return problem, machine, island_machine, island_bus
+
+
+@pytest.mark.parametrize("problem_class", PROBLEM_CLASSES)
+def test_dynamic_model_on_deenergised_bus_is_excluded(problem_class: type) -> None:
+    """An in-service generator whose bus the AC snapshot left at exactly 0 V owns no RMS variable (S10).
+
+    The island bus is then held at a fixed voltage, the energised part initializes exactly as without the island,
+    and one warning reports the exclusion.
+    """
+    logger: Logger = Logger()
+    options: RmsOptions = RmsOptions(initialization_method=RmsInitializationMethod.ConsistentNewton,
+                                     use_block_string_cache=False, exclude_ac_deenergised_buses=True)
+    problem, machine, island_machine, island_bus = _deenergised_island_problem(problem_class, True, logger, options)
+    reference, reference_machine, _, _ = _deenergised_island_problem(problem_class, False, Logger(), options)
+
+    # The snapshot leaves the island de-energised, and the machine is in service.
+    assert problem.power_flow_results.voltage[0] == 0.0
+    assert island_machine.active
+    assert not problem.injection_takes_part(island_machine)
+    assert not any(uid in problem.uid2idx_vars for uid in _model_uids(island_machine))
+    # Only the island bus's own voltage pair is added, and it closes as a fixed boundary.
+    assert len(problem.state_vars) == len(reference.state_vars)
+    assert len(problem.algebraic_vars) == len(reference.algebraic_vars) + 2
+    x0: np.ndarray = problem.get_x0()
+    dx: np.ndarray = np.zeros(problem.get_diff_var_number())
+    residual: np.ndarray = np.array(problem.rhs_algebraic(x0, dx), dtype=float)
+    assert float(np.max(np.abs(residual))) == pytest.approx(0.0, abs=1.0e-6)
+    island_vm: int = problem.uid2idx_vars[island_bus.rms_model.E(VarPowerFlowReferenceType.Vm).uid]
+    assert x0[island_vm] > 0.5
+    # The island bus voltage pair is structurally determined although the out-of-service transformer touches it.
+    n_states: int = len(problem.state_vars)
+    jacobian: sp.csc_matrix = sp.csc_matrix(problem.get_j22(x0, dx, 1.0))
+    jacobian.eliminate_zeros()
+    matched: np.ndarray = maximum_bipartite_matching((jacobian != 0).astype(np.int8).tocsc(), perm_type="row")
+    assert int(np.sum(matched < 0)) == 0
+    assert matched[island_vm - n_states] >= 0
+    # Same initialized operating point of the energised machine, matched by position in its model.
+    compared: int = 0
+    for uid, reference_uid in zip(_model_uids(machine), _model_uids(reference_machine)):
+        assert (uid in problem.uid2idx_vars) == (reference_uid in reference.uid2idx_vars)
+        if reference_uid in reference.uid2idx_vars:
+            assert problem.init_guess[uid] == pytest.approx(reference.init_guess[reference_uid], abs=1.0e-9)
+            compared += 1
+        else:
+            pass
+    assert compared > 0
+    # Exactly one warning names the excluded count and device.
+    excluded: List[Tuple[str, str, str]] = [
+        (entry.msg, str(entry.device), str(entry.value)) for entry in logger.entries
+        if entry.severity == LogSeverity.Warning and "de-energised" in entry.msg]
+    assert excluded == [("RMS excluded dynamic models of in-service devices on buses de-energised in the AC snapshot",
+                         "G dead", "1")]
+
+
+def test_exclusion_warning_names_every_excluded_device() -> None:
+    """One warning lists every excluded device, including those after the fifth one."""
+    logger: Logger = Logger()
+    options: RmsOptions = RmsOptions(initialization_method=RmsInitializationMethod.ConsistentNewton,
+                                     use_block_string_cache=False, exclude_ac_deenergised_buses=True)
+    _deenergised_island_problem(PROBLEM_CLASSES[0], True, logger, options, island_machine_count=6)
+
+    exclusions: List[Tuple[str, str, str]] = [
+        (entry.msg, str(entry.device), str(entry.value)) for entry in logger.entries
+        if entry.severity == LogSeverity.Warning and "de-energised" in entry.msg]
+    assert exclusions == [(
+        "RMS excluded dynamic models of in-service devices on buses de-energised in the AC snapshot",
+        "G dead, G dead 2, G dead 3, G dead 4, G dead 5, G dead 6", "6")]
+
+
+def test_default_problem_keeps_dynamic_model_on_zero_ac_bus() -> None:
+    """The default RMS path keeps the model available even if its AC bus starts at zero voltage."""
+    logger: Logger = Logger()
+    problem, _, island_machine, _ = _deenergised_island_problem(PROBLEM_CLASSES[0], True, logger)
+
+    assert problem.power_flow_results.voltage[0] == 0.0
+    assert island_machine.active
+    assert problem.injection_takes_part(island_machine)
+    assert any(uid in problem.uid2idx_vars for uid in _model_uids(island_machine))
+    assert not any("de-energised" in entry.msg for entry in logger.entries)
+
+
+@pytest.mark.parametrize("problem_class", PROBLEM_CLASSES)
+def test_reduced_problem_rejects_reconnection_added_to_the_same_group(problem_class: type) -> None:
+    """An event added to an already selected group must not reuse a reduction that removed the island."""
+    options: RmsOptions = RmsOptions(initialization_method=RmsInitializationMethod.ConsistentNewton,
+                                     use_block_string_cache=False, exclude_ac_deenergised_buses=True)
+    problem, _, _, _ = _deenergised_island_problem(problem_class, True, Logger(), options)
+    group: RmsEventsGroup = RmsEventsGroup("initially empty")
+    problem.set_events_group(group)
+    assert problem.is_initialized()
+    initial: np.ndarray = problem.get_x0().copy()
+    transformer: Transformer2W = problem.grid.get_transformers2w()[0]
+    # Closing the transformer would require equations for the previously excluded island.
+    conduction = next(parameter for block in transformer.rms_model.get_all_blocks()
+                      for parameter in block.event_dict if parameter.name == "u")
+    problem.grid.add_rms_event(RmsEvent(device=transformer, parameter=conduction, time=0.1, value=1.0, group=group))
+
+    excluded_buses = problem.get_deenergised_buses()
+    if isinstance(excluded_buses, set):
+        excluded_buses.clear()
+    else:
+        pass
+
+    with pytest.raises(ValueError) as error:
+        problem.set_events_group(group)
+    assert str(error.value) == "RMS events require rebuilding the problem without AC de-energised bus exclusion."
+    assert problem.is_initialized()
+    np.testing.assert_array_equal(problem.get_x0(), initial)
+
+
+@pytest.mark.parametrize("problem_class", PROBLEM_CLASSES)
+def test_fully_energised_grid_reports_no_exclusion(problem_class: type) -> None:
+    """Without a de-energised bus every in-service injection takes part and no exclusion warning is logged."""
+    logger: Logger = Logger()
+    options: RmsOptions = RmsOptions(initialization_method=RmsInitializationMethod.ConsistentNewton,
+                                     use_block_string_cache=False, exclude_ac_deenergised_buses=True)
+    problem, machine, _, _ = _deenergised_island_problem(problem_class, False, logger, options)
+    assert problem.injection_takes_part(machine)
+    assert not any("de-energised" in entry.msg for entry in logger.entries)
 
 
 @pytest.mark.parametrize("problem_class", PROBLEM_CLASSES)

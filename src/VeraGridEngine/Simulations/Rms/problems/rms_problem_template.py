@@ -32,7 +32,7 @@ from VeraGridEngine.Simulations.Rms.initialization_rms import (
     project_initial_algebraic_state, solve_rms_newton_correction,
 )
 from VeraGridEngine.Simulations.Rms.jacobian_assembler import JacobianAssembler
-from VeraGridEngine.basic_structures import Vec, ObjVec, Logger
+from VeraGridEngine.basic_structures import Vec, ObjVec, BoolVec, Logger
 from VeraGridEngine.enumerations import SparseSolver, DynamicEventTransitionType
 from VeraGridEngine.Utils.NumericalMethods.external_sparse_solver_interface import SparseLinearSolverBackendProvider
 from VeraGridEngine.Utils.Sparse.sparse_solve import resolve_sparse_lu_provider
@@ -470,6 +470,7 @@ class RmsProblemTemplate(ABC):
         "_block_string_cache",
         "_circular_init_report",
         "_aligned_event_times",
+        "_deenergised_buses",
     )
 
     def __init__(self,
@@ -508,6 +509,8 @@ class RmsProblemTemplate(ABC):
         # Explicit initial values derived from a cycle-rejected default, across every model of this problem.
         self._circular_init_report: CircularInitializationReport = CircularInitializationReport(logger)
         self._aligned_event_times: np.ndarray = np.zeros(0, dtype=np.float64)
+        # Buses the AC snapshot left de-energised; resolved on first use, once the concrete problem holds its seed.
+        self._deenergised_buses: frozenset[Bus] | None = None
         # One cache connection spans every source renderer used by this problem.
         if use_block_string_cache:
             cache_path: Path | None = None if block_string_cache_path is None else Path(block_string_cache_path)
@@ -632,21 +635,30 @@ class RmsProblemTemplate(ABC):
         return registered_device_idtag == event_device_idtag
 
     def _get_rms_events_for_group(self, rms_events_group: RmsEventsGroup | None) -> List[RmsEvent]:
+        """Resolve the requested events and reject their use with a reduced problem.
+
+        :param rms_events_group: Group to select, or None to select all grid events.
+        :return: Events matching the group.
+        :raises ValueError: If selected events would run on a problem reduced at construction.
+        """
         if rms_events_group is None:
-            return list(self.grid.rms_events)
-
-        selected_events = list()
-
-        for evt in self.grid.rms_events:
-            try:
-                if evt.group.idtag == rms_events_group.idtag:
-                    selected_events.append(evt)
-                else:
+            selected_events: List[RmsEvent] = list(self.grid.rms_events)
+        else:
+            selected_events = list()
+            for evt in self.grid.rms_events:
+                try:
+                    if evt.group.idtag == rms_events_group.idtag:
+                        selected_events.append(evt)
+                    else:
+                        pass
+                except Exception:
                     pass
-            except Exception:
-                pass
 
-        return selected_events
+        # Switching may require equations that were removed from the event-free model.
+        if self._deenergised_buses and selected_events:
+            raise ValueError("RMS events require rebuilding the problem without AC de-energised bus exclusion.")
+        else:
+            return selected_events
 
     def _rebuild_runtime_parameter_partition(self) -> None:
         self._runtime_continuous_parameters = list()
@@ -1343,10 +1355,83 @@ class RmsProblemTemplate(ABC):
         device takes part exactly when it injects. A load is kept even out of service: that exception stands in for
         "an event can connect it" until participation follows the events of the group.
 
+        With the event-free exclusion enabled, an injection whose bus the AC snapshot left de-energised is omitted,
+        even when in service (see get_deenergised_buses).
+
         :param elm: Injection device.
         :return: True when the problem assembles its model.
         """
-        return bool(elm.get_active_at(self.t_idx, scn_idx=self.scn_idx)) or isinstance(elm, Load)
+        in_service: bool = bool(elm.get_active_at(self.t_idx, scn_idx=self.scn_idx)) or isinstance(elm, Load)
+        return in_service and elm.bus not in self.get_deenergised_buses()
+
+    def get_deenergised_buses(self) -> frozenset[Bus]:
+        """Buses the supplied AC snapshot left de-energised, resolved once per problem.
+
+        For opted-in, event-free power-balance runs, a zero voltage in the AC snapshot is treated as an absent
+        operating point. The RMS problem leaves out its injection models and closes the bus with the isolated-bus
+        boundary. With the opt-in disabled, no bus or model is excluded.
+        On first use one warning reports the count and names of the excluded injections.
+        A grid without de-energised buses yields an empty set and no warning, so its problem is unchanged.
+
+        :return: Immutable set of de-energised buses of the problem's grid.
+        """
+        if self._deenergised_buses is None:
+            # Install an empty set first: participation evaluated below is then the one without this exclusion,
+            # which is exactly what identifies the injections the exclusion removes.
+            self._deenergised_buses = frozenset()
+            if self.options.exclude_ac_deenergised_buses:
+                voltage: np.ndarray = np.asarray(self.power_flow_results.voltage)
+                deenergised: frozenset[Bus] = frozenset(self.grid.buses[int(i)] for i in np.flatnonzero(voltage == 0.0))
+            else:
+                deenergised = frozenset()
+            excluded_names: List[str] = list()
+            if len(deenergised) > 0:
+                for elm in self.grid.get_injection_devices_iter():
+                    if elm.bus in deenergised and self.injection_takes_part(elm):
+                        excluded_names.append(elm.name)
+                    else:
+                        pass
+            else:
+                pass
+            self._deenergised_buses = deenergised
+
+            # Report the exclusion once, as one aggregate entry, so a large grid does not flood the log.
+            if len(excluded_names) > 0 and self.logger is not None:
+                self.logger.add_warning(
+                    "RMS excluded dynamic models of in-service devices on buses de-energised in the AC snapshot",
+                    device=", ".join(excluded_names), value=len(excluded_names))
+            else:
+                pass
+        else:
+            pass
+        return self._deenergised_buses
+
+    def release_deenergised_bus_balances(self, active_power_balance_used: BoolVec,
+                                         reactive_power_balance_used: BoolVec) -> None:
+        """Hand every de-energised bus to the isolated-bus boundary instead of its nodal power balance.
+
+        Once its injections are excluded, a de-energised bus may still receive balance terms from branches that
+        reach it, typically an out-of-service transformer whose conduction status zeroes its flow. Those terms do
+        not depend on the bus voltage, so its balance rows would leave the voltage pair structurally free and the
+        initial Jacobian singular. Clearing the bus's used flags makes the nodal-balance loop of every problem close
+        it with the fixed-voltage boundary it already applies to buses without connections; the branch models keep
+        their own equations. A grid without de-energised buses is left untouched.
+
+        :param active_power_balance_used: Per-bus flags marking an assembled active-power balance; updated in place.
+        :param reactive_power_balance_used: Per-bus flags marking an assembled reactive-power balance; updated in
+            place.
+        """
+        deenergised: frozenset[Bus] = self.get_deenergised_buses()
+        if len(deenergised) > 0:
+            # The flags are indexed like the grid buses, so the bus position selects the entries to clear.
+            for i, bus in enumerate(self.grid.buses):
+                if bus in deenergised:
+                    active_power_balance_used[i] = False
+                    reactive_power_balance_used[i] = False
+                else:
+                    pass
+        else:
+            pass
 
     def _seed_ideal_connector_flows(self, active_balances: ObjVec, reactive_balances: ObjVec) -> None:
         """Restore ideal-connector transfers without discarding recovered PF flows.
