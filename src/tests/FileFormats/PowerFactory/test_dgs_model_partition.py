@@ -167,10 +167,16 @@ def test_partition_assigns_shared_state_once_and_connects_final_instances() -> N
     links: list[Block] = list(block for block in receiver.rms_model.children
                               if receiver.rms_model.diagram.node_data[block.uid].tpe == BlockType.INTERCONNECTION.name)
     assert len(links) == 1
-    # s is algebraic, produced once from x in the first host.
-    shared_output: Var = next(variable for variable in get_interconnection_variables(grid.generators[0])
-                               if variable.name.endswith("s") and variable.uid == links[0].out_vars[0].uid)
-    assert links[0].out_vars[0].uid == shared_output.uid
+    # The publisher exposes the algebraic signal produced by shared, with the
+    # same UID throughout the connection and only one algebraic declaration.
+    source: Generator = grid.generators[0]
+    shared: Block = next(block for block in source.rms_model.get_all_blocks() if block.name == "shared")
+    consumer: Block = next(block for block in receiver.rms_model.get_all_blocks() if block.name == "second")
+    shared_output: Var = shared.out_vars[0]
+    assert get_interconnection_variables(source) == links[0].out_vars
+    assert shared_output.uid == links[0].out_vars[0].uid == consumer.in_vars[0].uid
+    assert sum(variable.uid == shared_output.uid for host in grid.generators
+               for block in host.rms_model.get_all_blocks() for variable in block.algebraic_vars) == 1
     assert receiver.rms_template.block.diagram.to_dict() == receiver.rms_model.diagram.to_dict()
 
 
@@ -253,8 +259,11 @@ def test_partitioned_models_survive_native_archive(tmp_path: Path) -> None:
     assert sum(len(block.state_vars) for host in restored.generators for block in host.rms_model.get_all_blocks()) == 1
     link: Block = next(block for block in second.rms_model.children
                        if second.rms_model.diagram.node_data[block.uid].tpe == BlockType.INTERCONNECTION.name)
-    source_uids: set[int] = set(variable.uid for variable in get_interconnection_variables(first))
-    assert all(variable.uid in source_uids for variable in link.out_vars)
+    shared: Block = next(block for block in first.rms_model.get_all_blocks() if block.name == "shared")
+    consumer: Block = next(block for block in second.rms_model.get_all_blocks() if block.name == "second")
+    published: Var
+    published, = get_interconnection_variables(first)
+    assert shared.out_vars[0].uid == published.uid == link.out_vars[0].uid == consumer.in_vars[0].uid
     assert len(second.rms_model.diagram.con_data) > 0
 
 

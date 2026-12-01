@@ -291,6 +291,7 @@ class RmsProblemDae(RmsProblemTemplate):
         "_glob_time",
         "_external_time_parameter",
         "_external_time_uids",
+        "_clock_boundaries",
         "_state_algeb_vars",
         "_manufacturer_native_runtime_session",
     )
@@ -448,6 +449,7 @@ class RmsProblemDae(RmsProblemTemplate):
         self._uid2idx_t[self._glob_time.uid] = 0
         self._external_time_parameter: Var = Var("rms_external_time")
         self._external_time_uids: Set[int] = set()
+        self._clock_boundaries: set[float] = set()
 
         # Dictionary of state and algebraic vars
         self.sys_vars: Dict[int, Var] = dict()
@@ -1749,15 +1751,9 @@ class RmsProblemDae(RmsProblemTemplate):
         :return: None.
         """
         self._manufacturer_native_runtime_session = runtime_session
-        # Finalize compiler snapshots before binding kernels to runtime indexes.
-        self._rebuild_procedural_expression_compiler()
-        self._procedural_logic_updater = build_boundary_updater_from_block(
-            problem=self,
-            expression_mode=ProceduralExpressionMode.Compiled,
-            runtime_session=runtime_session,
-            model_mode=2 if runtime_session is not None else None,
-        )
+        self._initialize_procedural_logic_updater()
         self._block_boundary_updater = self._procedural_logic_updater
+
     def resolve_manufacturer_native_boundary(self, t: float, x: Vec) -> None:
         """Commit procedural assignments and native controllers after an accepted RMS step.
 
@@ -1777,10 +1773,12 @@ class RmsProblemDae(RmsProblemTemplate):
         else:
             pass
     def get_forced_event_times(self) -> list[float]:
-        """Include aligned symbolic parameter events from the active group."""
-        return sorted({float(event.time) for event in
-                       self._get_rms_events_for_group(self._active_events_group)
-                       if event.force_step_alignment})
+        """Return aligned parameter events and clock-driven controller crossings."""
+        event_times: set[float] = {
+            float(event.time) for event in self._get_rms_events_for_group(self._active_events_group)
+            if event.force_step_alignment
+        }
+        return sorted(event_times | self._clock_boundaries)
 
     def _rebuild_procedural_expression_compiler(self) -> None:
         """Snapshot finalized RMS indexes and constants before procedural binding.
@@ -1816,9 +1814,32 @@ class RmsProblemDae(RmsProblemTemplate):
         """
         # Finalize compiler snapshots before binding kernels to runtime indexes.
         self._rebuild_procedural_expression_compiler()
+        # Connections have already been resolved. Use their shared UIDs to
+        # follow clock helpers across block boundaries without reading stale algebraics.
+        direct_algebraics: Dict[Var, Expr] = dict()
+        collect_direct_algebraic_initializers(self.sys_block, direct_algebraics)
+        # DGS comparator limits can be runtime event parameters. Only register a
+        # fixed crossing if the active group leaves the parameter constant.
+        clock_parameters: Dict[int, Const | None] = dict()
+        parameter: Var
+        equation: Expr
+        for parameter, equation in zip(self._runtime_continuous_parameters, self._runtime_continuous_eqs):
+            if parameter.uid in self._continuous_event_parameter_uids:
+                clock_parameters[parameter.uid] = (
+                    equation if isinstance(equation, Const)
+                    and parameter.uid not in self._continuous_runtime_events else None
+                )
+            else:
+                pass
+        self._clock_boundaries.clear()
         self._procedural_logic_updater = build_boundary_updater_from_block(
             problem=self,
             expression_mode=ProceduralExpressionMode.Compiled,
+            runtime_session=self._manufacturer_native_runtime_session,
+            model_mode=2 if self._manufacturer_native_runtime_session is not None else None,
+            direct_algebraics=direct_algebraics,
+            clock_parameters=clock_parameters,
+            clock_boundaries=self._clock_boundaries,
         )
 
     def _validate_deferred_mode_parameter_sources(self) -> None:

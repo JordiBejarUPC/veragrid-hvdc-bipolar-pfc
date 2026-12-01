@@ -20,6 +20,7 @@ from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_block
 from VeraGridEngine.Devices.Branches.transformer import Transformer2W
 from VeraGridEngine.Templates.Rms.transformers.transformer_rms_template import get_ideal_transformer2w_rms
 from VeraGridEngine.Devices.Branches.line import Line
+from VeraGridEngine.Devices.Branches.switch import Switch
 from VeraGridEngine.Templates.Rms.line.line_rms_template import get_line_rms_template
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.Devices.Injections.generator import Generator
@@ -415,6 +416,35 @@ def test_dgs_file_open_skips_unrepresentable_equipment_and_reports_warnings(
             )
             current: Var = model.children[0].api_obj_mapping[ParamPowerFlowReferenceType.current_injection_ir_pu]
             assert parameters[current].value == injection.Ir / grid.Sbase
+
+        # A capacitor is open in the load flow and still exchanges power with
+        # both connected poles during RMS charging.
+        capacitor: Switch = next(device for device in grid.get_switches() if device.idtag == "valid_capacitor")
+        capacitor_model: Block = capacitor.rms_model
+        terminal_vars: dict[VarPowerFlowReferenceType, Var | None] = capacitor_model.external_mapping
+        from_voltage: Var = terminal_vars[VarPowerFlowReferenceType.Vmf]
+        to_voltage: Var = terminal_vars[VarPowerFlowReferenceType.Vmt]
+        charging_current: Var = terminal_vars[VarPowerFlowReferenceType.If_dc]
+        power_from: Var = terminal_vars[VarPowerFlowReferenceType.Pf]
+        power_to: Var = terminal_vars[VarPowerFlowReferenceType.Pt]
+        voltage_span: Var
+        voltage_span, = capacitor_model.state_vars
+        assert from_voltage.uid == capacitor.bus_from.rms_model.external_mapping[VarPowerFlowReferenceType.Vdc].uid
+        assert to_voltage.uid == capacitor.bus_to.rms_model.external_mapping[VarPowerFlowReferenceType.Vdc].uid
+        bindings: dict[int, float] = dict((
+            (from_voltage.uid, 0.9), (to_voltage.uid, -1.1),
+            (voltage_span.uid, 2.0), (charging_current.uid, 0.2),
+            (power_from.uid, 0.18), (power_to.uid, 0.22),
+        ))
+        parameter: Var
+        value: Const
+        for parameter, value in capacitor_model.parameters.items():
+            assert isinstance(value, Const)
+            bindings[parameter.uid] = value.value
+        assert capacitor_model.init_eqs[voltage_span].eval_uid(bindings) == pytest.approx(2.0)
+        assert capacitor_model.state_eqs[0].eval_uid(bindings) == pytest.approx(0.2 * grid.Sbase / 100.0 ** 2)
+        for equation in capacitor_model.algebraic_eqs:
+            assert equation.eval_uid(bindings) == pytest.approx(0.0)
     else:
         pass
     assert set(device.idtag for device in grid.get_switches()) == set(("valid_valve", "valid_capacitor"))
