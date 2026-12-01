@@ -21,6 +21,7 @@ from VeraGridEngine.IO.dgs.parser.dynamics.models.dgs_native_model_workflow impo
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Utils.Symbolic.symbolic_io import collect_block_vars_by_non_mutable_uid
+from VeraGridEngine.enumerations import BlockType
 
 
 class DgsModelPartition:
@@ -139,7 +140,7 @@ def map_partition_runtime_variables(template: Block, instance: Block) -> dict[in
 
 
 def connect_dgs_partitions(parts: list[DgsModelPartition], factory: VarFactory) -> None:
-    """Replace cross-partition wires by normal UID-propagating interconnection items.
+    """Publish crossing signals and connect receivers to the published outputs.
 
     :param parts: All instantiated partitions of the same source root.
     :param factory: Shared circuit variable/connection registry.
@@ -166,29 +167,70 @@ def connect_dgs_partitions(parts: list[DgsModelPartition], factory: VarFactory) 
                         raise ValueError(f"DGS variable has multiple partition owners: {variable.name}")
                     else:
                         owners[variable.uid] = part
+    # Discover every crossing before adding publishers, so several receivers
+    # of the same signal share one published output on its owning device.
+    incoming_by_host: dict[str, dict[str, list[int]]] = dict()
+    outgoing_by_host: dict[str, dict[int, Var]] = dict()
+    source_id: str
     for part in parts:
         grouped: dict[str, list[int]] = dict()
+        incoming_by_host[part.device.idtag] = grouped
         referenced: dict[int, Var] = collect_block_vars_by_non_mutable_uid(part.template.block)
         for variable in referenced.values():
             producer: DgsModelPartition | None = owners.get(variable.uid, None)
             if producer is not None and producer is not part:
-                if producer.device.idtag not in grouped:
-                    grouped[producer.device.idtag] = list()
+                source_id = producer.device.idtag
+                signals: list[int] | None = grouped.get(source_id, None)
+                if signals is None:
+                    signals = list()
+                    grouped[source_id] = signals
                 else:
                     pass
-                if variable.uid not in grouped[producer.device.idtag]:
-                    grouped[producer.device.idtag].append(variable.uid)
+                if variable.uid not in signals:
+                    signals.append(variable.uid)
+                    outgoing: dict[int, Var] | None = outgoing_by_host.get(source_id, None)
+                    if outgoing is None:
+                        outgoing = dict()
+                        outgoing_by_host[source_id] = outgoing
+                    else:
+                        pass
+                    outgoing[variable.uid] = producer.runtime_variables[variable.uid][0]
                 else:
                     pass
             else:
                 pass
-        source_id: str
-        uid: int
+
+    published: dict[int, Var] = dict()
+    uid: int
+    for part in parts:
+        signals_to_publish: dict[int, Var] | None = outgoing_by_host.get(part.device.idtag, None)
+        if signals_to_publish is not None:
+            root: Block = part.device.rms_model
+            publisher: Block = Block(name="Interconnection in", is_decomposable=False)
+            root.add(publisher)
+            root.diagram.add_node(name=publisher.name, x=780.0, y=0.0,
+                                  tpe=BlockType.INTERCONNECTION_IN.name, device_uid=publisher.uid)
+            source: Var
+            for uid, source in signals_to_publish.items():
+                # The ports own separate connection records so rewiring can
+                # propagate, while the DAE and initializer see one signal UID.
+                port: Var = factory.add_var(name=source.name, reference=source.ref)
+                publication: Var = factory.add_var(name=source.name, reference=source.ref)
+                factory.add_connection(var_to_subs=port, incoming_var=source)
+                factory.add_connection(var_to_subs=publication, incoming_var=port)
+                publisher.in_vars.append(port)
+                publisher.out_vars.append(publication)
+                published[uid] = publication
+        else:
+            pass
+
+    for part in parts:
+        grouped = incoming_by_host[part.device.idtag]
         output: Var
         for source_id in sorted(grouped):
-            producer = next(candidate for candidate in parts if candidate.device.idtag == source_id)
             signal_uids: list[int] = grouped[source_id]
-            sources: list[Var] = list(producer.runtime_variables[uid][0] for uid in signal_uids)
+            producer = owners[signal_uids[0]]
+            sources: list[Var] = list(published[uid] for uid in signal_uids)
             item: Block = add_interconnection_block(part.device.rms_model, factory, producer.device,
                                                     sources, -250.0, float(len(part.device.rms_model.children) * 80))
             for uid, output in zip(signal_uids, item.out_vars):
