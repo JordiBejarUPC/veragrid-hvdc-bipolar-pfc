@@ -55,7 +55,7 @@ are cached:
 | Event/AD setup, profiled | 8.58 s | 10.11 s |
 | Integration | 15.80 s | 16.43 s |
 
-See the individual summary, compiler trace and category inventory in
+See the individual summary, generated compilation durations and category inventory in
 `old_warm/` and `corrected_warm/`.
 
 ## Exporter correction and validation
@@ -113,8 +113,8 @@ control and its unchanged equation fingerprints.
 Python 3.12.3, Numba 0.63.1, NumPy 2.3.0 and SciPy 1.17.0 were used.
 The engine source fingerprint remained unchanged throughout the matched
 comparison (`source_before.json` / `source_after.json`). Raw trajectories,
-settings, generated compilation durations and compiler traces are kept
-per run; build profiles are exported as readable text.
+settings, generated compilation durations and readable build profiles are kept
+per run. The runner emits full compiler traces when reproducing the audit.
 
 ```bash
 .venv/bin/python benchmarks/powersystems_julia/generate_wecc_time_domain.py
