@@ -155,20 +155,26 @@ def save_cgmes_file(grid: MultiCircuit,
 
 def power_flow(grid: MultiCircuit,
                options: PowerFlowOptions | None = None,
-               engine=EngineType.VeraGrid,
-               scn_idx: int = 0) -> PowerFlowResults:
+               engine: EngineType = EngineType.VeraGrid,
+               scn_idx: int = 0,
+               *, apply_snapshot_reference_policy: bool = True) -> PowerFlowResults:
     """
     Run power flow on the snapshot
     :param grid: MultiCircuit instance
     :param scn_idx: Stochastic scenario column to compile
     :param options: PowerFlowOptions instance
     :param engine: Engine to run with
+    :param apply_snapshot_reference_policy: Apply the grid's declared-reference policy for standalone VeraGrid
+        snapshots; shared precursor calculations can retain legacy PV promotion by passing ``False``.
     :return: PowerFlowResults instance
     """
     if options is None:
         options = PowerFlowOptions()
+    else:
+        pass
 
-    driver = PowerFlowDriver(grid=grid, options=options, engine=engine)
+    driver: PowerFlowDriver = PowerFlowDriver(grid=grid, options=options, engine=engine,
+                                             apply_snapshot_reference_policy=apply_snapshot_reference_policy)
 
     driver.run()
 
@@ -340,7 +346,10 @@ def short_circuit(grid: MultiCircuit,
     if pf_results is None:
         pf_results = power_flow(grid=grid,
                                 scn_idx=scn_idx,
-                                options=pf_options)
+                                options=pf_options,
+                                apply_snapshot_reference_policy=False)
+    else:
+        pass
 
     sc_options = ShortCircuitOptions()
 
@@ -385,7 +394,8 @@ def continuation_power_flow(grid: MultiCircuit,
     if pf_results is None:
         pf_results2 = power_flow(grid=grid,
                                  scn_idx=scn_idx,
-                                 options=pf_options)
+                                 options=pf_options,
+                                 apply_snapshot_reference_policy=False)
     else:
         pf_results2 = pf_results
 

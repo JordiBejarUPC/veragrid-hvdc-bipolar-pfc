@@ -17,7 +17,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import plot_gfm_vsc_island as ex
 from VeraGridEngine.Templates.Emt.line.jmarti_line_emt_template import get_jmarti_line_emt_template
-from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime, set_jmarti_block_fit_bundle, get_jmarti_block_fit_bundle
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime, set_jmarti_line_fit_bundle, get_jmarti_line_fit_bundle
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_workflow import build_jmarti_frequency_samples_from_line, build_jmarti_fit_bundle_from_frequency_samples
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_options import JMartiFitOptions
 from VeraGridEngine.Templates.Emt.transformers.transformer_emt_template import get_transformer_emt_template
@@ -64,7 +64,7 @@ def audit_jmarti(grid, line, runtime_y):
     yc = np.sqrt(y/z)
     reference = yc*np.array([[1/np.tanh(gamma), -1/np.sinh(gamma)],
                              [-1/np.sinh(gamma), 1/np.tanh(gamma)]])
-    fit = get_jmarti_block_fit_bundle(line.emt_model)
+    fit = get_jmarti_line_fit_bundle(line)
     passivity = fit.get_passivity_report()
     return {
         "fit_input": "balanced nominal RLGC frequency sweep; no frequency-dependent conductor parameters",
@@ -106,7 +106,7 @@ def build_case(kind,h,xfmr_rating=None):
             nominal_frequency_hz=grid.fBase,sbase_mva=grid.Sbase)
         fit=build_jmarti_fit_bundle_from_frequency_samples(samples=samples,
             options=JMartiFitOptions(forced_model_order=4,vf_max_iterations=8))
-        set_jmarti_block_fit_bundle(block,fit)
+        set_jmarti_line_fit_bundle(line, fit)
         ex.set_emt_model(device=line,model=block,var_factory=grid.var_factory)
         rt=JMartiHistoryRuntime(line,line.emt_model,h)
         y=jmarti_y(rt,grid.fBase)

@@ -23,7 +23,9 @@ from VeraGridEngine.Utils.Symbolic.explicit_initialization_symbolic import (
     solve_self_implicit,
 )
 from VeraGridEngine.Utils.Symbolic.symbolic import Const, Expr, Var
-from VeraGridEngine.Utils.procedural_logic import PickupDropoffLogic, fixed_sample, flipflop, hard_saturation, sampled_value
+from VeraGridEngine.Utils.procedural_logic import (
+    PickupDropoffLogic, SampledValueLogic, fixed_sample, flipflop, hard_saturation, sampled_value,
+)
 from VeraGridEngine.enumerations import SelfImplicitSolveStatus
 
 
@@ -894,6 +896,36 @@ def test_declared_relay_output_seeds_its_retained_mode(literal: bool) -> None:
     initializers, dependencies, order, events = build_explicit_init_graph(block)
     assert initializers[retained].eval_uid(dict(((signal.uid, 0.0),))) == 1.0
     assert events[retained].eval_uid(dict(((signal.uid, 0.0),))) == 1.0
+
+
+@pytest.mark.parametrize("declare_output", (False, True))
+def test_lastvalue_uses_declared_output_or_resolved_input(declare_output: bool) -> None:
+    """Transfer the appropriate DSL startup value to the retained sample.
+
+    :param declare_output: Supply a declared output seed as well as the input.
+    :return: None.
+    """
+    source: Var = Var("input")
+    output: Var = Var("output")
+    held: Var = Var("retained sample")
+    declared: dict[Var, Expr] = dict(((source, Const(0.8)),))
+    if declare_output:
+        declared[output] = Const(0.3)
+        expected: float = 0.3
+    else:
+        expected = 0.8
+    block: Block = Block(
+        algebraic_vars=list((output,)),
+        algebraic_eqs=list((output - held,)),
+        init_eqs=declared,
+        mode_dict=dict(((held, Const(0.0)),)),
+        procedural_logic=list((SampledValueLogic(
+            output_var_name=held.name, output_var_uid=held.uid,
+            source_expr=source, retain_until_accepted=True,
+        ),)),
+    )
+    _, _, _, event_initializers = build_explicit_init_graph(block)
+    assert event_initializers[held].eval_uid(dict(((source.uid, 0.8),))) == pytest.approx(expected)
 
 
 @pytest.mark.parametrize("input_value", (0.0, 1.0))

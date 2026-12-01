@@ -38,6 +38,7 @@ from VeraGridEngine.Utils.procedural_logic import (
     procedural_logic_entry_to_dict,
     procedural_logic_from_dict,
     ProceduralExpressionMode,
+    SampledValueLogic,
     hard_saturation,
     reset,
     sampled_value,
@@ -53,6 +54,56 @@ from VeraGridEngine.Utils.Symbolic.symbolic import atan2, Comparison, Const, Exp
 from VeraGridEngine.enumerations import DynamicIntegrationMethod, ProceduralLogicType
 
 from tests.symbolic_block_roundtrip import roundtrip_block
+
+
+@pytest.mark.parametrize("expression_mode", tuple(ProceduralExpressionMode))
+def test_retained_sample_advances_only_at_accepted_boundary(
+        expression_mode: ProceduralExpressionMode,
+) -> None:
+    """Keep the initial and accepted samples across trial updates.
+
+    :param expression_mode: Procedural execution path.
+    :return: None.
+    """
+    factory: VarFactory = VarFactory()
+    source: Var = factory.add_var("source")
+    held: Var = factory.add_var("held")
+    block: Block = Block(
+        name="Retained sample",
+        algebraic_vars=list((source,)),
+        algebraic_eqs=list((source,)),
+        mode_dict=dict(((held, Const(0.3)),)),
+        procedural_logic=list((SampledValueLogic(
+            output_var_name=held.name, source_expr=source,
+            output_var_uid=held.uid, retain_until_accepted=True,
+        ),)),
+    )
+    block.unify_blocks()
+    problem: GenericEmtProblem = GenericEmtProblem(
+        sys_block=roundtrip_block(block),
+        glob_time=factory.add_var("t_glob_retained_sample"),
+        static_parameter_values_mapping=dict(),
+    )
+    updater: BlockProceduralLogicUpdater | None = build_boundary_updater_from_block(
+        problem=problem, expression_mode=expression_mode,
+    )
+    assert updater is not None
+    assert (updater._compiled_plan is not None) == (expression_mode == ProceduralExpressionMode.Compiled)
+    state: np.ndarray = problem.get_x0().copy()
+    params: np.ndarray = problem.event_params_values.copy()
+    output_index: int = problem.uid2idx_event_params[held.uid]
+    input_index: int = problem.get_var_idx(source)
+    # Supply the resolved startup value and vary the trial state independently.
+    params[output_index] = 0.3
+    state[input_index] = 0.8
+    updater.initialize_modes(t=0.0, x=state, params=params)
+    updater.update(t=0.0, x=state, params=params)
+    updater.update(t=0.2, x=state, params=params)
+    assert params[output_index] == pytest.approx(0.3)
+    updater.commit_boundary(t=0.1, x=state, params=params)
+    state[input_index] = -0.1
+    updater.update(t=0.2, x=state, params=params)
+    assert params[output_index] == pytest.approx(0.8)
 
 
 def _read_benchmark_float(

@@ -3898,7 +3898,6 @@ def _duplicate_block(block: Block,
         name=block.name,
         model_family_name=block.model_family_name,
     )
-    new_block.jmarti_fit_bundle = copy.deepcopy(block.jmarti_fit_bundle)
 
     # Intent targets use stable block and variable identities. Rebuild both
     # identities after the complete cloned child subtree has been allocated.
@@ -3994,8 +3993,6 @@ def _copy_editor_block_identity(
     duplicated_block.connection_intents = copy.deepcopy(source_block.connection_intents)
     duplicated_block.diagram = copy.deepcopy(source_block.diagram)
     duplicated_block.dynamic_model_contract = copy.deepcopy(source_block.dynamic_model_contract)
-    duplicated_block._jmarti_fit_bundle = copy.deepcopy(source_block._jmarti_fit_bundle)
-    duplicated_block._jmarti_runtime_data = copy.deepcopy(source_block._jmarti_runtime_data)
 
     # Preserve every explicit textual lookup while redirecting its values to
     # variables owned by the private editor factory.

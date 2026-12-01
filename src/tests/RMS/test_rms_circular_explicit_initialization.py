@@ -112,7 +112,8 @@ def test_direct_dependency_guard_records_the_rejected_variable() -> None:
     rejected: set[int] = set()
     init_vars: Dict[Var, Expr | Const] = {x: yo}
     add_direct_algebraic_init_dependencies(init_vars=init_vars, direct_initializers={yo: x},
-                                           preserved_var_uids=set(), cycle_rejected_uids=rejected)
+                                           preserved_var_uids=set(), expression_vars_memo=dict(),
+                                           cycle_rejected_uids=rejected)
     assert yo not in init_vars
     assert rejected == {yo.uid}
 
@@ -123,7 +124,8 @@ def test_resolvable_assignment_guard_records_the_rejected_variable() -> None:
     rejected: set[int] = set()
     init_vars: Dict[Var, Expr | Const] = {x: yo}
     add_resolvable_direct_algebraic_initializers(mdl=block, init_vars=init_vars, direct_initializers={yo: x},
-                                                 preserved_var_uids=set(), cycle_rejected_uids=rejected)
+                                                 preserved_var_uids=set(), expression_vars_memo=dict(),
+                                                 cycle_rejected_uids=rejected)
     assert yo not in init_vars
     assert rejected == {yo.uid}
 

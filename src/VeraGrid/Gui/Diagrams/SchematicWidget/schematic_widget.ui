@@ -44,7 +44,7 @@
       <number>0</number>
      </property>
      <item>
-      <widget class="QListView" name="library_view"/>
+      <widget class="QTreeView" name="library_view"/>
      </item>
     </layout>
    </widget>

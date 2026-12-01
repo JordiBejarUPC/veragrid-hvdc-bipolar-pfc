@@ -71,6 +71,8 @@ def update_bus_data(bus_data: BusData,
     :return: None.
     """
 
+    # Refresh the physical declaration independently of solver-owned bus modes.
+    references: set[Bus] = circuit.get_declared_ac_reference_buses(t_idx=t_idx, scn_idx=scn_idx)
     for i, bus in enumerate(circuit.buses):
 
         # bus parameters
@@ -93,6 +95,7 @@ def update_bus_data(bus_data: BusData,
             bus_data.set_bus_mode(i, BusMode.PQ_tpe)
 
         bus_data.active[i] = bus.get_active_at(t_idx, scn_idx=scn_idx)
+        bus_data.declared_reference[i] = bus in references
         bus_data.Vmin[i] = bus.get_Vmin_at(t_idx, scn_idx=scn_idx)
         bus_data.Vmax[i] = bus.get_Vmax_at(t_idx, scn_idx=scn_idx)
 
@@ -1496,6 +1499,9 @@ def update_branch_data(
                                       scn_idx=scn_idx, tolerance_mode=branch_tolerance_mode)
         else:
             pass
+
+        data.angle_min[ii] = elm.angle_min
+        data.angle_max[ii] = elm.angle_max
 
         # store for later
         branch_dict[elm] = ii

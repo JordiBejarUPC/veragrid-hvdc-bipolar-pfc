@@ -2353,6 +2353,7 @@ class DgsExpressionParser(ast.NodeVisitor):
                     output_var_uid=sampled.uid,
                     source_expr=args[0],
                     name=sampled.name,
+                    retain_until_accepted=True,
                 )
             )
             return sampled

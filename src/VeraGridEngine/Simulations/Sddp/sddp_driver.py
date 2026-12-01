@@ -25,7 +25,8 @@ from VeraGridEngine.Devices.multi_circuit import MultiCircuit
 from VeraGridEngine.Devices.Injections.battery import Battery
 from VeraGridEngine.Simulations.Clustering.clustering_results import ClusteringResults
 from VeraGridEngine.Simulations.driver_template import TimeSeriesDriverTemplate
-from VeraGridEngine.Simulations.OPF.Formulations.linear_opf_ts import OpfVars, get_time_increment_seconds, run_linear_opf_ts
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_ts import OpfVars, run_linear_opf_ts
+from VeraGridEngine.Simulations.OPF.Formulations.Linear.linear_opf_vars import get_time_increment_seconds
 from VeraGridEngine.Simulations.Sddp.sddp_cut import (
     SddpCut, compute_cvar_weights, create_terminal_salvage_cut, evaluate_fcf_cuts, prune_dominated_cuts,
 )

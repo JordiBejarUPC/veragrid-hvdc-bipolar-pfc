@@ -8,7 +8,7 @@ import math
 from typing import Set, Tuple, Dict, List
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Dynamic.rms_template import RmsModelTemplate
-from VeraGridEngine.enumerations import DynamicSimulationMode
+from VeraGridEngine.enumerations import DynamicSimulationMode, IslandReferencePolicy
 import VeraGridEngine.Devices as dev
 import VeraGridEngine.IO.dgs.devices as dgs_dev
 import VeraGridEngine.IO.dgs.parser as dgs_rdr
@@ -527,7 +527,11 @@ def dgs_to_circuit(path: str,
     dgs_rdr.set_generators_nominal_frequency(grid=grid, frequency=frequency)
     dgs_rdr.set_generator_capability_curves(grid=grid, dgs_grid=dgs_grid, logger=logger)
 
-    # until here all static devices and info is parsed and we have a complete static grid
+    # Select the case policy after all static devices and their connections are known.
+    if grid.get_declared_ac_reference_buses(t_idx=None, scn_idx=0):
+        grid.island_reference_policy = IslandReferencePolicy.DeclaredReference
+    else:
+        logger.add_warning("DGS case declares no active AC reference; using PV promotion.")
 
     if use_dynamic_information:
         if dynamic_simulation_mode is None:

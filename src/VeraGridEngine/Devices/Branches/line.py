@@ -10,6 +10,7 @@ from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Devices.Substation.bus import Bus
 from VeraGridEngine.enumerations import (BuildStatus, SubObjectType, DeviceType, PrpCat,
                                          ParamPowerFlowReferenceType)
+from VeraGridEngine.Devices.Branches.jmarti_line_data import JMartiLineData
 from VeraGridEngine.Devices.Branches.underground_line_type import UndergroundLineType
 from VeraGridEngine.Devices.Branches.overhead_line_type import OverheadLineType
 from VeraGridEngine.Devices.Parents.branch_parent import BranchParent
@@ -61,6 +62,7 @@ class Line(BranchParent):
         '_G2',
         '_ys',
         '_ysh',
+        '_jmarti_data',
         'temp_base',
         'temp_oper',
         '_temp_oper_prof',
@@ -81,6 +83,8 @@ class Line(BranchParent):
         'Pt',
         'Qf',
         'Qt',
+        '_angle_min',
+        '_angle_max',
     )
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
@@ -99,6 +103,20 @@ class Line(BranchParent):
             definition='Total positive sequence reactance.',
             cat=[PrpCat.PF, PrpCat.OPF],
             dyn_ref=ParamPowerFlowReferenceType.l,
+        ),
+        GCProp(
+            prop_name='angle_min',
+            units='rad',
+            tpe=float,
+            definition='Minimum phase angle difference across the line.',
+            cat=[PrpCat.OPF],
+        ),
+        GCProp(
+            prop_name='angle_max',
+            units='rad',
+            tpe=float,
+            definition='Maximum phase angle difference across the line.',
+            cat=[PrpCat.OPF],
         ),
         GCProp(
             prop_name='B',
@@ -188,6 +206,15 @@ class Line(BranchParent):
             editable=False,
             display=False,
             cat=[PrpCat.PF3],
+        ),
+        GCProp(
+            prop_name='jmarti_data',
+            units='',
+            tpe=SubObjectType.JMartiLineData,
+            definition='Continuous JMARTI fit and explicitly declared runtime coefficients.',
+            editable=False,
+            display=False,
+            cat=[PrpCat.EMT],
         ),
         GCProp(
             prop_name='tolerance',
@@ -302,7 +329,9 @@ class Line(BranchParent):
                  capex=0,
                  opex=0,
                  circuit_idx: int = 1,
-                 build_status: BuildStatus = BuildStatus.Commissioned):
+                 build_status: BuildStatus = BuildStatus.Commissioned,
+                 angle_min: float = -6.28,
+                 angle_max: float = 6.28):
         """
         AC current Line
         :param bus_from: "From" :ref:`bus<Bus>` object
@@ -343,7 +372,10 @@ class Line(BranchParent):
         :param g2: negative-sequence conductance (p.u.)
         :param capex: Cost of investment (e/MW)
         :param opex: Cost of operation (e/MWh)
+        :param circuit_idx: Circuit index
         :param build_status: build status (now time)
+        :param angle_min: Minimum phase angle difference across the line (rad)
+        :param angle_max: Maximum phase angle difference across the line (rad)
         """
 
         BranchParent.__init__(self,
@@ -401,6 +433,12 @@ class Line(BranchParent):
         self._ys = AdmittanceMatrix()
         self._ysh = AdmittanceMatrix()
 
+        # Physical declarations belong to the line, not to its symbolic template.
+        self._jmarti_data: JMartiLineData = JMartiLineData()
+
+        self._angle_min: float = float(angle_min)
+        self._angle_max: float = float(angle_max)
+
         self._circuit_idx: int = int(circuit_idx)
         self.coupling_group: str = ''
         self.coupling_reversed: bool = False
@@ -415,6 +453,29 @@ class Line(BranchParent):
 
         # Line locations
         self._locations: LineLocations = LineLocations()
+
+    @property
+    def jmarti_data(self) -> JMartiLineData:
+        """
+        Return the line's always-initialized JMARTI declaration owner.
+
+        :return: JMARTI declaration owner of this line.
+        """
+        return self._jmarti_data
+
+    @jmarti_data.setter
+    def jmarti_data(self, value: JMartiLineData) -> None:
+        """Install an independent owner so a circuit delta cannot share mutable data with the line.
+
+        :param value: Typed owner whose declarations are copied; self-assignment changes nothing.
+        :return: None.
+        """
+        if value is self._jmarti_data:
+            pass
+        elif isinstance(value, JMartiLineData):
+            self._jmarti_data = value.copy()
+        else:
+            raise ValueError("Line jmarti_data must be a JMartiLineData")
 
     @property
     def R(self):
@@ -1257,3 +1318,41 @@ class Line(BranchParent):
         :return: None
         """
         self._fault_pos = float(val)
+
+    @property
+    def angle_min(self) -> float:
+        """
+        Get minimum phase angle difference across the line (rad).
+
+        :return: float
+        """
+        return self._angle_min
+
+    @angle_min.setter
+    def angle_min(self, val: float) -> None:
+        """
+        Set minimum phase angle difference across the line (rad).
+
+        :param val: Value to assign.
+        :return: None
+        """
+        self._angle_min = float(val)
+
+    @property
+    def angle_max(self) -> float:
+        """
+        Get maximum phase angle difference across the line (rad).
+
+        :return: float
+        """
+        return self._angle_max
+
+    @angle_max.setter
+    def angle_max(self, val: float) -> None:
+        """
+        Set maximum phase angle difference across the line (rad).
+
+        :param val: Value to assign.
+        :return: None
+        """
+        self._angle_max = float(val)

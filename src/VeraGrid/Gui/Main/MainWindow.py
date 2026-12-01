@@ -2802,7 +2802,19 @@ class Ui_mainWindow(object):
         self.considerTapModuleOpfCheckBox.setFont(font5)
         self.considerTapModuleOpfCheckBox.setChecked(True)
 
-        self.gridLayout_3.addWidget(self.considerTapModuleOpfCheckBox, 5, 2, 1, 1)
+        self.gridLayout_3.addWidget(self.considerTapModuleOpfCheckBox, 7, 2, 1, 1)
+
+        self.considerBranchAngleLimitsOpfCheckBox = QCheckBox(self.frame_60)
+        self.considerBranchAngleLimitsOpfCheckBox.setObjectName(u"considerBranchAngleLimitsOpfCheckBox")
+        self.considerBranchAngleLimitsOpfCheckBox.setFont(font5)
+
+        self.gridLayout_3.addWidget(self.considerBranchAngleLimitsOpfCheckBox, 5, 2, 1, 1)
+
+        self.considerAncillaryServicesOpfCheckBox = QCheckBox(self.frame_60)
+        self.considerAncillaryServicesOpfCheckBox.setObjectName(u"considerAncillaryServicesOpfCheckBox")
+        self.considerAncillaryServicesOpfCheckBox.setFont(font5)
+
+        self.gridLayout_3.addWidget(self.considerAncillaryServicesOpfCheckBox, 6, 2, 1, 1)
 
 
         self.gridLayout_18.addWidget(self.frame_60, 8, 0, 1, 3)
@@ -3297,7 +3309,7 @@ class Ui_mainWindow(object):
         self.ntcSelectBasedOnAcerCriteriaCheckBox.setObjectName(u"ntcSelectBasedOnAcerCriteriaCheckBox")
         self.ntcSelectBasedOnAcerCriteriaCheckBox.setFont(font)
 
-        self.gridLayout_15.addWidget(self.ntcSelectBasedOnAcerCriteriaCheckBox, 7, 0, 1, 1)
+        self.gridLayout_15.addWidget(self.ntcSelectBasedOnAcerCriteriaCheckBox, 8, 0, 1, 1)
 
         self.skipNtcGenerationLimitsCheckBox = QCheckBox(self.groupBox_5)
         self.skipNtcGenerationLimitsCheckBox.setObjectName(u"skipNtcGenerationLimitsCheckBox")
@@ -3319,8 +3331,16 @@ class Ui_mainWindow(object):
         self.consider_ntc_contingencies_checkBox = QCheckBox(self.groupBox_5)
         self.consider_ntc_contingencies_checkBox.setObjectName(u"consider_ntc_contingencies_checkBox")
         self.consider_ntc_contingencies_checkBox.setFont(font)
+        self.consider_ntc_contingencies_checkBox.setChecked(True)
 
-        self.gridLayout_15.addWidget(self.consider_ntc_contingencies_checkBox, 11, 0, 1, 2)
+        self.gridLayout_15.addWidget(self.consider_ntc_contingencies_checkBox, 12, 0, 1, 2)
+
+        self.corrective_ntc_contingencies_checkBox = QCheckBox(self.groupBox_5)
+        self.corrective_ntc_contingencies_checkBox.setObjectName(u"corrective_ntc_contingencies_checkBox")
+        self.corrective_ntc_contingencies_checkBox.setFont(font)
+        self.corrective_ntc_contingencies_checkBox.setChecked(False)
+
+        self.gridLayout_15.addWidget(self.corrective_ntc_contingencies_checkBox, 13, 0, 1, 2)
 
         self.ntcSelectBasedOnExchangeSensitivityCheckBox = QCheckBox(self.groupBox_5)
         self.ntcSelectBasedOnExchangeSensitivityCheckBox.setObjectName(u"ntcSelectBasedOnExchangeSensitivityCheckBox")
@@ -3329,22 +3349,29 @@ class Ui_mainWindow(object):
 
         self.gridLayout_15.addWidget(self.ntcSelectBasedOnExchangeSensitivityCheckBox, 5, 0, 1, 1)
 
+        self.include_hvdc_exchange_sensitivity_checkBox = QCheckBox(self.groupBox_5)
+        self.include_hvdc_exchange_sensitivity_checkBox.setObjectName(u"include_hvdc_exchange_sensitivity_checkBox")
+        self.include_hvdc_exchange_sensitivity_checkBox.setFont(font)
+        self.include_hvdc_exchange_sensitivity_checkBox.setChecked(False)
+
+        self.gridLayout_15.addWidget(self.include_hvdc_exchange_sensitivity_checkBox, 7, 0, 1, 2)
+
         self.ntcLoadRuleSpinBox = QSpinBox(self.groupBox_5)
         self.ntcLoadRuleSpinBox.setObjectName(u"ntcLoadRuleSpinBox")
         self.ntcLoadRuleSpinBox.setFont(font)
         self.ntcLoadRuleSpinBox.setMaximum(100)
         self.ntcLoadRuleSpinBox.setValue(70)
 
-        self.gridLayout_15.addWidget(self.ntcLoadRuleSpinBox, 8, 0, 1, 1)
+        self.gridLayout_15.addWidget(self.ntcLoadRuleSpinBox, 9, 0, 1, 1)
 
         self.label_26 = QLabel(self.groupBox_5)
         self.label_26.setObjectName(u"label_26")
 
-        self.gridLayout_15.addWidget(self.label_26, 9, 0, 1, 1)
+        self.gridLayout_15.addWidget(self.label_26, 10, 0, 1, 1)
 
         self.verticalSpacer_23 = QSpacerItem(20, 168, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
 
-        self.gridLayout_15.addItem(self.verticalSpacer_23, 13, 1, 1, 1)
+        self.gridLayout_15.addItem(self.verticalSpacer_23, 15, 1, 1, 1)
 
         self.label_36 = QLabel(self.groupBox_5)
         self.label_36.setObjectName(u"label_36")
@@ -3375,7 +3402,7 @@ class Ui_mainWindow(object):
         self.label_105.setPalette(palette17)
         self.label_105.setFont(font)
 
-        self.gridLayout_15.addWidget(self.label_105, 10, 0, 1, 2)
+        self.gridLayout_15.addWidget(self.label_105, 11, 0, 1, 2)
 
         self.ntcAlphaSpinBox = QSpinBox(self.groupBox_5)
         self.ntcAlphaSpinBox.setObjectName(u"ntcAlphaSpinBox")
@@ -3394,8 +3421,9 @@ class Ui_mainWindow(object):
         self.strict_ntc_formulation_checkBox = QCheckBox(self.groupBox_5)
         self.strict_ntc_formulation_checkBox.setObjectName(u"strict_ntc_formulation_checkBox")
         self.strict_ntc_formulation_checkBox.setFont(font)
+        self.strict_ntc_formulation_checkBox.setChecked(True)
 
-        self.gridLayout_15.addWidget(self.strict_ntc_formulation_checkBox, 12, 0, 1, 2)
+        self.gridLayout_15.addWidget(self.strict_ntc_formulation_checkBox, 14, 0, 1, 2)
 
 
         self.gridLayout_13.addWidget(self.groupBox_5, 2, 2, 2, 1)
@@ -6291,6 +6319,14 @@ class Ui_mainWindow(object):
         self.save_mip_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>The program will save the MIP formulation and be displayed in the text tab of the results</p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
         self.save_mip_checkBox.setText(QCoreApplication.translate("mainWindow", u"Report MIP formulation", None))
+#if QT_CONFIG(tooltip)
+        self.considerBranchAngleLimitsOpfCheckBox.setToolTip(QCoreApplication.translate("mainWindow", u"When checked, enforce branch phase angle difference limits (angle_min <= theta_i - theta_j + phi_k <= angle_max)", None))
+#endif // QT_CONFIG(tooltip)
+        self.considerBranchAngleLimitsOpfCheckBox.setText(QCoreApplication.translate("mainWindow", u"Consider branch angle limits", None))
+#if QT_CONFIG(tooltip)
+        self.considerAncillaryServicesOpfCheckBox.setToolTip(QCoreApplication.translate("mainWindow", u"When checked, co-optimize AncillaryService reserve products in Linear OPF", None))
+#endif // QT_CONFIG(tooltip)
+        self.considerAncillaryServicesOpfCheckBox.setText(QCoreApplication.translate("mainWindow", u"Consider ancillary services", None))
         self.groupBox_3.setTitle(QCoreApplication.translate("mainWindow", u"Nonlinear settings", None))
 #if QT_CONFIG(tooltip)
         self.label_129.setToolTip(QCoreApplication.translate("mainWindow", u"Interior point solver maximum number of iterations", None))
@@ -6447,11 +6483,19 @@ class Ui_mainWindow(object):
 #if QT_CONFIG(tooltip)
         self.consider_ntc_contingencies_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"If checked, the NTC optimization will use the system declared contingencies", None))
 #endif // QT_CONFIG(tooltip)
-        self.consider_ntc_contingencies_checkBox.setText(QCoreApplication.translate("mainWindow", u"Consider constingencies", None))
+        self.consider_ntc_contingencies_checkBox.setText(QCoreApplication.translate("mainWindow", u"Consider contingencies", None))
+#if QT_CONFIG(tooltip)
+        self.corrective_ntc_contingencies_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"Allow corrective post-contingency re-dispatch of VSC/HVDC converters in N-1. Unchecked enforces preventive N-1 security (validated default).", None))
+#endif // QT_CONFIG(tooltip)
+        self.corrective_ntc_contingencies_checkBox.setText(QCoreApplication.translate("mainWindow", u"Corrective contingencies (post-contingency HVDC/VSC redispatch)", None))
 #if QT_CONFIG(tooltip)
         self.ntcSelectBasedOnExchangeSensitivityCheckBox.setToolTip(QCoreApplication.translate("mainWindow", u"<html><head/><body><p>A branch is monitored solely based on its contribution to the inter-area excahge sensitivity. Therefore a branch is selected if it's alpha value is greater than the set alpha %</p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
         self.ntcSelectBasedOnExchangeSensitivityCheckBox.setText(QCoreApplication.translate("mainWindow", u"Branch exchange sensitivity (\u03b1)", None))
+#if QT_CONFIG(tooltip)
+        self.include_hvdc_exchange_sensitivity_checkBox.setToolTip(QCoreApplication.translate("mainWindow", u"Include HVDC/VSC converter flows in the exchange sensitivity (\u03b1) calculation (union with AC-only \u03b1). Unchecked uses converters as fixed setpoints (validated default).", None))
+#endif // QT_CONFIG(tooltip)
+        self.include_hvdc_exchange_sensitivity_checkBox.setText(QCoreApplication.translate("mainWindow", u"Include HVDC/VSC in exchange sensitivity (\u03b1)", None))
         self.ntcLoadRuleSpinBox.setSuffix(QCoreApplication.translate("mainWindow", u"%", None))
         self.label_26.setText("")
         self.label_36.setText("")

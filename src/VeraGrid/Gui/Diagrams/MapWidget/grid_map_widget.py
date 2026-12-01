@@ -12,12 +12,12 @@ import numpy as np
 import math
 from warnings import warn
 
-from PySide6.QtWidgets import (QGraphicsItem, QMessageBox, QDialog, QVBoxLayout, QLabel, QPushButton, QMenu,
+from PySide6.QtWidgets import (QGraphicsItem, QGraphicsLineItem, QMessageBox, QDialog, QVBoxLayout, QLabel, QPushButton, QMenu,
                                QToolBar, QToolButton, QComboBox)
 from collections.abc import Callable
 from PySide6.QtCore import (Qt, QMimeData, QIODevice, QByteArray, QDataStream, QModelIndex, QRunnable, QThreadPool,
-                            QCoreApplication, QSignalBlocker, QEventLoop, QRect)
-from PySide6.QtGui import (QAction, QFont, QIcon, QPixmap, QImage, QStandardItemModel, QStandardItem, QColor, QDropEvent,
+                            QCoreApplication, QSignalBlocker, QEventLoop, QPointF, QRect)
+from PySide6.QtGui import (QAction, QDragMoveEvent, QFont, QIcon, QPen, QPixmap, QImage, QStandardItemModel, QStandardItem, QColor, QDropEvent,
                            QWheelEvent, QPainter, QPainterPath, QKeySequence, QShortcut)
 
 from VeraGrid.Gui.Diagrams.MapWidget.Branches.map_line_container import MapLineContainer
@@ -93,6 +93,8 @@ from VeraGrid.Gui.Diagrams.MapWidget.PowerInfrastructure.power_circuit_enrichmen
     active_topology, find_island_connections, repair_snapshot, add_island_connections)
 from VeraGridEngine.IO.file_system import tiles_path
 from VeraGrid.Gui.Diagrams.base_diagram_widget import BaseDiagramWidget
+from VeraGrid.Gui.Diagrams.SchematicWidget.schematic_palette import SchematicPaletteWidget
+from VeraGrid.Gui.Icons.icon_associations import DEV_ICONS_DICT
 from VeraGrid.Gui.Diagrams.MapWidget.ui_grid_map_widget import Ui_GridMapWidget
 from VeraGrid.Gui.messages import error_msg, yes_no_question, warning_msg
 
@@ -105,69 +107,224 @@ MAP_BRANCH_GRAPHIC_TYPES = Union[
 ]
 
 
+MAP_BRANCH_DROP_TYPES: Tuple[DeviceType, ...] = (
+    DeviceType.LineDevice,
+    DeviceType.DCLineDevice,
+    DeviceType.HVDCLineDevice,
+)
+
+MAP_SUBSTATION_INJECTION_TYPES: Tuple[DeviceType, ...] = (
+    DeviceType.LoadDevice,
+    DeviceType.GeneratorDevice,
+    DeviceType.StaticGeneratorDevice,
+    DeviceType.BatteryDevice,
+    DeviceType.ExternalGridDevice,
+)
+
+
+def _decode_map_component_mime_data(raw_data: QByteArray) -> Union[DeviceType, None]:
+    """
+    Decode a dragged map component payload into its DeviceType enum member.
+
+    :param raw_data: Serialized MIME payload for 'component/name'.
+    :return: Matching DeviceType or None if unrecognized.
+    """
+    stream: QDataStream = QDataStream(raw_data, QIODevice.OpenModeFlag.ReadOnly)
+    type_name: str = stream.readQString()
+    device_type: Union[DeviceType, None] = DeviceType.__members__.get(type_name, None)
+    return device_type
+
+
+def _get_map_library_categories() -> List[Tuple[str, str, str]]:
+    """
+    Return the ordered map library category definitions.
+
+    :return: List of (category_key, translated_label, icon_path) tuples.
+    """
+    categories: List[Tuple[str, str, str]] = list()
+    categories.append(("Nodes", QCoreApplication.translate("MapLibraryModel", "Nodes"), DEV_ICONS_DICT.get(DeviceType.SubstationDevice, ":/Icons/icons/substation.png")))
+    categories.append(("Branches", QCoreApplication.translate("MapLibraryModel", "Branches"), DEV_ICONS_DICT.get(DeviceType.LineDevice, ":/Icons/icons/ac_line.png")))
+    categories.append(("Injections", QCoreApplication.translate("MapLibraryModel", "Injections"), DEV_ICONS_DICT.get(DeviceType.LoadDevice, ":/Icons/icons/load_dev.png")))
+    return categories
+
+
+def _get_map_library_entries() -> List[Tuple[str, DeviceType, str, str]]:
+    """
+    Return the ordered map library entries with translated labels and official icons.
+
+    :return: List of (category_key, device_type, display_name, icon_path) tuples.
+    """
+    entries: List[Tuple[str, DeviceType, str, str]] = list()
+
+    # Nodes dropped onto the map canvas
+    entries.append(("Nodes", DeviceType.SubstationDevice, QCoreApplication.translate("MapLibraryModel", "Substation"), DEV_ICONS_DICT.get(DeviceType.SubstationDevice, ":/Icons/icons/substation.png")))
+
+    # Branches dropped onto a substation to start interactive line drawing
+    entries.append(("Branches", DeviceType.LineDevice, QCoreApplication.translate("MapLibraryModel", "Line"), DEV_ICONS_DICT.get(DeviceType.LineDevice, ":/Icons/icons/ac_line.png")))
+    entries.append(("Branches", DeviceType.DCLineDevice, QCoreApplication.translate("MapLibraryModel", "DC line"), DEV_ICONS_DICT.get(DeviceType.DCLineDevice, ":/Icons/icons/dc.png")))
+    entries.append(("Branches", DeviceType.HVDCLineDevice, QCoreApplication.translate("MapLibraryModel", "HVDC line"), DEV_ICONS_DICT.get(DeviceType.HVDCLineDevice, ":/Icons/icons/to_hvdc.png")))
+
+    # Substation injections dropped onto an existing substation
+    entries.append(("Injections", DeviceType.LoadDevice, QCoreApplication.translate("MapLibraryModel", "Load"), DEV_ICONS_DICT.get(DeviceType.LoadDevice, ":/Icons/icons/load_dev.png")))
+    entries.append(("Injections", DeviceType.GeneratorDevice, QCoreApplication.translate("MapLibraryModel", "Generator"), DEV_ICONS_DICT.get(DeviceType.GeneratorDevice, ":/Icons/icons/gen.png")))
+    entries.append(("Injections", DeviceType.StaticGeneratorDevice, QCoreApplication.translate("MapLibraryModel", "Static generator"), DEV_ICONS_DICT.get(DeviceType.StaticGeneratorDevice, ":/Icons/icons/sta_gen.png")))
+    entries.append(("Injections", DeviceType.BatteryDevice, QCoreApplication.translate("MapLibraryModel", "Battery"), DEV_ICONS_DICT.get(DeviceType.BatteryDevice, ":/Icons/icons/batt.png")))
+    entries.append(("Injections", DeviceType.ExternalGridDevice, QCoreApplication.translate("MapLibraryModel", "External grid"), DEV_ICONS_DICT.get(DeviceType.ExternalGridDevice, ":/Icons/icons/external_grid.png")))
+
+    return entries
+
+
+def _build_map_library_tooltip(name: str, device_type: DeviceType) -> str:
+    """
+    Build the localized drag-and-drop tooltip for a map library item.
+
+    :param name: Translated display name.
+    :param device_type: Component device type.
+    :return: Localized tooltip string.
+    """
+    if device_type in MAP_BRANCH_DROP_TYPES:
+        return QCoreApplication.translate(
+            "MapLibraryModel",
+            "Drag & drop {name} onto a substation, then click a second substation",
+        ).format(name=name)
+    elif device_type in MAP_SUBSTATION_INJECTION_TYPES:
+        return QCoreApplication.translate(
+            "MapLibraryModel",
+            "Drag & drop {name} onto a substation",
+        ).format(name=name)
+    else:
+        return QCoreApplication.translate(
+            "MapLibraryModel",
+            "Drag & drop {name} into the schematic",
+        ).format(name=name)
+
+
 class MapLibraryModel(QStandardItemModel):
     """
-    Items model to host the draggable icons
-    This is the list of draggable items
+    Items model to host the categorized draggable icons for the map palette.
     """
 
     def __init__(self) -> None:
         """
-        Items model to host the draggable icons
+        Build the categorized tree of draggable map items.
         """
         super().__init__()
 
         self.setColumnCount(1)
 
-        self.add(name=QCoreApplication.translate("MapLibraryModel", "Substation"),
-                 device_type=DeviceType.SubstationDevice,
-                 icon_name="substation")
+        category_items: dict[str, QStandardItem] = dict()
+        category_key: str
+        category_label: str
+        category_icon_path: str
+        for category_key, category_label, category_icon_path in _get_map_library_categories():
+            cat_item: QStandardItem = self.add_category(
+                category_key=category_key,
+                name=category_label,
+                icon_path=category_icon_path,
+            )
+            category_items[category_key] = cat_item
 
-    def add(self, name: str, device_type: DeviceType, icon_name: str) -> None:
+        device_type: DeviceType
+        name: str
+        icon_path: str
+        for category_key, device_type, name, icon_path in _get_map_library_entries():
+            parent_item: Union[QStandardItem, None] = category_items.get(category_key, None)
+            self.add(name=name,
+                     device_type=device_type,
+                     icon_path=icon_path,
+                     parent_item=parent_item)
+
+    def add_category(self, category_key: str, name: str, icon_path: str) -> QStandardItem:
         """
-        Add element to the library
+        Add a non-draggable category group item to the tree root.
+
+        :param category_key: Stable key used to retranslate the category label.
+        :param name: Translated category display name.
+        :param icon_path: Resource path to the category icon.
+        :return: Created QStandardItem.
+        """
+        icon: QIcon = QIcon()
+        icon.addPixmap(QPixmap(icon_path))
+        item: QStandardItem = QStandardItem(icon, name)
+        item.setEditable(False)
+        item.setData(None, Qt.ItemDataRole.UserRole)
+        item.setData(category_key, Qt.ItemDataRole.UserRole + 1)
+        self.appendRow(item)
+        return item
+
+    def add(self,
+            name: str,
+            device_type: DeviceType,
+            icon_path: str,
+            parent_item: Union[QStandardItem, None] = None) -> None:
+        """
+        Add element to the library under ``parent_item`` (or root if None).
         :param name: Name of the element
         :param device_type: Device type to identify the element independently of the translated label.
-        :param icon_name: Icon name, the path is taken care of
+        :param icon_path: Resource path to the element icon.
+        :param parent_item: Optional parent category item.
         :return:
         """
         _icon = QIcon()
-        _icon.addPixmap(QPixmap(f":/Icons/icons/{icon_name}.png"))
+        _icon.addPixmap(QPixmap(icon_path))
         _item = QStandardItem(_icon, name)
+        _item.setEditable(False)
         _item.setData(device_type, Qt.ItemDataRole.UserRole)
-        _item.setToolTip(QCoreApplication.translate(
-            "MapLibraryModel",
-            "Drag & drop {name} into the schematic",
-        ).format(name=name))
-        self.appendRow(_item)
+        _item.setToolTip(_build_map_library_tooltip(name=name, device_type=device_type))
+        if parent_item is not None:
+            parent_item.appendRow(_item)
+        else:
+            self.appendRow(_item)
 
     def retranslate(self) -> None:
         """
-        Refresh translated item labels without changing the drag/drop device type data.
+        Refresh translated category and item labels without changing the drag/drop device type data.
 
         :return: None.
         """
+        category_by_key: dict[str, str] = dict()
+        cat_key: str
+        cat_label: str
+        cat_icon: str
+        for cat_key, cat_label, cat_icon in _get_map_library_categories():
+            category_by_key[cat_key] = cat_label
+
+        entry_by_type: dict[DeviceType, str] = dict()
+        entry_cat: str
+        entry_type: DeviceType
+        entry_name: str
+        entry_icon: str
+        for entry_cat, entry_type, entry_name, entry_icon in _get_map_library_entries():
+            entry_by_type[entry_type] = entry_name
+
         row: int
-        item: QStandardItem | None
-        device_type: DeviceType
-        name: str
-
         for row in range(self.rowCount()):
-            item = self.item(row, 0)
-
-            if item is not None:
-                device_type = item.data(Qt.ItemDataRole.UserRole)
-
-                if device_type == DeviceType.SubstationDevice:
-                    name = QCoreApplication.translate("MapLibraryModel", "Substation")
+            top_item: Union[QStandardItem, None] = self.item(row, 0)
+            if top_item is not None:
+                key_data: Any = top_item.data(Qt.ItemDataRole.UserRole + 1)
+                if isinstance(key_data, str):
+                    translated_cat: Union[str, None] = category_by_key.get(key_data, None)
+                    if translated_cat is not None:
+                        top_item.setText(translated_cat)
+                    else:
+                        pass
                 else:
-                    name = item.text()
+                    pass
 
-                item.setText(name)
-                item.setToolTip(QCoreApplication.translate(
-                    "MapLibraryModel",
-                    "Drag & drop {name} into the schematic",
-                ).format(name=name))
+                child_row: int
+                for child_row in range(top_item.rowCount()):
+                    child_item: Union[QStandardItem, None] = top_item.child(child_row, 0)
+                    if child_item is not None:
+                        device_type: Any = child_item.data(Qt.ItemDataRole.UserRole)
+                        if isinstance(device_type, DeviceType):
+                            translated_name: Union[str, None] = entry_by_type.get(device_type, None)
+                            name: str = translated_name if translated_name is not None else child_item.text()
+                            child_item.setText(name)
+                            child_item.setToolTip(_build_map_library_tooltip(name=name, device_type=device_type))
+                        else:
+                            pass
+                    else:
+                        pass
             else:
                 pass
 
@@ -222,11 +379,16 @@ class MapLibraryModel(QStandardItemModel):
 
     def flags(self, index: QModelIndex) -> Qt.ItemFlag:
         """
+        Return item flags, enabling drag only for leaf component items.
 
-        :param index:
-        :return:
+        :param index: Model index.
+        :return: Qt item flags.
         """
-        return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsDragEnabled
+        device_type = self.data(index, Qt.ItemDataRole.UserRole)
+        if isinstance(device_type, DeviceType):
+            return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsDragEnabled
+        else:
+            return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
 
 
 class SelectionDialog(QDialog):
@@ -327,6 +489,17 @@ class GridMapWidget(BaseDiagramWidget):
         self._last_branch_width: float | None = None
         self._last_arrow_width: float | None = None
         self._last_substation_width: float | None = None
+        self._started_map_branch: QGraphicsLineItem | None = None
+        self._started_map_substation: SubstationGraphicItem | None = None
+        self._pending_map_branch_type: DeviceType | None = None
+
+        # Replace the default library list view with the searchable, collapsible icon-grid palette
+        legacy_library_view = self.library_view
+        self.frame1_layout.removeWidget(legacy_library_view)
+        legacy_library_view.setVisible(False)
+        legacy_library_view.deleteLater()
+        self.library_view = SchematicPaletteWidget(library_model=self.library_model, parent=self.frame1)
+        self.frame1_layout.addWidget(self.library_view)
         # declare the map
         self.map = MapWidget(parent=self,
                              tile_src=tile_src,
@@ -2129,6 +2302,168 @@ class GridMapWidget(BaseDiagramWidget):
 
             logger.add_warning("Device already added", device_class=elm.device_type.value, device=elm.name)
 
+    def refresh_runtime_translations(self) -> None:
+        """
+        Refresh runtime translations for the map toolbox, model, and palette.
+
+        :return: None.
+        """
+        super().refresh_runtime_translations()
+        if isinstance(self.library_view, SchematicPaletteWidget):
+            self.library_view.retranslate()
+        else:
+            pass
+
+    def _find_substation_graphic_at_scene_pos(self, scene_pos: QPointF) -> Union[SubstationGraphicItem, None]:
+        """
+        Find the SubstationGraphicItem under a map scene coordinate.
+
+        :param scene_pos: Position in map scene coordinates.
+        :return: Matching SubstationGraphicItem or None.
+        """
+        scene_items: List[QGraphicsItem] = self.map.view.scene().items(scene_pos)
+        item: QGraphicsItem
+        for item in scene_items:
+            current: Union[QGraphicsItem, None] = item
+            while current is not None:
+                if isinstance(current, SubstationGraphicItem):
+                    return current
+                else:
+                    current = current.parentItem()
+        return None
+
+    def has_pending_map_branch(self) -> bool:
+        """
+        Return whether an interactive map line-drawing sequence is active.
+
+        :return: True when a map branch preview line is active.
+        """
+        return self._started_map_branch is not None
+
+    def start_map_branch_connection(self,
+                                    substation_graphic: SubstationGraphicItem,
+                                    device_type: DeviceType,
+                                    end_scene_pos: QPointF) -> None:
+        """
+        Start an interactive map line-drawing sequence from ``substation_graphic``.
+
+        :param substation_graphic: Origin substation graphic.
+        :param device_type: Branch device type to create on completion.
+        :param end_scene_pos: Initial cursor position in scene coordinates.
+        :return: None.
+        """
+        self.cancel_pending_map_branch()
+        start_pos: QPointF = substation_graphic.sceneBoundingRect().center()
+        preview: QGraphicsLineItem = QGraphicsLineItem(start_pos.x(), start_pos.y(), end_scene_pos.x(), end_scene_pos.y())
+        pen: QPen = QPen(QColor(0, 170, 255), 2.5, Qt.PenStyle.DashLine)
+        pen.setCosmetic(True)
+        preview.setPen(pen)
+        preview.setZValue(1000)
+        self.add_to_scene(preview)
+        self._started_map_branch = preview
+        self._started_map_substation = substation_graphic
+        self._pending_map_branch_type = device_type
+
+    def update_pending_map_branch_end(self, scene_pos: QPointF) -> None:
+        """
+        Update the endpoint of the active map branch preview line.
+
+        :param scene_pos: Current cursor position in scene coordinates.
+        :return: None.
+        """
+        if self._started_map_branch is not None and self._started_map_substation is not None:
+            start_pos: QPointF = self._started_map_substation.sceneBoundingRect().center()
+            self._started_map_branch.setLine(start_pos.x(), start_pos.y(), scene_pos.x(), scene_pos.y())
+        else:
+            pass
+
+    def cancel_pending_map_branch(self) -> None:
+        """
+        Cancel and remove any active map branch preview line.
+
+        :return: None.
+        """
+        if self._started_map_branch is not None:
+            self._remove_from_scene(self._started_map_branch)
+        else:
+            pass
+        self._started_map_branch = None
+        self._started_map_substation = None
+        self._pending_map_branch_type = None
+
+    def finish_pending_map_branch(self, scene_pos: QPointF) -> None:
+        """
+        Complete the active map branch when clicking a second substation, or cancel on void.
+
+        :param scene_pos: Click position in map scene coordinates.
+        :return: None.
+        """
+        start_se: Union[SubstationGraphicItem, None] = self._started_map_substation
+        branch_type: Union[DeviceType, None] = self._pending_map_branch_type
+        self.cancel_pending_map_branch()
+
+        if start_se is None or branch_type is None:
+            return
+        else:
+            pass
+
+        target_se: Union[SubstationGraphicItem, None] = self._find_substation_graphic_at_scene_pos(scene_pos=scene_pos)
+        if target_se is None or target_se is start_se:
+            return
+        else:
+            pass
+
+        dialog = NewMapLineDialogue(grid=self.circuit, se_from=start_se.api_object, se_to=target_se.api_object)
+        exec_dialog_safely(dialog=dialog)
+        if dialog.is_valid():
+            bus1 = dialog.bus_from()
+            bus2 = dialog.bus_to()
+            if bus1 is not None and bus2 is not None:
+                if branch_type == DeviceType.DCLineDevice:
+                    dc_line = DcLine(bus_from=bus1, bus_to=bus2)
+                    self.add_api_dc_line(dc_line)
+                    self.circuit.add_dc_line(dc_line)
+                elif branch_type == DeviceType.HVDCLineDevice:
+                    hvdc_line = HvdcLine(bus_from=bus1, bus_to=bus2)
+                    self.add_api_hvdc_line(hvdc_line)
+                    self.circuit.add_hvdc_line(hvdc_line)
+                else:
+                    if accept_line_connection(V1=bus1.Vnom, V2=bus2.Vnom, branch_connection_voltage_tolerance=0.1):
+                        new_line = Line(bus_from=bus1, bus_to=bus2)
+                        self.add_api_line(new_line)
+                        self.circuit.add_line(new_line)
+                    else:
+                        error_msg(
+                            text=self.tr("The nominal voltage of the two connecting substations is not the same :("),
+                            title=self.tr("Create new line"),
+                        )
+            else:
+                error_msg(text=self.tr("Some of the buses was None :("), title=self.tr("Create new line"))
+        else:
+            pass
+
+    def handle_library_drag_move(self, event: QDragMoveEvent) -> bool:
+        """
+        Validate a library drag-move event over the map canvas and update cursor feedback.
+
+        :param event: Drag-move event from MapView.
+        :return: True if the drop target is valid, False otherwise.
+        """
+        if not event.mimeData().hasFormat('component/name'):
+            return False
+        else:
+            pass
+
+        device_type: Union[DeviceType, None] = _decode_map_component_mime_data(
+            raw_data=event.mimeData().data('component/name'),
+        )
+        if device_type in MAP_BRANCH_DROP_TYPES or device_type in MAP_SUBSTATION_INJECTION_TYPES:
+            scene_pos: QPointF = self.map.view.mapToScene(int(event.position().x()), int(event.position().y()))
+            target_se: Union[SubstationGraphicItem, None] = self._find_substation_graphic_at_scene_pos(scene_pos=scene_pos)
+            return target_se is not None
+        else:
+            return device_type == DeviceType.SubstationDevice
+
     def dropEvent(self, event: QDropEvent):
         """
         On element drop...
@@ -2138,14 +2473,36 @@ class GridMapWidget(BaseDiagramWidget):
 
         if event.mimeData().hasFormat('component/name'):
             obj_type = event.mimeData().data('component/name')
+            device_type: Union[DeviceType, None] = _decode_map_component_mime_data(raw_data=obj_type)
 
-            point0 = self.map.view.mapToScene(event.position().x(), event.position().y())
+            point0 = self.map.view.mapToScene(int(event.position().x()), int(event.position().y()))
             x0 = point0.x()
             y0 = point0.y()
             lat, lon = self.to_lat_lon(x=x0, y=y0)
 
-            if obj_type == self.library_model.get_substation_mime_data():
+            if device_type == DeviceType.SubstationDevice:
                 self.create_substation_with_dialogue(lat=lat, lon=lon)
+                event.acceptProposedAction()
+            elif device_type in MAP_BRANCH_DROP_TYPES:
+                target_se: Union[SubstationGraphicItem, None] = self._find_substation_graphic_at_scene_pos(scene_pos=point0)
+                if target_se is not None:
+                    self.start_map_branch_connection(
+                        substation_graphic=target_se,
+                        device_type=device_type,
+                        end_scene_pos=point0,
+                    )
+                    event.acceptProposedAction()
+                else:
+                    event.ignore()
+            elif device_type in MAP_SUBSTATION_INJECTION_TYPES:
+                target_se = self._find_substation_graphic_at_scene_pos(scene_pos=point0)
+                if target_se is not None:
+                    target_se.add_injection_by_type(device_type=device_type)
+                    event.acceptProposedAction()
+                else:
+                    event.ignore()
+            else:
+                event.ignore()
 
     def create_substation_with_dialogue(self, lat, lon):
         """

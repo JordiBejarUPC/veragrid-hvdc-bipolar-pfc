@@ -179,7 +179,8 @@ def test_update_translations_collects_schematic_library_labels() -> None:
     assert "3W-Transformer" in schematic_messages
     assert "NW-Transformer" in schematic_messages
     assert "Fluid-node" in schematic_messages
-    assert "VSC" in schematic_messages
+    assert "VSC (bipolar)" in schematic_messages
+    assert "VSC (monopole)" in schematic_messages
     assert "Drag & drop {name} into the schematic" in schematic_messages
 
 
@@ -210,7 +211,8 @@ def test_update_translations_includes_runtime_diagram_library_labels() -> None:
     assert "3W-Transformer" in schematic_messages
     assert "NW-Transformer" in schematic_messages
     assert "Fluid-node" in schematic_messages
-    assert "VSC" in schematic_messages
+    assert "VSC (bipolar)" in schematic_messages
+    assert "VSC (monopole)" in schematic_messages
     assert "Drag & drop {name} into the schematic" in schematic_messages
 
     assert map_messages is not None

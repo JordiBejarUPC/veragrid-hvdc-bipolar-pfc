@@ -30,7 +30,7 @@ from VeraGridEngine.Devices.types import ALL_DEV_TYPES, INJECTION_DEVICE_TYPES, 
 from VeraGridEngine.basic_structures import Logger
 from VeraGridEngine.Topology.topology import find_different_states
 from VeraGridEngine.enumerations import (DeviceType, ActionType, SubObjectType, ConverterControlType, ExternalGridMode,
-                                         BusGraphicType, VarPowerFlowReferenceType)
+                                         BusGraphicType, IslandReferencePolicy, VarPowerFlowReferenceType)
 from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Utils.Symbolic.symbolic_io import compare_blocks
 
@@ -670,6 +670,7 @@ class MultiCircuit(Assets):
         'user_name',
         'Sbase',
         'fBase',
+        'island_reference_policy',
         'logger',
         'parent',
     )
@@ -708,9 +709,27 @@ class MultiCircuit(Assets):
 
         # Base frequency in Hz
         self.fBase: float = fbase
+        self.island_reference_policy: IslandReferencePolicy = IslandReferencePolicy.PromotePv
 
         # logger of events
         self.logger: Logger = Logger()
+
+    def get_declared_ac_reference_buses(self, t_idx: int | None, scn_idx: int) -> set[dev.Bus]:
+        """Get active AC buses with explicit angle references before any solver promotion.
+
+        :param t_idx: Profile time index, or None for the snapshot.
+        :param scn_idx: Scenario index used for bus and source state.
+        :return: Original buses with a slack flag or an active voltage-angle external grid.
+        """
+        active_ac_buses: set[dev.Bus] = set(bus for bus in self.buses
+                                       if not bus.is_dc and bus.get_active_at(t_idx, scn_idx=scn_idx))
+        references: set[dev.Bus] = set(bus for bus in active_ac_buses
+                                   if bus.get_is_slack_at(t=t_idx, scn_idx=scn_idx))
+        # An ideal voltage-angle external grid can anchor the bus without a bus slack flag.
+        references.update(source.bus for source in self.external_grids
+                          if source.bus in active_ac_buses and source.mode == ExternalGridMode.VD
+                          and source.get_active_at(t_idx, scn_idx=scn_idx))
+        return references
 
     def to_dict(self):
         """
@@ -725,6 +744,7 @@ class MultiCircuit(Assets):
             'Sbase': self.Sbase,
             'fBase': self.fBase,
             'idtag': self.idtag,
+            'island_reference_policy': self.island_reference_policy.value,
         }
 
     def parse(self, data: Dict[str, str | int | float]):
@@ -740,6 +760,10 @@ class MultiCircuit(Assets):
         self.Sbase = data.get("Sbase", self.Sbase)
         self.fBase = data.get("fBase", self.fBase)
         self.idtag = data.get("idtag", self.idtag)
+        # Files written before the policy was recorded retain legacy PV promotion.
+        self.island_reference_policy = IslandReferencePolicy(
+            data.get("island_reference_policy", IslandReferencePolicy.PromotePv.value)
+        )
 
     def __str__(self):
         return str(self.name)
@@ -3436,6 +3460,12 @@ class MultiCircuit(Assets):
         """
         Clean the technology associations to deleted technologies
         """
+        technology_groups_set = set(self.technology_groups)
+        for tech in self.technologies:
+            if tech.group is not None and tech.group not in technology_groups_set:
+                tech.group = None
+            else:
+                pass
 
         for elm_list in self.get_injection_devices_lists():
             for elm in elm_list:

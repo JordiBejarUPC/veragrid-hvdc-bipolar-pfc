@@ -994,11 +994,39 @@ def collect_direct_algebraic_initializers(
         )
 
 
+def get_memoized_expression_vars(
+        expression: Union[Expr, Const],
+        expression_vars_memo: Dict[int, Tuple[Union[Expr, Const], List[Var]]],
+) -> List[Var]:
+    """Return the variables of one expression, walking each expression once per graph build.
+
+    The dependency checks of one initialization graph inspect the same
+    equation objects many times. Symbolic expressions are immutable, so the
+    variables found by the first walk remain valid for the whole build.
+
+    :param expression: Initialization equation or direct assignment to inspect.
+    :param expression_vars_memo: Build-owned memo indexed by object identity. Each
+        entry keeps its expression alive, so an identity cannot be reused by
+        another object while the memo exists.
+    :return: Variables of ``expression`` in discovery order. Callers must not mutate it.
+    """
+    memo_entry: Tuple[Union[Expr, Const], List[Var]] | None = expression_vars_memo.get(id(expression), None)
+    if memo_entry is None:
+        # First inspection of this object: walk it and retain the object with
+        # its variables so the identity key stays unique.
+        expression_vars: List[Var] = get_expression_vars(expression)
+        expression_vars_memo[id(expression)] = (expression, expression_vars)
+        return expression_vars
+    else:
+        return memo_entry[1]
+
+
 def initialization_dependency_reaches_uid(
         start_var: Var,
         target_uid: int,
         init_vars: Dict[Var, Union[Expr, Const]],
         visited_uids: set[int],
+        expression_vars_memo: Dict[int, Tuple[Union[Expr, Const], List[Var]]],
 ) -> bool:
     """Check whether one initialization dependency reaches a target variable.
 
@@ -1011,6 +1039,7 @@ def initialization_dependency_reaches_uid(
     :param target_uid: Candidate variable whose re-entry would close a cycle.
     :param init_vars: Candidate initialization equations indexed by target variable.
     :param visited_uids: Variable identities already inspected during this traversal.
+    :param expression_vars_memo: Build-owned memo of expression variables.
     :return: Whether the dependency chain reaches ``target_uid``.
     """
     if start_var.uid == target_uid:
@@ -1038,12 +1067,13 @@ def initialization_dependency_reaches_uid(
         pass
 
     dependency_var: Var
-    for dependency_var in get_expression_vars(start_equation):
+    for dependency_var in get_memoized_expression_vars(start_equation, expression_vars_memo):
         if initialization_dependency_reaches_uid(
                 start_var=dependency_var,
                 target_uid=target_uid,
                 init_vars=init_vars,
                 visited_uids=visited_uids,
+                expression_vars_memo=expression_vars_memo,
         ):
             return True
         else:
@@ -1056,6 +1086,7 @@ def add_direct_algebraic_init_dependencies(
         init_vars: Dict[Var, Union[Expr, Const]],
         direct_initializers: Dict[Var, Expr],
         preserved_var_uids: set[int],
+        expression_vars_memo: Dict[int, Tuple[Union[Expr, Const], List[Var]]],
         cycle_rejected_uids: Optional[set[int]] = None,
 ) -> None:
     """Add direct algebraic assignments required by initialization equations.
@@ -1063,6 +1094,7 @@ def add_direct_algebraic_init_dependencies(
     :param init_vars: Unified explicit initialization equations, updated in place.
     :param direct_initializers: Available direct algebraic assignments.
     :param preserved_var_uids: Variables already seeded by an external operating point.
+    :param expression_vars_memo: Build-owned memo of expression variables.
     :param cycle_rejected_uids: Optional set receiving every assignment rejected because it closes a cycle.
     :return: None.
     """
@@ -1076,7 +1108,7 @@ def add_direct_algebraic_init_dependencies(
         current_eq: Union[Expr, Const]
         for current_eq in current_equations:
             dependency_var: Var
-            for dependency_var in get_expression_vars(current_eq):
+            for dependency_var in get_memoized_expression_vars(current_eq, expression_vars_memo):
                 if dependency_var in init_vars:
                     pass
                 else:
@@ -1096,12 +1128,14 @@ def add_direct_algebraic_init_dependencies(
                             candidate_init_vars[dependency_var] = direct_eq
                             creates_cycle: bool = False
                             direct_dependency_var: Var
-                            for direct_dependency_var in get_expression_vars(direct_eq):
+                            for direct_dependency_var in get_memoized_expression_vars(direct_eq,
+                                                                                      expression_vars_memo):
                                 if initialization_dependency_reaches_uid(
                                         start_var=direct_dependency_var,
                                         target_uid=dependency_var.uid,
                                         init_vars=candidate_init_vars,
                                         visited_uids=set(),
+                                        expression_vars_memo=expression_vars_memo,
                                 ):
                                     creates_cycle = True
                                 else:
@@ -1125,6 +1159,7 @@ def add_resolvable_direct_algebraic_initializers(
         init_vars: Dict[Var, Union[Expr, Const]],
         direct_initializers: Dict[Var, Expr],
         preserved_var_uids: set[int],
+        expression_vars_memo: Dict[int, Tuple[Union[Expr, Const], List[Var]]],
         cycle_rejected_uids: Optional[set[int]] = None,
 ) -> None:
     """Seed acyclic direct assignments downstream of known initial values.
@@ -1145,6 +1180,7 @@ def add_resolvable_direct_algebraic_initializers(
     :param init_vars: Unified explicit initialization equations, updated in place.
     :param direct_initializers: Available direct algebraic assignments.
     :param preserved_var_uids: Variables seeded by an external operating point.
+    :param expression_vars_memo: Build-owned memo of expression variables.
     :param cycle_rejected_uids: Optional set receiving every assignment rejected because it closes a cycle.
     :return: None.
     """
@@ -1172,7 +1208,7 @@ def add_resolvable_direct_algebraic_initializers(
             else:
                 unresolved_runtime_dependency: bool = False
                 dependency_var: Var
-                for dependency_var in get_expression_vars(target_expression):
+                for dependency_var in get_memoized_expression_vars(target_expression, expression_vars_memo):
                     if (
                             dependency_var.uid in runtime_var_uids
                             and dependency_var.uid not in resolved_uids
@@ -1190,12 +1226,13 @@ def add_resolvable_direct_algebraic_initializers(
                     candidate_init_vars[target_var] = target_expression
                     creates_cycle: bool = False
                     dependency_var: Var
-                    for dependency_var in get_expression_vars(target_expression):
+                    for dependency_var in get_memoized_expression_vars(target_expression, expression_vars_memo):
                         if initialization_dependency_reaches_uid(
                                 start_var=dependency_var,
                                 target_uid=target_var.uid,
                                 init_vars=candidate_init_vars,
                                 visited_uids=set(),
+                                expression_vars_memo=expression_vars_memo,
                         ):
                             creates_cycle = True
                         else:
@@ -1215,12 +1252,19 @@ def restore_seeded_equipment_boundaries(
         mdl: Block,
         init_vars: Dict[Var, Union[Expr, Const]],
         preserved_uids: set[int],
+        expression_vars_memo: Dict[int, Tuple[Union[Expr, Const], List[Var]]],
 ) -> None:
     """Use an explicit physical seed to break a seeded algebraic identity cycle.
 
     Only a pair declared in ``post_init_seed_eqs`` qualifies: the seed depends
     on a power-flow output, while that output's initializer depends on the
     seeded variable. Unrelated cycles remain errors in the dependency graph.
+
+    :param mdl: Symbolic block whose equipment boundaries are inspected.
+    :param init_vars: Unified explicit initialization equations, updated in place.
+    :param preserved_uids: Variables seeded by an external operating point.
+    :param expression_vars_memo: Build-owned memo of expression variables.
+    :return: None.
     """
     for block in mdl.get_all_blocks():
         for output_var in block.external_mapping.values():
@@ -1232,7 +1276,7 @@ def restore_seeded_equipment_boundaries(
             )
             if output_init is None:
                 continue
-            output_dependencies = get_expression_vars(output_init)
+            output_dependencies = get_memoized_expression_vars(output_init, expression_vars_memo)
             for seed_var, seed_expr in block.post_init_seed_eqs.items():
                 if not any(
                     initialization_dependency_reaches_uid(
@@ -1240,11 +1284,13 @@ def restore_seeded_equipment_boundaries(
                         target_uid=seed_var.uid,
                         init_vars=init_vars,
                         visited_uids=set(),
+                        expression_vars_memo=expression_vars_memo,
                     )
                     for dependency in output_dependencies
                 ):
                     continue
-                if output_var.uid not in {var.uid for var in get_expression_vars(seed_expr)}:
+                if output_var.uid not in {var.uid for var in get_memoized_expression_vars(seed_expr,
+                                                                                          expression_vars_memo)}:
                     continue
                 for init_var in list(init_vars):
                     if init_var.uid in (output_var.uid, seed_var.uid):
@@ -1279,8 +1325,11 @@ def build_explicit_init_graph(
         preserved_uids: set[int] = set()
     else:
         preserved_uids = set(preserved_var_uids)
+    # Symbolic equations are immutable during this build, so every dependency
+    # check below shares one walk per expression object.
+    expression_vars_memo: Dict[int, Tuple[Union[Expr, Const], List[Var]]] = dict()
     build_init_dict(mdl, init_vars, init_event)
-    restore_seeded_equipment_boundaries(mdl, init_vars, preserved_uids)
+    restore_seeded_equipment_boundaries(mdl, init_vars, preserved_uids, expression_vars_memo)
     apply_procedural_initializers(
         mdl=mdl,
         init_event=init_event,
@@ -1300,30 +1349,32 @@ def build_explicit_init_graph(
         mdl=mdl,
         direct_initializers=direct_initializers,
     )
-    # A declared inc(output) also seeds the private retained relay when the
-    # runtime assignment is output = picdro(...). Its generated zero fallback
-    # must not contradict the native startup value of that same signal.
-    relay_output_uids: set[int] = set()
+    # A declared inc(output) can seed the private memory behind a direct
+    # output alias. Keep this startup value consistent on both sides.
+    retained_output_uids: set[int] = set()
     startup_block: Block
     startup_logic: ProceduralLogicBase
     for startup_block in mdl.get_all_blocks():
         for startup_logic in startup_block.procedural_logic:
-            if isinstance(startup_logic, PickupDropoffLogic) and startup_logic.output_var_uid is not None:
-                relay_output_uids.add(startup_logic.output_var_uid)
+            if (
+                    isinstance(startup_logic, PickupDropoffLogic)
+                    or (isinstance(startup_logic, SampledValueLogic) and startup_logic.retain_until_accepted)
+            ) and startup_logic.output_var_uid is not None:
+                retained_output_uids.add(startup_logic.output_var_uid)
             else:
                 pass
     relay_target: Var
     relay_expression: Expr
     for relay_target, relay_expression in direct_initializers.items():
         declared_start: Expr | Const | None = init_vars.get(relay_target, None)
-        if (isinstance(relay_expression, Var) and relay_expression.uid in relay_output_uids
+        if (isinstance(relay_expression, Var) and relay_expression.uid in retained_output_uids
                 and relay_expression.uid not in preserved_uids
                 and declared_start is not None
                 and not (isinstance(declared_start, Const) and declared_start.value is None)):
             relay_start_is_cyclic: bool = any(
                 initialization_dependency_reaches_uid(
-                    variable, relay_expression.uid, init_vars, set())
-                for variable in get_expression_vars(declared_start))
+                    variable, relay_expression.uid, init_vars, set(), expression_vars_memo)
+                for variable in get_memoized_expression_vars(declared_start, expression_vars_memo))
             if relay_start_is_cyclic:
                 pass
             else:
@@ -1346,10 +1397,11 @@ def build_explicit_init_graph(
             pass
     for startup_variable, startup_expression in direct_initializers.items():
         reduced_expression: Expr = startup_expression.subs(startup_constants).simplify()
-        reduced_uids: set[int] = set(variable.uid for variable in get_expression_vars(reduced_expression))
+        reduced_uids: set[int] = set(
+            variable.uid for variable in get_memoized_expression_vars(reduced_expression, expression_vars_memo))
         inactive_dependency_removed: bool = any(
             variable not in startup_constants and variable.uid not in reduced_uids
-            for variable in get_expression_vars(startup_expression))
+            for variable in get_memoized_expression_vars(startup_expression, expression_vars_memo))
         if inactive_dependency_removed:
             direct_initializers[startup_variable] = reduced_expression
         else:
@@ -1358,6 +1410,7 @@ def build_explicit_init_graph(
         init_vars=init_vars,
         direct_initializers=direct_initializers,
         preserved_var_uids=preserved_uids,
+        expression_vars_memo=expression_vars_memo,
         cycle_rejected_uids=cycle_rejected_uids,
     )
     add_resolvable_direct_algebraic_initializers(
@@ -1365,16 +1418,17 @@ def build_explicit_init_graph(
         init_vars=init_vars,
         direct_initializers=direct_initializers,
         preserved_var_uids=preserved_uids,
+        expression_vars_memo=expression_vars_memo,
         cycle_rejected_uids=cycle_rejected_uids,
     )
-    restore_seeded_equipment_boundaries(mdl, init_vars, preserved_uids)
+    restore_seeded_equipment_boundaries(mdl, init_vars, preserved_uids, expression_vars_memo)
 
     graph: Dict[Var, List[Var]] = defaultdict(list)
     in_degree: Dict[Var, int] = defaultdict(int)
     dependencies: Dict[Var, List[Var]] = dict()
 
     for var, eq in init_vars.items():
-        vars_in_eq: List[Var] = get_expression_vars(eq)
+        vars_in_eq: List[Var] = get_memoized_expression_vars(eq, expression_vars_memo)
         deps: List[Var] = list()
 
         for dep in vars_in_eq:

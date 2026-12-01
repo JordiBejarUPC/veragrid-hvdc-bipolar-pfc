@@ -554,6 +554,8 @@ class ConfigurationMain(ResultsMain):
                 "quadratic_costs": self.ui.quadraticCostsOpfCheckBox,
                 "add_losses_approximation": self.ui.approximateLossesOpfCheckBox,
                 "consider_tap_module": self.ui.considerTapModuleOpfCheckBox,
+                "consider_branch_angle_limits": self.ui.considerBranchAngleLimitsOpfCheckBox,
+                "consider_ancillary_services": self.ui.considerAncillaryServicesOpfCheckBox,
                 "ips_method": self.ui.ips_method_comboBox,
                 "ips_tolerance": self.ui.ips_tolerance_spinBox,
                 "ips_iterations": self.ui.ips_iterations_spinBox,
@@ -607,7 +609,9 @@ class ConfigurationMain(ResultsMain):
                 "branch_rating_contribution": self.ui.ntcLoadRuleSpinBox,
 
                 "ntc_opt_consider_contingencies": self.ui.consider_ntc_contingencies_checkBox,
+                "corrective_contingencies": self.ui.corrective_ntc_contingencies_checkBox,
                 "strict_formulation": self.ui.strict_ntc_formulation_checkBox,
+                "include_hvdc_exchange_sensitivity": self.ui.include_hvdc_exchange_sensitivity_checkBox,
                 "use_pf_values_for_atc": self.ui.usePfValuesForAtcCheckBox,
             },
             "nodal_hosting_capacity": {

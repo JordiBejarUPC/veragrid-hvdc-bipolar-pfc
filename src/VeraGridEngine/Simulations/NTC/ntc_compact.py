@@ -14,21 +14,59 @@ from __future__ import annotations
 
 from itertools import product
 from enum import Enum
+import platform
 from typing import Callable, Iterator, Protocol, cast
 import numpy as np
 import networkx as nx
+from pulp import HiGHS
 from scipy.sparse import coo_matrix, csc_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import SuperLU, splu
 
-from VeraGridEngine.enumerations import ConverterControlType as Control, HvdcControlType, LccControlType
+from VeraGridEngine.enumerations import ConverterControlType as Control, HvdcControlType, LccControlType, MIPSolvers
 from VeraGridEngine.basic_structures import BoolVec, IntVec, Mat, ObjMat, ObjVec, Vec, Logger
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
 from VeraGridEngine.DataStructures.passive_branch_data import PassiveBranchData
 from VeraGridEngine.DataStructures.converter_data import ConverterData
 from VeraGridEngine.DataStructures.hvdc_data import HvdcData
-from VeraGridEngine.Simulations.LinearFactors.linear_analysis import LinearMultiContingencies, LinearMultiContingency
+from VeraGridEngine.Simulations.NTC.linear_analysis_for_ntc import NtcLinearMultiContingencies, NtcLinearMultiContingency
+from VeraGridEngine.Utils.MIP.pulp_interface import PulpLpModel, normalize_solve_status
 from VeraGridEngine.Utils.MIP.selected_interface import LpModel, LpExp, LpVar
+
+
+def ntc_solve_lp_model(prob: LpModel,
+                       robust: bool = False,
+                       show_logs: bool = False,
+                       progress_text: Callable[[str], None] | None = None) -> int:
+    """Solve an NTC LP/MIP model and retry degenerate HiGHS MIPs without presolve.
+
+    :param prob: LP/MIP model instance.
+    :param robust: Whether to relax infeasible constraints with slacks.
+    :param show_logs: Whether to print solver logs.
+    :param progress_text: Optional progress callback.
+    :return: Normalized solver status code.
+    """
+    status: int = prob.solve(robust=robust, show_logs=show_logs, progress_text=progress_text)
+    if (status != prob.OPTIMAL
+            and isinstance(prob, PulpLpModel)
+            and prob.solver_type == MIPSolvers.HIGHS
+            and prob.model.isMIP()):
+        # Retry degenerate NTC MIPs with presolve disabled while keeping macOS-safe settings.
+        if platform.system() == "Darwin":
+            solver_no_presolve: HiGHS = HiGHS(
+                mip=True,
+                msg=show_logs,
+                threads=1,
+                solver="simplex",
+                parallel="off",
+                presolve="off",
+            )
+        else:
+            solver_no_presolve = HiGHS(mip=True, msg=show_logs, presolve="off")
+        status = normalize_solve_status(prob.model.solve(solver=solver_no_presolve))
+    else:
+        pass
+    return status
 
 class BusVariables(Protocol):
     """Describe the bus arrays supplied by the NTC formulation."""
@@ -496,7 +534,7 @@ class CompactState:
         self.index: int = index
         nc: NumericalCircuit = owner.nc
         net: PassiveResponse = owner.net
-        event: LinearMultiContingency = owner.contingencies.multi_contingencies[index]
+        event: NtcLinearMultiContingency = owner.contingencies.multi_contingencies[index]
         self.out: IntVec = np.unique(event.branch_indices[nc.passive_branch_data.active[event.branch_indices].astype(bool)])
         self.out_mask: BoolVec = np.zeros(nc.nbr, dtype=bool)
         self.out_mask[self.out] = True
@@ -1041,7 +1079,7 @@ class CompactContingencies:
     def __init__(self: CompactContingencies,
                  nc: NumericalCircuit,
                  base_vars: BaseVariables,
-                 multi_contingencies: LinearMultiContingencies,
+                 multi_contingencies: NtcLinearMultiContingencies,
                  prob: LpModel,
                  logger: Logger,
                  consider_slacks: bool = True,
@@ -1068,7 +1106,7 @@ class CompactContingencies:
         self.absorb_islands: bool = absorb_islands
         self.nc: NumericalCircuit = nc
         self.base_vars: BaseVariables = base_vars
-        self.contingencies: LinearMultiContingencies = multi_contingencies
+        self.contingencies: NtcLinearMultiContingencies = multi_contingencies
         self.prob: LpModel = prob
         self.logger: Logger = logger
         self.consider_slacks: bool = consider_slacks
@@ -1306,7 +1344,7 @@ class CompactContingencies:
                             progress.report('Solving compact corrective NTC constraints...')
                         else:
                             pass  # The numerical solve also supports headless callers.
-                        status = self.prob.solve(robust=robust, show_logs=show_logs)
+                        status = ntc_solve_lp_model(self.prob, robust=robust, show_logs=show_logs)
 
         if status == self.prob.OPTIMAL and not self.complete:
             # Even an exhausted safety bound cannot accept an unchecked solution.
