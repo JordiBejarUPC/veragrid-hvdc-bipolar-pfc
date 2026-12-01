@@ -107,8 +107,15 @@ class BackEulerImplicitTensygrid:
         # Match the initialized equations without an inferred noise threshold.
         self.problem.update_variable_params(t=self.t0, x_snapshot=x0)
         state_count: int = self.problem.get_states_number()
-        initial_equations: Vec = self.problem.evaluate_equations(x0, dx0).copy()
-        initial_condition_unchanged: bool = bool(np.all(np.abs(initial_equations) < 1e-7))
+        initial_equations: Vec
+        initial_condition_unchanged: bool
+        if state_count > 0:
+            # The legacy native solver needs rate tracking only for differential states.
+            initial_equations = self.problem.evaluate_equations(x0, dx0).copy()
+            initial_condition_unchanged = bool(np.all(np.abs(initial_equations) < 1e-7))
+        else:
+            initial_equations = np.empty(0, dtype=np.float64)
+            initial_condition_unchanged = False
 
         # timing accumulators
         timings = {
@@ -159,7 +166,8 @@ class BackEulerImplicitTensygrid:
                 else:
                     pass
                 converged = bool(
-                    converged and (initial_condition_unchanged or n_iter > 0 or residual == 0.0))
+                    converged and (state_count == 0 or initial_condition_unchanged
+                                   or n_iter > 0 or residual == 0.0))
 
                 if not converged:
                     Jf: sp.csc_matrix = self._jacobian_implicit(x_new, dx, self.h)

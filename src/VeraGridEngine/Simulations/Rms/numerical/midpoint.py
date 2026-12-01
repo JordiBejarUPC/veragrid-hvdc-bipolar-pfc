@@ -148,15 +148,22 @@ class MidpointImplicitIntegration:
         else:
             dx0 = np.array(self.dx0_init, dtype=float, copy=True)
 
-        # Initialize the equation snapshot at the same time and parameters as x0.
+        # Initialize runtime parameters at the same time as x0 before tracking native rates.
         self.problem.update_variable_params(t=self.t0, x_snapshot=x0, scheduled_t=self.t0)
         self.problem.update(self.t0, x0, self.problem._variable_parameters_values)
         state_count: int = self.problem.get_states_number()
-        initial_equations: Vec = self.problem.evaluate_equations(x0, dx0).copy()
-        initial_condition_unchanged: bool = bool(
-            np.all(np.abs(initial_equations) < self.tol)
-            and len(self.problem._fmu_me_adapters) == 0
-            and len(self.problem._fmu_cs_adapters) == 0)
+        native_problem: bool = (len(self.problem._fmu_me_adapters) == 0
+                                and len(self.problem._fmu_cs_adapters) == 0)
+        initial_equations: Vec
+        initial_condition_unchanged: bool
+        if native_problem and state_count > 0:
+            # Only native differential equations need the initial-rate guard.
+            initial_equations = self.problem.evaluate_equations(x0, dx0).copy()
+            initial_condition_unchanged = bool(np.all(np.abs(initial_equations) < self.tol))
+        else:
+            # Avoid premature external evaluations and algebraic-only snapshots.
+            initial_equations = np.empty(0, dtype=np.float64)
+            initial_condition_unchanged = False
 
         self.t[0] = self.t0
         self.y[0, :] = x0.copy()
@@ -242,7 +249,8 @@ class MidpointImplicitIntegration:
                             pass
                         substep_converged = bool(
                             substep_converged
-                            and (initial_condition_unchanged or n_iter > 0 or residual == 0.0))
+                            and (state_count == 0 or not native_problem or initial_condition_unchanged
+                                 or n_iter > 0 or residual == 0.0))
 
                         if step_idx == 0 and is_first_local_step and residual >= self.tol:
                             well_initialized = False
