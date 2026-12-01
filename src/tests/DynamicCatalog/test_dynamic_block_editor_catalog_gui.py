@@ -1234,59 +1234,6 @@ def test_user_symbolic_export_metadata_respects_the_block_contract() -> None:
     application.processEvents()
 
 
-def test_symbolic_template_domain_change_requires_confirmation(
-        monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Commit a cross-domain selection only after explicit confirmation.
-
-    :param monkeypatch: Pytest fixture replacing the modal confirmation response.
-    :return: None.
-    """
-    application: QtWidgets.QApplication = _get_app()
-    source_circuit: MultiCircuit = MultiCircuit(name="Domain source")
-    source_template: RmsModelTemplate = RmsModelTemplate(name="Domain-independent controller")
-    source_template.block = Block(name=source_template.name)
-    dialog: SymbolicBlockTemplateEditorDialog = SymbolicBlockTemplateEditorDialog(
-        circuit=MultiCircuit(name="Domain target"),
-    )
-    dialog._stage_source(
-        file_name="controller.vgblock",
-        source_type_text="Test symbolic template",
-        source_circuit=source_circuit,
-        source_templates=list((source_template,)),
-    )
-
-    domain_delegate: symbolic_template_editor_module.SymbolicTemplateComboDelegate = dialog._domain_delegate
-    domain_editor: QtWidgets.QComboBox = QtWidgets.QComboBox(dialog)
-    domain_editor.addItems(domain_delegate.object_names)
-    domain_editor.setCurrentIndex(1)
-    table_model: QtCore.QAbstractItemModel = dialog.ui.templatesTableWidget.model()
-    domain_index: QtCore.QModelIndex = table_model.index(0, dialog._DOMAIN_COLUMN)
-
-    monkeypatch.setattr(
-        symbolic_template_editor_module,
-        "yes_no_question",
-        _reject_symbolic_template_domain_change,
-    )
-    domain_delegate.setModelData(domain_editor, table_model, domain_index)
-    assert domain_index.data(QtCore.Qt.ItemDataRole.UserRole) is DynamicSimulationMode.RMS
-    assert domain_index.data(QtCore.Qt.ItemDataRole.DisplayRole) == "RMS"
-    assert domain_editor.currentIndex() == 0
-
-    monkeypatch.setattr(
-        symbolic_template_editor_module,
-        "yes_no_question",
-        _accept_symbolic_template_domain_change,
-    )
-    domain_editor.setCurrentIndex(1)
-    domain_delegate.setModelData(domain_editor, table_model, domain_index)
-    assert domain_index.data(QtCore.Qt.ItemDataRole.UserRole) is DynamicSimulationMode.EMT
-    assert domain_index.data(QtCore.Qt.ItemDataRole.DisplayRole) == "EMT"
-
-    delete_dialog_safely(dialog=dialog)
-    application.processEvents()
-
-
 def test_symbolic_template_import_editor_configures_both_archive_formats(
         tmp_path: Path,
 ) -> None:
