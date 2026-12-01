@@ -268,7 +268,8 @@ def test_u1_residual_paths_and_jacobian_agree() -> None:
     np.testing.assert_allclose(problem.var2x(), trial)
     assert problem.size() == len(trial) == len(reference)
     assert len(problem.get_x_names()) == len(problem.get_fx_names()) == len(trial)
-    assert problem.Jacobian(autodiff=False).shape == (len(trial), len(trial))
+    J = problem.Jacobian(autodiff=False)
+    assert (J[0], J[1]) == (len(trial), len(trial))
 
 
 @pytest.mark.parametrize('connection', (ShuntConnectionType.GroundedStar,

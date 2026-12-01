@@ -200,11 +200,11 @@ class ShortCircuitDriver(DriverTemplate):
             n=nc.nbus,
             m=nc.nbr,
             n_hvdc=nc.nhvdc,
-            n_vsc=nc.nvsc,
+            n_vsc=nc.nconv,
             bus_names=nc.bus_data.names,
             branch_names=nc.passive_branch_data.names,
             hvdc_names=nc.hvdc_data.names,
-            vsc_names=nc.vsc_data.names,
+            vsc_names=nc.converter_data.names,
             sc_names=np.array(["SC"]),
             bus_types=nc.bus_data.bus_types,
             area_names=None
@@ -375,11 +375,11 @@ class ShortCircuitDriver(DriverTemplate):
             n=nc.nbus,
             m=nc.nbr,
             n_hvdc=nc.nhvdc,
-            n_vsc=nc.nvsc,
+            n_vsc=nc.nconv,
             bus_names=nc.bus_data.names,
             branch_names=nc.passive_branch_data.names,
             hvdc_names=nc.hvdc_data.names,
-            vsc_names=nc.vsc_data.names,
+            vsc_names=nc.converter_data.names,
             sc_names=np.array(["SC"]),
             bus_types=nc.bus_data.bus_types,
             area_names=None
@@ -433,11 +433,11 @@ class ShortCircuitDriver(DriverTemplate):
             n=nc.nbus,
             m=nc.nbr,
             n_hvdc=nc.nhvdc,
-            n_vsc=nc.nvsc,
+            n_vsc=nc.nconv,
             bus_names=nc.bus_data.names,
             branch_names=nc.passive_branch_data.names,
             hvdc_names=nc.hvdc_data.names,
-            vsc_names=nc.vsc_data.names,
+            vsc_names=nc.converter_data.names,
             sc_names=np.array(["SC"]),
             bus_types=nc.bus_data.bus_types,
             area_names=None
@@ -512,7 +512,7 @@ class ShortCircuitDriver(DriverTemplate):
             control_taps_phase=self.pf_options.control_taps_phase,
             control_remote_voltage=self.pf_options.control_remote_voltage,
             logger=self.logger,
-            fill_three_phase=True
+            fill_three_phase=True,
         )
 
         calculation_inputs = nc.split_into_islands(
@@ -524,11 +524,11 @@ class ShortCircuitDriver(DriverTemplate):
             n=nc.nbus,
             m=nc.nbr,
             n_hvdc=nc.nhvdc,
-            n_vsc=nc.nvsc,
+            n_vsc=nc.nconv,
             bus_names=nc.bus_data.names,
             branch_names=nc.passive_branch_data.names,
             hvdc_names=nc.hvdc_data.names,
-            vsc_names=nc.vsc_data.names,
+            vsc_names=nc.converter_data.names,
             sc_names=grid.get_short_circuit_event_names(),
             bus_types=nc.bus_data.bus_types,
             area_names=grid.get_area_names()
@@ -612,7 +612,7 @@ class ShortCircuitDriver(DriverTemplate):
                                                                   island.bus_data.original_idx,
                                                                   island.passive_branch_data.original_idx,
                                                                   island.hvdc_data.original_idx,
-                                                                  island.vsc_data.original_idx)
+                                                                  island.converter_data.original_idx)
                                         # A bolted fault can drive every solved voltage to zero.
                                         results.fault_solved[k_sc] = int(np.any(np.abs(
                                             self.pf_results.voltage[island.bus_data.original_idx]) > 1e-10))
@@ -626,9 +626,9 @@ class ShortCircuitDriver(DriverTemplate):
                                             nc=island,
                                             V_pf=self.pf_results.voltage[island.bus_data.original_idx],
                                             S_pf=self.pf_results.Sbus[island.bus_data.original_idx],
-                                            St_vsc_pf=self.pf_results.St_vsc[island.vsc_data.original_idx],
-                                            Pfp_vsc_pf=self.pf_results.Pfp_vsc[island.vsc_data.original_idx],
-                                            Pfn_vsc_pf=self.pf_results.Pfn_vsc[island.vsc_data.original_idx],
+                                            St_vsc_pf=self.pf_results.St_vsc[island.converter_data.original_idx],
+                                            Pfp_vsc_pf=self.pf_results.Pfp_vsc[island.converter_data.original_idx],
+                                            Pfn_vsc_pf=self.pf_results.Pfn_vsc[island.converter_data.original_idx],
                                             Z_fault=Zf[island.bus_data.original_idx],
                                             fault_bus=island_bus_index,
                                             options=self.pf_options,
@@ -642,7 +642,7 @@ class ShortCircuitDriver(DriverTemplate):
                                                                   island.bus_data.original_idx,
                                                                   island.passive_branch_data.original_idx,
                                                                   island.hvdc_data.original_idx,
-                                                                  island.vsc_data.original_idx)
+                                                                  island.converter_data.original_idx)
                                     else:
                                         self.logger.add_error("Sequence power flow results missing")
 
@@ -673,7 +673,7 @@ class ShortCircuitDriver(DriverTemplate):
                                                                   island.bus_data.original_idx,
                                                                   island.passive_branch_data.original_idx,
                                                                   island.hvdc_data.original_idx,
-                                                                  island.vsc_data.original_idx)
+                                                                  island.converter_data.original_idx)
                                         results.fault_solved[k_sc] = int(np.any(np.abs(
                                             self.pf_results3ph.voltage_A[island.bus_data.original_idx]) > 1e-10)
                                             or np.any(np.abs(self.pf_results3ph.voltage_B[

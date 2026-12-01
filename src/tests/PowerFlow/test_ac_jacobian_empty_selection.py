@@ -7,7 +7,7 @@ import numpy as np
 from scipy.sparse import csc_matrix
 
 from VeraGridEngine.Simulations.Derivatives.ac_jacobian import create_J_csc, create_J_vc_csc
-from VeraGridEngine.Utils.Sparse.csc2 import CSC, mat_to_scipy
+from VeraGridEngine.Utils.Sparse.csc2 import CscTuple, mat_to_scipy
 
 
 def test_jacobian_without_pq_buses_holds_only_the_p_row() -> None:
@@ -26,11 +26,11 @@ def test_jacobian_without_pq_buses_holds_only_the_p_row() -> None:
     y_dense: np.ndarray = ybus.toarray()
     ds_dva: np.ndarray = 1j * np.diag(voltage) @ np.conj(np.diag(y_dense @ voltage) - y_dense @ np.diag(voltage))
     expected: float = float(ds_dva[1, 1].real)
-    jacobian: CSC
+    jacobian: CscTuple
     for jacobian in (
             create_J_csc.py_func(2, ybus.data, ybus.indptr, ybus.indices, voltage, pvpq, pq),
             create_J_csc(2, ybus.data, ybus.indptr, ybus.indices, voltage, pvpq, pq),
             create_J_vc_csc.py_func(2, ybus.data, ybus.indptr, ybus.indices, voltage, pvpq, pq, pvpq, pq),
             create_J_vc_csc(2, ybus.data, ybus.indptr, ybus.indices, voltage, pvpq, pq, pvpq, pq)):
-        assert (jacobian.n_rows, jacobian.n_cols, jacobian.nnz) == (1, 1, 1)
+        assert (jacobian[0], jacobian[1], len(jacobian[4])) == (1, 1, 1)
         assert np.isclose(mat_to_scipy(jacobian).toarray()[0, 0], expected, rtol=1e-12)

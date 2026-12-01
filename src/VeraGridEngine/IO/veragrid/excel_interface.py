@@ -266,9 +266,6 @@ def interprete_excel_v2(data,
                     conv = prop.tpe  # get the type converter
                     if conv is None:
                         setattr(obj_, attr, values[a])
-                    elif conv is dev.BranchType:
-                        # cbr = BranchTypeConverter(None)
-                        setattr(obj_, attr, dev.BranchType(values[a]))
                     elif isinstance(conv, DeviceType):
                         pass
                     else:
@@ -647,7 +644,7 @@ def interprete_excel_v2(data,
         vals = lst[hdr].values
         for i in range(len(lst)):
             try:
-                obj = dev.Branch(bus_from=bus_dict[str(bus_from[i])], bus_to=bus_dict[str(bus_to[i])])
+                obj = dev.Line(bus_from=bus_dict[str(bus_from[i])], bus_to=bus_dict[str(bus_to[i])])
             except KeyError as ex:
                 raise Exception(str(i) + ': Branch bus is not in the buses list.\n' + str(ex))
 
@@ -724,13 +721,7 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
                     conv = prop.tpe  # get the type converter
                     if conv is None:
                         setattr(obj_, attr, values[a])
-                    elif conv is dev.BranchType:
-                        # cbr = BranchTypeConverter(None)
-                        setattr(obj_, attr, dev.BranchType(values[a]))
-                    elif conv in [DeviceType.AreaDevice,
-                                  DeviceType.SubstationDevice,
-                                  DeviceType.ZoneDevice,
-                                  DeviceType.CountryDevice]:
+                    elif isinstance(conv, DeviceType):
                         pass
                     else:
                         setattr(obj_, attr, conv(values[a]))
@@ -1113,7 +1104,7 @@ def interpret_excel_v3(data: Dict[str, pd.DataFrame],
         vals = df[hdr].values
         for i in range(df.shape[0]):
             try:
-                obj = dev.Branch(bus_from=bus_dict[str(bus_from[i])], bus_to=bus_dict[str(bus_to[i])])
+                obj = dev.Line(bus_from=bus_dict[str(bus_from[i])], bus_to=bus_dict[str(bus_to[i])])
             except KeyError as ex:
                 logger.add_error("Static generator bus is not in the buses list", device=str(i))
 

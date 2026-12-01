@@ -12,6 +12,7 @@ from VeraGridEngine.Devices.Branches.winding import Winding
 from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
 from VeraGridEngine.enumerations import (
     BlockType,
+    RlcTopology,
     ConverterControlType,
     DynamicDeviceTemplateType,
     DynamicSimulationMode,
@@ -194,7 +195,7 @@ class RlcComboBlockTemplateDefinition(TemplateDefinition):
                     "Electrical shunt connection.",
                     ShuntConnectionType,
                     ShuntConnectionType.GroundedStar,
-                ), TemplateProp("direct_r_value", "ohm", "Default resistance.", float, 1.0), TemplateProp("direct_l_value", "H", "Default inductance.", float, 1.0e-3), TemplateProp("direct_c_value", "F", "Default capacitance.", float, 1.0e-6), TemplateProp("name", "", "Generated block name.", str, "RLC_combo_emt"),)),
+                ), TemplateProp("direct_r_value", "ohm", "Default resistance.", float, 1.0), TemplateProp("direct_l_value", "H", "Default inductance.", float, 1.0e-3), TemplateProp("direct_c_value", "F", "Default capacitance.", float, 1.0e-6), TemplateProp("name", "", "Generated block name.", str, "RLC_combo_emt"), TemplateProp("topology", "", "Arrangement of the selected components: parallel or series.", RlcTopology, RlcTopology.Parallel),)),
         )
 
     def eval(self) -> EmtModelTemplate:
@@ -215,6 +216,7 @@ class RlcComboBlockTemplateDefinition(TemplateDefinition):
             direct_l_value=float(self.get_value("direct_l_value")),
             direct_c_value=float(self.get_value("direct_c_value")),
             name=str(self.get_value("name")),
+            topology=self.get_value("topology"),
         )
 
 
@@ -231,7 +233,7 @@ class JMartiBlockTemplateDefinition(TemplateDefinition):
         """
         options: JMartiFitOptions = JMartiFitOptions()
         properties: List[TemplateProp] = list((TemplateProp("phN", "", "Include neutral conductor N.", bool, False), TemplateProp("phA", "", "Include phase A.", bool, True), TemplateProp("phB", "", "Include phase B.", bool, True), TemplateProp("phC", "", "Include phase C.", bool, True), TemplateProp("data_source_mode", "", "Frequency-data source.", JMartiDataSourceMode,
-                         JMartiDataSourceMode.AUTOMATIC_TEMPLATE), TemplateProp("nominal_frequency_hz", "Hz", "Nominal source frequency.", float, 50.0), TemplateProp("import_file_path", "", "NPZ frequency-sample file.", str, ""), TemplateProp("import_line_length_m", "m", "Fallback imported line length.", float, 0.0), TemplateProp("sweep_low_hz", "Hz", "Automatic sweep lower frequency.", float, 10.0), TemplateProp("sweep_high_hz", "Hz", "Automatic sweep upper frequency.", float, 10000.0), TemplateProp("sweep_sample_count", "", "Automatic sweep sample count.", int, 48), TemplateProp("reference_frequency_hz", "Hz", "Modal-basis reference frequency.", float,
+                         JMartiDataSourceMode.AUTOMATIC_TEMPLATE), TemplateProp("nominal_frequency_hz", "Hz", "Nominal source frequency.", float, 50.0), TemplateProp("import_file_path", "", "NPZ frequency-sample file.", str, ""), TemplateProp("import_line_length_m", "m", "Fallback imported line length.", float, 0.0), TemplateProp("sweep_low_hz", "Hz", "Automatic sweep lower frequency.", float, float(options.sweep_low_hz)), TemplateProp("sweep_high_hz", "Hz", "Automatic sweep upper frequency.", float, float(options.sweep_high_hz)), TemplateProp("sweep_sample_count", "", "Automatic sweep sample count.", int, int(options.sweep_sample_count)), TemplateProp("reference_frequency_hz", "Hz", "Modal-basis reference frequency.", float,
                          float(options.reference_frequency_hz)), TemplateProp("use_frequency_exploration_window", "", "Restrict the fitting band.", bool,
                          bool(options.use_frequency_exploration_window)), TemplateProp("exploration_low_hz", "Hz", "Fitting-band lower frequency.", float,
                          float(options.exploration_low_hz)), TemplateProp("exploration_high_hz", "Hz", "Fitting-band upper frequency.", float,
@@ -665,6 +667,7 @@ def initialize_template_builder_from_block(builder: TemplateDefinition,
 
     if block_type in (
         BlockType.EMT_JMARTI_LINE,
+        BlockType.RLC_COMBO_EMT,
         BlockType.GFL_VSC_HVDC_RMS,
         BlockType.INTEGRATOR,
         BlockType.STARTUP_FREEZE_INTEGRATOR,

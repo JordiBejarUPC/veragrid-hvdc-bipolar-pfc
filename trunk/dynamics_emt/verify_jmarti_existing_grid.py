@@ -9,7 +9,7 @@ from trunk.dynamics_emt.support import jmarti_demo_support as demo
 
 
 def main():
-    grid,line,bus,load=demo.build_demo_line_case_grid(demo.EmtLineTypes.J_Marti)
+    grid,line,bus,load,fit=demo.build_demo_line_case_grid(demo.EmtLineTypes.J_Marti)
     grid.emt_events.clear()
     pf=demo.PowerFlowDriver3Ph(grid,demo.get_demo_pf_options())
     pf.run()
@@ -17,7 +17,8 @@ def main():
         solver_type=ex.EmtSolverTypes.Symbolic,
         initialization_method=ex.EmtInitializationMethod.Explicit,
         integration_method=ex.DynamicIntegrationMethod.DaeTrapezoidal,verbose=0)
-    problem=ex.EmtProblemDae(grid=grid,options=options,pf_results=None,pf_results_3ph=pf.results)
+    problem=ex.EmtProblemDae(grid=grid,options=options,pf_results=None,pf_results_3ph=pf.results,
+        jmarti_models=None if fit is None else {line.idtag: fit})
     solver=ex.JitSymbolicSolver(problem=problem,t0=0,t_end=.06,h=5e-6,
         method=options.integration_method,verbose=False)
     time,states,derivatives,converged,*_=solver.simulate(boundary_updater=problem)

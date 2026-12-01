@@ -318,9 +318,9 @@ class JMartiLineEmtDialog(QtWidgets.QDialog):
         self._import_path_edit.setText("")
         self._import_length_spin.setValue(0.0)
 
-        self._float_inputs["sweep_low_hz"].setValue(10.0)
-        self._float_inputs["sweep_high_hz"].setValue(10000.0)
-        self._int_inputs["sweep_sample_count"].setValue(48)
+        self._float_inputs["sweep_low_hz"].setValue(options.sweep_low_hz)
+        self._float_inputs["sweep_high_hz"].setValue(options.sweep_high_hz)
+        self._int_inputs["sweep_sample_count"].setValue(options.sweep_sample_count)
 
         self._float_inputs["reference_frequency_hz"].setValue(options.reference_frequency_hz)
         self._bool_inputs["use_frequency_exploration_window"].setChecked(options.use_frequency_exploration_window)

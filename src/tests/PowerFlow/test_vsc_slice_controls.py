@@ -2,11 +2,11 @@
 
 import numpy as np
 
-from VeraGridEngine.DataStructures.vsc_data import VscData
+from VeraGridEngine.DataStructures.converter_data import ConverterData
 
 
 def test_vsc_slice_remaps_converter_controls_and_return_pole_once():
-    source = VscData(nelm=3, nbus=6)
+    source = ConverterData(nelm=3, nbus=6)
     source.F[:] = [1, 1, 3]
     source.T[:] = [3, 3, 5]
     source.F_dcn[:] = [-1, 3, 1]

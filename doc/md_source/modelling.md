@@ -1551,6 +1551,214 @@ Profile-enabled properties: `active`, `Cost`, `shift_key`, `G`, `G0`, `Ga`, `Gb`
 |Vmax                    |float                   |p.u.        |False    |         |Upper voltage band in Discrete mode, or measurement clamp in Q-V droop mode.                                                                                 |False      |       |
 |Qdroop                  |float                   |MVAr/p.u.   |False    |         |Q-V droop slope: capacitive MVAr per p.u. of control voltage below Vset, with the susceptance kept within [Bmin, Bmax] (MVAr at 1 p.u., capacitive positive).|False      |       |
 
+## STATCOM
+
+A `STATCOM` (Static Synchronous Compensator) models a shunt-connected voltage-source converter providing fast, continuous reactive power support within `[Qmin, Qmax]` at `P = 0`.
+
+When `is_controlled=True`, it regulates its bus voltage magnitude to `Vset` (PV bus) and switches to PQ at `Qmin` or `Qmax` when reactive limits are hit. When `is_controlled=False`, it injects a fixed reactive power `Qset`.
+
+![STATCOM equivalent circuit and voltage-control model](figures/facts_statcom.svg)
+
+### Registered properties
+Profile-enabled properties: `active`, `Cost`, `shift_key`, `is_controlled`, `Vset`, `Qset`.
+
+| name | class_type | unit | mandatory | max_chars | descriptions | has_profile | comment |
+|---|---|---|---|---|---|---|---|
+| idtag | str |  | False |  | Unique ID | False | |
+| name | str |  | False |  | Name of the device. | False | |
+| code | str |  | False |  | Secondary ID | False | |
+| rdfid | str |  | False |  | RDF ID for further compatibility | False | |
+| action | ActionType |  | False |  | Object action to perform. Only used for model merging. | False | |
+| selected_to_merge | bool |  | False |  | Whether this object should be applied during diff merge. | False | |
+| comment | str |  | False |  | User comment | False | |
+| diff_changes | MergeInformation |  | False |  |  | False | |
+| modelling_authority | Modelling Authority |  | False |  | Modelling authority of this asset | False | |
+| commissioned_date | int |  | False |  | Commissioned date of the asset | False | |
+| decommissioned_date | int |  | False |  | Decommissioned date of the asset | False | |
+| build_status | BuildStatus |  | False |  | Device build status. Used in expansion planning. | False | |
+| owners | AssociationsList | p.u. | False |  | Owners associations to injections | False | |
+| rms_model | DaeBlock |  | False |  | RMS dynamic model | False | |
+| emt_model | DaeBlock |  | False |  | EMT dynamic model | False | |
+| rms_template | RMS template |  | False |  | Native RMS template used. Assigning it clears rms_fmu_template. | False | |
+| emt_template | EMT template |  | False |  | Native EMT template used. Assigning it clears emt_fmu_template. | False | |
+| rms_fmu_template | FMU template |  | False |  | RMS FMU template used only by RMS simulations. Assigning it clears rms_template. | False | |
+| emt_fmu_template | FMU template |  | False |  | EMT FMU template used only by EMT simulations. Assigning it clears emt_template. | False | |
+| rms_fmu_import_config | str |  | False |  | Serialized FMU Co-Simulation RMS configuration | False | |
+| emt_fmu_import_config | str |  | False |  | Serialized FMU Co-Simulation EMT configuration | False | |
+| rms_fmu_me_import_config | str |  | False |  | Serialized FMU Model Exchange RMS configuration | False | |
+| emt_fmu_me_import_config | str |  | False |  | Serialized FMU Model Exchange EMT configuration | False | |
+| harmonic_spectrum | Harmonic spectrum |  | False |  | Harmonic current spectrum associated with this injection. | False | |
+| bus | Bus |  | False |  | Connection bus | False | |
+| active | bool |  | False |  | Is the load active? | True | |
+| color | str |  | False |  | Color to paint the element in the map diagram | False | |
+| mttf | float | h | False |  | Mean time to failure | False | |
+| mttr | float | h | False |  | Mean time to recovery | False | |
+| capex | float | e/MW | False |  | Cost of investment. Used in expansion planning. | False | |
+| opex | float | e/MWh | False |  | Cost of operation. Used in expansion planning. | False | |
+| Cost | float | e/MWh | False |  | Cost of not served energy. Used in OPF. | True | |
+| facility | Facility |  | False |  | Facility where this is located | False | |
+| use_facility_control | bool |  | False |  | Use global facility control instead of the generator one | False | |
+| technologies | AssociationsList | p.u. | False |  | Technologies associations to injections | False | |
+| market_unit | Market unit |  | False |  | Market unit associated to this device | False | |
+| scalable | bool |  | False |  | Is the injection scalable? (only for data compatibility) | False | |
+| shift_key | float |  | False |  | Shift key for net transfer capacity | True | |
+| longitude | float | deg | False |  | longitude of the injection. | False | |
+| latitude | float | deg | False |  | latitude of the injection. | False | |
+| use_kw | bool |  | False |  | Consider the injections in kW and kVAr? | False | |
+| conn | ShuntConnectionType |  | False |  | Connection type for 3-phase studies | False | |
+| phN | bool |  | False |  | Is the neutral connected? Active grounded-star loads and shunts ground the bus neutral when enabled. | False | |
+| phA | bool |  | False |  | Is phase A connected? | False | |
+| phB | bool |  | False |  | Is phase B connected? | False | |
+| phC | bool |  | False |  | Is phase C connected? | False | |
+| bus_pos | int |  | False |  | Aid to locate devices on a busbar | False | |
+| is_controlled | bool |  | False |  | If true, regulate bus voltage magnitude to Vset; otherwise inject fixed Qset. | True | |
+| Vset | float | p.u. | False |  | Target bus voltage magnitude. | True | |
+| Qset | float | MVAr | False |  | Fixed reactive power injection when voltage control is disabled. | True | |
+| Qmin | float | MVAr | False |  | Minimum reactive power injection. | False | |
+| Qmax | float | MVAr | False |  | Maximum reactive power injection. | False | |
+| Snom | float | MVA | False |  | Converter apparent power / current rating at 1.0 p.u. voltage. | False | |
+
+## SVC
+
+An `SVC` (Static Var Compensator) models a shunt-connected controllable susceptance `B` bounded by `[Bmin, Bmax]` (MVAr at 1.0 p.u.).
+
+When `is_controlled=True` and `droop == 0`, it regulates its bus voltage to `Vset` (PV bus) and clamps susceptance at `Bmin` or `Bmax` (converting to fixed admittance `j*B_lim`). When `droop > 0`, it applies the Q-V droop law `B = Bset + droop * (Vset - Vm)` clamped to `[Bmin, Bmax]`. When `is_controlled=False`, it acts as a fixed admittance `j*Bset`.
+
+![SVC equivalent circuit and susceptance/droop model](figures/facts_svc.svg)
+
+### Registered properties
+Profile-enabled properties: `active`, `Cost`, `shift_key`, `is_controlled`, `Vset`, `Bset`.
+
+| name | class_type | unit | mandatory | max_chars | descriptions | has_profile | comment |
+|---|---|---|---|---|---|---|---|
+| idtag | str |  | False |  | Unique ID | False | |
+| name | str |  | False |  | Name of the device. | False | |
+| code | str |  | False |  | Secondary ID | False | |
+| rdfid | str |  | False |  | RDF ID for further compatibility | False | |
+| action | ActionType |  | False |  | Object action to perform. Only used for model merging. | False | |
+| selected_to_merge | bool |  | False |  | Whether this object should be applied during diff merge. | False | |
+| comment | str |  | False |  | User comment | False | |
+| diff_changes | MergeInformation |  | False |  |  | False | |
+| modelling_authority | Modelling Authority |  | False |  | Modelling authority of this asset | False | |
+| commissioned_date | int |  | False |  | Commissioned date of the asset | False | |
+| decommissioned_date | int |  | False |  | Decommissioned date of the asset | False | |
+| build_status | BuildStatus |  | False |  | Device build status. Used in expansion planning. | False | |
+| owners | AssociationsList | p.u. | False |  | Owners associations to injections | False | |
+| rms_model | DaeBlock |  | False |  | RMS dynamic model | False | |
+| emt_model | DaeBlock |  | False |  | EMT dynamic model | False | |
+| rms_template | RMS template |  | False |  | Native RMS template used. Assigning it clears rms_fmu_template. | False | |
+| emt_template | EMT template |  | False |  | Native EMT template used. Assigning it clears emt_fmu_template. | False | |
+| rms_fmu_template | FMU template |  | False |  | RMS FMU template used only by RMS simulations. Assigning it clears rms_template. | False | |
+| emt_fmu_template | FMU template |  | False |  | EMT FMU template used only by EMT simulations. Assigning it clears emt_template. | False | |
+| rms_fmu_import_config | str |  | False |  | Serialized FMU Co-Simulation RMS configuration | False | |
+| emt_fmu_import_config | str |  | False |  | Serialized FMU Co-Simulation EMT configuration | False | |
+| rms_fmu_me_import_config | str |  | False |  | Serialized FMU Model Exchange RMS configuration | False | |
+| emt_fmu_me_import_config | str |  | False |  | Serialized FMU Model Exchange EMT configuration | False | |
+| harmonic_spectrum | Harmonic spectrum |  | False |  | Harmonic current spectrum associated with this injection. | False | |
+| bus | Bus |  | False |  | Connection bus | False | |
+| active | bool |  | False |  | Is the load active? | True | |
+| color | str |  | False |  | Color to paint the element in the map diagram | False | |
+| mttf | float | h | False |  | Mean time to failure | False | |
+| mttr | float | h | False |  | Mean time to recovery | False | |
+| capex | float | e/MW | False |  | Cost of investment. Used in expansion planning. | False | |
+| opex | float | e/MWh | False |  | Cost of operation. Used in expansion planning. | False | |
+| Cost | float | e/MWh | False |  | Cost of not served energy. Used in OPF. | True | |
+| facility | Facility |  | False |  | Facility where this is located | False | |
+| use_facility_control | bool |  | False |  | Use global facility control instead of the generator one | False | |
+| technologies | AssociationsList | p.u. | False |  | Technologies associations to injections | False | |
+| market_unit | Market unit |  | False |  | Market unit associated to this device | False | |
+| scalable | bool |  | False |  | Is the injection scalable? (only for data compatibility) | False | |
+| shift_key | float |  | False |  | Shift key for net transfer capacity | True | |
+| longitude | float | deg | False |  | longitude of the injection. | False | |
+| latitude | float | deg | False |  | latitude of the injection. | False | |
+| use_kw | bool |  | False |  | Consider the injections in kW and kVAr? | False | |
+| conn | ShuntConnectionType |  | False |  | Connection type for 3-phase studies | False | |
+| phN | bool |  | False |  | Is the neutral connected? Active grounded-star loads and shunts ground the bus neutral when enabled. | False | |
+| phA | bool |  | False |  | Is phase A connected? | False | |
+| phB | bool |  | False |  | Is phase B connected? | False | |
+| phC | bool |  | False |  | Is phase C connected? | False | |
+| bus_pos | int |  | False |  | Aid to locate devices on a busbar | False | |
+| is_controlled | bool |  | False |  | If true, regulate bus voltage magnitude to Vset; otherwise inject fixed susceptance Bset. | True | |
+| Vset | float | p.u. | False |  | Target bus voltage magnitude. | True | |
+| Bset | float | MVAr | False |  | Fixed shunt susceptance at 1.0 p.u. voltage when voltage control is disabled. | True | |
+| Bmin | float | MVAr | False |  | Minimum shunt susceptance at 1.0 p.u. voltage (inductive limit). | False | |
+| Bmax | float | MVAr | False |  | Maximum shunt susceptance at 1.0 p.u. voltage (capacitive limit). | False | |
+| droop | float | p.u. | False |  | Voltage-reactive droop slope Xs (0.0 for zero-slope constant Vset). | False | |
+
+## SynchronousCompensator
+
+A `SynchronousCompensator` models a rotating synchronous condenser with zero active power (`P = 0`) and controllable reactive power within `[Qmin, Qmax]`.
+
+Unlike static compensators, it carries machine rating `Snom`, inertia `H`, and sequence impedances (`R1, X1, R2, X2, R0, X0`), contributing subtransient fault current in short-circuit studies.
+
+![Synchronous Compensator equivalent circuit and sequence model](figures/facts_synchronous_compensator.svg)
+
+### Registered properties
+Profile-enabled properties: `active`, `Cost`, `shift_key`, `is_controlled`, `Vset`, `Qset`.
+
+| name | class_type | unit | mandatory | max_chars | descriptions | has_profile | comment |
+|---|---|---|---|---|---|---|---|
+| idtag | str |  | False |  | Unique ID | False | |
+| name | str |  | False |  | Name of the device. | False | |
+| code | str |  | False |  | Secondary ID | False | |
+| rdfid | str |  | False |  | RDF ID for further compatibility | False | |
+| action | ActionType |  | False |  | Object action to perform. Only used for model merging. | False | |
+| selected_to_merge | bool |  | False |  | Whether this object should be applied during diff merge. | False | |
+| comment | str |  | False |  | User comment | False | |
+| diff_changes | MergeInformation |  | False |  |  | False | |
+| modelling_authority | Modelling Authority |  | False |  | Modelling authority of this asset | False | |
+| commissioned_date | int |  | False |  | Commissioned date of the asset | False | |
+| decommissioned_date | int |  | False |  | Decommissioned date of the asset | False | |
+| build_status | BuildStatus |  | False |  | Device build status. Used in expansion planning. | False | |
+| owners | AssociationsList | p.u. | False |  | Owners associations to injections | False | |
+| rms_model | DaeBlock |  | False |  | RMS dynamic model | False | |
+| emt_model | DaeBlock |  | False |  | EMT dynamic model | False | |
+| rms_template | RMS template |  | False |  | Native RMS template used. Assigning it clears rms_fmu_template. | False | |
+| emt_template | EMT template |  | False |  | Native EMT template used. Assigning it clears emt_fmu_template. | False | |
+| rms_fmu_template | FMU template |  | False |  | RMS FMU template used only by RMS simulations. Assigning it clears rms_template. | False | |
+| emt_fmu_template | FMU template |  | False |  | EMT FMU template used only by EMT simulations. Assigning it clears emt_template. | False | |
+| rms_fmu_import_config | str |  | False |  | Serialized FMU Co-Simulation RMS configuration | False | |
+| emt_fmu_import_config | str |  | False |  | Serialized FMU Co-Simulation EMT configuration | False | |
+| rms_fmu_me_import_config | str |  | False |  | Serialized FMU Model Exchange RMS configuration | False | |
+| emt_fmu_me_import_config | str |  | False |  | Serialized FMU Model Exchange EMT configuration | False | |
+| harmonic_spectrum | Harmonic spectrum |  | False |  | Harmonic current spectrum associated with this injection. | False | |
+| bus | Bus |  | False |  | Connection bus | False | |
+| active | bool |  | False |  | Is the load active? | True | |
+| color | str |  | False |  | Color to paint the element in the map diagram | False | |
+| mttf | float | h | False |  | Mean time to failure | False | |
+| mttr | float | h | False |  | Mean time to recovery | False | |
+| capex | float | e/MW | False |  | Cost of investment. Used in expansion planning. | False | |
+| opex | float | e/MWh | False |  | Cost of operation. Used in expansion planning. | False | |
+| Cost | float | e/MWh | False |  | Cost of not served energy. Used in OPF. | True | |
+| facility | Facility |  | False |  | Facility where this is located | False | |
+| use_facility_control | bool |  | False |  | Use global facility control instead of the generator one | False | |
+| technologies | AssociationsList | p.u. | False |  | Technologies associations to injections | False | |
+| market_unit | Market unit |  | False |  | Market unit associated to this device | False | |
+| scalable | bool |  | False |  | Is the injection scalable? (only for data compatibility) | False | |
+| shift_key | float |  | False |  | Shift key for net transfer capacity | True | |
+| longitude | float | deg | False |  | longitude of the injection. | False | |
+| latitude | float | deg | False |  | latitude of the injection. | False | |
+| use_kw | bool |  | False |  | Consider the injections in kW and kVAr? | False | |
+| conn | ShuntConnectionType |  | False |  | Connection type for 3-phase studies | False | |
+| phN | bool |  | False |  | Is the neutral connected? Active grounded-star loads and shunts ground the bus neutral when enabled. | False | |
+| phA | bool |  | False |  | Is phase A connected? | False | |
+| phB | bool |  | False |  | Is phase B connected? | False | |
+| phC | bool |  | False |  | Is phase C connected? | False | |
+| bus_pos | int |  | False |  | Aid to locate devices on a busbar | False | |
+| is_controlled | bool |  | False |  | If true, regulate bus voltage magnitude to Vset; otherwise inject fixed Qset. | True | |
+| Vset | float | p.u. | False |  | Target bus voltage magnitude. | True | |
+| Qset | float | MVAr | False |  | Fixed reactive power injection when voltage control is disabled. | True | |
+| Qmin | float | MVAr | False |  | Minimum reactive power injection (under-excited limit). | False | |
+| Qmax | float | MVAr | False |  | Maximum reactive power injection (over-excited limit). | False | |
+| Snom | float | MVA | False |  | Machine nominal apparent power rating. | False | |
+| R1 | float | p.u. | False |  | Positive-sequence resistance in machine base. | False | |
+| X1 | float | p.u. | False |  | Positive-sequence subtransient reactance in machine base. | False | |
+| R0 | float | p.u. | False |  | Zero-sequence resistance in machine base. | False | |
+| X0 | float | p.u. | False |  | Zero-sequence reactance in machine base. | False | |
+| R2 | float | p.u. | False |  | Negative-sequence resistance in machine base. | False | |
+| X2 | float | p.u. | False |  | Negative-sequence reactance in machine base. | False | |
+| H | float | s | False |  | Inertia constant in seconds on machine MVA base. | False | |
+
 ## CurrentInjection
 
 A `CurrentInjection` injects current directly at a bus and is useful when the source model is expressed naturally in current form.
@@ -3867,6 +4075,200 @@ Profile-enabled properties: `active`, `rate`, `contingency_factor`, `protection_
 |Vsh                     |float              |p.u. |False    |         |Shunt voltage set point.                                                                                                                                                                                                                 |False      |       |
 |Pfset                   |float              |MW   |False    |         |Active power set point.                                                                                                                                                                                                                  |False      |       |
 |Qfset                   |float              |MVAr |False    |         |Active power set point.                                                                                                                                                                                                                  |False      |       |
+
+## TCSC
+
+A `TCSC` (Thyristor Controlled Series Compensator) models a series-compensated AC branch with resistance `R` and controllable effective series reactance `X_eff` within `[Xmin, Xmax]`.
+
+In `ActivePower` mode, it regulates the sending-end active power flow `Pf` to `Pfset` by adjusting `X_eff`. In `Reactance` mode, it operates with fixed series impedance `R + j*X`.
+
+![TCSC equivalent circuit and variable reactance model](figures/facts_tcsc.svg)
+
+### Registered properties
+Profile-enabled properties: `active`, `rate`, `contingency_factor`, `protection_rating_factor`, `Cost`, `temp_oper`, `X`, `Pfset`, `control_mode`.
+
+| name | class_type | unit | mandatory | max_chars | descriptions | has_profile | comment |
+|---|---|---|---|---|---|---|---|
+| idtag | str |  | False |  | Unique ID | False | |
+| name | str |  | False |  | Name of the device. | False | |
+| code | str |  | False |  | Secondary ID | False | |
+| rdfid | str |  | False |  | RDF ID for further compatibility | False | |
+| action | ActionType |  | False |  | Object action to perform. Only used for model merging. | False | |
+| selected_to_merge | bool |  | False |  | Whether this object should be applied during diff merge. | False | |
+| comment | str |  | False |  | User comment | False | |
+| diff_changes | MergeInformation |  | False |  |  | False | |
+| modelling_authority | Modelling Authority |  | False |  | Modelling authority of this asset | False | |
+| commissioned_date | int |  | False |  | Commissioned date of the asset | False | |
+| decommissioned_date | int |  | False |  | Decommissioned date of the asset | False | |
+| build_status | BuildStatus |  | False |  | Device build status. Used in expansion planning. | False | |
+| owners | AssociationsList | p.u. | False |  | Owners associations to injections | False | |
+| rms_model | DaeBlock |  | False |  | RMS dynamic model | False | |
+| emt_model | DaeBlock |  | False |  | EMT dynamic model | False | |
+| rms_template | RMS template |  | False |  | Native RMS template used. Assigning it clears rms_fmu_template. | False | |
+| emt_template | EMT template |  | False |  | Native EMT template used. Assigning it clears emt_fmu_template. | False | |
+| rms_fmu_template | FMU template |  | False |  | RMS FMU template used only by RMS simulations. Assigning it clears rms_template. | False | |
+| emt_fmu_template | FMU template |  | False |  | EMT FMU template used only by EMT simulations. Assigning it clears emt_template. | False | |
+| rms_fmu_import_config | str |  | False |  | Serialized FMU Co-Simulation RMS configuration | False | |
+| emt_fmu_import_config | str |  | False |  | Serialized FMU Co-Simulation EMT configuration | False | |
+| rms_fmu_me_import_config | str |  | False |  | Serialized FMU Model Exchange RMS configuration | False | |
+| emt_fmu_me_import_config | str |  | False |  | Serialized FMU Model Exchange EMT configuration | False | |
+| bus_from | Bus |  | False |  | Name of the bus at the "from" side | False | |
+| bus_to | Bus |  | False |  | Name of the bus at the "to" side | False | |
+| active | bool |  | False |  | Is active? | True | |
+| reducible | bool |  | False |  | Is the branch to be reduced by the topology preprocessor? | False | |
+| design_rate | float | MVA | False |  | Design thermal rating power that is not modified for operational reasons or otherwise | False | |
+| rate | float | MVA | False |  | Operational thermal rating power | True | |
+| contingency_factor | float | p.u. | False |  | Rating multiplier for contingencies | True | |
+| protection_rating_factor | float | p.u. | False |  | Rating multiplier that indicates the maximum flow before the protections tripping | True | |
+| monitor_loading | bool |  | False |  | Monitor this device loading for OPF, NTC or contingency studies. | False | |
+| mttf | float | h | False |  | Mean time to failure | False | |
+| mttr | float | h | False |  | Mean time to repair | False | |
+| Cost | float | e/MWh | False |  | Cost of overloads. Used in OPF | True | |
+| capex | float | e/MW | False |  | Cost of investment. Used in expansion planning. | False | |
+| opex | float | e/MWh | False |  | Cost of operation. Used in expansion planning. | False | |
+| group | Branch group |  | False |  | Group where this branch belongs | False | |
+| color | str |  | False |  | Color to paint the element in the map diagram | False | |
+| bus_from_pos | int |  | False |  | Aid to locate devices on a busbar | False | |
+| bus_to_pos | int |  | False |  | Aid to locate devices on a busbar | False | |
+| temp_base | float | ºC | False |  | Base temperature at which R was measured. | False | |
+| temp_oper | float | ºC | False |  | Operation temperature to modify R. | True | |
+| alpha | float | 1/ºC | False |  | Thermal coefficient to modify R,around a reference temperature using a linear approximation.For example:Copper @ 20ºC: 0.004041,Copper @ 75ºC: 0.00323,Annealed copper @ 20ºC: 0.00393,Aluminum @ 20ºC: 0.004308,Aluminum @ 75ºC: 0.00330 | False | |
+| R | float | p.u. | False |  | Series resistance. | False | |
+| X | float | p.u. | False |  | Initial or fixed series reactance. | True | |
+| X_min | float | p.u. | False |  | Minimum effective series reactance. | False | |
+| X_max | float | p.u. | False |  | Maximum effective series reactance. | False | |
+| Pfset | float | MW | False |  | Target active power flow from bus_from to bus_to. | True | |
+| control_mode | TcscControlMode |  | False |  | TCSC steady-state control mode (ActivePower or FixedReactance). | True | |
+
+## SSSC
+
+An `SSSC` (Static Synchronous Series Compensator) models a series-connected VSC injecting a controllable voltage `V_cr` in quadrature with the line current (`Re(V_cr * I*) = 0`, `|V_cr| <= Vcr_max`) in series with `R + j*X`.
+
+In `ActivePower` mode, it regulates `Pf` to `Pfset` while remaining lossless. In `SeriesVoltage` mode, it injects fixed `Vcr_mag ∠ Vcr_angle`.
+
+![SSSC equivalent circuit and quadrature series voltage model](figures/facts_sssc.svg)
+
+### Registered properties
+Profile-enabled properties: `active`, `rate`, `contingency_factor`, `protection_rating_factor`, `Cost`, `temp_oper`, `Pfset`.
+
+| name | class_type | unit | mandatory | max_chars | descriptions | has_profile | comment |
+|---|---|---|---|---|---|---|---|
+| idtag | str |  | False |  | Unique ID | False | |
+| name | str |  | False |  | Name of the device. | False | |
+| code | str |  | False |  | Secondary ID | False | |
+| rdfid | str |  | False |  | RDF ID for further compatibility | False | |
+| action | ActionType |  | False |  | Object action to perform. Only used for model merging. | False | |
+| selected_to_merge | bool |  | False |  | Whether this object should be applied during diff merge. | False | |
+| comment | str |  | False |  | User comment | False | |
+| diff_changes | MergeInformation |  | False |  |  | False | |
+| modelling_authority | Modelling Authority |  | False |  | Modelling authority of this asset | False | |
+| commissioned_date | int |  | False |  | Commissioned date of the asset | False | |
+| decommissioned_date | int |  | False |  | Decommissioned date of the asset | False | |
+| build_status | BuildStatus |  | False |  | Device build status. Used in expansion planning. | False | |
+| owners | AssociationsList | p.u. | False |  | Owners associations to injections | False | |
+| rms_model | DaeBlock |  | False |  | RMS dynamic model | False | |
+| emt_model | DaeBlock |  | False |  | EMT dynamic model | False | |
+| rms_template | RMS template |  | False |  | Native RMS template used. Assigning it clears rms_fmu_template. | False | |
+| emt_template | EMT template |  | False |  | Native EMT template used. Assigning it clears emt_fmu_template. | False | |
+| rms_fmu_template | FMU template |  | False |  | RMS FMU template used only by RMS simulations. Assigning it clears rms_template. | False | |
+| emt_fmu_template | FMU template |  | False |  | EMT FMU template used only by EMT simulations. Assigning it clears emt_template. | False | |
+| rms_fmu_import_config | str |  | False |  | Serialized FMU Co-Simulation RMS configuration | False | |
+| emt_fmu_import_config | str |  | False |  | Serialized FMU Co-Simulation EMT configuration | False | |
+| rms_fmu_me_import_config | str |  | False |  | Serialized FMU Model Exchange RMS configuration | False | |
+| emt_fmu_me_import_config | str |  | False |  | Serialized FMU Model Exchange EMT configuration | False | |
+| bus_from | Bus |  | False |  | Name of the bus at the "from" side | False | |
+| bus_to | Bus |  | False |  | Name of the bus at the "to" side | False | |
+| active | bool |  | False |  | Is active? | True | |
+| reducible | bool |  | False |  | Is the branch to be reduced by the topology preprocessor? | False | |
+| design_rate | float | MVA | False |  | Design thermal rating power that is not modified for operational reasons or otherwise | False | |
+| rate | float | MVA | False |  | Operational thermal rating power | True | |
+| contingency_factor | float | p.u. | False |  | Rating multiplier for contingencies | True | |
+| protection_rating_factor | float | p.u. | False |  | Rating multiplier that indicates the maximum flow before the protections tripping | True | |
+| monitor_loading | bool |  | False |  | Monitor this device loading for OPF, NTC or contingency studies. | False | |
+| mttf | float | h | False |  | Mean time to failure | False | |
+| mttr | float | h | False |  | Mean time to repair | False | |
+| Cost | float | e/MWh | False |  | Cost of overloads. Used in OPF | True | |
+| capex | float | e/MW | False |  | Cost of investment. Used in expansion planning. | False | |
+| opex | float | e/MWh | False |  | Cost of operation. Used in expansion planning. | False | |
+| group | Branch group |  | False |  | Group where this branch belongs | False | |
+| color | str |  | False |  | Color to paint the element in the map diagram | False | |
+| bus_from_pos | int |  | False |  | Aid to locate devices on a busbar | False | |
+| bus_to_pos | int |  | False |  | Aid to locate devices on a busbar | False | |
+| temp_base | float | ºC | False |  | Base temperature at which R was measured. | False | |
+| temp_oper | float | ºC | False |  | Operation temperature to modify R. | True | |
+| alpha | float | 1/ºC | False |  | Thermal coefficient to modify R,around a reference temperature using a linear approximation.For example:Copper @ 20ºC: 0.004041,Copper @ 75ºC: 0.00323,Annealed copper @ 20ºC: 0.00393,Aluminum @ 20ºC: 0.004308,Aluminum @ 75ºC: 0.00330 | False | |
+| R | float | p.u. | False |  | Series resistance. | False | |
+| X | float | p.u. | False |  | Series reactance. | False | |
+| Pfset | float | MW | False |  | Target active power flow from bus_from to bus_to. | True | |
+| Vcr_max | float | p.u. | False |  | Maximum series injected voltage magnitude. | False | |
+
+## IPFC
+
+An `IPFC` (Interline Power Flow Controller) models multiple series VSC converters coupled through a common DC link (`Σ P_inj = 0`).
+
+In `PowerFlow` mode, the master converter (`is_master=True`) regulates both `Pfset` and `Qfset` on its corridor, while slave converters (`master_ipfc` pointing to the master) regulate `Pfset` and exchange active power via the shared DC link. In `SeriesVoltage` mode, each converter injects fixed `Vcr_mag ∠ Vcr_angle`.
+
+![IPFC master-slave multi-corridor equivalent circuit](figures/facts_ipfc.svg)
+
+### Registered properties
+Profile-enabled properties: `active`, `rate`, `contingency_factor`, `protection_rating_factor`, `Cost`, `temp_oper`, `Pfset`, `Qfset`.
+
+| name | class_type | unit | mandatory | max_chars | descriptions | has_profile | comment |
+|---|---|---|---|---|---|---|---|
+| idtag | str |  | False |  | Unique ID | False | |
+| name | str |  | False |  | Name of the device. | False | |
+| code | str |  | False |  | Secondary ID | False | |
+| rdfid | str |  | False |  | RDF ID for further compatibility | False | |
+| action | ActionType |  | False |  | Object action to perform. Only used for model merging. | False | |
+| selected_to_merge | bool |  | False |  | Whether this object should be applied during diff merge. | False | |
+| comment | str |  | False |  | User comment | False | |
+| diff_changes | MergeInformation |  | False |  |  | False | |
+| modelling_authority | Modelling Authority |  | False |  | Modelling authority of this asset | False | |
+| commissioned_date | int |  | False |  | Commissioned date of the asset | False | |
+| decommissioned_date | int |  | False |  | Decommissioned date of the asset | False | |
+| build_status | BuildStatus |  | False |  | Device build status. Used in expansion planning. | False | |
+| owners | AssociationsList | p.u. | False |  | Owners associations to injections | False | |
+| rms_model | DaeBlock |  | False |  | RMS dynamic model | False | |
+| emt_model | DaeBlock |  | False |  | EMT dynamic model | False | |
+| rms_template | RMS template |  | False |  | Native RMS template used. Assigning it clears rms_fmu_template. | False | |
+| emt_template | EMT template |  | False |  | Native EMT template used. Assigning it clears emt_fmu_template. | False | |
+| rms_fmu_template | FMU template |  | False |  | RMS FMU template used only by RMS simulations. Assigning it clears rms_template. | False | |
+| emt_fmu_template | FMU template |  | False |  | EMT FMU template used only by EMT simulations. Assigning it clears emt_template. | False | |
+| rms_fmu_import_config | str |  | False |  | Serialized FMU Co-Simulation RMS configuration | False | |
+| emt_fmu_import_config | str |  | False |  | Serialized FMU Co-Simulation EMT configuration | False | |
+| rms_fmu_me_import_config | str |  | False |  | Serialized FMU Model Exchange RMS configuration | False | |
+| emt_fmu_me_import_config | str |  | False |  | Serialized FMU Model Exchange EMT configuration | False | |
+| bus_from | Bus |  | False |  | Name of the bus at the "from" side | False | |
+| bus_to | Bus |  | False |  | Name of the bus at the "to" side | False | |
+| active | bool |  | False |  | Is active? | True | |
+| reducible | bool |  | False |  | Is the branch to be reduced by the topology preprocessor? | False | |
+| design_rate | float | MVA | False |  | Design thermal rating power that is not modified for operational reasons or otherwise | False | |
+| rate | float | MVA | False |  | Operational thermal rating power | True | |
+| contingency_factor | float | p.u. | False |  | Rating multiplier for contingencies | True | |
+| protection_rating_factor | float | p.u. | False |  | Rating multiplier that indicates the maximum flow before the protections tripping | True | |
+| monitor_loading | bool |  | False |  | Monitor this device loading for OPF, NTC or contingency studies. | False | |
+| mttf | float | h | False |  | Mean time to failure | False | |
+| mttr | float | h | False |  | Mean time to repair | False | |
+| Cost | float | e/MWh | False |  | Cost of overloads. Used in OPF | True | |
+| capex | float | e/MW | False |  | Cost of investment. Used in expansion planning. | False | |
+| opex | float | e/MWh | False |  | Cost of operation. Used in expansion planning. | False | |
+| group | Branch group |  | False |  | Group where this branch belongs | False | |
+| color | str |  | False |  | Color to paint the element in the map diagram | False | |
+| bus_from_pos | int |  | False |  | Aid to locate devices on a busbar | False | |
+| bus_to_pos | int |  | False |  | Aid to locate devices on a busbar | False | |
+| temp_base | float | ºC | False |  | Base temperature at which R was measured. | False | |
+| temp_oper | float | ºC | False |  | Operation temperature to modify R. | True | |
+| alpha | float | 1/ºC | False |  | Thermal coefficient to modify R,around a reference temperature using a linear approximation.For example:Copper @ 20ºC: 0.004041,Copper @ 75ºC: 0.00323,Annealed copper @ 20ºC: 0.00393,Aluminum @ 20ºC: 0.004308,Aluminum @ 75ºC: 0.00330 | False | |
+| R | float | p.u. | False |  | Series resistance. | False | |
+| X | float | p.u. | False |  | Series reactance. | False | |
+| Pfset | float | MW | False |  | Active power flow setpoint (used by master IPFC; slave balances DC link). | True | |
+| Qfset | float | MVAr | False |  | Reactive power flow setpoint. | True | |
+| Vcr_max | float | p.u. | False |  | Maximum series injected voltage magnitude. | False | |
+| control_mode | UpfcControlMode |  | False |  | IPFC control mode (PowerFlow or SeriesVoltage). | False | |
+| Vcr_mag | float | p.u. | False |  | Fixed series injected voltage magnitude (SeriesVoltage mode). | False | |
+| Vcr_angle | float | rad | False |  | Fixed series injected voltage angle (SeriesVoltage mode). | False | |
+| is_master | bool |  | False |  | True if this converter is the master in an IPFC pair. | False | |
+| master_ipfc | IPFC |  | False |  | Master IPFC branch sharing the DC link (for slave converters). | False | |
 
 ## Switch
 

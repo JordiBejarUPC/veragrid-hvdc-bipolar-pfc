@@ -6,6 +6,7 @@ from scipy.optimize import root
 import VeraGridEngine.api as vge
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.DataStructures.numerical_circuit import NumericalCircuit
+from VeraGridEngine.Utils.Sparse.csc2 import csc_todense
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations import pf_basic_formulation_3ph as abc
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.pf_basic_formulation_3ph import (
     PfBasicFormulation3Ph, expand3ph, expandVoltage3ph, compute_power_loads, compute_current_loads)
@@ -283,7 +284,7 @@ def test_passive_balance_preserves_finite_u0_and_original_kcl(charging: float, s
     # The analytic path now differs from the diagnostic implementation.
     # A central oracle avoids the one-sided 1e-8 truncation/roundoff error.
     point: np.ndarray = problem.var2x().copy()
-    analytic: np.ndarray = problem.Jacobian(False).toarray()
+    analytic: np.ndarray = csc_todense(problem.Jacobian(False))
     reference: np.ndarray = np.empty(analytic.shape)
     step: float = 1e-6
     column: int

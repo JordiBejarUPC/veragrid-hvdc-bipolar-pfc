@@ -888,3 +888,94 @@ def convert_controllable_shunt_to_dgs(
     element_svs.tcrmax = abs(float(np.sum(negative_steps)))
 
     return None, element_svs
+
+
+def convert_svc_to_dgs(
+        svc: dev.SVC,
+        new_id: str,
+        fold_id: str,
+        t: int | None,
+        scn_idx: int,
+) -> ElmSvs:
+    """Convert a VeraGrid ``SVC`` into a DGS ``ElmSvs``."""
+    element_svs = ElmSvs()
+    element_svs.ID = new_id
+    element_svs.loc_name = svc.name
+    element_svs.fold_id = fold_id
+    element_svs.qmin = float(svc.Bmin)
+    element_svs.qmax = float(svc.Bmax)
+    element_svs.usetp = float(svc.get_Vset_at(t, scn_idx=scn_idx))
+    element_svs.outserv = 0 if svc.get_active_at(t, scn_idx=scn_idx) else 1
+    element_svs.i_ctrl = 1 if svc.get_is_controlled_at(t, scn_idx=scn_idx) else 0
+    element_svs.nxcap = 1
+    element_svs.nfixcap = 0
+    element_svs.Qfixcap = 0.0
+    element_svs.tcrmax = max(0.0, float(svc.Bmax))
+    if svc.droop > 0.0:
+        element_svs.i_droop = 1
+        srated = max(abs(float(svc.Bmin)), abs(float(svc.Bmax)), 1.0)
+        element_svs.Srated = srated
+        element_svs.ddroop = srated * 100.0 / float(svc.droop)
+    else:
+        element_svs.i_droop = 0
+    return element_svs
+
+
+def convert_statcom_to_dgs(
+        statcom: dev.STATCOM,
+        new_id: str,
+        fold_id: str,
+        t: int | None,
+        scn_idx: int,
+) -> ElmGenstat:
+    """Convert a VeraGrid ``STATCOM`` into a DGS ``ElmGenstat``."""
+    e = ElmGenstat()
+    e.ID = new_id
+    e.loc_name = statcom.name
+    e.fold_id = fold_id
+    e.pgini = 0.0
+    e.qgini = float(statcom.get_Qset_at(t, scn_idx=scn_idx))
+    e.scale0 = 1.0
+    e.outserv = 0 if statcom.get_active_at(t, scn_idx=scn_idx) else 1
+    e.ngnum = 1
+    e.sgn = statcom.Snom if statcom.Snom > 0 else max(abs(statcom.Qmin), abs(statcom.Qmax), 100.0)
+    e.q_min = float(statcom.Qmin) / e.sgn
+    e.q_max = float(statcom.Qmax) / e.sgn
+    e.usetp = float(statcom.get_Vset_at(t, scn_idx=scn_idx))
+    e.av_mode = "constv" if statcom.get_is_controlled_at(t, scn_idx=scn_idx) else "constq"
+    e.cCategory = "STATCOM"
+    return e
+
+
+def convert_synchronous_compensator(
+        sc: dev.SynchronousCompensator,
+        tpe_new_id: str,
+        new_id: str,
+        t: int | None,
+        scn_idx: int = 0,
+) -> Tuple[TypSym, ElmSym]:
+    """Convert a VeraGrid ``SynchronousCompensator`` into a DGS ``TypSym`` and ``ElmSym``."""
+    tpe = TypSym()
+    tpe.ID = tpe_new_id
+    tpe.loc_name = sc.name
+    tpe.ugn = sc.bus.Vnom if sc.bus is not None else 0.0
+    tpe.cosn = 0.0
+    tpe.nphase = 3
+    tpe.sgn = 0.01 if sc.Snom == 0 else sc.Snom
+
+    e = ElmSym()
+    e.ID = new_id
+    e.loc_name = sc.name
+    e.ngnum = 1
+    e.outserv = 0 if sc.get_active_at(t, scn_idx=scn_idx) else 1
+    e.pgini = 0.0
+    e.qgini = float(sc.get_Qset_at(t, scn_idx=scn_idx))
+    e.q_min = float(sc.Qmin) / tpe.sgn
+    e.q_max = float(sc.Qmax) / tpe.sgn
+    e.usetp = float(sc.get_Vset_at(t, scn_idx=scn_idx))
+    e.ip_ctrl = 0
+    e.typ_id = tpe.ID
+    e.Pmin_uc = 0.0
+    e.Pmax_uc = 0.0
+    e.av_mode = "constv" if sc.get_is_controlled_at(t, scn_idx=scn_idx) else "constq"
+    return tpe, e

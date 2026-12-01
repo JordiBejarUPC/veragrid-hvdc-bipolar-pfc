@@ -17,7 +17,7 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import plot_gfm_vsc_island as ex
 from VeraGridEngine.Templates.Emt.line.jmarti_line_emt_template import get_jmarti_line_emt_template
-from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime, set_jmarti_block_fit_bundle, get_jmarti_block_fit_bundle
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_runtime import JMartiHistoryRuntime
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_workflow import build_jmarti_frequency_samples_from_line, build_jmarti_fit_bundle_from_frequency_samples
 from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_fit_options import JMartiFitOptions
 from VeraGridEngine.Templates.Emt.transformers.transformer_emt_template import get_transformer_emt_template
@@ -54,7 +54,7 @@ def jmarti_y(rt, frequency):
     return project_positive((complex_response(1) + complex_response(-1).conj()) / 2)
 
 
-def audit_jmarti(grid, line, runtime_y):
+def audit_jmarti(grid, line, runtime_y, fit):
     """Compare the runtime equivalent with the nominal distributed RLGC line."""
     phase = np.exp(-2j*np.pi*np.arange(3)/3)
     zbase = line.bus_from.Vnom**2/grid.Sbase
@@ -64,7 +64,6 @@ def audit_jmarti(grid, line, runtime_y):
     yc = np.sqrt(y/z)
     reference = yc*np.array([[1/np.tanh(gamma), -1/np.sinh(gamma)],
                              [-1/np.sinh(gamma), 1/np.tanh(gamma)]])
-    fit = get_jmarti_block_fit_bundle(line.emt_model)
     passivity = fit.get_passivity_report()
     return {
         "fit_input": "balanced nominal RLGC frequency sweep; no frequency-dependent conductor parameters",
@@ -106,12 +105,12 @@ def build_case(kind,h,xfmr_rating=None):
             nominal_frequency_hz=grid.fBase,sbase_mva=grid.Sbase)
         fit=build_jmarti_fit_bundle_from_frequency_samples(samples=samples,
             options=JMartiFitOptions(forced_model_order=4,vf_max_iterations=8))
-        set_jmarti_block_fit_bundle(block,fit)
         ex.set_emt_model(device=line,model=block,var_factory=grid.var_factory)
-        rt=JMartiHistoryRuntime(line,line.emt_model,h)
+        rt=JMartiHistoryRuntime(line,line.emt_model,h,model=fit)
         y=jmarti_y(rt,grid.fBase)
         branch=line
     else:
+        fit = None
         grid.lines.remove(line)
         branch=ex.gce.Transformer2W(name='Coupled transformer',bus_from=line.bus_from,bus_to=line.bus_to,
             HV=10,LV=10,nominal_power=grid.Sbase,rate=grid.Sbase,r=.01,x=.10,g=.002,b=-.02)
@@ -132,7 +131,7 @@ def build_case(kind,h,xfmr_rating=None):
             block=get_transformer_emt_template(grid.var_factory,conn_f=branch.conn_f,conn_t=branch.conn_t).block
             y=transformer_y(branch,grid.fBase)
         ex.set_emt_model(device=branch,model=block,var_factory=grid.var_factory)
-    return grid,vsc,branch,y
+    return grid,vsc,branch,y,fit
 
 
 def power_flow(grid):
@@ -185,7 +184,7 @@ def second_pf(grid,branch,y,original):
 
 
 def run(kind,corrected,h,duration,out,xfmr_rating=None):
-    grid,vsc,branch,ybranch=build_case(kind,h,xfmr_rating)
+    grid,vsc,branch,ybranch,fit=build_case(kind,h,xfmr_rating)
     pf=power_flow(grid)
     original=pf
     ends=[grid.buses.index(branch.bus_from),grid.buses.index(branch.bus_to)]
@@ -197,7 +196,8 @@ def run(kind,corrected,h,duration,out,xfmr_rating=None):
     options=ex.EmtOptions(time_step=h,simulation_time=duration,tolerance=1e-8,
         solver_type=ex.EmtSolverTypes.Symbolic,initialization_method=ex.EmtInitializationMethod.Explicit,
         integration_method=ex.DynamicIntegrationMethod.DaeTrapezoidal,verbose=0)
-    problem=ex.EmtProblemDae(grid=grid,options=options,pf_results=pf,pf_results_3ph=None)
+    problem=ex.EmtProblemDae(grid=grid,options=options,pf_results=pf,pf_results_3ph=None,
+        jmarti_models=None if fit is None else {branch.idtag: fit})
     solver=ex.JitSymbolicSolver(problem=problem,t0=0,t_end=duration,h=h,
         method=options.integration_method,pred_method=ex.DynamicIntegrationMethod.OdeEuler,dense_threshold=0,verbose=False)
     t,values,derivatives,*_=solver.simulate(boundary_updater=problem)
@@ -214,7 +214,7 @@ def run(kind,corrected,h,duration,out,xfmr_rating=None):
         'maximum_voltage_correction_pu':float(np.max(abs(pf.voltage-original.voltage))),
         'max_frequency_deviation_pu':float(np.max(abs(traces['omega']-1))),
         'phase_current_first_to_second_cycle_error_pu':float(np.max(abs(traces['i_A'][n:2*n]-traces['i_A'][:n])))}
-    if kind == 'jmarti':report['model_audit'] = audit_jmarti(grid,branch,ybranch)
+    if kind == 'jmarti':report['model_audit'] = audit_jmarti(grid,branch,ybranch,fit)
     for key in ('Pe','Qe'):
         report[key+'_maximum_departure_from_initial']=float(np.max(abs(traces[key]-traces[key][0])))
         report[key+'_initial']=float(traces[key][0])

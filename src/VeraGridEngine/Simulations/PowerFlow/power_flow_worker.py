@@ -133,13 +133,13 @@ def __solve_island_complete_support(nc: NumericalCircuit,
                                            It=np.zeros(nc.nbr, dtype=complex),
                                            loading=np.zeros(nc.nbr, dtype=complex),
                                            losses=np.zeros(nc.nbr, dtype=complex),
-                                           Pfp_vsc=np.zeros(nc.nvsc, dtype=float),
-                                           Pfn_vsc=np.zeros(nc.nvsc, dtype=float),
-                                           St_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                           If_vsc=np.zeros(nc.nvsc, dtype=float),
-                                           It_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                           losses_vsc=np.zeros(nc.nvsc, dtype=float),
-                                           loading_vsc=np.zeros(nc.nvsc, dtype=float),
+                                           Pfp_vsc=np.zeros(nc.nconv, dtype=float),
+                                           Pfn_vsc=np.zeros(nc.nconv, dtype=float),
+                                           St_vsc=np.zeros(nc.nconv, dtype=complex),
+                                           If_vsc=np.zeros(nc.nconv, dtype=float),
+                                           It_vsc=np.zeros(nc.nconv, dtype=complex),
+                                           losses_vsc=np.zeros(nc.nconv, dtype=float),
+                                           loading_vsc=np.zeros(nc.nconv, dtype=float),
                                            Sf_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                            St_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                            losses_hvdc=np.zeros(nc.nhvdc, dtype=complex),
@@ -173,13 +173,13 @@ def __solve_island_complete_support(nc: NumericalCircuit,
                                                  It=np.zeros(nc.nbr, dtype=complex),
                                                  loading=np.zeros(nc.nbr, dtype=complex),
                                                  losses=np.zeros(nc.nbr, dtype=complex),
-                                                 Pfp_vsc=np.zeros(nc.nvsc, dtype=float),
-                                                 Pfn_vsc=np.zeros(nc.nvsc, dtype=float),
-                                                 St_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                                 If_vsc=np.zeros(nc.nvsc, dtype=float),
-                                                 It_vsc=np.zeros(nc.nvsc, dtype=complex),
-                                                 losses_vsc=np.zeros(nc.nvsc, dtype=float),
-                                                 loading_vsc=np.zeros(nc.nvsc, dtype=float),
+                                                 Pfp_vsc=np.zeros(nc.nconv, dtype=float),
+                                                 Pfn_vsc=np.zeros(nc.nconv, dtype=float),
+                                                 St_vsc=np.zeros(nc.nconv, dtype=complex),
+                                                 If_vsc=np.zeros(nc.nconv, dtype=float),
+                                                 It_vsc=np.zeros(nc.nconv, dtype=complex),
+                                                 losses_vsc=np.zeros(nc.nconv, dtype=float),
+                                                 loading_vsc=np.zeros(nc.nconv, dtype=float),
                                                  Sf_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                                  St_hvdc=np.zeros(nc.nhvdc, dtype=complex),
                                                  losses_hvdc=np.zeros(nc.nhvdc, dtype=complex),
@@ -411,13 +411,13 @@ def __solve_island_limited_support(island: NumericalCircuit,
                                            It=np.zeros(island.nbr, dtype=complex),
                                            loading=np.zeros(island.nbr, dtype=complex),
                                            losses=np.zeros(island.nbr, dtype=complex),
-                                           Pfp_vsc=np.zeros(island.nvsc, dtype=float),
-                                           Pfn_vsc=np.zeros(island.nvsc, dtype=float),
-                                           St_vsc=np.zeros(island.nvsc, dtype=complex),
-                                           If_vsc=np.zeros(island.nvsc, dtype=float),
-                                           It_vsc=np.zeros(island.nvsc, dtype=complex),
-                                           losses_vsc=np.zeros(island.nvsc, dtype=float),
-                                           loading_vsc=np.zeros(island.nvsc, dtype=float),
+                                           Pfp_vsc=np.zeros(island.nconv, dtype=float),
+                                           Pfn_vsc=np.zeros(island.nconv, dtype=float),
+                                           St_vsc=np.zeros(island.nconv, dtype=complex),
+                                           If_vsc=np.zeros(island.nconv, dtype=float),
+                                           It_vsc=np.zeros(island.nconv, dtype=complex),
+                                           losses_vsc=np.zeros(island.nconv, dtype=float),
+                                           loading_vsc=np.zeros(island.nconv, dtype=float),
                                            Sf_hvdc=np.zeros(island.nhvdc, dtype=complex),
                                            St_hvdc=np.zeros(island.nhvdc, dtype=complex),
                                            losses_hvdc=np.zeros(island.nhvdc, dtype=complex),
@@ -453,13 +453,13 @@ def __solve_island_limited_support(island: NumericalCircuit,
                                                  It=np.zeros(island.nbr, dtype=complex),
                                                  loading=np.zeros(island.nbr, dtype=complex),
                                                  losses=np.zeros(island.nbr, dtype=complex),
-                                                 Pfp_vsc=np.zeros(island.nvsc, dtype=float),
-                                                 Pfn_vsc=np.zeros(island.nvsc, dtype=float),
-                                                 St_vsc=np.zeros(island.nvsc, dtype=complex),
-                                                 If_vsc=np.zeros(island.nvsc, dtype=float),
-                                                 It_vsc=np.zeros(island.nvsc, dtype=complex),
-                                                 losses_vsc=np.zeros(island.nvsc, dtype=float),
-                                                 loading_vsc=np.zeros(island.nvsc, dtype=float),
+                                                 Pfp_vsc=np.zeros(island.nconv, dtype=float),
+                                                 Pfn_vsc=np.zeros(island.nconv, dtype=float),
+                                                 St_vsc=np.zeros(island.nconv, dtype=complex),
+                                                 If_vsc=np.zeros(island.nconv, dtype=float),
+                                                 It_vsc=np.zeros(island.nconv, dtype=complex),
+                                                 losses_vsc=np.zeros(island.nconv, dtype=float),
+                                                 loading_vsc=np.zeros(island.nconv, dtype=float),
                                                  Sf_hvdc=np.zeros(island.nhvdc, dtype=complex),
                                                  St_hvdc=np.zeros(island.nhvdc, dtype=complex),
                                                  losses_hvdc=np.zeros(island.nhvdc, dtype=complex),
@@ -813,14 +813,15 @@ def __multi_island_pf_nc_complete_support(nc: NumericalCircuit,
         n=nc.nbus,
         m=nc.nbr,
         n_hvdc=nc.nhvdc,
-        n_vsc=nc.nvsc,
+        n_vsc=nc.nconv,
         n_gen=nc.ngen,
         n_batt=nc.nbatt,
         n_sh=nc.nshunt,
         bus_names=nc.bus_data.names,
         branch_names=nc.passive_branch_data.names,
         hvdc_names=nc.hvdc_data.names,
-        vsc_names=nc.vsc_data.names,
+        vsc_names=nc.converter_data.names,
+        converter_is_lcc=(nc.converter_data.lcc_mode != 0).astype(int),
         gen_names=nc.generator_data.names,
         batt_names=nc.battery_data.names,
         sh_names=nc.shunt_data.names,
@@ -837,7 +838,7 @@ def __multi_island_pf_nc_complete_support(nc: NumericalCircuit,
         indices = island.get_simulation_indices()
         Sbus_base = island.get_power_injections_pu()
 
-        if (island.nbus == 1 and island.nbr == 0 and island.nhvdc == 0 and island.nvsc == 0
+        if (island.nbus == 1 and island.nbr == 0 and island.nhvdc == 0 and island.nconv == 0
                 and len(indices.vd) == 1):
             # An isolated reference bus has no network equations to solve.
             results.voltage[island.bus_data.original_idx] = island.bus_data.Vbus
@@ -864,7 +865,7 @@ def __multi_island_pf_nc_complete_support(nc: NumericalCircuit,
                 b_idx=island.bus_data.original_idx,
                 br_idx=island.passive_branch_data.original_idx,
                 hvdc_idx=island.hvdc_data.original_idx,
-                vsc_idx=island.vsc_data.original_idx,
+                vsc_idx=island.converter_data.original_idx,
                 bus_types=island.bus_data.bus_types,
             )
             results.convergence_reports.append(report)
@@ -905,14 +906,15 @@ def __multi_island_pf_nc_limited_support(nc: NumericalCircuit,
         n=nc.nbus,
         m=nc.nbr,
         n_hvdc=nc.nhvdc,
-        n_vsc=nc.nvsc,
+        n_vsc=nc.nconv,
         n_gen=nc.ngen,
         n_batt=nc.nbatt,
         n_sh=nc.nshunt,
         bus_names=nc.bus_data.names,
         branch_names=nc.passive_branch_data.names,
         hvdc_names=nc.hvdc_data.names,
-        vsc_names=nc.vsc_data.names,
+        vsc_names=nc.converter_data.names,
+        converter_is_lcc=(nc.converter_data.lcc_mode != 0).astype(int),
         gen_names=nc.generator_data.names,
         batt_names=nc.battery_data.names,
         sh_names=nc.shunt_data.names,
@@ -936,7 +938,7 @@ def __multi_island_pf_nc_limited_support(nc: NumericalCircuit,
         Sbus_base = island.get_power_injections_pu()
         indices = island.get_simulation_indices(Sbus=Sbus_base)
 
-        if (island.nbus == 1 and island.nbr == 0 and island.nhvdc == 0 and island.nvsc == 0
+        if (island.nbus == 1 and island.nbr == 0 and island.nhvdc == 0 and island.nconv == 0
                 and len(indices.vd) == 1):
             # An isolated reference bus has no network equations to solve.
             results.voltage[island.bus_data.original_idx] = island.bus_data.Vbus
@@ -964,7 +966,7 @@ def __multi_island_pf_nc_limited_support(nc: NumericalCircuit,
                 b_idx=island.bus_data.original_idx,
                 br_idx=island.passive_branch_data.original_idx,
                 hvdc_idx=island.hvdc_data.original_idx,
-                vsc_idx=island.vsc_data.original_idx,
+                vsc_idx=island.converter_data.original_idx,
                 bus_types=island.bus_data.bus_types,
             )
             results.convergence_reports.append(report)
@@ -999,6 +1001,14 @@ def multi_island_pf_nc(nc: NumericalCircuit,
     """
     if logger is None:
         logger = Logger()
+
+    has_lcc: bool = bool(np.any(nc.converter_data.active & (nc.converter_data.lcc_mode != 0)))
+    if has_lcc and options.solver_type not in (SolverType.NR, SolverType.Linear):
+        raise ValueError("LCC stations currently require the Newton-Raphson or Linear power flow")
+    elif has_lcc and options.initialize_angles and options.solver_type != SolverType.Linear:
+        raise ValueError("Linear angle initialization does not support LCC stations")
+    else:
+        pass
 
     if options.initialize_angles and options.solver_type not in [SolverType.Linear,
                                                                  SolverType.LACPF,
@@ -1042,7 +1052,17 @@ def multi_island_pf_nc(nc: NumericalCircuit,
     )
     sharing_sources, _, _ = build_remote_voltage_sharing(nc)
     has_remote_sharing: bool = len(sharing_sources) > 0
-    if has_static_droop or has_remote_sharing or requires_asynchronous_residual or (nc.active_branch_data.any_pf_control and options.solver_type != SolverType.HELM):
+    has_upfc: bool = bool(
+        np.any(
+            (nc.active_branch_data.is_upfc
+             | nc.active_branch_data.is_tcsc
+             | nc.active_branch_data.is_sssc
+             | nc.active_branch_data.is_ipfc)
+            & (nc.passive_branch_data.active != 0)
+        )
+        or np.any(nc.shunt_data.active & (nc.shunt_data.is_statcom | nc.shunt_data.is_svc | nc.shunt_data.is_synchronous_compensator))
+    )
+    if has_lcc or has_static_droop or has_remote_sharing or requires_asynchronous_residual or (nc.active_branch_data.any_pf_control and options.solver_type != SolverType.HELM):
 
         results = __multi_island_pf_nc_complete_support(
             nc=nc,
@@ -1052,7 +1072,7 @@ def multi_island_pf_nc(nc: NumericalCircuit,
             Sbus_input=Sbus_input,
         )
 
-        if not results.converged and not has_static_droop and not has_remote_sharing:
+        if not results.converged and not has_lcc and not has_static_droop and not has_remote_sharing and not has_upfc:
             logger.add_warning(
                 msg="Control-aware power flow did not converge; falling back to the "
                     "limited-support solver, which does NOT enforce branch/VSC/HVDC "
@@ -1447,7 +1467,7 @@ def multi_island_pf(multi_circuit: MultiCircuit,
             control_remote_voltage=options.control_remote_voltage,
             logger=logger,
             fill_three_phase=False,
-            consider_grounded_buses=len(multi_circuit.vsc_devices) > 0
+            consider_grounded_buses=len(multi_circuit.vsc_devices) + len(multi_circuit.lcc_devices) > 0,
         )
         nc.use_declared_reference = use_snapshot_policy
     elif use_snapshot_policy:

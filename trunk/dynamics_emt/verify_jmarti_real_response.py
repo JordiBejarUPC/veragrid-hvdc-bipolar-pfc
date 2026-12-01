@@ -1,8 +1,8 @@
 """Check the fitted JMarti real-output equivalent through 100 history updates."""
 import experiment_jmarti_transformer_initialization as e
 import numpy as np
-grid,vsc,line,y=e.build_case('jmarti',5e-6)
-rt=e.JMartiHistoryRuntime(line,line.emt_model,5e-6)
+grid,vsc,line,y,fit=e.build_case('jmarti',5e-6)
+rt=e.JMartiHistoryRuntime(line,line.emt_model,5e-6,model=fit)
 rt.idx_vf=list(range(3));rt.idx_vt=list(range(3,6));rt.idx_p_hf=list(range(3));rt.idx_p_ht=list(range(3,6))
 p=np.exp(-2j*np.pi*np.arange(3)/3)
 v=np.array([1, .97-.03j]);i=y@v

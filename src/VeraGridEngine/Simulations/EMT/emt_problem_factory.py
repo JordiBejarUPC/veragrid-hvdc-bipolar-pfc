@@ -3,12 +3,15 @@
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 # SPDX-License-Identifier: MPL-2.0
 
+from collections.abc import Mapping
+
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_dae import EmtProblemDae
 from VeraGridEngine.Simulations.EMT.problems.emt_problem_multilinear import EmtProblemMultilinear
 from VeraGridEngine.Devices import MultiCircuit
 from VeraGridEngine.basic_structures import Logger
 
 from VeraGridEngine.Simulations.EMT.emt_options import EmtOptions
+from VeraGridEngine.Simulations.EMT.JMARTI_Sim.jmarti_model_data import JMartiFitBundle, JMartiRuntimeData
 from VeraGridEngine.enumerations import EmtProblemTypes
 from VeraGridEngine.Simulations.PowerFlow3ph.power_flow_results_3ph import PowerFlowResults3Ph
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import PowerFlowResults
@@ -29,7 +32,8 @@ def build_emt_problem(grid: MultiCircuit,
                       progress_signal: DummySignal | None = None,
                       logger: Logger | None = None,
                       t_idx: int | None = None,
-                      scn_idx: int = 0) -> EmtProblemDae:
+                      scn_idx: int = 0,
+                      jmarti_models: Mapping[str, JMartiFitBundle | JMartiRuntimeData] | None = None) -> EmtProblemDae:
     """
     Build the EMT problem implementation selected in the simulation options.
 
@@ -41,6 +45,7 @@ def build_emt_problem(grid: MultiCircuit,
     :param logger: Optional logger owned by the simulation driver.
     :param t_idx: Profile row matching the power-flow result, or None for the snapshot.
     :param scn_idx: Scenario column matching the power-flow result.
+    :param jmarti_models: Prepared JMARTI inputs indexed by branch idtag.
     :return: Configured EMT problem ready to be passed to a solver.
     """
     if options.problem_type in EMT_PROBLEM_CLASS_MAP:
@@ -57,4 +62,5 @@ def build_emt_problem(grid: MultiCircuit,
         logger=logger,
         t_idx=t_idx,
         scn_idx=scn_idx,
+        jmarti_models=jmarti_models,
     )

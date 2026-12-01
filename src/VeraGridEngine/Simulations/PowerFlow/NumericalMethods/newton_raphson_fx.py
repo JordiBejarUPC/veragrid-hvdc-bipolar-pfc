@@ -6,7 +6,7 @@ import time
 import numpy as np
 from VeraGridEngine.Simulations.PowerFlow.power_flow_results import NumericPowerFlowResults
 from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_formulation_template import PfFormulationTemplate
-from VeraGridEngine.Utils.Sparse.csc2 import CSC, spsolve_csc
+from VeraGridEngine.Utils.Sparse.csc2 import CscTuple, spsolve_csc
 from VeraGridEngine.basic_structures import Logger
 
 
@@ -82,19 +82,19 @@ def newton_raphson_fx(problem: PfFormulationTemplate,
                 print(f'Iter: {iteration}')
                 print('-' * 200)
 
-            J: CSC = problem.Jacobian()
+            J: CscTuple = problem.Jacobian()
 
-            if J.shape[0] != J.shape[1]:
+            if J[0] != J[1]:
                 logger.add_error("Jacobian not square, check the controls!", "Newton-Raphson",
-                                 value=J.shape[0], expected_value=J.shape[1])
+                                 value=J[0], expected_value=J[1])
                 return problem.get_solution(elapsed=time.time() - start, iterations=iteration)
 
-            if J.shape[0] != len(f):
+            if J[0] != len(f):
                 logger.add_error("Jacobian and residuals have different sizes!", "Newton-Raphson",
-                                 value=len(f), expected_value=J.shape[0])
+                                 value=len(f), expected_value=J[0])
                 return problem.get_solution(elapsed=time.time() - start, iterations=iteration)
 
-            if not np.all(np.isfinite(f)) or not np.all(np.isfinite(J.data)):
+            if not np.all(np.isfinite(f)) or not np.all(np.isfinite(J[4])):
                 logger.add_error(f"Newton-Raphson's linear system is not finite @iter {iteration}:")
                 return problem.get_solution(elapsed=time.time() - start, iterations=iteration)
             else:

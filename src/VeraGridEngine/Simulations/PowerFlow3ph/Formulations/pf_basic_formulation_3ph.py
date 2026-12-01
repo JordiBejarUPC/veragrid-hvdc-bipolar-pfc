@@ -25,7 +25,7 @@ from VeraGridEngine.Simulations.PowerFlow.NumericalMethods.common_functions impo
                                                                                     fortescue_012_to_abc)
 from VeraGridEngine.Topology.simulation_indices import compile_types
 from VeraGridEngine.basic_structures import Vec, IntVec, CxVec, CxMat, BoolVec, Logger
-from VeraGridEngine.Utils.Sparse.csc2 import CSC, scipy_to_mat
+from VeraGridEngine.Utils.Sparse.csc2 import CscTuple, csc_empty, csc_resize, scipy_to_mat
 from VeraGridEngine.enumerations import BusMode, WindingType, GeneratorType, GeneratorControlMode, ShuntConnectionType
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.positive_sequence_control import PositiveSequenceControl
 from VeraGridEngine.Simulations.PowerFlow3ph.Formulations.common_mode_control import CommonModeControl
@@ -240,7 +240,7 @@ def pack_J_Ibus_csc(
         Ifloating: CxVec,
         source_dVa: np.ndarray,
         source_dVm: np.ndarray,
-        scale: float) -> CSC:
+        scale: float) -> CscTuple:
     """Pack the complex current derivatives into the real solver Jacobian.
 
     Columns follow ``[angle(idx_dtheta), magnitude(idx_dVm)]``. Rows follow
@@ -297,8 +297,7 @@ def pack_J_Ibus_csc(
 
     nj = len(idx_dtheta) + len(idx_dVm)
     nnz_estimate = 5 * len(dI_dVm_x)
-    # Numba jitclass constructors do not accept keyword arguments.
-    J = CSC(
+    _, _, J_indices, J_indptr, J_data = csc_empty(
         nj,
         nj,
         nnz_estimate,
@@ -310,7 +309,7 @@ def pack_J_Ibus_csc(
     # nonzeros in J
     nnz = 0
     p = 0
-    J.indptr[p] = nnz
+    J_indptr[p] = nnz
 
     # J1 and J3 -----------------------------------------------------------------------------------------
     for j in idx_dtheta:  # columns
@@ -322,8 +321,8 @@ def pack_J_Ibus_csc(
 
             # The lookup marks unselected rows with -1; an empty selection has no element to compare.
             if ii > -1 and idx_dtheta[ii] == i:
-                J.data[nnz] = dI_dVa_x[k].real
-                J.indices[nnz] = ii
+                J_data[nnz] = dI_dVa_x[k].real
+                J_indices[nnz] = ii
                 nnz += 1
 
         # J3
@@ -333,12 +332,12 @@ def pack_J_Ibus_csc(
 
             # The lookup marks unselected rows with -1; an empty selection has no element to compare.
             if ii > -1 and idx_dQ[ii] == i:
-                J.data[nnz] = dI_dVa_x[k].imag
-                J.indices[nnz] = ii + n_no_slack
+                J_data[nnz] = dI_dVa_x[k].imag
+                J_indices[nnz] = ii + n_no_slack
                 nnz += 1
 
         p += 1
-        J.indptr[p] = nnz
+        J_indptr[p] = nnz
 
     # J2 and J4 -----------------------------------------------------------------------------------------
     for j in idx_dVm:  # columns
@@ -350,8 +349,8 @@ def pack_J_Ibus_csc(
 
             # The lookup marks unselected rows with -1; an empty selection has no element to compare.
             if ii > -1 and idx_dtheta[ii] == i:
-                J.data[nnz] = dI_dVm_x[k].real
-                J.indices[nnz] = ii
+                J_data[nnz] = dI_dVm_x[k].real
+                J_indices[nnz] = ii
                 nnz += 1
 
         # J4
@@ -361,19 +360,18 @@ def pack_J_Ibus_csc(
 
             # The lookup marks unselected rows with -1; an empty selection has no element to compare.
             if ii > -1 and idx_dQ[ii] == i:
-                J.data[nnz] = dI_dVm_x[k].imag
-                J.indices[nnz] = ii + n_no_slack
+                J_data[nnz] = dI_dVm_x[k].imag
+                J_indices[nnz] = ii + n_no_slack
                 nnz += 1
 
         p += 1
-        J.indptr[p] = nnz
+        J_indptr[p] = nnz
 
-    J.indptr[p] = nnz
-    J.resize(nnz)
-    return J
+    J_indptr[p] = nnz
+    return csc_resize((nj, nj, J_indices, J_indptr, J_data), nnz)
 
 
-def calc_autodiff_jacobian(func: Callable[[Vec], Vec], x: Vec, h: float = 1e-6) -> CSC:
+def calc_autodiff_jacobian(func: Callable[[Vec], Vec], x: Vec, h: float = 1e-6) -> CscTuple:
     """
     Compute the Jacobian matrix of `func` at `x` using finite differences.
     df/dx = (f(x+h) - f(x)) / h
@@ -2149,7 +2147,7 @@ def passive_neutral_reduction(nc: NumericalCircuit, ybus: csc_matrix,
     for data in (nc.generator_data, nc.battery_data, nc.shunt_data):
         remote: IntVec = data.controllable_bus_idx[data.active.astype(bool)]
         protected[remote[remote >= 0]] = True
-    for data in (nc.hvdc_data, nc.vsc_data):
+    for data in (nc.hvdc_data, nc.converter_data):
         active: BoolVec = data.active.astype(bool)
         protected[data.F[active]] = True
         protected[data.T[active]] = True
@@ -2386,7 +2384,7 @@ def append_positive_sequence_control_jacobian(
         phases: np.ndarray,
         rotation: CxVec,
         limited: BoolVec,
-        source_dq: np.ndarray) -> CSC:
+        source_dq: np.ndarray) -> CscTuple:
     """Append controlled-Q columns and U1 or limited-Q rows to a CSC Jacobian.
 
     :param Jx: Voltage-block CSC data.
@@ -2469,57 +2467,57 @@ def append_positive_sequence_control_jacobian(
         else:
             pass
 
-    # Numba jitclass constructors do not accept keyword arguments.
-    result: CSC = CSC(
-        n_voltage + n_controls,
-        n_voltage + n_controls,
+    res_dim: int = n_voltage + n_controls
+    _, _, res_indices, res_indptr, res_data = csc_empty(
+        res_dim,
+        res_dim,
         nnz,
         False)
     position: int = 0
     for column in range(n_voltage):
-        result.indptr[column] = position
+        res_indptr[column] = position
         for k in range(Jp[column], Jp[column + 1]):
-            result.indices[position] = Ji[k]
-            result.data[position] = Jx[k]
+            res_indices[position] = Ji[k]
+            res_data[position] = Jx[k]
             position += 1
         for control in range(n_controls):
             change: float = control_rows[control, column]
             if change != 0.0:
-                result.indices[position] = n_voltage + control
-                result.data[position] = change
+                res_indices[position] = n_voltage + control
+                res_data[position] = change
                 position += 1
             else:
                 pass
-        result.indptr[column + 1] = position
+        res_indptr[column + 1] = position
 
     for control in range(n_controls):
         column = n_voltage + control
-        result.indptr[column] = position
+        res_indptr[column] = position
         for row in range(n_voltage):
             change = q_columns[row, control]
             if change != 0.0:
-                result.indices[position] = row
-                result.data[position] = change
+                res_indices[position] = row
+                res_data[position] = change
                 position += 1
             else:
                 pass
         if limited[control]:
-            result.indices[position] = n_voltage + control
-            result.data[position] = 1.0
+            res_indices[position] = n_voltage + control
+            res_data[position] = 1.0
             position += 1
         else:
             pass
-        result.indptr[column + 1] = position
+        res_indptr[column + 1] = position
 
-    return result
+    return res_dim, res_dim, res_indices, res_indptr, res_data
 
 
-@nb.njit
+@nb.njit(cache=True)
 def apply_common_mode_jacobian(
         Jx: Vec, Jp: IntVec, Ji: IntVec, nrows: int, ncols: int,
         voltage: CxVec, idx_dVa: IntVec, idx_dVm: IntVec,
         constraints_x: CxVec, constraints_p: IntVec, constraints_i: IntVec,
-        real_rows: IntVec, imag_rows: IntVec) -> CSC:
+        real_rows: IntVec, imag_rows: IntVec) -> CscTuple:
     """Replace constrained KCL rows with exact linear complex-voltage derivatives.
 
     The cached constraint matrix contains mean U0, complex U1 and scaled
@@ -2546,18 +2544,18 @@ def apply_common_mode_jacobian(
     replaced[imag_rows] = True
     # Each stored complex voltage coefficient contributes at most four real
     # entries: real/imaginary parts in its angle and magnitude columns.
-    result: CSC = CSC(nrows, ncols, len(Jx) + 4 * len(constraints_x), False)
+    _, _, res_indices, res_indptr, res_data = csc_empty(nrows, ncols, len(Jx) + 4 * len(constraints_x), False)
     position: int = 0
     n_angle: int = len(idx_dVa)
     n_voltage: int = n_angle + len(idx_dVm)
     for column in range(ncols):
-        result.indptr[column] = position
+        res_indptr[column] = position
         column_start: int = position
         for k in range(Jp[column], Jp[column + 1]):
             row: int = Ji[k]
             if not replaced[row]:
-                result.indices[position] = row
-                result.data[position] = Jx[k]
+                res_indices[position] = row
+                res_data[position] = Jx[k]
                 position += 1
             else:
                 pass
@@ -2569,14 +2567,14 @@ def apply_common_mode_jacobian(
                 constraint: int = constraints_i[k]
                 change: complex = constraints_x[k] * direction
                 if change.real != 0.0:
-                    result.indices[position] = real_rows[constraint]
-                    result.data[position] = change.real
+                    res_indices[position] = real_rows[constraint]
+                    res_data[position] = change.real
                     position += 1
                 else:
                     pass
                 if change.imag != 0.0:
-                    result.indices[position] = imag_rows[constraint]
-                    result.data[position] = change.imag
+                    res_indices[position] = imag_rows[constraint]
+                    res_data[position] = change.imag
                     position += 1
                 else:
                     pass
@@ -2585,16 +2583,15 @@ def apply_common_mode_jacobian(
         # Replacement rows may precede copied KCL rows. Keep canonical CSC
         # ordering so solver conversion need not sort a second matrix.
         if position - column_start > 1:
-            order: IntVec = np.argsort(result.indices[column_start:position])
-            column_indices: IntVec = result.indices[column_start:position].copy()
-            column_values: Vec = result.data[column_start:position].copy()
-            result.indices[column_start:position] = column_indices[order]
-            result.data[column_start:position] = column_values[order]
+            order: IntVec = np.argsort(res_indices[column_start:position])
+            column_indices: IntVec = res_indices[column_start:position].copy()
+            column_values: Vec = res_data[column_start:position].copy()
+            res_indices[column_start:position] = column_indices[order]
+            res_data[column_start:position] = column_values[order]
         else:
             pass
-        result.indptr[column + 1] = position
-    result.resize(position)
-    return result
+        res_indptr[column + 1] = position
+    return csc_resize((nrows, ncols, res_indices, res_indptr, res_data), position)
 
 
 def create_J_Ibus_csc(
@@ -2642,7 +2639,7 @@ def create_J_Ibus_csc(
         generator_rr: Vec,
         generator_xr: Vec,
         generator_snom: Vec,
-        system_base: float) -> CSC:
+        system_base: float) -> CscTuple:
     """Assemble the complete analytic Jacobian from evaluated currents.
 
     The current arrays must be the same ones used by ``fx``. This function
@@ -2730,7 +2727,7 @@ def create_J_Ibus_csc(
     source_dVa += asynchronous_dVa
     source_dVm += asynchronous_dVm
 
-    Jvoltage: CSC = pack_J_Ibus_csc(
+    Jvoltage: CscTuple = pack_J_Ibus_csc(
         Yx=Yx,
         Yp=Yp,
         Yi=Yi,
@@ -2757,10 +2754,10 @@ def create_J_Ibus_csc(
     )
 
     if len(control_limited) > 0:
-        Jcomplete: CSC = append_positive_sequence_control_jacobian(
-            Jx=Jvoltage.data,
-            Jp=Jvoltage.indptr,
-            Ji=Jvoltage.indices,
+        Jcomplete: CscTuple = append_positive_sequence_control_jacobian(
+            Jx=Jvoltage[4],
+            Jp=Jvoltage[3],
+            Ji=Jvoltage[2],
             voltage=V,
             idx_dVa=idx_dtheta,
             idx_dVm=idx_dVm,
@@ -3338,7 +3335,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         self.common_mode.apply(self.V, self._f)
         return self._f
 
-    def Jacobian(self, autodiff: bool = False) -> CSC:
+    def Jacobian(self, autodiff: bool = False) -> CscTuple:
         """Build the Jacobian of ``fx`` in the current solver coordinates.
 
         Evaluate injections exactly as ``fx`` does, collect analytical source
@@ -3387,7 +3384,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             q=self.positive_sequence.q,
             bus_lookup=self.bus_lookup)
 
-        jacobian: CSC = create_J_Ibus_csc(
+        jacobian: CscTuple = create_J_Ibus_csc(
             Yx=self.Ybus.data,
             Yp=self.Ybus.indptr,
             Yi=self.Ybus.indices,
@@ -3441,8 +3438,8 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             lookup_p=self.lookup_p, lookup_q=self.lookup_q, lookup_angle=self.lookup_angle)
         if len(self.common_mode.constraint_real_rows) > 0:
             jacobian = apply_common_mode_jacobian(
-                Jx=jacobian.data, Jp=jacobian.indptr, Ji=jacobian.indices,
-                nrows=jacobian.n_rows, ncols=jacobian.n_cols,
+                Jx=jacobian[4], Jp=jacobian[3], Ji=jacobian[2],
+                nrows=jacobian[0], ncols=jacobian[1],
                 voltage=self.V, idx_dVa=self.idx_dVa, idx_dVm=self.idx_dVm,
                 constraints_x=self.common_mode.constraints.data,
                 constraints_p=self.common_mode.constraints.indptr,
@@ -3461,7 +3458,7 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
         for magnitude in range(len(self.idx_dVm)):
             if self.Vm[self.idx_dVm[magnitude]] < 0.0:
                 column: int = n_angle + magnitude
-                jacobian.data[jacobian.indptr[column]:jacobian.indptr[column + 1]] *= -1.0
+                jacobian[4][jacobian[3][column]:jacobian[3][column + 1]] *= -1.0
             else:
                 pass
         return jacobian
@@ -3547,13 +3544,13 @@ class PfBasicFormulation3Ph(PfFormulationTemplate):
             It=It,
             loading=loading,
             losses=losses,
-            Pfp_vsc=np.zeros(self.nc.nvsc, dtype=float),
-            Pfn_vsc=np.zeros(self.nc.nvsc, dtype=float),
-            St_vsc=np.zeros(3 * self.nc.nvsc, dtype=complex),
-            If_vsc=np.zeros(self.nc.nvsc, dtype=float),
-            It_vsc=np.zeros(3 * self.nc.nvsc, dtype=complex),
-            losses_vsc=np.zeros(self.nc.nvsc, dtype=float),
-            loading_vsc=np.zeros(self.nc.nvsc, dtype=float),
+            Pfp_vsc=np.zeros(self.nc.nconv, dtype=float),
+            Pfn_vsc=np.zeros(self.nc.nconv, dtype=float),
+            St_vsc=np.zeros(3 * self.nc.nconv, dtype=complex),
+            If_vsc=np.zeros(self.nc.nconv, dtype=float),
+            It_vsc=np.zeros(3 * self.nc.nconv, dtype=complex),
+            losses_vsc=np.zeros(self.nc.nconv, dtype=float),
+            loading_vsc=np.zeros(self.nc.nconv, dtype=float),
             Sf_hvdc=np.zeros(3 * self.nc.nhvdc, dtype=complex),
             St_hvdc=np.zeros(3 * self.nc.nhvdc, dtype=complex),
             losses_hvdc=np.zeros(self.nc.nhvdc, dtype=complex),

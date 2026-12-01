@@ -531,9 +531,9 @@ def test_converter_profiles_match_fresh_compilation() -> None:
     for t_idx in (1, 0, 1):
         update_numerical_circuit_at(nc=numerical, circuit=grid, t_idx=t_idx)
         reference = compile_numerical_circuit_at(circuit=grid, t_idx=t_idx)
-        np.testing.assert_allclose(numerical.vsc_data.control1_val, reference.vsc_data.control1_val)
-        np.testing.assert_allclose(numerical.vsc_data.control1_bus_idx, reference.vsc_data.control1_bus_idx)
-        np.testing.assert_allclose(numerical.vsc_data.rates, reference.vsc_data.rates)
+        np.testing.assert_allclose(numerical.converter_data.control1_val, reference.converter_data.control1_val)
+        np.testing.assert_allclose(numerical.converter_data.control1_bus_idx, reference.converter_data.control1_bus_idx)
+        np.testing.assert_allclose(numerical.converter_data.rates, reference.converter_data.rates)
         np.testing.assert_allclose(numerical.hvdc_data.Pset, reference.hvdc_data.Pset)
         np.testing.assert_array_equal(numerical.hvdc_data.control_mode_int, hvdc_control_mode)
         np.testing.assert_allclose(numerical.bus_data.Vbus, reference.bus_data.Vbus)
@@ -702,8 +702,8 @@ def test_existing_grid_fixtures_match_fresh_compilation(filename: str) -> None:
             (numerical.active_branch_data.tap_module, reference.active_branch_data.tap_module),
             (numerical.active_branch_data.tap_angle, reference.active_branch_data.tap_angle),
             (numerical.hvdc_data.Pset, reference.hvdc_data.Pset),
-            (numerical.vsc_data.control1_val, reference.vsc_data.control1_val),
-            (numerical.vsc_data.control2_val, reference.vsc_data.control2_val),
+            (numerical.converter_data.control1_val, reference.converter_data.control1_val),
+            (numerical.converter_data.control2_val, reference.converter_data.control2_val),
             (numerical.fluid_node_data.inflow, reference.fluid_node_data.inflow),
             (numerical.fluid_path_data.max_flow, reference.fluid_path_data.max_flow),
             (numerical.fluid_turbine_data.efficiency, reference.fluid_turbine_data.efficiency),

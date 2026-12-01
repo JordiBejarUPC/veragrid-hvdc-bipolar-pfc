@@ -320,6 +320,12 @@
     <file>icons/stochastic_scenario.png</file>
     <file>icons/sddp.png</file>
     <file>icons/sddp.svg</file>
+    <file>icons/statcom.png</file>
+    <file>icons/svc.png</file>
+    <file>icons/synchronous_compensator.png</file>
+    <file>icons/tcsc.png</file>
+    <file>icons/sssc.png</file>
+    <file>icons/ipfc.png</file>
   </qresource>
   <qresource prefix="Program icon">
     <file>icons/VeraGrid_icon.png</file>

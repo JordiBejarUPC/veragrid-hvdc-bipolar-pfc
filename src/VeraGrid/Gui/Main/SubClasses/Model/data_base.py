@@ -1397,11 +1397,13 @@ class DataBaseTableMain(DiagramsMain):
                 else:
                     self.show_warning_toast(self.tr("There are no buses to connect this device."))
 
-            elif elm_type == DeviceType.VscDevice:
+            elif elm_type in (DeviceType.VscDevice, DeviceType.LccDevice):
                 buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
                 if len(buses) > 0:
+                    converter_count: int = (len(self.circuit.vsc_devices) if elm_type == DeviceType.VscDevice
+                                            else len(self.circuit.lcc_devices))
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.vsc_devices) + 1}',
+                        name=f'{elm_type.value} {converter_count + 1}',
                         bus_count=3,
                         buses=buses,
                         parent=self,
@@ -1425,14 +1427,16 @@ class DataBaseTableMain(DiagramsMain):
                                     has_valid_dc_negative_bus = False
 
                                 if has_ac_dc_pair and has_valid_dc_negative_bus:
-                                    obj: dev.VSC = dev.VSC(name=dlg.get_name(),
-                                                           bus_from=bus_from,
-                                                           bus_to=bus_to,
-                                                           bus_dc_n=bus_dc_n)
+                                    if elm_type == DeviceType.LccDevice:
+                                        obj: dev.VSC | dev.LCC = dev.LCC(name=dlg.get_name(), bus_from=bus_from,
+                                                               bus_to=bus_to, bus_dc_n=bus_dc_n)
+                                    else:
+                                        obj = dev.VSC(name=dlg.get_name(), bus_from=bus_from,
+                                                      bus_to=bus_to, bus_dc_n=bus_dc_n)
                                     self.circuit.add_element(obj=obj)
                                 else:
                                     self.show_warning_toast(
-                                        self.tr("VSC devices need one AC bus, one DC bus, and an optional DC bus.")
+                                        self.tr("Converters need one AC bus, one DC bus, and an optional DC bus.")
                                     )
                             else:
                                 pass
@@ -1443,11 +1447,11 @@ class DataBaseTableMain(DiagramsMain):
                 else:
                     self.show_warning_toast(self.tr("There are no buses to connect this device."))
 
-            elif elm_type == DeviceType.UpfcDevice:
+            elif elm_type in (DeviceType.UpfcDevice, DeviceType.TcscDevice, DeviceType.SsscDevice, DeviceType.IpfcDevice):
                 buses: List[ALL_DEV_TYPES] = self.circuit.get_buses()
                 if len(buses) > 0:
                     dlg: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
-                        name=f'{elm_type.value} {len(self.circuit.upfc_devices) + 1}',
+                        name=f'{elm_type.value} {self.circuit.get_elements_number_by_type(elm_type) + 1}',
                         bus_count=2,
                         buses=buses,
                         parent=self,
@@ -1455,10 +1459,80 @@ class DataBaseTableMain(DiagramsMain):
                     if exec_dialog_safely(dialog=dlg) == QtWidgets.QDialog.DialogCode.Accepted:
                         selected_buses: List[ALL_DEV_TYPES | None] = dlg.get_buses()
                         if selected_buses[0] is not None and selected_buses[1] is not None:
-                            obj: dev.UPFC = dev.UPFC(name=dlg.get_name(),
-                                                     bus_from=selected_buses[0],
-                                                     bus_to=selected_buses[1])
-                            self.circuit.add_element(obj=obj)
+                            if elm_type == DeviceType.UpfcDevice:
+                                obj_br = dev.UPFC(name=dlg.get_name(), bus_from=selected_buses[0], bus_to=selected_buses[1])
+                            elif elm_type == DeviceType.TcscDevice:
+                                obj_br = dev.TCSC(name=dlg.get_name(), bus_from=selected_buses[0], bus_to=selected_buses[1])
+                            elif elm_type == DeviceType.SsscDevice:
+                                obj_br = dev.SSSC(name=dlg.get_name(), bus_from=selected_buses[0], bus_to=selected_buses[1])
+                            else:
+                                obj_br = dev.IPFC(name=dlg.get_name(), bus_from=selected_buses[0], bus_to=selected_buses[1])
+                            self.circuit.add_element(obj=obj_br)
+                        else:
+                            pass
+                    else:
+                        pass
+                else:
+                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+
+            elif elm_type == DeviceType.StatcomDevice:
+                buses_st: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                if len(buses_st) > 0:
+                    dlg_st: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
+                        name=f'{elm_type.value} {len(self.circuit.statcoms) + 1}',
+                        bus_count=1,
+                        buses=buses_st,
+                        parent=self,
+                    )
+                    if exec_dialog_safely(dialog=dlg_st) == QtWidgets.QDialog.DialogCode.Accepted:
+                        sel_st: List[ALL_DEV_TYPES | None] = dlg_st.get_buses()
+                        if sel_st[0] is not None:
+                            obj_st: dev.STATCOM = dev.STATCOM(name=dlg_st.get_name(), bus=sel_st[0])
+                            self.circuit.add_statcom(bus=sel_st[0], api_obj=obj_st)
+                        else:
+                            pass
+                    else:
+                        pass
+                else:
+                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+
+            elif elm_type == DeviceType.SvcDevice:
+                buses_svc: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                if len(buses_svc) > 0:
+                    dlg_svc: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
+                        name=f'{elm_type.value} {len(self.circuit.svcs) + 1}',
+                        bus_count=1,
+                        buses=buses_svc,
+                        parent=self,
+                    )
+                    if exec_dialog_safely(dialog=dlg_svc) == QtWidgets.QDialog.DialogCode.Accepted:
+                        sel_svc: List[ALL_DEV_TYPES | None] = dlg_svc.get_buses()
+                        if sel_svc[0] is not None:
+                            obj_svc: dev.SVC = dev.SVC(name=dlg_svc.get_name(), bus=sel_svc[0])
+                            self.circuit.add_svc(bus=sel_svc[0], api_obj=obj_svc)
+                        else:
+                            pass
+                    else:
+                        pass
+                else:
+                    self.show_warning_toast(self.tr("There are no buses to connect this device."))
+
+            elif elm_type == DeviceType.SynchronousCompensatorDevice:
+                buses_sc: List[ALL_DEV_TYPES] = self.circuit.get_buses()
+                if len(buses_sc) > 0:
+                    dlg_sc: NewConnectedDeviceDialogue = NewConnectedDeviceDialogue(
+                        name=f'{elm_type.value} {len(self.circuit.synchronous_compensators) + 1}',
+                        bus_count=1,
+                        buses=buses_sc,
+                        parent=self,
+                    )
+                    if exec_dialog_safely(dialog=dlg_sc) == QtWidgets.QDialog.DialogCode.Accepted:
+                        sel_sc: List[ALL_DEV_TYPES | None] = dlg_sc.get_buses()
+                        if sel_sc[0] is not None:
+                            obj_sc: dev.SynchronousCompensator = dev.SynchronousCompensator(
+                                name=dlg_sc.get_name(), bus=sel_sc[0]
+                            )
+                            self.circuit.add_synchronous_compensator(bus=sel_sc[0], api_obj=obj_sc)
                         else:
                             pass
                     else:
@@ -2234,6 +2308,7 @@ class DataBaseTableMain(DiagramsMain):
                                              DeviceType.Transformer2WDevice,
                                              DeviceType.HVDCLineDevice,
                                              DeviceType.VscDevice,
+                                             DeviceType.LccDevice,
                                              DeviceType.DCLineDevice]:
                         buses = list()
                         for br in sel_obj:
@@ -2312,6 +2387,7 @@ class DataBaseTableMain(DiagramsMain):
                                                  DeviceType.Transformer2WDevice,
                                                  DeviceType.SwitchDevice,
                                                  DeviceType.VscDevice,
+                                                 DeviceType.LccDevice,
                                                  DeviceType.UpfcDevice]:
                             # Branches
                             buses = list()

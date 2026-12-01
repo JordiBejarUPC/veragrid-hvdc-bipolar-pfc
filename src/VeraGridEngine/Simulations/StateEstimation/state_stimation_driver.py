@@ -330,14 +330,14 @@ class StateEstimationDriver(DriverTemplate):
         self.results = StateEstimationResults(n=n,
                                               m=m,
                                               n_hvdc=nc.nhvdc,
-                                              n_vsc=nc.nvsc,
+                                              n_vsc=nc.nconv,
                                               n_gen=nc.ngen,
                                               n_batt=nc.nbatt,
                                               n_sh=nc.nshunt,
                                               bus_names=nc.bus_data.names,
                                               branch_names=nc.passive_branch_data.names,
                                               hvdc_names=nc.hvdc_data.names,
-                                              vsc_names=nc.vsc_data.names,
+                                              vsc_names=nc.converter_data.names,
                                               gen_names=nc.generator_data.names,
                                               batt_names=nc.battery_data.names,
                                               sh_names=nc.shunt_data.names,
@@ -530,7 +530,7 @@ class StateEstimationDriver(DriverTemplate):
                     b_idx=island.bus_data.original_idx,
                     br_idx=island.passive_branch_data.original_idx,
                     hvdc_idx=island.hvdc_data.original_idx,
-                    vsc_idx=island.vsc_data.original_idx
+                    vsc_idx=island.converter_data.original_idx
                 )
             # export unobservable buses, bus_contrib and/or measurement profiling to json
 

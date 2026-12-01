@@ -7,8 +7,8 @@ from typing import Sequence
 import numpy as np
 import pandas as pd
 from VeraGridEngine.Devices.multi_circuit import MultiCircuit
-from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_advanced_formulation import (
-    PfAdvancedFormulation)
+from VeraGridEngine.Simulations.PowerFlow.Formulations.pf_full_acdc_with_negative_poles import (
+    PfAcDcWithNegativePoles)
 from VeraGridEngine.Simulations.PowerFlow.power_flow_options import PowerFlowOptions
 from VeraGridEngine.Compilers.circuit_to_data import compile_numerical_circuit_at
 from VeraGridEngine.enumerations import EngineType, BusMode, BranchImpedanceMode
@@ -167,10 +167,10 @@ class CompiledArraysModule:
 
         Qmax_bus, Qmin_bus = island.get_reactive_power_limits()
 
-        formulation = PfAdvancedFormulation(V0=island.bus_data.Vbus,
+        formulation = PfAcDcWithNegativePoles(V0=island.bus_data.Vbus,
                                             S0=Sbus,
                                             I0=island.get_current_injections_pu(),
-                                            Y0=island.get_admittance_injections_pu(),
+                                            Y0=-island.get_admittance_injections_pu(),
                                             Qmin=Qmin_bus,
                                             Qmax=Qmax_bus,
                                             nc=island,

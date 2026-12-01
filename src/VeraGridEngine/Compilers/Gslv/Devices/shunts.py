@@ -6,13 +6,17 @@ from __future__ import annotations
 
 from typing import Dict
 
+import numpy as np
+
 from VeraGridEngine.Compilers.Gslv.activation import build_status_dict, pg
 from VeraGridEngine.Compilers.Gslv.common import (
     apply_three_phase_shunt_data,
     fill_profile,
+    fill_profile_with_array,
     get_single_three_phase_snapshot_index,
     set_injection_associations,
 )
+from VeraGridEngine.enumerations import ShuntFilterLayout
 from VeraGridEngine.Devices.Aggregation.facility import Facility
 from VeraGridEngine.Devices.Associations.technology import Technology
 from VeraGridEngine.Devices.Injections.shunt import Shunt
@@ -59,8 +63,13 @@ def convert_shunt(elm: Shunt,
     )
 
     fill_profile(sh.active, elm.active_prof, use_time_series, time_indices, n_time, elm.active, scn_idx=scn_idx)
-    fill_profile(sh.G, elm.G_prof, use_time_series, time_indices, n_time, elm.G, scn_idx=scn_idx)
-    fill_profile(sh.B, elm.B_prof, use_time_series, time_indices, n_time, elm.B, scn_idx=scn_idx)
+    if elm.filter_layout == ShuntFilterLayout.NoLayout:
+        fill_profile(sh.G, elm.G_prof, use_time_series, time_indices, n_time, elm.G, scn_idx=scn_idx)
+        fill_profile(sh.B, elm.B_prof, use_time_series, time_indices, n_time, elm.B, scn_idx=scn_idx)
+    else:
+        # A filter layout fixes G/B at every exported step; its stored profiles are not used.
+        fill_profile_with_array(sh.G, np.full(n_time, elm.G), use_time_series, None, n_time, elm.G)
+        fill_profile_with_array(sh.B, np.full(n_time, elm.B), use_time_series, None, n_time, elm.B)
     fill_profile(sh.cost, elm.Cost_prof, use_time_series, time_indices, n_time, elm.Cost, scn_idx=scn_idx)
 
     if add_three_phase_data:

@@ -4,11 +4,13 @@
 # SPDX-License-Identifier: MPL-2.0
 from __future__ import annotations
 
-from typing import Union, Tuple
+from typing import Any, Union, Tuple
 import numpy as np
 import pandas as pd
 from VeraGridEngine.Devices.Substation.bus import Bus
-from VeraGridEngine.enumerations import BuildStatus, DeviceType, SubObjectType, PrpCat, ParamPowerFlowReferenceType
+from VeraGridEngine.enumerations import (BuildStatus, DeviceType, SubObjectType, PrpCat, ParamPowerFlowReferenceType,
+                                         EmtImpedanceEquivalent)
+from VeraGridEngine.Utils.Symbolic.block import Block
 from VeraGridEngine.Devices.Profiles import ProfileFloat
 from VeraGridEngine.Devices.Parents.injection_parent import InjectionParent
 from VeraGridEngine.Devices.admittance_matrix import AdmittanceMatrix
@@ -42,6 +44,8 @@ class ShuntParent(InjectionParent):
         '_Bc',
         '_Bc_prof',
         '_ysh',
+        '_emt_equivalent',
+        '_emt_equivalent_model',
     )
 
     LOCAL_PROPERTY_DECLARATIONS: Tuple[GCProp, ...] = (
@@ -144,6 +148,15 @@ class ShuntParent(InjectionParent):
             display=False,
             cat=[PrpCat.PF],
         ),
+        GCProp(
+            prop_name='emt_equivalent',
+            units='',
+            tpe=EmtImpedanceEquivalent,
+            definition='EMT model source. Template uses the assigned EMT template. Constant Z parallel/series '
+                       'derive an R-C (B>0), R-L (B<0) or R (B=0) impedance from this shunt per-phase G/B '
+                       'and connection at every EMT run.',
+            cat=[PrpCat.EMT],
+        ),
     )
 
     def __init__(self,
@@ -194,6 +207,10 @@ class ShuntParent(InjectionParent):
         :param build_status: BuildStatus
         :param device_type: DeviceType
         """
+        # The EMT model selection is declared first because the EMT model
+        # accessors of this class read it.
+        self._emt_equivalent: EmtImpedanceEquivalent = EmtImpedanceEquivalent.Template
+        self._emt_equivalent_model: Block | None = None
 
         InjectionParent.__init__(self,
                                  name=name,
@@ -528,6 +545,95 @@ class ShuntParent(InjectionParent):
         """
         return complex(self.get_Gc_at(t, scn_idx), self.get_Bc_at(t, scn_idx))
 
+    @property
+    def emt_equivalent(self) -> EmtImpedanceEquivalent:
+        """
+        Return the EMT model source of this shunt.
+
+        :return: Selected EMT equivalent.
+        """
+        return self._emt_equivalent
+
+    @emt_equivalent.setter
+    def emt_equivalent(self, val: EmtImpedanceEquivalent) -> None:
+        """
+        Select the EMT model source of this shunt.
+
+        A constant-impedance equivalent is rebuilt from the shunt data by every
+        EMT problem. Returning to ``Template`` discards that derived model; the
+        template or user EMT model, which the derived model never replaced,
+        becomes the EMT model again.
+
+        :param val: EMT equivalent selection.
+        :return: None.
+        """
+        if isinstance(val, EmtImpedanceEquivalent):
+            self._emt_equivalent = val
+            if val == EmtImpedanceEquivalent.Template:
+                self._emt_equivalent_model = None
+            else:
+                pass
+        else:
+            raise ValueError(f"EMT equivalent cannot accept {val}")
+
+    @property
+    def emt_model(self) -> Block:
+        """
+        Return the EMT model used by simulations.
+
+        While a constant-impedance equivalent is selected and an EMT problem
+        has derived it, that derived model is returned; otherwise the template
+        or user model.
+
+        :return: EMT symbolic block.
+        """
+        if self._emt_equivalent != EmtImpedanceEquivalent.Template and self._emt_equivalent_model is not None:
+            return self._emt_equivalent_model
+        else:
+            return self._emt_model
+
+    @emt_model.setter
+    def emt_model(self, val: Block) -> None:
+        """
+        Store the template or user EMT model.
+
+        A new model invalidates any derived equivalent, which the next EMT
+        problem rebuilds from the shunt data.
+
+        :param val: EMT symbolic block.
+        :return: None.
+        """
+        if isinstance(val, Block):
+            self._emt_model = val
+            self._emt_equivalent_model = None
+        else:
+            raise ValueError(f"EMT model cannot accept {val}")
+
+    def set_emt_equivalent_model(self, model: Block | None) -> None:
+        """
+        Store the constant-impedance EMT model derived by an EMT problem.
+
+        :param model: Derived EMT block, or ``None`` when the problem keeps the
+            template or user model for this shunt.
+        :return: None.
+        """
+        self._emt_equivalent_model = model
+
+    def get_snapshot_value(self, prop: GCProp) -> Any:
+        """
+        Return the stored value of one registered property.
+
+        The persisted EMT model is always the template or user model: the
+        derived constant-impedance block is rebuilt from the shunt data and
+        must not be saved as a second source of truth.
+
+        :param prop: Registered property.
+        :return: Stored value.
+        """
+        if prop.name == 'emt_model':
+            return self._emt_model
+        else:
+            return InjectionParent.get_snapshot_value(self, prop)
 
     def fill_3_phase_from_sequence(self):
         """
