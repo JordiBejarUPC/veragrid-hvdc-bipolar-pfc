@@ -1,0 +1,151 @@
+branch,canonical_branch_row,from_bus,to_bus,rate_a_mw,angle_min_degrees,angle_max_degrees,component,location,case,first,second,quantity,units,first_value,second_value,absolute_difference
+,,,,,,,gen_129,bus 2696,pglib_opf_case4020_goc__api,veragrid,pypsa,generator_power,MW,1972.8588925912668,949.2717327081946,1023.5871598830722
+,,,,,,,2696,bus 2696,pglib_opf_case4020_goc__api,veragrid,pypsa,bus_generation,MW,4118.858892591266,3095.2717327081946,1023.5871598830718
+,,,,,,,2775,bus 2775,pglib_opf_case4020_goc__api,veragrid,pypsa,bus_generation,MW,2684.0,3600.5,916.5
+,,,,,,,gen_8,bus 46,pglib_opf_case60_c,veragrid,pypsa,generator_power,MW,900.0,10.0,890.0
+,,,,,,,46,bus 46,pglib_opf_case60_c,veragrid,pypsa,bus_generation,MW,900.0,10.0,890.0
+,,,,,,,75,bus 75,pglib_opf_case1803_snem,veragrid,pypsa,bus_generation,MW,0.0,770.4082757234955,770.4082757234955
+,,,,,,,gen_38,bus 75,pglib_opf_case1803_snem,veragrid,pypsa,generator_power,MW,0.0,770.4082757234955,770.4082757234955
+,,,,,,,gen_39,bus 76,pglib_opf_case1803_snem,veragrid,pypsa,generator_power,MW,770.4082757234634,-0.0,770.4082757234634
+,,,,,,,76,bus 76,pglib_opf_case1803_snem,veragrid,pypsa,bus_generation,MW,770.4082757234634,0.0,770.4082757234634
+,,,,,,,gen_80,bus 395,pglib_opf_case500_goc__api,matpower,veragrid,generator_power,MW,785.5099902573596,66.21124645495797,719.2987438024016
+,,,,,,,gen_80,bus 395,pglib_opf_case500_goc__api,matpower,pypsa,generator_power,MW,785.5099902573596,66.21124645512623,719.2987438022334
+,,,,,,,gen_81,bus 395,pglib_opf_case500_goc__api,matpower,veragrid,generator_power,MW,790.7012626146783,1510.0,719.2987373853217
+,,,,,,,gen_81,bus 395,pglib_opf_case500_goc__api,matpower,pypsa,generator_power,MW,790.7012626146783,1510.0,719.2987373853217
+,,,,,,,38,bus 38,pglib_opf_case60_c,veragrid,pypsa,bus_generation,MW,10.0,720.0,710.0
+,,,,,,,gen_0,bus 38,pglib_opf_case60_c,veragrid,pypsa,generator_power,MW,10.0,720.0,710.0
+,,,,,,,gen_8,bus 46,pglib_opf_case60_c,matpower,pypsa,generator_power,MW,709.8469452614403,10.0,699.8469452614403
+,,,,,,,46,bus 46,pglib_opf_case60_c,matpower,pypsa,bus_generation,MW,709.8469452614403,10.0,699.8469452614403
+,,,,,,,gen_22,bus 60,pglib_opf_case60_c,matpower,pypsa,generator_power,MW,2744.481010862187,3400.0,655.5189891378132
+,,,,,,,60,bus 60,pglib_opf_case60_c,matpower,pypsa,bus_generation,MW,2744.481010862187,3400.0,655.5189891378132
+,,,,,,,gen_11,bus 16,pglib_opf_case4020_goc__api,veragrid,pypsa,generator_power,MW,1046.4566810114543,425.5853185664431,620.8713624450113
+,,,,,,,16,bus 16,pglib_opf_case4020_goc__api,veragrid,pypsa,bus_generation,MW,1708.4566810114543,1087.585318566443,620.8713624450113
+,,,,,,,gen_349,bus 2810,pglib_opf_case3012wp_k__api,veragrid,pypsa,generator_power,MW,575.0098992982998,-0.0,575.0098992982998
+,,,,,,,gen_348,bus 2810,pglib_opf_case3012wp_k__api,veragrid,pypsa,generator_power,MW,0.0,575.0098992941809,575.0098992941809
+,,,,,,,47,bus 47,pglib_opf_case60_c,matpower,veragrid,bus_generation,MW,495.1427860835027,10.0,485.1427860835027
+,,,,,,,gen_9,bus 47,pglib_opf_case60_c,matpower,veragrid,generator_power,MW,495.1427860835027,10.0,485.1427860835027
+,,,,,,,gen_0,bus 38,pglib_opf_case60_c,matpower,veragrid,generator_power,MW,468.7940257121349,10.0,458.7940257121349
+,,,,,,,38,bus 38,pglib_opf_case60_c,matpower,veragrid,bus_generation,MW,468.7940257121349,10.0,458.7940257121349
+,,,,,,,48,bus 48,pglib_opf_case4020_goc__api,veragrid,pypsa,bus_generation,MW,159.0,575.5931687961889,416.5931687961889
+,,,,,,,gen_59,bus 48,pglib_opf_case4020_goc__api,veragrid,pypsa,generator_power,MW,42.0,458.5931687961889,416.5931687961889
+,,,,,,,60,bus 60,pglib_opf_case60_c,matpower,veragrid,bus_generation,MW,2744.481010862187,3150.646438839862,406.1654279776758
+,,,,,,,gen_22,bus 60,pglib_opf_case60_c,matpower,veragrid,generator_power,MW,2744.481010862187,3150.646438839862,406.1654279776758
+,,,,,,,gen_5,bus 28,pglib_opf_case2736sp_k__api,matpower,veragrid,generator_power,MW,1436.559789769719,1031.119571860181,405.440217909538
+,,,,,,,gen_5,bus 28,pglib_opf_case2736sp_k__api,matpower,pypsa,generator_power,MW,1436.559789769719,1031.1195726066935,405.4402171630254
+,,,,,,,gen_6,bus 28,pglib_opf_case2736sp_k__api,matpower,veragrid,generator_power,MW,1436.559789777254,1842.0,405.44021022274615
+,,,,,,,gen_6,bus 28,pglib_opf_case2736sp_k__api,matpower,pypsa,generator_power,MW,1436.559789777254,1842.0,405.4402102227459
+,,,,,,,gen_9,bus 47,pglib_opf_case60_c,matpower,pypsa,generator_power,MW,495.1427860835027,95.61191806996078,399.5308680135419
+,,,,,,,47,bus 47,pglib_opf_case60_c,matpower,pypsa,bus_generation,MW,495.1427860835027,95.61191806996078,399.5308680135419
+,,,,,,,3066,bus 3066,pglib_opf_case4837_goc__api,matpower,pypsa,bus_generation,MW,1119.4999999986926,1517.0,397.5000000013074
+,,,,,,,3066,bus 3066,pglib_opf_case4837_goc__api,matpower,veragrid,bus_generation,MW,1119.4999999986926,1517.0,397.5000000013074
+,,,,,,,gen_123,bus 3066,pglib_opf_case4837_goc__api,matpower,pypsa,generator_power,MW,23.50000000028744,421.0,397.4999999997125
+,,,,,,,gen_123,bus 3066,pglib_opf_case4837_goc__api,matpower,veragrid,generator_power,MW,23.50000000028744,421.0,397.4999999997125
+,,,,,,,75,bus 75,pglib_opf_case1803_snem,matpower,pypsa,bus_generation,MW,379.99113796298406,770.4082757234955,390.4171377605115
+,,,,,,,gen_38,bus 75,pglib_opf_case1803_snem,matpower,pypsa,generator_power,MW,379.99113796298406,770.4082757234955,390.4171377605115
+,,,,,,,gen_39,bus 76,pglib_opf_case1803_snem,matpower,pypsa,generator_power,MW,390.4171377604935,-0.0,390.4171377604935
+,,,,,,,76,bus 76,pglib_opf_case1803_snem,matpower,pypsa,bus_generation,MW,390.4171377604935,0.0,390.4171377604935
+,,,,,,,75,bus 75,pglib_opf_case1803_snem,matpower,veragrid,bus_generation,MW,379.99113796298406,0.0,379.99113796298406
+,,,,,,,gen_38,bus 75,pglib_opf_case1803_snem,matpower,veragrid,generator_power,MW,379.99113796298406,0.0,379.99113796298406
+,,,,,,,gen_39,bus 76,pglib_opf_case1803_snem,matpower,veragrid,generator_power,MW,390.4171377604935,770.4082757234634,379.9911379629698
+,,,,,,,76,bus 76,pglib_opf_case1803_snem,matpower,veragrid,bus_generation,MW,390.4171377604935,770.4082757234634,379.9911379629698
+,,,,,,,gen_8,bus 7,pglib_opf_case24_ieee_rts__api,veragrid,pypsa,generator_power,MW,12.5,389.93,377.43
+,,,,,,,537,bus 537,pglib_opf_case2000_goc__api,veragrid,pypsa,bus_generation,MW,522.5999999999999,182.13960779899128,340.46039220100863
+,,,,,,,536,bus 536,pglib_opf_case2000_goc__api,veragrid,pypsa,bus_generation,MW,182.1396077993253,522.6,340.46039220067473
+,,,,,,,40,bus 40,pglib_opf_case60_c,matpower,veragrid,bus_generation,MW,290.8857410824368,630.0,339.11425891756323
+,,,,,,,2273,bus 2273,pglib_opf_case3022_goc,matpower,veragrid,bus_generation,MW,530.9482814481772,864.7025764017137,333.7542949535365
+,,,,,,,2273,bus 2273,pglib_opf_case3022_goc,matpower,pypsa,bus_generation,MW,530.9482814481772,864.7025753642959,333.7542939161186
+,,,,,,,2286,bus 2286,pglib_opf_case3022_goc,matpower,pypsa,bus_generation,MW,533.7542938515127,200.0,333.75429385151267
+,,,,,,,2286,bus 2286,pglib_opf_case3022_goc,matpower,veragrid,bus_generation,MW,533.7542938515127,200.0,333.75429385151267
+,,,,,,,1712,bus 1712,pglib_opf_case2383wp_k__api,matpower,veragrid,bus_generation,MW,384.2220954840389,91.6421678525012,292.5799276315377
+,,,,,,,40,bus 40,pglib_opf_case60_c,matpower,pypsa,bus_generation,MW,290.8857410824368,564.3675901267604,273.48184904432367
+,,,,,,,3161,bus 3161,pglib_opf_case4837_goc__api,matpower,pypsa,bus_generation,MW,1267.53035877631,995.0,272.53035877630987
+branch_2165,2166.0,1361.0,1356.0,72.0,-30.0,30.0,branch_2165,1361 to 1356,pglib_opf_case1803_snem,veragrid,pypsa,branch_loading,pp,6.167905692361982e-14,100.0,99.99999999999994
+branch_423,424.0,351.0,198.0,90.0,-30.0,30.0,branch_423,351 to 198,pglib_opf_case2383wp_k__api,veragrid,pypsa,branch_loading,pp,3.6921675790242414,100.0,96.30783242097576
+branch_140,141.0,94.0,93.0,62.1,-30.0,30.0,branch_140,94 to 93,pglib_opf_case200_activ__api,veragrid,pypsa,branch_loading,pp,4.3478260869565215,100.0,95.65217391304348
+branch_106,107.0,70.0,66.0,70.5,-30.0,30.0,branch_106,70 to 66,pglib_opf_case200_activ__api,veragrid,pypsa,branch_loading,pp,5.943262411347517,100.0,94.05673758865248
+branch_109,110.0,73.0,66.0,65.0,-30.0,30.0,branch_109,73 to 66,pglib_opf_case200_activ__api,veragrid,pypsa,branch_loading,pp,6.4461538461538455,100.0,93.55384615384617
+branch_65,66.0,26.0,46.0,1000.0,-30.0,30.0,branch_65,26 to 46,pglib_opf_case60_c,veragrid,pypsa,branch_loading,pp,90.0,1.0,89.0
+branch_57,58.0,2.0,38.0,800.0,-30.0,30.0,branch_57,2 to 38,pglib_opf_case60_c,veragrid,pypsa,branch_loading,pp,1.2500000000000178,90.0,88.74999999999999
+branch_185,186.0,125.0,123.0,170.0,-30.0,30.0,branch_185,125 to 123,pglib_opf_case200_activ__api,veragrid,pypsa,branch_loading,pp,100.0,11.476470588235296,88.5235294117647
+branch_1083,1084.0,1424.0,1435.0,162.0,-30.0,30.0,branch_1083,1424 to 1435,pglib_opf_case1803_snem,matpower,pypsa,branch_loading,pp,20.320483338712133,100.0,79.67951666128786
+branch_1082,1083.0,1424.0,1431.0,162.0,-30.0,30.0,branch_1082,1424 to 1431,pglib_opf_case1803_snem,matpower,pypsa,branch_loading,pp,20.255960418311847,99.93547707959938,79.67951666128754
+branch_644,645.0,361.0,328.0,120.0,-30.0,30.0,branch_644,361 to 328,pglib_opf_case2383wp_k__api,veragrid,pypsa,branch_loading,pp,22.399999999999977,100.0,77.60000000000002
+branch_645,646.0,375.0,329.0,120.0,-30.0,30.0,branch_645,375 to 329,pglib_opf_case2383wp_k__api,veragrid,pypsa,branch_loading,pp,22.399999999999977,100.0,77.60000000000002
+branch_423,424.0,351.0,198.0,90.0,-30.0,30.0,branch_423,351 to 198,pglib_opf_case2383wp_k__api,matpower,veragrid,branch_loading,pp,80.52078899990543,3.6921675790242414,76.82862142088119
+branch_2489,2490.0,1995.0,1921.0,90.0,-30.0,30.0,branch_2489,1995 to 1921,pglib_opf_case2383wp_k__api,matpower,pypsa,branch_loading,pp,6.615794697452376,82.27985929872979,75.66406460127742
+branch_3,4.0,2.0,24.0,175.0,-30.0,30.0,branch_3,2 to 24,pglib_opf_case60_c,matpower,veragrid,branch_loading,pp,25.63407074495682,95.9324262409197,70.29835549596288
+branch_2,3.0,2.0,24.0,175.0,-30.0,30.0,branch_2,2 to 24,pglib_opf_case60_c,matpower,veragrid,branch_loading,pp,25.63407074495682,95.9324262409197,70.29835549596288
+branch_65,66.0,26.0,46.0,1000.0,-30.0,30.0,branch_65,26 to 46,pglib_opf_case60_c,matpower,pypsa,branch_loading,pp,70.98469452614403,1.0,69.98469452614403
+branch_273,274.0,236.0,244.0,132.0,-30.0,30.0,branch_273,236 to 244,pglib_opf_case3375wp_k__api,matpower,veragrid,branch_loading,pp,0.9937187763831684,70.0000000000005,69.00628122361734
+branch_273,274.0,236.0,244.0,132.0,-30.0,30.0,branch_273,236 to 244,pglib_opf_case3375wp_k__api,matpower,pypsa,branch_loading,pp,0.9937187763831684,70.0,69.00628122361684
+branch_651,652.0,347.0,336.0,90.0,-30.0,30.0,branch_651,347 to 336,pglib_opf_case2383wp_k__api,matpower,pypsa,branch_loading,pp,95.1243884510747,26.199162179550274,68.92522627152442
+branch_763,764.0,515.0,464.0,120.0,-30.0,30.0,branch_763,515 to 464,pglib_opf_case2383wp_k__api,matpower,pypsa,branch_loading,pp,34.45078597253234,100.0,65.54921402746766
+branch_136,137.0,181.0,55.0,394.0,-30.0,30.0,branch_136,181 to 55,pglib_opf_case2383wp_k__api,matpower,pypsa,branch_loading,pp,87.47608741490166,22.081218274111677,65.39486914078998
+branch_1465,1466.0,994.0,1289.0,57.0,-30.0,30.0,branch_1465,994 to 1289,pglib_opf_case2383wp_k__api,matpower,veragrid,branch_loading,pp,21.45867006707373,83.29231916981973,61.83364910274601
+branch_66,67.0,23.0,47.0,800.0,-30.0,30.0,branch_66,23 to 47,pglib_opf_case60_c,matpower,veragrid,branch_loading,pp,61.892848260437816,1.2500000000000178,60.6428482604378
+branch_2528,2529.0,2410.0,4463.0,128.0,-30.0,30.0,branch_2528,2410 to 4463,pglib_opf_case4837_goc__api,matpower,pypsa,branch_loading,pp,0.6467256507297625,59.83705790661188,59.19033225588212
+branch_2528,2529.0,2410.0,4463.0,128.0,-30.0,30.0,branch_2528,2410 to 4463,pglib_opf_case4837_goc__api,matpower,veragrid,branch_loading,pp,0.6467256507297625,59.83705790631011,59.19033225558034
+branch_2,3.0,17.0,2.0,160.0,-30.0,30.0,branch_2,17 to 2,pglib_opf_case2383wp_k__api,matpower,veragrid,branch_loading,pp,10.965072782168022,69.06625713251188,58.10118435034386
+branch_3,4.0,354.0,2.0,160.0,-30.0,30.0,branch_3,354 to 2,pglib_opf_case2383wp_k__api,matpower,veragrid,branch_loading,pp,10.965072782168024,69.06625713251185,58.10118435034383
+branch_2685,2686.0,2282.0,2166.0,78.0,-30.0,30.0,branch_2685,2282 to 2166,pglib_opf_case2383wp_k__api,matpower,pypsa,branch_loading,pp,32.818126953246136,90.6988840646638,57.88075711141767
+branch_57,58.0,2.0,38.0,800.0,-30.0,30.0,branch_57,2 to 38,pglib_opf_case60_c,matpower,veragrid,branch_loading,pp,58.59925321401676,1.2500000000000178,57.34925321401674
+branch_13802,13803.0,679.0,3936.0,1053.599647,-30.0,30.0,branch_13802,679 to 3936,pglib_opf_case8387_pegase__api,veragrid,pypsa,branch_angle_difference,degrees,-24.737406095430696,8.424921313249175,33.16232740867987
+branch_13802,13803.0,679.0,3936.0,1053.599647,-30.0,30.0,branch_13802,679 to 3936,pglib_opf_case8387_pegase,veragrid,pypsa,branch_angle_difference,degrees,-28.92096396382427,4.238445373965964,33.15940933779024
+branch_13802,13803.0,679.0,3936.0,1053.599647,-30.0,30.0,branch_13802,679 to 3936,pglib_opf_case8387_pegase,matpower,pypsa,branch_angle_difference,degrees,-28.920598955454345,4.238445373965964,33.15904432942031
+branch_3151,3152.0,58.0,1984.0,504.0,-30.0,30.0,branch_3151,58 to 1984,pglib_opf_case2742_goc__api,matpower,pypsa,branch_angle_difference,degrees,28.85873519014354,0.038521600161455,28.820213589982085
+branch_3149,3150.0,58.0,1984.0,504.0,-30.0,30.0,branch_3149,58 to 1984,pglib_opf_case2742_goc__api,matpower,pypsa,branch_angle_difference,degrees,28.85873519014354,0.038521600161455,28.820213589982085
+branch_3150,3151.0,58.0,1984.0,504.0,-30.0,30.0,branch_3150,58 to 1984,pglib_opf_case2742_goc__api,matpower,pypsa,branch_angle_difference,degrees,28.85873519014354,0.038521600161455,28.820213589982085
+branch_3149,3150.0,58.0,1984.0,504.0,-30.0,30.0,branch_3149,58 to 1984,pglib_opf_case2742_goc,veragrid,pypsa,branch_angle_difference,degrees,29.186642035817545,0.3664284458354964,28.82021358998205
+branch_3151,3152.0,58.0,1984.0,504.0,-30.0,30.0,branch_3151,58 to 1984,pglib_opf_case2742_goc,veragrid,pypsa,branch_angle_difference,degrees,29.186642035817545,0.3664284458354964,28.82021358998205
+branch_3150,3151.0,58.0,1984.0,504.0,-30.0,30.0,branch_3150,58 to 1984,pglib_opf_case2742_goc,veragrid,pypsa,branch_angle_difference,degrees,29.186642035817545,0.3664284458354964,28.82021358998205
+branch_3149,3150.0,58.0,1984.0,504.0,-30.0,30.0,branch_3149,58 to 1984,pglib_opf_case2742_goc,matpower,pypsa,branch_angle_difference,degrees,29.186642035817304,0.3664284458354964,28.820213589981808
+branch_3151,3152.0,58.0,1984.0,504.0,-30.0,30.0,branch_3151,58 to 1984,pglib_opf_case2742_goc,matpower,pypsa,branch_angle_difference,degrees,29.186642035817304,0.3664284458354964,28.820213589981808
+branch_3150,3151.0,58.0,1984.0,504.0,-30.0,30.0,branch_3150,58 to 1984,pglib_opf_case2742_goc,matpower,pypsa,branch_angle_difference,degrees,29.186642035817304,0.3664284458354964,28.820213589981808
+branch_3149,3150.0,58.0,1984.0,504.0,-30.0,30.0,branch_3149,58 to 1984,pglib_opf_case2742_goc__api,veragrid,pypsa,branch_angle_difference,degrees,28.85873519014313,0.038521600161455,28.820213589981677
+branch_3150,3151.0,58.0,1984.0,504.0,-30.0,30.0,branch_3150,58 to 1984,pglib_opf_case2742_goc__api,veragrid,pypsa,branch_angle_difference,degrees,28.85873519014313,0.038521600161455,28.820213589981677
+branch_3151,3152.0,58.0,1984.0,504.0,-30.0,30.0,branch_3151,58 to 1984,pglib_opf_case2742_goc__api,veragrid,pypsa,branch_angle_difference,degrees,28.85873519014313,0.038521600161455,28.820213589981677
+branch_4392,4393.0,4383.0,3066.0,1185.0,-30.0,30.0,branch_4392,4383 to 3066,pglib_opf_case4837_goc__api,matpower,pypsa,branch_angle_difference,degrees,-29.99999999999738,-52.38654453384632,22.386544533848937
+branch_4392,4393.0,4383.0,3066.0,1185.0,-30.0,30.0,branch_4392,4383 to 3066,pglib_opf_case4837_goc__api,matpower,veragrid,branch_angle_difference,degrees,-29.99999999999738,-52.32809253355981,22.328092533562423
+branch_8759,8760.0,6028.0,6225.0,425.0,-30.0,30.0,branch_8759,6028 to 6225,pglib_opf_case6468_rte__api,matpower,pypsa,branch_angle_difference,degrees,-21.36585005025897,0.6749836854024887,22.04083373566146
+branch_8759,8760.0,6028.0,6225.0,425.0,-30.0,30.0,branch_8759,6028 to 6225,pglib_opf_case6468_rte,matpower,pypsa,branch_angle_difference,degrees,-21.203962153790403,0.8368715809295137,22.04083373471992
+branch_8759,8760.0,6028.0,6225.0,425.0,-30.0,30.0,branch_8759,6028 to 6225,pglib_opf_case6468_rte__api,veragrid,pypsa,branch_angle_difference,degrees,-21.36585004931358,0.6749836854024887,22.040833734716067
+branch_8759,8760.0,6028.0,6225.0,425.0,-30.0,30.0,branch_8759,6028 to 6225,pglib_opf_case6468_rte,veragrid,pypsa,branch_angle_difference,degrees,-21.203962153784158,0.8368715809295137,22.04083373471367
+branch_4444,4445.0,4443.0,4517.0,549.0,-30.0,30.0,branch_4444,4443 to 4517,pglib_opf_case4837_goc__api,matpower,veragrid,branch_angle_difference,degrees,12.598446936565532,0.0190809927006433,12.579365943864888
+branch_14212,14213.0,5545.0,2069.0,1439.998913,-30.0,30.0,branch_14212,5545 to 2069,pglib_opf_case8387_pegase,matpower,veragrid,branch_angle_difference,degrees,-29.99999999284512,-41.100789135272485,11.100789142427365
+branch_1056,1057.0,1397.0,1372.0,537.0,-30.0,30.0,branch_1056,1397 to 1372,pglib_opf_case1803_snem,matpower,veragrid,branch_angle_difference,degrees,13.404650319483364,23.96797640199512,10.563326082511756
+branch_1057,1058.0,1398.0,1372.0,548.0,-30.0,30.0,branch_1057,1398 to 1372,pglib_opf_case1803_snem,matpower,veragrid,branch_angle_difference,degrees,12.915818135751072,23.0939276230276,10.178109487276524
+branch_196,197.0,87.0,27.0,181.0,-30.0,30.0,branch_196,87 to 27,pglib_opf_case197_snem__api,matpower,veragrid,branch_angle_difference,degrees,-3.938727028714178,-13.788494485556102,9.849767456841924
+branch_2165,2166.0,1361.0,1356.0,72.0,-30.0,30.0,branch_2165,1361 to 1356,pglib_opf_case1803_snem,matpower,veragrid,branch_angle_difference,degrees,9.2928604704349,-9.54166404439055e-15,9.29286047043491
+branch_1285,1286.0,1398.0,1405.0,532.0,-30.0,30.0,branch_1285,1398 to 1405,pglib_opf_case1803_snem,matpower,veragrid,branch_angle_difference,degrees,-11.182522393308531,-19.994735144119065,8.812212750810529
+branch_1111,1112.0,1454.0,1455.0,213.0,-30.0,30.0,branch_1111,1454 to 1455,pglib_opf_case1803_snem,matpower,veragrid,branch_angle_difference,degrees,7.399370531717797,16.14567069621296,8.746300164495164
+branch_1256,1257.0,1563.0,1307.0,106.0,-30.0,30.0,branch_1256,1563 to 1307,pglib_opf_case1803_snem,matpower,veragrid,branch_angle_difference,degrees,-8.489300090521741,-17.0269879438751,8.537687853353358
+,,,,,,,load_3109,bus 3110,pglib_opf_case4020_goc__api,veragrid,pypsa,served_load,MW,13.494066984269248,14.51,1.0159330157307522
+,,,,,,,load_0,bus 1,pglib_opf_case57_ieee,veragrid,pypsa,served_load,MW,55.0,55.0,0.0
+,,,,,,,load_1,bus 2,pglib_opf_case57_ieee,veragrid,pypsa,served_load,MW,3.0,3.0,0.0
+,,,,,,,load_2,bus 3,pglib_opf_case57_ieee,veragrid,pypsa,served_load,MW,41.0,41.0,0.0
+,,,,,,,load_4,bus 5,pglib_opf_case57_ieee,veragrid,pypsa,served_load,MW,13.0,13.0,0.0
+,,,,,,,load_5,bus 6,pglib_opf_case57_ieee,veragrid,pypsa,served_load,MW,75.0,75.0,0.0
+,,,,,,,load_7,bus 8,pglib_opf_case57_ieee,veragrid,pypsa,served_load,MW,150.0,150.0,0.0
+,,,,,,,load_8,bus 9,pglib_opf_case57_ieee,veragrid,pypsa,served_load,MW,121.0,121.0,0.0
+,,,,,,,load_9,bus 10,pglib_opf_case57_ieee,veragrid,pypsa,served_load,MW,5.0,5.0,0.0
+,,,,,,,load_11,bus 12,pglib_opf_case57_ieee,veragrid,pypsa,served_load,MW,377.0,377.0,0.0
+,,,,,,,load_0,bus 1,pglib_opf_case588_sdet,matpower,pypsa,served_load,MW,89.79,89.79,0.0
+,,,,,,,load_4,bus 5,pglib_opf_case588_sdet,matpower,pypsa,served_load,MW,32.47,32.47,0.0
+,,,,,,,load_14,bus 15,pglib_opf_case588_sdet,matpower,pypsa,served_load,MW,11.0,11.0,0.0
+,,,,,,,load_15,bus 16,pglib_opf_case588_sdet,matpower,pypsa,served_load,MW,5.0,5.0,0.0
+,,,,,,,load_16,bus 17,pglib_opf_case588_sdet,matpower,pypsa,served_load,MW,52.71,52.71,0.0
+,,,,,,,load_17,bus 18,pglib_opf_case588_sdet,matpower,pypsa,served_load,MW,6.93,6.93,0.0
+,,,,,,,load_18,bus 19,pglib_opf_case588_sdet,matpower,pypsa,served_load,MW,14.65,14.65,0.0
+,,,,,,,load_19,bus 20,pglib_opf_case588_sdet,matpower,pypsa,served_load,MW,8.14,8.14,0.0
+,,,,,,,load_20,bus 21,pglib_opf_case588_sdet,matpower,pypsa,served_load,MW,14.17,14.17,0.0
+,,,,,,,load_21,bus 22,pglib_opf_case588_sdet,matpower,pypsa,served_load,MW,4.22,4.22,0.0
+,,,,,,,load_0,bus 1,pglib_opf_case57_ieee,matpower,veragrid,served_load,MW,55.0,55.0,0.0
+,,,,,,,load_1,bus 2,pglib_opf_case57_ieee,matpower,veragrid,served_load,MW,3.0,3.0,0.0
+,,,,,,,load_2,bus 3,pglib_opf_case57_ieee,matpower,veragrid,served_load,MW,41.0,41.0,0.0
+,,,,,,,load_4,bus 5,pglib_opf_case57_ieee,matpower,veragrid,served_load,MW,13.0,13.0,0.0
+,,,,,,,load_5,bus 6,pglib_opf_case57_ieee,matpower,veragrid,served_load,MW,75.0,75.0,0.0
+,,,,,,,load_7,bus 8,pglib_opf_case57_ieee,matpower,veragrid,served_load,MW,150.0,150.0,0.0
+,,,,,,,load_8,bus 9,pglib_opf_case57_ieee,matpower,veragrid,served_load,MW,121.0,121.0,0.0
+,,,,,,,load_9,bus 10,pglib_opf_case57_ieee,matpower,veragrid,served_load,MW,5.0,5.0,0.0
+,,,,,,,load_11,bus 12,pglib_opf_case57_ieee,matpower,veragrid,served_load,MW,377.0,377.0,0.0
+,,,,,,,load_12,bus 13,pglib_opf_case57_ieee,matpower,veragrid,served_load,MW,18.0,18.0,0.0

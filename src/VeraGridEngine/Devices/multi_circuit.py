@@ -2583,6 +2583,11 @@ class MultiCircuit(Assets):
                     k = bus_dict[elm.bus]
                     val[k] += elm.P * elm.active if apply_active else elm.P
 
+        for elm in self.boundary_equivalents:
+            if elm.bus is not None:
+                k = bus_dict[elm.bus]
+                val[k] += elm.P * elm.active if apply_active else elm.P
+
         return val
 
     def get_Pload(self, apply_active: bool = False) -> Vec:
@@ -3936,6 +3941,7 @@ class MultiCircuit(Assets):
                        DeviceType.CurrentInjectionDevice,
                        DeviceType.ControllableShuntDevice,
                        DeviceType.ExternalGridDevice,
+                       DeviceType.BoundaryEquivalentDevice,
                        DeviceType.StaticGeneratorDevice]:
 
             return {sel_obj.bus for sel_obj in elements}

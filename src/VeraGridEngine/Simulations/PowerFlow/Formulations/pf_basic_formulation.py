@@ -168,7 +168,7 @@ class PfBasicFormulation(PfFormulationTemplate):
 
         # compute the function residual
         # Assumes the internal vars were updated already with self.x2var()
-        Sbus = compute_zip_power(self.S0, self.I0, self.Y0, Vm)
+        Sbus = compute_zip_power(self.S0, self.I0, self.Y0, Vm) + self.nc.get_exponential_load_injections_pu(Vm)
         Scalc = compute_power(self.adm.Ybus, V)
         dS = Scalc - Sbus  # compute the mismatch
         _f = np.r_[
@@ -194,7 +194,7 @@ class PfBasicFormulation(PfFormulationTemplate):
 
         # compute the function residual
         # Assumes the internal vars were updated already with self.x2var()
-        Sbus = compute_zip_power(self.S0, self.I0, self.Y0, self.Vm)
+        Sbus = compute_zip_power(self.S0, self.I0, self.Y0, self.Vm) + self.nc.get_exponential_load_injections_pu(self.Vm)
         self.Scalc = compute_power(self.adm.Ybus, self.V)
         dS = self.Scalc - Sbus  # compute the mismatch
         self._f = np.r_[
@@ -274,7 +274,7 @@ class PfBasicFormulation(PfFormulationTemplate):
         :return:
         """
         # Assumes the internal vars were updated already with self.x2var()
-        Sbus = compute_zip_power(self.S0, self.I0, self.Y0, self.Vm)
+        Sbus = compute_zip_power(self.S0, self.I0, self.Y0, self.Vm) + self.nc.get_exponential_load_injections_pu(self.Vm)
         self.Scalc = compute_power(self.adm.Ybus, self.V)
         self._f = compute_fx(self.Scalc, Sbus, self.idx_dP, self.idx_dQ)
         return self._f
@@ -295,8 +295,10 @@ class PfBasicFormulation(PfFormulationTemplate):
             print(self.adm.Ybus.toarray())
 
         # Create J in CSC order
+        exp_bus_idx, exp_S_pu, exp_alpha, exp_beta = self.nc.get_exponential_load_arrays_pu()
         J = create_J_vc_csc(nbus, self.adm.Ybus.data, self.adm.Ybus.indptr, self.adm.Ybus.indices,
-                            self.V, self.idx_dVa, self.idx_dVm, self.idx_dP, self.idx_dQ)
+                            self.V, self.idx_dVa, self.idx_dVm, self.idx_dP, self.idx_dQ,
+                            exp_bus_idx, exp_S_pu, exp_alpha, exp_beta)
 
         return J
 

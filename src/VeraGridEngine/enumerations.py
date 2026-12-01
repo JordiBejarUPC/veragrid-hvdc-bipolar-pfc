@@ -3067,6 +3067,22 @@ class RlcTopology(str, Enum):
     Series = "Series"
 
 
+class LoadModelType(str, Enum):
+    """
+    Static load voltage-dependency model.
+    """
+    ZIP = "ZIP"
+    EXPONENTIAL = "Exponential"
+
+    def __str__(self) -> str:
+        """
+        Return the enum value as text.
+
+        :return: String representation.
+        """
+        return str(self.value)
+
+
 class EmtImpedanceEquivalent(str, Enum):
     """
     EMT model source of a static Load, Shunt or ControllableShunt.
@@ -3344,6 +3360,7 @@ class DeviceType(Enum):
     SsscDevice = 'SSSC'  # static synchronous series compensator
     IpfcDevice = 'IPFC'  # interline power flow controller
     ExternalGridDevice = 'External grid'
+    BoundaryEquivalentDevice = 'Boundary equivalent'
     LoadLikeDevice = 'Load like'
     BranchGroupDevice = 'Branch group'
     LambdaDevice = r"Loading from the base situation ($\lambda$)"

@@ -627,8 +627,49 @@ class NumericalCircuit:
         :return: array of power injections in MW
         """
         return (self.get_power_injections()
+                + self.load_data.get_exponential_power_injections_per_bus(np.ones(self.nbus, dtype=float))
                 + np.conj(self.load_data.get_current_injections_per_bus()
                           + self.load_data.get_admittance_injections_per_bus()))
+
+    def get_exponential_load_injections_pu(self, Vm: Vec) -> CxVec:
+        """
+        Compute exponential load power injections per bus in p.u.
+
+        :param Vm: Bus voltage magnitudes in p.u.
+        :return: Complex bus power injections in p.u.
+        """
+        return self.load_data.get_exponential_power_injections_per_bus(Vm) / self.Sbase
+
+    def get_exponential_load_dS_dVm_pu(self, Vm: Vec) -> CxVec:
+        """
+        Compute derivative of exponential load injections w.r.t. Vm in p.u.
+
+        :param Vm: Bus voltage magnitudes in p.u.
+        :return: Complex dS/dVm per bus in p.u.
+        """
+        return self.load_data.get_exponential_power_dS_dVm_per_bus(Vm) / self.Sbase
+
+    def get_exponential_load_arrays_pu(self) -> Tuple[IntVec, CxVec, Vec, Vec]:
+        """
+        Return index-separated exponential load arrays in p.u. for Jacobian kernels.
+
+        :return: Tuple ``(exp_bus_idx, exp_S_pu, exp_alpha, exp_beta)``.
+        """
+        exp_idx: IntVec = self.load_data.exp_load_idx
+        if len(exp_idx) == 0:
+            return (
+                np.zeros(0, dtype=int),
+                np.zeros(0, dtype=complex),
+                np.zeros(0, dtype=float),
+                np.zeros(0, dtype=float),
+            )
+        else:
+            return (
+                self.load_data.bus_idx[exp_idx],
+                self.load_data.S[exp_idx] / self.Sbase,
+                self.load_data.alpha[exp_idx],
+                self.load_data.beta[exp_idx],
+            )
 
     def get_current_injections_pu(self) -> CxVec:
         """

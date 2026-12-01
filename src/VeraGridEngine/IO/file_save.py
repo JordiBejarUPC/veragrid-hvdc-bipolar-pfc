@@ -22,6 +22,7 @@ from VeraGridEngine.IO.veragrid.json_parser import save_json_file_v3
 from VeraGridEngine.IO.veragrid.excel_interface import (save_excel_v4)
 from VeraGridEngine.IO.veragrid.pack_unpack import gather_model_as_data_frames
 from VeraGridEngine.IO.dgs.veragrid_to_dgs import circuit_to_dgs
+from VeraGridEngine.IO.iidm.veragrid_to_iidm import veragrid_to_iidm
 from VeraGridEngine.IO.matpower.veragrid_to_matpower import write_matpower_case_file
 from VeraGridEngine.IO.raw.raw_parser_writer import write_raw
 from VeraGridEngine.IO.raw.veragrid_to_raw import veragrid_to_raw
@@ -1328,6 +1329,10 @@ class FileSave:
                 text_func=self.text_func,
                 progress_func=self.progress_func,
             )
+
+        elif self.options.file_type == FileType.Iidm:
+            logger = Logger()
+            veragrid_to_iidm(grid=self.circuit, file_path=self.file_name, logger=logger)
 
         else:
             logger = Logger()
