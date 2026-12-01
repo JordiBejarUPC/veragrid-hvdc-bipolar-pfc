@@ -19,6 +19,7 @@ import run_veragrid_omib_powersystems_models as omib
 import run_veragrid_three_bus_powersystems_models as three_bus
 import wecc240_fixture as wecc240
 from generate_wecc_time_domain import save_time_domain_fixture
+from generate_wecc_ssa_dispatch import update_wecc_dispatch
 from veragrid_templates.powersystems_small_case_generators import (
     get_thevenin_source_rms_template,
 )
@@ -119,6 +120,9 @@ def main() -> None:
     wecc_grid = wecc240.build_prepared_grid()
     export_case("wecc_240", wecc_grid)
     save_time_domain_fixture(wecc_grid, DATA / "wecc_240_time_domain.veragrid")
+    # Keep the historical/time-domain dispatch separate from the SSA case.
+    update_wecc_dispatch(DATA / "wecc_240.veragrid", Path(__file__).resolve().parent /
+                         "small_signal" / "wecc_240_julia_dispatch.csv")
     with (DATA / "wecc_240_static_loads.csv").open(
             "w", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream)

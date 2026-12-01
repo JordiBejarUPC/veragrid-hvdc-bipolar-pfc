@@ -53,11 +53,14 @@ All fail at the **1 s line trip** with repeated IDA error-test failures at tiny 
 
 From `/home/pablo/Desktop/eroots/VeraGrid`:
 
+Run the current solvers into a scratch directory to keep the historical
+measurements in this report separate from the reactive-limited Julia runs.
+
 ```bash
-.venv/bin/python benchmarks/powersystems_julia/wecc_convergence.py --output benchmarks/powersystems_julia/results/wecc_convergence
-julia --startup-file=no --project='../power systems julia' benchmarks/powersystems_julia/wecc_convergence.jl benchmarks/powersystems_julia/results/wecc_convergence
-julia --startup-file=no --project='../power systems julia' benchmarks/powersystems_julia/wecc_convergence.jl benchmarks/powersystems_julia/results/wecc_convergence refine
-.venv/bin/python benchmarks/powersystems_julia/plot_wecc_convergence.py --output benchmarks/powersystems_julia/results/wecc_convergence --reference julia_small_step
+.venv/bin/python benchmarks/powersystems_julia/wecc_convergence.py --output /tmp/wecc-convergence
+julia --startup-file=no --project='../power systems julia' benchmarks/powersystems_julia/wecc_convergence.jl /tmp/wecc-convergence
+julia --startup-file=no --project='../power systems julia' benchmarks/powersystems_julia/wecc_convergence.jl /tmp/wecc-convergence refine
+.venv/bin/python benchmarks/powersystems_julia/plot_wecc_convergence.py --output /tmp/wecc-convergence --reference julia_small_step
 ```
 
 BLAS is limited to one thread; engines run sequentially. Model construction and interpreter/import overhead are outside the reported integration timers. No model equations, network data or engine numerical code were changed for this study. This is the same local upstream engine tree as the preceding fresh comparison, including its documented pre-existing edits and compiled-category fix.

@@ -12,6 +12,9 @@ modes or event trajectories with Julia CSV reference results.
 
 ## RMS timing results
 
+The [small-signal benchmark](small_signal/README.md) compares fresh dense
+modal analysis in VeraGrid and PowerSimulationsDynamics.jl.
+
 The [WECC discrepancy audit](WECC_DISCREPANCY.md) identifies an incorrect
 IEEEST input-state reduction in the time-domain fixture. Restoring only
 the ten stabilizer inputs reduces voltage RMSE by approximately 83 times.
@@ -27,6 +30,15 @@ time-domain file with `.venv/bin/python benchmarks/powersystems_julia/generate_w
 The full `generate_fixtures.py` workflow also exports both files.
 Published timing/convergence results predating this correction describe
 the old fixture; they are retained as historical measurements.
+
+The Julia WECC time-domain runners now share reactive-limited initialization
+with the small-signal benchmark. The initializer preserves the clamped
+reactive dispatch and checks the differential and algebraic equilibrium
+residuals against 1e-8 pu before attaching the line trip. Existing Julia
+time-domain CSVs remain historical measurements from its previous setup.
+The updated five-second Julia baseline completed the 1 s line trip and
+returned 501 finite bus 1101 voltage samples. Its maximum initial
+algebraic residual was 2.02e-12 pu.
 
 The [five-second convergence study](results/wecc_convergence/README.md) tests
 tighter tolerances and smaller steps in both engines. The cross-engine voltage
@@ -277,10 +289,10 @@ reference contains a large positive real mode near `+2009.315 s^-1`, which
 VeraGrid reproduces within approximately `1.12e-4 s^-1`. This benchmark reports
 that reference model as provided and does not interpret it as a generally
 stable IEEE 9 configuration. The absolute difference of that stiff mode is
-approximately `5.57e-8` relative to its magnitude. The Julia residual model
-stores its rectangular network admittance matrix in `Float32`, so differences
-at this scale are consistent with network-coefficient rounding amplified by
-the fast `1e-4`-second AVR states.
+approximately `5.57e-8` relative to its magnitude. Reconstructing Julia's
+network admittance block in Float64 at the same initialized point moved
+that eigenvalue by `-2.01e-5 s^-1`, increasing the discrepancy. Network
+Jacobian rounding alone does not explain the largest difference.
 
 The WECC fixture stores the RAW operating-point load powers in
 `wecc_240_static_loads.csv`. The runner restores them for the fresh power-flow

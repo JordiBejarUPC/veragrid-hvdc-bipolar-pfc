@@ -2,9 +2,10 @@
 include(joinpath(@__DIR__, "..", "..", "..", "power systems julia", "src", "dynamic_analysis.jl"))
 using PowerSystemCaseBuilder
 using LinearAlgebra
+include(joinpath(@__DIR__, "initialize_limited_wecc.jl"))
 
-"""Solve an independently initialized WECC case at one error/step setting."""
-function convergence_reference(output::String, name::String, atol::Float64, rtol::Float64, step::Float64)::Nothing
+"""Solve a fresh reactive-limited WECC case and return whether IDA completed."""
+function convergence_reference(output::String, name::String, atol::Float64, rtol::Float64, step::Float64)::Bool
     println("Starting Julia $name")
     flush(stdout)
     started = time_ns()
@@ -17,7 +18,7 @@ function convergence_reference(output::String, name::String, atol::Float64, rtol
     directory = mktempdir()
     try
         started = time_ns()
-        simulation = Simulation(ResidualModel, sys, directory, (0.0, 5.0), event; console_level=Logging.Error)
+        simulation = initialize_limited_wecc(sys, directory; tspan=(0.0, 5.0), perturbations=[event])
         build = (time_ns()-started)/1e9
         started = time_ns()
         status = execute!(simulation, Sundials.IDA(); dtmax=step, saveat=0.01,
@@ -31,9 +32,15 @@ function convergence_reference(output::String, name::String, atol::Float64, rtol
             end
             println("Julia $name failed: $status after $integration s")
             flush(stdout)
-            return nothing
+            return false
         end
         times, values = get_voltage_magnitude_series(read_results(simulation), 1101)
+        if isempty(times) || !isapprox(last(times), 5.0; atol=1e-9, rtol=0.0) ||
+           !all(isfinite, values)
+            error("Julia $name did not produce a complete, finite voltage trajectory")
+        else
+            nothing
+        end
         open(joinpath(output, "$(name).csv"), "w") do stream
             println(stream, "time,value")
             writedlm(stream, hcat(times, values), ',')
@@ -46,7 +53,7 @@ function convergence_reference(output::String, name::String, atol::Float64, rtol
     finally
         rm(directory; recursive=true, force=true)
     end
-    return nothing
+    return true
 end
 
 """Keep output timestamps fixed while tightening both error controls and internal steps."""
@@ -54,7 +61,13 @@ function convergence_main()::Nothing
     output::String = abspath(ARGS[1])
     mkpath(output)
     BLAS.set_num_threads(1)
-    if length(ARGS) > 1 && ARGS[2] == "refine"
+    if length(ARGS) > 1 && ARGS[2] == "single"
+        open(joinpath(output, "julia.csv"), "w") do stream
+            println(stream, "case,atol,rtol,maximum_step,setup_s,problem_build_s,integration_s")
+        end
+        convergence_reference(output, "julia_baseline", 1e-6, 1e-3, 0.01) ||
+            error("Julia baseline did not complete")
+    elseif length(ARGS) > 1 && ARGS[2] == "refine"
         # Preserve successful original references and probe the failed accuracy range.
         convergence_reference(output, "julia_refined", 1e-9, 1e-7, 0.001)
         convergence_reference(output, "julia_small_step", 1e-8, 1e-6, 0.001)

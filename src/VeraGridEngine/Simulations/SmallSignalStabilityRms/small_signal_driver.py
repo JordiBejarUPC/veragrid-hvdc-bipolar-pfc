@@ -53,12 +53,14 @@ def compute_state_matrix(problem: RmsProblemTemplate, x: Vec, dx: Vec) -> tuple[
             "the compiled RMS problem contains only algebraic equations"
         )
 
-    h = problem.get_dt_value()
-    # h = 0.001
-    fx: sp.csc_matrix = problem.get_j11(x, dx, h).tocsc()  # ∂f/∂x
-    fy: sp.csc_matrix = problem.get_j12(x, dx, h).tocsc()  # ∂f/∂y
-    gx: sp.csc_matrix = problem.get_j21(x, dx, h).tocsc()  # ∂g/∂x
-    gy: sp.csc_matrix = problem.get_j22(x, dx, h).tocsc()  # ∂g/∂y
+    h: float = problem.get_dt_value()
+    # Reduce the raw equation Jacobian. The compiled backend fills all four
+    # blocks in one sweep; a time-step Newton matrix would change the reduction.
+    blocks: tuple[sp.csc_matrix, ...] = problem.evaluate_jacobian_blocks(x, dx, h)
+    fx: sp.csc_matrix = blocks[0].tocsc()
+    fy: sp.csc_matrix = blocks[1].tocsc()
+    gx: sp.csc_matrix = blocks[2].tocsc()
+    gy: sp.csc_matrix = blocks[3].tocsc()
 
     # Convert to dense for SVD-based solve (handles singular matrices)
 
