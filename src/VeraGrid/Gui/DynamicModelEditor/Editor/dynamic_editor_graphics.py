@@ -2150,10 +2150,13 @@ class GenericBlockItem(QGraphicsRectItem):
         :return: Value produced by the graphics operation.
         """
         port_rows: int = max(len(self.inputs), len(self.outputs), 1)
+        # Generic blocks define the canonical vertical grid followed by every
+        # other rectangular multi-port representation.
         min_height: float = max(
             EditorGraphicsCommonFeatures.BLOCK_MIN_HEIGHT,
-            EditorGraphicsCommonFeatures.BLOCK_HEADER_HEIGHT + EditorGraphicsCommonFeatures.BLOCK_PORT_SECTION_PADDING +
-            port_rows * EditorGraphicsCommonFeatures.BLOCK_PORT_ROW_HEIGHT
+            EditorGraphicsCommonFeatures.BLOCK_HEADER_HEIGHT
+            + EditorGraphicsCommonFeatures.BLOCK_PORT_SECTION_PADDING
+            + float(port_rows) * EditorGraphicsCommonFeatures.BLOCK_PORT_ROW_HEIGHT,
         )
 
         input_label_width = 0.0
@@ -2850,11 +2853,24 @@ class BlockItem(QGraphicsRectItem):
         :return: Value produced by the graphics operation.
         """
         port_rows: int = max(len(self.inputs), len(self.outputs), 1)
-        min_height: float = max(
-            EditorGraphicsCommonFeatures.BLOCK_COMPACT_MIN_HEIGHT,
-            EditorGraphicsCommonFeatures.BLOCK_COMPACT_HEADER_HEIGHT + EditorGraphicsCommonFeatures.BLOCK_COMPACT_PORT_SECTION_PADDING +
-            port_rows * EditorGraphicsCommonFeatures.BLOCK_COMPACT_PORT_ROW_HEIGHT
-        )
+        if port_rows > 1:
+            # Multi-port compact blocks must share the generic vertical grid
+            # so port-to-port bundles remain horizontally aligned.
+            min_height: float = max(
+                EditorGraphicsCommonFeatures.BLOCK_MIN_HEIGHT,
+                EditorGraphicsCommonFeatures.BLOCK_HEADER_HEIGHT
+                + EditorGraphicsCommonFeatures.BLOCK_PORT_SECTION_PADDING
+                + float(port_rows) * EditorGraphicsCommonFeatures.BLOCK_PORT_ROW_HEIGHT,
+            )
+        else:
+            # Single-port interface ovals retain their compact silhouette
+            # because there is no inter-port spacing to synchronize.
+            min_height = max(
+                EditorGraphicsCommonFeatures.BLOCK_COMPACT_MIN_HEIGHT,
+                EditorGraphicsCommonFeatures.BLOCK_COMPACT_HEADER_HEIGHT
+                + EditorGraphicsCommonFeatures.BLOCK_COMPACT_PORT_SECTION_PADDING
+                + port_rows * EditorGraphicsCommonFeatures.BLOCK_COMPACT_PORT_ROW_HEIGHT
+            )
         name_width = len(self.name) * 5
         max_label_length = 0
         if self.subsys:
@@ -3257,11 +3273,24 @@ class MeasurementsItem(QGraphicsRectItem):
         :return: Value produced by the graphics operation.
         """
         port_rows: int = max(len(self.inputs), len(self.outputs), 1)
-        min_height: float = max(
-            EditorGraphicsCommonFeatures.BLOCK_COMPACT_MIN_HEIGHT,
-            EditorGraphicsCommonFeatures.BLOCK_COMPACT_HEADER_HEIGHT + EditorGraphicsCommonFeatures.BLOCK_COMPACT_PORT_SECTION_PADDING +
-            port_rows * EditorGraphicsCommonFeatures.BLOCK_COMPACT_PORT_ROW_HEIGHT
-        )
+        if port_rows > 1:
+            # Measurements and interconnections use the same vertical grid as
+            # generic blocks so equivalent port indexes line up exactly.
+            min_height: float = max(
+                EditorGraphicsCommonFeatures.BLOCK_MIN_HEIGHT,
+                EditorGraphicsCommonFeatures.BLOCK_HEADER_HEIGHT
+                + EditorGraphicsCommonFeatures.BLOCK_PORT_SECTION_PADDING
+                + float(port_rows) * EditorGraphicsCommonFeatures.BLOCK_PORT_ROW_HEIGHT,
+            )
+        else:
+            # A single measurement port remains compact because its only
+            # attachment is already centred on the block body.
+            min_height = max(
+                EditorGraphicsCommonFeatures.BLOCK_COMPACT_MIN_HEIGHT,
+                EditorGraphicsCommonFeatures.BLOCK_COMPACT_HEADER_HEIGHT
+                + EditorGraphicsCommonFeatures.BLOCK_COMPACT_PORT_SECTION_PADDING
+                + port_rows * EditorGraphicsCommonFeatures.BLOCK_COMPACT_PORT_ROW_HEIGHT
+            )
         name_width = len(self.name) * 5
         max_label_length = 0
         if self.subsys:
@@ -3738,11 +3767,23 @@ class IntegratorItem(BlockItem):
 
         :return: Width and height required by the current structure.
         """
-        input_count: int = max(len(self.inputs), 1)
-        height: float = max(
-            self.MINIMUM_HEIGHT,
-            18.0 + float(input_count) * self.PORT_ROW_HEIGHT,
-        )
+        port_rows: int = max(len(self.inputs), len(self.outputs), 1)
+        if port_rows > 1:
+            # Configurable hold, reset and bound inputs form a normal vertical
+            # port bundle and therefore follow the generic grid contract.
+            height: float = max(
+                EditorGraphicsCommonFeatures.BLOCK_MIN_HEIGHT,
+                EditorGraphicsCommonFeatures.BLOCK_HEADER_HEIGHT
+                + EditorGraphicsCommonFeatures.BLOCK_PORT_SECTION_PADDING
+                + float(port_rows) * EditorGraphicsCommonFeatures.BLOCK_PORT_ROW_HEIGHT,
+            )
+        else:
+            # The ordinary one-input integrator keeps its compact transfer-
+            # function symbol because its centred ports cannot drift apart.
+            height = max(
+                self.MINIMUM_HEIGHT,
+                18.0 + float(port_rows) * self.PORT_ROW_HEIGHT,
+            )
         return self.WIDTH, height
 
     def _draw_input_annotations(self, painter: QPainter) -> None:
@@ -4737,10 +4778,18 @@ class RectBaseArithmeticOpItem(QGraphicsRectItem):
         :param position_changed_callback: Typed callback used to persist movement.
         :return: None.
         """
-        n_inputs = len(subsys.in_vars)
-        n_outputs = len(subsys.out_vars)
-        width = 50.0
-        height = max(60.0, n_inputs * 28.0)
+        n_inputs: int = len(subsys.in_vars)
+        n_outputs: int = len(subsys.out_vars)
+        width: float = 50.0
+        canonical_port_grid_height: float = max(
+            EditorGraphicsCommonFeatures.BLOCK_MIN_HEIGHT,
+            EditorGraphicsCommonFeatures.BLOCK_HEADER_HEIGHT
+            + EditorGraphicsCommonFeatures.BLOCK_PORT_SECTION_PADDING
+            + float(max(n_inputs, 1)) * EditorGraphicsCommonFeatures.BLOCK_PORT_ROW_HEIGHT,
+        )
+        # Arithmetic blocks may need extra room for their operator labels, but
+        # they must never be shorter than the canonical multi-port grid.
+        height: float = max(60.0, float(n_inputs) * 28.0, canonical_port_grid_height)
         super().__init__(0, 0, width, height)
         self.block_type: BlockType = block_type
         self.subsys: Block = subsys
@@ -4919,15 +4968,24 @@ class RectBaseArithmeticOpItem(QGraphicsRectItem):
 
         :return: None.
         """
-        rect = self.rect()
-        w = rect.width()
-        h = rect.height()
-        n_inputs = len(self.inputs)
+        rect: QtCore.QRectF = self.rect()
+        w: float = rect.width()
+        h: float = rect.height()
+        n_inputs: int = len(self.inputs)
+        canonical_port_grid_height: float = max(
+            EditorGraphicsCommonFeatures.BLOCK_MIN_HEIGHT,
+            EditorGraphicsCommonFeatures.BLOCK_HEADER_HEIGHT
+            + EditorGraphicsCommonFeatures.BLOCK_PORT_SECTION_PADDING
+            + float(max(n_inputs, 1)) * EditorGraphicsCommonFeatures.BLOCK_PORT_ROW_HEIGHT,
+        )
+        port_grid_top: float = (h - canonical_port_grid_height) / 2.0
 
         for i, port in enumerate(self.inputs):
-            spacing = h / (n_inputs + 1)
+            # Centre the canonical grid inside a potentially taller arithmetic
+            # body so the port ordinates still match a generic peer block.
+            spacing: float = canonical_port_grid_height / float(n_inputs + 1)
             port.setRotation(0)
-            port.setPos(0, spacing * (i + 1))
+            port.setPos(0, port_grid_top + spacing * float(i + 1))
 
         for i, port in enumerate(self.outputs):
             port.setRotation(0)
