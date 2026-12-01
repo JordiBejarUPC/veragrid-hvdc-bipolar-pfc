@@ -1866,7 +1866,9 @@ class GenericBlockItem(QGraphicsRectItem):
                  api_object: ALL_DEV_TYPES,
                  mode: DynamicSimulationMode,
                  name: str,
-                 position_changed_callback: BlockPositionChangedCallback | None = None) -> None:
+                 position_changed_callback: BlockPositionChangedCallback | None = None,
+                 show_inputs: bool = True,
+                 show_outputs: bool = True) -> None:
         """
         Create one resizable graphics item for a symbolic block.
 
@@ -1877,6 +1879,8 @@ class GenericBlockItem(QGraphicsRectItem):
         :param mode: RMS or EMT editing mode used to configure the item.
         :param name: Display name written below the block.
         :param position_changed_callback: Optional callback used to persist position changes.
+        :param show_inputs: Whether symbolic inputs receive visible ports.
+        :param show_outputs: Whether symbolic outputs receive visible ports.
         :return: None.
         """
         super().__init__(0, 0, 100, 60)
@@ -1913,8 +1917,8 @@ class GenericBlockItem(QGraphicsRectItem):
 
         self.update_name_position()
 
-        n_inputs = len(self.subsys.in_vars)
-        n_outputs = len(self.subsys.out_vars)
+        n_inputs: int = len(self.subsys.in_vars) if show_inputs else 0
+        n_outputs: int = len(self.subsys.out_vars) if show_outputs else 0
         self.inputs = [PortItem(self, self.editor, True, i, n_inputs) for i in range(n_inputs)]
         self.outputs = [PortItem(self, self.editor, False, i, n_outputs) for i in range(n_outputs)]
         for port_item in self.inputs:
@@ -3529,6 +3533,31 @@ class InterconnectionItem(MeasurementsItem):
     """Display device-to-device references with the measurement port mechanics."""
 
     __slots__ = ()
+
+    def refresh_port_metadata(self) -> None:
+        """Display source input names without changing published identities.
+
+        :return: None.
+        """
+        MeasurementsItem.refresh_port_metadata(self)
+        if self.subsys is not None:
+            display_names: List[str] = self.editor.get_interconnection_output_display_names(self.subsys)
+            output_index: int
+            label_item: QGraphicsTextItem
+            for output_index, label_item in enumerate(self.output_labels):
+                if output_index < len(display_names):
+                    display_name: str = display_names[output_index]
+                    label_item.setPlainText(
+                        truncate_port_label(display_name, EditorGraphicsCommonFeatures.PORT_LABEL_MAX_CHARS)
+                    )
+                    self.outputs[output_index].setToolTip(
+                        _build_port_tooltip("Output", output_index, display_name)
+                    )
+                else:
+                    pass
+            self.update_ports()
+        else:
+            pass
 
 
 class ProtectedConnectionBlockItem(BlockItem):

@@ -81,6 +81,7 @@ from VeraGridEngine.Templates.Emt.transformers.xfmr_emt_template import XfmrEmtT
 from VeraGridEngine.Templates.basic_block_primitives import (
     AdderTemplate,
     DerivativeTemplate,
+    InterconnectionInputTemplate,
     IntegratorTemplate,
     MaximumTemplate,
     MinimumTemplate,
@@ -291,6 +292,7 @@ def get_blocktype2template_builder_dict() -> Dict[BlockType, type[TemplateDefini
     """
     return dict(((BlockType.MIN, MinimumTemplate),
                  (BlockType.MAX, MaximumTemplate),
+                 (BlockType.INTERCONNECTION_IN, InterconnectionInputTemplate),
                  (BlockType.INTEGRATOR, IntegratorTemplate),
                  (BlockType.STARTUP_FREEZE_INTEGRATOR,
                   StartupFreezeIntegratorTemplate),
@@ -720,7 +722,7 @@ def initialize_template_builder_from_block(builder: TemplateDefinition,
     else:
         pass
 
-    if block_type == BlockType.MIN or block_type == BlockType.MAX:
+    if block_type in (BlockType.MIN, BlockType.MAX, BlockType.INTERCONNECTION_IN):
         input_count_property: TemplateProp | None = builder.params_dict.get("input_count", None)
         if input_count_property is not None:
             input_count_property.value = len(block.in_vars)

@@ -5,7 +5,10 @@ from PySide6 import QtCore, QtWidgets
 
 from VeraGrid.Gui.dialog_lifecycle import exec_dialog_safely
 from VeraGrid.Gui.general_dialogues import DeviceSelectorDialogue
-from VeraGridEngine.Devices.Dynamic.model_interconnections import get_interconnection_variables
+from VeraGridEngine.Devices.Dynamic.model_interconnections import (
+    get_interconnection_input_blocks,
+    get_interconnection_variables,
+)
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.Utils.Symbolic.symbolic import Var
 from VeraGridEngine.Utils.Symbolic.block import Block
@@ -13,7 +16,7 @@ from VeraGridEngine.enumerations import DeviceType
 
 
 class InterconnectionDialog(QtWidgets.QDialog):
-    """Configure read-only output ports referencing another device's RMS model."""
+    """Configure outputs from another model's interconnection inputs."""
 
     __slots__ = ("_devices", "_selected_device", "_choices", "_device_button", "_tree", "_initial_variables")
 
@@ -29,7 +32,7 @@ class InterconnectionDialog(QtWidgets.QDialog):
         :return: None.
         """
         super().__init__(parent)
-        self.setWindowTitle("Interconnection")
+        self.setWindowTitle("Interconnection out")
         self.resize(650, 500)
         self._devices: list[DynamicDevice] = devices
         self._selected_device: DynamicDevice | None = None
@@ -94,18 +97,26 @@ class InterconnectionDialog(QtWidgets.QDialog):
         # distinguishable without displaying implementation identifiers.
         labels: dict[int, str] = dict()
         block: Block
-        for block in device.rms_model.get_all_blocks():
-            collection: list[Var]
-            for collection in (block.state_vars, block.algebraic_vars, block.diff_vars,
-                               list(block.parameters), list(block.event_dict), list(block.mode_dict),
-                               block.in_vars, block.out_vars):
-                variable: Var
-                for variable in collection:
-                    labels[variable.non_mutable_uid] = f"{block.name}/{variable.name}"
+        for block in get_interconnection_input_blocks(root=device.rms_model):
+            output_index: int
+            output_variable: Var
+            for output_index, output_variable in enumerate(block.out_vars):
+                # The output owns the published identity, but the paired input
+                # carries the user-recognizable signal name after connection.
+                if output_index < len(block.in_vars):
+                    display_name: str = block.in_vars[output_index].name
+                else:
+                    display_name = output_variable.name
+                labels[output_variable.non_mutable_uid] = f"{block.name}/{display_name}"
         choice: Var
         index: int
         for index, choice in enumerate(choices):
-            row: QtWidgets.QTreeWidgetItem = QtWidgets.QTreeWidgetItem(self._tree, list((labels[choice.non_mutable_uid],)))
+            label: str | None = labels.get(choice.non_mutable_uid, None)
+            if label is None:
+                label = choice.name
+            else:
+                pass
+            row: QtWidgets.QTreeWidgetItem = QtWidgets.QTreeWidgetItem(self._tree, list((label,)))
             row.setData(0, QtCore.Qt.ItemDataRole.UserRole, index)
             row.setFlags(row.flags() | QtCore.Qt.ItemFlag.ItemIsUserCheckable)
             row.setCheckState(0, QtCore.Qt.CheckState.Checked if choice.uid in selected else QtCore.Qt.CheckState.Unchecked)
@@ -139,6 +150,10 @@ class InterconnectionDialog(QtWidgets.QDialog):
         :return: None.
         """
         if self._selected_device is None or len(self.get_variables()) == 0:
-            QtWidgets.QMessageBox.warning(self, "Interconnection", "Select a source device and at least one variable.")
+            QtWidgets.QMessageBox.warning(
+                self,
+                "Interconnection out",
+                "Select a source device and at least one published variable.",
+            )
         else:
             super().accept()

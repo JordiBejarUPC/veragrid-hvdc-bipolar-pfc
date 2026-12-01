@@ -1,36 +1,101 @@
 """Create interconnection ports using the existing VarFactory connection graph."""
 from __future__ import annotations
 
+from VeraGridEngine.Devices.Diagrams.block_diagram import BlockDiagramNode
 from VeraGridEngine.Devices.Dynamic.var_factory import VarFactory
 from VeraGridEngine.Devices.Parents.dynamic_parent import DynamicDevice
 from VeraGridEngine.Utils.Symbolic.block import Block
-from VeraGridEngine.Utils.Symbolic.symbolic import Var
+from VeraGridEngine.Utils.Symbolic.symbolic import Expr, Var
 from VeraGridEngine.Utils.Symbolic.symbolic_io import duplicate_var_uid
 from VeraGridEngine.enumerations import BlockType
 
 
+def get_interconnection_input_blocks(root: Block) -> list[Block]:
+    """Collect publisher blocks identified by their persisted diagram type.
+
+    The normal ``Block`` class deliberately has no GUI-specific subtype. The
+    owning diagram therefore remains the authoritative place where an ordinary
+    symbolic child is identified as an interconnection input.
+
+    :param root: RMS model hierarchy to inspect.
+    :return: Unique interconnection input blocks in hierarchy and diagram order.
+    """
+    all_blocks: list[Block] = list(root.get_all_blocks())
+    blocks_by_uid: dict[int, Block] = dict()
+    block: Block
+    for block in all_blocks:
+        blocks_by_uid[block.uid] = block
+
+    publishers: list[Block] = list()
+    publisher_uids: set[int] = set()
+    owner: Block
+    node: BlockDiagramNode
+    for owner in all_blocks:
+        for node in owner.diagram.node_data.values():
+            if node.tpe == BlockType.INTERCONNECTION_IN.name:
+                publisher: Block | None = blocks_by_uid.get(node.device_uid, None)
+                if publisher is not None and publisher.uid not in publisher_uids:
+                    publishers.append(publisher)
+                    publisher_uids.add(publisher.uid)
+                else:
+                    pass
+            else:
+                pass
+    return publishers
+
+
 def get_interconnection_variables(device: DynamicDevice) -> list[Var]:
-    """Collect selectable variables from the device-owned RMS block hierarchy.
+    """Collect outputs published by interconnection inputs of one RMS model.
 
     :param device: Static device supplying its dynamic variables.
-    :return: Unique variables in declaration order.
+    :return: Unique published variables in block and port order.
     """
     variables: list[Var] = list()
     seen: set[int] = set()
-    block: Block
-    for block in device.rms_model.get_all_blocks():
-        collection: list[Var]
-        for collection in (block.state_vars, block.algebraic_vars, block.diff_vars,
-                           list(block.parameters), list(block.event_dict), list(block.mode_dict),
-                           block.in_vars, block.out_vars):
-            variable: Var
-            for variable in collection:
-                if variable.non_mutable_uid not in seen:
-                    seen.add(variable.non_mutable_uid)
-                    variables.append(variable)
-                else:
-                    pass
+    publisher: Block
+    variable: Var
+    for publisher in get_interconnection_input_blocks(root=device.rms_model):
+        for variable in publisher.out_vars:
+            if variable.non_mutable_uid not in seen:
+                seen.add(variable.non_mutable_uid)
+                variables.append(variable)
+            else:
+                pass
     return variables
+
+
+def build_interconnection_input_block(var_factory: VarFactory, input_count: int) -> Block:
+    """Build an ordinary algebraic block that publishes local input signals.
+
+    Every input owns one algebraic output and one residual equation
+    ``0 = input - output``. The outputs remain part of the symbolic block so
+    another device can reference them, while the graphics layer hides their
+    local ports.
+
+    :param var_factory: Factory receiving the generated variables.
+    :param input_count: Requested number of published signal pairs.
+    :return: Non-decomposable interconnection input block with at least one pair.
+    """
+    resolved_input_count: int = max(1, input_count)
+    inputs: list[Var] = list()
+    outputs: list[Var] = list()
+    equations: list[Expr] = list()
+    port_index: int
+    for port_index in range(resolved_input_count):
+        input_variable: Var = var_factory.add_var(f"inter_in_{port_index + 1}")
+        output_variable: Var = var_factory.add_var(f"inter_out_{port_index + 1}")
+        inputs.append(input_variable)
+        outputs.append(output_variable)
+        equations.append(input_variable - output_variable)
+
+    return Block(
+        algebraic_vars=outputs,
+        algebraic_eqs=equations,
+        in_vars=inputs,
+        out_vars=outputs,
+        name="Interconnection in",
+        is_decomposable=False,
+    )
 
 
 def add_interconnection_block(root: Block, var_factory: VarFactory, device: DynamicDevice | None,
@@ -48,7 +113,7 @@ def add_interconnection_block(root: Block, var_factory: VarFactory, device: Dyna
     :param y: Initial diagram y coordinate.
     :return: Child block registered in the model and its diagram.
     """
-    block: Block = Block(name="Interconnection" if device is None else f"Interconnection: {device.name}",
+    block: Block = Block(name="Interconnection out" if device is None else f"Interconnection out: {device.name}",
                          is_decomposable=False)
     known_variables: dict[int, Var] = dict(var_factory.get_vars_dict())
     known_variables.update(var_factory.get_diff_var_dict())
